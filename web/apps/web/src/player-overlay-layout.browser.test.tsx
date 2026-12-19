@@ -303,23 +303,21 @@ const ringRoomPx = 6;
 /** What in the overlay a ring around `ringed` stands over: each control and line of words it reaches. */
 function coveredByTheRingOf(ringed: Element): string[] {
   const own = ringed.getBoundingClientRect();
-  const stood = [
-    ...overlay().querySelectorAll<HTMLElement>(
-      "button, a, .timeline__times, .convenience-area__ends[data-shown]",
-    ),
-  ].filter((each) => {
-    const box = each.getBoundingClientRect();
-    return (
-      each !== ringed &&
-      !ringed.contains(each) &&
-      box.width > 0 &&
-      getComputedStyle(each).visibility !== "hidden" &&
-      box.left < own.right + ringRoomPx &&
-      box.right > own.left - ringRoomPx &&
-      box.top < own.bottom + ringRoomPx &&
-      box.bottom > own.top - ringRoomPx
-    );
-  });
+  const stood = [...overlay().querySelectorAll<HTMLElement>("button, a, .timeline__times")].filter(
+    (each) => {
+      const box = each.getBoundingClientRect();
+      return (
+        each !== ringed &&
+        !ringed.contains(each) &&
+        box.width > 0 &&
+        getComputedStyle(each).visibility !== "hidden" &&
+        box.left < own.right + ringRoomPx &&
+        box.right > own.left - ringRoomPx &&
+        box.top < own.bottom + ringRoomPx &&
+        box.bottom > own.top - ringRoomPx
+      );
+    },
+  );
   return stood.map((each) => each.getAttribute("aria-label") ?? each.className);
 }
 
@@ -400,8 +398,9 @@ describe("the player's overlay on a computer's screen and a television's (D538 Â
       await shown();
       const play = button("Play").getBoundingClientRect();
       expect([Math.round(play.width), Math.round(play.height)]).toEqual([playPx, playPx]);
+      // The chips are worded pills, the bar's (R13), and no icon button.
       const others = rowButtons(".player-overlay__buttons").filter(
-        (each) => each.getAttribute("aria-label") !== "Play",
+        (each) => each.getAttribute("aria-label") !== "Play" && !each.matches(".session-chip"),
       );
       expect(others.length).toBeGreaterThan(4);
       for (const other of others) {

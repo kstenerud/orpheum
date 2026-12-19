@@ -64,24 +64,6 @@ export function TogetherPanel(props: {
 }
 
 /**
- * Watch Together's sign over the film, in the player's top row. While a session's panel is drawn it
- * is blue, as the tray's is while its session is on, and opens Watch Together's dialog, the one the
- * tray's sign opens, over the film, which plays on, with the panel moved in under its controls
- * (D433): the host's controls with End, or the guest's Leave. With no session it shows, white, to one
- * who may start one (CanStartTogetherContext), and opens the same dialog, whose start is the tray's,
- * so a session starts from full screen; the new session's panel is moved in as it is drawn, and the
- * dialog is then the host's (D440 §6). A host whose session is on another of their devices is told
- * so, and the dialog offers to move it here (D442 §2). A member of a session whose panel is not drawn
- * here is offered nothing, as before, nor is a device receiving a cast, which is passive (D446 §4). Ending or leaving the session there closes it, as the tray's does. While it is
- * open, onOpenChange holds the overlay shown and gives the dialog its presses, as the menus do.
- */
-export function TogetherSignOverTheFilm(props: {
-  readonly onOpenChange: (isOpen: boolean) => void;
-}): JSX.Element {
-  return <TogetherButton isOverVideo onOpenChange={props.onOpenChange} />;
-}
-
-/**
  * What Watch Together's button offers with no session here: the start, to one who may host, or the
  * session the person hosts on another device, said to be on there and offered to move here (D442 §2),
  * never the start then, which would end it. A device receiving a cast offers no start: it plays the
@@ -109,8 +91,8 @@ function useWhatTheButtonOffers(canStart: boolean): {
 }
 
 /**
- * Watch Together's one button (D440 §6), over the film (TogetherSignOverTheFilm) or on the cast's
- * remote (together-on-the-remote.tsx), as TogetherSignOverTheFilm says: the session's panel moved
+ * Watch Together's one button (D440 §6), on the cast's remote (together-on-the-remote.tsx), or
+ * over a film (isOverVideo), its sign struck from the player for the chips (D753): the panel moved
  * into the dialog it opens, or, with no session, the start to one who may host. In a session it
  * carries how many are in it, you among them (D740, board 22).
  */

@@ -74,7 +74,7 @@ export function useTellsShown(isShown: boolean, onShown: (() => void) | undefine
 /**
  * The presses the offer hears while it shows: Back dismisses it, before anything else hears it,
  * unless isBackLeft, where all of the overlay shows and Back hides it (D407 §5); a press of the
- * player's own Back (OverlayUp) dismisses it in place of leaving, so the next one leaves; any other,
+ * player's own Back (OverlayBack) dismisses it in place of leaving, so the next one leaves; any other,
  * OK on its own button aside, stops its countdown; so does a click or tap anywhere but there.
  */
 export function useChoiceOfPresses(parts: {

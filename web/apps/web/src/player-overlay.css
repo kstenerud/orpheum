@@ -12,15 +12,46 @@
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  --player-overlay-top-shade: 160px;
+  --player-overlay-bottom-shade: 200px;
+  --player-overlay-dim: var(--color-video-dim);
+
   padding: var(--space-5) var(--space-6);
+  /* Readable over any picture (R59): the picture dimmed under a shade at its top and a taller one at
+     its bottom, each from 85% black through 50% to clear; a phone's shorter and its dim deeper. */
   background:
-    linear-gradient(to bottom, var(--color-video-scrim), transparent) top / 100% 9rem no-repeat,
-    linear-gradient(to top, var(--color-video-scrim), transparent) bottom / 100% 14rem no-repeat;
+    linear-gradient(to bottom, var(--color-video-shade), var(--color-video-shade-mid), transparent)
+      top / 100% var(--player-overlay-top-shade) no-repeat,
+    linear-gradient(to top, var(--color-video-shade), var(--color-video-shade-mid), transparent)
+      bottom / 100% var(--player-overlay-bottom-shade) no-repeat,
+    linear-gradient(var(--player-overlay-dim), var(--player-overlay-dim));
   color: var(--color-on-video);
   pointer-events: none;
 }
 
-/* The way up and "Ends" at the stage's top, the scrub bar and the buttons at its bottom (the owner,
+/* The bare icons and words over the picture carry a soft shadow (R59); the timeline's unplayed track
+   is solid grey (timeline.css). Not on the rows themselves: a filter makes a containing block of
+   what it holds, and a menu's fixed pop-up would be drawn in it. */
+.player-overlay .icon-button,
+.player-overlay .player-overlay__up,
+.player-overlay .timeline__times {
+  filter: var(--shadow-on-video);
+}
+
+/* The bar's chips (R13, D753) a step apart, as the bar sets them (now-playing.css), whose sheet comes
+   with the bar and not with the film: set against each other, a remote's Right from the first passed
+   over the second, which began inside the first's edge. */
+.player-overlay .now-playing__chips {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.player-overlay .timeline__range {
+  --timeline-unplayed: var(--color-video-track);
+}
+
+/* The way up and the title at the stage's top, the scrub bar and the buttons at its bottom (the owner,
    2026-11-23); the ground between lets a press through to the film. */
 .player-overlay > .player-overlay__top {
   grid-row: 1;
@@ -69,9 +100,7 @@
   background: none;
 }
 
-.player-overlay[data-shown="convenience"] .player-overlay__up,
-.player-overlay[data-shown="convenience"] .player-overlay__cast,
-.player-overlay[data-shown="convenience"] .player-overlay__together,
+.player-overlay[data-shown="convenience"] .player-overlay__heading,
 .player-overlay[data-shown="convenience"] .player-overlay__scrub,
 .player-overlay[data-shown="convenience"] .player-overlay__buttons {
   visibility: hidden;
@@ -87,6 +116,10 @@
    the scrub bar and one row of menus and full screen that fits at 360px. The overlay then spans the
    picture, as with an offer, its ground letting a tap through to the film. */
 .player-overlay[data-layout="phone"] {
+  --player-overlay-top-shade: 130px;
+  --player-overlay-bottom-shade: 160px;
+  --player-overlay-dim: var(--color-video-dim-phone);
+
   padding: var(--space-2) var(--space-3);
 }
 
@@ -138,14 +171,13 @@
   visibility: visible;
 }
 
-/* The top row (the owner, 2026-11-23): at the film's top-left the way up, and under it "Ends: 2:56
-   PM" (the owner, 2026-11-23: "it's better to have the "Ends" text underneath the "Playing ..." on
-   cast and backlink on local playback"); at its top-right the offer area, where Skip intro and Up
-   next go, laid over the row and not beside it, so the way up's line keeps the row's width and an
-   offer covers its end a while. The offer is in the same place whether the rest of the overlay shows
-   or not. */
+/* The top row: at the film's top-left ← and the title (R51, R58), on a television the chips after
+   them (D752 §14). The offer area, where Skip intro, Up next and Still watching go, is the row's in
+   the page's order but laid at the film's bottom-right, over the overlay above where the buttons row
+   is (R56), its height measured as --player-overlay-lift (overlay-measure.ts), so an offer is in the
+   same place whether the rest of the overlay shows or not; its card brings its own backing
+   (offer-card.css), nothing dimming the picture while the controls are hidden (R59). */
 .player-overlay__top {
-  position: relative;
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
@@ -160,15 +192,16 @@
 /* The way up as wide as its words, the line's width the most it takes: stretched across the row, it
    covered the sound-on Pill at the film's top centre (sound-on-pill.css), which no arrow from it
    then reached, Right finding nothing beside it and Up nothing above it at the film's top. */
+/* On a television the chips stand after ← in the one top row (D752 §14), not under it. */
+.player-overlay__heading:has(> .now-playing__chips) {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
 .player-overlay__heading > .player-overlay__up {
   justify-self: start;
   max-width: 100%;
-}
-
-.player-overlay__heading .convenience-area__ends {
-  overflow: hidden;
-  font-size: var(--font-size-small);
-  text-overflow: ellipsis;
 }
 
 .convenience-area {
@@ -183,8 +216,12 @@
 .player-overlay__top > .convenience-area {
   position: absolute;
   z-index: var(--layer-raised);
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  inset-block-end: calc(var(--player-overlay-lift, 0px) + var(--space-3));
+  inset-inline-end: var(--space-6);
+}
+
+.player-overlay[data-layout="phone"] .player-overlay__top > .convenience-area {
+  inset-inline-end: var(--space-3);
 }
 
 /* An offer that showed before the rest of the overlay lies over the overlay's shield (OverlayShield,
@@ -195,25 +232,6 @@
    shows, after its time alone, is held with them. */
 .player-overlay[data-offer] .player-overlay__top > .convenience-area {
   z-index: var(--layer-video-offer);
-}
-
-.convenience-area__ends {
-  display: flex;
-  align-items: center;
-  min-height: var(--size-control);
-  white-space: nowrap;
-}
-
-/* Under the way up by the room its focus ring takes and a step more: the ring stood over the
-   line's top (the owner, 2026-11-28). */
-.player-overlay__heading .convenience-area__ends {
-  display: block;
-  min-height: 0;
-  margin-block-start: calc(var(--focus-ring-room) + var(--space-1));
-}
-
-.convenience-area__ends:not([data-shown]) {
-  visibility: hidden;
 }
 
 /* The area holds the card's room from the stage's edges, as the card's own rule would

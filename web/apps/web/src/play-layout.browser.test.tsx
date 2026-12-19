@@ -431,11 +431,24 @@ function overlayShown(): void {
   }
 }
 
-/** That Cast's sign and Watch Together's show once each, the overlay shown where there is one. */
+/** How many drawn things' names start with start: the chips' "Playing on: …", "Watching with: …". */
+function chipsShown(start: string): number {
+  return [...document.querySelectorAll(`[aria-label^="${start}"]`)].filter(
+    (chip) =>
+      chip.checkVisibility({ visibilityProperty: true }) && chip.getBoundingClientRect().width > 0,
+  ).length;
+}
+
+/**
+ * That Cast's and Watch Together's chips show once each, the overlay shown where there is one, and
+ * their old signs not at all: the chips are the full-screen bar's (D753, R13).
+ */
 async function expectEachSignOnce(): Promise<void> {
   overlayShown();
-  await expect.poll(() => signsShown("Play on")).toBe(1);
-  await expect.poll(() => signsShown("Watch Together")).toBe(1);
+  await expect.poll(() => chipsShown("Playing on: ")).toBe(1);
+  await expect.poll(() => chipsShown("Watching with: ")).toBe(1);
+  expect(signsShown("Play on")).toBe(0);
+  expect(signsShown("Watch Together")).toBe(0);
 }
 
 /** That the phone's player, its pad drawn, shows neither Cast's sign nor Watch Together's (R44). */
@@ -459,14 +472,18 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
   it("are the overlay's bottom row's on a computer whose navigation is the rail", async () => {
     const stage = await playPageAt(1280, 800);
     await expectEachSignOnce();
-    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
+    expect(
+      stage.querySelector(".player-overlay__buttons [aria-label^='Playing on: ']"),
+    ).not.toBeNull();
   });
 
   it("are the overlay's bottom row's on a phone on its side, as wide as the rail's pages", async () => {
     heldByAFinger();
     const stage = await playPageAt(844, 390);
     await expectEachSignOnce();
-    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
+    expect(
+      stage.querySelector(".player-overlay__buttons [aria-label^='Playing on: ']"),
+    ).not.toBeNull();
   });
 
   it("are not drawn on a phone held upright (R44)", async () => {
@@ -481,7 +498,9 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     await expectEachSignOnce();
-    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
+    expect(
+      stage.querySelector(".player-overlay__buttons [aria-label^='Playing on: ']"),
+    ).not.toBeNull();
   });
 
   it("are the overlay's bottom row's on a phone held upright once full screen", async () => {
@@ -492,7 +511,7 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     await expect.poll(() => stage.querySelector(".player-overlay")).not.toBeNull();
     await expectEachSignOnce();
     expect(
-      stage.querySelector(".player-overlay__buttons [aria-label='Watch Together']"),
+      stage.querySelector(".player-overlay__buttons [aria-label^='Watching with: ']"),
     ).not.toBeNull();
   });
 });

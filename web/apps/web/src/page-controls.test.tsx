@@ -19,10 +19,7 @@ import {
 import { uprightQuery } from "./input-mode.ts";
 import { startChromecastConnecting } from "./google-cast-connecting.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
-import { PageHasTopBarContext } from "./page-top-bar.ts";
-import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import {
   answerPlayerCommand,
   markPlayersControls,
@@ -106,11 +103,8 @@ function buttonNames(element: Element | null | undefined): (string | null)[] {
 
 describe("the player's controls under the film outside full screen (D369 §2, D407 §9)", () => {
   let mounted: Mounted | undefined;
-  /** Whether the page drawn has a top bar, which holds Cast's and Watch Together's signs. */
-  let hasTopBar = true;
   beforeEach(heldUpright);
   afterEach(() => {
-    hasTopBar = true;
     vi.unstubAllGlobals();
     mounted?.unmount();
     mounted = undefined;
@@ -129,20 +123,14 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   ): Promise<HTMLElement> {
     const film = { videoRef, readLinkKbps: () => undefined, failure: undefined };
     const page = (
-      // Cast's sign as the signed-in app hands it over (app.tsx), and the page's top bar or none
-      // as the shell says (app-shell.tsx).
-      <CastSignOverTheFilmContext value={castSignOverTheFilm}>
-        <CanStartTogetherContext value>
-          <PageHasTopBarContext value={hasTopBar}>
-            <PlayUpwardContext value={upward}>
-              <div className="film-player__stage">
-                <OverTheFilm {...film} hasPressesOnTheFilm offer={offered} />
-              </div>
-              <PageControls {...film} offer={offered} />
-            </PlayUpwardContext>
-          </PageHasTopBarContext>
-        </CanStartTogetherContext>
-      </CastSignOverTheFilmContext>
+      <CanStartTogetherContext value>
+        <PlayUpwardContext value={upward}>
+          <div className="film-player__stage">
+            <OverTheFilm {...film} hasPressesOnTheFilm offer={offered} />
+          </div>
+          <PageControls {...film} offer={offered} />
+        </PlayUpwardContext>
+      </CanStartTogetherContext>
     );
     mounted = await mount(withServices(page));
     const stage = mounted.container.querySelector<HTMLElement>(".film-player__stage");
@@ -197,20 +185,15 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     expect(buttonNames(bar()?.querySelector(".remote-pad"))).toContain("Play");
   });
 
-  // R44: the phone's player draws neither sign, top bar or none (D722 §12: a Play page beside the
-  // navigation's rail draws neither rail nor bar).
-  it.each([true, false])(
-    "draws neither Cast's sign nor Watch Together's, the page having a top bar: %s (R44)",
-    async (isTopBar) => {
-      hasTopBar = isTopBar;
-      const { video, videoRef } = stagedVideo(() => false);
-      await drawn(video, videoRef);
-      const names = buttonNames(bar());
-      expect(names).not.toContain("Play on");
-      expect(names).not.toContain("Watch Together");
-      expect(buttonNames(bar()?.querySelector(".remote-pad__menus")).at(-1)).toBe("Full screen");
-    },
-  );
+  // R44: the phone's player draws neither sign; the top bar that once held them is gone (D753).
+  it("draws neither Cast's sign nor Watch Together's (R44)", async () => {
+    const { video, videoRef } = stagedVideo(() => false);
+    await drawn(video, videoRef);
+    const names = buttonNames(bar());
+    expect(names).not.toContain("Play on");
+    expect(names).not.toContain("Watch Together");
+    expect(buttonNames(bar()?.querySelector(".remote-pad__menus")).at(-1)).toBe("Full screen");
+  });
 
   it("says a Chromecast picked is being connected over the film, with Cancel, play/pause and seeking waiting, keys too, and the volume not (D570 §2)", async () => {
     const cancelled = vi.fn();

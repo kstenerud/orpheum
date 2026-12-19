@@ -175,7 +175,7 @@ describe.each(screens)("the trail, on $name", ({ width, height, isTelevision }) 
 });
 
 describe.each(screens.filter((screen) => !screen.isTelevision))(
-  "a Play page's trail, on $name",
+  "a Play page's way up, on $name",
   ({ width, height }) => {
     let walking: Walking | undefined;
     afterEach(() => {
@@ -183,32 +183,34 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
       walking = undefined;
     });
 
-    /** The trail's parent, what plays' own page, the last link before the playing. */
-    function whatPlays(): HTMLAnchorElement | null {
-      // Of the trail drawn: the page kept hidden under the Play page has its own (D637).
-      return drawnAll<HTMLAnchorElement>(".up-trail__crumbs li a").at(-1) ?? null;
+    /** The Play page's own ←, to what plays' page, of those drawn (the overlay's is its own). */
+    function pageBack(): HTMLAnchorElement | null {
+      return (
+        drawnAll<HTMLAnchorElement>(".player-back").find(
+          (each) => each.closest(".player-overlay") === null,
+        ) ?? null
+      );
     }
 
     // The owner, 2026-10-28: "When I play a video, there's no way to go directly back to the info
     // page", then: "it always leaves a trail that goes back to the info page before going any
-    // further back". The playing is the trail's last part, what plays' page its parent. Since the
-    // film fills the window (D418 §1), the trail may lie under it, and the overlay's Up is its way up.
-    it("names what plays, the overlay's Up leading to its page, and goes there in its place", async () => {
+    // further back". The Play page's way there is now its ← alone, no trail (R41, D753 §2); the
+    // overlay's ← over the film (R51) goes to the same page.
+    it("draws no trail, its ← naming what plays' page, the overlay's ← leading there too, and goes there in its place", async () => {
       await page.viewport(width, height);
       walking = await mountApp(walkServices(episodeToPlay, "/play/230"));
       const { navigation } = walking.services;
-      await theTrail();
+      await expect
+        .poll(() => pageBack()?.getAttribute("aria-label"))
+        .toBe("Back to S2E3 Low Water");
       await expect.poll(() => isDrawn("video")).toBe(true);
-      expect(whatPlays()?.textContent).toBe("S2E3 Low Water");
-      expect(document.querySelector('.up-trail [aria-current="page"]')?.textContent).toBe(
-        "Playing",
-      );
+      expect(drawnAll(".up-trail")).toEqual([]);
       await userEvent.keyboard("{ArrowUp}");
       await expect.poll(() => isDrawn(".player-overlay .player-overlay__up")).toBe(true);
       expect(
         document.querySelector(".player-overlay .player-overlay__up")?.getAttribute("href"),
-      ).toBe(whatPlays()?.getAttribute("href"));
-      whatPlays()?.click();
+      ).toBe(pageBack()?.getAttribute("href"));
+      pageBack()?.click();
       await expect
         .poll(() => routeHref(navigation.route()))
         .toBe(routeHref({ screen: "title", itemId: 23 }));
@@ -222,12 +224,12 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
       const { navigation } = walking.services;
       await expect.poll(() => isDrawn(".title-head__body")).toBe(true);
       navigation.go({ screen: "play", fileId: 230, start: resumes });
-      // The Play page's own trail, not the title page's left showing while Play's code loads.
+      // The Play page's own ←, not the title page's trail left showing while Play's code loads.
       await expect
-        .poll(() => document.querySelector('.up-trail [aria-current="page"]')?.textContent)
-        .toBe("Playing");
-      expect(whatPlays()?.textContent).toBe("S2E3 Low Water");
-      whatPlays()?.click();
+        .poll(() => pageBack()?.getAttribute("aria-label"))
+        .toBe("Back to S2E3 Low Water");
+      expect(drawnAll(".up-trail")).toEqual([]);
+      pageBack()?.click();
       await expect
         .poll(() => routeHref(navigation.route()))
         .toBe(routeHref({ screen: "title", itemId: 23 }));

@@ -14,7 +14,8 @@ import { heldAnswer } from "./use-resource.ts";
 import { LiveProvider } from "./live.tsx";
 import { NeedsAttention } from "./needs-attention.tsx";
 import { NowPlayingPlace } from "./now-playing.tsx";
-import { CastSignOverTheFilm, CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
+import { NowPlayingChips } from "./now-playing-chips.tsx";
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { areStartDialogsLoaded } from "./start-dialog-code.tsx";
 import {
   buttonNamed,
@@ -111,9 +112,9 @@ it("shows no sign of Cast or of Watch Together, to one who may host or not, a ca
   expect(mounted.container.querySelectorAll(":is(a, button, [role=button])")).toHaveLength(0);
 });
 
-// The owner, 2026-11-04: the film fills the window over what was the tray (D418 §1), so Cast's sign shows over
-// the film too, its dialog drawn there, the overlay held shown while it is open.
-it("has Cast's sign over the film open its dialog in the player, telling the overlay it is open until it closes, the page staying where it is", async () => {
+// The bar's chips over the film in full screen (D753, R13) take the place of Cast's sign: the output
+// chip's Play on opens over the film, the overlay held shown while it is open.
+it("has the output chip over the film open Play on in the player, telling the overlay it is open until it closes, the page staying where it is", async () => {
   const server = fakeTogetherServer();
   const services = {
     ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
@@ -125,7 +126,7 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
     withServices(
       <LiveProvider>
         <div className="player-overlay">
-          <CastSignOverTheFilm onOpenChange={(isOpen) => opens.push(isOpen)} />
+          <NowPlayingChips isCompact onOpenChange={(isOpen) => opens.push(isOpen)} />
         </div>
       </LiveProvider>,
       services,
@@ -133,10 +134,10 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
   );
   await server.accept();
   await server.say({ type: "sending" });
-  const button = mounted.container.querySelector<HTMLButtonElement>(
-    '.player-overlay [role=button][aria-label="Play on"]',
+  const button = mounted.container.querySelector<HTMLElement>(
+    '.player-overlay .session-chip[aria-label^="Playing on: "]',
   );
-  expect(button?.classList.contains("icon-button--over-video")).toBe(true);
+  expect(button).not.toBeNull();
   await act(async () => {
     button?.click();
     await Promise.resolve();
@@ -148,8 +149,6 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
   }
   await settleUntil(() => dialog.textContent.includes("None of your other devices"));
   expect(opens).toEqual([true]);
-  // Grown out of its sign, as the menus over the film are (the owner, 2026-11-23).
-  expect(dialog.classList.contains("modal-dialog--grown")).toBe(true);
   expect(buttonNamed(dialog, "Done")).toBeUndefined();
   await fire(dialog, new Event("cancel", { cancelable: true }));
   expect(document.querySelector("dialog[open]")).toBeNull();

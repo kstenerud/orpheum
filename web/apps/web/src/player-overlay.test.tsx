@@ -467,28 +467,24 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(shown()).toBe("full");
   });
 
-  // The design cycle of 2026-11-23 moved it from the convenience area, where an offer took its
-  // place, to under the way up, as the cast's remote has it.
-  it("says when the film ends under the way up only with all of it shown, whatever is on offer", async () => {
+  // R52: no line under the way up says when the film ends; its time says it on hover.
+  it("says when the film ends on hover of its time, and in no line of its own, whatever is on offer (R52)", async () => {
     const video = document.createElement("video");
     Object.defineProperty(video, "currentTime", { get: () => 10 });
     Object.defineProperty(video, "duration", { get: () => 3600 });
     await drawn(video, offerPiece([]));
-    const ends = (): Element | null | undefined =>
-      mounted?.container.querySelector(
-        ".player-overlay__top .player-overlay__heading .convenience-area__ends",
-      );
     press("up"); // the remote shows all of it (D418 §1)
     act(() => {
       video.dispatchEvent(new Event("timeupdate"));
     });
     expect(shown()).toBe("full");
     expect(mounted?.container.querySelector(".offer")).not.toBeNull();
-    expect(ends()?.textContent).toMatch(/^Ends: /u);
-    expect(ends()?.hasAttribute("data-shown")).toBe(true);
-    press("back"); // leaves the offer alone shown
-    expect(shown()).toBe("convenience");
-    expect(ends()?.hasAttribute("data-shown")).toBe(false);
+    expect(mounted?.container.querySelector(".convenience-area__ends")).toBeNull();
+    expect(mounted?.container.querySelector(".player-overlay__top")?.textContent).not.toMatch(
+      /Ends: /u,
+    );
+    const time = mounted?.container.querySelector(".player-overlay .timeline__times--under");
+    expect(time?.getAttribute("title")).toMatch(/^Ends: /u);
   });
 
   it("reads where the film stands at each timeupdate only while it shows, at once as it opens, with one clock formatter (the efficiency audit, finding 7)", async () => {
@@ -509,7 +505,10 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     };
     timeUpdate(20);
     expect(scrub()).toBe("0:20");
-    expect(mounted?.container.textContent).toContain("Ends: ");
+    // R52: when it ends, on hover of the time.
+    expect(
+      mounted?.container.querySelector(".timeline__times--under")?.getAttribute("title"),
+    ).toMatch(/^Ends: /);
     press("back"); // hides it
     expect(shown()).toBe("hidden");
     timeUpdate(50);
@@ -593,12 +592,19 @@ describe("the player's full-screen overlay on a computer (D407 §6)", () => {
     return mounted;
   }
 
-  // D407 §10, Q11: the sound is 🔈 first of the trailing group, no mute and slider in the row.
-  it("draws 🔈 before full screen, and no mute or slider of the bar's", async () => {
+  // D407 §10, Q11: the sound is 🔈, the film's group's last, no mute and slider in the row; after it
+  // only the chips (R13, D753) and full screen.
+  it("draws 🔈 before the chips and full screen, and no mute or slider of the bar's", async () => {
     const on = await drawnOver(playingVideo());
     const buttons = on.container.querySelectorAll(overlayButtons);
     const labels = [...buttons].map((button) => button.getAttribute("aria-label"));
-    expect(labels.slice(-2)).toEqual(["Volume", "Full screen"]);
+    const after = labels.slice(labels.indexOf("Volume"));
+    expect(after.map((label) => label?.split(": ")[0])).toEqual([
+      "Volume",
+      "Playing on",
+      "Watching with",
+      "Full screen",
+    ]);
     expect(labels).not.toContain("Mute");
     expect(on.container.querySelector(".player-overlay__buttons input[type=range]")).toBeNull();
   });

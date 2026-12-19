@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { CasteePlay } from "./play-castee.tsx";
 import { startCast } from "./cast.ts";
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { createHiddenNeed } from "./hidden-need.ts";
 import { LiveProvider } from "./live.tsx";
 import {
@@ -107,11 +106,9 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const sockets = liveAndSession();
     mounted = await mount(
       withServices(
-        <CastSignOverTheFilmContext value={() => null}>
-          <LiveProvider>
-            <StartedHere />
-          </LiveProvider>
-        </CastSignOverTheFilmContext>,
+        <LiveProvider>
+          <StartedHere />
+        </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
     );
@@ -143,11 +140,9 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(hiddenNeed.isNeeded()).toBe(false);
     mounted = await mount(
       withServices(
-        <CastSignOverTheFilmContext value={() => null}>
-          <LiveProvider>
-            <CasteePlay castId={9} fileId={4} onPlayHere={vi.fn()} />
-          </LiveProvider>
-        </CastSignOverTheFilmContext>,
+        <LiveProvider>
+          <CasteePlay castId={9} fileId={4} onPlayHere={vi.fn()} />
+        </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket, hiddenNeed },
       ),
     );

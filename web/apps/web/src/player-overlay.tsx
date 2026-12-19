@@ -5,7 +5,6 @@ import "./player-overlay.css";
 import "./play-words.ts";
 
 import {
-  use,
   useRef,
   useState,
   type ComponentProps,
@@ -14,13 +13,12 @@ import {
   type RefObject,
 } from "react";
 
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { barControlsOf } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
-import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
+import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
 import { levelRowAttribute } from "./focus-engine.ts";
 import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
-import { OverlayUp } from "./play-up.tsx";
+import { OverlayBack } from "./play-up.tsx";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { shownWith, type OverlayState } from "./player-overlay-state.ts";
@@ -32,10 +30,9 @@ import type { OverlayRefs } from "./overlay-presses.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
-import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
-import { useIsFullScreen } from "./full-screen.ts";
-import { PageHasTopBarContext } from "./page-top-bar.ts";
+import { NowPlayingChips } from "./now-playing-chips.tsx";
+import { useSessionPanelOpen } from "./session-panel-open.ts";
 import { SideTapsContext } from "./side-taps.ts";
 import type { FilmParts } from "./film-parts.ts";
 
@@ -47,8 +44,8 @@ import type { FilmParts } from "./film-parts.ts";
  * the scrub bar with where the film stands and its length; the buttons, ⏮ ⏪ ▶ ⏩ ⏭ at the start and
  * 🔈 💬 🎧 ⁝ ⤢ at the end. + and − move the volume from anywhere and show it a moment. Hidden, Left and Right seek and show the scrub bar alone, OK
  * and Up and Down show it all with focus on the scrub bar (player-overlay-state.ts, D410); a pause
- * shows none of it, the picture marking it a moment (D701 §1–§2), and all of it hides when idle,
- * playing or paused (D701 §3); a mouse's move, a click or a tap shows it all, leaving focus where it is,
+ * opens and hides nothing, the picture marking it a moment (D701 §2), and all of it hides when idle
+ * while the film plays, staying while it is paused (R54, D753 §1); a mouse's move, a click or a tap shows it all, leaving focus where it is,
  * as a desktop player's controls show, so a cast's receiver on a computer keeps its controls (D338
  * §5). The browser's own controls are in a shadow no remote reaches (the owner, Fire TV,
  * 2026-10-25). Drawn in full screen alone (page-controls.tsx), which a television's player opens
@@ -86,7 +83,7 @@ interface OverlayGiven {
   readonly source: PlaybackTarget;
   readonly isTv: boolean;
   readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
-  readonly convenience: Omit<ComponentProps<typeof ConvenienceArea>, "ends" | "film" | "offer">;
+  readonly convenience: Omit<ComponentProps<typeof ConvenienceArea>, "film" | "offer">;
   readonly onMenuOpenChange: (isOpen: boolean) => void;
 }
 
@@ -123,7 +120,13 @@ function OverlayOver(props: {
     pictureRef: props.pictureRef,
     convenienceRef,
   };
-  const overlay = useOverlay(refs, { hasOffer, isMenuOpen, target: props.target });
+  // Watch Together's dialog, opened by the company chip through the tab's panel, holds it too.
+  const isPanelOpen = useSessionPanelOpen();
+  const overlay = useOverlay(refs, {
+    hasOffer,
+    isMenuOpen: isMenuOpen || isPanelOpen,
+    target: props.target,
+  });
   const { state, source, isTv } = overlay;
   const { isPhone } = useOverlayMeasured(overlayRef, state.shown);
   const isTouch = useIsTouchPointer();
@@ -164,35 +167,11 @@ function isRowsShown(shown: OverlayState["shown"]): boolean {
 }
 
 /**
- * The tray's signs over the film, after the menus at the buttons row's end, before full screen:
- * Watch Together's, then Cast's (D538 §7, amending D422 §1 and D423 §1), so the top row's title keeps
- * its width and a remote finds every control in one row. Where the page has a top bar
- * (PageHasTopBarContext), only while the film shows full screen, which hides the bar and its own
- * signs: with the bar in sight, the row drew them twice (the owner, 2026-11-23: "Let's hide them
- * from the bottom button row in any playback page whenever the top bar is visible"). Where it has
- * none, as beside the navigation's rail, which a Play page does not draw (D722 §12), these are the
- * only signs, and show in the page too.
- */
-function SignsOverTheFilm(props: {
-  readonly onOpenChange: (isOpen: boolean) => void;
-}): JSX.Element | null {
-  const castSign = use(CastSignOverTheFilmContext);
-  const isFullScreen = useIsFullScreen();
-  if (use(PageHasTopBarContext) && !isFullScreen) {
-    return null;
-  }
-  return (
-    <>
-      <TogetherSignOverTheFilm onOpenChange={props.onOpenChange} />
-      {castSign(props.onOpenChange)}
-    </>
-  );
-}
-
-/**
  * The overlay's three rows (D407 §1): the way up and the convenience area (convenience-area.tsx);
  * the scrub bar; the buttons, those the device shows (controlSet), the menus (player-menus.tsx)
- * and the signs over the film (SignsOverTheFilm) before full screen, and previous and next where
+ * and the bar's chips, where the film plays and who watches (NowPlayingChips, R13), before full
+ * screen, in place of the Cast and Watch Together signs (D753); on a television the chips sit in
+ * the top row after ←, which a d-pad reaches (D752 §14); and previous and next where
  * the sequence has them (moves). No row wraps (player-overlay.css). Exported for the UI gallery, which draws the real rows over no film (ui-gallery.tsx);
  * what the overlay does with them, its showing, hiding and presses, is PlayerOverlay's.
  */
@@ -207,21 +186,22 @@ export function OverlayRows({
   readonly source: PlaybackTarget;
   readonly isTv: boolean;
   readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
-  readonly convenience: Omit<ComponentProps<typeof ConvenienceArea>, "ends">;
+  readonly convenience: ComponentProps<typeof ConvenienceArea>;
   readonly moves: SequenceMoves | undefined;
   readonly onMenuOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
+  const chips = <NowPlayingChips isCompact onOpenChange={onMenuOpenChange} />;
   return (
     <OverlayRowsOf
       top={
         <>
           <StopCastingHere isSenderNamed />
           <div className="player-overlay__heading">
-            <OverlayUp />
-            <EndsAt leftMs={leftMsOf(source)} isShown={convenience.isOverlayFull} />
+            <OverlayBack videoOf={() => refs.videoRef.current ?? null} />
+            {isTv ? chips : null}
           </div>
-          <ConvenienceArea {...convenience} ends={undefined} />
+          <ConvenienceArea {...convenience} />
         </>
       }
       source={source}
@@ -229,7 +209,7 @@ export function OverlayRows({
       controls={barControlsOf(shown)}
       moves={moves}
       menus={<TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />}
-      places={<SignsOverTheFilm onOpenChange={onMenuOpenChange} />}
+      places={isTv ? null : chips}
       isOverTheFilm
     />
   );

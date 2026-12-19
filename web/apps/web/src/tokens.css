@@ -87,6 +87,14 @@
   --color-video-control-focus: rgb(255 255 255 / 30%);
   /* The line between the overlay's two groups of buttons, the film's and where and with whom (D740). */
   --color-video-divider: rgb(255 255 255 / 25%);
+  /* Full screen's look (R59): the picture dimmed under the controls, a phone's more; the shades at its
+     top and bottom, 85% black through 50% to clear; the scrub bar's solid track; the controls' shadow. */
+  --color-video-dim: rgb(0 0 0 / 25%);
+  --color-video-dim-phone: rgb(0 0 0 / 40%);
+  --color-video-shade: rgb(0 0 0 / 85%);
+  --color-video-shade-mid: rgb(0 0 0 / 50%);
+  --color-video-track: #5a5a62;
+  --shadow-on-video: drop-shadow(0 1px 3px rgb(0 0 0 / 60%));
   /* The check of what a person watched, white on the shade below (D370 §2: less intrusive than a colour). */
   --color-watched: #ffffff;
   /* A small shade over a poster's art, under a cue or a progress bar, so it reads on any art. */

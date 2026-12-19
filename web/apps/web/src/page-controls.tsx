@@ -16,7 +16,7 @@ import {
   usePressesOnTheFilm,
 } from "./controls-of-the-film.ts";
 import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
-import { OverlayUp } from "./play-up.tsx";
+import { OverlayBack } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
 import { useVideoTarget } from "./video-target.ts";
@@ -153,7 +153,7 @@ function BarOffers(props: {
   return (
     <div className="page-controls__offers">
       <SkippedSign stretches={props.skipped} />
-      {props.isTv ? <OverlayUp /> : null}
+      {props.isTv ? <OverlayBack videoOf={() => props.film.videoRef.current} /> : null}
       {/* Back is left to the page, which it leaves for the film's (D407 §7). */}
       <ConvenienceArea
         film={props.film}
@@ -161,7 +161,6 @@ function BarOffers(props: {
         hasOffer={hasOffer}
         isOverlayFull
         onOffered={setHasOffer}
-        ends={undefined}
         areaRef={areaRef}
       />
     </div>

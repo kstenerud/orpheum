@@ -120,7 +120,7 @@ export function useIsNothingNext(offered: UpNextOffered | undefined): boolean {
 /**
  * Leaves the player as its film ends with nothing playing after it, whatever the person's autoplay
  * (the owner, 2026-11-17), so no press at its end plays it again: for the page above it, its Up's
- * (OverlayUp, D367 §8), a film's page or an episode's own; back to that page's entry where it is
+ * (OverlayBack, D367 §8), a film's page or an episode's own; back to that page's entry where it is
  * behind, else in the player's place, never a new entry, as Up leaves it. Nothing on a cast's
  * receiver, whose page has no Up (PlayUpwardContext): its cast is made ready instead
  * (cast-receiver.tsx).
@@ -135,7 +135,7 @@ export function LeavesAtTheEnd(props: {
 }
 
 /**
- * The Play page's leaving for the page above it, its Up's (OverlayUp, D367 §8), as a film's end with
+ * The Play page's leaving for the page above it, its Up's (OverlayBack, D367 §8), as a film's end with
  * nothing next leaves it (the owner, 2026-11-17): back to that page's entry where it is behind, else
  * in the player's place, never a new entry. Undefined on a page with no Up, a cast's receiver's
  * (PlayUpwardContext).

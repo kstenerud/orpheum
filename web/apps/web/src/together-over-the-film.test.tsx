@@ -28,7 +28,7 @@ import { liveAndSession } from "./test-together.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { useMembership } from "./together-membership.ts";
 import { feedSession, noteHostedElsewhere } from "./session-store.ts";
-import { TogetherPanel, TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
+import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -117,7 +117,7 @@ function Player(props: {
         ) : null}
       </div>
       <div className="player-overlay">
-        <TogetherSignOverTheFilm onOpenChange={props.onOpenChange} />
+        <TogetherButton isOverVideo onOpenChange={props.onOpenChange} />
       </div>
     </>
   );
@@ -299,7 +299,7 @@ function PlayerToStartFrom(props: { readonly canStart: boolean }): JSX.Element {
         ) : null}
       </div>
       <div className="player-overlay">
-        <TogetherSignOverTheFilm onOpenChange={() => undefined} />
+        <TogetherButton isOverVideo onOpenChange={() => undefined} />
       </div>
     </CanStartTogetherContext>
   );

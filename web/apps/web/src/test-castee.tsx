@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { PlayUpwardContext } from "./play-upward.ts";
 import { uprightQuery } from "./input-mode.ts";
 import type { CasteePlay } from "./play-castee.tsx";
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { LiveProvider } from "./live.tsx";
 import { click, mount, servedBy, type Answers, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -240,13 +239,11 @@ export async function castingRemote(
   const sockets = liveAndSession();
   const mounted = await mount(
     withServices(
-      <CastSignOverTheFilmContext value={shown.castSign ?? (() => null)}>
-        <PlayUpwardContext value={shown.upward}>
-          <LiveProvider>
-            <Remote castId={9} fileId={4} onPlayHere={shown.onPlayHere} />
-          </LiveProvider>
-        </PlayUpwardContext>
-      </CastSignOverTheFilmContext>,
+      <PlayUpwardContext value={shown.upward}>
+        <LiveProvider>
+          <Remote castId={9} fileId={4} onPlayHere={shown.onPlayHere} />
+        </LiveProvider>
+      </PlayUpwardContext>,
       { ...services, openTogetherSocket: sockets.openSocket },
     ),
   );

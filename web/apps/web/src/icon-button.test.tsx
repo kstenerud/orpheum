@@ -11,9 +11,7 @@ import { fillsWindowClass } from "./film-fullscreen.ts";
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { PlayIcon } from "./player-icons.tsx";
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
-import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -72,32 +70,31 @@ describe("the player's buttons, icons in place of characters a television's font
     mounted = undefined;
   });
 
-  it("draws the TV overlay's steps, play, full screen and Cast (D422) as icon buttons, with no text", async () => {
+  it("draws the TV overlay's steps, play and full screen as icon buttons, with no text, Cast's sign struck for the chips (D753)", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36",
     );
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
-    // A television opens the film full screen, and the row draws the tray's signs only then.
+    // A television opens the film full screen.
     const stage = document.createElement("div");
     stage.className = `film-player__stage ${fillsWindowClass}`;
     document.body.append(stage);
     mounted = await mount(
       withServices(
-        // Cast's sign as the signed-in app hands it to the overlay (app.tsx).
-        <CastSignOverTheFilmContext value={castSignOverTheFilm}>
-          <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
-        </CastSignOverTheFilmContext>,
+        // The bar's chips, pills with words, take the place of Cast's sign over the film (D753).
+        <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />,
       ),
     );
-    const buttons = [...mounted.container.querySelectorAll(":is(button, [role=button])")];
+    const buttons = [
+      ...mounted.container.querySelectorAll(":is(button, [role=button]):not(.session-chip)"),
+    ];
     vi.restoreAllMocks();
     stage.remove();
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
       "Back 10 s",
       "Play",
       "Forward 10 s",
-      "Play on",
       "Full screen",
     ]);
     for (const button of buttons) {

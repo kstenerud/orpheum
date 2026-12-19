@@ -6,11 +6,9 @@ import { use, useMemo, type JSX, type ReactNode } from "react";
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { useBackTarget } from "./input-told.ts";
 import { PlayUpwardContext } from "./play-upward.ts";
-import { BackIcon } from "./player-icons.tsx";
 import { BackArrow } from "./player-back.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
-import { UpLink } from "./up-link.tsx";
 import { useLibraryContext } from "./up-trail.tsx";
 import {
   episodeCrumbs,
@@ -23,7 +21,6 @@ import {
   type Upward,
 } from "./upward.ts";
 import type { PlaybackDecision } from "./watching.ts";
-import { overlayUpClass } from "./overlay-up.ts";
 import { useEpisodePlayed, useTitleNotedInPlace } from "./play-noted.ts";
 
 /** What a playback plays, as its decision says it. */
@@ -114,7 +111,7 @@ function routesOf(hrefs: string): Route[] {
 
 /**
  * The Play page's way out, at its top (R41, D753 §2): its one ← (BackArrow), up to the page of what
- * plays; on a television none here, its player's overlay holding its Up (OverlayUp), and a remote's
+ * plays; on a television none here, its player's overlay holding its ← (OverlayBack), and a remote's
  * Back with nothing of the app behind going up as the Up does. Notes an episode played, whose
  * series' page shows its season when returned to (D367 §9).
  */
@@ -128,7 +125,7 @@ function PlayBack(props: {
   return isOnTelevision() ? (
     <UpByTheRemote up={parent?.to ?? { screen: "home" }} />
   ) : (
-    <BackArrow parent={parent} video={props.video} />
+    <BackArrow parent={parent} videoOf={() => props.video} />
   );
 }
 
@@ -187,21 +184,19 @@ function UpByTheRemote(props: { readonly up: Route }): null {
 }
 
 /**
- * The full-screen overlay's way out and what plays (D367 §6, §8; D407 §1): Up, "‹ S1E1 Pilot", the
- * page above a Play page being what plays; the on-screen Back goes, a remote's Back hiding the
- * overlay first (D407 §5, Q5), and while Up next shows, its first press puts that away instead (the
- * owner, 2026-11-23). Nothing on a cast's receiver.
+ * The full-screen overlay's way out and what plays (R51; D367 §6, §8; D407 §1): the player's one ←
+ * (BackArrow), "← S1E1 Pilot", the page above a Play page being what plays, the video videoOf reads
+ * going into picture-in-picture as the page's ← puts it; a remote's Back hides the overlay first
+ * (D407 §5, Q5), and while Up next shows, a press on it puts that away instead (the owner,
+ * 2026-11-23). Nothing on a cast's receiver.
  */
-export function OverlayUp(): JSX.Element | null {
+export function OverlayBack(props: {
+  readonly videoOf: () => HTMLVideoElement | null;
+}): JSX.Element | null {
   const upward = use(PlayUpwardContext);
   const parent = upward === undefined ? undefined : parentOf(upward);
   if (parent === undefined) {
     return null;
   }
-  return (
-    <UpLink crumb={parent} className={overlayUpClass}>
-      <BackIcon />
-      <span className="player-overlay__title">{parent.label}</span>
-    </UpLink>
-  );
+  return <BackArrow parent={parent} videoOf={props.videoOf} isOverTheFilm />;
 }

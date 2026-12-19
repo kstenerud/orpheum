@@ -31,8 +31,14 @@ import { useCompany } from "./together-membership.ts";
 export function NowPlayingChips(props: {
   readonly isCompact: boolean;
   readonly film?: CastFilm | undefined;
+  /** Told as Play on opens and closes, as the player's overlay holds itself shown while it is open. */
+  readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }): JSX.Element {
   const [isCastOpen, setIsCastOpen] = useState(false);
+  const castOpens = (isOpen: boolean): void => {
+    setIsCastOpen(isOpen);
+    props.onOpenChange?.(isOpen);
+  };
   const output = outputChipOf(useSessionOutput().where);
   const company = companyChipOf(useCompany());
   const isLastHeard = !useLive().isSendingToldNow;
@@ -43,7 +49,7 @@ export function NowPlayingChips(props: {
         isCompact={props.isCompact}
         isLastHeard={isLastHeard}
         onPress={() => {
-          setIsCastOpen(true);
+          castOpens(true);
         }}
       />
       <SessionChip state={company} isCompact={props.isCompact} onPress={openSessionPanel} />
@@ -52,7 +58,7 @@ export function NowPlayingChips(props: {
           <CastDialog
             film={props.film}
             onClose={() => {
-              setIsCastOpen(false);
+              castOpens(false);
             }}
           />
         </LaterScreen>

@@ -18,7 +18,7 @@ import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { computedAs } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
 import { feedSession } from "./session-store.ts";
-import { TogetherPanel, TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
+import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
 
 /** Where element is drawn; it fails the test when there is none. */
 function boxOf(element: Element | null | undefined): DOMRect {
@@ -65,7 +65,7 @@ describe("the count on Watch Together's sign (D740, board 22)", () => {
             <p>the session</p>
           </TogetherPanel>
           <div className="player-overlay">
-            <TogetherSignOverTheFilm onOpenChange={() => undefined} />
+            <TogetherButton isOverVideo onOpenChange={() => undefined} />
           </div>
         </>,
         services,

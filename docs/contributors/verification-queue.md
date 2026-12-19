@@ -6219,3 +6219,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
      not hidden: a separate failure.
   (`web/apps/web/src/focus-navigation.ts`,
   `web/apps/web/src/television-arrival-ring.browser.test.tsx`)
+- [ ] **VQ504** — The full-screen overlay's look (R59), its offers' place (R56) and its chips on a
+  TV (D753): a 40% dim on a phone and 25% on a computer, a shade at the top and the bottom, a soft
+  shadow under the buttons, ← and the times, and a solid grey unplayed track; Skip intro, Up next
+  and Still watching? bottom-right above the control row, shown while the rest is hidden. The
+  owner, on staging, on the Android phone on its side, a computer, and a Fire TV in Silk:
+  1. Play an episode full screen and show the controls: report whether the title, ← and buttons
+     read clearly over a bright scene and a dark one, and whether the dim looks too heavy or light.
+  2. Seek to the intro, let the controls hide: report whether Skip intro sits bottom-right, readable
+     on its own backing, and does not move when the controls show again.
+  3. Seek near the end: report the same of Up next.
+  4. On the Fire TV, press a d-pad key: report whether "Playing on" and "Watching with" stand after
+     ← in the top row, and whether Up from the timeline reaches ←.
+  (`web/apps/web/src/player-overlay.css`, `web/apps/web/src/tokens.css`,
+  `web/apps/web/src/player-overlay.tsx`)

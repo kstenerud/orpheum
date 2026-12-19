@@ -11,6 +11,12 @@
   color: inherit;
 }
 
+/* Over the film (R51, R58), the same ← with the name of what plays after it, as wide as its words. */
+.player-back.player-overlay__up {
+  width: auto;
+  justify-content: flex-start;
+}
+
 .player-back .player-icons__icon {
   width: 40px;
   height: 40px;

@@ -441,19 +441,19 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     await press("{ArrowDown}");
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Back 10 s");
     const walked: (string | null | undefined)[] = [];
-    for (let step = 0; step < 8; step += 1) {
+    for (let step = 0; step < 7; step += 1) {
       await press("{ArrowRight}");
       walked.push(document.activeElement?.getAttribute("aria-label"));
     }
-    // The signs, Watch Together and Cast, end the buttons row, before Full screen (D538 §7).
+    // The menus end at Full screen, which Right stays on: a television's chips are the top row's
+    // (D752 §14), and Cast's and Watch Together's signs are struck (D753).
     expect(walked).toEqual([
       "Play",
       "Forward 10 s",
       "Subtitles",
       "Sound",
       "Settings",
-      "Watch Together",
-      "Play on",
+      "Full screen",
       "Full screen",
     ]);
     expect(document.activeElement).toBe(fullScreen);
@@ -640,14 +640,13 @@ describe("the Play page's trail, in a computer's browser (D367 §6–§8)", () =
     await expect.poll(() => isDrawn(".title__play")).toBe(true);
     document.querySelector<HTMLElement>(".title__play")?.click();
     await theVideo();
-    // What is drawn: the film's page stays under the player, hidden, with its own trail (D637).
-    const crumbs = drawnAll(".up-trail li").map((each) => each.textContent);
-    expect(crumbs).toEqual(["Library", "Film 3", "Playing"]);
+    // What is drawn: the film's page stays under the player, hidden (D637); the player's way up is
+    // its ← to the film's page, with no trail and no Back of its own (R41, D753 §2).
+    expect(drawnAll(".up-trail li")).toEqual([]);
     expect(drawnAll(".back-button")).toEqual([]);
-    const filmCrumb = drawnAll<HTMLAnchorElement>(".up-trail a").at(-1);
-    expect(filmCrumb?.textContent).toBe("Film 3");
-    // The trail lies under the film, which fills the window (ui-audit-2026-11-04.md §3): the way up
-    // is the overlay's ‹ Film 3, a link to the same page as the trail's.
+    const filmCrumb = drawnAll<HTMLAnchorElement>(".player-back").at(0);
+    expect(filmCrumb?.getAttribute("aria-label")).toBe("Back to Film 3");
+    // In the window the overlay's ← over the film (R51) is a link to the same page as the page's.
     await press("{ArrowUp}");
     await expect.poll(() => isDrawn(".player-overlay .player-overlay__up")).toBe(true);
     const upLink = document.querySelector<HTMLAnchorElement>(".player-overlay .player-overlay__up");

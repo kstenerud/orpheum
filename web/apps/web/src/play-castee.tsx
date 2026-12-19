@@ -49,7 +49,7 @@ import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { useShowsARemote } from "./hidden-need.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { VolumeShown } from "./over-the-picture.tsx";
-import { OverlayUp } from "./play-up.tsx";
+import { OverlayBack } from "./play-up.tsx";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { useStageCommands, usePlayersControls } from "./player-commands.ts";
@@ -313,6 +313,9 @@ function CasteeContexts(props: {
   );
 }
 
+/** The castee page plays no video of its own: its ← leaves, with nothing for picture-in-picture. */
+const noVideoOf = (): null => null;
+
 /**
  * The castee page's bar: the way up, and under it its sign; the same bar before a film plays there.
  * No time the film ends (R42).
@@ -326,7 +329,7 @@ function CasteeTop(props: {
   return (
     <div className="castee-play__top" data-focus-container="">
       <div className="castee-play__heading">
-        <OverlayUp />
+        <OverlayBack videoOf={noVideoOf} />
       </div>
       <div className="castee-play__where">
         <h2 id="castee-play-sign" className="castee-play__sign">

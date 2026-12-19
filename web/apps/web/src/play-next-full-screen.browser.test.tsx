@@ -81,8 +81,9 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
     expect(document.querySelector("video")?.error?.code).toBeDefined();
     const stage = document.querySelector(".film-player__stage");
+    // In the window, Full screen is the pad's under the film (D753 §1), the overlay being full screen's.
     const fullScreen = (): HTMLButtonElement | null =>
-      document.querySelector<HTMLButtonElement>(`.player-overlay ${FULL_SCREEN}`);
+      document.querySelector<HTMLButtonElement>(`.page-controls ${FULL_SCREEN}`);
     await expect.poll(fullScreen).not.toBeNull();
     fullScreen()?.click();
     await expect.poll(() => asked.length).toBe(1);

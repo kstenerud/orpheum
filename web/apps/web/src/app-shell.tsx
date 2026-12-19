@@ -35,7 +35,6 @@ import { NavigationRail } from "./navigation-rail.tsx";
 import { NavigationTabs } from "./navigation-tabs.tsx";
 import { NavigationTelevision } from "./navigation-television.tsx";
 import { NowPlayingPlace } from "./now-playing-place-code.tsx";
-import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { NoticeNote } from "./notice-note.tsx";
 import { usePhoneWindow } from "./phone-width.ts";
 import { ShellBanners } from "./shell-banners.tsx";
@@ -235,11 +234,9 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
         under={hasNavigation && partOpen !== undefined ? underOf[props.form] : undefined}
       >
         <CanStartTogetherContext value={props.canHostWatchTogether}>
-          <PageHasTopBarContext value={false}>
-            <LibraryOrderMovingContext value={moving}>
-              <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
-            </LibraryOrderMovingContext>
-          </PageHasTopBarContext>
+          <LibraryOrderMovingContext value={moving}>
+            <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
+          </LibraryOrderMovingContext>
         </CanStartTogetherContext>
       </ShellMain>
       {/* The bar on every page, the Play page's and a guest's own among them, never on a television

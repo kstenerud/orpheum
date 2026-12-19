@@ -50,18 +50,6 @@ html:has(.castee-play) {
   margin-block-start: calc(-1 * var(--space-2));
 }
 
-.castee-play__where .convenience-area__ends {
-  display: block;
-  min-height: 0;
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-}
-
-/* While the film's length is not known: nothing, "On: ‹TV›" under the way up alone. */
-.castee-play__where .convenience-area__ends:empty {
-  display: none;
-}
-
 .castee-play__sign {
   overflow: hidden;
   margin: 0;

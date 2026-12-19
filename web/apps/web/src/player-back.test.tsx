@@ -36,6 +36,11 @@ function videoInAWindow(): { readonly video: HTMLVideoElement; readonly asked: (
   return { video, asked: () => ask.mock.calls.length };
 }
 
+/** An element to stand as what shows full screen. */
+function video0(): HTMLElement {
+  return document.createElement("div");
+}
+
 /** The ← of a film on the page /play/5, its title's page 42 above it; the addresses it shows. */
 async function arrowOf(video: HTMLVideoElement): Promise<{
   readonly arrow: Element;
@@ -46,7 +51,7 @@ async function arrowOf(video: HTMLVideoElement): Promise<{
   const navigation = createNavigation(place, false, false);
   navigation.go({ screen: "play", fileId: 5, start: { kind: "resume" } });
   mounted = await mount(
-    withServices(<BackArrow parent={titleCrumb(42, "Episode 42")} video={video} />, {
+    withServices(<BackArrow parent={titleCrumb(42, "Episode 42")} videoOf={() => video} />, {
       ...servedBy({}),
       navigation,
     }),
@@ -68,6 +73,37 @@ describe("the player's ← (R41, D753 §2)", () => {
     expect(asked()).toBe(1);
     expect([addresses.length, shown()]).toEqual([before, "/play/5"]);
     expect(arrow.getAttribute("aria-label")).toBe("Back to Episode 42");
+  });
+
+  // R51: ← leaves the player, not just full screen; full screen would stay over the page.
+  it("in full screen, leaves it as it puts the film in picture-in-picture", async () => {
+    browserHasPictureInPicture(true);
+    Object.defineProperty(document, "fullscreenElement", { value: video0(), configurable: true });
+    const exit = vi.fn(async (): Promise<void> => {
+      await Promise.resolve();
+    });
+    Object.defineProperty(document, "exitFullscreen", { value: exit, configurable: true });
+    try {
+      const { video, asked } = videoInAWindow();
+      const { arrow } = await arrowOf(video);
+      await click(arrow);
+      expect([exit.mock.calls.length, asked()]).toEqual([1, 1]);
+    } finally {
+      Reflect.deleteProperty(document, "fullscreenElement");
+      Reflect.deleteProperty(document, "exitFullscreen");
+    }
+  });
+
+  it("over the film, draws the name of what plays after the arrow (R51, R58)", async () => {
+    const place = fakePlace("/titles/42");
+    mounted = await mount(
+      withServices(
+        <BackArrow parent={titleCrumb(42, "Episode 42")} videoOf={() => null} isOverTheFilm />,
+        { ...servedBy({}), navigation: createNavigation(place, false, false) },
+      ),
+    );
+    const arrow = mounted.container.querySelector(".player-back.player-overlay__up");
+    expect(arrow?.querySelector(".player-overlay__title")?.textContent).toBe("Episode 42");
   });
 
   it("where the browser has no picture-in-picture, leaves the player, the film stopped there with its place kept", async () => {

@@ -60,14 +60,14 @@
   background: linear-gradient(
     to right,
     var(--color-accent) var(--timeline-filled),
-    var(--color-text) var(--timeline-filled)
+    var(--timeline-unplayed, var(--color-text)) var(--timeline-filled)
   );
 }
 
 .timeline__range::-moz-range-track {
   height: var(--timeline-line);
   border-radius: var(--radius-pill);
-  background: var(--color-text);
+  background: var(--timeline-unplayed, var(--color-text));
 }
 
 .timeline__range::-moz-range-progress {

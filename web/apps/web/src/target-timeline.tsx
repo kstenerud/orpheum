@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PlayerSource } from "./playback-target.ts";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
+import { useEndsAt } from "./ends-at.ts";
 import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
 
 /**
@@ -15,7 +16,7 @@ import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
  * in it (the bar's) or apart in a span of timesClassName (the overlay's and the cast remote's, the
  * time under it). The Play page's bar, its overlay and the cast remote draw it, so
  * each reads the target alone, and the film's scrub-bar pictures where the page gives them
- * (ScrubPicturesContext).
+ * (ScrubPicturesContext). The times apart say when the film ends, "Ends: 9:41", on hover (R52).
  */
 export function TargetTimeline(props: {
   readonly target: PlayerSource;
@@ -26,10 +27,14 @@ export function TargetTimeline(props: {
   /** The class of the span the times are drawn in apart from the slider; undefined: in it. */
   readonly timesClassName?: string | undefined;
 }): JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { target, timesClassName } = props;
   const isApart = timesClassName !== undefined;
   const pictures = use(ScrubPicturesContext);
+  const ends = useEndsAt(
+    target.durationMs === 0 ? undefined : target.durationMs - target.atMs,
+    i18n.language,
+  );
   return (
     <>
       <Timeline
@@ -45,7 +50,10 @@ export function TargetTimeline(props: {
         hasKnob={target.canSeek !== false}
       />
       {isApart ? (
-        <span className={`timeline__times timeline__times--under ${timesClassName}`}>
+        <span
+          className={`timeline__times timeline__times--under ${timesClassName}`}
+          title={ends === undefined ? undefined : t("playerControls.endsAt", { time: ends })}
+        >
           <ClockTimes
             atMs={shownAtMsOf(target.atMs, target.durationMs)}
             durationMs={target.durationMs}

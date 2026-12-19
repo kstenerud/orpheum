@@ -22,13 +22,13 @@ function hasPictureInPicture(video: HTMLVideoElement | null): video is HTMLVideo
 }
 
 /**
- * The ←'s target, parent's page (home where none is known), and its press: a plain click puts video
- * in picture-in-picture where it plays alone here and the browser has it, else leaves the player; a
+ * The ←'s target, parent's page (home where none is known), and its press: a plain click puts the
+ * video videoOf reads then in picture-in-picture, full screen left first, where it plays alone here and the browser has it, else leaves the player; a
  * click with a modifier is left to the browser, the link opening where it asks.
  */
 export function useBackPress(
   parent: Crumb | undefined,
-  video: HTMLVideoElement | null,
+  videoOf: () => HTMLVideoElement | null,
 ): { readonly to: Route; readonly press: (event: MouseEvent<HTMLAnchorElement>) => void } {
   const { navigation } = useServices();
   const company = useCompany();
@@ -46,9 +46,14 @@ export function useBackPress(
       return;
     }
     event.preventDefault();
+    const video = videoOf();
     if (!isAlone || !hasPictureInPicture(video)) {
       leave();
       return;
+    }
+    // In full screen, which would stay over the page with the film gone to its window, left first.
+    if ((document.fullscreenElement ?? null) !== null) {
+      void document.exitFullscreen().catch(() => undefined);
     }
     // Asked in the press, as the browser wants; refused, the film is left as where there is none.
     video.requestPictureInPicture().catch(leave);

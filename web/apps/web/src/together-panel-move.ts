@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
  * Watch Together over the playing film (D423): the film fills the window over the page (D418 §1), so
  * the session's panel, drawn on the page under it, would be out of reach while it plays. A panel that
  * says so (TogetherPanel) is moved, never drawn again, into the dialog the sign over the film opens
- * (TogetherSignOverTheFilm), so its voice and its state go on as they were; closed, it goes back to
+ * (TogetherButton), so its voice and its state go on as they were; closed, it goes back to
  * its page. One panel at a time, in this tab: the host's or the guest's.
  */
 let panels = 0;

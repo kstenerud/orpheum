@@ -16,8 +16,6 @@ import { Home } from "./home.tsx";
 import { IsGuestContext } from "./play-guest.ts";
 import { InputLayer } from "./input-layer.tsx";
 import { LiveProvider } from "./live.tsx";
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
-import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { useEpisodesReachedLetGoOnGoing } from "./episode-reached.ts";
 import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { OpenedAsContext } from "./around-file.ts";
@@ -344,31 +342,29 @@ function PersonSignedIn(props: {
     <IsAdminContext value={isAdmin}>
       <DebugToolsContext value={debugTools}>
         <LiveProvider>
-          <CastSignOverTheFilmContext value={castSignOverTheFilm}>
-            <SessionVoiceProvider hosting={hostMembership}>
-              <BackgroundChangesContext value={poller}>
-                <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
-                  <AppShell
-                    isAdmin={isAdmin}
-                    canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
-                    signedInAs={signedInAsOf(me)}
-                    currentScreen={route.screen}
-                    libraryOrder={libraryOrderOf(me)}
-                    onLibraryOrderChange={writeLibraryOrder}
-                    administersFromHomeAt={administersFromHomeAt(me)}
-                    realm={realm}
-                    showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
-                    onSwitchHousehold={switchHousehold}
-                    onSignOut={signOut}
-                  >
-                    <MeContext value={signedInMe}>
-                      <Screen route={route} />
-                    </MeContext>
-                  </AppShell>
-                </InterestSaidEveryContext>
-              </BackgroundChangesContext>
-            </SessionVoiceProvider>
-          </CastSignOverTheFilmContext>
+          <SessionVoiceProvider hosting={hostMembership}>
+            <BackgroundChangesContext value={poller}>
+              <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
+                <AppShell
+                  isAdmin={isAdmin}
+                  canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
+                  signedInAs={signedInAsOf(me)}
+                  currentScreen={route.screen}
+                  libraryOrder={libraryOrderOf(me)}
+                  onLibraryOrderChange={writeLibraryOrder}
+                  administersFromHomeAt={administersFromHomeAt(me)}
+                  realm={realm}
+                  showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
+                  onSwitchHousehold={switchHousehold}
+                  onSignOut={signOut}
+                >
+                  <MeContext value={signedInMe}>
+                    <Screen route={route} />
+                  </MeContext>
+                </AppShell>
+              </InterestSaidEveryContext>
+            </BackgroundChangesContext>
+          </SessionVoiceProvider>
         </LiveProvider>
       </DebugToolsContext>
     </IsAdminContext>
