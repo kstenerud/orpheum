@@ -108,7 +108,7 @@ export function useFullScreenLeftAsBack(isOn: boolean): void {
  */
 export function useMediaSeeks(tracks: MediaTracks = {}): void {
   const told = use(InputContext);
-  const { hasPrevious, hasNext } = tracks;
+  const { hasPrevious, hasNext, hasSeeks } = tracks;
   useEffect(
     () =>
       told === undefined
@@ -116,8 +116,9 @@ export function useMediaSeeks(tracks: MediaTracks = {}): void {
         : hearMediaSeeks(told.dispatch, {
             hasPrevious: hasPrevious === true,
             hasNext: hasNext === true,
+            hasSeeks: hasSeeks !== false,
           }),
-    [told, hasPrevious, hasNext],
+    [told, hasPrevious, hasNext, hasSeeks],
   );
 }
 

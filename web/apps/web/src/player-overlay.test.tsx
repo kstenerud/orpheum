@@ -28,7 +28,7 @@ const FULL_SCREEN =
   '[role=button]:is([aria-label="Full screen"], [aria-label="Leave full screen"])';
 
 /** The rights every page's controls have but a Watch Together guest's (CommandRights). */
-const everyRight: CommandRights = { canPlayPause: true, canSeek: true };
+const everyRight: CommandRights = { canPlayPause: true, canSeek: true, canNext: true };
 
 /** A Fire TV's Silk, which the overlay takes for a television's remote. */
 const silk =
@@ -371,7 +371,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     const video = playingVideo();
     Object.defineProperty(video, "duration", { value: 600 });
     video.currentTime = 100;
-    shownRights = { canPlayPause: false, canSeek: false };
+    shownRights = { canPlayPause: false, canSeek: false, canNext: false };
     await drawn(video);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     press("back"); // hidden, where Left seeks, and OK on the scrub bar it opens pauses

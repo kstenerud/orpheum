@@ -14,6 +14,7 @@ import {
   markPlayersControls,
   playerControlsAttribute,
   usePlayerCommands,
+  type CommandRights,
 } from "./player-commands.ts";
 import { seekRestMs, seekStepMs } from "./seek-ahead.ts";
 import { monotonicMs } from "./use-together.ts";
@@ -511,6 +512,78 @@ describe("focus going back to the video after a press on its own controls", () =
       [{ preventScroll: true, focusVisible: false }],
       [{ preventScroll: true, focusVisible: false }],
     ]);
+    mounted.unmount();
+  });
+});
+
+describe("the browser's media controls, the ControlSet's (R90, R45)", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaSession");
+    document.body.replaceChildren();
+  });
+
+  /** A Media Session whose setActionHandler is watched. */
+  function watchedSession(): ReturnType<typeof vi.fn> {
+    const setActionHandler = vi.fn();
+    Object.defineProperty(navigator, "mediaSession", {
+      configurable: true,
+      value: { setActionHandler },
+    });
+    return setActionHandler;
+  }
+
+  /** The actions given a handler, in the order first given. */
+  function offeredOf(setActionHandler: ReturnType<typeof vi.fn>): string[] {
+    return [
+      ...new Set(
+        setActionHandler.mock.calls
+          .filter(([, handler]) => handler !== null)
+          .map(([action]) => String(action)),
+      ),
+    ].sort();
+  }
+
+  /** What answers the commands for video by rights, an episode between two others. */
+  function EpisodePlayerOf(props: {
+    readonly video: HTMLVideoElement;
+    readonly rights: CommandRights;
+  }): null {
+    usePlayerCommands(props.video, { hasPrevious: true, hasNext: true }, props.rights);
+    return null;
+  }
+
+  it("registers nothing for a guest without control", async () => {
+    const setActionHandler = watchedSession();
+    const none = { canPlayPause: false, canSeek: false, canNext: false };
+    const mounted = await mount(
+      withServices(<EpisodePlayerOf video={videoAt(30)} rights={none} />),
+    );
+    mounted.unmount();
+    expect(setActionHandler).not.toHaveBeenCalled();
+  });
+
+  it("registers play, pause, the seeks and the episodes either side for every right", async () => {
+    const setActionHandler = watchedSession();
+    const all = { canPlayPause: true, canSeek: true, canNext: true };
+    const mounted = await mount(withServices(<EpisodePlayerOf video={videoAt(30)} rights={all} />));
+    expect(offeredOf(setActionHandler)).toEqual([
+      "nexttrack",
+      "pause",
+      "play",
+      "previoustrack",
+      "seekbackward",
+      "seekforward",
+    ]);
+    mounted.unmount();
+  });
+
+  it("registers play and pause alone for a guest the host let only pause", async () => {
+    const setActionHandler = watchedSession();
+    const pauseOnly = { canPlayPause: true, canSeek: false, canNext: false };
+    const mounted = await mount(
+      withServices(<EpisodePlayerOf video={videoAt(30)} rights={pauseOnly} />),
+    );
+    expect(offeredOf(setActionHandler)).toEqual(["pause", "play"]);
     mounted.unmount();
   });
 });

@@ -101,7 +101,10 @@ interface GuestsCommandsProps {
  */
 export function GuestsCommands(props: GuestsCommandsProps): JSX.Element {
   const { canPlayPause, canSeek, canNext } = props.connection.snapshot().rights;
-  const rights = useMemo(() => ({ canPlayPause, canSeek }), [canPlayPause, canSeek]);
+  const rights = useMemo(
+    () => ({ canPlayPause, canSeek, canNext }),
+    [canPlayPause, canSeek, canNext],
+  );
   return (
     <CommandRightsContext value={rights}>
       {canNext ? <ReadsGuestsMoves {...props} /> : props.children}

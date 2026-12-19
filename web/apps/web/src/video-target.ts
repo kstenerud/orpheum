@@ -30,6 +30,7 @@ interface Standing {
 export const CommandRightsContext: Context<CommandRights> = createContext<CommandRights>({
   canPlayPause: true,
   canSeek: true,
+  canNext: true,
 });
 
 /**
@@ -54,6 +55,7 @@ export function useVideoTarget(
     isReady,
     canSeek: rights.canSeek,
     canPlayPause: rights.canPlayPause,
+    canNext: rights.canNext,
     sound,
     playOrPause: () => {
       const video = videoRef.current;

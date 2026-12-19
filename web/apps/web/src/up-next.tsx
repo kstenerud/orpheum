@@ -199,7 +199,9 @@ function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
  * playing the episode before or after this one, where there is one (useSequenceMoves); returns which
  * there are, so the browser's media controls offer only those (hearMediaSeeks).
  */
-export function useSequenceCommands(offered: UpNextOffered): Required<MediaTracks> {
+export function useSequenceCommands(
+  offered: UpNextOffered,
+): Required<Omit<MediaTracks, "hasSeeks">> {
   return useMovesCommands(useSequenceMoves(offered));
 }
 
@@ -208,7 +210,7 @@ export function useSequenceCommands(offered: UpNextOffered): Required<MediaTrack
  * Watch Together guest's ⏮ and ⏭ (D557 §6), where each is given; returns which there are, so the
  * browser's media controls offer only those (hearMediaSeeks).
  */
-export function useMovesCommands(moves: SequenceMoves): Required<MediaTracks> {
+export function useMovesCommands(moves: SequenceMoves): Required<Omit<MediaTracks, "hasSeeks">> {
   useCommands("document", (detail, event) => {
     if (detail.command !== "previous" && detail.command !== "next") {
       return;

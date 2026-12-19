@@ -23,6 +23,7 @@ import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
+import { usePlayedMediaMetadata } from "./media-metadata.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { useFilmVolumeFollowed } from "./film-volume.ts";
 import {
@@ -201,6 +202,7 @@ function PlayerView(
   // A cast's receiver shows the film and nothing else (D337 §3).
   const isOwn = receiving === undefined;
   useNotesWhereItPlays(isOwn, { fileId, video, startPositionMs: resumePositionMs }, isStartPaused);
+  usePlayedMediaMetadata(isOwn ? decision.plays?.itemId : undefined, isOwn ? titleName : undefined);
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
       <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>

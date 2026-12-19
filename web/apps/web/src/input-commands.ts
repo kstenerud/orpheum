@@ -537,12 +537,14 @@ const seekActions: readonly (readonly [MediaSessionAction, Command])[] = [
 export interface MediaTracks {
   readonly hasPrevious?: boolean;
   readonly hasNext?: boolean;
+  /** Whether the seeks are offered: false for one who may not seek (mediaControlsOf). */
+  readonly hasSeeks?: boolean;
 }
 
-/** The Media Session actions hearMediaSeeks registers: the seeks, and the tracks asked for. */
+/** The Media Session actions hearMediaSeeks registers: the seeks and the tracks asked for. */
 function mediaActionsOf(tracks: MediaTracks): (readonly [MediaSessionAction, Command])[] {
   return [
-    ...seekActions,
+    ...(tracks.hasSeeks === false ? [] : seekActions),
     ...(tracks.hasPrevious === true ? [["previoustrack", "previous"] as const] : []),
     ...(tracks.hasNext === true ? [["nexttrack", "next"] as const] : []),
   ];

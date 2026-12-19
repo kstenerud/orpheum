@@ -130,15 +130,17 @@ export function placeOf(moves: SequenceMoves | undefined): QueuePlace {
 }
 
 /**
- * What this person may do with source: a Watch Together guest's play and seek rights come with it;
- * the right to the next or previous episode with its moves, which a guest without it is not given
- * (GuestsCommands, together-guest-controls.tsx).
+ * What this person may do with source: a Watch Together guest's rights come with it, the next and
+ * previous episode's too, as the host gave them (GuestsCommands, together-guest-controls.tsx); every
+ * right where it says none.
  */
-export function rightsOf(source: Pick<PlayerSource, "canSeek" | "canPlayPause">): PlaybackRights {
+export function rightsOf(
+  source: Pick<PlayerSource, "canSeek" | "canPlayPause" | "canNext">,
+): PlaybackRights {
   return {
     canPlayPause: source.canPlayPause !== false,
     canSeek: source.canSeek !== false,
-    canNext: true,
+    canNext: source.canNext !== false,
   };
 }
 

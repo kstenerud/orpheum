@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, type RefObject } from "react";
 import { leaveFullScreenAsked, toggleFullScreen } from "./film-fullscreen.ts";
 import { arrowsAreCommandsAttribute, caretOf } from "./focus-own-arrows.ts";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
+import { controlSet, rightsOf } from "./control-set.ts";
 import { useLatest } from "./latest.ts";
 import { filmLengthMs } from "./video-standing.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
@@ -175,10 +176,12 @@ export interface PlayerStage {
 export interface CommandRights {
   readonly canPlayPause: boolean;
   readonly canSeek: boolean;
+  /** Whether the episode before or after may be put on: the host's grant for a guest (D471 §2). */
+  readonly canNext: boolean;
 }
 
 /** Every right a player's commands can have: any page's video's but a Watch Together guest's. */
-const everyRight: CommandRights = { canPlayPause: true, canSeek: true };
+const everyRight: CommandRights = { canPlayPause: true, canSeek: true, canNext: true };
 
 /**
  * The video as the stage the player's commands work on (PlayerStage), its play and pause and its
@@ -221,7 +224,7 @@ export function stageOfVideo(
  */
 export function stageOfTarget(target: PlaybackTarget, picture: HTMLElement): PlayerStage {
   const { sound, isReady } = target;
-  const rights = { canPlayPause: target.canPlayPause !== false, canSeek: target.canSeek !== false };
+  const rights = rightsOf(target);
   return {
     picture,
     isPaused: target.isPaused,
@@ -538,23 +541,51 @@ export function usePlayerCommands(
   );
   useStageCommands(stageNow);
   useFocusStaysOnTheVideo(video);
-  useMediaSeeks(tracks);
+  const shown = mediaControlsOf(tracks, rights);
+  useMediaSeeks(shown.seeks);
   const hear = useMemo(
     () =>
-      video === null
+      video === null || !shown.hasPlay
         ? undefined
         : (dispatch: (command: Command, source: CommandSource) => boolean) =>
             hearMediaPlayPause(dispatch, {
               showsPlay: () => isPausedAsAsked(video),
               nowMs: monotonicMs,
             }),
-    [video],
+    [video, shown.hasPlay],
   );
   const lastMediaAction = useMediaPlayPause(hear);
   useEffect(
     () => (video === null ? undefined : keepMediaActionsOf(video, lastMediaAction)),
     [video, lastMediaAction],
   );
+}
+
+/**
+ * The browser's media controls a player offers (R90): the ControlSet's pad for what plays, by its
+ * rights, so the lock screen and the notification follow the controls this person is shown, and a
+ * Watch Together guest without control is offered none.
+ */
+function mediaControlsOf(
+  tracks: MediaTracks | undefined,
+  rights: CommandRights,
+): { readonly seeks: MediaTracks; readonly hasPlay: boolean } {
+  const shown = controlSet({
+    kind: tracks === undefined ? "film" : "episode",
+    hasPrevious: tracks?.hasPrevious === true,
+    hasNext: tracks?.hasNext === true,
+    rights,
+    form: "pad",
+    hasLevel: false,
+  });
+  return {
+    seeks: {
+      hasSeeks: shown.includes("seekBack"),
+      hasPrevious: shown.includes("previous"),
+      hasNext: shown.includes("next"),
+    },
+    hasPlay: shown.includes("play"),
+  };
 }
 
 /** The film the browser's media controls' play and pause act on, as far as they ask of it. */

@@ -33,6 +33,8 @@ export interface PlayerSource {
    */
   readonly canSeek?: boolean | undefined;
   readonly canPlayPause?: boolean | undefined;
+  /** Whether the episode before or after may be put on: false for a guest the host did not give it. */
+  readonly canNext?: boolean | undefined;
   /** The film's sound here, for a video on this page; none for a film another device plays. */
   readonly sound?: PlayerSound | undefined;
 }

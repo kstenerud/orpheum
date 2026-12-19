@@ -165,7 +165,7 @@ describe("the player's bar (D369 §1)", () => {
     }
     mounted = await mount(
       withServices(
-        <CommandRightsContext value={{ canPlayPause: false, canSeek: false }}>
+        <CommandRightsContext value={{ canPlayPause: false, canSeek: false, canNext: false }}>
           <Target />
         </CommandRightsContext>,
       ),

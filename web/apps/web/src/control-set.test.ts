@@ -10,6 +10,7 @@ import {
   type ControlSetOf,
   type MediaKind,
   type OverlayDevice,
+  rightsOf,
 } from "./control-set.ts";
 
 const computer: OverlayDevice = {
@@ -228,5 +229,13 @@ describe("the overlay's own buttons (D407 §2)", () => {
     expect(shown).not.toContain("subtitles");
     expect(shown).not.toContain("audio");
     expect(shown).not.toContain("more");
+  });
+});
+
+describe("rightsOf, what a source lets its person do", () => {
+  it("gives a guest the next episode only where the host gave it", () => {
+    expect(rightsOf({ canNext: false }).canNext).toBe(false);
+    expect(rightsOf({ canNext: true }).canNext).toBe(true);
+    expect(rightsOf({})).toEqual(everyRight);
   });
 });
