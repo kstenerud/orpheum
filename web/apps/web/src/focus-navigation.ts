@@ -430,8 +430,11 @@ function destinationOf(
     direction,
     nextInContainers(from, direction, { root: region, engine }),
   );
-  if (!isOnThePage(next, region)) {
-    return acrossFromTheSide(from, direction, { region, moving, next });
+  const across = isOnThePage(next, region)
+    ? undefined
+    : acrossFromTheSide(from, direction, { region, moving });
+  if (across !== undefined || next === undefined) {
+    return across;
   }
   const first = firstAlongside(from, next);
   if (first !== undefined) {
@@ -441,7 +444,15 @@ function destinationOf(
   if (passed !== undefined) {
     return passed;
   }
-  // The outermost of what remembers around next that from is not in: what the arrow enters.
+  return enteringFrom(from, { next, direction }, { region, moving });
+}
+
+/** Where an arrow from from to next goes: what the remembering it enters keeps, if that way; or next. */
+function enteringFrom(
+  from: HTMLElement,
+  { next, direction }: { readonly next: HTMLElement; readonly direction: Direction },
+  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
+): HTMLElement {
   const entered = rememberingAround(next, region)
     .filter((around) => !around.contains(from))
     .at(-1);
@@ -475,32 +486,23 @@ function isOnThePage(next: HTMLElement | undefined, region: HTMLElement): next i
 }
 
 /**
- * Where an arrow goes that the engine sends to nothing, or off the page, next: from what stands at a
- * side of the screen, into the page all the same, to what it remembers, else its arrival, as an arrow
- * that found something there does (keptIn); else next. The rail's foot lies beside a page shorter
- * than the window, and level with the bar of what plays (D722 §6), from which Right went to the bar's
- * chips, not back to what the page remembers (the owner, 2026-12-16).
+ * Where an arrow sent to nothing or off the page goes from what stands at a side of the screen: into
+ * the page all the same, to what it remembers, else its arrival (keptIn); else undefined. Right from
+ * the rail's foot, level with the bar of what plays (D722 §6), went to its chips (the owner,
+ * 2026-12-16, confirmed 2026-12-19).
  */
 function acrossFromTheSide(
   from: HTMLElement,
   direction: Direction,
-  {
-    region,
-    moving,
-    next,
-  }: {
-    readonly region: HTMLElement;
-    readonly moving: FocusMoving;
-    readonly next: HTMLElement | undefined;
-  },
+  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
 ): HTMLElement | undefined {
   const side = from.closest(`[${sideAttribute}]`)?.getAttribute(sideAttribute);
   if (side === undefined || side === null || awayFrom[side] !== direction) {
-    return next;
+    return undefined;
   }
   const page = region.querySelector("main") ?? region;
   const kept = moving.memory.rememberedIn(page) ?? pageArrivalIn(page);
-  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : undefined;
 }
 
 /**
