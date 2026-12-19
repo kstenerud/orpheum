@@ -36,3 +36,6 @@ export {
 export type { AirPlayFollowed, WirelessTargeted } from "./airplay.ts";
 export { chooseFilmChannel, filmChannelOf, hearFilmChannel } from "./film-channel.ts";
 export type { FilmChannel } from "./film-channel.ts";
+// Whether this is a handheld, which the bar's controls ask on every page (control-set-here.ts).
+export { hasControlsBeyondThePage, isHandheld } from "./hidden.ts";
+export type { HandheldSigns, HiddenPage } from "./hidden.ts";

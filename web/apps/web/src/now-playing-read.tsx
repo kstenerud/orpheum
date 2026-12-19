@@ -260,18 +260,21 @@ export function useHostPlaying(membership: Membership): Playing {
 /**
  * The session its person joined as a guest as what plays, read by a panel of it, which plays
  * nothing: its film by the title the group names, where it names one, commanded as the guest's link
- * allows. Ended, it ends here as on any page of a guest's (useSessionEnd): the membership forgotten,
- * the page home and told why.
+ * allows. Ended, it ends here as on any signed-in page of a guest's (useSessionEnd): the membership
+ * forgotten, the page home and told why.
  */
 export function useGuestPlaying(membership: Membership): Playing {
   const { t } = useTranslation();
+  const token = useToken();
   const { snapshot, connection } = useTogether({
     credential: membership.credential,
-    sessionToken: useToken(),
+    sessionToken: token,
     role: "panel",
   });
   const { over } = useSessionEnd(true, undefined);
-  useOverWhenEnded(snapshot, over.end, "gone");
+  // A guest by link alone's own page says why it ended (GuestsWayIn): the bar beside it ending it too
+  // forgot the membership first, and their Play page, a guest's no more, asked for the sign-in.
+  useOverWhenEnded(token === undefined ? undefined : snapshot, over.end, "gone");
   const session = useSessionState(membership.credential);
   const film = useSessionFilm(session, {});
   const source = useRemoteSource({ snapshot, connection, durationMs: film.durationMs });

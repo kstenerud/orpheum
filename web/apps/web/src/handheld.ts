@@ -5,7 +5,7 @@ import {
   isHandheld,
   type HandheldSigns,
   type HiddenPage,
-} from "@orpheum/player";
+} from "@orpheum/player/without-hls"; // the bar asks it on every page, which plays nothing
 
 /** This browser's signs of a handheld: its touch points and its main pointer. */
 function browserSigns(): HandheldSigns {

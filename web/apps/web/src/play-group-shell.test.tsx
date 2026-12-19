@@ -161,13 +161,15 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.querySelector("dialog")).toBeNull();
     expect(isSessionPanelOpen()).toBe(false);
-    // No bar of what plays elsewhere on the session's own page: it is the session's device here.
-    expect(container.querySelector(".now-playing")).toBeNull();
+    // The bar stands here as on every page (D752 §2), reading the page's one connection.
+    expect(container.querySelector(".now-playing")).not.toBeNull();
+    // The guest's page is a video device by its credential, on the one connection the bar opened
+    // (D759): it says so as it holds it, and its voice says "both" beside it.
+    expect(sockets.session.openedCount()).toBe(1);
     const hellos = sockets.session.heard.filter((each) => each["type"] === "hello");
-    // The guest's page is a video device by its credential; its voice says hello beside it.
-    expect(hellos).toContainEqual(
-      expect.objectContaining({ credential: "viewer-credential", role: "video" }),
-    );
+    expect(hellos[0]).toEqual(expect.objectContaining({ credential: "viewer-credential" }));
+    const said = sockets.session.heard.filter((each) => each["type"] === "role");
+    expect(said.map((each) => each["role"])).toContain("video");
     await sockets.session.say({
       type: "group",
       seq: 2,
@@ -240,10 +242,10 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("leaves from the session's panel, opened by the phone's card's Session: home, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
+  it("leaves from the session's panel, opened by the bar's chip of who watches: home, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
     const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
     const { services, heard, sockets } = made;
-    await click(mounted.container.querySelector(".now-playing .now-playing__session"));
+    await click(mounted.container.querySelector('.session-chip[aria-label^="Watching with: "]'));
     // The panel reads the page's one connection, the bar's: it opens none of its own.
     await settleUntil(() => isSessionPanelOpen());
     expect(sockets.session.openedCount()).toBe(1);
@@ -263,7 +265,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("ends a session the server no longer has as the bar asks after it: home, the membership forgotten, no card, the bar gone (the owner's S23, 2026-10-30)", async () => {
+  it("ends a session the server no longer has as the bar asks after it: home, the membership forgotten, the bar idle (the owner's S23, 2026-10-30)", async () => {
     const { services, sockets } = signedInGuest("/about");
     const mounted = await mount(withServices(<App />, services));
     await sockets.live.accept();
@@ -273,7 +275,9 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     expect(isSessionPanelOpen()).toBe(false);
-    expect(mounted.container.querySelector(".now-playing")).toBeNull();
+    // The bar stands on every page (D752 §2): idle, leading to no film of the session's.
+    await settleUntil(() => mounted.container.querySelector(".now-playing") !== null);
+    expect(mounted.container.querySelector(toTheFilm)).toBeNull();
     mounted.unmount();
   });
 
@@ -413,15 +417,18 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("closes the session's connection and voice still as the guest goes elsewhere from the group's film", async () => {
+  // A member still, the guest elsewhere has the bar read the session (D752 §2): the page's one
+  // connection stays (D759), no longer a player's or a voice's.
+  it("keeps the session's one connection as the guest goes elsewhere from the group's film, its voice still and its role the bar's", async () => {
     const { services, opened, mounted } = await onTheGroupsFilm();
-    const sessions = opened.slice(1);
+    const before = opened.length;
     act(() => {
       services.navigation.go({ screen: "about" });
     });
-    await settleUntil(() => sessions.every((socket) => socket.isClosed));
-    expect(sessions.every((socket) => socket.isClosed)).toBe(true);
-    expect(opened[0]?.isClosed).toBe(false); // the shell's live connection
+    await settleUntil(() => opened[1]?.role === "panel");
+    expect(opened.map((socket) => socket.isClosed)).toEqual([false, false]);
+    expect(opened).toHaveLength(before);
+    expect(mounted.container.querySelector(toTheFilm)).not.toBeNull();
     mounted.unmount();
   });
 

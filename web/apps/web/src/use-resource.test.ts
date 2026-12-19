@@ -640,20 +640,24 @@ describe("useResource's answers, kept for the tab by key (D478)", () => {
       held.push(useHeldAnswer<number>("shared"));
       return null;
     }
-    const watcher = await mount(createElement(Watcher));
-    expect(held.at(-1)).toBeUndefined();
-    await act(async () => {
-      handAnswer("shared", 7);
-      await Promise.resolve();
-    });
-    expect(held.at(-1)).toBe(7);
     const readers = sharedReaders(load, {});
-    const mounted = await mount(readers.tree);
-    await readers.showOnly("a");
-    expect(readers.seen.a?.[0]).toEqual({ state: "loaded", value: 7 });
-    expect(reads()).toBe(0);
-    mounted.unmount();
-    watcher.unmount();
+    // One mount for both: each mount starts the tab afresh, its answers forgotten (test-dom.tsx).
+    const mounted = await mount(
+      createElement(Fragment, null, createElement(Watcher), readers.tree),
+    );
+    try {
+      expect(held.at(-1)).toBeUndefined();
+      await act(async () => {
+        handAnswer("shared", 7);
+        await Promise.resolve();
+      });
+      expect(held.at(-1)).toBe(7);
+      await readers.showOnly("a");
+      expect(readers.seen.a?.[0]).toEqual({ state: "loaded", value: 7 });
+      expect(reads()).toBe(0);
+    } finally {
+      mounted.unmount();
+    }
   });
 });
 

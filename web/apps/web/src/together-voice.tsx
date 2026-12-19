@@ -130,14 +130,19 @@ function GuestSessionOf(props: {
   readonly onSession: (session: GuestSession | undefined) => void;
 }): null {
   const { membership, onSession } = props;
-  // The guest's player's connection too: the group's film page plays on it (play-group.tsx).
+  // The guest's player's connection too: the group's film page plays on it (play-group.tsx). By the
+  // page's token, as every other reader of the membership names it (the bar's, the panel's), so all
+  // hold the page's one connection (D759): by none, a signed-in guest's Play page opened a second
+  // beside the bar's, which the test's server never answered, and played the film as their own.
+  const token = useToken();
   const { connection, snapshot } = useTogether({
     credential: membership.credential,
+    sessionToken: token,
     role: "video",
   });
   // Everyone in the session is heard from the start, once the page's own device is welcomed and the
   // page has had its tap; Talk only opens the microphone (D281 §1).
-  const inUse = useVoice(membership, undefined, {
+  const inUse = useVoice(membership, token, {
     isReady: snapshot?.status === "connected" && props.hasHadATap,
     devices: props.devices,
   });

@@ -573,15 +573,21 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // part that reads it and its voice (session-connection.ts), and the role it says anew as what the
 // page does changes (the SDK's setRole and setStateEveryMs). No dependency came with it. Meant: a
 // page shows as one device of its person's, not one per part.
+// Then, 2026-12-19, the entry 315 to 316 kB, the page that joins a session 719 to 720 kB and every
+// other page 386 to 388 kB, each by under 1.5 kB: the frame that places the one bar of what plays on
+// every page (the UI revamp's slices 2 and 4, D752 §2) and useHeldAnswer, by which the bar shows the
+// last thing played without reading Home. Looked into first: hls.js had come with the bar (+4 kB), now
+// kept out through @orpheum/player/without-hls, and the bar itself loads in its own chunk after the
+// page. No dependency came with it. Meant: one bar on every page.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 315,
+  "apps/web/src/client-main.tsx": 316,
   /** Every other page that plays nothing. */
-  other: 386,
+  other: 388,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 719,
+  playing: 720,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

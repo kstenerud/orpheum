@@ -10,7 +10,7 @@ import { NoticeNote } from "./notice-note.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import { navigationFormOf, type LibraryOrder } from "./navigation-places.ts";
 import { useDeviceForm } from "./device-on-root.ts";
-import { NowPlayingPlace } from "./now-playing.tsx";
+import { NowPlayingPlace } from "./now-playing-place-code.tsx";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./play-guest.ts";
