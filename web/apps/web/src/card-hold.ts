@@ -5,6 +5,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { onCommand, onCommandRelease, type CommandDetail } from "./input-commands.ts";
 import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
+import { listenForMenuAsked } from "./menu-asked.ts";
 
 /**
  * How long OK (a remote's select, a keyboard's Enter, a controller's OK) is held on a card before
@@ -28,7 +29,7 @@ interface CardHold {
  * held OK's repeats, nor the link by a click the release might bring. The input layer's own press of
  * OK, at its keydown, is kept from the link, so a long press never also plays the film. A mouse's
  * right-click opens it too, as it opens a file's row's (the audit of the forms' differences, P2),
- * in place of the browser's menu for the link; a finger's long press stays the browser's. A mouse's
+ * in place of the browser's menu for the link; a finger's long press stays the browser's (menu-asked.ts). A mouse's
  * click and a finger's tap are the link's own.
  */
 export function useCardHold(
@@ -43,30 +44,17 @@ export function useCardHold(
     if (!isOn || link === null) {
       return undefined;
     }
-    const heardKey = (event: KeyboardEvent): void => {
-      if (isMenuKey(event) && event.target === link) {
-        event.preventDefault();
-        openedRef.current();
-      }
-    };
-    let isRightClick = false;
-    const pressed = (event: PointerEvent): void => {
-      isRightClick = event.pointerType === "mouse" && event.button === 2;
-    };
-    const asked = (event: MouseEvent): void => {
-      if (isRightClick) {
-        isRightClick = false;
-        event.preventDefault();
-        openedRef.current();
-      }
-    };
-    link.addEventListener("keydown", heardKey);
-    link.addEventListener("pointerdown", pressed);
-    link.addEventListener("contextmenu", asked);
+    const stopListening = listenForMenuAsked(link, {
+      menuAt: (target) =>
+        target instanceof Node && link.contains(target)
+          ? () => {
+              openedRef.current();
+            }
+          : undefined,
+      fingers: "browsers-menu",
+    });
     return () => {
-      link.removeEventListener("keydown", heardKey);
-      link.removeEventListener("pointerdown", pressed);
-      link.removeEventListener("contextmenu", asked);
+      stopListening();
       holdRef.current?.stop();
     };
   }, [cardRef, isOn, openedRef]);
@@ -134,9 +122,4 @@ function startHold(link: HTMLElement, open: () => void): CardHold {
     link.removeEventListener("click", swallowClick, true);
   }
   return { stop: stopHearing };
-}
-
-/** Whether a key is a keyboard's own for a context menu: the Menu key, or Shift+F10 (D597 §1). */
-export function isMenuKey(event: KeyboardEvent): boolean {
-  return event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
 }

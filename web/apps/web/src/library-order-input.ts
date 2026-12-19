@@ -9,7 +9,7 @@
 
 import { useEffect, type RefObject } from "react";
 
-import { isMenuKey } from "./card-hold.ts";
+import { listenForMenuAsked } from "./menu-asked.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import type { Command } from "./input-buttons.ts";
 import { useCommands } from "./input-told.ts";
@@ -231,7 +231,7 @@ function useRowsCarried(list: RefObject<HTMLElement | null>, moving: LibraryOrde
 
 /**
  * Opens a row's menu, its "…", from the row's link: at a mouse's secondary button, and at the Menu
- * key or Shift+F10 (card-hold.ts's isMenuKey). A finger's long press, which a browser also tells as
+ * key or Shift+F10 (menu-asked.ts). A finger's long press, which a browser also tells as
  * a context menu, is the hold that carries the row, so it opens nothing, the browser's own menu
  * for a link included.
  */
@@ -241,38 +241,15 @@ function useRowMenuOpened(list: RefObject<HTMLElement | null>): void {
     if (element === null) {
       return undefined;
     }
-    let isLastPressAFingers = false;
-    const open = (row: HTMLElement): void => {
-      row.querySelector<HTMLElement>(`.${rowMoreClass}`)?.click();
-    };
-    const pressed = (event: PointerEvent): void => {
-      isLastPressAFingers = event.pointerType !== "mouse";
-    };
-    const asked = (event: MouseEvent): void => {
-      const row = rowAt(event.target);
-      if (row === null) {
-        return;
-      }
-      event.preventDefault();
-      if (!isLastPressAFingers) {
-        open(row);
-      }
-    };
-    const keyed = (event: KeyboardEvent): void => {
-      const row = rowAt(event.target);
-      if (row !== null && isMenuKey(event)) {
-        event.preventDefault();
-        open(row);
-      }
-    };
-    element.addEventListener("pointerdown", pressed);
-    element.addEventListener("contextmenu", asked);
-    element.addEventListener("keydown", keyed);
-    return () => {
-      element.removeEventListener("pointerdown", pressed);
-      element.removeEventListener("contextmenu", asked);
-      element.removeEventListener("keydown", keyed);
-    };
+    return listenForMenuAsked(element, {
+      menuAt: (target) => {
+        const row = rowAt(target);
+        return row === null
+          ? undefined
+          : () => row.querySelector<HTMLElement>(`.${rowMoreClass}`)?.click();
+      },
+      fingers: "nothing",
+    });
   }, [list]);
 }
 
