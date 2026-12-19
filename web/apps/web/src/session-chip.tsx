@@ -73,18 +73,25 @@ function companyShown(
 
 /**
  * One chip: a dot and its words, a pill 36 px tall on a computer, 30 px on a phone (isCompact),
- * pressed over 44 px either way (ui.md rule 2). onPress opens the sheet at the chip's section.
+ * pressed over 44 px either way (ui.md rule 2). onPress opens the sheet at the chip's section. A lit
+ * chip only as the server last said it (isLastHeard), the live connection down, is drawn faint and
+ * says so (VQ477): a cast perhaps long over is not vouched for.
  */
 export function SessionChip(props: {
   readonly state: SessionChipState;
   readonly isCompact?: boolean | undefined;
+  readonly isLastHeard?: boolean | undefined;
   readonly onPress: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { label, isLit } = chipShown(props.state, t);
+  const isAsLastHeard = isLit && props.isLastHeard === true;
   const classes = ["session-chip"];
   if (isLit) {
     classes.push("session-chip--lit");
+  }
+  if (isAsLastHeard) {
+    classes.push("session-chip--as-last-heard");
   }
   if (props.isCompact === true) {
     classes.push("session-chip--compact");
@@ -95,6 +102,7 @@ export function SessionChip(props: {
     <ButtonByRole
       className={classes.join(" ")}
       aria-label={t(name, { label })}
+      title={isAsLastHeard ? t("nowPlaying.asLastHeard") : undefined}
       onClick={props.onPress}
     >
       <span className="session-chip__face">

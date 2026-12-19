@@ -237,6 +237,8 @@ export const enPlay = {
     startOverForEveryone: "Start over for everyone",
     openRemote: "Open remote",
     playForEveryone: "Play for everyone",
+    // A screen picked and nothing sent to it yet, remembered until Play (R31).
+    playOn: "Play on {{screen}}",
     onThisDevice: "on this device",
     // On a television (D740's boards 41 and 44).
     onThisTelevision: "on this TV",

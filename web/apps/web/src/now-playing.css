@@ -1,33 +1,45 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The bar of what plays elsewhere (D722 §6, D740's slice 7). Wide, it runs along the bottom of the
- * window beside the rail, in three zones; on a phone it is a card just over the bar of tabs. The
- * frame keeps the page clear of it while it is there.
+ * The bar of what plays (D722 §6, D752; the revamp's slice 2), on every page but a television's. On
+ * a computer one line along the window's foot beside the rail, 64 px playing and 48 idle, in three
+ * zones; on a phone, over its tabs, a film row of 56 px (48 idle) over a row of the chips. The frame
+ * keeps the page clear of it: what it takes of the window's foot is --now-playing-room, which the
+ * page, Admin's frame and the alphabet rail (listed-pages-frame.css, browse.css) keep clear of.
  */
 
-/* Wide, a control's height and a margin round it, under its line of how far along. What
-   it takes of the window's foot is --now-playing-room, which the page and the alphabet rail
-   (browse.css) keep clear of. */
-.app-shell--rail:has(.now-playing) {
-  --now-playing-height: calc(var(--size-control) + var(--space-4));
-  --now-playing-room: var(--now-playing-height);
+/* The frame round the bar: the shell, the Play page's own, and a guest by link's page (app.tsx). */
+:is(.app-shell, .now-playing-frame):has(> .now-playing) {
+  --now-playing-chip-row: 2.75rem;
+  --now-playing-room: var(--size-bar-desktop);
 
-  padding-block-end: var(--now-playing-room);
+  box-sizing: border-box;
+  padding-block-end: calc(var(--navigation-bottom-room, 0px) + var(--now-playing-room));
 }
 
-/* Over a phone's tabs, a gap under it. */
-.app-shell--tabs:has(.now-playing) {
-  --now-playing-height: 4rem;
-  --now-playing-room: calc(var(--now-playing-height) + var(--space-2));
+:is(.app-shell, .now-playing-frame):has(> .now-playing--idle) {
+  --now-playing-room: var(--size-bar-idle);
+}
 
-  padding-block-end: calc(var(--navigation-bottom-room) + var(--now-playing-room));
+:is(.app-shell, .now-playing-frame):has(> .now-playing--phone) {
+  --now-playing-room: calc(var(--size-bar-phone-film) + var(--now-playing-chip-row));
+}
+
+:is(.app-shell, .now-playing-frame):has(> .now-playing--phone.now-playing--idle) {
+  --now-playing-room: calc(var(--size-bar-idle) + var(--now-playing-chip-row));
+}
+
+/* A phone's idle bar with no last played is its chip row alone. */
+:is(.app-shell, .now-playing-frame):has(> .now-playing--phone > .now-playing__film-row:empty) {
+  --now-playing-room: var(--now-playing-chip-row);
 }
 
 .now-playing {
+  --now-playing-height: var(--size-bar-desktop);
+
   position: fixed;
   z-index: var(--layer-sticky);
-  inset: auto 0 0 var(--navigation-rail-width);
+  inset: auto 0 0;
   display: grid;
   grid-template-columns: minmax(10rem, 1fr) auto minmax(0, 1fr);
   gap: var(--space-4);
@@ -39,18 +51,73 @@
   background: var(--color-surface-raised);
 }
 
-.now-playing--compact {
-  inset: auto var(--space-2) calc(var(--navigation-bottom-room) + var(--space-2));
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
-  height: var(--now-playing-height);
+.now-playing--idle {
+  --now-playing-height: var(--size-bar-idle);
+}
+
+/* Beside the rail, not under it. */
+.app-shell--rail > .now-playing {
+  inset-inline-start: var(--navigation-rail-width);
+}
+
+/* On a computer the film row's two parts are the bar's first two zones. */
+.now-playing:not(.now-playing--phone) > .now-playing__film-row {
+  display: contents;
+}
+
+.now-playing__chip-row,
+.now-playing__chips {
+  display: flex;
   gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.now-playing__chip-row {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+/* A phone's: the film row over the chip row, just over the tabs. */
+.now-playing--phone {
+  --now-playing-height: var(--size-bar-phone-film);
+
+  inset-block-end: var(--navigation-bottom-room, 0px);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: auto;
+  padding: 0;
+}
+
+.now-playing--phone.now-playing--idle {
+  --now-playing-height: var(--size-bar-idle);
+}
+
+.now-playing--phone > .now-playing__film-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--now-playing-height);
   padding: 0 var(--space-2);
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-raised);
+}
+
+.now-playing--phone > .now-playing__film-row:empty {
+  display: none;
+}
+
+.now-playing--phone .now-playing__open {
+  flex: 1 1 auto;
+}
+
+.now-playing--phone > .now-playing__chip-row {
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: var(--now-playing-chip-row);
+  padding: 0 var(--space-2);
+  border-block-start: 1px solid var(--color-chip-row-border);
+  background: var(--color-chip-row);
 }
 
 .now-playing__open {
@@ -68,7 +135,7 @@
   text-align: start;
 }
 
-/* A poster, two by three, as tall as the bar less a margin: never past its edges. */
+/* A poster, two by three, as tall as the row less a margin: never past its edges. */
 .now-playing__thumb {
   flex: none;
   display: grid;
@@ -104,41 +171,13 @@
   white-space: nowrap;
 }
 
-/* The middle's transport, back 10, play or pause, forward 10, with no room kept for a previous or a
-   next: the bar moves to neither. */
-.now-playing__middle .player-controls__move-place {
-  display: none;
-}
-
-.now-playing__middle .player-controls {
-  gap: 0;
-}
-
-.now-playing__right {
-  display: flex;
+/* The idle bar's Play, the accent's filled button, the bar's middle. */
+.now-playing__play {
+  display: inline-flex;
+  flex: none;
   gap: var(--space-2);
   align-items: center;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-.now-playing__people {
-  display: inline-flex;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Blue while this device casts, the icon button's running mark: a cast is live (D740's colour roles). */
-.now-playing__cast {
-  display: inline-flex;
-}
-
-.now-playing__main {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-control);
+  min-height: var(--size-chip);
   padding: 0 var(--space-4);
   border-radius: var(--radius-control);
   background: var(--color-accent);
@@ -148,23 +187,25 @@
   white-space: nowrap;
 }
 
-:where(:root:not([data-input="touch"])) .now-playing__main:hover {
+.now-playing__play-icon {
+  width: 1em;
+  height: 1em;
+}
+
+:where(:root:not([data-input="touch"])) .now-playing__play:hover {
   background: var(--color-accent-hover);
 }
 
-/* Session ▴, in the blue's outline: the session is live (D740's colour roles). */
-.now-playing__session {
-  min-height: var(--size-control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-status);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--color-status);
-  font: inherit;
-  white-space: nowrap;
+/* The transport, with no room kept for a previous or a next the bar does not show. */
+.now-playing__middle .player-controls__move-place {
+  display: none;
 }
 
-/* Along the wide bar's top; along the phone card's foot, two pixels of the accent. */
+.now-playing__middle .player-controls {
+  gap: 0;
+}
+
+/* Along the bar's top, three pixels of the accent; two along the phone's. */
 .now-playing__progress {
   position: absolute;
   inset: 0 0 auto;
@@ -177,8 +218,7 @@
   accent-color: var(--color-accent);
 }
 
-.now-playing--compact > .now-playing__progress {
-  inset: auto 0 0;
+.now-playing--phone > .now-playing__progress {
   height: 2px;
 }
 

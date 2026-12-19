@@ -33,13 +33,13 @@ const ready = {
   isAccepted: true,
 };
 
-/** The bar's cast button as a test reads it. */
+/** The bar's output chip as a test reads it. */
 interface SignRead {
   readonly name: string | null;
   readonly look: "lit" | "faint" | "none";
   readonly said: string | null;
 }
-const lit: SignRead = { name: "Playing on Fire TV", look: "lit", said: null };
+const lit: SignRead = { name: "Playing on: Fire TV", look: "lit", said: null };
 const faint: SignRead = {
   ...lit,
   look: "faint",
@@ -47,17 +47,22 @@ const faint: SignRead = {
 };
 const none: SignRead = { name: null, look: "none", said: null };
 
-/** The bar's cast button: its name, its look, lit or faint (as last heard), and what it says of it; none with no bar. */
+/**
+ * The bar's output chip as it names a cast: its name, its look, lit or faint (as last heard), and what
+ * it says of it; none while it names this device, or with no bar.
+ */
 function castSign(): SignRead {
-  const sign = mounted?.container.querySelector(".now-playing .now-playing__cast");
-  if (sign === null || sign === undefined) {
+  const chip = mounted?.container.querySelector(
+    '.now-playing .session-chip[aria-label^="Playing on: "]',
+  );
+  const name = chip?.getAttribute("aria-label") ?? null;
+  if (chip === null || chip === undefined || name === "Playing on: This device") {
     return none;
   }
-  const button = sign.querySelector("[role=button]");
   return {
-    name: button?.getAttribute("aria-label") ?? null,
-    look: button?.classList.contains("icon-button--as-last-heard") === true ? "faint" : "lit",
-    said: sign.getAttribute("title"),
+    name,
+    look: chip.classList.contains("session-chip--as-last-heard") ? "faint" : "lit",
+    said: chip.getAttribute("title"),
   };
 }
 
@@ -75,7 +80,7 @@ async function trayMounted(): Promise<FakeTogetherServer> {
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <NowPlayingPlace form="rail" />
+        <NowPlayingPlace form="rail" hasLastPlayed={false} />
       </LiveProvider>,
       {
         ...servedBy({ "GET /me/casts": [200, { casts: [] }] }, [], "token"),
@@ -120,7 +125,7 @@ it("draws the bar's sign of the cast faint, saying as last heard, while the conn
   expect(castSign()).toEqual(lit);
 });
 
-it("takes the bar away once the server, connected again, says the cast its sign was faint for is over", async () => {
+it("turns the bar's output chip back to this device once the server, connected again, says the cast it was faint for is over", async () => {
   const server = await trayCasting();
   await putAwayAndShownAgain(server);
   await server.say({ type: "sending" });

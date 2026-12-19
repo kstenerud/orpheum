@@ -15,6 +15,7 @@ import {
   forgetEveryAnswer,
   handAnswer,
   readAhead,
+  useHeldAnswer,
   useResource,
   type Given,
   type Resource,
@@ -630,6 +631,29 @@ describe("useResource's answers, kept for the tab by key (D478)", () => {
     expect(readers.seen.c?.[0]).toEqual({ state: "loading" });
     expect(readers.seen.c?.at(-1)).toEqual({ state: "loaded", value: 3 });
     mounted.unmount();
+  });
+
+  it("shows useHeldAnswer the answer the tab holds as it is kept, reading nothing, and leaves a handed one to its first reader", async () => {
+    const { load, reads } = counted();
+    const held: (number | undefined)[] = [];
+    function Watcher(): null {
+      held.push(useHeldAnswer<number>("shared"));
+      return null;
+    }
+    const watcher = await mount(createElement(Watcher));
+    expect(held.at(-1)).toBeUndefined();
+    await act(async () => {
+      handAnswer("shared", 7);
+      await Promise.resolve();
+    });
+    expect(held.at(-1)).toBe(7);
+    const readers = sharedReaders(load, {});
+    const mounted = await mount(readers.tree);
+    await readers.showOnly("a");
+    expect(readers.seen.a?.[0]).toEqual({ state: "loaded", value: 7 });
+    expect(reads()).toBe(0);
+    mounted.unmount();
+    watcher.unmount();
   });
 });
 

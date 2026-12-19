@@ -19,10 +19,10 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** The name of the bar's cast button, or undefined with no bar. */
+/** The name of the bar's output chip, or undefined with no bar. */
 function castSign(): string | null | undefined {
   return mounted?.container
-    .querySelector(".now-playing .now-playing__cast [role=button]")
+    .querySelector('.now-playing .session-chip[aria-label^="Playing on: "]')
     ?.getAttribute("aria-label");
 }
 
@@ -37,13 +37,13 @@ function pageEvent(type: "pagehide" | "pageshow", isPersisted: boolean): Promise
 // The owner, 2026-12-06 (VQ477): a phone casting was locked, the cast ended meanwhile, and once unlocked
 // the tray's Cast sign stayed blue until the page was reloaded: the page had been put away with a
 // pagehide and handed back with no persisted pageshow, and its live connection waited for one for good.
-// The sign of a cast on is the bar's now (D722 §6).
-it("takes the cast's bar away once a page put away and shown again hears that the cast it sent is over", async () => {
+// The sign of a cast on is the bar's output chip now (D722 §6, D752 §3).
+it("turns the bar idle, its output chip this device, once a page put away and shown again hears that the cast it sent is over", async () => {
   const server = fakeTogetherServer();
   mounted = await mount(
     withServices(
       <LiveProvider>
-        <NowPlayingPlace form="rail" />
+        <NowPlayingPlace form="rail" hasLastPlayed={false} />
       </LiveProvider>,
       {
         ...servedBy({ "GET /me/casts": [200, { casts: [] }] }, [], "token"),
@@ -65,8 +65,7 @@ it("takes the cast's bar away once a page put away and shown again hears that th
       isAccepted: true,
     },
   });
-  await settleUntil(() => castSign() !== undefined); // the bar's code loaded
-  expect(castSign()).toBe("Playing on Fire TV");
+  await settleUntil(() => castSign() === "Playing on: Fire TV"); // the bar's code loaded
   await pageEvent("pagehide", false); // the phone locked
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange")); // unlocked: the page visible again
@@ -76,6 +75,6 @@ it("takes the cast's bar away once a page put away and shown again hears that th
   expect(server.openedCount()).toBe(2);
   await server.accept();
   await server.say({ type: "sending" });
-  expect(castSign()).toBeUndefined();
-  expect(mounted.container.querySelector(".now-playing")).toBeNull();
+  expect(castSign()).toBe("Playing on: This device");
+  expect(mounted.container.querySelector(".now-playing--idle")).not.toBeNull();
 });

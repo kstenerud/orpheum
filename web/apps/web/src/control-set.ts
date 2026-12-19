@@ -157,16 +157,6 @@ export function barControlsOf(shown: readonly Control[]): PlayerControl[] {
   return [...new Set(shown.flatMap((control) => drawn[control] ?? []))];
 }
 
-/** A bar's buttons for source, a film's (the now-playing bar's, until slice 2 reshapes it). */
-export function barControlsFor(
-  source: Pick<PlayerSource, "canSeek" | "canPlayPause">,
-  form: "desktopBar" | "phoneBar",
-): PlayerControl[] {
-  return barControlsOf(
-    controlSet({ ...placeOf(undefined), rights: rightsOf(source), form, hasLevel: false }),
-  );
-}
-
 /** The overlay's own buttons on a device: its way up, the sound, the menus and full screen. */
 function overlayExtras(device: OverlayDevice): Partial<Record<Control, boolean>> {
   return {

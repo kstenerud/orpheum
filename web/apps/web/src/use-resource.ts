@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { reportFailure } from "@orpheum/sdk";
-import { use, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import {
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
 
 import type { AskOutcome, Poller } from "./polling.ts";
 import { rememberedInTheSession } from "./remembered.ts";
@@ -191,6 +199,41 @@ function keep(key: string, value: unknown, isRead: boolean): void {
   for (const hear of readersOf.get(key) ?? []) {
     hear(value, answer);
   }
+  for (const watch of watchersOf.get(key) ?? []) {
+    watch();
+  }
+}
+
+/**
+ * Who watches a key's answer without reading it (useHeldAnswer), told of each answer kept. Apart
+ * from its readers: a watcher is no reader, so an answer read ahead or handed stays the next
+ * reader's, which asks nothing for it.
+ */
+const watchersOf = new Map<string, Set<() => void>>();
+
+/**
+ * The answer the tab holds for key, as the type its readers load, drawn again as another is kept. It
+ * never reads key, so it asks the server nothing: the idle bar shows the last thing played from Home's
+ * read once a page has read it (now-playing-idle.tsx), rather than read Home on every page.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- its caller names the type its key reads
+export function useHeldAnswer<T>(key: string): T | undefined {
+  const subscribe = useCallback(
+    (onKept: () => void) => {
+      const watchers = watchersOf.get(key) ?? new Set<() => void>();
+      watchersOf.set(key, watchers);
+      watchers.add(onKept);
+      return () => {
+        watchers.delete(onKept);
+        if (watchers.size === 0 && watchersOf.get(key) === watchers) {
+          watchersOf.delete(key);
+        }
+      };
+    },
+    [key],
+  );
+  const held = (): T | undefined => heldAnswer<T>(key);
+  return useSyncExternalStore(subscribe, held, held);
 }
 
 /**

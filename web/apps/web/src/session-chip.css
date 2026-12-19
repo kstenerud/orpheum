@@ -59,6 +59,14 @@
   background: none;
 }
 
+/* Lit only as the server last said it, the live connection down (VQ477): faint after a wait, as the
+   icon buttons' last heard is (icon-button.css), so a connection back within it never flickers it. */
+.session-chip--as-last-heard {
+  opacity: 0.55;
+  transition-property: opacity;
+  transition-delay: var(--delay-as-last-heard);
+}
+
 /* A hover is a pointer's, as base.css's. */
 :where(:root:not([data-input="touch"])) .session-chip:hover .session-chip__face {
   border-color: currentcolor;

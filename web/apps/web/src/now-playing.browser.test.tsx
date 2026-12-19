@@ -53,7 +53,7 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
           </main>
           <LiveProvider>
             <CastsKeptOnEveryPage />
-            <NowPlayingPlace form={form} />
+            <NowPlayingPlace form={form} hasLastPlayed={false} />
           </LiveProvider>
         </div>,
         { ...services, openTogetherSocket: sockets.openSocket },

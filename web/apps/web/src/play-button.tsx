@@ -13,7 +13,6 @@ import { use, useRef, useState, type JSX, type ReactNode, type RefObject } from 
 import { useTranslation } from "react-i18next";
 
 import { Link } from "./link.tsx";
-import { useIsThePagesMainButton } from "./page-main-button.ts";
 import { destinationText, usePlayGoes, type PlayGoes } from "./play-goes.ts";
 import { usePhoneWidth } from "./phone-width.ts";
 import { PlayIcon } from "./player-icons.tsx";
@@ -37,16 +36,17 @@ interface PlayedFilm {
 
 /**
  * The left part, by what is on (the handoff's boards 2, 4 and 7): with this film cast, Open remote,
- * to its play page, whose video's area is its remote; with another film cast, the page's own words,
- * whose play page sends this film there with no question (PlayOrSendOn); with a session hosted, Play for everyone,
- * from the start (board 4: "In a session, Play starts from the beginning for everyone"); else the
- * page's own words (said undefined), which start where the film's start says (PlayedFilm).
+ * to its play page, whose video's area is its remote; with a screen picked and another film or none
+ * on it, Play on ‹screen› (R31), whose play page sends this film there with no question
+ * (PlayOrSendOn); with a session hosted, Play for everyone, from the start (board 4: "In a session,
+ * Play starts from the beginning for everyone"); else the page's own words (said undefined), which
+ * start where the film's start says (PlayedFilm).
  */
 function actionOf(
   goes: PlayGoes,
   film: PlayedFilm,
 ): {
-  readonly said?: "playButton.openRemote" | "playButton.playForEveryone";
+  readonly said?: "playButton.openRemote" | "playButton.playOn" | "playButton.playForEveryone";
   readonly to: Route;
 } {
   if (goes.castTo !== undefined && goes.castFileId === film.fileId) {
@@ -57,6 +57,9 @@ function actionOf(
       said: "playButton.playForEveryone",
       to: { ...playRoute(film), start: fromTheStart },
     };
+  }
+  if (goes.castTo !== undefined) {
+    return { said: "playButton.playOn", to: { ...playRoute(film), start: film.start ?? resumes } };
   }
   return { to: { ...playRoute(film), start: film.start ?? resumes } };
 }
@@ -76,8 +79,9 @@ type Shown = "picker" | "together" | undefined;
  * words; its right part, where it goes (destinationText) and a press to change it, which opens the
  * picker (cast-dialog.tsx): this device, the person's devices, the browser's own list and, for who
  * may start a session, Watch together, whose dialog replaces the picker's as a dialog opened from a
- * dialog does (ui.md rule 6). A device picked there takes a cast of this film at once, so every Play
- * after goes there until the cast is stopped.
+ * dialog does (ui.md rule 6). A device picked there is made ready with nothing on it and remembered
+ * until Play, which says Play on ‹screen› and sends the film there (R31), and every Play after goes
+ * there until the cast is stopped.
  */
 export function PlayButton(props: {
   readonly film: PlayedFilm;
@@ -90,7 +94,6 @@ export function PlayButton(props: {
   const [shown, setShown] = useState<Shown>(undefined);
   const whereRef = useRef<HTMLButtonElement>(null);
   const isPhone = usePhoneWidth();
-  useIsThePagesMainButton(); // the bar of what plays draws no main button of its own beside it
   const action = actionOf(goes, props.film);
   const where = destinationText(t, goes);
   const close = (): void => {
@@ -100,7 +103,7 @@ export function PlayButton(props: {
     <div className="play-button">
       <Link to={action.to} className="title__play">
         <PlayIcon className="title__play-icon" />
-        {action.said === undefined ? props.words : t(action.said)}
+        {action.said === undefined ? props.words : t(action.said, { screen: goes.castTo })}
       </Link>
       <button
         type="button"
@@ -120,7 +123,6 @@ export function PlayButton(props: {
       </button>
       {shown === "picker" ? (
         <PlayOnPicker
-          film={props.film}
           openerRef={isPhone ? undefined : whereRef}
           tab={<span>{where} ▾</span>}
           together={canStart ? { isOn: goes.isHosting, onPick: setShown } : undefined}
@@ -141,7 +143,6 @@ export function PlayButton(props: {
  * on a phone, a sheet from the screen's bottom, as every dialog is there (the handoff's boards 1 and 9).
  */
 function PlayOnPicker(props: {
-  readonly film: PlayedFilm;
   readonly openerRef: RefObject<HTMLButtonElement | null> | undefined;
   readonly tab: ReactNode;
   /** Its Watch together, for who may start a session: picked, shows (onPick) Watch Together's dialog. */
@@ -154,7 +155,6 @@ function PlayOnPicker(props: {
     <LaterScreen resetKey="cast-dialog">
       <GrownFromOpener openerRef={props.openerRef} tab={props.tab}>
         <CastDialog
-          film={{ ...props.film, start: props.film.start ?? resumes }}
           together={
             together === undefined
               ? undefined

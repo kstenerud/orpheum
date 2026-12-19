@@ -7,10 +7,10 @@ import { useServices } from "./services.ts";
 import { afterThenWhenIdle } from "./when-idle.ts";
 
 /**
- * Whether the Watch Together session's panel is open over the page (D740 §1, its slice 7): the one
- * panel, the desktop's pop-up grown out of the bar's Session ▴ and the phone's sheet, which never
- * moves the page; an old address of the pages it replaces opens it too (old-address-leaving.ts). One
- * for the tab, kept apart from the bar that draws it (now-playing-bar.tsx), whose code loads later.
+ * Whether Watch Together's dialog is open over the page (D740 §1, D752 §3): the one panel, opened by
+ * the bar's company chip (now-playing-chips.tsx), which never moves the page; an old address of the
+ * pages it replaces opens it too (old-address-leaving.ts). One for the tab, kept apart from the bar
+ * whose place draws it (now-playing.tsx), so the bar's turn from idle to playing keeps it open.
  */
 let isOpen = false;
 const listeners = new Set<() => void>();
@@ -24,7 +24,7 @@ function setOpen(isNowOpen: boolean): void {
   }
 }
 
-/** Opens the session's panel, which shows while a session is on. */
+/** Opens the session's panel. */
 export function openSessionPanel(): void {
   setOpen(true);
 }

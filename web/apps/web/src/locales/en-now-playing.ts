@@ -1,33 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The English catalogue's part for the bar of what plays elsewhere and the phone's card (D722 §6,
- * D740's slice 7), added as the bar's code loads (now-playing-words.ts), never with the first page
- * (home-imports.test.ts holds it): a page with no cast and no session draws none of them.
+ * The English catalogue's part for the bar of what plays and its chips (D722 §6, D740's slice 7,
+ * D752), added with the bar (now-playing-words.ts), which every page but a television's draws, idle
+ * or playing.
  */
 export const enNowPlaying = {
   nowPlaying: {
     bar: "Now playing",
-    sessionBar: "Watch together",
     nothing: "Nothing playing",
     toVideo: "Back to the video",
     toRemote: "Open the remote",
-    toSession: "Open the session",
-    backToVideo: "Back to video",
-    remote: "Remote",
-    session: "Session",
-    castTo: "Playing on {{name}}",
-    castNone: "Play on another device",
+    play: "Play",
+    playOn: "Play on {{screen}}",
+    playForEveryone: "Play for everyone",
     asLastHeard: "As last heard: reconnecting to the server",
     on: "On {{name}}",
     with: "with {{names, list}}",
     withStart: "With {{names, list}}",
     place: "{{at}} / {{length}}",
-    idle: "Watching together · nothing playing",
-    waiting: "{{names, list}} are waiting",
-    waitingOne: "{{names, list}} is waiting",
-    nobodyYet: "Nobody else has joined yet",
-    people: "In the session: {{names, list}}",
     chip: {
       here: "This device",
       handingOver: "→ {{screen}}…",

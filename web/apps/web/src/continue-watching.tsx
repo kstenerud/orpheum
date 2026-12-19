@@ -81,6 +81,23 @@ export function rowName(
 }
 
 /**
+ * How a row is named where it is shown, Continue Watching's card and the idle bar's last played
+ * (now-playing-idle.tsx): its film's name, or its series, place in the watched ordering and name.
+ */
+export function useRowNamer(): (row: ContinueWatchingRow) => string {
+  const { t } = useTranslation();
+  return (row) =>
+    rowName(
+      row,
+      (episode) =>
+        episode.place === undefined
+          ? t("continueWatching.episode", { ...episode })
+          : t("continueWatching.episodeInOrdering", { ...episode }),
+      (ordering, place) => placeCode(t, ordering, place),
+    );
+}
+
+/**
  * The rows of Continue Watching or Next Up (kind), each playing its file at once when chosen (D188),
  * with a way to hide it; and after a hide, a way to undo it, focus moved off the hidden card by
  * useFocusAfterHide.
@@ -99,18 +116,10 @@ export function ContinueWatchingView(props: {
   const warmsUp = useWarmsUpOnPress((fileId) =>
     rows.some((row) => row.unavailable === undefined && row.fileId === fileId),
   );
+  const nameOf = useRowNamer();
   if (rows.length === 0 && props.hiddenName === undefined) {
     return null;
   }
-  const nameOf = (row: ContinueWatchingRow): string =>
-    rowName(
-      row,
-      (episode) =>
-        episode.place === undefined
-          ? t("continueWatching.episode", { ...episode })
-          : t("continueWatching.episodeInOrdering", { ...episode }),
-      (ordering, place) => placeCode(t, ordering, place),
-    );
   return (
     <section
       ref={sectionRef}

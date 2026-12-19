@@ -558,7 +558,7 @@ describe("App", () => {
     mounted.unmount();
   });
 
-  it("shows the bar of what plays, with Session, while this tab hosts a session, and no sign in the tray (D722 §6, D740's slice 7)", async () => {
+  it("shows the bar's company chip as the session's while this tab hosts one, and no sign in the tray (D722 §6, D752 §3)", async () => {
     window.sessionStorage.clear();
     const services = servedBy(
       {
@@ -596,26 +596,29 @@ describe("App", () => {
       "token",
     );
     const mounted = await mount(withServices(<App />, services));
-    const bar = (): Element | null => mounted.container.querySelector(".now-playing");
-    const sign = (): Element | null => mounted.container.querySelector(".now-playing__session");
+    const company = (): string | null | undefined =>
+      mounted.container
+        .querySelector('.now-playing .session-chip[aria-label^="Watching with: "]')
+        ?.getAttribute("aria-label");
     expect(mounted.container.querySelector(".navigation a[href='/watch-together']")).toBeNull();
     expect(
       mounted.container.querySelector(".navigation [aria-label^='Watch Together']"),
     ).toBeNull();
-    expect(bar()).toBeNull();
+    await settleUntil(() => company() !== undefined);
+    // The idle bar on every page, alone.
+    expect(company()).toBe("Watching with: Alone");
     await act(async () => {
       keepMembership(tabStorage(), "host", { sessionId: 3, credential: "host-credential" });
       await Promise.resolve();
     });
-    await settleUntil(() => sign() !== null);
-    // Nothing playing in it yet: the session's bar.
-    expect(bar()?.getAttribute("aria-label")).toBe("Watch together");
-    expect(sign()?.textContent).toBe("Session ▴");
+    // Nothing playing in it yet: the idle bar, its company chip the session's.
+    await settleUntil(() => company() === "Watching with: Invited · waiting");
+    expect(mounted.container.querySelector(".now-playing--idle")).not.toBeNull();
     await act(async () => {
       forgetMembership(tabStorage(), "host");
       await Promise.resolve();
     });
-    expect(bar()).toBeNull();
+    await settleUntil(() => company() === "Watching with: Alone");
     mounted.unmount();
   });
 });

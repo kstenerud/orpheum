@@ -8,7 +8,9 @@ import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
 import { NoticeNote } from "./notice-note.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
-import type { LibraryOrder } from "./navigation-places.ts";
+import { navigationFormOf, type LibraryOrder } from "./navigation-places.ts";
+import { useDeviceForm } from "./device-on-root.ts";
+import { NowPlayingPlace } from "./now-playing.tsx";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./play-guest.ts";
@@ -123,9 +125,12 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
     return (
       <LaterScreen resetKey="together">
         <LiveProvider>
-          <GuestsWayIn />
-          {/* What failed that should have worked is said here as in the shell (D758). */}
-          <NoticeNote />
+          <div className="now-playing-frame">
+            <GuestsWayIn />
+            {/* What failed that should have worked is said here as in the shell (D758). */}
+            <NoticeNote />
+            <LinkGuestsBar />
+          </div>
         </LiveProvider>
       </LaterScreen>
     );
@@ -148,6 +153,15 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       <SignIn />
     </LaterScreen>
   );
+}
+
+/**
+ * The bar on a guest by link's page as on every page in the shell (D752; the revamp's slice 2), with
+ * no last played, a guest by link having no history of their own; never on a television.
+ */
+function LinkGuestsBar(): JSX.Element | null {
+  const form = navigationFormOf[useDeviceForm()];
+  return form === "television" ? null : <NowPlayingPlace form={form} hasLastPlayed={false} />;
 }
 
 /**

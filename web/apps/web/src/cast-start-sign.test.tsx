@@ -186,7 +186,7 @@ it("forgets, at each test's mount, the hosted details an earlier test's bar fetc
   );
   mounted = await mount(
     withServices(
-      <NowPlayingPlace form="rail" />,
+      <NowPlayingPlace form="rail" hasLastPlayed={false} />,
       servedBy({ "GET /together/17": [200, { ...hostedSession, sessionId: 17 }] }),
     ),
   );

@@ -7,7 +7,7 @@ import "./i18n.ts";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { barControlsFor } from "./control-set.ts";
+import { barControlsOf, controlSet, placeOf, rightsOf } from "./control-set.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
@@ -87,7 +87,17 @@ describe("the player's bar (D369 §1)", () => {
       withServices(
         <PlayerControls
           source={guests}
-          controls={[...barControlsFor(guests, "desktopBar"), "timeline"]}
+          controls={[
+            ...barControlsOf(
+              controlSet({
+                ...placeOf(undefined),
+                rights: rightsOf(guests),
+                form: "desktopBar",
+                hasLevel: false,
+              }),
+            ),
+            "timeline",
+          ]}
         />,
       ),
     );

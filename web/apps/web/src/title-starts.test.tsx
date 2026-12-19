@@ -133,11 +133,11 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     expect(words()).toEqual(["Open remote", "Play on Fire TV. Change", "Start over"]);
   });
 
-  it("plays its own film on the cast's device, not its remote, while another film is cast", async () => {
+  it("plays its own film on the cast's device, not its remote, saying Play on it, while another film is cast (R31)", async () => {
     const server = await starts();
     await server.say({ type: "sending", sending: { ...sending, fileId: 8 } });
     await settleUntil(() => words()[1] === "Play on Fire TV. Change");
-    expect(words()[0]).toBe("Play");
+    expect(words()[0]).toBe("Play on Fire TV");
     expect(play()?.getAttribute("href")).toBe("/play/4?item=2");
   });
 

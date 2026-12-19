@@ -196,16 +196,6 @@ function placesOf(shell: AppShellProps): (group: Destination["group"]) => JSX.El
 }
 
 /**
- * Whether the bar of what plays elsewhere stands on screen (D722 §6): on every page but a Play page,
- * whose player has every control, and a Watch Together guest's own page (together-join.tsx), which
- * is the session's device there already, so the bar's connection beside it would come and go in the
- * others' list of who is here as the guest moves on to the film.
- */
-function hasBarOfWhatPlays(screen: Route["screen"]): boolean {
-  return screen !== "play" && screen !== "together";
-}
-
-/**
  * The frame with the navigation in the form's shape (D722 §1): the rail (navigation-rail.tsx), a
  * phone's tabs (navigation-tabs.tsx) or a television's rail (navigation-television.tsx), the screen
  * beside or over it, no bar over it. While the panel or the list of libraries is open the screen is
@@ -252,9 +242,11 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
           </PageHasTopBarContext>
         </CanStartTogetherContext>
       </ShellMain>
-      {hasBarOfWhatPlays(props.currentScreen) && props.form !== "television" ? (
-        <NowPlayingPlace form={props.form} />
-      ) : null}
+      {/* The bar on every page, the Play page's and a guest's own among them, never on a television
+          (D752; the revamp's slice 2): the page's one connection is the session's too (D759). */}
+      {props.form === "television" ? null : (
+        <NowPlayingPlace form={props.form} hasLastPlayed={props.currentScreen !== "play"} />
+      )}
       {own.dialogs}
     </div>
   );
