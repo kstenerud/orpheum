@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "@orpheum/sdk";
-import { use, useMemo, type JSX, type ReactNode } from "react";
+import { use, useMemo, type JSX, type ReactNode, type RefObject } from "react";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { useBackTarget } from "./input-told.ts";
 import { PlayUpwardContext } from "./play-upward.ts";
 import { BackArrow } from "./player-back.tsx";
+import { videoHeldBy } from "./player-back-press.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLibraryContext } from "./up-trail.tsx";
@@ -185,18 +186,18 @@ function UpByTheRemote(props: { readonly up: Route }): null {
 
 /**
  * The full-screen overlay's way out and what plays (R51; D367 §6, §8; D407 §1): the player's one ←
- * (BackArrow), "← S1E1 Pilot", the page above a Play page being what plays, the video videoOf reads
+ * (BackArrow), "← S1E1 Pilot", the page above a Play page being what plays, the video videoRef holds
  * going into picture-in-picture as the page's ← puts it; a remote's Back hides the overlay first
  * (D407 §5, Q5), and while Up next shows, a press on it puts that away instead (the owner,
  * 2026-11-23). Nothing on a cast's receiver.
  */
 export function OverlayBack(props: {
-  readonly videoOf: () => HTMLVideoElement | null;
+  readonly videoRef: RefObject<HTMLVideoElement | null>;
 }): JSX.Element | null {
   const upward = use(PlayUpwardContext);
   const parent = upward === undefined ? undefined : parentOf(upward);
   if (parent === undefined) {
     return null;
   }
-  return <BackArrow parent={parent} videoOf={props.videoOf} isOverTheFilm />;
+  return <BackArrow parent={parent} videoOf={videoHeldBy(props.videoRef)} isOverTheFilm />;
 }

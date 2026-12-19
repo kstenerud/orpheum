@@ -153,7 +153,7 @@ function BarOffers(props: {
   return (
     <div className="page-controls__offers">
       <SkippedSign stretches={props.skipped} />
-      {props.isTv ? <OverlayBack videoOf={() => props.film.videoRef.current} /> : null}
+      {props.isTv ? <OverlayBack videoRef={props.film.videoRef} /> : null}
       {/* Back is left to the page, which it leaves for the film's (D407 §7). */}
       <ConvenienceArea
         film={props.film}

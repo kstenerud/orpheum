@@ -6,7 +6,7 @@
  * the browser refuses, the player is left for the page above, as the browser's own Back does (D367).
  */
 
-import type { MouseEvent } from "react";
+import type { MouseEvent, RefObject } from "react";
 
 import { isOnTelevision } from "./input-mode.ts";
 import { useBackTarget } from "./input-told.ts";
@@ -15,6 +15,13 @@ import { useServices } from "./services.ts";
 import { useSessionOutput } from "./session-store.ts";
 import { useCompany } from "./together-membership.ts";
 import type { Crumb } from "./upward.ts";
+
+/** The reader of the video a ref holds as the ← is pressed, for a ← over the film (OverlayBack). */
+export function videoHeldBy(
+  ref: RefObject<HTMLVideoElement | null>,
+): () => HTMLVideoElement | null {
+  return () => ref.current;
+}
 
 /** Whether the browser can put video in picture-in-picture now: none on a television, nor in Firefox. */
 function hasPictureInPicture(video: HTMLVideoElement | null): video is HTMLVideoElement {

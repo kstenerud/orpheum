@@ -166,7 +166,10 @@ function useIsInASession(): boolean {
   return isHosting || isViewing;
 }
 
-/** The castee's stage holds no video: its presses, keys and commands go to the castee, its target. */
+/**
+ * The castee's stage holds no video: its presses, keys and commands go to the castee, its target, and
+ * its ← leaves, with nothing for picture-in-picture.
+ */
 const noVideo: RefObject<HTMLVideoElement | null> = { current: null };
 
 /**
@@ -313,9 +316,6 @@ function CasteeContexts(props: {
   );
 }
 
-/** The castee page plays no video of its own: its ← leaves, with nothing for picture-in-picture. */
-const noVideoOf = (): null => null;
-
 /**
  * The castee page's bar: the way up, and under it its sign; the same bar before a film plays there.
  * No time the film ends (R42).
@@ -329,7 +329,7 @@ function CasteeTop(props: {
   return (
     <div className="castee-play__top" data-focus-container="">
       <div className="castee-play__heading">
-        <OverlayBack videoOf={noVideoOf} />
+        <OverlayBack videoRef={noVideo} />
       </div>
       <div className="castee-play__where">
         <h2 id="castee-play-sign" className="castee-play__sign">
