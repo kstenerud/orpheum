@@ -4,10 +4,10 @@
 import "./i18n.ts";
 
 import { everyRight, startingTuning, type RosterDevice, type TogetherSnapshot } from "@orpheum/sdk";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { DebugToolsContext } from "./debug-tools.tsx";
+import { debugPanelIf, mount } from "./test-dom.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 
 /** A video device of the roster, leading or not, and why when it leads. */
@@ -55,26 +55,35 @@ function sessionLedBy(leaderId: number, why: string): TogetherSnapshot {
   };
 }
 
-/** The debug view's lines of snapshot, its person's debug tools shown or not. */
-function linesOf(snapshot: TogetherSnapshot, showsDebugTools: boolean): string[] {
-  const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(
-    <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+/**
+ * The debug view's lines of snapshot, its person's debug tools shown or not: read in the Debug
+ * drawer's panel where shown (R72), and in the page as well, where they never are.
+ */
+async function linesOf(snapshot: TogetherSnapshot, showsDebugTools: boolean): Promise<string[]> {
+  const panel = debugPanelIf(showsDebugTools);
+  const mounted = await mount(
+    <DebugToolsContext value={panel}>
       <TogetherDebug snapshot={snapshot} />
     </DebugToolsContext>,
   );
-  return [...host.querySelectorAll("li, p")].map((line) => line.textContent);
+  const lines = [
+    ...(panel?.querySelectorAll("li, p") ?? []),
+    ...mounted.container.querySelectorAll("li, p"),
+  ];
+  const words = lines.map((line) => line.textContent);
+  mounted.unmount();
+  return words;
 }
 
 describe("Watch Together's leader debug view (the owner, 2026-10-29)", () => {
-  it("marks the device leading and this device, and the marks move with the lead", () => {
-    expect(linesOf(sessionLedBy(3, "putOn"), true)).toEqual([
+  it("marks the device leading and this device, and the marks move with the lead", async () => {
+    expect(await linesOf(sessionLedBy(3, "putOn"), true)).toEqual([
       "Karl: device 3 (video) · ▶ leading",
       "Kim: device 4 (video) · this device",
       "Kim: device 5 (video)",
       "playing · leader device 3 (Karl) · why putOn · this device 4",
     ]);
-    expect(linesOf(sessionLedBy(4, "leaderGone:hidden"), true)).toEqual([
+    expect(await linesOf(sessionLedBy(4, "leaderGone:hidden"), true)).toEqual([
       "Karl: device 3 (video)",
       "Kim: device 4 (video) · ▶ leading · this device",
       "Kim: device 5 (video)",
@@ -82,15 +91,15 @@ describe("Watch Together's leader debug view (the owner, 2026-10-29)", () => {
     ]);
   });
 
-  it("says when no device leads", () => {
-    expect(linesOf(sessionLedBy(0, ""), true).at(-1)).toBe(
+  it("says when no device leads", async () => {
+    expect((await linesOf(sessionLedBy(0, ""), true)).at(-1)).toBe(
       "playing · leader none · why none · this device 4",
     );
   });
 
   // D742 §3: two of one name are told apart here as everywhere in a session, this tab's own by
   // "(you)" and the other by the device they joined on.
-  it("tells apart two of one name, this tab's own and the other by their device", () => {
+  it("tells apart two of one name, this tab's own and the other by their device", async () => {
     const session = sessionLedBy(3, "putOn");
     const shared: TogetherSnapshot = {
       ...session,
@@ -114,14 +123,14 @@ describe("Watch Together's leader debug view (the owner, 2026-10-29)", () => {
       ],
     };
 
-    expect(linesOf(shared, true)).toEqual([
+    expect(await linesOf(shared, true)).toEqual([
       "Kim (Safari on iPhone): device 3 (video) · ▶ leading",
       "Kim (you): device 4 (video) · this device",
       "playing · leader device 3 (Kim (Safari on iPhone)) · why putOn · this device 4",
     ]);
   });
 
-  it("is hidden while the person's Show debug tools is off", () => {
-    expect(linesOf(sessionLedBy(3, "putOn"), false)).toEqual([]);
+  it("is hidden while the person's Show debug tools is off", async () => {
+    expect(await linesOf(sessionLedBy(3, "putOn"), false)).toEqual([]);
   });
 });

@@ -45,8 +45,10 @@ const clientKeys = new Set([
   "orpheum.debug.startOnFilmsPicture",
   // The tab's debug cap on its download rate (link-debug.ts, D380).
   "orpheum.debug.linkCapKbps",
-  // Whether a Chromecast cast to shows its log on the TV, a debug tool (google-cast.ts).
+  // Whether a Chromecast cast to shows its log on the TV, a debug tool (debug-tools.tsx).
   "orpheum.debug.castLogTicked",
+  // Whether an admin shows debug tools on this device, in the Debug drawer (debug-tools.tsx, R72).
+  "orpheum.debug.toolsShown",
   // The realm a person asked the page to remember (discovery-start.ts).
   "orpheum.discovery.realm",
   // Which face button of a game controller is OK on this browser (controller-choice.ts).

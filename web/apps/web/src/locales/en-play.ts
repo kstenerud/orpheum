@@ -161,6 +161,7 @@ export const enPlay = {
       open: "For testers",
       heading: "For testers",
     },
+    debugHeading: "The player",
     bare: {
       open: "Play in a bare player",
       back: "Back to the player",

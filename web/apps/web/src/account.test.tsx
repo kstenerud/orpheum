@@ -78,7 +78,6 @@ describe("your account", () => {
         canHostWatchTogether: false,
         canLinkTrakt: false,
         hasNoLibrary: false,
-        showsDebugTools: false,
         preferences,
       },
     } as const;
@@ -102,17 +101,11 @@ describe("your account", () => {
     expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /me");
   });
 
-  it("is ordered by how often each part is used, Testing last (ui-audit-2026-11-04.md §3)", async () => {
+  it("is ordered by how often each part is used, with no Testing: debug tools are an admin's, on Server › Developer (ui-audit-2026-11-04.md §3, R72)", async () => {
     const page = await accountOf(true);
     await settleUntil(() => page.querySelector("#playing-heading") !== null);
     const headings = [...page.querySelectorAll("h2")].map((heading) => heading.textContent);
-    expect(headings).toEqual([
-      "Activate a device",
-      "Playing",
-      "Change password",
-      "Your devices",
-      "Testing",
-    ]);
+    expect(headings).toEqual(["Activate a device", "Playing", "Change password", "Your devices"]);
   });
 
   it("places the sections the audit left: from away after the password, the link after home (D419 §2)", async () => {
@@ -150,7 +143,6 @@ describe("your account", () => {
       "Your server at home",
       "Your link",
       "Your devices",
-      "Testing",
     ]);
   });
 

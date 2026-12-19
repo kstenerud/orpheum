@@ -6299,7 +6299,6 @@ export interface components {
             isLevellingOn?: boolean;
             leftOutOfHomeLibraryIds?: number[] | null;
             libraryOrder?: components["schemas"]["LibraryOrderBody"];
-            showsDebugTools?: boolean;
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
@@ -7259,7 +7258,6 @@ export interface components {
             preferences?: components["schemas"]["MyPreferencesBody"];
             role: string;
             shell?: components["schemas"]["ShellBody"];
-            showsDebugTools: boolean;
         };
         UserEntryBody: {
             adminNote?: string;

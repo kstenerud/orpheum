@@ -93,7 +93,6 @@ describe("joining by a link while signed in", () => {
     canHostWatchTogether: false,
     canLinkTrakt: false,
     hasNoLibrary: false,
-    showsDebugTools: false,
   } as const;
 
   // The owner, 2026-12-04: a signed-in person is asked no name; the field filled in from their

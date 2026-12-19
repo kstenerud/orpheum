@@ -9024,9 +9024,6 @@
           "libraryOrder": {
             "$ref": "#/components/schemas/LibraryOrderBody"
           },
-          "showsDebugTools": {
-            "type": "boolean"
-          },
           "soundRange": {
             "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
@@ -11683,9 +11680,6 @@
           },
           "shell": {
             "$ref": "#/components/schemas/ShellBody"
-          },
-          "showsDebugTools": {
-            "type": "boolean"
           }
         },
         "required": [
@@ -11696,8 +11690,7 @@
           "canHostWatchTogether",
           "canLinkTrakt",
           "canManageAccount",
-          "hasNoLibrary",
-          "showsDebugTools"
+          "hasNoLibrary"
         ],
         "type": "object"
       },

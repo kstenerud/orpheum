@@ -255,6 +255,24 @@ export async function mount(tree: ReactNode): Promise<Mounted> {
 }
 
 /**
+ * The Debug drawer's panel for DebugToolsContext when isShown, as the shell gives it while an
+ * admin's debug switch is on (R72), in the page until the test's end; undefined when not, as for a
+ * viewer. A test reads a debug tool in the panel, not where its screen is drawn.
+ */
+export function debugPanelIf(isShown: boolean): HTMLElement | undefined {
+  if (!isShown) {
+    return undefined;
+  }
+  const panel = document.createElement("div");
+  panel.className = "debug-drawer";
+  document.body.append(panel);
+  heldUntilTakenDown(() => {
+    panel.remove();
+  });
+  return panel;
+}
+
+/**
  * A mounted tree a test takes away and shows again, as a person leaves a page and comes back to it
  * in the same tab: what the tab remembers of its pages stays between (D478), which a second mount
  * would forget as a new tab does.

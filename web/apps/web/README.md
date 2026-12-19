@@ -305,21 +305,23 @@ The web client: the browser and phone interface, served embedded by the core. MP
   dialog above the error, copies the server's text, which holds no path and the error whole, through
   `CopyButton`; a browser that
   refuses is shown it to select. `src/failed-files.test.tsx`, `src/failed-files.browser.test.tsx`.
-- **A debug tool shows only to a person who shows them, and is marked one way** (the owner,
-  2026-10-29): a control or readout for testing is wrapped in `DebugTool` (`src/debug-tools.tsx`),
-  which renders it only while the signed-in person's own Show debug tools is on, off until they turn
-  it on in Your account, kept on the server (`PUT /me/preferences`) and read with who they are
-  (`GET /me`'s `showsDebugTools`), so it follows them to every device; a guest by link alone never
-  sees one. Marked so: Play the original file, last in ⁝'s Quality and for one playback (D538 §10), Watch Together's leader view
-  (`src/together-debug.tsx`) on the host's session page and a signed-in guest's, and the debug link
-  on the player (D380, `src/link-debug-tools.tsx`): a cap on the tab's download rate, applied in the
-  player's chunk fetch so every carrier is capped alike, and a drop of its connection for 10, 30 or
-  60 s, which closes the tab's sockets and refuses its requests, sockets and chunk loads, then says
-  the browser is back online (`src/link-debug.ts`); for the tab alone, its cap said above every
-  screen the whole time it is on ("Throttled to 1 Mb/s"), shown or not. `src/link-debug.test.ts`,
-  `src/link-debug-tools.test.tsx`, `src/debug-tools.test.tsx`,
+- **A debug tool shows only to an admin who turned them on for this device, and only in the Debug
+  drawer** (R72; D755 §4): Show debug tools is on Server › Developer (`src/developer.tsx`), an admin's
+  alone, kept in this browser (`debugSwitchKey`, `src/debug-tools.tsx`), never on the account; a
+  viewer, or a guest by link, never sees one, whatever the device keeps. A control or readout for
+  testing is drawn through `InDebugDrawer`, which portals it into the drawer's panel, opened from the
+  Debug button in the corner (`DebugDrawer`); nothing of it is drawn inline on a page. Report a
+  problem and For testers stay every person's. In the drawer: the player's How it plays, Play the
+  original file (for one playback, D538 §10) and the bare player, the receiver's original while
+  casting, Show cast log, the System page's own videos, Watch Together's leader view
+  (`src/together-debug.tsx`) and the debug link (D380, `src/link-debug-tools.tsx`): a cap on the
+  tab's download rate, applied in the player's chunk fetch so every carrier is capped alike, and a
+  drop of its connection for 10, 30 or 60 s, which closes the tab's sockets and refuses its requests,
+  sockets and chunk loads, then says the browser is back online (`src/link-debug.ts`); for the tab
+  alone, its cap said above every screen the whole time it is on ("Throttled to 1 Mb/s"), shown or
+  not. `src/link-debug.test.ts`, `src/link-debug-tools.test.tsx`, `src/debug-tools.test.tsx`,
   `src/play-original.test.tsx`, `src/together-debug.test.tsx`, `src/watch-together.test.tsx`,
-  `src/play-group-cast.test.tsx`.
+  `src/play-group-cast.test.tsx`, `src/google-cast.test.tsx`.
 - **Nothing of the page is drawn under a player's stage that fills the window** (a cast's receiver, a
   refused full screen), but the receiver's lines over the film and a dialog: the rest is hidden, not
   removed, and shows as it was when the stage closes (the efficiency audit's finding 3).

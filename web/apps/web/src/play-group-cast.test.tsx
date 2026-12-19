@@ -12,6 +12,7 @@ import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
 import {
+  debugPanelIf,
   buttonWithText,
   click,
   mount,
@@ -396,7 +397,7 @@ describe("a signed-in guest's leader debug view (the owner, 2026-10-29)", () => 
       const sockets = liveAndSession(1); // the live connection opens first
       const mounted = await mount(
         withServices(
-          <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+          <DebugToolsContext value={debugPanelIf(showsDebugTools)}>
             <LiveProvider>
               <GroupFilmPage {...viewer} />
             </LiveProvider>
@@ -409,7 +410,9 @@ describe("a signed-in guest's leader debug view (the owner, 2026-10-29)", () => 
       await sockets.session.acceptEach();
       await sockets.session.say(welcome);
       const lines = [
-        ...mounted.container.querySelectorAll(".together-debug li, .together-debug p"),
+        ...document.querySelectorAll(
+          ".debug-drawer .together-debug li, .debug-drawer .together-debug p",
+        ),
       ];
       expect(lines.map((line) => line.textContent)).toEqual(
         showsDebugTools

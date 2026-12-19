@@ -2,8 +2,7 @@
 
 /**
  * The one write of the signed-in person's own preferences (PUT /me/preferences), which every
- * purpose's own goes through: autoplay (autoplay-choice.ts), Show debug tools (debug-tools-choice.ts),
- * where a library shows (library-shown-choice.ts), the sound choices (own-sound-keeping.ts) and a
+ * purpose's own goes through: autoplay (autoplay-choice.ts), where a library shows (library-shown-choice.ts), the sound choices (own-sound-keeping.ts) and a
  * Watch Together guest's sound (together-sound.ts). What follows a write is each purpose's own.
  */
 

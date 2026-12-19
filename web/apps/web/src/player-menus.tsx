@@ -9,12 +9,13 @@ import { useTranslation } from "react-i18next";
 
 import { ForTestersContext, ForTestersShown } from "./for-testers.tsx";
 import { QualityChoices, useIsWithinCap } from "./data-cap-choices.tsx";
-import { DebugTool, useShowsDebugTools } from "./debug-tools.tsx";
+import { InDebugDrawer } from "./debug-tools.tsx";
 import { useIsGuest } from "./play-guest.ts";
 import { HowItPlays } from "./how-it-plays.tsx";
-import { ListNote, ListOption } from "./list-box.tsx";
+import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
-import { OriginalMovedTo, OriginalWaits } from "./play-original.tsx";
+import { LinkDebugTools } from "./link-debug-tools.tsx";
+import { OriginalMovedTo, OriginalWaits, PlayOriginal } from "./play-original.tsx";
 import { keepsOpenAttribute } from "./popover-closing.ts";
 import { PopoverButton } from "./popover.tsx";
 import type { PlayerSound } from "./playback-target.ts";
@@ -353,12 +354,12 @@ function SubtitlesMenu(props: {
 
 /**
  * ⁝ (D407 §8, Q8), in the order of the revamp's menu spec (D538): Start over, then
- * Quality, a submenu of Automatic and the device's data use where the film plays on its ladder,
- * the original file among them for one playback where debug tools are on (D538 §10); then the
- * bare player where it is offered, Report a problem, For testers where the
- * player gives it (item 9 of ui-audit-2026-11-04.md), and last How it plays, the line that informs
- * (D444). It keeps no sound or subtitle setting: those are the Sound and Subtitles menus' (D538
- * §8). Its buttons close it, as a choice does.
+ * Quality, a submenu of Automatic and the device's data use where the film plays on its ladder;
+ * then Report a problem and For testers where the player gives it (item 9 of
+ * ui-audit-2026-11-04.md), every person's (D755 §4). How it plays, the original file and the bare
+ * player are debug tools, in the Debug drawer (PlayerDebugTools, R70, R72; D754 §7). It keeps no
+ * sound or subtitle setting: those are the Sound and Subtitles menus' (D538 §8). Its buttons close
+ * it, as a choice does.
  */
 function MoreMenu(props: {
   readonly ways: PlayerMenusWays | undefined;
@@ -369,7 +370,6 @@ function MoreMenu(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { ways, videoRef } = props;
-  const onBare = ways?.onBare;
   return (
     <MoreMenuOf onOpenChange={props.onOpenChange}>
       <ListOption
@@ -379,79 +379,66 @@ function MoreMenu(props: {
       >
         {t("play.startOver")}
       </ListOption>
-      {ways === undefined ? null : <QualityOfThePage ways={ways} videoRef={videoRef} />}
-      {onBare === undefined ? null : (
-        <ListOption onChoose={onBare}>{t("play.bare.open")}</ListOption>
-      )}
+      {ways === undefined ? null : <QualityChoices videoRef={videoRef} />}
       {props.onReport === undefined ? null : (
         <ListOption onChoose={props.onReport}>{t("problemReport.open")}</ListOption>
       )}
       {props.onTesters === undefined ? null : (
         <ListOption onChoose={props.onTesters}>{t("play.forTesters.open")}</ListOption>
       )}
-      <HowItPlays playback={ways?.playback} />
     </MoreMenuOf>
   );
 }
 
 /**
- * ⁝'s Quality where the page plays a film of its own (QualityChoices), the original's entry last in
- * its list (OriginalOfTheQuality), which a device under a data cap is offered only where the cap is
- * at or above the file's rate (D491); and, once the film moved up to the original chosen, off its
- * ladder and so with no Quality, word that it plays the original (OriginalMovedTo, D501 §3), a debug
- * tool as the entry is.
+ * The player's debug tools, in the Debug drawer while an admin's switch is on (R72): How it plays,
+ * this device's playback and link (D444); the original file, chosen for this playback alone (D538
+ * §10; the owner, 2026-10-29: "It's useful as a debug tool though"), which a device under a data cap
+ * is offered only where the cap is at or above the file's rate (D491), or word that it waits for
+ * the link or moved up to it (D501 §3); the bare player where the page offers it (D754 §7); and the
+ * debug link's tools (D380). Nothing where the page gives no ways, nor while the switch is off.
  */
-function QualityOfThePage(props: {
-  readonly ways: PlayerMenusWays;
-  readonly videoRef: RefObject<HTMLVideoElement | null>;
-}): JSX.Element {
-  const { ways } = props;
-  const isOffered = useIsWithinCap(ways.fileBitRateKbps ?? 0);
-  const isOriginalShown = useShowsDebugTools() && ways.onOriginalChosen !== undefined && isOffered;
+export function PlayerDebugTools(): JSX.Element {
+  const ways = use(PlayerMenusContext);
   return (
-    <>
-      <QualityChoices videoRef={props.videoRef} isChildShown={isOriginalShown}>
-        <OriginalOfTheQuality
-          onChosen={isOffered ? ways.onOriginalChosen : undefined}
-          waitsAtHeight={ways.originalWaitsAtHeight}
-        />
-      </QualityChoices>
-      {ways.isOnTheOriginal === true ? (
-        <DebugTool>
-          <ListNote>
-            <OriginalMovedTo />
-          </ListNote>
-        </DebugTool>
-      ) : null}
-    </>
+    <InDebugDrawer>
+      {ways === undefined ? null : <PlayerDebugToolsOf ways={ways} />}
+      <LinkDebugTools />
+    </InDebugDrawer>
   );
 }
 
-/**
- * The Quality list's last entry, the original file, a debug tool chosen for this playback alone
- * (D538 §10; the owner, 2026-10-29: "It's useful as a debug tool though"): Play the original file,
- * which loads the file's own source in place of the ladder, or, while the original chosen waits on
- * the ladder for the link, word that it plays its rung until then (OriginalWaits, D501 §3). Nothing
- * where it is not offered, nor while the person's Show debug tools is off.
- */
-function OriginalOfTheQuality(props: {
-  readonly onChosen: (() => void) | undefined;
+/** Play the original, or, while it waits for the window to be large enough, what it waits for. */
+function OriginalOrItsWait(props: {
+  readonly onChosen: () => void;
   readonly waitsAtHeight: number | undefined;
-}): JSX.Element | null {
+}): JSX.Element {
+  return props.waitsAtHeight === undefined ? (
+    <PlayOriginal onChosen={props.onChosen} />
+  ) : (
+    <OriginalWaits height={props.waitsAtHeight} />
+  );
+}
+
+/** The player's debug tools of the page's ways. */
+function PlayerDebugToolsOf(props: { readonly ways: PlayerMenusWays }): JSX.Element {
   const { t } = useTranslation();
-  if (props.onChosen === undefined) {
-    return null;
-  }
+  const { ways } = props;
+  const isOffered = useIsWithinCap(ways.fileBitRateKbps ?? 0);
+  const onOriginal = isOffered ? ways.onOriginalChosen : undefined;
   return (
-    <DebugTool>
-      {props.waitsAtHeight === undefined ? (
-        <ListOption onChoose={props.onChosen}>{t("play.playOriginal")}</ListOption>
-      ) : (
-        <ListNote>
-          <OriginalWaits height={props.waitsAtHeight} />
-        </ListNote>
+    <section className="player-debug" aria-label={t("play.debugHeading")}>
+      <HowItPlays playback={ways.playback} />
+      {ways.isOnTheOriginal === true ? <OriginalMovedTo /> : null}
+      {onOriginal === undefined ? null : (
+        <OriginalOrItsWait onChosen={onOriginal} waitsAtHeight={ways.originalWaitsAtHeight} />
       )}
-    </DebugTool>
+      {ways.onBare === undefined ? null : (
+        <button type="button" onClick={ways.onBare}>
+          {t("play.bare.open")}
+        </button>
+      )}
+    </section>
   );
 }
 

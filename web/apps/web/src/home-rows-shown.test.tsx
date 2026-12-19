@@ -26,7 +26,6 @@ function accountNumbered(id: number): Me {
     canLinkTrakt: false,
     canManageAccount: true,
     hasNoLibrary: false,
-    showsDebugTools: false,
   };
 }
 

@@ -369,7 +369,6 @@ it("a person's page asks once: its first read carries their devices and the role
       canHostWatchTogether: true,
       canLinkTrakt: false,
       hasNoLibrary: false,
-      showsDebugTools: false,
     },
   };
   mounted = await mount(

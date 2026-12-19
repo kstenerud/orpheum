@@ -14,7 +14,6 @@
 import { attachLogDetail, waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
 import { useEffect, useMemo } from "react";
 
-import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";
 import { beginCastAttempt, castAttemptEventsText } from "./cast-attempt-events.ts";
 import {
@@ -46,29 +45,6 @@ import { useLive } from "./page-live.ts";
 
 /** The namespace the sender and the receiver speak on of a cast under a grant. */
 export const guestCastNamespace = "urn:x-cast:org.orpheum.cast";
-
-/** Where this browser keeps whether the Cast menu's Show cast log is ticked. */
-export const castLogTickedKey = "orpheum.debug.castLogTicked";
-
-/**
- * Whether Show cast log is ticked in this browser: off until ticked, kept per browser
- * (the owner, 2026-11-12), and of effect only while the person shows debug tools (CastTargets).
- */
-export function isCastLogTicked(storage: StringStorage = browserStorage()): boolean {
-  return storage.getItem(castLogTickedKey) === "1";
-}
-
-/** Keeps whether Show cast log is ticked in this browser. */
-export function keepCastLogTicked(
-  isTicked: boolean,
-  storage: StringStorage = browserStorage(),
-): void {
-  if (isTicked) {
-    storage.setItem(castLogTickedKey, "1");
-  } else {
-    storage.removeItem(castLogTickedKey);
-  }
-}
 
 /**
  * Whether this browser is Google's Chrome, on a computer or on Android, which alone casts to a Google

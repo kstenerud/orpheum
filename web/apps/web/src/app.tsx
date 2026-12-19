@@ -58,7 +58,14 @@ import {
   type LoadedAhead,
   usePreloadsSignIn,
 } from "./later-screens.tsx";
-import { DebugToolsContext, type DebugToolsChoice } from "./debug-tools.tsx";
+import {
+  DebugDrawer,
+  DebugSwitchContext,
+  DebugToolsContext,
+  useDebugPanel,
+  useDebugSwitch,
+} from "./debug-tools.tsx";
+import { Developer } from "./developer.tsx";
 import { chipsOf } from "./list-filters.ts";
 import { BackgroundChangesContext } from "./polling.ts";
 import type { Route } from "./router.ts";
@@ -326,7 +333,10 @@ function PersonSignedIn(props: {
   const isAdmin = me.state === "loaded" ? me.value.isAdmin : wasAdmin;
   // Who is signed in, for every screen that needs to know, read once here (D478).
   const signedInMe = useMemo(() => ({ me, readMeAgain, keepMe }), [me, readMeAgain, keepMe]);
-  const debugTools = useDebugToolsOf(me, readMeAgain);
+  // The Debug drawer, an admin's while this device's switch is on (R72, D755 §4).
+  const debugSwitch = useDebugSwitch();
+  const debugPanel = useDebugPanel();
+  const shownDebugPanel = isAdmin && debugSwitch.isOn ? debugPanel : undefined;
   const writeLibraryOrder = useLibraryOrderWrite(readMeAgain);
   // This device's data caps, the core's, settled with this browser's copy at each read (D493).
   useDataCapsSettledWithTheCore(me.state === "loaded" ? me.value.device : undefined);
@@ -340,47 +350,38 @@ function PersonSignedIn(props: {
   useHasBackMySessions();
   return (
     <IsAdminContext value={isAdmin}>
-      <DebugToolsContext value={debugTools}>
-        <LiveProvider>
-          <SessionVoiceProvider hosting={hostMembership}>
-            <BackgroundChangesContext value={poller}>
-              <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
-                <AppShell
-                  isAdmin={isAdmin}
-                  canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
-                  signedInAs={signedInAsOf(me)}
-                  currentScreen={route.screen}
-                  libraryOrder={libraryOrderOf(me)}
-                  onLibraryOrderChange={writeLibraryOrder}
-                  administersFromHomeAt={administersFromHomeAt(me)}
-                  realm={realm}
-                  showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
-                  onSwitchHousehold={switchHousehold}
-                  onSignOut={signOut}
-                >
-                  <MeContext value={signedInMe}>
-                    <Screen route={route} />
-                  </MeContext>
-                </AppShell>
-              </InterestSaidEveryContext>
-            </BackgroundChangesContext>
-          </SessionVoiceProvider>
-        </LiveProvider>
-      </DebugToolsContext>
+      <DebugSwitchContext value={debugSwitch}>
+        <DebugToolsContext value={shownDebugPanel}>
+          <LiveProvider>
+            <SessionVoiceProvider hosting={hostMembership}>
+              <BackgroundChangesContext value={poller}>
+                <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
+                  <AppShell
+                    isAdmin={isAdmin}
+                    canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
+                    signedInAs={signedInAsOf(me)}
+                    currentScreen={route.screen}
+                    libraryOrder={libraryOrderOf(me)}
+                    onLibraryOrderChange={writeLibraryOrder}
+                    administersFromHomeAt={administersFromHomeAt(me)}
+                    realm={realm}
+                    showsDeveloperPages={clientSettings?.shouldShowDeveloperPages === true}
+                    onSwitchHousehold={switchHousehold}
+                    onSignOut={signOut}
+                  >
+                    <MeContext value={signedInMe}>
+                      <Screen route={route} />
+                    </MeContext>
+                    {shownDebugPanel === undefined ? null : <DebugDrawer panel={shownDebugPanel} />}
+                  </AppShell>
+                </InterestSaidEveryContext>
+              </BackgroundChangesContext>
+            </SessionVoiceProvider>
+          </LiveProvider>
+        </DebugToolsContext>
+      </DebugSwitchContext>
     </IsAdminContext>
   );
-}
-
-/**
- * The person's own Show debug tools, read with who they are (me), and read again once they change
- * it (readMeAgain).
- */
-function useDebugToolsOf(
-  me: Resource<components["schemas"]["UserBody"]>,
-  readMeAgain: () => void,
-): DebugToolsChoice {
-  const isShown = me.state === "loaded" && me.value.showsDebugTools;
-  return useMemo(() => ({ isShown, onChanged: readMeAgain }), [isShown, readMeAgain]);
 }
 
 /** The server settings every client reads, once read. */
@@ -562,6 +563,9 @@ function adminScreen(route: Route): JSX.Element | undefined {
   }
   if (route.screen === "update") {
     return <HowToUpdate />;
+  }
+  if (route.screen === "developer") {
+    return <Developer />;
   }
   if (route.screen === "needs-attention") {
     return <NeedsAttention />;

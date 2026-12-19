@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The Debug drawer's opener (debug-tools.tsx, R72): an admin's alone, at the window's bottom right
+   past the safe area, over every page and the player but under a menu or dialog, small so it hides
+   little of what it sits over. */
+.debug-drawer__opener {
+  position: fixed;
+  z-index: var(--layer-video-alert);
+  inset-block-end: var(--screen-edge-room-bottom);
+  inset-inline-end: var(--screen-edge-room-right);
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-control-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+}
+
+.debug-drawer__opener:hover,
+.debug-drawer__opener:focus-visible {
+  background: var(--color-focus-fill);
+}
+
+/* The drawer's tools, one under another. */
+.debug-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

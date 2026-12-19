@@ -511,7 +511,6 @@ describe("the Libraries page (D349)", () => {
             canManageAccount: true,
             canHostWatchTogether: false,
             hasNoLibrary: false,
-            showsDebugTools: false,
             preferences: { isDialogueBoostOn: false, isLevellingOn: true },
           },
         ],

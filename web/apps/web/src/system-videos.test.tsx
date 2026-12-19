@@ -9,6 +9,7 @@ import { DebugToolsContext } from "./debug-tools.tsx";
 import { System } from "./system.tsx";
 import { SystemVideos } from "./system-videos.tsx";
 import {
+  debugPanelIf,
   buttonWithText,
   click,
   mount,
@@ -66,10 +67,10 @@ describe("the server's own videos on the System page (D435 §7)", () => {
     );
   });
 
-  it("is a debug tool: the System page shows it only while Show debug tools is on", async () => {
+  it("is a debug tool: the System page shows it in the Debug drawer only while Show debug tools is on (R72)", async () => {
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: true, onChanged: () => undefined }}>
+        <DebugToolsContext value={debugPanelIf(true)}>
           <System />
         </DebugToolsContext>,
         servedBy({
@@ -91,6 +92,10 @@ describe("the server's own videos on the System page (D435 §7)", () => {
       ),
     );
     const page = mounted;
-    await settleUntil(() => page.container.textContent.includes("The server's own videos"));
+    await settleUntil(() => document.body.textContent.includes("The server's own videos"));
+    expect(page.container.textContent).not.toContain("The server's own videos");
+    expect(document.querySelector(".debug-drawer")?.textContent).toContain(
+      "The server's own videos",
+    );
   });
 });

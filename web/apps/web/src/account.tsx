@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { registrationUrl } from "./accounts.ts";
 
 import { AutoplaySetting } from "./autoplay-setting.tsx";
-import { DebugToolsSetting } from "./debug-tools.tsx";
 import { ActivateDevice } from "./device-activation.tsx";
 import { FormRow } from "./form-row.tsx";
 import { HomeAddress } from "./home-address.tsx";
@@ -61,7 +60,6 @@ export function Account(): JSX.Element {
       {canManage ? <YourLink /> : null}
       <TraktCardIfAllowed />
       <YourDevices devices={devices} onChanged={reload} canManage={canManage} />
-      <DebugToolsSetting />
     </Page>
   );
 }

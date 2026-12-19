@@ -10,6 +10,7 @@ import { CasteePlay } from "./play-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
+  debugPanelIf,
   buttonNamed,
   buttonWithText,
   click,
@@ -132,7 +133,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     const sockets = liveAndSession();
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+        <DebugToolsContext value={debugPanelIf(showsDebugTools)}>
           <LiveProvider>
             <CasteePlay castId={9} fileId={4} onPlayHere={vi.fn()} />
           </LiveProvider>
@@ -190,22 +191,24 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     ]);
   });
 
-  it("offers the receiver's original, as the player does, to a person who shows debug tools (D418 §4)", async () => {
+  it("offers the receiver's original in the Debug drawer, as the player does, to a person who shows debug tools (R72; D418 §4)", async () => {
     const hidden = await casting({});
     await hidden.session.say(shows({ canPlayOriginal: true }));
-    expect(buttonWithText(mounted!.container, "Play the original file")).toBeUndefined();
+    expect(buttonWithText(document.body, "Play the original file")).toBeUndefined();
     mounted?.unmount();
 
     const { session } = await casting({}, [], { showsDebugTools: true });
     await session.say(shows({ canPlayOriginal: false }));
-    expect(buttonWithText(mounted!.container, "Play the original file")).toBeUndefined();
+    expect(buttonWithText(document.body, "Play the original file")).toBeUndefined();
     await session.say(shows({ canPlayOriginal: true }));
-    // In ⁝, as the player's (D444).
+    // In the drawer, as the player's, never ⁝ (R72).
     const settings = [...mounted!.container.querySelectorAll("[aria-haspopup]")].find(
       (button) => button.getAttribute("aria-label") === "Settings",
     );
     await click(settings);
-    await click(buttonWithText(mounted!.container, "Play the original file"));
+    expect(buttonWithText(mounted!.container, "Play the original file")).toBeUndefined();
+    const drawer = document.querySelector<HTMLElement>(".debug-drawer");
+    await click(drawer === null ? undefined : buttonWithText(drawer, "Play the original file"));
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
       { type: "picture", picture: { kind: "original" } },
     ]);

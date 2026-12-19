@@ -11,6 +11,7 @@ import { timeText } from "./date-time-text.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { i18n } from "./i18n.ts";
 import {
+  debugPanelIf,
   buttonWithText,
   click,
   enter,
@@ -664,7 +665,7 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     const sockets = liveAndSession();
     const mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+        <DebugToolsContext value={debugPanelIf(showsDebugTools)}>
           <LiveProvider>
             <WatchTogether />
           </LiveProvider>
@@ -731,7 +732,7 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     mounted.unmount();
   });
 
-  it("marks the device leading and this one under the people, for a host who shows debug tools", async () => {
+  it("marks the device leading and this one in the Debug drawer, for a host who shows debug tools (R72)", async () => {
     const leading = {
       type: "roster",
       roster: [
@@ -750,20 +751,17 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     hidden.mounted.unmount();
     const { mounted, sockets } = await sessionPage([], 34, { showsDebugTools: true });
     await sockets.session.say(leading);
-    const lines = [...mounted.container.querySelectorAll(".together-debug li, .together-debug p")];
+    expect(mounted.container.querySelector(".together-debug")).toBeNull();
+    const lines = [
+      ...document.querySelectorAll(
+        ".debug-drawer .together-debug li, .debug-drawer .together-debug p",
+      ),
+    ];
     expect(lines.map((line) => line.textContent)).toEqual([
       "Karl: device 7 (panel) · this device",
       "Karl: device 9 (video) · ▶ leading",
       "paused · leader device 9 (Karl) · why putOn · this device 7",
     ]);
-    // Folded, at the foot, under End (the owner, 2026-11-07).
-    const fold = mounted.container.querySelector<HTMLDetailsElement>("details.together-debug-fold");
-    expect(fold?.open).toBe(false);
-    const end = buttonWithText(mounted.container, "End session for everyone");
-    if (fold === null || end === undefined) {
-      throw new Error("no debug fold, or no End");
-    }
-    expect(end.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     mounted.unmount();
   });
 

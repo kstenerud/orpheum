@@ -22,6 +22,7 @@ import { useCastRequests } from "./cast-requests.ts";
 import { fromTheStart } from "./router.ts";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
+import { InDebugDrawer } from "./debug-tools.tsx";
 import {
   ChoicesSubmenu,
   KeptOpen,
@@ -146,8 +147,8 @@ function ReceiverChoicesMenus(props: {
 }
 
 /**
- * ⁝ over the receiver's film: the original where its file can play as it is, and Report a problem;
- * no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
+ * ⁝ over the receiver's film: Report a problem; and the original, where its file can play as it is,
+ * in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
  * original can.
  */
 function ReceiverMore(props: {
@@ -165,18 +166,18 @@ function ReceiverMore(props: {
     return null;
   }
   return (
-    <MoreMenuOf onOpenChange={noOverlay}>
+    <>
+      <MoreMenuOf onOpenChange={noOverlay}>{props.report}</MoreMenuOf>
       {original === undefined ? null : (
-        <ListEntry>
+        <InDebugDrawer>
           <PlayOriginal
             onChosen={() => {
               original.choosePicture({ kind: "original" });
             }}
           />
-        </ListEntry>
+        </InDebugDrawer>
       )}
-      {props.report}
-    </MoreMenuOf>
+    </>
   );
 }
 

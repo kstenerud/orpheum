@@ -197,6 +197,7 @@ const adminScreens: readonly Route["screen"][] = [
   "system",
   "network",
   "update",
+  "developer",
 ];
 
 /**
@@ -236,6 +237,7 @@ const listedScreens: readonly Route["screen"][] = [
   "system",
   "network",
   "update",
+  "developer",
   "ui-gallery",
 ];
 

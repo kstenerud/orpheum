@@ -8,9 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { Banners } from "./banner.tsx";
-import { LinkDebugTools, useLinkCapNotice } from "./link-debug-tools.tsx";
+import { useLinkCapNotice } from "./link-debug-tools.tsx";
 import { LinkDebug } from "./link-debug.ts";
-import { buttonWithText, chooseIn, click, mount, type Mounted } from "./test-dom.tsx";
+import { PlayerDebugTools } from "./player-menus.tsx";
+import { debugPanelIf, buttonWithText, chooseIn, click, mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -37,13 +38,16 @@ function LinkCapBadge(): JSX.Element {
   return <Banners notices={notice === undefined ? [] : [notice]} />;
 }
 
-/** The player's debug link tools and the shell's badge, shown to a person who shows debug tools or not. */
+/**
+ * The player's debug tools, the debug link's among them, and the shell's badge, shown to a person who
+ * shows debug tools or not: the tools in the Debug drawer (R72), the badge on the page.
+ */
 async function shown(linkDebug: LinkDebug, isShown: boolean): Promise<Mounted> {
   mounted = await mount(
     withServices(
-      <DebugToolsContext value={{ isShown, onChanged: () => undefined }}>
+      <DebugToolsContext value={debugPanelIf(isShown)}>
         <LinkCapBadge />
-        <LinkDebugTools />
+        <PlayerDebugTools />
       </DebugToolsContext>,
       { ...testServices("token"), linkDebug },
     ),
@@ -56,7 +60,8 @@ describe("the debug link's tools (D380)", () => {
   it("cap the tab's download rate and drop its connection, for a person who shows debug tools", async () => {
     const linkDebug = aLinkDebug();
     const dropFor = vi.spyOn(linkDebug, "dropFor");
-    const page = (await shown(linkDebug, true)).container;
+    await shown(linkDebug, true);
+    const page = document.body;
     expect(page.textContent).not.toContain("throttled");
     await chooseIn(page, "Cap this tab's download rate", "1 Mb/s");
     expect(linkDebug.capKbps()).toBe(1000);
@@ -74,7 +79,7 @@ describe("the debug link's tools (D380)", () => {
     const linkDebug = aLinkDebug();
     linkDebug.setCap(500);
     const page = (await shown(linkDebug, false)).container;
-    expect(page.querySelector(".play__link-debug")).toBeNull();
+    expect(document.querySelector(".play__link-debug")).toBeNull();
     expect(page.textContent).toBe("For testers: throttled to 0.5 Mb/s.");
   });
 });

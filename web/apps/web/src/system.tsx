@@ -9,7 +9,7 @@ import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
-import { DebugTool } from "./debug-tools.tsx";
+import { InDebugDrawer } from "./debug-tools.tsx";
 import { WarningIcon } from "./icons.tsx";
 import { SystemVideos } from "./system-videos.tsx";
 import { camelKey } from "./catalogue-key.ts";
@@ -83,9 +83,9 @@ export function System(): JSX.Element {
       <SystemFilingReports />
       <SystemReachability />
       <SystemRemoteAccess />
-      <DebugTool>
+      <InDebugDrawer>
         <SystemVideos />
-      </DebugTool>
+      </InDebugDrawer>
     </SystemSectionsContext>
   );
 }

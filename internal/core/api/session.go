@@ -64,10 +64,6 @@ type UserBody struct {
 	HasNoLibrary bool `json:"hasNoLibrary"`
 	// Device is the device this session is on, so a person can see who is signed in where.
 	Device *CurrentDeviceBody `json:"device,omitempty"`
-	// ShowsDebugTools is the person's own switch for the tools a page marks as debug tools, off
-	// until they turn it on (PUT /me/preferences): said here, which every page reads as it starts,
-	// so the tools show with no read of their own.
-	ShowsDebugTools bool `json:"showsDebugTools"`
 	// Preferences are the person's own choices, as GET /me/preferences answers them, so a screen that
 	// shows one, as a library's choices do, reads none of its own (D480 §2). Absent for a guest
 	// receiver.
@@ -567,11 +563,6 @@ func (server *Server) userBody(
 		CanManageAccount: principal.CanManageAccount(), HasNoLibrary: principal.Reach.ReachesNone(),
 		AdminAway: adminAwayOf(principal),
 	}
-	switches, err := dependencies.Preferences.Switches(ctx, principal.UserID)
-	if err != nil {
-		return UserBody{}, server.logInternalError(ctx, "read the person's own switches", err)
-	}
-	body.ShowsDebugTools = switches.ShowsDebugTools
 	preferences, err := server.myPreferencesBody(ctx, dependencies, principal)
 	if err != nil {
 		return UserBody{}, err

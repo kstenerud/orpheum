@@ -264,9 +264,6 @@ type SetMyPreferencesInput struct {
 		// SubtitleStyle, when given, is the default style of the device asking, for every film and
 		// series the person chose none for (D658 §2); a session with no device has none to keep it for.
 		SubtitleStyle string `doc:"The device asking's default subtitle style, for every film and series with none chosen" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
-		// ShowsDebugTools, when given, is whether the person's pages show the tools marked as debug
-		// tools, which GET /me says (UserBody).
-		ShowsDebugTools *bool `json:"showsDebugTools,omitempty" required:"false"`
 		// LeftOutOfHomeLibraryIDs, when given, are the libraries the person leaves out of Home (D366
 		// §5), all of them: an empty list leaves none out.
 		LeftOutOfHomeLibraryIDs []int64 `json:"leftOutOfHomeLibraryIds,omitempty" maxItems:"1000" required:"false"`
@@ -308,11 +305,6 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 	if isOn := input.Body.IsAutoplayOn; isOn != nil {
 		if err := dependencies.Preferences.SetAutoplay(ctx, principal.UserID, *isOn); err != nil {
 			return nil, server.playbackError(ctx, "keep whether a person's next episode plays by itself", err)
-		}
-	}
-	if isShown := input.Body.ShowsDebugTools; isShown != nil {
-		if err := dependencies.Preferences.SetDebugTools(ctx, principal.UserID, *isShown); err != nil {
-			return nil, server.playbackError(ctx, "keep whether a person's pages show debug tools", err)
 		}
 	}
 	if leftOut := input.Body.LeftOutOfHomeLibraryIDs; leftOut != nil {

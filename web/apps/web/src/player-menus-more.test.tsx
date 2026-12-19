@@ -12,8 +12,8 @@ import { DebugToolsContext } from "./debug-tools.tsx";
 
 import { ListBox } from "./list-box.tsx";
 import type { Navigation } from "./navigation.ts";
-import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
-import { fire, mount, type Mounted } from "./test-dom.tsx";
+import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { buttonWithText, debugPanelIf, fire, mount, type Mounted } from "./test-dom.tsx";
 import { FakeConnection, heldStorage } from "./test-data-cap.ts";
 import { testServices, withServices } from "./test-services.tsx";
 import {
@@ -56,10 +56,10 @@ describe("⁝'s data use (D488)", () => {
     window.localStorage.removeItem(dataCapsKey);
   });
 
-  it("lists Automatic, then one choice per rung the film is offered, highest first, in GB per hour, then the original (D538 §10)", async () => {
+  it("lists Automatic, then one choice per rung the film is offered, highest first, in GB per hour, and never the original (R72)", async () => {
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: true, onChanged: () => undefined }}>
+        <DebugToolsContext value={debugPanelIf(true)}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext value={{ ...ways, onOriginalChosen: () => undefined }}>
               <PlayerMenus
@@ -73,18 +73,13 @@ describe("⁝'s data use (D488)", () => {
       ),
     );
     await opened(mounted, "Settings");
-    // The original is Quality's, chosen in its list, not ⁝'s own (D538 §10).
+    // The original is a debug tool, in the Debug drawer: neither ⁝'s nor Quality's (R72).
     expect(places(mounted)).not.toContain("Play the original file");
     await choosing(mounted, "Quality: Automatic›");
     const perHour = ["2.7", "1.4", "0.9", "0.6", "0.4", "0.2"].map((gb) => `${gb} GB per hour`);
     expect(places(mounted)).toEqual(expect.arrayContaining(["‹Quality", "Automatic", ...perHour]));
     const listed = places(mounted);
-    expect(listed.slice(listed.indexOf("‹Quality"), listed.indexOf("‹Quality") + 9)).toEqual([
-      "‹Quality",
-      "Automatic",
-      ...perHour,
-      "Play the original file",
-    ]);
+    expect(listed.slice(listed.indexOf("‹Quality"))).toEqual(["‹Quality", "Automatic", ...perHour]);
     expect(currentPlaces(mounted)).toContain("Automatic");
     await choosing(mounted, "0.6 GB per hour");
     expect(JSON.parse(window.localStorage.getItem(dataCapsKey) ?? "")).toEqual({ unknown: 1296 });
@@ -95,10 +90,10 @@ describe("⁝'s data use (D488)", () => {
     expect(places(mounted)).not.toContain("Play the original file");
   });
 
-  it("offers the original in Quality only while the person shows debug tools, and plays it for this playback (D538 §10)", async () => {
+  it("offers the original in the Debug drawer only while the person shows debug tools, and plays it for this playback (R72; D538 §10)", async () => {
     const chosen: string[] = [];
-    const menus = (isShown: boolean): JSX.Element => (
-      <DebugToolsContext value={{ isShown, onChanged: () => undefined }}>
+    const menus = (panel: HTMLElement | undefined): JSX.Element => (
+      <DebugToolsContext value={panel}>
         <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
           <PlayerMenusContext value={{ ...ways, onOriginalChosen: () => chosen.push("original") }}>
             <PlayerMenus
@@ -106,39 +101,47 @@ describe("⁝'s data use (D488)", () => {
               shown={everyMenu}
               onOpenChange={() => undefined}
             />
+            <PlayerDebugTools />
           </PlayerMenusContext>
         </PlayerTracksContext>
       </DebugToolsContext>
     );
-    mounted = await mount(withServices(menus(false)));
+    mounted = await mount(withServices(menus(undefined)));
+    expect(buttonWithText(document.body, "Play the original file")).toBeUndefined();
+    mounted.unmount();
+    const panel = debugPanelIf(true);
+    mounted = await mount(withServices(menus(panel)));
+    expect(buttonWithText(mounted.container, "Play the original file")).toBeUndefined();
     await opened(mounted, "Settings");
     await choosing(mounted, "Quality: Automatic›");
     expect(places(mounted)).not.toContain("Play the original file");
-    mounted.unmount();
-    mounted = await mount(withServices(menus(true)));
-    await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: Automatic›");
-    await choosing(mounted, "Play the original file");
+    await fire(
+      buttonWithText(panel!, "Play the original file"),
+      new MouseEvent("click", { bubbles: true }),
+    );
     expect(chosen).toEqual(["original"]);
-    expect(mounted.container.querySelector("dialog")).toBeNull();
     // Chosen for one playback: no cap is kept by it.
     expect(window.localStorage.getItem(dataCapsKey)).toBeNull();
   });
 
-  it("orders ⁝ as the spec does: Start over, Quality, then Report a problem and How it plays last, the subtitles' timing gone to Subtitles", async () => {
+  it("orders ⁝ as the spec does: Start over, Quality, then Report a problem, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72)", async () => {
+    const panel = debugPanelIf(true);
     mounted = await mount(
       withServices(
-        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
-          <PlayerMenusContext
-            value={{ ...ways, playback: { delivery: "converted", qualityKbps: 4200 } }}
-          >
-            <PlayerMenus
-              videoRef={videoOnTheDefaultLadder()}
-              shown={everyMenu}
-              onOpenChange={() => undefined}
-            />
-          </PlayerMenusContext>
-        </PlayerTracksContext>,
+        <DebugToolsContext value={panel}>
+          <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+            <PlayerMenusContext
+              value={{ ...ways, playback: { delivery: "converted", qualityKbps: 4200 } }}
+            >
+              <PlayerMenus
+                videoRef={videoOnTheDefaultLadder()}
+                shown={everyMenu}
+                onOpenChange={() => undefined}
+              />
+              <PlayerDebugTools />
+            </PlayerMenusContext>
+          </PlayerTracksContext>
+        </DebugToolsContext>,
       ),
     );
     await opened(mounted, "Settings");
@@ -148,7 +151,8 @@ describe("⁝'s data use (D488)", () => {
     expect(at("Quality")).toBe(1);
     expect(at("Subtitle timing")).toBe(-1);
     expect(at("Report a problem")).toBe(2);
-    expect(shown.at(-1)).toBe("Playing: Converted 4.2 Mb/s");
+    expect(at("Playing:")).toBe(-1);
+    expect(panel?.textContent).toContain("Playing: Converted 4.2 Mb/s");
   });
 
   it("offers nothing while the film plays no ladder, its own file", async () => {
@@ -190,9 +194,10 @@ describe("⁝'s data use (D488)", () => {
   });
 
   it("lists the film's own picture as one more rung, and offers its original under a cap at or above the file's rate (D491)", async () => {
+    const panel = debugPanelIf(true);
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: true, onChanged: () => undefined }}>
+        <DebugToolsContext value={panel}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext
               value={{ ...ways, fileBitRateKbps: 9096, onOriginalChosen: () => undefined }}
@@ -202,6 +207,7 @@ describe("⁝'s data use (D488)", () => {
                 shown={everyMenu}
                 onOpenChange={() => undefined}
               />
+              <PlayerDebugTools />
             </PlayerMenusContext>
           </PlayerTracksContext>
         </DebugToolsContext>,
@@ -222,11 +228,11 @@ describe("⁝'s data use (D488)", () => {
     await choosing(mounted, "Quality: 3.6 GB per hour›");
     expect(currentPlaces(mounted)).toEqual(["3.6 GB per hour"]);
     // The file's own 9096 kb/s, every track of it, is over the cap.
-    expect(places(mounted)).not.toContain("Play the original file");
+    expect(buttonWithText(panel!, "Play the original file")).toBeUndefined();
     act(() => {
       deviceDataCaps().choose(9096);
     });
-    expect(places(mounted)).toContain("Play the original file");
+    expect(buttonWithText(panel!, "Play the original file")).toBeDefined();
   });
 });
 

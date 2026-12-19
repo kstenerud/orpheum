@@ -63,9 +63,6 @@
 //     TestFilePreferences_TheDialogueBoostIsThePersonsInEveryFile,
 //     TestLoudness_LevellingIsOnUntilThePersonTurnsItOff and
 //     TestPreferences_AutoplayIsOnUntilThePersonTurnsItOff (internal/core/api).
-//   - Show debug tools is the person's, off until they turn it on, on every device they sign in on
-//     (the owner, 2026-10-29). Enforced by TestSwitches_ShowDebugToolsIsKeptAsThePersonLeftIt and
-//     TestPreferences_ShowDebugToolsIsOffUntilThePersonTurnsItOnAndFollowsThem (internal/core/api).
 //   - A person's order of libraries is every library they reach and no other, whatever they kept:
 //     with nothing kept, by name and all favourites; else as kept, a library they have not placed
 //     at the foot of their favourites and one they no longer reach left out. An order is kept

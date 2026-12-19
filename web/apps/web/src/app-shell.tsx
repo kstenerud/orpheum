@@ -61,6 +61,7 @@ interface Destination {
     | "needsAttention"
     | "network"
     | "update"
+    | "developer"
     | "uiGallery";
   /** Who it shows to: an admin, or anyone while the admin has the pages for development turned on. */
   readonly audience: "admin" | "developer";
@@ -112,6 +113,8 @@ const destinations: readonly Destination[] = [
   },
   // Always there, with its pill while an update is known (D462 §8, D722 §9).
   { route: { screen: "update" }, labelKey: "update", audience: "admin", group: "admin" },
+  // This device's debug switch (R72), an admin's alone (D755 §4).
+  { route: { screen: "developer" }, labelKey: "developer", audience: "admin", group: "admin" },
   {
     route: { screen: "ui-gallery" },
     labelKey: "uiGallery",

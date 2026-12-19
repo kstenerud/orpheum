@@ -168,6 +168,7 @@ export type Route =
    * Network (D538 §11), and reached at its old address too (moves).
    */
   | { readonly screen: "network" }
+  | { readonly screen: "developer" }
   /** How to update the server, for an admin (security-updates.md Part B). */
   | { readonly screen: "update" }
   | { readonly screen: "needs-attention" }
@@ -273,6 +274,7 @@ const shapes: readonly Shape[] = [
   { pattern: /^\/failed-files\/?$/u, toRoute: () => ({ screen: "failed-files" }) },
   { pattern: /^\/system\/?$/u, toRoute: () => ({ screen: "system" }) },
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
+  { pattern: /^\/developer\/?$/u, toRoute: () => ({ screen: "developer" }) },
   { pattern: /^\/update\/?$/u, toRoute: () => ({ screen: "update" }) },
   { pattern: /^\/needs-attention\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
   { pattern: /^\/admin\/?$/u, toRoute: () => ({ screen: "admin" }) },

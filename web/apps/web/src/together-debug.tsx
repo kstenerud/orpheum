@@ -4,7 +4,7 @@ import { leaderOf, type TogetherSnapshot } from "@orpheum/sdk";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DebugTool } from "./debug-tools.tsx";
+import { InDebugDrawer } from "./debug-tools.tsx";
 import { rosterNamesShown } from "./session-store.ts";
 
 /**
@@ -18,16 +18,16 @@ export function TogetherDebug(props: {
   readonly snapshot: TogetherSnapshot | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  // Folded, at the dialog's foot: a tester's, not the host's (the owner, staging, 2026-11-07).
+  // A tester's, not the host's: in the Debug drawer, never the dialog (R72).
   return (
-    <DebugTool>
+    <InDebugDrawer>
       {props.snapshot === undefined ? null : (
-        <details className="together-debug-fold">
-          <summary>{t("together.debug.heading")}</summary>
+        <>
+          <h3>{t("together.debug.heading")}</h3>
           <SessionDevices snapshot={props.snapshot} />
-        </details>
+        </>
       )}
-    </DebugTool>
+    </InDebugDrawer>
   );
 }
 

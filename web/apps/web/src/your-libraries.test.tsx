@@ -39,7 +39,6 @@ const signedIn: Me = {
   canHostWatchTogether: false,
   canLinkTrakt: false,
   hasNoLibrary: false,
-  showsDebugTools: false,
   preferences: {
     isDialogueBoostOn: false,
     isLevellingOn: true,

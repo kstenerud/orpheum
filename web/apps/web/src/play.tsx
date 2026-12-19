@@ -47,8 +47,7 @@ import { useForTestersPanel } from "./for-testers-panel.ts";
 import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { soundOffsetsOf } from "./file-sound-offset.tsx";
 import { LadderTracks, OwnFileTracks } from "./player-tracks.tsx";
-import { LinkDebugTools } from "./link-debug-tools.tsx";
-import { PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
+import { PlayerDebugTools, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import { usePlaybackHere } from "./playback-here.ts";
 import {
   newPicturePanel,
@@ -85,7 +84,6 @@ import {
   useUpNextOffered,
 } from "./up-next.tsx";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
-import { useIsFullScreen } from "./full-screen.ts";
 import { useScrubPictures } from "./scrub-pictures-read.ts";
 import { Loaded } from "./loaded.tsx";
 import type { FilmParts } from "./film-parts.ts";
@@ -219,7 +217,6 @@ function PlayerView(
             />
             <ForTesters>
               <FrameTimingNote video={video} />
-              {isOwn ? <UnderThePlayer onBare={props.onBare} /> : null}
             </ForTesters>
           </PlayArea>
         </PlayContext>
@@ -256,26 +253,6 @@ function PlayArea(props: {
         <ForTestersHome />
       </ForTestersContext>
     </div>
-  );
-}
-
-/**
- * The bare player's button where onBare is given, and the debug link's tools (D380). Casting is no
- * longer offered here: it is started from the status tray's Cast, and moves this film with it (D364
- * §1, §12).
- */
-function UnderThePlayer(props: { readonly onBare: (() => void) | undefined }): JSX.Element {
-  const { t } = useTranslation();
-  const isFullScreen = useIsFullScreen();
-  return (
-    <>
-      {props.onBare === undefined ? null : (
-        <button type="button" hidden={isFullScreen} onClick={props.onBare}>
-          {t("play.bare.open")}
-        </button>
-      )}
-      <LinkDebugTools />
-    </>
   );
 }
 
@@ -470,7 +447,12 @@ function MenusOfPage(props: {
     }),
     [asked, isOnLadder, playback, waitsAtHeight, isOnTheOriginal],
   );
-  return <PlayerMenusContext value={ways}>{props.children}</PlayerMenusContext>;
+  return (
+    <PlayerMenusContext value={ways}>
+      {props.children}
+      <PlayerDebugTools />
+    </PlayerMenusContext>
+  );
 }
 
 /**

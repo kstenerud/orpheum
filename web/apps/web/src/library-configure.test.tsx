@@ -66,7 +66,6 @@ const signedIn = {
   canHostWatchTogether: false,
   canLinkTrakt: false,
   hasNoLibrary: false,
-  showsDebugTools: false,
   preferences,
 } as const;
 

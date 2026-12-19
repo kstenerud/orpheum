@@ -17,16 +17,19 @@ import { castSenderScript, type CastChannel } from "./cast-sdk.ts";
 import { isCastSessionLost } from "./cast-session-lost.ts";
 import { currentNotice } from "./notice.ts";
 import { CastTargets } from "./cast-to.tsx";
-import { DebugToolsContext } from "./debug-tools.tsx";
+import {
+  castLogTickedKey,
+  DebugDrawer,
+  DebugToolsContext,
+  isCastLogTicked,
+} from "./debug-tools.tsx";
 import { castReceiverAppIdOf } from "./discovery-page.ts";
 import {
   askGuestCastGrantOf,
   askTogetherCastGrantOf,
   guestCastOf,
   openGuestReceiverBy,
-  castLogTickedKey,
   guestCastNamespace,
-  isCastLogTicked,
   isChromeBrowser,
   linkCastSession,
 } from "./google-cast.ts";
@@ -34,6 +37,7 @@ import { LiveProvider } from "./live.tsx";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { TitleStarts } from "./title-starts.tsx";
 import {
+  debugPanelIf,
   bodyField,
   buttonNamed,
   buttonWithText,
@@ -77,6 +81,7 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "userAgentData");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  localStorage.clear();
 });
 
 describe("which browsers cast to a Google Cast device (D465 §3)", () => {
@@ -598,11 +603,9 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
   });
 });
 
-describe("the Cast menu's Show cast log (the owner, 2026-11-12)", () => {
-  /**
-   * Opens the Cast menu, the person showing debug tools or not, does what before says, and casts to
-   * the Chromecast: what the device was handed, and the menu's box, if any, as it stood.
-   */
+describe("the Debug drawer's Show cast log (the owner, 2026-11-12; R72)", () => {
+  // Opens the Cast menu, debug tools shown or not, does what before says, and casts to the
+  // Chromecast: what the device was handed, and the Debug drawer's box, if any, as it stood.
   async function castWithLogChoice(
     showsDebugTools: boolean,
     before: (box: HTMLInputElement | null) => Promise<void> = () => Promise.resolve(),
@@ -618,9 +621,11 @@ describe("the Cast menu's Show cast log (the owner, 2026-11-12)", () => {
     // The device's failure below, which ends the cast the test does not want, is said on the console.
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     mounted?.unmount();
+    const panel = debugPanelIf(showsDebugTools);
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+        <DebugToolsContext value={panel}>
+          {panel === undefined ? null : <DebugDrawer panel={panel} />}
           <LiveProvider>
             <CastTargets film={() => undefined} />
           </LiveProvider>
@@ -630,10 +635,9 @@ describe("the Cast menu's Show cast log (the owner, 2026-11-12)", () => {
     );
     await server.accept();
     await server.say({ type: "devices", deviceIds: [1] });
-    await settleUntil(
-      () => buttonWithText(mounted?.container ?? document.body, chromecastSearch) !== undefined,
-    );
-    const box = mounted.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    await settleUntil(() => buttonWithText(document.body, chromecastSearch) !== undefined);
+    const box = panel?.querySelector<HTMLInputElement>(".debug-drawer__cast-log input") ?? null;
+    expect(mounted.container.querySelectorAll("input")).toHaveLength(box === null ? 0 : 1);
     await before(box);
     await click(buttonWithText(mounted.container, chromecastSearch));
     await settleUntil(() => device.sent.length === 1);
@@ -644,11 +648,7 @@ describe("the Cast menu's Show cast log (the owner, 2026-11-12)", () => {
     return { handed: device.sent[0]?.[1], box };
   }
 
-  afterEach(() => {
-    localStorage.clear();
-  });
-
-  it("is offered only while the person shows debug tools, and without them has no effect, ticked or not", async () => {
+  it("is in the drawer, never the Cast menu, only while the person shows debug tools, and without them has no effect, ticked or not", async () => {
     localStorage.setItem(castLogTickedKey, "1"); // ticked while debug tools were on
     const hidden = await castWithLogChoice(false);
     expect(hidden.box).toBeNull();

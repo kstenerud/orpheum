@@ -35,7 +35,6 @@ const admin = {
   canHostWatchTogether: false,
   canManageAccount: true,
   hasNoLibrary: false,
-  showsDebugTools: false,
   shell,
 } as unknown as components["schemas"]["UserBody"];
 

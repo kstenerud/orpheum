@@ -7,48 +7,24 @@
 
 import "./cast-words.ts";
 
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useShowsDebugTools } from "./debug-tools.tsx";
-import { isCastLogTicked, keepCastLogTicked } from "./google-cast.ts";
+import { isCastLogTicked, useShowsDebugTools } from "./debug-tools.tsx";
 import { FindDevicesIcon } from "./icons.tsx";
-
-/**
- * Show cast log, ticked or not in this browser (isTicked, kept by google-cast.ts), and
- * whether a Chromecast cast to now shows its log (showsLog): ticked while the person shows debug
- * tools, the one place the box is offered (the owner, 2026-11-12); off, it has no effect.
- */
-interface CastLogChoice {
-  readonly isOffered: boolean;
-  readonly isTicked: boolean;
-  readonly setTicked: (isTicked: boolean) => void;
-  readonly showsLog: boolean;
-}
-
-/** Show cast log, as this browser keeps it, and whether it has effect now. */
-function useCastLogChoice(): CastLogChoice {
-  const isOffered = useShowsDebugTools();
-  const [isTicked, setIsTicked] = useState(() => isCastLogTicked());
-  const setTicked = (isNowTicked: boolean): void => {
-    keepCastLogTicked(isNowTicked);
-    setIsTicked(isNowTicked);
-  };
-  return { isOffered, isTicked, setTicked, showsLog: isOffered && isTicked };
-}
 
 /**
  * After the person's devices, a separator, then a magnifying glass and Chromecast… (D465
  * §3; D740 §1, BrowserCastEntry), which opens Chrome's own picker of the Google Cast devices on the network; none is offered while the live
- * connection is down, as no device is. While the person shows debug tools, Show cast log follows it
- * (CastLogChoice); onCast is told whether the device shows its log.
+ * connection is down, as no device is. onCast is told whether the device shows its log: Show cast
+ * log ticked in the Debug drawer (CastLogSetting) while the drawer is shown (R72).
  */
 export function ChromecastEntry(props: {
   readonly isStale: boolean;
   readonly onCast: (showsLog: boolean) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const castLog = useCastLogChoice();
+  const showsDebugTools = useShowsDebugTools();
   return (
     <>
       <hr className="cast-to__separator" />
@@ -56,24 +32,13 @@ export function ChromecastEntry(props: {
         type="button"
         disabled={props.isStale}
         onClick={() => {
-          props.onCast(castLog.showsLog);
+          // Read as the person casts: the drawer's box may have changed since this was drawn.
+          props.onCast(showsDebugTools && isCastLogTicked());
         }}
       >
         <FindDevicesIcon />
         {t("cast.chromecastSearch")}
       </button>
-      {castLog.isOffered ? (
-        <label>
-          <input
-            type="checkbox"
-            checked={castLog.isTicked}
-            onChange={(event) => {
-              castLog.setTicked(event.target.checked);
-            }}
-          />{" "}
-          {t("cast.showCastLog")}
-        </label>
-      ) : null}
     </>
   );
 }

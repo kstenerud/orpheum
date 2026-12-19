@@ -3,7 +3,6 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DebugTool } from "./debug-tools.tsx";
 import { dropChoicesS, linkCapChoicesKbps, useCapKbps, useDropLeftS } from "./link-debug.ts";
 import { useServices } from "./services.ts";
 import { ValueChooser } from "./route-chooser.tsx";
@@ -15,19 +14,12 @@ function capRateText(kbps: number): string {
 }
 
 /**
- * The debug link's tools on the player (D380 §1), shown only to a person who shows debug tools: a cap
- * on this tab's download rate, and dropping its connection for 10, 30 or 60 s, which says how long is
- * left while it lasts. Chrome's DevTools throttling never reached the WebRTC carrier (VQ128's run).
+ * The debug link's tools of the player (D380 §1), in the Debug drawer with the player's other debug
+ * tools (PlayerDebugTools, R72): a cap on this tab's download rate, and dropping its connection for
+ * 10, 30 or 60 s, which says how long is left while it lasts. Chrome's DevTools throttling never
+ * reached the WebRTC carrier (VQ128's run).
  */
-export function LinkDebugTools(): JSX.Element {
-  return (
-    <DebugTool>
-      <LinkDebugControls />
-    </DebugTool>
-  );
-}
-
-function LinkDebugControls(): JSX.Element | null {
+export function LinkDebugTools(): JSX.Element | null {
   const { t } = useTranslation();
   const { linkDebug } = useServices();
   const capKbps = useCapKbps(linkDebug);

@@ -27,7 +27,6 @@ const admin = {
   canHostWatchTogether: false,
   canManageAccount: true,
   hasNoLibrary: false,
-  showsDebugTools: false,
   shell: {
     clientSettings: {
       screenRefreshFirstWaitSeconds: 2,

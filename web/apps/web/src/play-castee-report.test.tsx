@@ -10,6 +10,7 @@ import { CasteePlay } from "./play-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
+  debugPanelIf,
   bodyField,
   buttonWithText,
   click,
@@ -102,7 +103,7 @@ describe("Report a problem from the cast's remote (D524 §2)", () => {
     const sockets = liveAndSession();
     mounted = await mount(
       withServices(
-        <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+        <DebugToolsContext value={debugPanelIf(showsDebugTools)}>
           <LiveProvider>
             <CasteePlay castId={9} fileId={4} onPlayHere={vi.fn()} />
           </LiveProvider>
