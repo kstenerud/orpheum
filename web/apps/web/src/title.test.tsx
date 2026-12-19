@@ -128,15 +128,16 @@ describe("TitleView", () => {
 
   it("says why a title cannot be played now, and offers no play (D241 §3)", () => {
     const playable = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
+    const view = (
+      <TitleView
+        title={{
+          ...metropolis,
+          unavailable: { reason: "rootMissing", nodeName: "devnas", path: "/media/films" },
+        }}
+      />
+    );
     const missing = renderToStaticMarkup(
-      withServices(
-        <TitleView
-          title={{
-            ...metropolis,
-            unavailable: { reason: "rootMissing", nodeName: "devnas", path: "/media/films" },
-          }}
-        />,
-      ),
+      withServices(<IsAdminContext value={true}>{view}</IsAdminContext>),
     );
     expect(playable).toContain('href="/play/1?item=10"');
     expect(missing).toContain(
@@ -144,6 +145,10 @@ describe("TitleView", () => {
     );
     expect(missing).not.toContain('href="/play/1?item=10"');
     expect(missing).toContain("<h1>Metropolis</h1>");
+    // A viewer is told it plainly, naming no folder or machine (R70).
+    const forViewer = renderToStaticMarkup(withServices(view));
+    expect(forViewer).toContain("This cannot be played now.");
+    expect(forViewer).not.toContain("/media/films");
   });
 
   it("shows a film with no poster its list card's still in the poster's place (D362 §2)", () => {

@@ -18,7 +18,7 @@ export function UnplayableSign(props: {
   return (
     <WarningSign
       summary={t("warning.cannotPlay")}
-      forAdmin={`${unavailableText(t, props.unavailable)} ${t("warning.goToLibraries")}`}
+      forAdmin={`${unavailableText(t, props.unavailable, true)} ${t("warning.goToLibraries")}`}
       forViewer={t("warning.cannotPlayForViewer")}
     />
   );

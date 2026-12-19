@@ -347,14 +347,12 @@ export function NextUpPlay(props: {
   readonly isOnlyGroup?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
+  const isAdmin = use(IsAdminContext);
   const { nextUp } = props;
   const episode = placeCode(t, props.ordering, { ...nextUp, isOnlyGroup: props.isOnlyGroup });
   if (nextUp.unavailable !== undefined) {
-    return (
-      <p className="series__absent">
-        {t("title.nextUpUnavailable", { episode, why: unavailableText(t, nextUp.unavailable) })}
-      </p>
-    );
+    const why = unavailableText(t, nextUp.unavailable, isAdmin);
+    return <p className="series__absent">{t("title.nextUpUnavailable", { episode, why })}</p>;
   }
   return (
     <PlayButton
@@ -494,6 +492,7 @@ function EpisodeList(props: {
   readonly isAtAiredPlaces?: boolean | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
+  const isAdmin = use(IsAdminContext);
   return (
     <ol className="series__episodes">
       {props.episodes.map((episode, index) => (
@@ -531,7 +530,9 @@ function EpisodeList(props: {
               <span className="series__absent">{t("title.notOnDisk")}</span>
             )}
             {episode.unavailable === undefined ? null : (
-              <span className="series__absent">{unavailableText(t, episode.unavailable)}</span>
+              <span className="series__absent">
+                {unavailableText(t, episode.unavailable, isAdmin)}
+              </span>
             )}
           </Link>
         </li>

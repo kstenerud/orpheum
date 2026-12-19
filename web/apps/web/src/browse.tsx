@@ -31,6 +31,7 @@ import type { ReadPage } from "./use-pages.ts";
 import { useRovingTabStop } from "./roving-tab-stop.ts";
 import { usePostersFilledAhead, type ArtAhead } from "./posters-filled-ahead.ts";
 import { rowsWithPosters, useGridColumns } from "./grid-columns.ts";
+import { IsAdminContext } from "./is-admin.ts";
 import type { Entry } from "./items-pages.ts";
 
 /** Which titles a row or a grid holds all of: films or series (Home's rows). */
@@ -224,6 +225,7 @@ export function EntryPoster(props: {
   // The card's one translation: each a poster card mounts builds react-i18next a copy of the i18n
   // object, and a page of 60 cards made them about a third of its render on the Fire TV (2026-11-11).
   const { t, i18n } = useTranslation();
+  const isAdmin = use(IsAdminContext);
   const { entry } = props;
   const kind = props.kind ?? entry.kind;
   const percent = watchedPercentOf(entry);
@@ -243,7 +245,7 @@ export function EntryPoster(props: {
       }
       isArtInPosterHeight={!isUprightCard(entry) && props.isBesidePoster === true}
       name={entry.name}
-      details={entryDetails(entry, t, i18n.language)}
+      details={entryDetails(entry, t, { language: i18n.language, isAdmin })}
       isDimmed={entry.unavailable !== undefined}
       cues={<StatusTray subject={entry} />}
       progress={
@@ -277,17 +279,21 @@ export function watchedPercentOf(entry: Entry): number | undefined {
  * The lines under a title's name: a film's or series' year, an other video's recorded date (D349
  * §9.1), and that it cannot play now.
  */
-function entryDetails(entry: Entry, t: TFunction, language: string): JSX.Element {
+function entryDetails(
+  entry: Entry,
+  t: TFunction,
+  reader: { readonly language: string; readonly isAdmin: boolean },
+): JSX.Element {
   return (
     <>
       {entry.year === undefined ? null : (
         <PosterDetail>{t("browse.year", { year: entry.year })}</PosterDetail>
       )}
       {entry.kind === "series" || entry.recorded === undefined ? null : (
-        <PosterDetail>{dateText(entry.recorded.recordedAt, language)}</PosterDetail>
+        <PosterDetail>{dateText(entry.recorded.recordedAt, reader.language)}</PosterDetail>
       )}
       {entry.unavailable === undefined ? null : (
-        <PosterDetail title={unavailableText(t, entry.unavailable)}>
+        <PosterDetail title={unavailableText(t, entry.unavailable, reader.isAdmin)}>
           {t("title.unavailableNow")}
         </PosterDetail>
       )}

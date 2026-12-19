@@ -255,8 +255,8 @@ describe("a poster still to come", () => {
 });
 
 describe("a title that cannot be played now (D241 §3)", () => {
-  it("stays in the list, marked", () => {
-    const markup = renderBrowseView({
+  it("stays in the list, marked, with why named to an admin alone (R70)", () => {
+    const loaded: { readonly state: "loaded"; readonly value: Page<Entry> } = {
       state: "loaded",
       value: {
         nextCursor: "",
@@ -271,11 +271,16 @@ describe("a title that cannot be played now (D241 §3)", () => {
           },
         ],
       },
-    });
+    };
+    const markup = renderBrowseView(loaded, false, true);
     expect(markup).toContain("Metropolis");
     expect(markup).toContain("Cannot be played now");
     expect(markup).toContain("what was mounted at /media/usb on devnas is missing");
     expect(markup).toContain("poster-card__link--dimmed");
+    const forViewer = renderBrowseView(loaded);
+    expect(forViewer).toContain("Cannot be played now");
+    expect(forViewer).not.toContain("devnas");
+    expect(forViewer).not.toContain("/media/usb");
   });
 });
 

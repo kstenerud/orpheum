@@ -2,9 +2,10 @@
 
 import type { PlaybackFailure } from "@orpheum/player";
 import { mediaBackAfterFailureMs, reportFailure, type Api, type components } from "@orpheum/sdk";
-import { useCallback, useEffect, useEffectEvent, useState, type RefObject } from "react";
+import { use, useCallback, useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { IsAdminContext } from "./is-admin.ts";
 import { useLatest } from "./latest.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
@@ -12,8 +13,8 @@ import { useServices } from "./services.ts";
 
 /**
  * What the viewer is told when playback fails: what the player saw, at once, and, when the server
- * says the file cannot be read now, why instead: its machine away, or its folder or disk missing
- * (D241 §7). A file that can be read leaves the player's words. The server is told what the player saw,
+ * says the file cannot be read now, why instead: to an admin its machine away, or its folder or
+ * disk missing, and to anyone else in plain words (D241 §7, R70). A file that can be read leaves the player's words. The server is told what the player saw,
  * and, for its log alone, the failure's code, what failed where the player says (whatFailed), the
  * file (D590 §2) and the playback, by the number its log lines name it by.
  * While the file cannot be read, the server is asked again, each ask held until it can
@@ -31,6 +32,7 @@ export function usePlaybackFailure(
   const { askAbout: fileId, playbackId } = about;
   const { api } = useServices();
   const { t } = useTranslation();
+  const isAdmin = use(IsAdminContext);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [isUnreachable, setIsUnreachable] = useState(false);
   const backRef = useLatest(back);
@@ -57,7 +59,7 @@ export function usePlaybackFailure(
       fetchUnavailability(api, fileId).then(
         (unavailable) => {
           if (unavailable !== undefined) {
-            setFailure(unavailableText(t, unavailable));
+            setFailure(unavailableText(t, unavailable, isAdmin));
             setIsUnreachable(true);
           } else if (code === "network") {
             tellLoadFailed(backRef.current);
@@ -66,7 +68,7 @@ export function usePlaybackFailure(
         () => undefined, // the player's own words stand
       );
     },
-    [api, fileId, playbackId, t, backRef],
+    [api, fileId, playbackId, t, isAdmin, backRef],
   );
   useMediaBack(fileId, isUnreachable, back);
   return [failure, fail];

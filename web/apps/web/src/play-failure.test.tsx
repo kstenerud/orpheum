@@ -21,6 +21,7 @@ import {
   mediaBackWaitSeconds,
   usePlaybackFailure,
 } from "./playback-failure.ts";
+import { IsAdminContext } from "./is-admin.ts";
 import { Play } from "./play.tsx";
 import {
   bodyField,
@@ -77,7 +78,7 @@ describe("a connection too slow for the lowest quality", () => {
 });
 
 describe("a playback that fails (D241 §7)", () => {
-  it("asks the server why, and says its file's folder is missing", async () => {
+  it("asks the server why, and tells an admin its file's folder is missing (R70)", async () => {
     const services = servedBy({
       "POST /playback": [200, directDecision()],
       "GET /files/2/waits": [200, {}],
@@ -90,7 +91,14 @@ describe("a playback that fails (D241 §7)", () => {
       "POST /playback/t/report": [200, {}],
       "DELETE /playback/t": [204, null],
     });
-    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
+    mounted = await mount(
+      withServices(
+        <IsAdminContext value={true}>
+          <Play fileId={2} start={resumes} />
+        </IsAdminContext>,
+        services,
+      ),
+    );
     await fire(mounted.container.querySelector("video"), new Event("error"));
     expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
       "This cannot be played now: the folder /media/films on devnas is missing.",
@@ -296,8 +304,9 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
       );
       mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
       await fire(mounted.container.querySelector("video"), new Event("error"));
+      // A viewer's words: plain, naming no folder (R70).
       expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
-        "/tank/media/video/movies",
+        "This cannot be played now.",
       );
       const asks = (): Heard[] =>
         heard.filter((each) => each.methodAndPath.endsWith("/availability"));

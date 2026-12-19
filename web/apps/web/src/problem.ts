@@ -41,7 +41,8 @@ export function problemText(
     }
     const unreachable = cause.withCode("mediaUnreachable")?.detail;
     if (unreachable !== undefined) {
-      return unavailableText(t, unreachable);
+      // Plain words: who reads a refusal is not known here, and a viewer reads no path (R70).
+      return unavailableText(t, unreachable, false);
     }
     return t(`problem.${code}`, { defaultValue: t("problem.unknown") });
   }
@@ -53,9 +54,11 @@ export function problemText(
 }
 
 /**
- * Why something cannot be played now, in the person's words: its machine away, or its folder or
- * disk missing, named, and since when when the server knows (D241 §3, §4). A play's refusal and a
- * listed title's mark say it alike. A reason this client does not know gets the general words.
+ * Why something cannot be played now, in the person's words. An admin, who can fix it, is told its
+ * machine away, or its folder or disk missing, named, and since when when the server knows (D241
+ * §3, §4); anyone else only that it cannot be played now, or is still being read, never a
+ * machine's name or a folder's path (R70). A play's refusal and a listed title's mark say it
+ * alike. A reason this client does not know gets the general words.
  */
 export function unavailableText(
   t: TFunction,
@@ -65,7 +68,13 @@ export function unavailableText(
     readonly path?: string;
     readonly unavailableAt?: number;
   },
+  isAdmin: boolean,
 ): string {
+  if (!isAdmin) {
+    return detail.reason === "stillReading"
+      ? t("problem.mediaForViewer.stillReading")
+      : t("problem.mediaForViewer.unavailable");
+  }
   const since =
     detail.unavailableAt === undefined
       ? ""

@@ -138,6 +138,10 @@ const enOwn = {
       stillReading:
         "This is still being read: {{node}} is reading it now, and it plays as soon as that is done.",
     },
+    mediaForViewer: {
+      unavailable: "This cannot be played now.",
+      stillReading: "This is still being read, and plays as soon as that is done.",
+    },
     sinceWhen: ", since {{since}}",
     wait: {
       stillWaiting: "Still waiting for {{provider}}…",

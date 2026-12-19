@@ -92,10 +92,11 @@ function WatchedCueIcon(): JSX.Element {
 /** A subject's cannot-play note: the warning sign, and why, as the reader needs it (D241 §3). */
 function CannotPlayNote(props: { readonly subject: CueSubject }): JSX.Element | null {
   const { t } = useTranslation();
+  const isAdmin = use(IsAdminContext);
   const { unavailable } = props.subject;
   return unavailable === undefined ? null : (
     <output className="status-note status-note--cannot-play">
-      <UnplayableSign unavailable={unavailable} /> {unavailableText(t, unavailable)}
+      <UnplayableSign unavailable={unavailable} /> {unavailableText(t, unavailable, isAdmin)}
     </output>
   );
 }

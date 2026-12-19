@@ -205,11 +205,16 @@ describe("a title's actions row, by a remote", () => {
     );
     await expect.poll(() => document.activeElement?.className ?? "").toContain("title-head__notes");
     expect(document.querySelector(".title-head__overflow button")).toBeNull();
-    expect(document.activeElement?.textContent).toContain("devnas");
+    // A viewer's words: plain, naming no machine (R70).
+    expect(document.activeElement?.textContent).toContain("This cannot be played now.");
+    expect(document.activeElement?.textContent).not.toContain("devnas");
     const asked = heard.length;
     await userEvent.keyboard("{Enter}");
     expect(routeHref(walking.services.navigation.route())).toBe("/titles/105");
     expect(heard.slice(asked).filter((request) => !request.startsWith("GET "))).toEqual([]);
+    // Down leaves the words for what is below them: its cast's first eight (R70).
+    await userEvent.keyboard("{ArrowDown}");
+    expect(isFocusIn(".credits")).toBe(true);
   });
 
   it("arrives on the … of a series with nothing next, not on Mark as watched", async () => {
@@ -301,9 +306,9 @@ describe("a title's genres, by a remote", () => {
     walking = undefined;
   });
 
-  // b2.md Phase A: each genre is a link, on the page under its extras (R70); a remote moves along
-  // them by Right and follows one by OK to its library's page filtered by it.
-  it("reaches a film's genres below Play, and OK opens its library's page filtered by one", async () => {
+  // b2.md Phase A: each genre is a link, on the page under its extras, above its cast (R70); a
+  // remote moves along them by Right and follows one by OK to its library's page filtered by it.
+  it("reaches a film's genres over its cast, and OK opens its library's page filtered by one", async () => {
     await page.viewport(1280, 800);
     const genred = {
       ...film,
@@ -321,11 +326,14 @@ describe("a title's genres, by a remote", () => {
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("Play");
     // The first Down reads its whole synopsis, scrolling, Play kept (focus-navigation.ts's reading
-    // gap); the next reaches its genres.
+    // gap); the next reaches its cast, under Play's column, the genres standing left of it at the
+    // page's edge; Up from the cast's first reaches them.
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedName()).toBe("Play");
     expect(window.scrollY).toBeGreaterThan(0);
     await userEvent.keyboard("{ArrowDown}");
+    expect(isFocusIn(".credits")).toBe(true);
+    await userEvent.keyboard("{ArrowUp}");
     expect(focusedName()).toBe("Crime");
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedName()).toBe("Drama");

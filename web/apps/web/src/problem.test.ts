@@ -4,7 +4,13 @@ import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";
-import { ApiProblem, fieldProblemText, problemText, providerProblemText } from "./problem.ts";
+import {
+  ApiProblem,
+  fieldProblemText,
+  problemText,
+  providerProblemText,
+  unavailableText,
+} from "./problem.ts";
 
 const t = i18n.t.bind(i18n);
 
@@ -72,24 +78,38 @@ describe("fieldProblemText", () => {
   });
 });
 
-describe("a play of a file that cannot be read now (D241 §4)", () => {
-  it("says what is missing, on which machine, and since when", () => {
-    const away = new ApiProblem({
-      code: "mediaUnreachable",
-      message: "a note for developers",
-      detail: { reason: "nodeAway", nodeName: "devnas", unavailableAt: 1_790_000_000_000 },
-    });
-    const folder = new ApiProblem({
-      code: "mediaUnreachable",
-      message: "a note for developers",
-      detail: { reason: "rootMissing", nodeName: "devnas", path: "/media/films" },
-    });
-    expect(problemText(t, away)).toMatch(
+describe("a file that cannot be read now (D241 §4, R70)", () => {
+  const away = {
+    reason: "nodeAway",
+    nodeName: "devnas",
+    unavailableAt: 1_790_000_000_000,
+  } as const;
+  const folder = { reason: "rootMissing", nodeName: "devnas", path: "/media/films" } as const;
+
+  it("tells an admin what is missing, on which machine, and since when", () => {
+    expect(unavailableText(t, away, true)).toMatch(
       /^This cannot be played now: the server cannot reach devnas, the computer the film is on, since .+\. Check that it is on and connected\.$/u,
     );
-    expect(problemText(t, folder)).toBe(
+    expect(unavailableText(t, folder, true)).toBe(
       "This cannot be played now: the folder /media/films on devnas is missing.",
     );
+  });
+
+  it("tells a viewer only that it cannot be played now, or is still being read, naming no machine or folder", () => {
+    expect(unavailableText(t, away, false)).toBe("This cannot be played now.");
+    expect(unavailableText(t, folder, false)).toBe("This cannot be played now.");
+    expect(unavailableText(t, { reason: "stillReading", nodeName: "devnas" }, false)).toBe(
+      "This is still being read, and plays as soon as that is done.",
+    );
+  });
+
+  it("is said of a play's refusal in the plain words, as its reader is not known there", () => {
+    const refusal = new ApiProblem({
+      code: "mediaUnreachable",
+      message: "a note for developers",
+      detail: folder,
+    });
+    expect(problemText(t, refusal)).toBe("This cannot be played now.");
   });
 });
 

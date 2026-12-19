@@ -200,14 +200,15 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
   });
 
   it("says why it cannot be played now, as its own page does, and offers no Play", () => {
+    const reading = {
+      ...series,
+      nextUp: { ...next, unavailable: { reason: "stillReading" as const, nodeName: "devnas" } },
+    };
     const markup = renderToStaticMarkup(
       withServices(
-        <SeriesView
-          series={{
-            ...series,
-            nextUp: { ...next, unavailable: { reason: "stillReading", nodeName: "devnas" } },
-          }}
-        />,
+        <IsAdminContext value={true}>
+          <SeriesView series={reading} />
+        </IsAdminContext>,
       ),
     );
     expect(markup).not.toContain("/play/");
@@ -215,6 +216,10 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
       "S1E3: This is still being read: devnas is reading it now, and it plays as soon as that is done.",
     );
     expect(markup).toContain("series__absent");
+    // A viewer is told it plainly, naming no machine (R70).
+    expect(renderToStaticMarkup(withServices(<SeriesView series={reading} />))).toContain(
+      "S1E3: This is still being read, and plays as soon as that is done.",
+    );
   });
 });
 
@@ -328,20 +333,25 @@ describe("an episode that cannot be played now (D241 §3)", () => {
       ],
       nextCursor: "",
     };
+    const season = (
+      <SeasonView
+        loadedEpisodes={loaded(page)}
+        isLoadingMore={false}
+        onLoadMore={() => undefined}
+      />
+    );
     const markup = renderToStaticMarkup(
-      withServices(
-        <SeasonView
-          loadedEpisodes={loaded(page)}
-          isLoadingMore={false}
-          onLoadMore={() => undefined}
-        />,
-      ),
+      withServices(<IsAdminContext value={true}>{season}</IsAdminContext>),
     );
     expect(markup).toContain("Episode 1");
     expect(markup).toContain(
       "This cannot be played now: the server cannot reach devnas, the computer the film is on. Check that it is on and connected.",
     );
     expect(markup).toContain("series__item--absent");
+    // A viewer is told it plainly, naming no machine (R70).
+    const forViewer = renderToStaticMarkup(withServices(season));
+    expect(forViewer).toContain("This cannot be played now.");
+    expect(forViewer).not.toContain("devnas");
   });
 });
 
