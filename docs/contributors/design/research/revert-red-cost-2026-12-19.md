@@ -42,9 +42,13 @@ run's 1,071 s of probing (69%).
 - 37 were changed with nothing to notice: no test went red when the change was reverted. These
   are what the gate exists to find. They came up 310 times; a finding stays until it is fixed or
   exempted, so most recur from run to run.
-- 14 were not checked. Their probe failed with nothing reverted, so a red says nothing (for
-  example, `play-group-shell.test.tsx` failing on the base). They came up in run after run, each
-  time costing a full probe for no signal.
+- 3 were not checked, in 4 runs' sections of the log. Their probe failed with nothing reverted, so
+  a red says nothing. A first count said 14; it counted lines, not sections (corrected the same
+  day). One was a stylesheet's browser-mode stack of 2026-11-28, long gone; one,
+  `play-group-shell.test.tsx` failing on the base, came up 12 times and was fixed by the commit
+  "test(web): the guest's page says "video" in the hello or a role message, whichever opens
+  first"; one, a stall test in `play-group-reports.test.tsx`, failed in a single run and passes
+  alone and in `vitest related` at that run's commit: a transient under load.
 
 ## What test-first would buy with LLM agents
 
@@ -90,5 +94,22 @@ trade this repo has learned not to make.
    flight. A gate run could take over a background run of the same range rather than stop it, and
    a new commit could queue its files behind the running probe rather than restart it. First
    measure how much of the 12.3 h was in flight.
-4. **Fix the base-red tests.** The 14 files that are never checked fail at the base. Fixing those
+4. **Fix the base-red tests.** The files that are never checked fail at the base. Fixing those
    tests gets back a full probe per file per run and the signal the gate was not giving.
+
+## What came of them (2026-12-19, the owner's go: "can we do the cheaper changes now?")
+
+1. **Red-on-base: not built.** It adds a run rather than saving one: the per-file probe still runs.
+   And a test that rightly passes on the base fails it: a test added for coverage of old
+   behaviour, or for a refactor, which is legitimate.
+2. **Built.** A changed web file's probe tries first the tests its batch added or changed that
+   reach it by imports, then the browser-mode ones, before the direct importers, the type check and
+   `related` (`batch_tests_first`, scripts/revert_red_web.py).
+3. **Measured, not built.** 357 runs were stopped, 351 for a gate run of the gate's own; a stop
+   lands most often early (143 within 30 s of the start). The probes in flight at a stop had run
+   about 58 s each on average (the length-weighted mean of a file's probe, 15.6 s mean over 1,217
+   files), so the loss is about 7 h of probing over the 25 days (4.5 h to 11 h by the bounds taken),
+   not 12.3 h. Pausing a probe instead of killing it trips its timeouts on resume. Letting the
+   probes in flight finish, starting no new one, keeps most of it at the cost of loading the gate
+   run's first minute; that is the owner's to weigh, as the stop's reason is the gate's timings.
+4. **Done already**, by the shell test's fix above; the stall test's red did not recur.
