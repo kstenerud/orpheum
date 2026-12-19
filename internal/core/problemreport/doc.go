@@ -85,6 +85,14 @@
 //     TestRender_APagesOwnFailuresArePlainTextScrubbedInTheShareableForm,
 //     TestMake_KeepsThePagesNewestFailuresAndAReportWithNoneHasNoSection and
 //     TestProblemReports_AReportCarriesThePagesOwnFailuresAndRefusesAnyNotOneLine (internal/core/api).
+//   - A report made from the player holds its last ten minutes, its newest MaxPlayerHistory moments
+//     (D761 §2), as one section of an indented code block, a line each, in numbers, ids and the
+//     player's words scrubbed as free text in the shareable form; its playback says the route its
+//     chunks came by in words (D761 §6). Enforced by
+//     TestRender_ThePlayersHistoryIsPlainTextScrubbedAndThePlaybackSaysItsRoute,
+//     TestMake_KeepsThePlayersNewestHistoryAndAReportWithNoneHasNoSection and
+//     TestProblemReports_AReportCarriesThePlayersHistoryAndRouteAndRefusesAWhyNotOneLine
+//     (internal/core/api).
 //   - A report holds the newest MaxStrangerReports (50) of the strangers' reports the core's taker
 //     kept (strangerreport.Taker.Newest), the oldest first, as one section saying their sender is
 //     not known: each only as the taker vetted it (time, code, page, version, message, trace), a

@@ -52,6 +52,10 @@ type gatheredPlayback struct {
 	Quality    string        `json:"quality,omitempty"`
 	State      string        `json:"state,omitempty"`
 	File       *gatheredFile `json:"file,omitempty"`
+	// Route is how the film's chunks came (D761 §6), and History the player's recent history (D761
+	// §2); a report kept from before has neither.
+	Route   string           `json:"route,omitempty"`
+	History []gatheredMoment `json:"history,omitempty"`
 }
 
 // gatheredFile is the file played: the path its node reported, its size and its kept probe.
@@ -86,7 +90,7 @@ func (gathered gatheredReport) report(made time.Time, version, words string) Rep
 		report.Playback = &Playback{
 			PlaybackID: playback.PlaybackID, ItemID: playback.ItemID, FileID: playback.FileID,
 			Position: time.Duration(playback.PositionMs) * time.Millisecond, Quality: playback.Quality,
-			State: playback.State,
+			State: playback.State, Route: playback.Route, History: historyOf(playback.History),
 		}
 		if playback.File != nil {
 			report.Playback.File = playback.File.shape()

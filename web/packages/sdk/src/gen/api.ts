@@ -5501,9 +5501,60 @@ export interface components {
             name: string;
             value: string;
         };
+        ProblemReportMomentBody: {
+            /**
+             * Format: int64
+             * @description How long before the report it was
+             */
+            agoMs: number;
+            /**
+             * Format: int64
+             * @description How much the player had loaded ahead of where it played, in milliseconds
+             */
+            aheadMs: number;
+            /**
+             * Format: int64
+             * @description How much a chunk was
+             */
+            bytes?: number;
+            /**
+             * Format: int64
+             * @description How long a chunk's load took
+             */
+            fetchMs?: number;
+            /**
+             * @description What it was
+             * @enum {string}
+             */
+            kind: "chunk" | "switch" | "waiting" | "playing";
+            /**
+             * Format: int64
+             * @description The player's estimate of the link after a chunk, kbit/s
+             */
+            linkKbps?: number;
+            /**
+             * Format: int64
+             * @description How long a chunk being made was waited for, from its first 425 to its load
+             */
+            madeWaitMs?: number;
+            /**
+             * Format: int64
+             * @description A chunk's quality, or the one a switch went to, the lowest 0
+             */
+            rung?: number;
+            /**
+             * @description A chunk's track
+             * @enum {string}
+             */
+            track?: "picture" | "sound";
+            /** @description A switch's reason, one line */
+            why?: string;
+        };
         ProblemReportPlaybackBody: {
             /** Format: int64 */
             fileId?: number;
+            /** @description The player's last ten minutes, oldest first */
+            history?: components["schemas"]["ProblemReportMomentBody"][] | null;
             /** Format: int64 */
             itemId?: number;
             /** Format: int64 */
@@ -5515,6 +5566,11 @@ export interface components {
             positionMs: number;
             /** @description The quality it played at, as the player names it */
             quality?: string;
+            /**
+             * @description How the film's chunks came to the page
+             * @enum {string}
+             */
+            route?: "http" | "lan" | "internet" | "householdRelay" | "paidRelay" | "relay";
             /** @description What it was doing: playing, stalled, paused */
             state?: string;
         };

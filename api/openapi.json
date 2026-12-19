@@ -6772,6 +6772,84 @@
         ],
         "type": "object"
       },
+      "ProblemReportMomentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agoMs": {
+            "description": "How long before the report it was",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "aheadMs": {
+            "description": "How much the player had loaded ahead of where it played, in milliseconds",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes": {
+            "description": "How much a chunk was",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "fetchMs": {
+            "description": "How long a chunk's load took",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "description": "What it was",
+            "enum": [
+              "chunk",
+              "switch",
+              "waiting",
+              "playing"
+            ],
+            "type": "string"
+          },
+          "linkKbps": {
+            "description": "The player's estimate of the link after a chunk, kbit/s",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "madeWaitMs": {
+            "description": "How long a chunk being made was waited for, from its first 425 to its load",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rung": {
+            "description": "A chunk's quality, or the one a switch went to, the lowest 0",
+            "format": "int64",
+            "maximum": 99,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "track": {
+            "description": "A chunk's track",
+            "enum": [
+              "picture",
+              "sound"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "description": "A switch's reason, one line",
+            "maxLength": 300,
+            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agoMs",
+          "aheadMs",
+          "kind"
+        ],
+        "type": "object"
+      },
       "ProblemReportPlaybackBody": {
         "additionalProperties": false,
         "properties": {
@@ -6779,6 +6857,17 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          },
+          "history": {
+            "description": "The player's last ten minutes, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/ProblemReportMomentBody"
+            },
+            "maxItems": 600,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "itemId": {
             "format": "int64",
@@ -6799,6 +6888,18 @@
           "quality": {
             "description": "The quality it played at, as the player names it",
             "maxLength": 60,
+            "type": "string"
+          },
+          "route": {
+            "description": "How the film's chunks came to the page",
+            "enum": [
+              "http",
+              "lan",
+              "internet",
+              "householdRelay",
+              "paidRelay",
+              "relay"
+            ],
             "type": "string"
           },
           "state": {

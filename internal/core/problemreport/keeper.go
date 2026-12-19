@@ -135,6 +135,11 @@ type PlaybackRequest struct {
 	PlaybackID, ItemID, FileID int64
 	Position                   time.Duration
 	Quality, State             string
+	// Route is how the film's chunks came to the page (D761 §6), empty where it did not say.
+	Route string
+	// History is the player's recent history, oldest first (D761 §2); the newest MaxPlayerHistory
+	// are kept.
+	History []Moment
 }
 
 // Summary is a kept report as the admin's list names it.
@@ -359,6 +364,10 @@ func (keeper *Keeper) playback(ctx context.Context, request PlaybackRequest) *ga
 	kept := &gatheredPlayback{
 		PlaybackID: request.PlaybackID, ItemID: request.ItemID, FileID: request.FileID,
 		PositionMs: request.Position.Milliseconds(), Quality: request.Quality, State: request.State,
+		Route: request.Route,
+	}
+	if len(request.History) > 0 {
+		kept.History = gatherHistory(request.History)
 	}
 	if request.FileID <= 0 {
 		return kept

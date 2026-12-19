@@ -111,6 +111,11 @@ type Playback struct {
 	Quality, State string
 	// File is the file's shape, if known.
 	File *FileShape
+	// Route is how the film's chunks came to the page, as it named it (D761 §6); empty where it did
+	// not say.
+	Route string
+	// History is the player's recent history, oldest first (D761 §2): each moment's why scrubbed.
+	History []Moment
 }
 
 // FileShape is a file's shape without its identity (D74): its path is tagged, depth and extension
@@ -250,18 +255,20 @@ func (builder *builder) freeText(words string) text {
 
 // model is a report made safe, before it is read in a form.
 type model struct {
-	options    Options
-	made       time.Time
-	version    string
-	user       text
-	device     text
-	words      text
-	page       text
-	command    string
-	facts      []factRow
-	playback   []factRow
-	file       []factRow
-	streams    []Stream
+	options  Options
+	made     time.Time
+	version  string
+	user     text
+	device   text
+	words    text
+	page     text
+	command  string
+	facts    []factRow
+	playback []factRow
+	file     []factRow
+	streams  []Stream
+	// history is the player's recent history (D761 §2).
+	history    []momentModel
 	components []componentModel
 	// failedFiles are the files that failed, and failedFilesLeftOut how many more there were.
 	failedFiles        []failedFileModel
@@ -334,32 +341,7 @@ func (builder *builder) build(report Report) *model {
 		component.shown, component.othersLeftOut = len(component.lines), each.OthersLeftOut
 		built.components = append(built.components, component)
 	}
-	if playback := report.Playback; playback != nil {
-		built.playback = []factRow{
-			{"Playback", literal(strconv.FormatInt(playback.PlaybackID, 10))},
-			{"Item", literal(strconv.FormatInt(playback.ItemID, 10))},
-			{"File", literal(strconv.FormatInt(playback.FileID, 10))},
-			{"Position", literal(playback.Position.String())},
-			{"Quality", builder.freeText(playback.Quality)},
-			{"State", builder.freeText(playback.State)},
-		}
-		if file := playback.File; file != nil {
-			path, depth := literal(""), ""
-			if file.Path != "" {
-				path = named(builder.nameValue(file.Path))
-				depth = strconv.Itoa(strings.Count(strings.Trim(file.Path, "/"), "/") + 1)
-			}
-			built.file = []factRow{
-				{"Path", path},
-				{"Depth", literal(depth)},
-				{"Extension", literal(extension(file.Path[strings.LastIndexByte(file.Path, '/')+1:]))},
-				{"Container", literal(file.Container)},
-				{"Duration", literal(file.Duration.String())},
-				{"Size", literal(strconv.FormatInt(file.SizeBytes, 10) + " bytes")},
-			}
-			built.streams = file.Streams
-		}
-	}
+	builder.playback(built, report.Playback)
 	for _, each := range report.Device {
 		built.facts = append(built.facts, factRow{each.Name, builder.freeText(each.Value)})
 	}
@@ -376,6 +358,43 @@ func (builder *builder) build(report Report) *model {
 	built.strangers = builder.strangers(report.Strangers)
 	built.words = builder.freeText(report.Words)
 	return built
+}
+
+// playback fills built's playback, its file and the player's history from playback, if there is one.
+func (builder *builder) playback(built *model, playback *Playback) {
+	if playback == nil {
+		return
+	}
+	built.playback = []factRow{
+		{"Playback", literal(strconv.FormatInt(playback.PlaybackID, 10))},
+		{"Item", literal(strconv.FormatInt(playback.ItemID, 10))},
+		{"File", literal(strconv.FormatInt(playback.FileID, 10))},
+		{"Position", literal(playback.Position.String())},
+		{"Quality", builder.freeText(playback.Quality)},
+		{"State", builder.freeText(playback.State)},
+	}
+	if playback.Route != "" {
+		built.playback = append(built.playback, factRow{"Route", literal(routeText(playback.Route))})
+	}
+	for _, each := range playback.History {
+		built.history = append(built.history, momentModel{moment: each, why: builder.freeText(each.Why)})
+	}
+	if file := playback.File; file != nil {
+		path, depth := literal(""), ""
+		if file.Path != "" {
+			path = named(builder.nameValue(file.Path))
+			depth = strconv.Itoa(strings.Count(strings.Trim(file.Path, "/"), "/") + 1)
+		}
+		built.file = []factRow{
+			{"Path", path},
+			{"Depth", literal(depth)},
+			{"Extension", literal(extension(file.Path[strings.LastIndexByte(file.Path, '/')+1:]))},
+			{"Container", literal(file.Container)},
+			{"Duration", literal(file.Duration.String())},
+			{"Size", literal(strconv.FormatInt(file.SizeBytes, 10) + " bytes")},
+		}
+		built.streams = file.Streams
+	}
 }
 
 // person is a name of kind, tagged; the scrubber looks for it in free text too.

@@ -112,6 +112,7 @@ func (built *model) markdown() string {
 	}
 	built.factTable(&out, built.facts)
 	built.playbackSection(&out)
+	built.historySection(&out)
 	built.failedFilesSection(&out)
 	built.clientFailuresSection(&out)
 	built.strangersSection(&out)

@@ -192,3 +192,55 @@ func TestProblemReports_AReportCarriesThePagesOwnFailuresAndRefusesAnyNotOneLine
 		t.Errorf("the full report does not list the page's failure as %q:\n%s", want, full)
 	}
 }
+
+// A report made from the player carries its recent history and the route its chunks came by, and the
+// API refuses a switch's why that is not one line, a route it does not know, or more moments than a
+// report holds (D761 §2, §6).
+func TestProblemReports_AReportCarriesThePlayersHistoryAndRouteAndRefusesAWhyNotOneLine(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	person := signInPartner(t, harness)
+	report := func(route string, history []map[string]any) map[string]any {
+		return map[string]any{
+			"words": problemReportWords, "page": "/watch/12", "device": []any{},
+			"playback": map[string]any{
+				"itemId": 12, "positionMs": 90000, "state": "stalled", "route": route, "history": history,
+			},
+		}
+	}
+	moment := map[string]any{
+		"agoMs": 9_000, "aheadMs": 1_000, "kind": "switch", "rung": 0, "linkKbps": 640,
+		"why": "the link fell",
+	}
+	twoLines := map[string]any{"agoMs": 1, "aheadMs": 0, "kind": "switch", "why": "one\ntwo"}
+	tooMany := slices.Repeat([]map[string]any{moment}, problemreport.MaxPlayerHistory+1)
+	for name, refused := range map[string]map[string]any{
+		"a why with a line end":  report("lan", []map[string]any{twoLines}),
+		"a route it cannot tell": report("pigeon", []map[string]any{moment}),
+		"too many moments":       report("lan", tooMany),
+	} {
+		if got := harness.do(t, http.MethodPost, "/problem-reports", person, refused); got.status !=
+			http.StatusUnprocessableEntity {
+			t.Errorf("a report with %s = %d %s; want 422", name, got.status, got.body)
+		}
+	}
+	got := harness.do(t, http.MethodPost, "/problem-reports", person,
+		report("householdRelay", []map[string]any{moment}))
+	var made struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(got.body), &made); err != nil || got.status != http.StatusCreated {
+		t.Fatalf("POST /problem-reports with the player's history = %d %s; want it made", got.status, got.body)
+	}
+	full := downloadProblemReport(t, harness, admin, "/problem-reports/"+strconv.FormatInt(made.ID, 10),
+		problemreport.FormFull)
+	for _, want := range []string{
+		"| Route | through the household's relay |",
+		"    -9.0 s, 1.0 s ahead: switched to rung 0, the link 640 kb/s: the link fell",
+	} {
+		if !strings.Contains(full, want) {
+			t.Errorf("the full report does not say %q:\n%s", want, full)
+		}
+	}
+}

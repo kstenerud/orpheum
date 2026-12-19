@@ -70,6 +70,28 @@ type ProblemReportPlaybackBody struct {
 	PositionMs int64  `doc:"Where the player was, in milliseconds" json:"positionMs" minimum:"0"`
 	Quality    string `doc:"The quality it played at, as the player names it" json:"quality" maxLength:"60" required:"false"` //nolint:lll // one struct tag
 	State      string `doc:"What it was doing: playing, stalled, paused" json:"state" maxLength:"60" required:"false"`
+	// Route is how the film's chunks came to the page (D761 §6): direct over HTTP, over WebRTC on
+	// the household's network or across the internet, or through a relay, the household's, the paid
+	// one, or one the page could not tell.
+	Route string `doc:"How the film's chunks came to the page" enum:"http,lan,internet,householdRelay,paidRelay,relay" json:"route,omitempty" required:"false"` //nolint:lll // one struct tag
+	// History is the player's recent history, oldest first (D761 §2), which the page keeps in memory.
+	History []ProblemReportMomentBody `doc:"The player's last ten minutes, oldest first" json:"history,omitempty" maxItems:"600" required:"false"` //nolint:lll // one struct tag
+}
+
+// ProblemReportMomentBody is one moment of the player's recent history (problemreport.Moment): a
+// chunk it loaded, a step of its quality, or its video waiting or playing again. Its why is one
+// line, refused for a control character or line end, as a failure's text is (D590 §3).
+type ProblemReportMomentBody struct {
+	AgoMs      int64  `doc:"How long before the report it was" json:"agoMs" minimum:"0"`
+	AheadMs    int64  `doc:"How much the player had loaded ahead of where it played, in milliseconds" json:"aheadMs" minimum:"0"` //nolint:lll // one struct tag
+	Kind       string `doc:"What it was" enum:"chunk,switch,waiting,playing" json:"kind"`
+	Track      string `doc:"A chunk's track" enum:"picture,sound" json:"track,omitempty" required:"false"`
+	Rung       int64  `doc:"A picture chunk's quality, or the one a switch went to, the lowest 0" json:"rung" maximum:"99" minimum:"0" required:"false"` //nolint:lll // one struct tag
+	Bytes      int64  `doc:"How much a chunk was" json:"bytes,omitempty" minimum:"0" required:"false"`
+	FetchMs    int64  `doc:"How long a chunk's load took" json:"fetchMs,omitempty" minimum:"0" required:"false"`
+	MadeWaitMs int64  `doc:"How long a chunk being made was waited for, from its first 425 to its load" json:"madeWaitMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
+	LinkKbps   int64  `doc:"The player's estimate of the link as it switched, kbit/s" json:"linkKbps,omitempty" minimum:"0" required:"false"`                     //nolint:lll // one struct tag
+	Why        string `doc:"A switch's reason, one line" json:"why,omitempty" maxLength:"300" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$" required:"false"`             //nolint:lll // one struct tag
 }
 
 // MakeProblemReportOutput is POST /problem-reports's answer.
@@ -231,7 +253,17 @@ func problemReportPlayback(body *ProblemReportPlaybackBody) *problemreport.Playb
 	return &problemreport.PlaybackRequest{
 		PlaybackID: body.PlaybackID, ItemID: body.ItemID, FileID: body.FileID,
 		Position: time.Duration(body.PositionMs) * time.Millisecond, Quality: body.Quality, State: body.State,
+		Route: body.Route, History: problemReportHistory(body.History),
 	}
+}
+
+// problemReportHistory is the player's history as the keeper takes it.
+func problemReportHistory(body []ProblemReportMomentBody) []problemreport.Moment {
+	history := make([]problemreport.Moment, 0, len(body))
+	for _, each := range body {
+		history = append(history, problemreport.Moment(each))
+	}
+	return history
 }
 
 func (server *Server) listProblemReports(
