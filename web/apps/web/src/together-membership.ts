@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
-import { useSessionState, type SessionState } from "./together-state.ts";
+import { useSessionState, type SessionState } from "./session-store.ts";
 import {
   membershipText,
   readMembership,

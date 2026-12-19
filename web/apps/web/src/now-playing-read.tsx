@@ -30,7 +30,7 @@ import {
   useSessionState,
   type SessionPerson,
   type SessionState,
-} from "./together-state.ts";
+} from "./session-store.ts";
 import type { Membership } from "./together-storage.ts";
 import { useTogether } from "./use-together.ts";
 
@@ -64,7 +64,7 @@ export interface Playing {
   readonly together: TogetherPart | undefined;
 }
 
-/** The session's part as the store has it (together-state.ts): nobody else until it is heard. */
+/** The session's part as the store has it (session-store.ts): nobody else until it is heard. */
 function togetherPartOf(
   t: TFunction,
   part: { readonly membership: Membership; readonly isHost: boolean },

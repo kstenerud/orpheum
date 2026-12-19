@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { lettersOf, PersonChip } from "./person-chip.tsx";
 import { rateText } from "./rate-text.ts";
 import { groupEventText, isAction } from "./together-events.ts";
-import { rosterNamesShown } from "./together-state.ts";
+import { rosterNamesShown } from "./session-store.ts";
 
 /**
  * What is happening in the session, for everyone in it: a drop as a state ("reconnecting"), the

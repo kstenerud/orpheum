@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { failOnUnexpectedRequests, refusal, servedBy, unreachable } from "./test-dom.tsx";
 import { haveBackMySessions, moveGuestPartHere, moveHostingHere } from "./together-mine.ts";
-import { noteHostedElsewhere, readHostedElsewhere } from "./together-state.ts";
+import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 
 beforeEach(() => {
   window.sessionStorage.clear();

@@ -11,7 +11,7 @@ import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { NewsOfOthers } from "./together-over-the-film.tsx";
 import { poorLinkToldAgainAfterFineMs } from "./together-poor-link.ts";
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 
 let mounted: Mounted | undefined;
 let detach: (() => void) | undefined;

@@ -3,7 +3,7 @@
 import type { TogetherVoice } from "@orpheum/sdk";
 import { useEffect } from "react";
 
-import { noteOthersTalking } from "./together-state.ts";
+import { noteOthersTalking } from "./session-store.ts";
 import { monotonicMs } from "./use-together.ts";
 
 // Who of the others talks, as this tab hears them (D742 §1): each one's voice measured where it

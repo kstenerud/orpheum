@@ -18,7 +18,7 @@ import type { Membership } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";
 import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
-import { noteTalking } from "./together-state.ts";
+import { noteTalking } from "./session-store.ts";
 import { useOthersTalkingNoted } from "./voice-talking.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
@@ -26,7 +26,7 @@ import { useOthersTalkingNoted } from "./voice-talking.ts";
 
 /** A person's voice, and what it knows now. */
 export interface VoiceInUse {
-  /** The membership's credential, by which the one store of its session is read (together-state.ts). */
+  /** The membership's credential, by which the one store of its session is read (session-store.ts). */
   readonly credential: string;
   readonly voice: TogetherVoice;
   readonly snapshot: VoiceSnapshot;
@@ -108,7 +108,7 @@ export function useVoice(
 
 /**
  * Notes whether the person of the membership of credential talks in the one store of the session
- * (together-state.ts), until their voice goes.
+ * (session-store.ts), until their voice goes.
  */
 function useTalkingNoted(credential: string, isTalking: boolean): void {
   useEffect(() => {

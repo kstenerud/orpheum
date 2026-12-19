@@ -3,7 +3,7 @@
 import { noRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk";
 import { useEffect } from "react";
 
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 
 /** The gallery's membership of its made-up session, by which the one store holds its roster. */
 const galleryCredential = "ui-gallery";

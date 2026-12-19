@@ -5,7 +5,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DebugTool } from "./debug-tools.tsx";
-import { rosterNamesShown } from "./together-state.ts";
+import { rosterNamesShown } from "./session-store.ts";
 
 /**
  * A Watch Together session's devices as its roster says them, a debug tool (the owner, 2026-10-29):

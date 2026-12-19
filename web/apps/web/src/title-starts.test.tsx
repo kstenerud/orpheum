@@ -26,7 +26,7 @@ import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { TitleStarts } from "./title-starts.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 import { keepMembership } from "./together-storage.ts";
 
 /** The session a start makes, as POST /together and GET /together/7 answer it. */

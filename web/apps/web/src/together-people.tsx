@@ -20,7 +20,7 @@ import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import type { Issued, Rights } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
-import { rosterNamesShown, type SessionState } from "./together-state.ts";
+import { rosterNamesShown, type SessionState } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 /** A member as the session's details list them. */

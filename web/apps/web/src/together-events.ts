@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
 import { i18n } from "./i18n.ts";
-import { rosterNamesShown } from "./together-state.ts";
+import { rosterNamesShown } from "./session-store.ts";
 
 /** The catalogue key, under together.event, of each event the server names by its code. */
 const eventKeys: Readonly<Record<Exclude<GroupEvent, "seeked">, string>> = {

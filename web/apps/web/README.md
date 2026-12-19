@@ -548,13 +548,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   so what it offers follows a start, a move or an end on another device with no reload.
   `src/together-mine.test.ts`, `src/together-over-the-film.test.tsx`, `src/together-voice.test.tsx`.
 - **What the tab knows of a Watch Together session is one store** (D740 §1;
-  `src/together-state.ts`): its people in join order, who talks, who did what last, each one's
+  `src/session-store.ts`): its people in join order, who talks, who did what last, each one's
   rights, the host, where the film stands, and the session hosted on another device. The tab's
   connections (`useTogether`) and its voice (`useVoice`) feed it, another's talk as this tab hears
   their voice, measured where it plays (D742 §1; `src/voice-talking.ts`); a reader reads it
   (`useSessionState`), as the now-playing bar does, and the places still reading a connection's
   roster move to it slice by slice (plans/playback-2026-12-17.md §4); what a person may do is
-  `mayDo`'s, and the name they are shown by `shownName`'s. `src/together-state.test.ts`, `src/now-playing.test.tsx`, `src/voice-talking.test.ts`.
+  `mayDo`'s, and the name they are shown by `shownName`'s. `src/session-store.test.ts`, `src/now-playing.test.tsx`, `src/voice-talking.test.ts`.
 - **A host's command is never held for a reconnect, and never dropped unsaid:**
   `TogetherConnection.command` says whether it went, and Stop the film (`src/together-plays.tsx`)
   and the remote's buttons (`src/session-remote.tsx`) wait, saying the connection reconnects, while

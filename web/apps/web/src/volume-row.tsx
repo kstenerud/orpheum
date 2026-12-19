@@ -26,7 +26,7 @@ import {
   useSessionState,
   type SessionPerson,
   type SessionState,
-} from "./together-state.ts";
+} from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 /** memberId as the session's one store has them; undefined where it has not. */

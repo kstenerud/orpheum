@@ -6,7 +6,7 @@
  */
 export const enTogether = {
   together: {
-    // A person as every place in a session shows them (person-chip.tsx, together-state.ts's shownName).
+    // A person as every place in a session shows them (person-chip.tsx, session-store.ts's shownName).
     person: {
       // This tab's person, where another in the session has the same name (D740 §7).
       you: "{{name}} (you)",

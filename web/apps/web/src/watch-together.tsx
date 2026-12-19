@@ -18,7 +18,7 @@ import { hostingWords, useInviting } from "./together-inviting.ts";
 import { IssuedLinkDialog } from "./together-link.tsx";
 import type { Issued } from "./together-inviting.ts";
 import { HostsSessionPanel, MakeLinkDialog } from "./together-people.tsx";
-import { useSessionState } from "./together-state.ts";
+import { useSessionState } from "./session-store.ts";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";

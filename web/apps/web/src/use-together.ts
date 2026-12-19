@@ -22,7 +22,7 @@ import { forgetRefusedHello, reloadsForRefusedHello } from "./newer-client.ts";
 import { useServices } from "./services.ts";
 import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 
 /**
  * The device's monotonic clock, in milliseconds: what a Watch Together player keeps time by, since
@@ -96,7 +96,7 @@ export function useTogether(device: TogetherDevice): {
     if (connection === undefined || credential === undefined) {
       return undefined;
     }
-    // What it hears of the session is the session's, in the one store of it (together-state.ts).
+    // What it hears of the session is the session's, in the one store of it (session-store.ts).
     const detach = feedSession(credential, connection);
     connection.open();
     return () => {

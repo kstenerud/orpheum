@@ -35,7 +35,7 @@ import {
 import { useLive } from "./page-live.ts";
 import { eventText, isAction } from "./together-events.ts";
 import { useTellsYourPoorLink } from "./together-poor-link.ts";
-import { rosterNamesShown, shownName, type SessionState } from "./together-state.ts";
+import { rosterNamesShown, shownName, type SessionState } from "./session-store.ts";
 
 /**
  * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens

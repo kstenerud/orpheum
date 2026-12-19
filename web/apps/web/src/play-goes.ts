@@ -14,7 +14,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLive } from "./page-live.ts";
 import { useMembership } from "./together-membership.ts";
-import { othersShown, useSessionState } from "./together-state.ts";
+import { othersShown, useSessionState } from "./session-store.ts";
 
 /**
  * Where a Play goes and what its left part does, from what is on now: a cast this device sends

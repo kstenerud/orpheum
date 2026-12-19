@@ -3,7 +3,7 @@
 import { noRight, startingTuning, type RosterMember, type TogetherSnapshot } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { feedSession, readSessionState } from "./together-state.ts";
+import { feedSession, readSessionState } from "./session-store.ts";
 import { followOthersTalking, heardTalking } from "./voice-talking.ts";
 
 function member(id: number, name: string): RosterMember {

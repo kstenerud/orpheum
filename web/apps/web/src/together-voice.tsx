@@ -31,7 +31,7 @@ import {
   type GuestClaim,
   type GuestSession,
 } from "./together-voice-hold.ts";
-import { useNamesShown } from "./together-state.ts";
+import { useNamesShown } from "./session-store.ts";
 import type { Membership } from "./together-storage.ts";
 import { useVoice, type VoiceInUse } from "./use-voice.ts";
 import { useReloadsForProtocolVersion, useTogether } from "./use-together.ts";

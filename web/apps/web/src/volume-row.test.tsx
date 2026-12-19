@@ -14,7 +14,7 @@ import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { SessionVoiceContext } from "./together-voice.tsx";
 import { personColourOf } from "./person-chip.tsx";
-import { feedSession, noteOthersTalking } from "./together-state.ts";
+import { feedSession, noteOthersTalking } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 let mounted: Mounted | undefined;

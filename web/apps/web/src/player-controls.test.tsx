@@ -12,7 +12,7 @@ import { PlayerControls, type SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { buttonNamed, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 
 /** A source standing at atMs of a ten-minute film, paused, its commands noted. */
 function noted(atMs: number): { readonly source: PlayerSource; readonly heard: string[] } {

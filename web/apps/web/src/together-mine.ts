@@ -8,7 +8,7 @@ import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
-import { noteHostedElsewhere, useHostedElsewhere, type HostedElsewhere } from "./together-state.ts";
+import { noteHostedElsewhere, useHostedElsewhere, type HostedElsewhere } from "./session-store.ts";
 import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
 
 /** One session the person is in, as GET /me/together lists it. */

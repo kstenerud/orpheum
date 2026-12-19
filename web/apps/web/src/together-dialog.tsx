@@ -17,7 +17,7 @@ import { GuestsSessionPanel } from "./together-guest-panel.tsx";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { useMoveHere, useHostedElsewhereHere } from "./together-mine.ts";
-import { useSessionState, type HostedElsewhere } from "./together-state.ts";
+import { useSessionState, type HostedElsewhere } from "./session-store.ts";
 import { useSessionVoice } from "./together-voice.tsx";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";

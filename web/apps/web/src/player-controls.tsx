@@ -22,7 +22,7 @@ import type { PlayerSound, PlayerSource } from "./playback-target.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { useSessionHere } from "./together-membership.ts";
-import { shownName } from "./together-state.ts";
+import { shownName } from "./session-store.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { useSideTapsOf } from "./side-taps.ts";
 

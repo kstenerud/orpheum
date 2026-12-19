@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { computedAs } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 import { RemoteVolumeRow } from "./volume-row.tsx";
 

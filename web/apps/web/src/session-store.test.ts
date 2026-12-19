@@ -26,7 +26,7 @@ import {
   subscribeToTogether,
   type SessionFeed,
   type SessionPerson,
-} from "./together-state.ts";
+} from "./session-store.ts";
 
 const guestRights: PlaybackRights = { canPlayPause: true, canSeek: false, canNext: false };
 

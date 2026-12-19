@@ -17,7 +17,7 @@ import { resumes } from "./router.ts";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { computedAs } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
-import { feedSession } from "./together-state.ts";
+import { feedSession } from "./session-store.ts";
 import { TogetherPanel, TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 
 /** Where element is drawn; it fails the test when there is none. */

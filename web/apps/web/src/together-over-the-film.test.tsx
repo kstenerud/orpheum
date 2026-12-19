@@ -27,7 +27,7 @@ import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { useMembership } from "./together-membership.ts";
-import { feedSession, noteHostedElsewhere } from "./together-state.ts";
+import { feedSession, noteHostedElsewhere } from "./session-store.ts";
 import { TogetherPanel, TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 
 let mounted: Mounted | undefined;

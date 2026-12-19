@@ -2,7 +2,7 @@
 
 import { expectedPositionMs } from "@orpheum/sdk";
 
-import type { SessionState } from "./together-state.ts";
+import type { SessionState } from "./session-store.ts";
 
 /**
  * A session its host ended, as a guest is told of it (the playback batch's board 38, D740): who

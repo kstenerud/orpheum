@@ -12,7 +12,7 @@ import { homeTold, showNotice } from "./notice.ts";
 import { useServices } from "./services.ts";
 import { haveBackMySessions } from "./together-mine.ts";
 import { endedSessionOf, type EndedSession } from "./together-ended-session.ts";
-import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./together-state.ts";
+import { noteHostedElsewhere, readSessionState, useHostedElsewhere } from "./session-store.ts";
 import {
   forgetEndedHere,
   forgetMembership,

@@ -11,7 +11,7 @@ import { personColourOf } from "./person-chip.tsx";
 import { click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
-import type { SessionState } from "./together-state.ts";
+import type { SessionState } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 
 let mounted: Mounted | undefined;

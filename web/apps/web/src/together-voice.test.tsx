@@ -38,7 +38,7 @@ import {
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
-import { noteHostedElsewhere, readHostedElsewhere } from "./together-state.ts";
+import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 import {
   HostVoiceControls,

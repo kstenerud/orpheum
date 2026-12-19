@@ -11,7 +11,7 @@ import { lettersOf } from "./person-chip.tsx";
 import { resumes } from "./router.ts";
 import { useServices } from "./services.ts";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
-import type { SessionPerson, SessionState } from "./together-state.ts";
+import type { SessionPerson, SessionState } from "./session-store.ts";
 import { VoiceControls } from "./together-voice.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 
