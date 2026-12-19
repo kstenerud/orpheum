@@ -110,6 +110,11 @@ trade this repo has learned not to make.
    about 58 s each on average (the length-weighted mean of a file's probe, 15.6 s mean over 1,217
    files), so the loss is about 7 h of probing over the 25 days (4.5 h to 11 h by the bounds taken),
    not 12.3 h. Pausing a probe instead of killing it trips its timeouts on resume. Letting the
-   probes in flight finish, starting no new one, keeps most of it at the cost of loading the gate
-   run's first minute; that is the owner's to weigh, as the stop's reason is the gate's timings.
+   probes in flight finish, starting no new one, would keep most of it at the cost of loading the
+   gate run's first minute. Not built (the owner, the same day): the 7 h is background time no one
+   waits on, a finding come later; letting probes run on would load `make check`, which blocks every
+   turn (1,576 runs since 2026-11-24, median 82 s, 74.5 h in all). The time revert-red costs a person
+   is check-pr's own probing of what the background had not covered: a median of 453 s over 35 runs,
+   4.8 h in all, against 74 s for a covered batch. How much of that the stops cause is not known;
+   measure why check-pr finds a batch unprobed before changing anything there.
 4. **Done already**, by the shell test's fix above; the stall test's red did not recur.
