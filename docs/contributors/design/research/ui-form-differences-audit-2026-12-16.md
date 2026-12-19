@@ -135,7 +135,7 @@ Pages:
 
 ## 5. What the lead would propose, for the owner to choose from
 
-Nothing is started. In the order the lead would take them:
+Nothing was started when this was written. In the order the lead would take them:
 
 1. **One behaviour for a panel in all three forms** (N1 to N5, N9; duplication 2 to 6): one hook
    saying what opens it, where focus goes on opening and closing, what Back does and what the
@@ -144,6 +144,8 @@ Nothing is started. In the order the lead would take them:
    television's (open on the current place, close onto the page).
    **Taken up in part** (the owner, 2026-12-16: "yes"): N1, N2, N3 and N5 are decided and built as
    D731, the television's two hooks for it now one (`usePanelFocus`). N4 and N9 stand.
+   **N4 and N9, done** (the owner, 2026-12-19): the rail is inert while the list of libraries is
+   open, as a television's is, and Menu's `aria-expanded` says when the panel it opened is open.
 2. **Every page marks its arrival, or the frame marks its page** (G1 to G3, G7), so a page takes
    focus the same way however it was opened; and Sign out is marked dangerous.
    **Taken up in part** (the owner, 2026-12-16): G2 and G3 are decided and built as D732: a frame
@@ -199,3 +201,19 @@ Nothing is started. In the order the lead would take them:
    so the keys' page arrives on its first key as a page of settings on its first setting.
    `page-duplications.test.ts` fails a row marked current in another sheet or file, the
    question's words or Sign out written elsewhere, and a row told its arrival by anything else.
+7. **The rows of §2 no proposal took up** (the owner, 2026-12-19).
+   **Done:** N7, a phone's tab with focus draws the white bar of the rail's items and not the
+   browser's ring; G5, Admin's and Manage's own addresses open their first page by one rule
+   (`listed-pages-start.ts`'s `firstPageOf`); P2, a mouse's right-click on a card opens its menu,
+   as on a file's row, a finger's long press staying the browser's.
+   **Left as they are**, each for the reason its row gives:
+   - N6, an arrow entering a phone's tabs does not land on the current place: small, as it
+     reaches only a phone with a keyboard.
+   - N11, the panel's and the list's widths: two tokens on a desktop and one on a television, a
+     difference of look, not of behaviour.
+   - P5, only Browse's grid reads ahead and ranks what is in view: likely harmless on Home's and
+     the seasons' short rows.
+   - P8, episodes and a person's titles as lists of their own: partly meant, as a row of 16:9
+     pictures.
+   - G8, "Go to" hidden in the folder chooser on a television: probably because a path is typed
+     with a remote.
