@@ -106,7 +106,7 @@ export interface TellsCastState {
 }
 
 /**
- * A connection whose part can change as it goes: a page holds one connection per membership, whose
+ * A connection whose part can change as it goes (D759): a page holds one connection per membership, whose
  * role is what the page does now, a player mounting on it or leaving it, and whose state interval is
  * the shortest any of its readers asks for. The server changes the device's role in place.
  */

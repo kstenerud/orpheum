@@ -354,7 +354,7 @@
 //   - A device's state report sends the roster only when it changed what every device was last
 //     told, and a message to every device is encoded once for them all. Enforced by
 //     TestHub_AStateThatChangesNothingSendsNoRoster and TestBroadcast_IsEncodedOnceForEveryDevice.
-//   - A device's role changes in place as it says a new one (MessageRole): a page holds one
+//   - A device's role changes in place as it says a new one (MessageRole, D759): a page holds one
 //     connection per membership, whose role is what the page does now. Coming to play it starts as a
 //     hello in that role would, loading, and contends for the lead as its state brings the film;
 //     ceasing to play ends its run and, leading, hands the lead on as a leader gone does

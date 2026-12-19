@@ -40876,3 +40876,33 @@ why when the microphone is refused, and still hears everyone"; `play-group-shell
 the tab's notice on their page, outside the shell, and dismisses it with OK (D758)".
 
 **Status:** decided.
+
+## D759 — A page holds one Watch Together connection per membership, its role what the page does
+
+**Date:** 2026-12-19. **Status:** proposed for the owner's review. One Watch Together page showed
+several devices of its own in the roster: each part of the page that read the session (the bar, what
+plays, the dialog, the voice) opened its own socket, and the server counts each socket as a device.
+
+1. **A page holds at most one connection per membership credential** (and session token). The web
+   client's session store owns it, counted by the readers mounted on it; the last to unmount closes
+   it. The voice rides the same connection rather than opening its own.
+2. **The connection's role is what the page does now:** `video` while a player is mounted on it,
+   `both` when the voice also rides a playing page (voice partners call only `panel` and `both`
+   devices), `panel` otherwise. A change is sent over the same socket as a `role` message.
+3. **The server changes the device's role in place,** with all that playing implies: one that comes
+   to play starts as a hello in that part starts and contends for the lead; one that stops playing
+   ends its run and, leading, hands the lead on as a leader gone does (`goneBecause=panel`). A role
+   that is none of the three is refused.
+4. **What a reader asks of the connection, the connection takes at its most demanding:** the shortest
+   state interval any reader asks for.
+5. **Two credentials stay two connections:** the cast receiver acting for two memberships holds one
+   for each.
+
+**Proven by:** `TestHub_ADevicesRoleMessageChangesItsRoleInTheRoster`,
+`TestHub_APanelBecomingAPlayerContendsForTheLead`,
+`TestHub_ALeaderBecomingAPanelPassesTheLeadAsALeavingLeaderDoes`, `TestHub_AnUnknownRoleIsRefused`;
+`web/apps/web/src/session-connection.test.ts` (one socket, roles, spent and kept connections, one
+maker) and `play-group-shell.test.tsx` (one session socket on the page). A guest's page stays
+`video` until the owner says otherwise.
+
+**Status:** proposed.

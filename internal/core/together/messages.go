@@ -46,7 +46,7 @@ const (
 	// MessageLink is a device's own judgement of its link, poor or fine (Link, D740 §10): shown to
 	// everyone in the roster, it changes nothing of whom the group waits for.
 	MessageLink MessageType = "link"
-	// MessageRole is a device saying the part it now fulfils (DeviceRole) and, as its hello does,
+	// MessageRole is a device saying the part it now fulfils (DeviceRole, D759) and, as its hello does,
 	// whether it can set its player's rate: a page's one connection takes the part of what the page
 	// does now, a player mounting or leaving it.
 	MessageRole MessageType = "role"

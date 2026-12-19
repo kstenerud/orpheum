@@ -9,7 +9,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
-// takeRole takes a device's word that it now fulfils another part: a page holds one
+// takeRole takes a device's word that it now fulfils another part (D759): a page holds one
 // connection to its session, whose part is what the page does now, a player mounting on it or
 // leaving it. Its part changes in place, and with it all that playing implies, as if it had said hello
 // in the new part and the old one's device had detached: one that comes to play starts as a hello in

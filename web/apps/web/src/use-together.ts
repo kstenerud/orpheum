@@ -40,7 +40,7 @@ export interface TogetherDevice {
   /**
    * What this reader does for its member (D120): "video" for a player, "panel" for what plays
    * nothing, a cast's remote too. The page's one connection takes the role of all its readers and
-   * its voice (session-connection.ts roleOf).
+   * its voice (session-connection.ts roleOf, D759).
    */
   readonly role: DeviceRole;
   /**

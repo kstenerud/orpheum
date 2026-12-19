@@ -7,7 +7,7 @@ import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
 import { feedSession } from "./session-store.ts";
 
-// The page's one Watch Together connection of each membership: the server counts each socket as a
+// The page's one Watch Together connection of each membership (D759): the server counts each socket as a
 // device, so a page that opened one for its bar, one for what plays and one for its voice showed as
 // three of its person's devices. Every part of the page that reads the session holds the one
 // connection; it opens as the first holds it and closes as the last lets it go, and its role is what

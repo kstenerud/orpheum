@@ -113,7 +113,7 @@ export interface TogetherVoice {
  * by, its page's showing again checking its socket at once; its relay's ICE servers; its devices.
  */
 /**
- * The page's one connection of the membership, held for voice until released: voice rides it, as a
+ * The page's one connection of the membership, held for voice until released (D759): voice rides it, as a
  * page is one device to its session whatever it shows, and is no second device of its own.
  */
 export interface HeldVoiceConnection {

@@ -61,7 +61,7 @@ export function useVoice(
     () =>
       createTogetherVoice({
         // The page's one connection of the membership, which takes calls while the voice holds it:
-        // voice is no device of its own (session-connection.ts).
+        // voice is no device of its own (session-connection.ts, D759).
         holdConnection: () => holdConnection(of, { isPlayer: false, isVoice: true }),
         monotonicMs,
         fetchIceServers,

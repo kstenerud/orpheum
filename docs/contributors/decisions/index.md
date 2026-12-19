@@ -764,6 +764,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D756](working-notes.md#d756--the-ui-revamp-is-built-for-speed-not-kept-usable-between-slices-a-new-part-replaces-the-old-one-where-it-lands-slice-1-runs-beside-slice-0-and-slices-2-and-4-are-one-amending-the-revamps-playbook-order) The UI revamp is built for speed, not kept usable between slices: a new part replaces the old one where it lands, slice 1 runs beside slice 0, and slices 2 and 4 are one, amending the revamp's playbook order
 - [D757](working-notes.md#d757--a-persons-chip-shows-one-letter-of-their-name-whatever-the-font-or-the-magnification-amending-d440-2) A person's chip shows one letter of their name, whatever the font or the magnification, amending D440 §2
 - [D758](working-notes.md#d758--a-failure-of-something-that-should-work-is-said-in-a-dialog-the-person-dismisses-never-by-a-greyed-control-or-a-warning-left-on-the-page) A failure of something that should work is said in a dialog the person dismisses, never by a greyed control or a warning left on the page
+- [D759](working-notes.md#d759--a-page-holds-one-watch-together-connection-per-membership-its-role-what-the-page-does) A page holds one Watch Together connection per membership, its role what the page does
 
 ## Archived
 

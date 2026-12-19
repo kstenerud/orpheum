@@ -547,7 +547,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   person's sessions again each time its live connection says their part changed (`src/live.tsx`),
   so what it offers follows a start, a move or an end on another device with no reload.
   `src/together-mine.test.ts`, `src/together-over-the-film.test.tsx`, `src/together-voice.test.tsx`.
-- **A page holds one Watch Together connection per membership** (`src/session-connection.ts`): the
+- **A page holds one Watch Together connection per membership** (D759; `src/session-connection.ts`): the
   server counts each socket as a device, so a page that opened one for its bar, one for what plays
   and one for its voice showed as three of its person's devices. Every reader (`useTogether`) and the
   voice (`useVoice`) holds the one connection, which opens as the first holds it and closes as the
