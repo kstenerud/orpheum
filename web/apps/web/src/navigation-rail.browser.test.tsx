@@ -482,7 +482,14 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
       expect(getComputedStyle(beside ?? document.body).borderInlineStartWidth).toBe("1px");
       // The page holds one line of words, far short of the window.
       expect(beside?.firstElementChild?.getBoundingClientRect().height).toBeLessThan(100);
-      expect(Math.round(beside?.getBoundingClientRect().bottom ?? 0)).toBe(window.innerHeight);
+      // The line runs down to the bar of what plays along the window's foot (D752), which lands a
+      // moment after the page: measured before it had, the line reached the foot itself.
+      await expect.poll(() => document.querySelector(".app-shell > .now-playing")).not.toBeNull();
+      const bar = found(document.body, ".app-shell > .now-playing");
+      expect(Math.round(bar.getBoundingClientRect().bottom)).toBe(window.innerHeight);
+      await expect
+        .poll(() => Math.round(beside?.getBoundingClientRect().bottom ?? 0))
+        .toBe(Math.round(bar.getBoundingClientRect().top));
       expect(document.documentElement.scrollHeight).toBe(window.innerHeight);
     });
   }
