@@ -133,6 +133,10 @@ before it is clicked"), and 3's cause is still open.
    - **Built:** the settle gives up at 12 s, inside the 15 s, and waits for a lazy screen's code.
      `play-group-reports.test.tsx`'s stall report still timed out once at 15 s in check-pr's
      third run, with nothing reverted. Not yet diagnosed.
+   - **Built too (2026-12-19):** a tree a failed test left drawn is taken down before the next
+     test, in the unit and the browser runs alike (`test-mounts.ts`, the commit "test(web): a tree
+     a failed test left drawn is taken down before the next test"), so one failure no longer runs
+     on into the tests after it.
 5. **your-libraries "moves a row by its menu's named actions".**
    - **Cause:** the same 15 s limit, over some 14 click-and-settle rounds; or it reads the menu
      before its options are drawn.
