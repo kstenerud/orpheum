@@ -31,7 +31,7 @@ import {
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
-import { heldAnswer } from "./use-resource.ts";
+import { handAnswer, heldAnswer } from "./use-resource.ts";
 
 /** The session this tab hosts, as GET /together/7 has it: film 4 on, by its name. */
 const hostedSession = {
@@ -63,7 +63,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
   async function place(
     answers: Answers = {},
     form: Exclude<NavigationForm, "television"> = "rail",
-    page: ReactNode = null,
+    { page = null, hasLastPlayed = false }: { page?: ReactNode; hasLastPlayed?: boolean } = {},
   ): Promise<{
     readonly services: ReturnType<typeof servedBy>;
     readonly sockets: ReturnType<typeof liveAndSession>;
@@ -86,7 +86,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
       withServices(
         <LiveProvider>
           <CastsKeptOnEveryPage />
-          <NowPlayingPlace form={form} hasLastPlayed={false} />
+          <NowPlayingPlace form={form} hasLastPlayed={hasLastPlayed} />
           {page}
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
@@ -124,7 +124,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     form: Exclude<NavigationForm, "television"> = "rail",
     page: ReactNode = null,
   ): Promise<Awaited<ReturnType<typeof place>>> {
-    const placed = await place(answers, form, page);
+    const placed = await place(answers, form, { page });
     await placed.sockets.live.say({ type: "sending", sending });
     await settleUntil(() => opener() !== null);
     await placed.sockets.session.accept();
@@ -175,6 +175,53 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     });
     expect(isIdle()).toBe(true);
     expect(sockets.session.openedCount()).toBe(0);
+  });
+
+  /** Home's answer, as the tab holds it once a page has read Home: one film part watched. */
+  async function homeHeld(): Promise<void> {
+    await act(async () => {
+      handAnswer("home", {
+        continueWatching: [
+          {
+            id: 10,
+            kind: "movie",
+            name: "Metropolis",
+            fileId: 3,
+            positionMs: 500_000,
+            durationMs: 1_000_000,
+          },
+        ],
+      });
+      await Promise.resolve();
+    });
+  }
+  const playOfIdle = (): HTMLElement | null =>
+    within().querySelector<HTMLElement>(".now-playing__play");
+
+  it("shows the last thing played on the idle bar once Home is held, with its place and Play, which says the screen picked with nothing on it (R31)", async () => {
+    const { sockets } = await place({}, "rail", { hasLastPlayed: true });
+    expect(playOfIdle()).toBeNull();
+    await homeHeld();
+    await settleUntil(() => playOfIdle() !== null);
+    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
+    expect(wordsOf(within(), ".now-playing__state")).toContain("8:20");
+    expect(playOfIdle()?.textContent).toBe("Play");
+    expect(playOfIdle()?.getAttribute("href")).toContain("/play/3");
+    await sockets.live.say({
+      type: "sending",
+      sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
+    });
+    await settleUntil(() => playOfIdle()?.textContent === "Play on Fire TV");
+    expect(isIdle()).toBe(true);
+  });
+
+  it("says Play for everyone on the idle bar's last thing played while this tab hosts a session that plays nothing", async () => {
+    keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
+    const { sockets } = await place({}, "rail", { hasLastPlayed: true });
+    await sockets.session.accept();
+    await sockets.session.say({ ...welcome, sessionId: 7, group: nothingPlays });
+    await homeHeld();
+    await settleUntil(() => playOfIdle()?.textContent === "Play for everyone");
   });
 
   it("shows a cast's bar in three zones: the film, where and how far, opening its remote; back 10, play and forward 10; the output chip lit with the screen", async () => {
