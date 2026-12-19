@@ -40901,8 +40901,8 @@ plays, the dialog, the voice) opened its own socket, and the server counts each 
 **Proven by:** `TestHub_ADevicesRoleMessageChangesItsRoleInTheRoster`,
 `TestHub_APanelBecomingAPlayerContendsForTheLead`,
 `TestHub_ALeaderBecomingAPanelPassesTheLeadAsALeavingLeaderDoes`, `TestHub_AnUnknownRoleIsRefused`;
-`web/apps/web/src/session-connection.test.ts` (one socket, roles, spent and kept connections, one
-maker) and `play-group-shell.test.tsx` (one session socket on the page). A guest's page stays
+`web/apps/web/src/session-connection.test.ts` (one socket, roles, spent and kept connections), the web
+lint's `no-restricted-imports` on `createTogetherConnection` outside it (one maker), and `play-group-shell.test.tsx` (one session socket on the page). A guest's page stays
 `video` until the owner says otherwise.
 
 **Status:** proposed.

@@ -8,18 +8,6 @@ import { connectionOf, holdConnection, type ConnectionOf } from "./session-conne
 import { welcome } from "./test-castee.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 
-/** Every source file of the app, as text, tests left out, by its path. */
-// Untyped at the call: vitest keeps no cached transform of a file holding "import.meta.glob(", whose
-// matches change as files come and go (glob-cache.test.ts).
-const sources: Record<string, string> = import.meta.glob(
-  ["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}"],
-  {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  },
-);
-
 /** The membership's connection through a fake server of its own. */
 function aMembership(): {
   readonly of: ConnectionOf;
@@ -147,12 +135,5 @@ describe("the page's one Watch Together connection of a membership", () => {
     act(() => {
       ready.release();
     });
-  });
-
-  it("is made by this module alone: a part that made its own would show as one more device", () => {
-    const makers = Object.entries(sources)
-      .filter(([, text]) => /\bcreateTogetherConnection\(/u.test(text))
-      .map(([path]) => path);
-    expect(makers).toEqual(["./session-connection.ts"]);
   });
 });

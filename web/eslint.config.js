@@ -340,6 +340,37 @@ export default tseslint.config(
     },
   },
 
+  // The web page makes its Watch Together connections in session-connection.ts alone: the server
+  // counts each socket as a device, so a part that made its own showed as one more (D759). The rule
+  // above, repeated, as a later block replaces a rule's options whole.
+  {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    ignores: [...testFiles, "apps/web/src/session-connection.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            ...alternativeLibraries,
+            {
+              name: "@orpheum/sdk",
+              importNames: ["sendReport"],
+              message:
+                "A page's playback session reports (openPlaybackSession, @orpheum/player); an app posts no play report of its own.",
+            },
+            {
+              name: "@orpheum/sdk",
+              importNames: ["createTogetherConnection"],
+              message:
+                "Hold the page's one connection of the membership through session-connection.ts (D759); a connection made here shows as one more device.",
+            },
+          ],
+          patterns: bannedImportPatterns,
+        },
+      ],
+    },
+  },
+
   // React: apps only. Packages stay framework-free by dependency-cruiser; these rules only apply
   // where JSX can appear.
   { ...eslintReact.configs["strict-type-checked"], files: ["apps/**/*.tsx"] },

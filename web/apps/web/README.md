@@ -553,7 +553,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   voice (`useVoice`) holds the one connection, which opens as the first holds it and closes as the
   last lets it go; its role is what the page does now, "video" while a player plays, "both" while its
   voice talks too, else "panel", said anew over the same socket as it changes (the SDK's `setRole`),
-  and it says where it is as often as its most demanding reader asks. Only that module makes one; a
+  and it says where it is as often as its most demanding reader asks. Only that module makes one (the lint's `no-restricted-imports`); a
   cast's receiver keeps its two credentials' two. `src/session-connection.test.ts`,
   `src/play-group-shell.test.tsx`.
 - **What the tab knows of a Watch Together session is one store** (D740 §1;
