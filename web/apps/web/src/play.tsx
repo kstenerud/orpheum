@@ -43,7 +43,7 @@ import { BarePlayer } from "./bare-player.tsx";
 import { useWhenTheCapFallsUnder } from "./quality-choices.ts";
 import { OriginalTries, OriginalTriesContext, useMovesUpToTheOriginal } from "./original-waits.ts";
 import { ForTesters, ForTestersContext, ForTestersHome } from "./for-testers.tsx";
-import { useForTestersPanel } from "./for-testers-panel.ts";
+import { usePanel } from "./for-testers-panel.ts";
 import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { soundOffsetsOf } from "./file-sound-offset.tsx";
 import { LadderTracks, OwnFileTracks } from "./player-tracks.tsx";
@@ -243,7 +243,7 @@ function PlayArea(props: {
   readonly video: HTMLVideoElement | null;
   readonly children: ReactNode;
 }): JSX.Element {
-  const panel = useForTestersPanel();
+  const panel = usePanel("for-testers");
   const pictures = useScrubPictures(props.isOwn ? props.fileId : undefined, props.video);
   return (
     // A remote's first arrow starts on the video, not the trail above it (focus-navigation.ts).

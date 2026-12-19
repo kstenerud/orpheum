@@ -3,21 +3,25 @@
 import { useEffect, useState, type RefObject } from "react";
 
 /**
- * The player's For testers panel (for-testers.tsx): an element of its own the player makes, kept in
- * the page, hidden, in its home while For testers is closed, and moved into the dialog while open.
+ * A panel shown in a dialog (the player's For testers, for-testers.tsx; the Debug drawer,
+ * debug-tools.tsx): an element of its own, made once, kept in the page, hidden, in its home while
+ * the dialog is closed, and moved into the dialog while open, so what is drawn into it keeps running.
  */
 
 /** Where each panel is kept, hidden, while its dialog is closed (ForTestersHome). */
 const homes = new WeakMap<HTMLElement, HTMLElement>();
 
-/** A panel for ForTestersContext, kept by the player for as long as it shows; none with no document. */
-export function useForTestersPanel(): HTMLElement | undefined {
+/**
+ * A panel of className, kept for as long as its maker shows; none with no document: the player's
+ * For testers ("for-testers"), the shell's Debug drawer.
+ */
+export function usePanel(className: string): HTMLElement | undefined {
   const [panel] = useState(() => {
     if (typeof document === "undefined") {
       return undefined;
     }
     const made = document.createElement("div");
-    made.className = "for-testers";
+    made.className = className;
     return made;
   });
   return panel;

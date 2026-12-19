@@ -106,19 +106,11 @@ export function InDebugDrawer(props: { readonly children: ReactNode }): ReactNod
   return panel === undefined ? null : createPortal(props.children, panel);
 }
 
-/** A panel for DebugToolsContext, kept by the shell for as long as it shows; none with no document. */
-export function useDebugPanel(): HTMLElement | undefined {
-  const [panel] = useState(() => {
-    if (typeof document === "undefined") {
-      return undefined;
-    }
-    const made = document.createElement("div");
-    // Stack's own classes (layout.tsx): the box is made here, for every tool to portal into.
-    made.className = "debug-drawer stack layout-space-4";
-    return made;
-  });
-  return panel;
-}
+/**
+ * The class of DebugToolsContext's panel (usePanel): Stack's own classes (layout.tsx), the box being
+ * made by the shell, for every tool to portal into.
+ */
+export const debugPanelClass = "debug-drawer stack layout-space-4";
 
 /**
  * The Debug drawer (R72): an opener at the window's corner, and while open a dialog showing the

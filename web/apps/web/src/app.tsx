@@ -62,9 +62,10 @@ import {
   DebugDrawer,
   DebugSwitchContext,
   DebugToolsContext,
-  useDebugPanel,
+  debugPanelClass,
   useDebugSwitch,
 } from "./debug-tools.tsx";
+import { usePanel } from "./for-testers-panel.ts";
 import { Developer } from "./developer.tsx";
 import { chipsOf } from "./list-filters.ts";
 import { BackgroundChangesContext } from "./polling.ts";
@@ -335,7 +336,7 @@ function PersonSignedIn(props: {
   const signedInMe = useMemo(() => ({ me, readMeAgain, keepMe }), [me, readMeAgain, keepMe]);
   // The Debug drawer, an admin's while this device's switch is on (R72, D755 §4).
   const debugSwitch = useDebugSwitch();
-  const debugPanel = useDebugPanel();
+  const debugPanel = usePanel(debugPanelClass);
   const shownDebugPanel = isAdmin && debugSwitch.isOn ? debugPanel : undefined;
   const writeLibraryOrder = useLibraryOrderWrite(readMeAgain);
   // This device's data caps, the core's, settled with this browser's copy at each read (D493).
