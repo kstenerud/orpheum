@@ -115,6 +115,18 @@ describe("the player's ← (R41, D753 §2)", () => {
     expect(shown()).toBe("/titles/42");
   });
 
+  it("on a television, whose browser says it has picture-in-picture, leaves the player and asks for none (D752 §14)", async () => {
+    browserHasPictureInPicture(true);
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
+    );
+    const { video, asked } = videoInAWindow();
+    const { arrow, shown } = await arrowOf(video);
+    await click(arrow);
+    expect(asked()).toBe(0);
+    expect(shown()).toBe("/titles/42");
+  });
+
   it("with company, leaves the player and asks for no picture-in-picture: the session goes on", async () => {
     browserHasPictureInPicture(true);
     keepMembership(browserStorage(), "viewer", { sessionId: 5, credential: "guest-credential" });
