@@ -110,7 +110,7 @@ from revert_red_units import MIGRATION_STEP, companions, query_source, restore, 
 import revert_red_repeat as repeat
 from revert_red_clean import clean_failure, clean_run, failed_pass_clean, probe_kind, runs_clean, sampled
 from revert_red_unreachable import is_unreachable_removal
-from revert_red_web import added_file_scope, batch_tests_first, direct_then_types
+from revert_red_web import added_file_scope, direct_then_types
 from revert_red_timings import EVERY_STYLESHEET, Timings, kind_of, timed
 from revert_red_timings import keep as keep_timings, longest_first, summary as timings_summary
 
@@ -260,13 +260,9 @@ def attempts_for(change: Change, first: list[str], base: str = "", head: str = "
         # The tests importing it directly, then the type check, seconds each, before every test that
         # reaches it: eight changed files' related runs, 110-140 s green each, came before a type check
         # red in 30 s (the test-regime audit of 2026-10-31, R3). An added file's first run is already
-        # the tests importing it (added_file_scope).
-        attempts = [*direct_then_types(toplevel(), change.path), *attempts]
-        # Before those, the tests the batch wrote that reach it: the likeliest red, where `related`
-        # was 69% of a run's probing (revert-red-cost-2026-12-19.md, proposal 2).
-        if base and head:
-            own = batch_tests_first(toplevel(), change.path, changed_web_tests(base, head))
-            attempts = [*own, *(attempt for attempt in attempts if attempt not in own)]
+        # the tests importing it (added_file_scope). Before all, the tests its batch wrote that reach it.
+        own = changed_web_tests(base, head) if base and head else ()
+        attempts = [*direct_then_types(toplevel(), change.path, own), *attempts]
     if TS_SOURCE.search(change.path) or SHELL_SOURCE.search(change.path):
         # The Go tests that read every shipped source as text, a few seconds, before the wide run.
         attempts.extend(Attempt(go_test(package, tests=[test]), SHIPPED_SOURCE_LABEL)

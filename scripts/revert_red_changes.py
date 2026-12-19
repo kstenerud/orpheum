@@ -127,7 +127,7 @@ def changed_sources(base: str, head: str) -> list[Change]:
 @functools.cache
 def changed_web_tests(base: str, head: str) -> tuple[str, ...]:
     """The web test files base..head added or changed, relative to web/: the tests the batch wrote
-    for what it changed (revert_red_web.batch_tests_first)."""
+    for what it changed (revert_red_web.direct_then_types)."""
     out = _git("diff", "--name-only", "--diff-filter=AM", f"{base}...{head}", "--", "web/").stdout
     return tuple(path.removeprefix("web/") for path in out.splitlines()
                  if TS_SOURCE.search(path) and WEB_TEST_FILE.search(path))

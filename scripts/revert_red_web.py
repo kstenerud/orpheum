@@ -176,9 +176,12 @@ def batch_tests_first(tree: str, path: str, batch_tests: tuple[str, ...]) -> lis
               if browser else [])]
 
 
-def direct_then_types(tree: str, path: str) -> list[Attempt]:
-    """A web file's first runs: the tests importing it itself (browser-mode files left to their own
-    runs), then the type check, as other_builds makes it, before every test that reaches it."""
+def direct_then_types(tree: str, path: str, batch_tests: tuple[str, ...] = ()) -> list[Attempt]:
+    """A changed web file's first runs: the tests its batch wrote that reach it (batch_tests_first),
+    then the tests importing it itself (browser-mode files left to their own runs), then the type
+    check, as other_builds makes it, before every test that reaches it."""
+    own = batch_tests_first(tree, path, batch_tests)
     direct = [test for test in importing_tests(tree, path, depth=1) if ".browser.test." not in test]
     first = [Attempt([*PROBE_RUN, *direct], ", found by the tests that import it")] if direct else []
-    return [*first, Attempt(TYPECHECK, ", found by the type check", None, True)]
+    return [*own, *(attempt for attempt in first if attempt not in own),
+            Attempt(TYPECHECK, ", found by the type check", None, True)]
