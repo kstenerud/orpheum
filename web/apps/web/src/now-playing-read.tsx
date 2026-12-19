@@ -38,7 +38,7 @@ type TitleBody = components["schemas"]["ItemBody"];
 type TogetherDetails = components["schemas"]["TogetherDetailsOutputBody"];
 
 /** The Watch Together session's part of what plays: whose it is and who is in it. */
-export interface TogetherPart {
+interface TogetherPart {
   readonly membership: Membership;
   /** Whether this tab hosts it; a guest's otherwise. */
   readonly isHost: boolean;
