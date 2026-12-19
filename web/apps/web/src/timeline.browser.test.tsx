@@ -161,9 +161,9 @@ describe("the scrub bar where its viewer may not seek (D740's slice 8)", () => {
   });
 });
 
-// R52 on a television, which has no hover: when the film ends shows under the times while the
-// slider has focus, and not while it has none.
-describe("when the film ends, under the overlay's times on a television (R52)", () => {
+// R52: when the film ends shows under the times while the slider has focus, as on a television, which
+// has no hover, or while the pointer rests on it, and not otherwise.
+describe("when the film ends, under the overlay's times (R52)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -193,6 +193,29 @@ describe("when the film ends, under the overlay's times on a television (R52)", 
     const isShown = (): boolean => ends?.checkVisibility() === true;
     expect(isShown()).toBe(false);
     mounted.container.querySelector<HTMLInputElement>(".timeline__range")?.focus();
+    await expect.poll(isShown).toBe(true);
+  });
+  it("shows on a computer while the pointer rests on the slider, where a title on the times never showed", async () => {
+    const film = {
+      atMs: 60_000,
+      durationMs: 600_000,
+      isPaused: true,
+      isReady: true,
+      playOrPause: () => undefined,
+      seekTo: () => undefined,
+    };
+    mounted = await mount(
+      <div style={{ position: "relative", padding: "4rem 2rem", width: "40rem" }}>
+        <TargetTimeline target={film} timesClassName="x" />
+        <p className="elsewhere">elsewhere</p>
+      </div>,
+    );
+    const ends = mounted.container.querySelector(".timeline__ends");
+    const isShown = (): boolean => ends?.checkVisibility() === true;
+    // The pointer rests beside the slider, not on it.
+    await userEvent.hover(mounted.container.querySelector<HTMLElement>(".elsewhere")!);
+    await expect.poll(isShown).toBe(false);
+    await userEvent.hover(mounted.container.querySelector<HTMLInputElement>(".timeline__range")!);
     await expect.poll(isShown).toBe(true);
   });
 });

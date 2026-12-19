@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { PlayerSource } from "./playback-target.ts";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { useEndsAt } from "./ends-at.ts";
-import { isOnTelevision } from "./input-mode.ts";
+import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
 
 /**
@@ -17,8 +17,10 @@ import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
  * in it (the bar's) or apart in a span of timesClassName (the overlay's and the cast remote's, the
  * time under it). The Play page's bar, its overlay and the cast remote draw it, so
  * each reads the target alone, and the film's scrub-bar pictures where the page gives them
- * (ScrubPicturesContext). The times apart say when the film ends, "Ends: 9:41", on hover (R52), and
- * on a television, which has no hover, under them while the slider has focus (timeline.css).
+ * (ScrubPicturesContext). The times apart say when the film ends, "Ends: 9:41", under them while the
+ * pointer rests on the slider or the slider has focus (R52, timeline.css): a title on the times never
+ * showed, as the times let the pointer through to the slider. A finger has neither, and a phone says no
+ * end (R42), so a touch device draws none; a television, whose remote moves the focus, does.
  */
 export function TargetTimeline(props: {
   readonly target: PlayerSource;
@@ -33,6 +35,8 @@ export function TargetTimeline(props: {
   const { target, timesClassName } = props;
   const isApart = timesClassName !== undefined;
   const pictures = use(ScrubPicturesContext);
+  // A television's pointer may say coarse with no finger on it: its remote moves the focus.
+  const isSaidByFinger = useIsTouchPointer() && !isOnTelevision();
   const ends = useEndsAt(
     target.durationMs === 0 ? undefined : target.durationMs - target.atMs,
     i18n.language,
@@ -52,17 +56,16 @@ export function TargetTimeline(props: {
         hasKnob={target.canSeek !== false}
       />
       {isApart ? (
-        <span
-          className={`timeline__times timeline__times--under ${timesClassName}`}
-          title={ends === undefined ? undefined : t("playerControls.endsAt", { time: ends })}
-        >
+        <span className={`timeline__times timeline__times--under ${timesClassName}`}>
           <ClockTimes
             atMs={shownAtMsOf(target.atMs, target.durationMs)}
             durationMs={target.durationMs}
           />
-          {isOnTelevision() && ends !== undefined ? (
-            <span className="timeline__ends">{t("playerControls.endsAt", { time: ends })}</span>
-          ) : null}
+        </span>
+      ) : null}
+      {isApart && !isSaidByFinger && ends !== undefined ? (
+        <span className="timeline__times timeline__ends">
+          {t("playerControls.endsAt", { time: ends })}
         </span>
       ) : null}
     </>

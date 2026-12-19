@@ -484,8 +484,8 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(mounted?.container.querySelector(".player-overlay__top")?.textContent).not.toMatch(
       /Ends: /u,
     );
-    const time = mounted?.container.querySelector(".player-overlay .timeline__times--under");
-    expect(time?.getAttribute("title")).toMatch(/^Ends: /u);
+    const ends = mounted?.container.querySelector(".player-overlay .timeline__ends");
+    expect(ends?.textContent).toMatch(/^Ends: /u);
   });
 
   it("reads where the film stands at each timeupdate only while it shows, at once as it opens, with one clock formatter (the efficiency audit, finding 7)", async () => {
@@ -506,10 +506,8 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     };
     timeUpdate(20);
     expect(scrub()).toBe("0:20");
-    // R52: when it ends, on hover of the time.
-    expect(
-      mounted?.container.querySelector(".timeline__times--under")?.getAttribute("title"),
-    ).toMatch(/^Ends: /);
+    // R52: when it ends, under the time, shown on hover or focus of the slider.
+    expect(mounted?.container.querySelector(".timeline__ends")?.textContent).toMatch(/^Ends: /);
     press("back"); // hides it
     expect(shown()).toBe("hidden");
     timeUpdate(50);

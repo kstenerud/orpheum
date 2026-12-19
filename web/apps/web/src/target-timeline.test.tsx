@@ -33,9 +33,22 @@ function filmAt(atMs: number, durationMs = 3_600_000): PlayerSource {
   };
 }
 
-/** What the time under the timeline says on hover. */
+/** What the time under the timeline says of when the film ends, shown on hover or focus. */
 function hoverOf(): string | null {
-  return mounted?.container.querySelector(".timeline__times--under")?.getAttribute("title") ?? null;
+  return mounted?.container.querySelector(".timeline__ends")?.textContent ?? null;
+}
+
+/** That the device's pointer is a finger's, as a phone's or a tablet's is. */
+function heldByAFinger(): void {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === "(pointer: coarse)",
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
 }
 
 describe("the time under the overlay's timeline (R52)", () => {
@@ -64,7 +77,7 @@ describe("the time under the overlay's timeline (R52)", () => {
   });
 });
 
-describe("when the film ends, on a television (R52)", () => {
+describe("when the film ends, by the device (R52, R42)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -74,12 +87,19 @@ describe("when the film ends, on a television (R52)", () => {
       "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
     );
     mounted = await mount(<TargetTimeline target={filmAt(0)} timesClassName="x" />);
-    expect(
-      mounted.container.querySelector(".timeline__times--under .timeline__ends")?.textContent,
-    ).toMatch(/^Ends: /u);
+    expect(mounted.container.querySelector(".timeline__ends")?.textContent).toMatch(/^Ends: /u);
   });
 
-  it("is not written off a television, whose hover says it", async () => {
+  it("is written for a pointer that rests, as no title on the times, which let the pointer through, would show", async () => {
+    mounted = await mount(<TargetTimeline target={filmAt(0)} timesClassName="x" />);
+    expect(mounted.container.querySelector(".timeline__ends")?.textContent).toMatch(/^Ends: /u);
+    expect(
+      mounted.container.querySelector(".timeline__times--under")?.getAttribute("title"),
+    ).toBeNull();
+  });
+
+  it("is not written for a finger, which neither rests nor, on a phone, is told the end (R42)", async () => {
+    heldByAFinger();
     mounted = await mount(<TargetTimeline target={filmAt(0)} timesClassName="x" />);
     expect(mounted.container.querySelector(".timeline__ends")).toBeNull();
   });

@@ -113,12 +113,13 @@ function expectMenusAtTheEnd(container: HTMLElement): void {
 
 /**
  * That no "Ends: ‹time›" line is drawn under the way up: the line went with ConvenienceArea's ends
- * (R42), the end time now the timeline's times' own title (R52).
+ * (R42), the end time now shown under the timeline's times on hover or focus alone (R52), so the text
+ * drawn, not the text held, is read.
  */
 function expectNoEndsLine(container: HTMLElement): void {
   expect(container.querySelector(".castee-play__heading > :first-child")).not.toBeNull();
   expect(container.querySelector(".convenience-area__ends")).toBeNull();
-  expect(container.textContent).not.toMatch(/Ends: /u);
+  expect(container.innerText).not.toMatch(/Ends: /u);
 }
 
 /** That the timeline's track's middle is 16 px under frame, the slider's thumb clear of it. */
