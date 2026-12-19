@@ -17,6 +17,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
 import { PosterGrid } from "./browse.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
@@ -60,7 +61,7 @@ describe("the shell, laid out by a real browser", () => {
   });
 
   it("draws a poster's status cues as a tray down from its top-right corner, over the poster (D301 §4)", async () => {
-    // One that cannot play and is a guess: the tray holds both cues, in their order.
+    // One that cannot play and is a guess, to an admin: the tray holds both cues, in their order.
     const entry: Entry = {
       addedAt: 0,
       id: 1,
@@ -71,7 +72,12 @@ describe("the shell, laid out by a real browser", () => {
       unavailable: { reason: "nodeAway", nodeName: "devnas" },
       year: 2020,
     };
-    await drawn(<PosterGrid kind="film" entries={[entry]} />, ({ container }) => {
+    const asAdmin = (
+      <IsAdminContext value={true}>
+        <PosterGrid kind="film" entries={[entry]} />
+      </IsAdminContext>
+    );
+    await drawn(asAdmin, ({ container }) => {
       const item = container.querySelector(".poster-grid > .poster-card");
       const poster = boxOf(item?.querySelector(".poster"));
       const signs = item?.querySelectorAll(".poster-card__cues > .poster-cue") ?? [];

@@ -2,10 +2,11 @@
 
 import "./status-cues.css";
 
-import { createElement, type JSX, type ReactNode } from "react";
+import { createElement, use, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StillReadingIcon, UncertainMatchIcon, WarningIcon, WatchedIcon } from "./icons.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 import { unavailableText } from "./problem.ts";
 import { StillReadingNote } from "./still-reading.tsx";
 import { UncertainMatchNote } from "./uncertain-match.tsx";
@@ -29,7 +30,8 @@ export interface CueSubject {
  */
 interface StatusCue {
   readonly name: string;
-  readonly isShown: (subject: CueSubject) => boolean;
+  /** Whether it shows of this subject, to an admin or to anyone else (D278 §3). */
+  readonly isShown: (subject: CueSubject, isAdmin: boolean) => boolean;
   readonly icon: () => JSX.Element;
   readonly note: (props: { readonly subject: CueSubject }) => JSX.Element | null;
 }
@@ -112,8 +114,9 @@ export const statusCues: readonly StatusCue[] = [
     note: CannotPlayNote,
   },
   {
+    // An admin's alone, who can correct it; to a viewer it is news they can do nothing with (R70).
     name: "uncertainMatch",
-    isShown: (subject) => subject.isGuessed === true,
+    isShown: (subject, isAdmin) => isAdmin && subject.isGuessed === true,
     icon: UncertainMatchCueIcon,
     note: UncertainMatchNote,
   },
@@ -141,7 +144,8 @@ function isStillReading(subject: CueSubject): boolean {
 
 /** A poster's tray of status cues, in statusCues' order; nothing when it has none (D278, D301 §4). */
 export function StatusTray(props: { readonly subject: CueSubject }): JSX.Element | null {
-  const shown = statusCues.filter((cue) => cue.isShown(props.subject));
+  const isAdmin = use(IsAdminContext);
+  const shown = statusCues.filter((cue) => cue.isShown(props.subject, isAdmin));
   return shown.length === 0 ? null : (
     <span className="poster-card__cues">
       {shown.map((cue) => createElement(cue.icon, { key: cue.name }))}
@@ -151,10 +155,11 @@ export function StatusTray(props: { readonly subject: CueSubject }): JSX.Element
 
 /** A page's status notes, in statusCues' order, each its icon and what it means. */
 export function StatusNotes(props: { readonly subject: CueSubject }): JSX.Element {
+  const isAdmin = use(IsAdminContext);
   return (
     <>
       {statusCues
-        .filter((cue) => cue.isShown(props.subject))
+        .filter((cue) => cue.isShown(props.subject, isAdmin))
         .map((cue) => createElement(cue.note, { key: cue.name, subject: props.subject }))}
     </>
   );

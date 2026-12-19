@@ -382,7 +382,9 @@ describe("a series whose match is a guess (D301)", () => {
         </IsAdminContext>,
       ),
     );
-    expect(forUser).toContain("may be another work of the same name");
+    // The cue is an admin's, who can correct it (R70).
+    expect(forUser).not.toContain("This may be identified incorrectly");
+    expect(forAdmin).toContain("This may be identified incorrectly");
     // Under the "…" of what is rarely used (the owner, 2026-10-29), which a person with nothing
     // there is not shown.
     expect(forUser).not.toContain('aria-label="More actions"');

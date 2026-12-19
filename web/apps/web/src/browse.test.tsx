@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { PosterGrid, watchedPercentOf } from "./browse.tsx";
 import { LibraryBrowse } from "./library-browse.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 import { itemRoute } from "./router.ts";
 import type { Page } from "./use-pages.ts";
 import { mount, refusal, servedBy, settleUntil, type Answer, type Mounted } from "./test-dom.tsx";
@@ -21,16 +22,19 @@ import type { Entry } from "./items-pages.ts";
 function renderBrowseView(
   loaded: { readonly state: "loaded"; readonly value: Page<Entry> },
   isLoadingMore = false,
+  isAdmin = false,
 ): string {
   const { items, total } = loaded.value;
   return renderToStaticMarkup(
     withServices(
-      <PosterGrid
-        kind="film"
-        entries={items}
-        isLoadingMore={isLoadingMore}
-        toCome={total === undefined ? 0 : total - items.length}
-      />,
+      <IsAdminContext value={isAdmin}>
+        <PosterGrid
+          kind="film"
+          entries={items}
+          isLoadingMore={isLoadingMore}
+          toCome={total === undefined ? 0 : total - items.length}
+        />
+      </IsAdminContext>,
     ),
   );
 }
@@ -140,8 +144,8 @@ describe("browse", () => {
     expect(markup).toContain('<span class="poster poster--blank poster--wide');
   });
 
-  it("puts an uncertain match's cue in its poster's tray, under a warning's (D301 §4)", () => {
-    const markup = renderBrowseView({
+  it("puts an uncertain match's cue in an admin's poster tray, under a warning's, and none in a viewer's (D301 §4, R70)", () => {
+    const loaded: { readonly state: "loaded"; readonly value: Page<Entry> } = {
       state: "loaded",
       value: {
         nextCursor: "",
@@ -158,12 +162,14 @@ describe("browse", () => {
           },
         ],
       },
-    });
+    };
+    const markup = renderBrowseView(loaded, false, true);
     const tray = markup.slice(markup.indexOf('poster-card__cues"'));
     expect(tray.indexOf("This cannot be played now")).toBeGreaterThan(0);
     expect(tray.indexOf("This may be identified incorrectly")).toBeGreaterThan(
       tray.indexOf("This cannot be played now"),
     );
+    expect(renderBrowseView(loaded)).not.toContain("This may be identified incorrectly");
   });
 
   it("marks its grid as growing down while its next page loads, so Down stays in it", () => {

@@ -19,8 +19,6 @@ export const enWarning = {
     goToLibraries: "The Libraries page says more, and has what fixes it.",
     goToSystem: "The System page lists it, with what fixes it.",
     uncertainMatch: "This may be identified incorrectly",
-    uncertainMatchForViewer:
-      "It was identified automatically, and may be another work of the same name.",
     uncertainMatchForAdmin:
       "Several works have this name, and the likeliest was taken. Its page's … has Identified incorrectly if it is the wrong one, and Identified correctly if it is right.",
     stillReading: "Still reading",

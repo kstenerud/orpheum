@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "@orpheum/sdk";
+import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +10,11 @@ import { i18n } from "./i18n.ts";
 import { statusCues, StatusNotes, StatusTray } from "./status-cues.tsx";
 import { withServices } from "./test-services.tsx";
 import { IsAdminContext } from "./is-admin.ts";
+
+/** A tree as an admin sees it. */
+function asAdmin(tree: JSX.Element): JSX.Element {
+  return withServices(<IsAdminContext value={true}>{tree}</IsAdminContext>);
+}
 
 describe("the status cues", () => {
   it("are one list, the warning of one that cannot play always first (the owner, 2026-10-15)", () => {
@@ -26,8 +32,8 @@ describe("the status cues", () => {
       isGuessed: true,
     };
     for (const markup of [
-      renderToStaticMarkup(withServices(<StatusTray subject={both} />)),
-      renderToStaticMarkup(withServices(<StatusNotes subject={both} />)),
+      renderToStaticMarkup(asAdmin(<StatusTray subject={both} />)),
+      renderToStaticMarkup(asAdmin(<StatusNotes subject={both} />)),
     ]) {
       const warning = markup.indexOf("This cannot be played now");
       expect(warning).toBeGreaterThanOrEqual(0);
@@ -36,11 +42,24 @@ describe("the status cues", () => {
     expect(renderToStaticMarkup(withServices(<StatusTray subject={{}} />))).toBe("");
   });
 
+  it("show a guessed match to an admin alone, never to a viewer, over a poster or on a page (R70)", () => {
+    const guessed = { isGuessed: true };
+    for (const markup of [
+      renderToStaticMarkup(withServices(<StatusTray subject={guessed} />)),
+      renderToStaticMarkup(withServices(<StatusNotes subject={guessed} />)),
+    ]) {
+      expect(markup).toBe("");
+    }
+    expect(renderToStaticMarkup(asAdmin(<StatusTray subject={guessed} />))).toContain(
+      "uncertain-match-icon",
+    );
+  });
+
   it("mark what its person watched with the white check, the tray's last, read as Watched (D370 §2)", () => {
     // As the API's schema types it, so a schema without it does not type-check.
     const isWatched: components["schemas"]["TitleEntryBody"]["isWatched"] = true;
     const watchedAndGuessed = { isGuessed: true, isWatched };
-    const tray = renderToStaticMarkup(withServices(<StatusTray subject={watchedAndGuessed} />));
+    const tray = renderToStaticMarkup(asAdmin(<StatusTray subject={watchedAndGuessed} />));
     expect(tray).toContain("watched-icon");
     expect(tray).toContain('<span class="poster-cue__name">Watched</span>');
     expect(tray.indexOf("watched-icon")).toBeGreaterThan(tray.indexOf("uncertain-match-icon"));

@@ -415,6 +415,7 @@ describe("a film whose match is a guess (D301)", () => {
       {
         "GET /items/12": [
           [200, guessed],
+          [200, guessed],
           [200, { ...guessed, isGuessed: false }],
         ],
         "GET /items/12/candidates": [
@@ -438,7 +439,8 @@ describe("a film whose match is a guess (D301)", () => {
       heard,
     );
     const forUser = await mount(withServices(<Title id={12} />, services));
-    expect(forUser.container.textContent).toContain("may be another work of the same name");
+    // The cue is an admin's, who can correct it (R70).
+    expect(forUser.container.textContent).not.toContain("This may be identified incorrectly");
     // A correction is an admin's alone, and the "…" holds no File details (D418 §5): a person's
     // "…" for a film of one version holds Mark as watched alone (plans/info-page-revamp.md).
     await settleUntil(() => buttonNamed(forUser.container, "More actions") !== undefined);
@@ -456,6 +458,7 @@ describe("a film whose match is a guess (D301)", () => {
     );
     const page = forAdmin.container;
     await settleUntil(() => buttonNamed(page, "More actions") !== undefined);
+    expect(page.textContent).toContain("This may be identified incorrectly");
     await click(buttonNamed(page, "More actions"));
     await click(buttonWithText(page, "Identified incorrectly"));
     // One dialog, in the list's place (the owner, 2026-10-29): Enter manually, Report this; its
