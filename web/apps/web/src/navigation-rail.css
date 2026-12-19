@@ -125,21 +125,27 @@
   box-shadow: var(--navigation-bars);
 }
 
-/* What has focus looks as where the person is does, its bar white, on every rail and panel: the
-   ring around it was cut off by what stands beside it (the owner, 2026-12-16). Where the browser
-   asks for more contrast it keeps the ring as well (focus-ring-contrast.test.ts). */
+/* What has focus looks as where the person is does, its bar white, on every rail, panel and bar of
+   tabs: the ring around it was cut off by what stands beside it (the owner, 2026-12-16); a tab's
+   bar is the one at its top (navigation-tabs.css). Where the browser asks for more contrast it
+   keeps the ring as well (focus-ring-contrast.test.ts). */
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
   .navigation__item:focus-visible,
   .navigation__row:focus-visible,
-  .navigation__logo:focus-visible {
+  .navigation__logo:focus-visible,
+  .navigation__tab:focus-visible {
+    --navigation-bar-color: var(--focus-ring-outer-color);
+
     outline: none;
     background: var(--color-surface-raised);
-    box-shadow: inset var(--navigation-bar, 3px) 0 0 var(--focus-ring-outer-color);
+  }
+
+  .navigation__row:focus-visible,
+  .navigation__logo:focus-visible {
+    box-shadow: inset var(--navigation-bar, 3px) 0 0 var(--navigation-bar-color);
   }
 
   .navigation__item:focus-visible {
-    --navigation-bar-color: var(--focus-ring-outer-color);
-
     box-shadow: var(--navigation-bars);
   }
 }

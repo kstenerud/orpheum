@@ -222,4 +222,27 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     const ringBottom = (lower?.getBoundingClientRect().bottom ?? Infinity) + 2 * ringWidth;
     expect(ringBottom).toBeLessThanOrEqual(boxOf(".navigation__tabs").top);
   });
+
+  // The audit of the forms' differences, N7: a tab took the browser's ring where a rail's item and
+  // a television's draw their white bar.
+  it("draws a tab with focus as a rail's item: no ring, its ground raised and the bar at its top white, the current tab's bar staying the accent", async () => {
+    await page.viewport(phone.width, phone.height);
+    mounted = await mount(shell());
+    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
+    const barOf = (tab: Element | null): string =>
+      tab === null ? "" : getComputedStyle(tab, "::before").backgroundColor;
+    const current = document.querySelector(".navigation__tab--current");
+    const accent = barOf(current);
+    // Focus moved by a key, then onto Home's tab, as the focus engine moves it.
+    document.querySelector<HTMLElement>('a[href="#lower"]')?.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    document.querySelector<HTMLElement>('.navigation__tabs a[href="/"]')?.focus();
+    const tab = document.activeElement as HTMLElement;
+    expect(tab.matches(".navigation__tab:not(.navigation__tab--current):focus-visible")).toBe(true);
+    expect(getComputedStyle(tab).outlineStyle).toBe("none");
+    expect(getComputedStyle(tab).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(barOf(tab)).toBe("rgb(255, 255, 255)");
+    expect([accent, barOf(current)]).not.toContain("rgba(0, 0, 0, 0)");
+    expect(barOf(current)).toBe(accent);
+  });
 });

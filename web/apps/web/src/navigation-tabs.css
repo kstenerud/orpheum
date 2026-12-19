@@ -25,18 +25,22 @@
 }
 
 /* Where the person is, or the drawer the More tab has open: the accent, and a short bar of it at
-   the tab's top (D722 §12). */
+   the tab's top (D722 §12). A tab with focus has the bar too, white, in place of the ring, as a
+   rail's item has (navigation-rail.css). */
 .navigation__tab--current {
+  --navigation-bar-color: var(--color-accent);
+
   color: var(--color-accent);
 }
 
-.navigation__tab--current::before {
+.navigation__tab--current::before,
+.navigation__tab:focus-visible::before {
   position: absolute;
   inset-block-start: 0;
   inset-inline: calc(50% - var(--space-3));
   height: 3px;
   border-radius: 0 0 3px 3px;
-  background: var(--color-accent);
+  background: var(--navigation-bar-color);
   content: "";
 }
 
