@@ -163,12 +163,17 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(isSessionPanelOpen()).toBe(false);
     // The bar stands here as on every page (D752 §2), reading the page's one connection.
     expect(container.querySelector(".now-playing")).not.toBeNull();
-    // The guest's page is a video device by its credential, on the one connection the bar opened
-    // (D759): it says so as it holds it, and its voice says "both" beside it.
+    // The guest's page is a video device by its credential, on the page's one connection (D759),
+    // whichever of the bar and the page held it first: the bar's code comes in a chunk of its own,
+    // after the page (now-playing-place-code.tsx). Opened by the bar, the hello says "panel" and the
+    // page says "video" as it holds it; opened by the page, the hello says "video" itself. Its voice
+    // says "both" beside it either way.
     expect(sockets.session.openedCount()).toBe(1);
     const hellos = sockets.session.heard.filter((each) => each["type"] === "hello");
     expect(hellos[0]).toEqual(expect.objectContaining({ credential: "viewer-credential" }));
-    const said = sockets.session.heard.filter((each) => each["type"] === "role");
+    const said = sockets.session.heard.filter((each) =>
+      ["hello", "role"].includes(String(each["type"])),
+    );
     expect(said.map((each) => each["role"])).toContain("video");
     await sockets.session.say({
       type: "group",
