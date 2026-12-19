@@ -293,8 +293,8 @@ describe("Server and Manage on a television", () => {
   });
 });
 
-// D725 §1: Manage, the person's own pages, has /manage; it opens their first page in every form,
-// its list never standing alone, in the address's place in the history.
+// D725 §1: Manage, the person's own pages, has /manage; it opens their first page where the list
+// has room beside a page, in the address's place in the history, and is the list alone on a phone.
 describe("Manage's own address (D725 §1)", () => {
   it("opens the person's first page in their frame on a rail, Back leaving it", async () => {
     const { tree, services } = shellAt("/about", "manage", { isAdmin: false });

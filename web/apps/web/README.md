@@ -119,8 +119,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/own-frame.tsx`, drawn by `app-shell.tsx` around every screen `navigation-places.ts`'s
   `isOwnScreen` names): the rail's and the panel's Manage are a link to `/manage` and open no
   menu, marked on any of the person's own pages; `/manage` is replaced in the history by the first
-  of them, Account (`firstOwnPage`), in every form, a phone and a television having no frame of
-  the person's own. The frame is named Manage, and its list is the person's own rows
+  of them, Account (`firstOwnPage`), in a window with room for the list beside a page, and is the
+  list alone on a phone, by the one rule of Admin's `/admin` (`src/listed-pages-start.ts`'s
+  `firstPageOf`). The frame is named Manage, and its list is the person's own rows
   (`accountRows`), the pages first, the one shown `aria-current="page"`, then what is no page; Sign
   out is not among them, being on Switch user or sign out (D725 §2). A phone's drawer lists the same
   rows at its foot, Sign out last and asking first, and a television's panel its own.

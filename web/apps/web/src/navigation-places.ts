@@ -199,12 +199,16 @@ const adminScreens: readonly Route["screen"][] = [
   "update",
 ];
 
-/** The first page of Admin's list, which Admin's own address opens in a window with room. */
+/**
+ * The first page of Admin's list, which Admin's own address opens in a window with room
+ * (listed-pages-start.ts's firstPageOf).
+ */
 export const firstAdminPage: Route = { screen: "needs-attention" };
 
 /**
- * The first of the person's own pages, which Manage's own address opens in every form (D725 §1):
- * its list never stands alone, and a phone's and a television's have no frame of their own pages.
+ * The first of the person's own pages, which Manage's own address opens in a window with room for
+ * its list beside a page (D725 §1); a phone's is its list alone (listed-pages-start.ts's
+ * firstPageOf).
  */
 export const firstOwnPage: Route = { screen: "account" };
 

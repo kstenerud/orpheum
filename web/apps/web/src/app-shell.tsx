@@ -11,7 +11,7 @@ import { useDeviceForm } from "./device-on-root.ts";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { ListedPage, ListedPageRow } from "./listed-page.tsx";
 import { OwnFrame } from "./own-frame.tsx";
-import { useOpensFirstPage } from "./listed-pages-start.ts";
+import { firstPageOf, useOpensFirstPage } from "./listed-pages-start.ts";
 import {
   LibrariesReachedContext,
   useLibrariesRead,
@@ -22,7 +22,6 @@ import type { NavigationPartOpen } from "./navigation-behaviour.ts";
 import type { NavigationProps } from "./navigation-parts.tsx";
 import {
   firstAdminPage,
-  firstOwnPage,
   isListedByAdmin,
   isAdminScreen,
   isOwnScreen,
@@ -312,32 +311,22 @@ function FramedScreen(
 
 /**
  * Whether the screen stands in Admin's frame, and opens the page a frame's own address stands for
- * where its list is not shown alone (firstPageOf).
+ * by the one rule of both frames (listed-pages-start.ts's firstPageOf): Admin's list is drawn only
+ * where its frame is, and is a note for an admin away from home; Manage's frame is always drawn.
  */
 function useAdminFramed(
   props: AppShellProps & { readonly form: NavigationForm; readonly hasAdmin: boolean },
   isListAlone: boolean,
 ): boolean {
   const isFramed = props.hasAdmin && isAdminScreen(props.currentScreen, props.hasAdmin);
-  const hasListToShow = isFramed && (isListAlone || !props.isAdmin);
+  const isFrameDrawn = isFramed || isOwnScreen(props.currentScreen, props.hasAdmin);
   useOpensFirstPage(
-    firstPageOf(
-      props.currentScreen,
-      props.currentScreen === "manage" ? isListAlone : hasListToShow,
-    ),
+    firstPageOf(props.currentScreen, {
+      isListDrawnAlone: isFrameDrawn && isListAlone,
+      isListANote: isFramed && !props.isAdmin,
+    }),
   );
   return isFramed;
-}
-
-/**
- * The page a frame's own address opens in its place, if it opens one: Admin's first, or Manage's
- * (D725 §1), where the frame's list is not shown alone.
- */
-function firstPageOf(screen: Route["screen"], hasListToShow: boolean): Route | undefined {
-  if (screen === "admin") {
-    return hasListToShow ? undefined : firstAdminPage;
-  }
-  return screen === "manage" && !hasListToShow ? firstOwnPage : undefined;
 }
 
 /** The navigation in its form's shape. */
