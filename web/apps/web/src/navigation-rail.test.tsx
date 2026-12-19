@@ -280,6 +280,9 @@ describe("the rail's panel (D722 §1)", () => {
     expect(document.activeElement).toBe(panel.querySelector(".navigation__row--current"));
     expect(document.activeElement?.getAttribute("href")).toBe("/browse?library=1");
     expect([isInert(mounted, "main"), isInert(mounted, ".navigation__rail")]).toEqual([true, true]);
+    // The chevron that opened it says the panel is open, as a phone's More does (the audit of the
+    // forms' differences, N9).
+    expect(menu?.getAttribute("aria-expanded")).toBe("true");
     const who = panel.querySelector(".navigation__who");
     expect([who?.textContent, who?.querySelector("a")?.getAttribute("href")]).toEqual([
       "Ppartnerat lakehouse",
@@ -327,7 +330,8 @@ describe("the rail's panel (D722 §1)", () => {
     const isClosedWithFocusBack = (): boolean =>
       openPanel(mounted) === undefined &&
       document.activeElement === onThePage &&
-      !isInert(mounted, "main");
+      !isInert(mounted, "main") &&
+      menu?.getAttribute("aria-expanded") === "false";
     await click(menu);
     expect(openPanel(mounted)).toBeDefined();
     await click(mounted.container.querySelector(".navigation__backdrop"));

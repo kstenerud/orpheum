@@ -87,7 +87,7 @@ function Rail({
     >
       <MenuButton
         ref={menuButtonRef}
-        isOpen={false}
+        isOpen={navigation.partOpen === "panel"}
         onPress={() => {
           navigation.onPartOpenChange("panel");
         }}
