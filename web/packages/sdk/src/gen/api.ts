@@ -2819,6 +2819,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/together/{id}/members/{member}/rights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set what a guest may do to playback: none at every join, the host's Can control giving or taking them all at once; every device is told by the roster (host; R24, D752 §7) */
+        put: operations["giveTogetherRights"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/together/{id}/part-here": {
         parameters: {
             query?: never;
@@ -6891,7 +6908,6 @@ export interface components {
             fileId?: number;
             links: components["schemas"]["TogetherLinkBody"][] | null;
             members: components["schemas"]["TogetherMemberBody"][] | null;
-            nextRights: components["schemas"]["TogetherRightsBody"];
             /** Format: int64 */
             sessionId: number;
             /** @description The name of what plays; absent while nothing does */
@@ -6919,8 +6935,6 @@ export interface components {
             joinOrder: number;
             /** @description The link to pass on, while a discovery has claimed the server */
             link?: string;
-            /** @description What the person who joins by it may do to playback */
-            rights: components["schemas"]["TogetherRightsBody"];
             /** @description The link's secret, after # in its address, to pass on again (D267 §5) */
             secret: string;
             /** Format: int64 */
@@ -6929,8 +6943,6 @@ export interface components {
         TogetherLinkInputBody: {
             /** @description Who it is for: "Grandma"; only the host sees it */
             hostNote: string;
-            /** @description What they may do to playback; absent, those the host's last link gave (D740 §3) */
-            rights?: components["schemas"]["TogetherRightsBody"];
         };
         TogetherLinkOutputBody: {
             /**
@@ -7254,7 +7266,6 @@ export interface components {
             isAdmin: boolean;
             isGuestReceiver?: boolean;
             name: string;
-            nextLinkRights?: components["schemas"]["TogetherRightsBody"];
             preferences?: components["schemas"]["MyPreferencesBody"];
             role: string;
             shell?: components["schemas"]["ShellBody"];
@@ -13820,6 +13831,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TogetherLinkOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    giveTogetherRights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                member: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TogetherRightsBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

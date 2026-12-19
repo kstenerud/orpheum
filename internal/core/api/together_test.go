@@ -605,50 +605,50 @@ func TestTogether_AMemberIsHandedTheSTUNServersBeforeTheRelay(t *testing.T) {
 	}
 }
 
-// The host gives each link its rights, which the session's details show beside it; a link made
-// without saying starts with those the host's last link gave, kept for their account into their
-// next session, and the host's first with none (D740 §3).
-func TestTogether_ALinkCarriesTheRightsTheHostGaveIt(t *testing.T) {
+// giveTogetherRights has the host set what a guest in their session may do to playback.
+func (harness testHarness) giveTogetherRights(t *testing.T, token string, sessionID, memberID int64,
+	rights map[string]bool,
+) {
+	t.Helper()
+	path := fmt.Sprintf("/together/%d/members/%d/rights", sessionID, memberID)
+	if given := harness.do(t, http.MethodPut, path, token, rights); given.status != http.StatusNoContent {
+		t.Fatalf("PUT %s = %d %s", path, given.status, given.body)
+	}
+}
+
+// The host gives a guest what they may do to playback once they are in, each right apart, and takes
+// it back; a link carries none (R24, D752 §7). Only the host sets them, and only a guest's: the
+// host's own place and one not in the session are not found.
+func TestTogether_TheHostGivesAGuestTheirRights(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	opened := harness.openTogether(t, admin)
 	path := fmt.Sprintf("/together/%d", opened.Body.SessionID)
-	readDetails := func(path string) api.TogetherDetailsOutput {
-		var details api.TogetherDetailsOutput
-		read := harness.do(t, http.MethodGet, path, admin, nil)
-		if err := json.Unmarshal([]byte(read.body), &details.Body); err != nil {
-			t.Fatal(err)
-		}
-		return details
+	var link api.TogetherLinkOutput
+	made := harness.do(t, http.MethodPost, path+"/links", admin, map[string]string{"hostNote": "a cousin"})
+	if err := json.Unmarshal([]byte(made.body), &link.Body); err != nil || made.status != http.StatusCreated {
+		t.Fatalf("POST %s/links = %d %s", path, made.status, made.body)
 	}
-	if next := readDetails(path).Body.NextRights; next != (api.TogetherRightsBody{}) {
-		t.Errorf("the first link starts with %+v; want none", next)
+	join := map[string]any{"secret": link.Body.Secret, "name": "Kim"}
+	joined := harness.do(t, http.MethodPost, "/together/join", "", join)
+	var guest api.JoinTogetherOutput
+	if err := json.Unmarshal([]byte(joined.body), &guest.Body); err != nil || joined.status != http.StatusOK {
+		t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
 	}
-	for _, body := range []map[string]any{
-		{"hostNote": "Grandma", "rights": map[string]bool{"canPlayPause": true, "canSeek": false}},
-		{"hostNote": "a cousin"},
-	} {
-		if made := harness.do(t, http.MethodPost, path+"/links", admin, body); made.status != http.StatusCreated {
-			t.Fatalf("POST %s/links = %d %s", path, made.status, made.body)
-		}
-	}
-	details := readDetails(path)
-	pauseOnly := api.TogetherRightsBody{CanPlayPause: true}
-	if details.Body.NextRights != pauseOnly {
-		t.Errorf("after a link given play and pause alone, the next starts with %+v", details.Body.NextRights)
-	}
-	for _, each := range details.Body.Links {
-		if each.Rights != pauseOnly {
-			t.Errorf("the link for %s has %+v; want play and pause alone", each.HostNote, each.Rights)
+	forGuest := fmt.Sprintf("%s/members/%d/rights", path, guest.Body.MemberID)
+	every := map[string]bool{"canPlayPause": true, "canSeek": true, "canNext": true}
+	wantError(t, harness.do(t, http.MethodPut, forGuest, "", every), http.StatusUnauthorized, api.CodeAuthRequired)
+	for _, rights := range []map[string]bool{every, {"canPlayPause": false, "canSeek": false, "canNext": false}} {
+		if given := harness.do(t, http.MethodPut, forGuest, admin, rights); given.status != http.StatusNoContent {
+			t.Fatalf("PUT %s %v = %d %s", forGuest, rights, given.status, given.body)
 		}
 	}
-	if ended := harness.do(t, http.MethodDelete, path, admin, nil); ended.status != http.StatusNoContent {
-		t.Fatalf("DELETE %s = %d %s", path, ended.status, ended.body)
-	}
-	later := fmt.Sprintf("/together/%d", harness.openTogether(t, admin).Body.SessionID)
-	if next := readDetails(later).Body.NextRights; next != pauseOnly {
-		t.Errorf("the host's next session's first link starts with %+v; want the last link's %+v", next, pauseOnly)
+	harness.logs.AwaitLine(t, "togetherRightsGiven")
+	hostMemberID := opened.Body.Details.Members[0].ID
+	for _, memberID := range []int64{hostMemberID, 999} {
+		wantError(t, harness.do(t, http.MethodPut, fmt.Sprintf("%s/members/%d/rights", path, memberID), admin, every),
+			http.StatusNotFound, api.CodeNotFound)
 	}
 }
 

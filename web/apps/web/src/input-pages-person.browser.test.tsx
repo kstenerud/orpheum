@@ -37,8 +37,7 @@ const { press, pressUntil, drawn, unreachedInMain, unreachedIn } = remoteWalk({
 /** The session the walk starts, as POST /together and GET /together/3 answer it. */
 const hostedSession = {
   sessionId: 3,
-  nextRights: { canPlayPause: true, canSeek: true },
-  links: [{ id: 4, rights: { canPlayPause: true, canSeek: false }, hostNote: "Grandma" }],
+  links: [{ id: 4, hostNote: "Grandma" }],
   members: [{ id: 1, name: "Karl", isHost: true }],
 };
 
@@ -212,9 +211,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       invite?.focus();
       await press("{Enter}");
       await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(2);
-      // Down from its field reaches what the link gives, folded under its line (D740 §3).
+      // Down from its field reaches its foot: a link asks only who it is for (R24, D752 §7).
       await press("{ArrowDown}");
-      expect(isFocusIn(".watch-together__dialog details.watch-together__rights")).toBe(true);
+      expect(focusedName()).toBe("Cancel");
       await press("{Escape}");
       await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
       expect(walking.services.navigation.route()).toMatchObject(title);

@@ -12,9 +12,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
-// A guest whose link gives canNext is told what plays after the session's film and before it, in the
+// A guest the host gives canNext is told what plays after the session's film and before it, in the
 // host's ordering, and puts the next one on for everyone, at 0:00 where the host left it partway (the
-// owner, 2026-12-04, amending D471 §2); a guest whose link withholds it is told nothing of it, and
+// owner, 2026-12-04, amending D471 §2); a guest the host withholds it from is told nothing of it, and
 // their next is refused (D471 §2, §3).
 func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 	t.Parallel()
@@ -24,7 +24,7 @@ func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 	opened := harness.openTogether(t, admin)
 	joinWith := func(rights map[string]bool, name string) api.JoinTogetherOutput {
 		made := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", opened.Body.SessionID), admin,
-			map[string]any{"hostNote": name, "rights": rights})
+			map[string]any{"hostNote": name})
 		var link api.TogetherLinkOutput
 		if err := json.Unmarshal([]byte(made.body), &link.Body); err != nil || made.status != http.StatusCreated {
 			t.Fatalf("POST /together/%d/links = %d %s", opened.Body.SessionID, made.status, made.body)
@@ -35,6 +35,7 @@ func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 		if err := json.Unmarshal([]byte(joined.body), &membership.Body); err != nil || joined.status != http.StatusOK {
 			t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
 		}
+		harness.giveTogetherRights(t, admin, opened.Body.SessionID, membership.Body.MemberID, rights)
 		return membership
 	}
 	given := joinWith(map[string]bool{"canPlayPause": true, "canSeek": true, "canNext": true}, "Anna")

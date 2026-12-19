@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TogetherConnection, TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
-import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type JSX,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SequenceMoves } from "./player-control.ts";
 import type { UpNext } from "./around-file.ts";
 import logo from "./assets/orpheum-logo.svg";
 import { Cluster } from "./layout.tsx";
+import { showNotice } from "./notice.ts";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { productName } from "./product-name.ts";
@@ -83,6 +93,22 @@ interface GuestsMoves {
 
 const GuestMovesContext = createContext<GuestsMoves | undefined>(undefined);
 
+/**
+ * Tells the guest "You can now control playback" as the host gives them control, from none, while
+ * the player shows; taken, the controls go with no word (R24, D752 §7). A player drawn with control
+ * already given says nothing.
+ */
+function useToldControlGiven(canControl: boolean): void {
+  const { t } = useTranslation();
+  const couldRef = useRef(canControl);
+  useEffect(() => {
+    if (canControl && !couldRef.current) {
+      showNotice(t("watchTogether.panel.canNowControl"));
+    }
+    couldRef.current = canControl;
+  }, [canControl, t]);
+}
+
 /** What the guest's player may do, by the membership's rights. */
 interface GuestsCommandsProps {
   readonly connection: TogetherConnection;
@@ -100,11 +126,17 @@ interface GuestsCommandsProps {
  * putting it on for everyone. Any other guest asks nothing of Up next.
  */
 export function GuestsCommands(props: GuestsCommandsProps): JSX.Element {
-  const { canPlayPause, canSeek, canNext } = props.connection.snapshot().rights;
+  // Read as the roster says them, which the host changes as the guest watches (R24, D752 §7).
+  const { connection } = props;
+  const { canPlayPause, canSeek, canNext } = useSyncExternalStore(
+    connection.subscribe,
+    () => connection.snapshot().rights,
+  );
   const rights = useMemo(
     () => ({ canPlayPause, canSeek, canNext }),
     [canPlayPause, canSeek, canNext],
   );
+  useToldControlGiven(canPlayPause || canSeek || canNext);
   return (
     <CommandRightsContext value={rights}>
       {canNext ? <ReadsGuestsMoves {...props} /> : props.children}

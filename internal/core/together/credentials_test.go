@@ -28,7 +28,7 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 	stage := newStage(t)
 	guest := stage.join(t)
 	waiting, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a cousin", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "a cousin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 			t.Errorf("%s: DetailsOf answered", name)
 		}
 		if _, err := stage.hub.AddLink(t.Context(),
-			ask.sessionID, ask.userID, "a note", OfferingEveryRight(Rights{})); err == nil {
+			ask.sessionID, ask.userID, "a note"); err == nil {
 			t.Errorf("%s: AddLink made a link", name)
 		}
 		if _, err := stage.hub.AnotherLinkFor(t.Context(), ask.sessionID, ask.userID, guest.MemberID); err == nil {

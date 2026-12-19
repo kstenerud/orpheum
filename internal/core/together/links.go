@@ -11,7 +11,6 @@ import (
 
 	discoverylink "github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
-	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // link is one person's way in (D246 §3): single use, with the host's note of who it is for. Several
@@ -31,8 +30,6 @@ type link struct {
 	// shared lost it, and a guest comes back by it on the browser that joined (D267 §1, §5).
 	secret   string
 	hostNote string
-	// rights are what the person who joins by it may do to playback (D271 §4).
-	rights Rights
 	// joinOrder is the place in the session's join order of whoever joins by it: taken as a link for a
 	// new person is made, so their chip has the colour they keep on joining; their own for a link to a
 	// guest's place (D742 §2).
@@ -45,46 +42,10 @@ type link struct {
 	expiresAt time.Time
 }
 
-// Offer is what an invite gives the person it is for: the rights their link gives, and which of
-// them the invite offered the host to give or withhold. Only the rights it offered are kept for the
-// host's next link; one it could not offer leaves the kept one as it was (D740 §3).
-type Offer struct {
-	Rights Rights
-	// Offered marks each right the invite offered.
-	Offered Rights
-}
-
-// OfferingEveryRight is an invite that offered every right, giving rights: each invite, today.
-func OfferingEveryRight(rights Rights) Offer { return Offer{Rights: rights, Offered: everyRight()} }
-
-// KeepsRightsBy has each link the host makes start with the rights kept reads, and keep keep, for
-// their account, the rights it gave (D740 §3).
-func (hub *Hub) KeepsRightsBy(kept KeptRights, keep KeepRights) {
-	hub.keptRights, hub.keepRights = kept, keep
-}
-
 // AddLink makes a link for one person to join by, once, with the host's note of who it is for,
-// which only the host sees (D246 §3), and the rights offer gives them to playback (D271 §4), which
-// are kept for the host's next link (D740 §3). A link made whose rights could not be kept stands.
-func (hub *Hub) AddLink(
-	ctx context.Context, sessionID, hostUserID int64, hostNote string, offer Offer,
-) (LinkMade, error) {
-	made, err := hub.addLink(ctx, sessionID, hostUserID, hostNote, offer.Rights)
-	if err != nil {
-		return LinkMade{}, err
-	}
-	// Kept once the lock is let go: the hub waits on no database while it holds it.
-	if err := hub.keepRights(ctx, hostUserID, offer); err != nil {
-		hub.logger.WarnContext(ctx, "watch together: could not keep the rights a link gave for the host's next",
-			slogx.EventKey, "togetherRightsNotKept", "sessionId", sessionID, "linkId", made.LinkID, "err", err)
-	}
-	return made, nil
-}
-
-// addLink makes AddLink's link, giving rights.
-func (hub *Hub) addLink(
-	ctx context.Context, sessionID, hostUserID int64, hostNote string, rights Rights,
-) (LinkMade, error) {
+// which only the host sees (D246 §3). It gives no right to playback: whoever joins by it starts with
+// none, and the host gives them control once they are in (GiveRights; R24, D752 §7).
+func (hub *Hub) AddLink(ctx context.Context, sessionID, hostUserID int64, hostNote string) (LinkMade, error) {
 	if hostNote == "" {
 		return LinkMade{}, ErrNoNote
 	}
@@ -102,7 +63,7 @@ func (hub *Hub) addLink(
 	now := hub.clock.Now()
 	hosted.links[hub.lastID] = &link{
 		id: hub.lastID, placeID: hub.lastID, secretHash: sha256.Sum256([]byte(secret)),
-		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: hostNote, rights: rights,
+		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: hostNote,
 		joinOrder: hosted.nextJoinOrder(), madeAt: now, expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
@@ -134,7 +95,7 @@ func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, membe
 	now := hub.clock.Now()
 	hosted.links[hub.lastID] = &link{
 		id: hub.lastID, placeID: guest.placeID, forMember: guest.id, secretHash: sha256.Sum256([]byte(secret)),
-		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: guest.hostNote, rights: guest.rights,
+		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: guest.hostNote,
 		joinOrder: guest.joinOrder, madeAt: now, expiresAt: now.Add(hub.lifetimes.Link),
 	}
 	hosted.touch(now)
@@ -198,7 +159,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 	} else {
 		hub.lastID++
 		taking = &member{
-			id: hub.lastID, name: name, hostNote: used.hostNote, placeID: used.placeID, rights: used.rights,
+			id: hub.lastID, name: name, hostNote: used.hostNote, placeID: used.placeID,
 			person: person, devices: map[int64]*device{},
 		}
 		joined.admit(taking, used.joinOrder)
@@ -224,10 +185,11 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 }
 
 // moveTo hands the member's place to whoever joined by a new link for it, as name: every device
-// they came in on is told and cut off (cutOff).
+// they came in on is told and cut off (cutOff), and the control the host gave the place is taken
+// back, as at every join (R24, D752 §7).
 func (each *member) moveTo(name string, person *Person) {
 	each.cutOff("")
-	each.name, each.person, each.deviceName = name, person, ""
+	each.name, each.person, each.deviceName, each.rights = name, person, "", Rights{}
 }
 
 // cutOff tells every device the member is on that their place moved away, to the device named

@@ -4,7 +4,8 @@
  * What a Watch Together host asks of the server for their session: starting it (POST /together),
  * ending it (DELETE /together/{id}), making a link (POST /together/{id}/links) and withdrawing one
  * (DELETE /together/{id}/links/{link}), and, for a member, a new link for their place (POST
- * /together/{id}/members/{member}/links) or ejecting them (POST .../eject).
+ * /together/{id}/members/{member}/links), giving or taking their control (PUT .../rights; R24, D752 §7)
+ * or ejecting them (POST .../eject).
  */
 
 import type { components } from "@orpheum/sdk";
@@ -36,7 +37,7 @@ interface SessionMemberRef {
   readonly memberId: number;
 }
 
-/** What a link a host makes says: the host's note and what it lets its guest do. */
+/** What a link a host makes says: the host's note; a link gives no control (R24, D752 §7). */
 type LinkAsked = components["schemas"]["TogetherLinkInputBody"];
 
 /** The host's requests; each fails with why the server refused it. */
@@ -53,7 +54,12 @@ export interface HostRequests {
   readonly relink: (member: SessionMemberRef, idempotencyKey: string) => Promise<MadeLink>;
   /** Removes a member from the session. */
   readonly eject: (member: SessionMemberRef, idempotencyKey: string) => Promise<void>;
+  /** Sets what a guest may do to playback, each right apart, as the server keeps them (D752 §7). */
+  readonly giveRights: (member: SessionMemberRef, rights: GivenRights) => Promise<void>;
 }
+
+/** What a guest may do to playback, as the host gives it. */
+type GivenRights = components["schemas"]["TogetherRightsBody"];
 
 /** The host's requests, the same functions while the server's client is. */
 export function useHostRequests(): HostRequests {
@@ -92,6 +98,14 @@ export function useHostRequests(): HostRequests {
           await api.POST("/together/{id}/members/{member}/eject", {
             params: { path: { id: sessionId, member: memberId } },
             ...idempotent(idempotencyKey),
+          }),
+        );
+      },
+      giveRights: async ({ sessionId, memberId }, rights) => {
+        throwIfRefused(
+          await api.PUT("/together/{id}/members/{member}/rights", {
+            params: { path: { id: sessionId, member: memberId } },
+            body: rights,
           }),
         );
       },

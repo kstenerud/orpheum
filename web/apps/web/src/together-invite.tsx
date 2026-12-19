@@ -36,9 +36,9 @@ export function InviteDialogs(props: {
   return (
     <MakeLinkDialog
       {...inviting}
-      onMake={(hostNote, rights) => {
+      onMake={(hostNote) => {
         props.onMaking();
-        inviting.make(hostNote, rights);
+        inviting.make(hostNote);
       }}
       onClose={props.onClose}
     />

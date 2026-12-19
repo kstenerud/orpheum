@@ -24,7 +24,6 @@ import { onTelevision } from "./test-television.ts";
 import { TogetherDialog } from "./together-dialog.tsx";
 
 const karl = { id: 1, name: "Karl", isHost: true };
-const allRights = { canPlayPause: true, canSeek: true, canNext: true };
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;
@@ -39,7 +38,7 @@ beforeEach(async () => {
   await page.viewport(1280, 800);
   const services = servedBy(
     {
-      "GET /together/3": [200, { sessionId: 3, nextRights: allRights, links: [], members: [karl] }],
+      "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
     },
     [],
     "token",
@@ -175,16 +174,13 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     );
   }
 
-  it("is slice 5's invite whole on 960×540: its rights boxes, then the QR, its until line, Copy and the foot", async () => {
+  it("is slice 5's invite whole on 960×540: who it is for, then the QR, its until line, Copy and the foot", async () => {
     mounted?.unmount();
     keepDeviceOnRoot();
     await page.viewport(960, 540);
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [], members: [karl] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
         "POST /together/3/links": [
           201,
           { linkId: 4, secret: "s3cret", expiresAt: Date.UTC(2026, 11, 18, 21, 0) },
@@ -197,12 +193,8 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     await settleAnswers();
     await userEvent.click(button("Invite someone"));
     await userEvent.keyboard("Grandma");
-    const rights = document.querySelector<HTMLDetailsElement>(".watch-together__rights");
-    if (rights !== null) {
-      rights.open = true;
-    }
-    expect(rights?.querySelectorAll("input[type=checkbox]")).toHaveLength(3);
-    expect(isShownWhole(), "the invite, its rights unfolded").toBe(true);
+    // A link asks only who it is for, giving no control (R24, D752 §7).
+    expect(isShownWhole(), "the invite").toBe(true);
     expect(isOnScreen(button("Make link")), "Make link").toBe(true);
     await userEvent.click(button("Make link"));
     await expect.poll(() => document.querySelector(".watch-together__link")).not.toBeNull();

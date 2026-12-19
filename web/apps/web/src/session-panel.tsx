@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "./icon-button.tsx";
 import { MoreIcon } from "./icons.tsx";
 import { PersonChip, PersonRow } from "./person-chip.tsx";
+import { Switch } from "./switch.tsx";
 import { PersonVoiceRange } from "./together-voice.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 
@@ -30,6 +31,13 @@ export interface PanelPerson {
   readonly isInvited?: boolean | undefined;
   /** The member whose voice the row's slider sets; none for you, nor for a link. */
   readonly voiceOf?: { readonly memberId: number; readonly label: string } | undefined;
+  /**
+   * A guest's Can control switch, on the host's rows alone: off at every join, and absent, not
+   * greyed, where the row is not a guest's (R24, D752 §7).
+   */
+  readonly control?:
+    | { readonly label: string; readonly isOn: boolean; readonly onSwitch: (isOn: boolean) => void }
+    | undefined;
   /** What ⋮ opens, "Options for ‹name›"; no ⋮ where undefined, as on your own row. */
   readonly options?: { readonly label: string; readonly onOpen: () => void } | undefined;
 }
@@ -109,7 +117,7 @@ export function SessionPanel(props: {
 
 /**
  * One person's row: their chip and name, what more is said of them, "Poor connection" where it is
- * (D740 §10), their voice's slider, and ⋮.
+ * (D740 §10), their voice's slider, a guest's Can control switch for the host, and ⋮.
  */
 function PanelRow(props: {
   readonly person: PanelPerson;
@@ -145,6 +153,15 @@ function PanelRow(props: {
             tap={voice.tap}
             memberId={person.voiceOf.memberId}
             label={person.voiceOf.label}
+          />
+        </span>
+      )}
+      {person.control === undefined ? null : (
+        <span className="session-panel__control">
+          <Switch
+            label={person.control.label}
+            isOn={person.control.isOn}
+            onSwitch={person.control.onSwitch}
           />
         </span>
       )}

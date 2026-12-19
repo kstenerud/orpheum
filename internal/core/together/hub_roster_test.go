@@ -74,7 +74,7 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	session, host := stage.opened.SessionID, stage.owner.UserID
 	add := func(note string) LinkMade {
 		t.Helper()
-		made, err := stage.hub.AddLink(t.Context(), session, host, note, OfferingEveryRight(Rights{}))
+		made, err := stage.hub.AddLink(t.Context(), session, host, note)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -138,11 +138,11 @@ func TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
-	first, err := stage.hub.AddLink(t.Context(), session, host, "first", OfferingEveryRight(Rights{}))
+	first, err := stage.hub.AddLink(t.Context(), session, host, "first")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := stage.hub.AddLink(t.Context(), session, host, "second", OfferingEveryRight(Rights{}))
+	second, err := stage.hub.AddLink(t.Context(), session, host, "second")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,14 +203,14 @@ func TestHub_TheRosterNamesTheDeviceEachMemberJoinedOn(t *testing.T) {
 }
 
 // A guest given a new link keeps their place on the devices they came in on until it is used; whoever
-// joins by it takes the place over, with its rights and the name they give, those devices cut off and
+// joins by it takes the place over, with the name they give, those devices cut off and
 // the place's other links ended; once they are removed, a new link for them admits no one (D311 §5,
 // D312 §3, D318; the owner, 2026-10-19).
 func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
-	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner", OfferingEveryRight(Rights{CanSeek: true}))
+	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,8 +271,8 @@ func (stage sessionStage) wantMovedAway(t *testing.T, credential string, old *in
 	isRenamed := slices.ContainsFunc(details.Members, func(each MemberDetail) bool {
 		return each.Name == "partner on chrome"
 	})
-	if len(details.Links) != 1 || details.Links[0].ID != linkID || !details.Links[0].Rights.CanSeek || !isRenamed {
-		t.Errorf("the session = %+v; want the new link alone, with the place's rights, and the guest renamed", details)
+	if len(details.Links) != 1 || details.Links[0].ID != linkID || !isRenamed {
+		t.Errorf("the session = %+v; want the new link alone, and the guest renamed", details)
 	}
 }
 

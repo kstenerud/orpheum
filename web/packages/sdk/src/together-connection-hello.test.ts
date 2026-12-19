@@ -425,3 +425,34 @@ describe("a page's one connection, whose part is what the page does now", () => 
     vi.useRealTimers();
   });
 });
+
+describe("a guest's rights, as the host gives them (R24, D752 §7)", () => {
+  it("follows the guest's own roster entry at once, and keeps them where the roster says none", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const given = { canPlayPause: true, canSeek: true, canNext: true };
+    const rosterGiving = (rights: unknown): string =>
+      JSON.stringify({
+        type: "roster",
+        roster: [
+          { id: 1, name: "Host", isHost: true, devices: [] },
+          { id: 7, name: "Gran", devices: [{ id: 9, role: "video" }], rights },
+        ],
+      });
+    sockets.opened[0]!.onMessage(rosterGiving(given));
+    expect(connection.snapshot().rights).toEqual(given);
+    expect(connection.snapshot().roster[1]?.rights).toEqual(given);
+    sockets.opened[0]!.onMessage(rosterGiving(noRight));
+    expect(connection.snapshot().rights).toEqual(noRight);
+    sockets.opened[0]!.onMessage(rosterGiving(given));
+    sockets.opened[0]!.onMessage(rosterGiving(undefined));
+    expect(connection.snapshot().rights).toEqual(given);
+  });
+});

@@ -10756,9 +10756,6 @@
               "null"
             ]
           },
-          "nextRights": {
-            "$ref": "#/components/schemas/TogetherRightsBody"
-          },
           "sessionId": {
             "format": "int64",
             "type": "integer"
@@ -10771,8 +10768,7 @@
         "required": [
           "sessionId",
           "links",
-          "members",
-          "nextRights"
+          "members"
         ],
         "type": "object"
       },
@@ -10805,10 +10801,6 @@
             "description": "The link to pass on, while a discovery has claimed the server",
             "type": "string"
           },
-          "rights": {
-            "$ref": "#/components/schemas/TogetherRightsBody",
-            "description": "What the person who joins by it may do to playback"
-          },
           "secret": {
             "description": "The link's secret, after # in its address, to pass on again (D267 §5)",
             "type": "string"
@@ -10822,7 +10814,6 @@
           "id",
           "hostNote",
           "secret",
-          "rights",
           "joinOrder",
           "createdAt"
         ],
@@ -10836,10 +10827,6 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
-          },
-          "rights": {
-            "$ref": "#/components/schemas/TogetherRightsBody",
-            "description": "What they may do to playback; absent, those the host's last link gave (D740 §3)"
           }
         },
         "required": [
@@ -11668,9 +11655,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "nextLinkRights": {
-            "$ref": "#/components/schemas/TogetherRightsBody"
           },
           "preferences": {
             "$ref": "#/components/schemas/MyPreferencesBody"
@@ -22527,6 +22511,68 @@
           }
         ],
         "summary": "A new link for a guest's place: they stay in until it is used, and whoever joins by it takes the place over, cutting off the devices they came in on (host; D311 §5, D312 §3)",
+        "tags": [
+          "Watch Together"
+        ],
+        "x-orpheum-capability": "signedIn"
+      }
+    },
+    "/together/{id}/members/{member}/rights": {
+      "put": {
+        "operationId": "giveTogetherRights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "member",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TogetherRightsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Set what a guest may do to playback: none at every join, the host's Can control giving or taking them all at once; every device is told by the roster (host; R24, D752 §7)",
         "tags": [
           "Watch Together"
         ],

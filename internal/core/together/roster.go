@@ -19,6 +19,9 @@ func (current *session) roster() []MemberView {
 			ID: each.id, Name: each.name, JoinOrder: each.joinOrder, IsHost: each.isHost, Device: each.deviceName,
 			Devices: []DeviceView{},
 		}
+		if !each.isHost {
+			view.Rights = new(each.rights)
+		}
 		for _, attached := range each.devices {
 			isLeader := attached.id == current.leaderID
 			leadsBecause := ""

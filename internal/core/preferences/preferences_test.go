@@ -121,7 +121,8 @@ func TestSwitches_AShowDebugToolsStoredOnTheAccountIsHarmless(t *testing.T) {
 
 // A library's sort X5 kept on the account before the owner withdrew it (D470 §1) is read by nothing:
 // a person's switches, the libraries they leave out and a file's choices read as they would without
-// it, the stored row harmless where staging and production kept one.
+// it, the stored row harmless where staging and production kept one. So are the rights a host's last
+// Watch Together link gave, kept before a guest's control started off at every join (R24, D752 §7).
 func TestPreferences_AWithdrawnLibrarySortStoredIsHarmless(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
@@ -135,6 +136,13 @@ func TestPreferences_AWithdrawnLibrarySortStoredIsHarmless(t *testing.T) {
 			if err := queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
 				UserID: userID, Scope: scope.name, ScopeID: scope.id, Axis: "library_sort",
 				ValueJSON: `{"sort":"released","order":"ascending"}`, SetAt: 1,
+			}); err != nil {
+				return err
+			}
+		}
+		for _, axis := range []string{"link_can_play_pause", "link_can_seek", "link_can_next"} {
+			if err := queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
+				UserID: userID, Scope: scopeUser, Axis: axis, ValueJSON: valueTrue, SetAt: 1,
 			}); err != nil {
 				return err
 			}

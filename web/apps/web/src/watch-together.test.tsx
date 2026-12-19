@@ -40,10 +40,6 @@ function WatchTogether(): JSX.Element {
 }
 
 const karl = { id: 1, name: "Karl", isHost: true };
-/** A link's rights, every one (D271 §4, D471 §2). */
-const allRights = { canPlayPause: true, canSeek: true, canNext: true };
-/** A link's rights with moving the position and the episode withheld. */
-const pauseOnly = { canPlayPause: true, canSeek: false, canNext: false };
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -88,16 +84,14 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const services = servedBy(
       {
         "GET /together/3": [
-          [200, { sessionId: 3, nextRights: allRights, links: [], members: [karl] }],
+          [200, { sessionId: 3, links: [], members: [karl] }],
           [
             200,
             {
               sessionId: 3,
-              nextRights: allRights,
               links: [
                 {
                   id: 4,
-                  rights: allRights,
                   hostNote: "Grandma",
                   secret: "s3cret",
                   usedByMemberId: 2,
@@ -128,10 +122,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     hostSession();
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [], members: [karl] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
       },
       [],
       "token",
@@ -154,10 +145,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [], members: [karl] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
         "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
       },
       heard,
@@ -209,12 +197,11 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
             200,
             {
               sessionId: 3,
-              nextRights: allRights,
-              links: [{ id: 4, rights: allRights, hostNote: "Grandma", usedByMemberId: 2 }],
+              links: [{ id: 4, hostNote: "Grandma", usedByMemberId: 2 }],
               members: [karl, gran],
             },
           ],
-          [200, { sessionId: 3, nextRights: allRights, links: [], members: [karl] }],
+          [200, { sessionId: 3, links: [], members: [karl] }],
         ],
         "POST /together/3/members/2/eject": [204, undefined],
       },
@@ -238,13 +225,10 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
   it("says until when each waiting link lets its person in (D346)", async () => {
     hostSession();
     const expiresAt = Date.UTC(2026, 9, 26, 21, 40);
-    const waiting = { id: 4, rights: pauseOnly, hostNote: "Grandma", expiresAt };
+    const waiting = { id: 4, hostNote: "Grandma", expiresAt };
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [waiting], members: [karl] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [waiting], members: [karl] }],
       },
       [],
       "token",
@@ -265,13 +249,10 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     try {
       hostSession();
       const createdAt = Date.UTC(2026, 9, 26, 20, 40);
-      const waiting = { id: 4, rights: pauseOnly, hostNote: "Grandma", createdAt };
+      const waiting = { id: 4, hostNote: "Grandma", createdAt };
       const services = servedBy(
         {
-          "GET /together/3": [
-            200,
-            { sessionId: 3, nextRights: allRights, links: [waiting], members: [karl] },
-          ],
+          "GET /together/3": [200, { sessionId: 3, links: [waiting], members: [karl] }],
         },
         [],
         "token",
@@ -292,35 +273,6 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     }
   });
 
-  it("names the next or previous episode among what each waiting link gives (D471 §2)", async () => {
-    hostSession();
-    const links = [
-      { id: 4, rights: allRights, hostNote: "Grandma" },
-      {
-        id: 5,
-        rights: { canPlayPause: false, canSeek: false, canNext: true },
-        hostNote: "a cousin",
-      },
-    ];
-    const services = servedBy(
-      { "GET /together/3": [200, { sessionId: 3, nextRights: allRights, links, members: [karl] }] },
-      [],
-      "token",
-    );
-    const mounted = await mount(withServices(<WatchTogether />, services));
-    // What each link gives is said in its dialog, which its row's ⋮ opens.
-    await click(optionsOf(mounted.container, "Grandma"));
-    expect(document.querySelector("dialog[open]")?.textContent).toContain(
-      "may play, pause and move the position; may put on the next or previous episode",
-    );
-    await click(buttonWithText(document.body, "Done"));
-    await click(optionsOf(mounted.container, "a cousin"));
-    expect(document.querySelector("dialog[open]")?.textContent).toContain(
-      "may put on the next or previous episode",
-    );
-    mounted.unmount();
-  });
-
   it("gives a guest a new link for their place, keeping them in until it is used (D311 §5, D312 §3)", async () => {
     hostSession();
     const heard: Heard[] = [];
@@ -328,13 +280,12 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const services = servedBy(
       {
         "GET /together/3": [
-          [200, { sessionId: 3, nextRights: allRights, links: [], members: [karl, gran] }],
+          [200, { sessionId: 3, links: [], members: [karl, gran] }],
           [
             200,
             {
               sessionId: 3,
-              nextRights: allRights,
-              links: [{ id: 5, rights: allRights, hostNote: "Grandma" }],
+              links: [{ id: 5, hostNote: "Grandma" }],
               members: [karl, gran],
             },
           ],
@@ -363,10 +314,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
   it("shows the session had back from the server after it drew, started on another device (D267 §2)", async () => {
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [], members: [karl] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
       },
       [],
       "token",
@@ -407,19 +355,16 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
           200,
           {
             sessionId: 3,
-            nextRights: allRights,
             links: [
               {
                 id: 4,
-                rights: allRights,
                 hostNote: "Grandma",
                 secret: "gran-s3cret",
                 usedByMemberId: 2,
               },
-              { id: 5, rights: allRights, hostNote: "a cousin", secret: "cousin-s3cret" },
+              { id: 5, hostNote: "a cousin", secret: "cousin-s3cret" },
               {
                 id: 6,
-                rights: allRights,
                 hostNote: "a friend",
                 secret: "friend-s3cret",
                 link: discoveryLink,
@@ -455,10 +400,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [], members: [karl, gran] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl, gran] }],
       },
       [],
       "token",
@@ -507,7 +449,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
   // People down (the owner, 2026-11-28). The session starts behind the invite now (D740's slice 5), so
   // its page is first drawn as the link made is done with.
   it("has the host's voice in the session's first frame, connecting, before the voice is handed up", async () => {
-    const details = { sessionId: 3, nextRights: allRights, links: [], members: [karl] };
+    const details = { sessionId: 3, links: [], members: [karl] };
     const services = servedBy(
       {
         "POST /together": [
@@ -567,10 +509,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
     const services = servedBy(
       {
-        "GET /together/3": [
-          200,
-          { sessionId: 3, nextRights: allRights, links: [], members: [karl, gran] },
-        ],
+        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl, gran] }],
       },
       [],
       "token",
@@ -645,7 +584,6 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
           200,
           {
             sessionId,
-            nextRights: allRights,
             links: [],
             members: [karl],
             fileId: 4,

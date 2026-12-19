@@ -612,7 +612,6 @@ describe("who is away from the session's page (D372 §9)", () => {
         { id: 2, name: "Gran", isHost: false, hostNote: "Mum" },
       ],
       links: [],
-      nextRights: { canPlayPause: false, canSeek: false },
     } as unknown as SessionDetails;
     const actions = {
       details,

@@ -43,13 +43,11 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	unused, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend",
-		together.OfferingEveryRight(together.Rights{}))
+	unused, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	used, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "my partner",
-		together.OfferingEveryRight(together.Rights{}))
+	used, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "my partner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,8 +89,7 @@ func TestFurtherOfferKeysOf_AWatchTogetherGuestsGrantIsProvenUnderTheirDevicesLo
 	if err != nil {
 		t.Fatal(err)
 	}
-	made, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend",
-		together.OfferingEveryRight(together.Rights{}))
+	made, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend")
 	if err != nil {
 		t.Fatal(err)
 	}

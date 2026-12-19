@@ -268,7 +268,7 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		// film in the host's libraries, by POST /together/playback (D519 §1, D246 §3).
 		"makeTogetherAirPlayGrant", "revokeTogetherAirPlayGrants",
 		"getTogetherICE",
-		"ejectFromTogether", "endTogether",
+		"ejectFromTogether", "endTogether", "giveTogetherRights",
 		// A reachability check's own request: it says only whether this server made the nonce.
 		"echoReachability",
 		// A page's failure, or how it chose its path to the core, which are only logged and answer nothing.

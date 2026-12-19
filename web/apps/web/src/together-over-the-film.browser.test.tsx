@@ -48,7 +48,6 @@ describe("the count on Watch Together's sign (D740, board 22)", () => {
           200,
           {
             sessionId: 3,
-            nextRights: { canPlayPause: true, canSeek: true },
             links: [],
             members: [{ id: 1, name: "Karl", isHost: true, devices: [] }],
           },

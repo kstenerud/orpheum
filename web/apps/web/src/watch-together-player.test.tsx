@@ -131,7 +131,7 @@ describe("the host's player in a session (D246 §5)", () => {
     const server = fakeTogetherServer();
     const services = {
       ...servedBy(
-        { "GET /together/3": [200, { sessionId: 3, nextRights: {}, links: [], members: [karl] }] },
+        { "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }] },
         [],
         "token",
       ),

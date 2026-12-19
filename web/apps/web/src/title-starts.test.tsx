@@ -32,7 +32,6 @@ import { keepMembership } from "./together-storage.ts";
 /** The session a start makes, as POST /together and GET /together/7 answer it. */
 const hosted = {
   sessionId: 7,
-  nextRights: { canPlayPause: true, canSeek: true },
   links: [],
   members: [{ id: 2, name: "owner", isHost: true, devices: [] }],
   fileId: 0,

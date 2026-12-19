@@ -338,9 +338,7 @@ func TestCast_AGuestsNextTakesTheHostsCastAlong(t *testing.T) {
 	castee.send(together.Inbound{Type: together.MessageState, IsPlaying: true, FileID: 2})
 	castee.awaitGroup(together.GroupPlaying)
 	made := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", hosted.Body.SessionID), phoneToken,
-		map[string]any{"hostNote": "Anna", "rights": map[string]bool{
-			"canPlayPause": true, "canSeek": true, "canNext": true,
-		}})
+		map[string]any{"hostNote": "Anna"})
 	var link api.TogetherLinkOutput
 	if err := json.Unmarshal([]byte(made.body), &link.Body); err != nil || made.status != http.StatusCreated {
 		t.Fatalf("POST /together/%d/links = %d %s", hosted.Body.SessionID, made.status, made.body)
@@ -351,6 +349,8 @@ func TestCast_AGuestsNextTakesTheHostsCastAlong(t *testing.T) {
 	if err := json.Unmarshal([]byte(joined.body), &guest.Body); err != nil || joined.status != http.StatusOK {
 		t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
 	}
+	harness.giveTogetherRights(t, phoneToken, hosted.Body.SessionID, guest.Body.MemberID,
+		map[string]bool{"canPlayPause": true, "canSeek": true, "canNext": true})
 	guestDevice := harness.dialTogether(t, guest.Body.MembershipCredential)
 	guestDevice.awaitWelcome()
 	guestDevice.send(together.Inbound{

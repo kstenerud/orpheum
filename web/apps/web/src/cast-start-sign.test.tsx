@@ -91,7 +91,6 @@ function pagesOf(
 }
 const hostedSession = {
   sessionId: 7,
-  nextRights: { canPlayPause: true, canSeek: true },
   links: [],
   members: [{ id: 1, name: "Karl", isHost: true, devices: [] }],
 };

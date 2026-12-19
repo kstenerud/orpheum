@@ -5,9 +5,7 @@ import type { TFunction } from "i18next";
 import { useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Checkbox } from "./checkbox.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
-import { useDeviceForm } from "./device-on-root.ts";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
@@ -17,7 +15,7 @@ import { chipLetter } from "./person-chip.tsx";
 import { SessionPanel, type PanelLayout, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
-import type { Issued, Rights } from "./together-inviting.ts";
+import type { Issued } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
 import { rosterNamesShown, type SessionState } from "./session-store.ts";
@@ -28,27 +26,6 @@ type SessionMember = NonNullable<SessionDetails["members"]>[number];
 
 /** A session link as the host's view lists it. */
 type SessionLink = NonNullable<SessionDetails["links"]>[number];
-
-/** What rights give, in a few words for the host's list of people. */
-function rightsText(t: (key: string) => string, rights: Rights): string {
-  const playback = playbackRightsText(t, rights);
-  if (rights.canNext !== true) {
-    return playback ?? t("watchTogether.rights.none");
-  }
-  const next = t("watchTogether.rights.next");
-  return playback === undefined ? next : `${playback}; ${next}`;
-}
-
-/** What rights give over the film playing, in a few words; undefined where they give nothing. */
-function playbackRightsText(t: (key: string) => string, rights: Rights): string | undefined {
-  if (rights.canPlayPause && rights.canSeek) {
-    return t("watchTogether.rights.both");
-  }
-  if (rights.canPlayPause) {
-    return t("watchTogether.rights.playPause");
-  }
-  return rights.canSeek ? t("watchTogether.rights.seek") : undefined;
-}
 
 /**
  * A dialog over the session's controls (D281 §5): what is done to one person, a link made or one to
@@ -81,41 +58,25 @@ function ActionDialog(props: {
   );
 }
 
-/** What rights let a guest do, as the invite's folded rights say it: "play and pause". */
-function canDoText(t: (key: string) => string, rights: Rights): string[] {
-  const can = [
-    rights.canPlayPause ? t("watchTogether.canDo.playPause") : undefined,
-    rights.canSeek ? t("watchTogether.canDo.seek") : undefined,
-    rights.canNext === true ? t("watchTogether.canDo.next") : undefined,
-  ].filter((each) => each !== undefined);
-  return can.length === 0 ? [t("watchTogether.canDo.none")] : can;
-}
-
 /**
- * Invite someone (D740's slice 5): who the link is for, the one field, and what they may do, folded
- * under a line saying it; Cancel and Make link at its foot. Making it starts the session where none
- * is on, and the dialog says so (willStartSession); a failure keeps it open and says why. Once
- * made, the link to pass on replaces it.
+ * Invite someone (D740's slice 5): who the link is for, the one field; Cancel and Make link at its
+ * foot. A link gives no control: the host gives it to each guest once in (R24, D752 §7). Making it
+ * starts the session where none is on, and the dialog says so (willStartSession); a failure keeps
+ * it open and says why. Once made, the link to pass on replaces it.
  */
 export function MakeLinkDialog(props: {
-  /** What a new link gives at first, what the host's last gave (D740 §3); undefined, the server's. */
-  readonly nextRights: Rights | undefined;
   readonly willStartSession: boolean;
   readonly isBusy: boolean;
   readonly problem: string | undefined;
-  readonly onMake: (hostNote: string, rights: Rights | undefined) => void;
+  readonly onMake: (hostNote: string) => void;
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const formId = useId();
-  // A television's 540 rows hold the field and the rights side by side, not one under another
-  // (D740's slice 12, board 46).
-  const isOnTelevision = useDeviceForm() === "television";
   return (
     <ActionDialog
       heading={t("watchTogether.inviteHeading")}
       onClose={props.onClose}
-      isWide={isOnTelevision}
       footer={
         <>
           <button type="button" onClick={props.onClose}>
@@ -127,7 +88,7 @@ export function MakeLinkDialog(props: {
       // Under the buttons it speaks of, as the boards' FlowInvite places it.
       footNote={props.willStartSession ? t("watchTogether.startsTheSession") : undefined}
     >
-      <MakeLink formId={formId} nextRights={props.nextRights} onMake={props.onMake} />
+      <MakeLink formId={formId} onMake={props.onMake} />
       {props.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: props.problem }} />
       )}
@@ -136,21 +97,15 @@ export function MakeLinkDialog(props: {
 }
 
 /**
- * Making one person's link: the host's note of who it is for, which only the host sees, and what
- * they may do to playback, starting with what the last link gave (D740 §3), folded under a line
- * saying it; sent by the button of formId at its dialog's foot (MakeLinkDialog).
+ * Making one person's link: the host's note of who it is for, which only the host sees; sent by the
+ * button of formId at its dialog's foot (MakeLinkDialog).
  */
 function MakeLink(props: {
   readonly formId: string;
-  readonly nextRights: Rights | undefined;
-  readonly onMake: (hostNote: string, rights: Rights | undefined) => void;
+  readonly onMake: (hostNote: string) => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const [hostNote, setHostNote] = useState("");
-  // What the host chose, else what the next link starts with: known once /me is read, which may
-  // be after the invite is drawn.
-  const [chosenRights, setChosenRights] = useState<Rights | undefined>(undefined);
-  const rights = chosenRights ?? props.nextRights;
   const fields = useFormFields(undefined, []);
   return (
     <form
@@ -163,7 +118,7 @@ function MakeLink(props: {
             ["hostNote", missingText(t, t("watchTogether.whoForName"), hostNote.trim())],
           ])
         ) {
-          props.onMake(hostNote, rights);
+          props.onMake(hostNote);
         }
       })}
     >
@@ -175,48 +130,7 @@ function MakeLink(props: {
         value={hostNote}
         onChange={fields.editing("hostNote", setHostNote)}
       />
-      {rights === undefined ? null : (
-        <details className="watch-together__rights">
-          <summary>{t("watchTogether.whatTheyCanDo", { rights: canDoText(t, rights) })}</summary>
-          <RightBox
-            rights={rights}
-            right="canPlayPause"
-            label={t("watchTogether.mayPlayPause")}
-            onChange={setChosenRights}
-          />
-          <RightBox
-            rights={rights}
-            right="canSeek"
-            label={t("watchTogether.maySeek")}
-            onChange={setChosenRights}
-          />
-          <RightBox
-            rights={rights}
-            right="canNext"
-            label={t("watchTogether.mayNext")}
-            onChange={setChosenRights}
-          />
-        </details>
-      )}
     </form>
-  );
-}
-
-/** The box of one right a link gives, on or off. */
-function RightBox(props: {
-  readonly rights: Rights;
-  readonly right: "canPlayPause" | "canSeek" | "canNext";
-  readonly label: string;
-  readonly onChange: (rights: Rights) => void;
-}): JSX.Element {
-  return (
-    <Checkbox
-      label={props.label}
-      isChecked={props.rights[props.right] === true}
-      onChange={(isChecked) => {
-        props.onChange({ ...props.rights, [props.right]: isChecked });
-      }}
-    />
   );
 }
 
@@ -302,10 +216,7 @@ function PersonDialog(
   const { member, joinedBy, sessionId } = props;
   return (
     <ActionDialog heading={props.name} onClose={props.onClose}>
-      <p>
-        {member.hostNote ?? ""}
-        {joinedBy === undefined ? null : `, ${rightsText(t, joinedBy.rights)}`}
-      </p>
+      {member.hostNote === undefined ? null : <p>{member.hostNote}</p>}
       <p>{t("watchTogether.relinkExplain", { name: props.name })}</p>
       <div className="watch-together__actions">
         {joinedBy === undefined ? null : (
@@ -348,7 +259,6 @@ function LinkDialog(
       heading={t("watchTogether.waitingLink", { note: link.hostNote })}
       onClose={props.onClose}
     >
-      <p>{rightsText(t, link.rights)}</p>
       <div className="watch-together__actions">
         <button
           type="button"
@@ -432,23 +342,32 @@ interface RowsMade {
   /** Each member's name as the host's list shows it (rosterNamesShown). */
   readonly shown: (member: SessionMember) => string;
   readonly open: (opened: Opened) => void;
+  /** Gives member every right, or takes them all (R24, D752 §7). */
+  readonly giveRights: (
+    member: SessionMember,
+    rights: { canPlayPause: boolean; canSeek: boolean; canNext: boolean },
+  ) => void;
 }
 
-/** Where a member is: "Here · talking", "Away"; with what they may do, in the player's panel. */
+/** Where a member is: "Here · talking", "Away". */
 function presenceOf(made: RowsMade, member: SessionMember): string {
   const { t, props } = made;
-  const presence = isAway(props.roster, member)
+  return isAway(props.roster, member)
     ? t("watchTogether.panel.away")
     : t(
         isTalkingIn(props.session, member.id) === true
           ? "watchTogether.panel.hereTalking"
           : "watchTogether.panel.here",
       );
-  const joinedBy = props.details.links?.find((link) => link.usedByMemberId === member.id);
-  if (props.layout !== "player" || joinedBy === undefined) {
-    return presence;
-  }
-  return t("watchTogether.panel.withRights", { presence, rights: rightsText(t, joinedBy.rights) });
+}
+
+/**
+ * Whether the roster says member may do anything to playback: the host's one switch gives or takes
+ * every right at once, so any right given reads as on (R24, D752 §7). Off until the roster says.
+ */
+function canControl(roster: readonly RosterMember[] | undefined, member: SessionMember): boolean {
+  const rights = roster?.find((each) => each.id === member.id)?.rights;
+  return rights !== undefined && (rights.canPlayPause || rights.canSeek || rights.canNext);
 }
 
 /** The host's own row, first: "You", the host, their chip lit while they talk. */
@@ -464,7 +383,10 @@ function hostsRow(made: RowsMade, host: SessionMember, letters: string): PanelPe
   };
 }
 
-/** A member's row: their name and the host's note, where they are, their voice's slider, and ⋮. */
+/**
+ * A member's row: their name and the host's note, where they are, their voice's slider, their Can
+ * control switch, which gives or takes every right at once (R24, D752 §7), and ⋮.
+ */
 function membersRow(made: RowsMade, member: SessionMember, letters: string): PanelPerson {
   const { t } = made;
   const name = made.shown(member);
@@ -477,6 +399,13 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
     isTalking: isTalkingIn(made.props.session, member.id),
     isLinkPoor: isLinkPoorIn(made.props.session, member.id),
     voiceOf: { memberId: member.id, label: t("together.voice.personVolume", { name }) },
+    control: {
+      label: t("watchTogether.panel.canControl"),
+      isOn: canControl(made.props.roster, member),
+      onSwitch: (isOn) => {
+        made.giveRights(member, { canPlayPause: isOn, canSeek: isOn, canNext: isOn });
+      },
+    },
     options: {
       label: t("watchTogether.panel.options", { name }),
       onOpen: () => {
@@ -555,6 +484,7 @@ function rowsOf(made: RowsMade): PanelPerson[] {
 export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
   const { t } = useTranslation();
   const nowMs = useNowMs();
+  const { giveRights } = useHostRequests();
   const [opened, setOpened] = useState<Opened>(undefined);
   const close = (): void => {
     setOpened(undefined);
@@ -571,7 +501,19 @@ export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
   const { host, members, links } = peopleIn(props.details);
   // The host's list: the host is this tab's person.
   const shown = rosterNamesShown(t, props.roster ?? [], host?.id);
-  const people = rowsOf({ t, nowMs, props, shown, open: setOpened });
+  // The roster carries what is given to every device, this one's list too: nothing to read again.
+  const people = rowsOf({
+    t,
+    nowMs,
+    props,
+    shown,
+    open: setOpened,
+    giveRights: (member, rights) => {
+      props.run(() =>
+        giveRights({ sessionId: props.details.sessionId, memberId: member.id }, rights),
+      );
+    },
+  });
   const openMember = members.find((member) => isOpened(opened, { memberId: member.id }));
   const openLink = links.find((link) => isOpened(opened, { linkId: link.id }));
   return (

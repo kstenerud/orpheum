@@ -49,6 +49,11 @@
   background: var(--color-surface);
 }
 
+/* A guest's row on the host's panel adds its Can control switch before the ⋮ (R24, D752 §7). */
+.session-panel .session-panel__person:has(.session-panel__voice):has(.session-panel__control) {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
 /* The slider takes the row's middle; on a narrow panel, the line under the name. */
 .session-panel__voice {
   display: block;
@@ -58,6 +63,10 @@
 @container (max-width: 24rem) {
   .session-panel .session-panel__person:has(.session-panel__voice) {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .session-panel .session-panel__person:has(.session-panel__voice):has(.session-panel__control) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   .session-panel__voice {

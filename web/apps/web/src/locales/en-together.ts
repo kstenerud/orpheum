@@ -213,33 +213,16 @@ export const enTogether = {
     stopTheFilm: "Stop the film for everyone",
     castingTo: "Casting to {{name}}.",
     makeLinkHeading: "Invite someone",
-    // The invite's dialog (D740's slice 5): who the link is for, and what they may do, folded.
+    // The invite's dialog (D740's slice 5): who the link is for; a link gives no control (D752 §7).
     inviteHeading: "Invite someone to watch with you",
     filmVolume: "Film volume",
     whoFor: "Who is it for?",
     // The field's name inside a sentence, as "Enter who it is for".
     whoForName: "who it is for",
     noteHint: "Only you see this. It names their link, so you can tell links apart.",
-    whatTheyCanDo: "What they can do: {{rights, list}}",
-    canDo: {
-      playPause: "play and pause",
-      seek: "move the position",
-      next: "put on the next or previous episode",
-      none: "only watch",
-    },
     // Said where no session is on yet, and making the link starts it.
     startsTheSession:
       "Your session starts when you make the link. Cancel leaves Watch together off.",
-    mayPlayPause: "They may play and pause for everyone",
-    maySeek: "They may move the position for everyone",
-    mayNext: "They may put on the next or previous episode for everyone",
-    rights: {
-      both: "may play, pause and move the position",
-      playPause: "may play and pause",
-      seek: "may move the position",
-      next: "may put on the next or previous episode",
-      none: "watches only",
-    },
     makeLink: "Make link",
     issued: "The link for {{note}}",
     qrLabel: "QR code for {{note}}'s link",
@@ -284,8 +267,10 @@ export const enTogether = {
       // How long ago its link was made, in whole minutes.
       notHereYetJustMade: "Not here yet · link made just now",
       notHereYetMade: "Not here yet · link made {{minutes}} min ago",
-      // Where they are, then what they may do: "Here · may play and pause".
-      withRights: "{{presence}} · {{rights}}",
+      // A guest's one switch on the host's row of them: every right, off at every join (R24, D752 §7).
+      canControl: "Can control",
+      // Told a guest as the host gives them control.
+      canNowControl: "You can now control playback",
       options: "Options for {{name}}",
       // A guest's word of whose session it is.
       guestLead: "{{host}}'s session. They choose what plays.",

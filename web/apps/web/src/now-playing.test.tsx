@@ -36,7 +36,6 @@ import { handAnswer, heldAnswer } from "./use-resource.ts";
 /** The session this tab hosts, as GET /together/7 has it: film 4 on, by its name. */
 const hostedSession = {
   sessionId: 7,
-  nextRights: { canPlayPause: true, canSeek: true },
   links: [],
   members: [{ id: 2, name: "owner", isHost: true, devices: [] }],
   fileId: 4,

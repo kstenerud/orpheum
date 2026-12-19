@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { SessionDetails } from "./hosted-details.ts";
 import { personColourOf } from "./person-chip.tsx";
-import { click, mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { click, mount, servedBy, settleAnswers, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
 import type { SessionState } from "./session-store.ts";
@@ -30,13 +30,11 @@ const details = {
   links: [
     {
       id: 4,
-      rights: { canPlayPause: true, canSeek: false },
       hostNote: "Grandma",
       joinOrder: 4,
       createdAt: Date.now(),
     },
   ],
-  nextRights: { canPlayPause: false, canSeek: false },
 } as unknown as SessionDetails;
 
 const actions = {
@@ -150,5 +148,60 @@ describe("the session's panel as its host has it (D740's slice 6)", () => {
 
     await click(document.querySelector('[role="button"][aria-label="Options for Gran"]'));
     expect(document.querySelector("dialog .modal-dialog__head")?.textContent).toContain("Gran");
+  });
+});
+
+describe("a guest's Can control, the host's one switch per guest (R24, D752 §7)", () => {
+  /** The Can control switch of each row, by the row's name; a row with none is absent. */
+  function switches(on: Mounted): Record<string, string | null> {
+    return Object.fromEntries(
+      [...on.container.querySelectorAll(".session-panel__person")].flatMap((row) => {
+        const control = row.querySelector('[role="switch"]');
+        return control === null
+          ? []
+          : [
+              [
+                row.querySelector(".person-row__name")?.textContent ?? "",
+                control.getAttribute("aria-checked"),
+              ],
+            ];
+      }),
+    );
+  }
+
+  it("offers it on each guest's row alone, off until the roster says the host gave them control", async () => {
+    mounted = await mount(
+      withServices(<HostsSessionPanel {...actions} roster={roster} />, servedBy({})),
+    );
+    expect(switches(mounted)).toEqual({ "Gran (Mum)": "false" });
+    mounted.unmount();
+
+    const given = [
+      roster[0],
+      { ...roster[1], rights: { canPlayPause: true, canSeek: true, canNext: true } },
+    ];
+    mounted = await mount(
+      withServices(<HostsSessionPanel {...actions} roster={given} />, servedBy({})),
+    );
+    expect(switches(mounted)).toEqual({ "Gran (Mum)": "true" });
+  });
+
+  it("gives every right at once as it is switched on, and takes them all as it is switched off", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy({ "PUT /together/1/members/5/rights": [204, undefined] }, heard);
+    const running = {
+      ...actions,
+      run: (request: (idempotencyKey: string) => Promise<void>) => {
+        void request("key");
+      },
+    };
+    mounted = await mount(
+      withServices(<HostsSessionPanel {...running} roster={roster} />, services),
+    );
+    await click(mounted.container.querySelector('[role="switch"]'));
+    await settleAnswers();
+    expect(heard.map((each) => [each.methodAndPath, each.body])).toEqual([
+      ["PUT /together/1/members/5/rights", { canPlayPause: true, canSeek: true, canNext: true }],
+    ]);
   });
 });

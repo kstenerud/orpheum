@@ -220,7 +220,6 @@ function SessionDialogs(props: {
 
 /** Invite someone into the session on, its link then to pass on (onIssued). */
 function SessionInvite(props: {
-  readonly details: SessionDetails;
   readonly onChanged: () => void;
   readonly onIssued: (issued: Issued) => void;
   readonly onClose: () => void;
@@ -229,14 +228,7 @@ function SessionInvite(props: {
     props.onIssued(issued);
     props.onChanged();
   });
-  return (
-    <MakeLinkDialog
-      {...inviting}
-      nextRights={props.details.nextRights}
-      onMake={inviting.make}
-      onClose={props.onClose}
-    />
-  );
+  return <MakeLinkDialog {...inviting} onMake={inviting.make} onClose={props.onClose} />;
 }
 
 /** The session page's own connection to its session, a panel: it plays nothing (TogetherPlays). */

@@ -45,7 +45,6 @@ const signLabel = "Watch Together is on: its controls";
 /** The session this tab hosts, as the server tells it. */
 const hostedSession = {
   sessionId: 3,
-  nextRights: { canPlayPause: true, canSeek: true },
   links: [],
   members: [{ id: 1, name: "Karl", isHost: true, devices: [] }],
 };

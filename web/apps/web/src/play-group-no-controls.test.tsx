@@ -7,6 +7,7 @@ import "./i18n.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
+import { currentNotice, dismissNotice } from "./notice.ts";
 import { buttonWithText, click, fire, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
@@ -104,5 +105,51 @@ describe("a Watch Together guest's page, its player moved from outside it (D520 
       commands: [expect.objectContaining({ type: "command", command: "play" })],
       isPausedAfter: false,
     });
+  });
+});
+
+describe("a Watch Together guest given control as they watch (R24, D752 §7)", () => {
+  it("tells them they can now control playback as the host gives it, and nothing at a join with none", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+    );
+    const server = fakeTogetherServer();
+    const services = {
+      ...servedBy(
+        {
+          ...iceOfSessionOne,
+          "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+          // A film, which nothing follows: asked once the guest may put on the next.
+          "GET /together/up-next": [200, {}],
+        },
+        [],
+      ),
+      navigation: createNavigation(fakePlace("/together")),
+      openTogetherSocket: server.openSocket,
+    };
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say(welcome);
+    await server.say({
+      type: "group",
+      seq: 2,
+      group: { state: "paused", positionMs: 0, rate: 1, fileId: 5, event: "paused", byMemberId: 1 },
+    });
+    expect(mounted.container.querySelector("video")).not.toBeNull();
+    expect(currentNotice()).toBeUndefined();
+    const given = { canPlayPause: true, canSeek: true, canNext: true };
+    await server.say({
+      type: "roster",
+      seq: 3,
+      roster: [welcome.roster[0], { ...welcome.roster[1], rights: given }],
+    });
+    const told = currentNotice();
+    expect(told?.text).toBe("You can now control playback");
+    if (told !== undefined) {
+      dismissNotice(told);
+    }
+    mounted.unmount();
   });
 });

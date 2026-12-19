@@ -317,6 +317,18 @@ function afterPong(
     : measured;
 }
 
+/**
+ * What this device's member may do to playback after a roster: a guest's own entry says what the
+ * host gives them now, so a control shows or goes the moment the host's switch moves (R24, D752 §7);
+ * the host's, or a roster without this member, leaves them as they were.
+ */
+function rightsIn(current: TogetherSnapshot, roster: readonly RosterMember[]): PlaybackRights {
+  if (current.isHost) {
+    return current.rights;
+  }
+  return roster.find((each) => each.id === current.memberId)?.rights ?? current.rights;
+}
+
 /** The snapshot after one message from the server, and whether it was the welcome. */
 export function afterMessage(
   current: TogetherSnapshot,
@@ -351,7 +363,7 @@ export function afterMessage(
         answersHeard: current.answersHeard + 1,
       };
     case "roster":
-      return { ...current, roster: message.roster };
+      return { ...current, roster: message.roster, rights: rightsIn(current, message.roster) };
     case "error":
       return afterError(current, message.error.code, message.isEnding);
     case "pong":

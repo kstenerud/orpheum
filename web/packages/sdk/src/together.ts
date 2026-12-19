@@ -215,6 +215,11 @@ export interface RosterMember {
    */
   readonly device?: string | undefined;
   readonly devices: readonly RosterDevice[];
+  /**
+   * What a guest may do to playback, as the host gives it once they are in, none at every join (R24,
+   * D752 §7); absent for the host, who has every right.
+   */
+  readonly rights?: PlaybackRights | undefined;
 }
 
 /**
@@ -520,8 +525,8 @@ const rosterDeviceSchema: GenericSchema<unknown, RosterDevice> = object({
 });
 
 /**
- * A roster, as the server's MemberView sends each member: joinOrder omitted where 0 and isHost where
- * false (omitempty).
+ * A roster, as the server's MemberView sends each member: joinOrder omitted where 0, isHost where
+ * false, and rights for the host (omitempty).
  */
 const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
   object({
@@ -531,6 +536,7 @@ const rosterSchema: GenericSchema<unknown, readonly RosterMember[]> = array(
     isHost: optional(boolean(), false),
     device: optional(string()),
     devices: array(rosterDeviceSchema),
+    rights: optional(rightsSchema),
   }),
 );
 

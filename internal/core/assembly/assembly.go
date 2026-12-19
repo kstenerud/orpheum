@@ -493,27 +493,6 @@ func mayPlayBy(dependencies *api.Dependencies) mayPlayFunc {
 	}
 }
 
-// keptRightsFrom reads, for a host's next Watch Together link, the rights their last one gave, kept
-// for their account (D740 §3).
-func keptRightsFrom(kept *preferences.Service) together.KeptRights {
-	return func(ctx context.Context, hostUserID int64) (together.Rights, error) {
-		rights, err := kept.LinkRights(ctx, hostUserID)
-		if err != nil {
-			return together.Rights{}, err
-		}
-		return together.Rights(rights), nil
-	}
-}
-
-// keepRightsIn keeps, for a host's account, the rights a Watch Together link they made gave, each
-// right its invite offered (D740 §3).
-func keepRightsIn(kept *preferences.Service) together.KeepRights {
-	return func(ctx context.Context, hostUserID int64, offer together.Offer) error {
-		return kept.KeepLinkRights(ctx, hostUserID,
-			preferences.LinkRights(offer.Rights), preferences.LinkRights(offer.Offered))
-	}
-}
-
 // neighbourFor is the film a Watch Together next or previous puts on (D471 §2): the episode after or
 // before, in the ordering the host watches its series in, as their own Up next and ⏮ play it; none
 // that cannot be read now. The hub puts it on at 0:00 (the owner, 2026-12-04, amending D471 §2).
@@ -660,8 +639,6 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies := &services.API
 	dependencies.Together.SnapSeeksBy(dependencies.Chunks.KeyframeAtOrBefore)
 	dependencies.Together.MovesAlongBy(neighbourFor(dependencies))
-	dependencies.Together.KeepsRightsBy(
-		keptRightsFrom(dependencies.Preferences), keepRightsIn(dependencies.Preferences))
 	// Which of each person's devices are open now, and the casts between them (D337).
 	// A cast's receiver keeps its credential while its cast stays in its session, and plays the Watch
 	// Together session its person is in, if any (D364 §11, D555 §7).

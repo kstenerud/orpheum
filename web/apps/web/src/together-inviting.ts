@@ -11,17 +11,13 @@ import { useTranslation } from "react-i18next";
 import { tabStorage } from "./browser-storage.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.ts";
-import { useMe } from "./signed-in-me.ts";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useMembership } from "./together-membership.ts";
-import { hostedDetailsKey, type SessionDetails } from "./hosted-details.ts";
+import { hostedDetailsKey } from "./hosted-details.ts";
 import { noteLinkMade } from "./session-company.ts";
 import { keepMembership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { rememberAnswer } from "./use-resource.ts";
-
-/** What a guest may do to playback, as a link gives it (D271 §4). */
-export type Rights = SessionDetails["nextRights"];
 
 /** A link to pass on, and the note of whom it is for. */
 export interface Issued {
@@ -47,14 +43,11 @@ export interface Inviting {
   readonly problem: string | undefined;
   /** Whether this tab hosts no session, so making the link starts one. */
   readonly willStartSession: boolean;
-  /** What the next link gives at first: what the host's last gave, as GET /me says (D740 §3). */
-  readonly nextRights: Rights | undefined;
   /**
-   * Makes the link for hostNote, starting the session first where none is on: rights undefined
-   * leaves the server to give what the host's last link gave (D740 §3). The rights it gives are kept
-   * as /me's, so the next link starts with them.
+   * Makes the link for hostNote, starting the session first where none is on. A link gives no
+   * control: the host gives it to each guest once they are in (R24, D752 §7).
    */
-  readonly make: (hostNote: string, rights: Rights | undefined) => void;
+  readonly make: (hostNote: string) => void;
 }
 
 /**
@@ -110,8 +103,6 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
   const { t } = useTranslation();
   const requests = useHostRequests();
   const membership = useMembership(tabStorage, "host");
-  // Asks nothing where no shell read who is signed in, as a dialog drawn alone (useMe).
-  const { me, keepMe } = useMe(false);
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, hostingWords(t)),
   );
@@ -119,21 +110,13 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
     isBusy,
     problem,
     willStartSession: membership === undefined,
-    nextRights: me.state === "loaded" ? me.value.nextLinkRights : undefined,
-    make: (hostNote, rights) => {
+    make: (hostNote) => {
       runRequest(async (idempotencyKey) => {
         // One key serves both: the server scopes a key by its method and path.
         const sessionId = membership?.sessionId ?? (await started(requests, idempotencyKey));
-        const made = await requests.makeLink(
-          sessionId,
-          rights === undefined ? { hostNote } : { hostNote, rights },
-          idempotencyKey,
-        );
+        const made = await requests.makeLink(sessionId, { hostNote }, idempotencyKey);
         // The person it is for is invited from now on, before the details are read again (D752).
         noteLinkMade(sessionId, { id: made.linkId, hostNote, joinOrder: made.joinOrder });
-        if (rights !== undefined && me.state === "loaded") {
-          keepMe({ ...me.value, nextLinkRights: rights });
-        }
         onIssued({
           note: hostNote,
           secret: made.secret,

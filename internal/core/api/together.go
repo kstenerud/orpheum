@@ -46,8 +46,7 @@ type TogetherLinkBody struct {
 	Secret   string `doc:"The link's secret, after # in its address, to pass on again (D267 §5)" json:"secret"`
 	Link     string `doc:"The link to pass on, while a discovery has claimed the server" json:"link,omitempty"`
 	// UsedByMemberID is the member who joined by it; absent while it waits.
-	UsedByMemberID int64              `json:"usedByMemberId,omitempty"`
-	Rights         TogetherRightsBody `doc:"What the person who joins by it may do to playback" json:"rights"`
+	UsedByMemberID int64 `json:"usedByMemberId,omitempty"`
 	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
 	JoinOrder int `doc:"The place in the session's join order whoever joins by it takes, from the link's making: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
 	// CreatedAt is when it was made, which the host's list says while it waits (D740).
@@ -56,8 +55,8 @@ type TogetherLinkBody struct {
 	ExpiresAt int64 `doc:"Unix milliseconds after which it admits no one; absent once used (D346)" json:"expiresAt,omitempty"` //nolint:lll // one struct tag
 }
 
-// TogetherRightsBody is what a guest may do to playback, each given or withheld in their link
-// (D271 §4, D471 §2).
+// TogetherRightsBody is what a guest may do to playback, each given or withheld by the host once
+// they are in, none at every join (D271 §4, D471 §2, R24, D752 §7).
 type TogetherRightsBody struct {
 	CanPlayPause bool `doc:"Play and pause for everyone" json:"canPlayPause"`
 	CanSeek      bool `doc:"Change the position for everyone" json:"canSeek"`
@@ -88,9 +87,6 @@ type TogetherDetailsOutputBody struct {
 	// TitleName and DurationMs are what plays, for the remote on the session's page (D364 §15).
 	TitleName  string `doc:"The name of what plays; absent while nothing does" json:"titleName,omitempty"`
 	DurationMs int64  `doc:"How long what plays lasts, in ms; absent when unknown" json:"durationMs,omitempty"`
-	// NextRights are what a new link starts with: those the host's last link gave, kept for their
-	// account, and none before their first (D740 §3).
-	NextRights TogetherRightsBody `json:"nextRights"`
 }
 
 // TogetherLinkInput makes one person's link, with the host's note of who it is for (D246 §3).
@@ -98,8 +94,7 @@ type TogetherLinkInput struct {
 	AuthorizationHeader
 	SessionID int64 `minimum:"1" path:"id"`
 	Body      struct {
-		HostNote string              `doc:"Who it is for: \"Grandma\"; only the host sees it" json:"hostNote" maxLength:"200" minLength:"1"`                          //nolint:lll // one struct tag
-		Rights   *TogetherRightsBody `doc:"What they may do to playback; absent, those the host's last link gave (D740 §3)" json:"rights,omitempty" required:"false"` //nolint:lll // one struct tag
+		HostNote string `doc:"Who it is for: \"Grandma\"; only the host sees it" json:"hostNote" maxLength:"200" minLength:"1"` //nolint:lll // one struct tag
 	}
 }
 
@@ -163,6 +158,15 @@ type TogetherMemberInput struct {
 	AuthorizationHeader
 	SessionID int64 `minimum:"1" path:"id"`
 	MemberID  int64 `minimum:"1" path:"member"`
+}
+
+// TogetherRightsInput sets what a guest may do to playback: the host's Can control switch gives or
+// takes them all at once, and they stay separate here (R24, D752 §7).
+type TogetherRightsInput struct {
+	AuthorizationHeader
+	SessionID int64 `minimum:"1" path:"id"`
+	MemberID  int64 `minimum:"1" path:"member"`
+	Body      TogetherRightsBody
 }
 
 // ViewerPlaybackInput starts a viewer's playback of what the session plays now: the membership
@@ -271,6 +275,13 @@ func (server *Server) registerTogether() {
 		Summary:    "Remove a member; their devices are told and their credential admits nothing (host; D119)",
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.ejectFromTogether)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "giveTogetherRights", Method: http.MethodPut, Path: "/together/{id}/members/{member}/rights",
+		Tags: tags, DefaultStatus: http.StatusNoContent,
+		Summary: "Set what a guest may do to playback: none at every join, the host's Can control giving " +
+			"or taking them all at once; every device is told by the roster (host; R24, D752 §7)",
+		Extensions: callableBy(capabilitySignedIn),
+	}, server.giveTogetherRights)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "endTogether", Method: http.MethodDelete, Path: "/together/{id}", Tags: tags,
 		DefaultStatus: http.StatusNoContent, Summary: "End the session for everyone (host)",
@@ -397,17 +408,12 @@ func (server *Server) togetherDetails(
 			body.TitleName, body.DurationMs = work.Name, work.DurationMs
 		}
 	}
-	nextRights, err := dependencies.Together.NextRights(ctx, sessionID, principal.UserID)
-	if err != nil {
-		return body, server.togetherError(ctx, "read a session", err)
-	}
-	body.NextRights = TogetherRightsBody(nextRights)
 	body.Links = make([]TogetherLinkBody, 0, len(details.Links))
 	for _, each := range details.Links {
 		body.Links = append(body.Links, TogetherLinkBody{
 			ID: each.ID, HostNote: each.HostNote, Secret: each.Secret, UsedByMemberID: each.UsedBy,
-			Rights: TogetherRightsBody(each.Rights), Link: togetherLink(dependencies, each.Secret),
-			JoinOrder: each.JoinOrder, CreatedAt: each.MadeAt.UnixMilli(), ExpiresAt: waitingUntil(each),
+			Link: togetherLink(dependencies, each.Secret), JoinOrder: each.JoinOrder,
+			CreatedAt: each.MadeAt.UnixMilli(), ExpiresAt: waitingUntil(each),
 		})
 	}
 	body.Members = make([]TogetherMemberBody, 0, len(details.Members))
@@ -432,23 +438,13 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 	if err != nil {
 		return nil, err
 	}
-	var rights together.Rights
-	if input.Body.Rights == nil {
-		rights, err = dependencies.Together.NextRights(ctx, input.SessionID, principal.UserID)
-		if err != nil {
-			return nil, server.togetherError(ctx, "make a link", err)
-		}
-	} else {
-		rights = together.Rights(*input.Body.Rights)
-	}
 	made, err := dependencies.Together.AddLink(ctx,
-		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote), together.OfferingEveryRight(rights))
+		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote))
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a link", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host made a link", slogx.EventKey, "togetherLinkMade",
-		"sessionId", input.SessionID, "linkId", made.LinkID, "hostNote", input.Body.HostNote,
-		"mayPlayPause", rights.CanPlayPause, "maySeek", rights.CanSeek, "mayNext", rights.CanNext)
+		"sessionId", input.SessionID, "linkId", made.LinkID, "hostNote", input.Body.HostNote)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
 	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
@@ -697,6 +693,22 @@ func (server *Server) ejectFromTogether(ctx context.Context, input *TogetherMemb
 	server.logger.InfoContext(ctx, "watch together: the host removed a member",
 		slogx.EventKey, "memberEjected",
 		"sessionId", input.SessionID, "memberId", input.MemberID, "hostUserId", principal.UserID)
+	return &struct{}{}, nil
+}
+
+func (server *Server) giveTogetherRights(ctx context.Context, input *TogetherRightsInput) (*struct{}, error) {
+	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	rights := together.Rights(input.Body)
+	err = dependencies.Together.GiveRights(ctx, input.SessionID, principal.UserID, input.MemberID, rights)
+	if err != nil {
+		return nil, server.togetherError(ctx, "give a guest rights", err)
+	}
+	server.logger.InfoContext(ctx, "watch together: the host set what a guest may do to playback",
+		slogx.EventKey, "togetherRightsGiven", "sessionId", input.SessionID, "memberId", input.MemberID,
+		"mayPlayPause", rights.CanPlayPause, "maySeek", rights.CanSeek, "mayNext", rights.CanNext)
 	return &struct{}{}, nil
 }
 

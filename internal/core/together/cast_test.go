@@ -69,7 +69,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 		},
 		"a session joined by link": func(stage sessionStage, _ int64) {
 			made, err := stage.hub.AddLink(t.Context(),
-				stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
+				stage.opened.SessionID, stage.owner.UserID, "a friend")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -112,7 +112,7 @@ func wantToldMoved(t *testing.T, who string, box *inbox) {
 // details and is not ended as one, and no cast's credential is had for the party or for someone else.
 func (stage sessionStage) isFoundAsNoSession(t *testing.T, castID int64) {
 	t.Helper()
-	_, err := stage.hub.AddLink(t.Context(), castID, alone.UserID, "someone", OfferingEveryRight(Rights{}))
+	_, err := stage.hub.AddLink(t.Context(), castID, alone.UserID, "someone")
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("a link in the cast was %v, want ErrNoSession", err)
 	}
@@ -323,7 +323,7 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 		t.Fatal(err)
 	}
 	made, err := stage.hub.AddLink(t.Context(),
-		friends.SessionID, friend.UserID, "the owner", OfferingEveryRight(Rights{}))
+		friends.SessionID, friend.UserID, "the owner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,7 +358,7 @@ func TestCast_AGuestsReceiverTakesTheirPartAsAFollower(t *testing.T) {
 	stage := newStage(t)
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "my partner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +397,7 @@ func TestCast_AHostsGuestDeviceCastsAsTheirGuest(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my phone", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "my phone")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -640,7 +640,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	})
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "a friend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -684,7 +684,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	})
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "a friend")
 	if err != nil {
 		t.Fatal(err)
 	}

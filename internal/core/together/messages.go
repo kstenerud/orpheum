@@ -710,7 +710,7 @@ type Rights struct {
 	CanNext      bool `json:"canNext"`
 }
 
-// everyRight is the host's rights, and as a mask every right an invite offers (OfferingEveryRight).
+// everyRight is the host's rights.
 func everyRight() Rights { return Rights{CanPlayPause: true, CanSeek: true, CanNext: true} }
 
 // MemberView is one member in the roster: a person, with their devices.
@@ -722,6 +722,10 @@ type MemberView struct {
 	// host's 0 omitted.
 	JoinOrder int  `json:"joinOrder,omitempty"`
 	IsHost    bool `json:"isHost,omitempty"`
+	// Rights is a guest's: what they may do to playback, none until the host gives them control, so
+	// the guest's controls and the host's Can control switch follow it at once (R24, D752 §7); absent
+	// for the host, who may do anything.
+	Rights *Rights `json:"rights,omitempty"`
 	// Device is the name of the device they joined on, as it named itself, by which every device tells
 	// two people of one name apart (D742 §3); absent until such a device attaches.
 	Device  string       `json:"device,omitempty"`

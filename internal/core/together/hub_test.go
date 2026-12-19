@@ -130,7 +130,7 @@ func (stage sessionStage) attach(t *testing.T, credential string, role DeviceRol
 func (stage sessionStage) join(t *testing.T) Joined {
 	t.Helper()
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my partner", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "my partner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,25 +314,17 @@ func TestHub_OnlyTheHostControlsPlayback(t *testing.T) {
 	}
 }
 
-// A guest's link says what they may do to playback: a guest given play and pause alone pauses the
-// group and is refused a seek; one given the position alone seeks and is refused a pause; neither
-// changes what plays, stops it or changes its rate, which stay the host's (D271 §4). Each is told
-// their rights as they attach, so their player offers only those.
-func TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows(t *testing.T) {
+// A guest does to playback what the host gives them, each right apart: a guest given play and pause
+// alone pauses the group and is refused a seek; one given the position alone seeks and is refused a
+// pause; neither changes what plays, stops it or changes its rate, which stay the host's (D271 §4,
+// R24). Each is told their rights as they attach, so their player offers only those.
+func TestHub_AGuestDoesToPlaybackWhatTheHostGives(t *testing.T) {
 	t.Parallel()
 	for _, rights := range []Rights{{CanPlayPause: true}, {CanSeek: true}, {CanNext: true}} {
 		stage := newStage(t)
 		host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 		stage.command(t, host, CommandChangeItem, 7)
-		made, err := stage.hub.AddLink(t.Context(),
-			stage.opened.SessionID, stage.owner.UserID, "Grandma", OfferingEveryRight(rights))
-		if err != nil {
-			t.Fatal(err)
-		}
-		joined, err := stage.hub.Join(t.Context(), made.Secret, "Gran", nil, Leaving{})
-		if err != nil {
-			t.Fatal(err)
-		}
+		joined := stage.joinGiven(t, rights)
 		guest, guestBox := stage.attach(t, joined.MembershipCredential, RoleVideo)
 		if told := guestBox.last(MessageWelcome).Rights; told == nil || *told != rights {
 			t.Errorf("the guest given %+v was welcomed with %+v", rights, told)
@@ -442,19 +434,22 @@ const (
 	episodeOfFilm20 = 20 + episodesAbove
 )
 
-// guestWith is a guest joined by a link giving rights, attached with its video.
+// guestWith is a guest joined by a link and given rights by the host, attached with its video.
 func (stage sessionStage) guestWith(t *testing.T, rights Rights) (Attachment, *inbox) {
 	t.Helper()
-	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a cousin", OfferingEveryRight(rights))
-	if err != nil {
-		t.Fatal(err)
-	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Cousin", nil, Leaving{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	joined := stage.joinGiven(t, rights)
 	return stage.attach(t, joined.MembershipCredential, RoleVideo)
+}
+
+// joinGiven is a guest joined by a link, the host then giving them rights.
+func (stage sessionStage) joinGiven(t *testing.T, rights Rights) Joined {
+	t.Helper()
+	joined := stage.join(t)
+	if err := stage.hub.GiveRights(t.Context(), stage.opened.SessionID, stage.owner.UserID, joined.MemberID,
+		rights); err != nil {
+		t.Fatal(err)
+	}
+	return joined
 }
 
 // refusalSince is the code of the first refusal box was sent after its first before messages, or "".
@@ -467,92 +462,115 @@ func refusalSince(box *inbox, before int) string {
 	return ""
 }
 
-// keptRightsFake keeps each host's rights as the store does: each right an invite offered as it was
-// given, one it did not offer as it was.
-type keptRightsFake map[int64]Rights
-
-func (kept keptRightsFake) read(_ context.Context, hostUserID int64) (Rights, error) {
-	return kept[hostUserID], nil
+// A guest starts with no control at every join, whatever the host gave before: one who joins by a
+// new link, and one who takes over a guest's place the host had given control, by a link made for it
+// after (R24, D752 §7, amending D740 §3).
+func TestHub_AGuestStartsWithNoControlAtEveryJoin(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	stage.command(t, host, CommandChangeItem, 7)
+	given := stage.join(t)
+	if err := stage.hub.GiveRights(t.Context(), stage.opened.SessionID, stage.owner.UserID, given.MemberID,
+		everyRight()); err != nil {
+		t.Fatal(err)
+	}
+	again, err := stage.hub.AnotherLinkFor(t.Context(), stage.opened.SessionID, stage.owner.UserID, given.MemberID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	retaken, err := stage.hub.Join(t.Context(), again.Secret, "partner again", nil, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, retakenBox := stage.attach(t, retaken.MembershipCredential, RoleVideo)
+	if told := retakenBox.last(MessageWelcome).Rights; told == nil || *told != (Rights{}) {
+		t.Errorf("one who took over a place given control was welcomed with %+v; want none", told)
+	}
+	_, newBox := stage.attach(t, stage.join(t).MembershipCredential, RoleVideo)
+	if told := newBox.last(MessageWelcome).Rights; told == nil || *told != (Rights{}) {
+		t.Errorf("one who joined after a guest was given control was welcomed with %+v; want none", told)
+	}
 }
 
-func (kept keptRightsFake) keep(_ context.Context, hostUserID int64, offer Offer) error {
-	rights := kept[hostUserID]
-	if offer.Offered.CanPlayPause {
-		rights.CanPlayPause = offer.Rights.CanPlayPause
+// guestsPauseRefusal is what the hub answers a guest's pause with: empty where it took it.
+func guestsPauseRefusal(t *testing.T, stage sessionStage, guest Attachment, box *inbox) string {
+	t.Helper()
+	before := len(box.messages)
+	seq := stage.hub.sessions[stage.opened.SessionID].group.seq
+	stage.hub.Handle(t.Context(), guest, Inbound{Type: MessageCommand, Command: CommandPause, BasedOnSeq: seq})
+	return refusalSince(box, before)
+}
+
+// guestsRightsInRoster is a guest's rights as the last roster in box says them, failing where the
+// host's entry carries any.
+func guestsRightsInRoster(t *testing.T, box *inbox, memberID int64) *Rights {
+	t.Helper()
+	for _, each := range box.last(MessageRoster).Roster {
+		if each.IsHost && each.Rights != nil {
+			t.Errorf("the host's entry carries rights %+v; want none", *each.Rights)
+		}
+		if each.ID == memberID {
+			return each.Rights
+		}
 	}
-	if offer.Offered.CanSeek {
-		rights.CanSeek = offer.Rights.CanSeek
-	}
-	if offer.Offered.CanNext {
-		rights.CanNext = offer.Rights.CanNext
-	}
-	kept[hostUserID] = rights
+	t.Fatalf("member %d is not in the roster", memberID)
 	return nil
 }
 
-// A host's first link starts with no right, and each next with the rights their last gave, each one
-// its invite offered; a right it did not offer stays as it was. They are kept for the host's account,
-// so a later session, on a hub started again, starts with them too (D740 §3).
-func TestHub_ALinkStartsWithTheRightsTheHostLastGaveAndNoneAtFirst(t *testing.T) {
+// The host gives a guest control and takes it back at any time: the roster tells every device the
+// guest's rights at once, so their controls show and go and the host's switch follows; the hub takes
+// the guest's pause while they have it and refuses it before and after (R24, D752 §7). The host's
+// own entry carries none.
+func TestHub_TheHostGivesAndTakesAGuestsControlAtOnce(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	kept := keptRightsFake{}
-	stage.hub.KeepsRightsBy(kept.read, kept.keep)
-	nextRights := func(hub *Hub, sessionID int64) Rights {
-		t.Helper()
-		rights, err := hub.NextRights(t.Context(), sessionID, stage.owner.UserID)
-		if err != nil {
+	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	stage.command(t, host, CommandChangeItem, 7)
+	joined := stage.join(t)
+	guest, guestBox := stage.attach(t, joined.MembershipCredential, RoleVideo)
+	if refused := guestsPauseRefusal(t, stage, guest, guestBox); refused != codeForbidden {
+		t.Errorf("the guest's pause before control was given = %q; want %q", refused, codeForbidden)
+	}
+	if rights := guestsRightsInRoster(t, hostBox, joined.MemberID); rights == nil || *rights != (Rights{}) {
+		t.Errorf("the guest's rights in the host's roster on joining = %+v; want none", rights)
+	}
+	for _, step := range []struct {
+		rights     Rights
+		wantRefuse string
+	}{{everyRight(), ""}, {Rights{}, codeForbidden}} {
+		sessionID, hostID := stage.opened.SessionID, stage.owner.UserID
+		if err := stage.hub.GiveRights(t.Context(), sessionID, hostID, joined.MemberID, step.rights); err != nil {
 			t.Fatal(err)
 		}
-		return rights
-	}
-	if got := nextRights(stage.hub, stage.opened.SessionID); got != (Rights{}) {
-		t.Errorf("the first link starts with %+v; want none", got)
-	}
-	_, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin",
-		OfferingEveryRight(Rights{CanSeek: true, CanNext: true}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := nextRights(stage.hub, stage.opened.SessionID); got != (Rights{CanSeek: true, CanNext: true}) {
-		t.Errorf("after a link given the position and the next episode, the next starts with %+v", got)
-	}
-	_, err = stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "an aunt",
-		Offer{Rights: Rights{CanPlayPause: true}, Offered: Rights{CanPlayPause: true, CanSeek: true}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := Rights{CanPlayPause: true, CanNext: true}
-	if got := nextRights(stage.hub, stage.opened.SessionID); got != want {
-		t.Errorf("after an invite that did not offer the next episode, the next starts with %+v; want %+v", got, want)
-	}
-	if err = stage.hub.End(t.Context(), stage.opened.SessionID, stage.owner.UserID); err != nil {
-		t.Fatal(err)
-	}
-	restarted := NewHub(stage.clock, rand.Reader, func(context.Context, int64, int64) bool { return true },
-		slog.New(slog.DiscardHandler))
-	restarted.KeepsRightsBy(kept.read, kept.keep)
-	later, err := restarted.Open(t.Context(), stage.owner)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := nextRights(restarted, later.SessionID); got != want {
-		t.Errorf("a later session's first link starts with %+v; want the last session's %+v", got, want)
+		for name, box := range map[string]*inbox{"host": hostBox, "guest": guestBox} {
+			if rights := guestsRightsInRoster(t, box, joined.MemberID); rights == nil || *rights != step.rights {
+				t.Errorf("given %+v, the %s's roster says %+v", step.rights, name, rights)
+			}
+		}
+		if refused := guestsPauseRefusal(t, stage, guest, guestBox); refused != step.wantRefuse {
+			t.Errorf("given %+v, the guest's pause = %q; want %q", step.rights, refused, step.wantRefuse)
+		}
 	}
 }
 
-// A link whose rights could not be kept stands, and the failure is logged (D740 §3).
-func TestHub_ALinkWhoseRightsCouldNotBeKeptStands(t *testing.T) {
+// Only the host gives rights, and only to a guest who is in: the host's own cannot be set, nor those
+// of a member the session does not have (R24, D752 §7).
+func TestHub_OnlyTheHostGivesRightsAndOnlyToAGuestWhoIsIn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	stage.hub.KeepsRightsBy(keptNoRights, func(context.Context, int64, Offer) error { return errors.New("disk full") })
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin",
-		OfferingEveryRight(Rights{CanSeek: true}))
-	if err != nil || made.Secret == "" {
-		t.Fatalf("a link whose rights could not be kept: %+v, %v; want it made", made, err)
+	stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	joined := stage.join(t)
+	_, hostMemberID, _ := stage.hub.MemberOf(stage.opened.MembershipCredential)
+	for _, memberID := range []int64{hostMemberID, joined.MemberID + 100} {
+		err := stage.hub.GiveRights(t.Context(), stage.opened.SessionID, stage.owner.UserID, memberID, everyRight())
+		if !errors.Is(err, ErrNoMember) {
+			t.Errorf("rights given member %d = %v; want ErrNoMember", memberID, err)
+		}
 	}
-	if !strings.Contains(stage.logs.String(), "togetherRightsNotKept") {
-		t.Errorf("the rights not kept were not logged:\n%s", stage.logs.String())
+	err := stage.hub.GiveRights(t.Context(), stage.opened.SessionID, joined.MemberID, joined.MemberID, everyRight())
+	if err == nil {
+		t.Error("one not the host gave rights; want refused")
 	}
 }
 
@@ -607,15 +625,7 @@ func TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale(t *testing.T) {
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 7)
 	stage.ready(t, host, false)
-	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma",
-		OfferingEveryRight(Rights{CanPlayPause: true, CanSeek: true}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Gran", nil, Leaving{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	joined := stage.joinGiven(t, Rights{CanPlayPause: true, CanSeek: true})
 	guest, guestBox := stage.attach(t, joined.MembershipCredential, RoleVideo)
 	aboutTheFirst := hostBox.last(MessageGroup).Seq
 	stage.command(t, host, CommandChangeItem, 9)
@@ -652,12 +662,12 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	stage := newStage(t)
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	_, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "")
 	if !errors.Is(err, ErrNoNote) {
 		t.Errorf("a link with no note = %v; want ErrNoNote", err)
 	}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "Grandma", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "Grandma")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -679,7 +689,7 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 		t.Errorf("the host's view = %+v (%v); want the link used by Gran, noted Grandma", details, err)
 	}
 	unused, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a cousin", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "a cousin")
 	if err != nil {
 		t.Fatal(err)
 	}

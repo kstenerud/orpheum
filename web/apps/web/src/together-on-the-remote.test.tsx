@@ -54,7 +54,6 @@ function voiceNoting(set: [number, number][], isWaiting = false): VoiceInUse {
 /** The session this tab hosts, as the server tells it. */
 const hostedSession = {
   sessionId: 3,
-  nextRights: { canPlayPause: true, canSeek: true },
   links: [],
   members: [
     { id: 1, name: "Karl", isHost: true, devices: [] },

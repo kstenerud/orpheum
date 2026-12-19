@@ -84,11 +84,9 @@
 //     TestCastSoundRange_IsKeptByThePersonAndTheCastDevicesName.
 //   - A list's sort is kept nowhere here: it lives in the list's address alone (D470 §1), and a
 //     library's sort stored before X5 was withdrawn is read by nothing, so a row left is harmless.
-//     Enforced by TestPreferences_AWithdrawnLibrarySortStoredIsHarmless.
-//   - The rights a host's last Watch Together link gave are kept for their account, each right on
-//     its own axis: none before their first link, each right an invite offered as it was given, one
-//     it did not offer as it was (D740 §3). Enforced by
-//     TestLinkRights_KeepWhatEachInviteOfferedAndStartAtNone.
+//     The rights a host's last Watch Together link gave, kept before a guest's control started off
+//     at every join (R24, D752 §7, amending D740 §3), are read by nothing too. Enforced by
+//     TestPreferences_AWithdrawnLibrarySortStoredIsHarmless.
 //
 // # Read before changing
 //
@@ -100,7 +98,6 @@
 //   - plans/up-next.md: autoplay, the next episode played by itself after a countdown.
 //   - D537: a file's sound offset, every person's and a person's own.
 //   - D336 §2, §5, D598 §3, D602 §1: a device's sound range, and a Google Cast device's by its name.
-//   - D740 §3: a host's next Watch Together link starts with the rights their last gave.
 //
 // # Where to change
 //

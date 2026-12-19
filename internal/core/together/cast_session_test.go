@@ -22,7 +22,7 @@ func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
 	}
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "a friend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	}
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend", OfferingEveryRight(Rights{}))
+		stage.opened.SessionID, stage.owner.UserID, "a friend")
 	if err != nil {
 		t.Fatal(err)
 	}

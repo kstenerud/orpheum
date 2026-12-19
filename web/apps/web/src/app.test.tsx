@@ -586,7 +586,6 @@ describe("App", () => {
           200,
           {
             sessionId: 3,
-            nextRights: { canPlayPause: true, canSeek: true },
             links: [],
             members: [{ id: 1, name: "owner", isHost: true }],
           },
