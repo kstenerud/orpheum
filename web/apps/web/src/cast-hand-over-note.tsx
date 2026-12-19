@@ -19,13 +19,16 @@ import { clockText } from "./date-time-text.ts";
 import { Stack } from "./layout.tsx";
 import { Spinner } from "./spinner.tsx";
 
-/** Where a hand-over stands: asked, with the time left and where it picks up; unanswered; refused. */
+/**
+ * Where a hand-over stands: asked, with the time left and where it picks up (undefined: at the film's
+ * kept place, not said); unanswered; refused.
+ */
 export type HandOverPhase =
   | {
       readonly phase: "waiting";
       readonly screen: string;
       readonly leftMs: number;
-      readonly atMs: number;
+      readonly atMs: number | undefined;
     }
   | { readonly phase: "noAnswer"; readonly screen: string }
   | { readonly phase: "declined"; readonly screen: string };
@@ -68,9 +71,11 @@ function WaitingNote(props: {
           {t("nowPlaying.handOver.waiting", { screen, seconds: secondsLeft(leftMs) })}
         </strong>
       </div>
-      <p className="cast-hand-over-note__detail">
-        {t("nowPlaying.handOver.hint", { screen, at: clockText(atMs, i18n.language) })}
-      </p>
+      {atMs === undefined ? null : (
+        <p className="cast-hand-over-note__detail">
+          {t("nowPlaying.handOver.hint", { screen, at: clockText(atMs, i18n.language) })}
+        </p>
+      )}
       <ActionRow
         main={
           <button type="button" onClick={props.onCancel}>

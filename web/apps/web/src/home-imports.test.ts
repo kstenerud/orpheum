@@ -579,6 +579,14 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // last thing played without reading Home. Looked into first: hls.js had come with the bar (+4 kB), now
 // kept out through @orpheum/player/without-hls, and the bar itself loads in its own chunk after the
 // page. No dependency came with it. Meant: one bar on every page.
+// Then, 2026-12-19, System 386 to 387 kB and the page that joins a session 719 to 721 kB, each by
+// under 2 kB at its edge: the hand-over keeps when the screen was asked and where the film was sent
+// from (session-output.ts, cast-starts.ts, monotonic-clock.ts), in the store the entry carries; the
+// player's card itself loads behind an import() (player-hand-over.tsx). Measured: with the card
+// removed the pages are still over, so the rise is the store's few dozen bytes at the edge. No
+// dependency came with it. Meant: the card counts down and says where the film picks up (R33, R34).
+// The two together, the same day: the page that joins a session 723 kB, the bar's and the card's
+// edges summed; measured after both landed, nothing else grew.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -587,7 +595,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 388,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 720,
+  playing: 723,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

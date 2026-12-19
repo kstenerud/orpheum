@@ -103,7 +103,7 @@ afterEach(() => {
 describe("the output (D752)", () => {
   it("1: goes to the screen once it accepts the cast, the film playing here until then", () => {
     const live = fakeLive();
-    startHandOver(7, "Living room", () => undefined);
+    startHandOver(7, { name: "Living room", atMs: 4_000 }, () => undefined);
     live.say(cast(7));
     expect(readSessionOutput().where).toMatchObject({
       kind: "handingOver",
@@ -119,7 +119,7 @@ describe("the output (D752)", () => {
     playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
     const before = readSessionOutput();
     const giveUp = vi.fn();
-    startHandOver(7, "Living room", giveUp);
+    startHandOver(7, { name: "Living room", atMs: 4_000 }, giveUp);
     live.say(cast(7));
     vi.advanceTimersByTime(castTakenWithinMs - 1);
     expect(readSessionOutput().where.kind).toBe("handingOver");
@@ -132,9 +132,20 @@ describe("the output (D752)", () => {
     expect(giveUp).toHaveBeenCalledOnce();
   });
 
+  it("keeps when the hand-over was asked, on the monotonic clock, and where the film was sent from", () => {
+    fakeLive();
+    vi.spyOn(performance, "now").mockReturnValue(52_000);
+    startHandOver(7, { name: "Living room", atMs: 4_000 }, () => undefined);
+    expect(readSessionOutput().where).toMatchObject({
+      kind: "handingOver",
+      startedAt: 52_000,
+      atMs: 4_000,
+    });
+  });
+
   it("3: stays here as the screen says no, saying so", () => {
     fakeLive();
-    startHandOver(7, "Living room", () => undefined);
+    startHandOver(7, { name: "Living room", atMs: 4_000 }, () => undefined);
     endHandOver(7, "declined");
     expect(readSessionOutput()).toMatchObject({
       where: { kind: "here" },
@@ -146,7 +157,7 @@ describe("the output (D752)", () => {
   it("4: stays here with nothing said as the person cancels, a late taking not taking the film away", () => {
     const live = fakeLive();
     const giveUp = vi.fn();
-    startHandOver(7, "Living room", giveUp);
+    startHandOver(7, { name: "Living room", atMs: 4_000 }, giveUp);
     cancelHandOver(7);
     live.say(cast(7, { isAccepted: true }));
     expect(readSessionOutput()).toMatchObject({ where: { kind: "here" }, ended: undefined });
@@ -179,7 +190,7 @@ describe("the output (D752)", () => {
 
   it("is lost, said so, as the server stops saying a cast it said this device hands over", () => {
     const live = fakeLive();
-    startHandOver(7, "Living room", () => undefined);
+    startHandOver(7, { name: "Living room", atMs: 4_000 }, () => undefined);
     live.say(cast(7));
     live.say(undefined);
     expect(readSessionOutput()).toMatchObject({

@@ -1,0 +1,118 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PlayerHandOver } from "./player-hand-over.tsx";
+import { castTakenWithinMs } from "./session-output.ts";
+import { endHandOver, playHereFrom, readSessionOutput, startHandOver } from "./session-store.ts";
+import { buttonNamed, click, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+
+let mounted: Mounted | undefined;
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  mounted?.unmount();
+  mounted = undefined;
+});
+
+/**
+ * The card mounted in a player whose server answers a cast's end, what it hears kept in heard; the
+ * clock the test's from then on, the mount having settled on the real one.
+ */
+async function cardOf(heard: Heard[] = []): Promise<HTMLElement> {
+  vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+  mounted = await mount(
+    withServices(<PlayerHandOver />, servedBy({ "POST /me/casts/7/end": [200, {}] }, heard)),
+  );
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+  });
+  return mounted.container;
+}
+
+/** The card's title, or undefined where none shows. */
+function titleOf(card: HTMLElement): string | undefined {
+  return card.querySelector(".cast-hand-over-note__title")?.textContent ?? undefined;
+}
+
+/** Moves the clock on by ms, the card drawn again. */
+async function waitMs(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
+  it("counts down the 30 s from when it was asked, the film playing here meanwhile", async () => {
+    const card = await cardOf();
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    const before = readSessionOutput();
+    expect(titleOf(card)).toBeUndefined();
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+    });
+    await waitMs(0); // the card is drawn
+    expect(titleOf(card)).toBe("Waiting for Den TV · 30 s");
+    await waitMs(10_000);
+    expect(titleOf(card)).toBe("Waiting for Den TV · 20 s");
+    expect([readSessionOutput().round, readSessionOutput().back]).toEqual([
+      before.round,
+      before.back,
+    ]);
+  });
+
+  it("says the screen did not answer at 30 s, the film still here where it played", async () => {
+    const card = await cardOf();
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    const before = readSessionOutput();
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+    });
+    await waitMs(castTakenWithinMs);
+    expect(titleOf(card)).toBe("Den TV didn't answer");
+    const after = readSessionOutput();
+    expect([after.where.kind, after.round, after.back]).toEqual([
+      "here",
+      before.round,
+      before.back,
+    ]);
+  });
+
+  it("says the screen said no, the film still here", async () => {
+    const card = await cardOf();
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    const before = readSessionOutput();
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      endHandOver(7, "declined");
+    });
+    await waitMs(0);
+    expect(titleOf(card)).toBe("Den TV said no.");
+    const after = readSessionOutput();
+    expect([after.where.kind, after.round, after.back]).toEqual([
+      "here",
+      before.round,
+      before.back,
+    ]);
+  });
+
+  it("on Cancel, stops the cast and puts the card away, the film still here", async () => {
+    const heard: Heard[] = [];
+    const card = await cardOf(heard);
+    act(() => {
+      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+    });
+    await waitMs(0);
+    vi.useRealTimers(); // the end asked of the server settles on the real clock
+    await click(buttonNamed(card, "Cancel"));
+    expect(titleOf(card)).toBeUndefined();
+    expect(readSessionOutput()).toMatchObject({ where: { kind: "here" }, ended: undefined });
+    expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /me/casts/7/end"]);
+  });
+});

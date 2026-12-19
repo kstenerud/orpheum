@@ -24,6 +24,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
+import { monotonicMs } from "./monotonic-clock.ts";
 import {
   castTakenWithinMs,
   outputAfter,
@@ -639,13 +640,18 @@ function isStillHandingOver(castId: number): boolean {
 /**
  * Hands the film over to the screen named, asked to take the cast castId: it plays on here until the
  * screen takes it, and for no longer than castTakenWithinMs, when it gives up (giveUp), the film still
- * here (D752 §12).
+ * here (D752 §12). The film was sent to it from atMs (undefined: to resume at its place), for its card.
  */
-export function startHandOver(castId: number, name: string, giveUp: () => void): void {
+export function startHandOver(
+  castId: number,
+  to: { readonly name: string; readonly atMs: number | undefined },
+  giveUp: () => void,
+): void {
+  const { name, atMs } = to;
   if (isStillHandingOver(castId) && handOverClock?.castId === castId) {
     return; // started already: its clock runs on
   }
-  moveOutput({ kind: "handOverStarted", castId, name });
+  moveOutput({ kind: "handOverStarted", castId, name, startedAt: monotonicMs(), atMs });
   if (!isStillHandingOver(castId)) {
     return; // taken already
   }

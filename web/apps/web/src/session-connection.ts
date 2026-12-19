@@ -3,6 +3,7 @@
 import { createTogetherConnection, type DeviceRole, type OpenTogetherSocket } from "@orpheum/sdk";
 
 import { builtScriptOf } from "./app-update.ts";
+import { monotonicMs } from "./monotonic-clock.ts";
 import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
 import { feedSession } from "./session-store.ts";
@@ -17,13 +18,7 @@ import { feedSession } from "./session-store.ts";
 /** The page's connection of a membership: everything a reader or the voice uses of it. */
 export type PageConnection = ReturnType<typeof createTogetherConnection>;
 
-/**
- * The device's monotonic clock, in milliseconds: what a Watch Together player keeps time by, since
- * no clock is shared (D66), and a player measures its link by (D247 §1).
- */
-export function monotonicMs(): number {
-  return performance.now();
-}
+export { monotonicMs };
 
 /** Which connection: the membership's, through the page's way to the core. */
 export interface ConnectionOf {

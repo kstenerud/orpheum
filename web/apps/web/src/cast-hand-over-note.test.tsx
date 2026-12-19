@@ -56,6 +56,16 @@ describe("the hand-over's note (R33, R34)", () => {
     expect(note.querySelector("output")).toBeNull();
   });
 
+  it("where the film was sent to resume at its kept place, does not say where it picks up", async () => {
+    const { note } = await noteOf({
+      phase: "waiting",
+      screen: "Den TV",
+      leftMs: 24_200,
+      atMs: undefined,
+    });
+    expect(note.querySelector(".cast-hand-over-note__detail")).toBeNull();
+  });
+
   it("cancels the hand-over on Cancel", async () => {
     const { note, onCancel } = await noteOf({
       phase: "waiting",

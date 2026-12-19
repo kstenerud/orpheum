@@ -21,13 +21,23 @@ import { startChromecastConnecting, type ConnectingTold } from "./google-cast-co
 import { GuestCastFailure } from "./google-cast-ready.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
+import { startPositionMsOf } from "./router.ts";
 import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
-/** A cast started, its receiver about to take it (D468 §1), and the name it is cast to. */
+/**
+ * A cast started, its receiver about to take it (D468 §1), the name it is cast to, and where the film
+ * was sent from: undefined where it was sent to resume at its place, or none was.
+ */
 export interface Asking {
   readonly cast: Cast;
   readonly name: string;
+  readonly atMs: number | undefined;
+}
+
+/** Where film is sent from, undefined where it resumes at its place or there is none. */
+function sentFromMs(film: CastFilm | undefined): number | undefined {
+  return film === undefined ? undefined : startPositionMsOf(film.start);
 }
 
 /**
@@ -68,8 +78,9 @@ export function useStartsCasts(
     chosenNameRef.current = device.name;
     told.onStarting();
     runRequest(async () => {
-      const cast = await startCast(api, device.id, film());
-      told.onAsking({ cast, name: device.name });
+      const sent = film();
+      const cast = await startCast(api, device.id, sent);
+      told.onAsking({ cast, name: device.name, atMs: sentFromMs(sent) });
     });
   };
   const castToChromecast = (ways: GuestCastWays, showsLog: boolean): void => {
@@ -92,7 +103,7 @@ interface ChromecastStarts {
     readonly onStarting: () => void;
     /** Told the device's name at the pick in Chrome's picker. */
     readonly onPicked: (name: string) => void;
-    readonly onAsking: (asking: { readonly cast: Cast; readonly name: string }) => void;
+    readonly onAsking: (asking: Asking) => void;
     /** Told at the pick too, where Cast's menu closes then: a failure is then a notice. */
     readonly onChromecastPicked?: (() => void) | undefined;
   };
@@ -139,7 +150,7 @@ function startsCastsToChromecast(
         }
         madeCastId = made.cast.castId;
         connecting?.made(made.cast.castId);
-        told.onAsking(made);
+        told.onAsking({ ...made, atMs: sentFromMs(starts.film()) });
       } catch (cause) {
         connecting?.end();
         if (connecting !== undefined && told.onChromecastPicked !== undefined) {

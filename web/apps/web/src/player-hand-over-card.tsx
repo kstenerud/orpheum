@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/*
+ * The hand-over's card as the player draws it (player-hand-over.tsx, which the player loads after its
+ * own script): the note, Cancel's end of the cast, and Try again and Pick another.
+ */
+
+import type { JSX } from "react";
+
+import { CastHandOverNote, type HandOverPhase } from "./cast-hand-over-note.tsx";
+import { useCastEnding } from "./cast-ending.ts";
+import { cancelHandOver } from "./session-store.ts";
+
+/**
+ * The card of the hand-over of castId at phase: Cancel stops the cast (D446 §1), and the hand-over
+ * with it; Try again and Pick another are onPick.
+ */
+export function HandOverCard(props: {
+  readonly castId: number;
+  readonly phase: HandOverPhase;
+  readonly onPick: () => void;
+}): JSX.Element {
+  const { castId, onPick } = props;
+  const { end } = useCastEnding(castId, "stopped");
+  return (
+    <CastHandOverNote
+      state={props.phase}
+      onCancel={() => {
+        cancelHandOver(castId);
+        end();
+      }}
+      onTryAgain={onPick}
+      onPickAnother={onPick}
+    />
+  );
+}
