@@ -9,6 +9,7 @@ import type { PlayerSource } from "./playback-target.ts";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { useEndsAt } from "./ends-at.ts";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
+import { usePhoneWidth } from "./phone-width.ts";
 import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
 
 /**
@@ -19,8 +20,9 @@ import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
  * each reads the target alone, and the film's scrub-bar pictures where the page gives them
  * (ScrubPicturesContext). The times apart say when the film ends, "Ends: 9:41", under them while the
  * pointer rests on the slider or the slider has focus (R52, timeline.css): a title on the times never
- * showed, as the times let the pointer through to the slider. A finger has neither, and a phone says no
- * end (R42), so a touch device draws none; a television, whose remote moves the focus, does.
+ * showed, as the times let the pointer through to the slider. A finger has neither, so a touch device
+ * draws none; nor does a phone's player, a window under a phone's width with a mouse too, which says
+ * no end (R42); a television, whose remote moves the focus, does.
  */
 export function TargetTimeline(props: {
   readonly target: PlayerSource;
@@ -37,6 +39,7 @@ export function TargetTimeline(props: {
   const pictures = use(ScrubPicturesContext);
   // A television's pointer may say coarse with no finger on it: its remote moves the focus.
   const isSaidByFinger = useIsTouchPointer() && !isOnTelevision();
+  const isPhone = usePhoneWidth();
   const ends = useEndsAt(
     target.durationMs === 0 ? undefined : target.durationMs - target.atMs,
     i18n.language,
@@ -63,7 +66,7 @@ export function TargetTimeline(props: {
           />
         </span>
       ) : null}
-      {isApart && !isSaidByFinger && ends !== undefined ? (
+      {isApart && !isSaidByFinger && !isPhone && ends !== undefined ? (
         <span className="timeline__times timeline__ends">
           {t("playerControls.endsAt", { time: ends })}
         </span>
