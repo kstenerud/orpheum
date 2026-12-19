@@ -8,10 +8,12 @@
 
 import "./tokens.css";
 import "./base.css";
+import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { TargetTimeline } from "./target-timeline.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { Timeline } from "./timeline.tsx";
 
@@ -156,5 +158,41 @@ describe("the scrub bar where its viewer may not seek (D740's slice 8)", () => {
     expect(knobbed).toBeGreaterThan(line * 3);
     expect(knobless).toBeGreaterThan(0);
     expect(knobless).toBeLessThanOrEqual(line + roundingPx);
+  });
+});
+
+// R52 on a television, which has no hover: when the film ends shows under the times while the
+// slider has focus, and not while it has none.
+describe("when the film ends, under the overlay's times on a television (R52)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it("shows while the slider has focus, and not before", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
+    );
+    const film = {
+      atMs: 60_000,
+      durationMs: 600_000,
+      isPaused: true,
+      isReady: true,
+      playOrPause: () => undefined,
+      seekTo: () => undefined,
+    };
+    mounted = await mount(
+      <div style={{ position: "relative", padding: "4rem 2rem", width: "40rem" }}>
+        <TargetTimeline target={film} timesClassName="x" />
+      </div>,
+    );
+    const ends = mounted.container.querySelector(".timeline__ends");
+    expect(ends?.textContent).toMatch(/^Ends: /u);
+    const isShown = (): boolean => ends?.checkVisibility() === true;
+    expect(isShown()).toBe(false);
+    mounted.container.querySelector<HTMLInputElement>(".timeline__range")?.focus();
+    await expect.poll(isShown).toBe(true);
   });
 });

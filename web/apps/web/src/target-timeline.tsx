@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { PlayerSource } from "./playback-target.ts";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { useEndsAt } from "./ends-at.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
 
 /**
@@ -16,7 +17,8 @@ import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
  * in it (the bar's) or apart in a span of timesClassName (the overlay's and the cast remote's, the
  * time under it). The Play page's bar, its overlay and the cast remote draw it, so
  * each reads the target alone, and the film's scrub-bar pictures where the page gives them
- * (ScrubPicturesContext). The times apart say when the film ends, "Ends: 9:41", on hover (R52).
+ * (ScrubPicturesContext). The times apart say when the film ends, "Ends: 9:41", on hover (R52), and
+ * on a television, which has no hover, under them while the slider has focus (timeline.css).
  */
 export function TargetTimeline(props: {
   readonly target: PlayerSource;
@@ -58,6 +60,9 @@ export function TargetTimeline(props: {
             atMs={shownAtMsOf(target.atMs, target.durationMs)}
             durationMs={target.durationMs}
           />
+          {isOnTelevision() && ends !== undefined ? (
+            <span className="timeline__ends">{t("playerControls.endsAt", { time: ends })}</span>
+          ) : null}
         </span>
       ) : null}
     </>

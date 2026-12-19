@@ -144,6 +144,19 @@
   pointer-events: none;
 }
 
+/* When the film ends, under the times apart on a television (target-timeline.tsx, R52's form for a
+   device with no hover): shown while the slider beside them has focus, as the person moves through
+   the film. */
+.timeline__ends {
+  display: none;
+  margin-block-start: var(--space-1);
+  text-align: end;
+}
+
+:focus-within > .timeline__times--under .timeline__ends {
+  display: block;
+}
+
 /* The slider alone, its times drawn elsewhere (the overlay's, under it). */
 .timeline--alone {
   grid-template-columns: minmax(0, 1fr);

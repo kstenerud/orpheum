@@ -63,3 +63,24 @@ describe("the time under the overlay's timeline (R52)", () => {
     expect(hoverOf()).toBeNull();
   });
 });
+
+describe("when the film ends, on a television (R52)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is written under the times, where a television, having no hover, shows it at the slider's focus", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
+    );
+    mounted = await mount(<TargetTimeline target={filmAt(0)} timesClassName="x" />);
+    expect(
+      mounted.container.querySelector(".timeline__times--under .timeline__ends")?.textContent,
+    ).toMatch(/^Ends: /u);
+  });
+
+  it("is not written off a television, whose hover says it", async () => {
+    mounted = await mount(<TargetTimeline target={filmAt(0)} timesClassName="x" />);
+    expect(mounted.container.querySelector(".timeline__ends")).toBeNull();
+  });
+});
