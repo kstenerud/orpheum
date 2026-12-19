@@ -46,12 +46,14 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
+import background_probe
 import last_run
 import revert_red_commands as commands
 import revert_red_web
@@ -162,7 +164,8 @@ def remember(root: str, head: str, key: str, ran: list[str] | list[list[str]], v
         reverts = dict((old or {}).get("reverts", {}))
         stored = verdict_key(key, verdict, part)
         reverts.pop(stored, None)
-        entry: dict[str, Any] = {"trees": trees, "verdict": verdict, "detail": detail, "head": head}
+        entry: dict[str, Any] = {"trees": trees, "verdict": verdict, "detail": detail, "head": head,
+                                 "byBackground": os.environ.get(background_probe.IN_BACKGROUND) == "1"}
         if kept_files:
             entry["files"] = kept_files
         reverts[stored] = entry
@@ -191,16 +194,31 @@ def verdict_key(key: str, verdict: str, part: str) -> str:
     return key if verdict != "GREEN" else f"{key}#green:{part}"
 
 
-def known(root: str, head: str, key: str, part: str = "") -> dict[str, Any] | None:
+def known(root: str, head: str, key: str, part: str = "", path: str = "") -> dict[str, Any] | None:
     """The red recorded for this revert, else the green recorded for it in this part, if everything
-    its runs read is the same at head."""
+    its runs read is the same at head. Given the file's path, notes in LOOKED_UP what was found."""
     reverts = (last_run.read(GATE, NAME) or {}).get("reverts", {})
+    stale: dict[str, Any] | None = None
     for stored in (key, verdict_key(key, "GREEN", part)):
         entry = reverts.get(stored)
         if entry and all(tree(root, head, directory) == was for directory, was in entry["trees"].items()) and (
                 "files" not in entry or files_digest(root, head, entry["files"]["paths"]) == entry["files"]["digest"]):
+            if path:
+                LOOKED_UP[path] = {"found": "kept", "at": entry["head"], "byBackground": entry.get("byBackground")}
             return entry
+        stale = stale or entry
+    if path:
+        LOOKED_UP[path] = ({"found": "stale", "at": stale["head"], "byBackground": stale.get("byBackground")}
+                           if stale else {"found": "unprobed"})
     return None
+
+
+# What each file's lookup in the record found this run, by path (known): "kept", its verdict taken;
+# "stale", a verdict for the same revert kept at `at` but code its runs read changed since; "unprobed",
+# none kept for this revert (never probed at these versions, or probed with nothing keepable). A gate
+# run's end logs them with each file's seconds (revert_red_timings.keep), to tell whether check-pr
+# probes what the background probe had not reached or what changed after it (revert-red-cost-2026-12-19.md).
+LOOKED_UP: dict[str, dict[str, Any]] = {}
 
 
 # A failed Go test's line, and the line ending its package's output.

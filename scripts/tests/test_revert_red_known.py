@@ -2,6 +2,7 @@
 # ABOUTME: Tests for revert_red_known.py: a red revert is taken again only for the same blobs over the
 # ABOUTME: same trees of what its run read, and a probe takes it without running unless told to trust none;
 # ABOUTME: a green is kept for its part, and the tests an earlier red failed are tried first.
+import json
 import sys
 import tempfile
 import unittest
@@ -85,6 +86,34 @@ class Known(unittest.TestCase):
             known.remember(self.root, self.head, self.key, [["go", "test", "./internal/a"], ["make", "browser-tier"]],
                            "GREEN", "green", rr.BROWSER_INLINE)
             self.assertIsNone(known.known(self.root, self.head, self.key, rr.BROWSER_INLINE))
+
+    def test_a_gate_runs_lookups_are_logged_kept_stale_or_unprobed_and_the_background_probes_are_not(self):
+        # revert-red-cost-2026-12-19.md: does check-pr probe what the background had not reached, or
+        # what changed after it probed?
+        import revert_red_timings as timings
+        with self.repo.cwd():
+            with mock.patch.dict("os.environ", {rr.background_probe.IN_BACKGROUND: "1"}):
+                self.remember()
+            known.known(self.root, self.head, self.key, path="internal/a/a.go")
+            known.known(self.root, self.head, "another revert", path="internal/b/b.go")
+            spent = timings.Timings()
+            spent.note_probe("internal/b/b.go", 12.0)
+            timings.keep(spent, self.base, self.head, 20.0, 6)  # a run's end
+            later = self.repo.commit("weaken", {"internal/a/a_test.go": "package a\n\n// nothing\n"})
+            known.known(self.root, later, self.key, path="internal/a/a.go")
+            with mock.patch.dict("os.environ", {rr.background_probe.IN_BACKGROUND: "1"}):
+                timings.log_lookups(timings.Timings(), self.base, later, 1.0, 2)
+            known.known(self.root, later, self.key, path="internal/a/a.go")
+            timings.log_lookups(timings.Timings(), self.base, later, 30.0, 6)
+            log = known.last_run.record_path(known.GATE, timings.LOOKUPS_LOG).read_text().splitlines()
+        runs = [json.loads(line) for line in log]
+        self.assertEqual(len(runs), 2, "a background probe's lookups are not logged")
+        self.assertEqual(runs[0]["files"], [
+            {"path": "internal/a/a.go", "found": "kept", "at": self.head, "byBackground": True, "seconds": 0.0},
+            {"path": "internal/b/b.go", "found": "unprobed", "seconds": 12.0}])
+        self.assertEqual(runs[1]["files"], [
+            {"path": "internal/a/a.go", "found": "stale", "at": self.head, "byBackground": True, "seconds": 0.0}])
+        self.assertEqual((runs[1]["head"], runs[1]["jobs"]), (later, 6))
 
 
 class GoReads(unittest.TestCase):

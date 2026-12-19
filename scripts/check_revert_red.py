@@ -356,7 +356,7 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
     unit = companions(change.path)
     began = time.time()
     revert = known_red.revert_key(tree, base, head, [change.path, *unit])
-    if TRUST_RECORD and (seen := known_red.known(tree, head, revert, browser)) is not None:
+    if TRUST_RECORD and (seen := known_red.known(tree, head, revert, browser, change.path)) is not None:
         return Outcome(change.path, seen["verdict"], f"{seen['detail']}, as its probe at {seen['head'][:12]} "
                        "found; nothing that run read has changed since")
     first = added_file_scope(tree, change.path) if change.status == "A" and TS_SOURCE.search(change.path) else None
@@ -490,7 +490,7 @@ def stylesheets_together(tree: str, base: str, head: str, changes: list[Change],
             for change in sheets}
     taken: dict[str, Outcome] = {}
     for change in sheets:
-        seen = known_red.known(tree, head, keys[change.path], known_red.STYLESHEETS_TOGETHER) if TRUST_RECORD else None
+        seen = known_red.known(tree, head, keys[change.path], known_red.STYLESHEETS_TOGETHER, change.path) if TRUST_RECORD else None
         if seen is not None:
             taken[change.path] = settled_outcome(tree, base, head, change.path, seen["verdict"], seen["detail"],
                                                  f", as the stylesheets' runs at {seen['head'][:12]} found; "

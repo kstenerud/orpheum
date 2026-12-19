@@ -21,6 +21,9 @@ testing process more observable"). The busiest tree is the run's critical path.
 from __future__ import annotations
 
 import contextlib
+import datetime
+import json
+import os
 import subprocess
 import threading
 import time
@@ -28,8 +31,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+import background_probe
 import last_run
 import revert_red_commands as commands
+import revert_red_known as known_red
 from revert_red_locales import CATALOGUE_TEST
 
 GATE = "revert-red"
@@ -214,6 +219,29 @@ def keep(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int)
     def lengths(old: dict[str, Any] | None) -> dict[str, Any]:
         return {**(old or {}), **{path: round(seconds, 1) for path, seconds in timings.probe_seconds.items()}}
     last_run.update(GATE, SECONDS_NAME, lengths)
+    log_lookups(timings, base, head, wall_seconds, jobs)
+
+
+# Each gate run's lookups in the record, a line a run, appended: the background probe's own are not
+# logged, as what is measured is what it left a gate run to probe (revert_red_known.LOOKED_UP).
+LOOKUPS_LOG = "lookups.jsonl"
+
+
+def log_lookups(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int) -> None:
+    """Appends the run's lookups, each file's with its seconds, and forgets them."""
+    looked_up = dict(known_red.LOOKED_UP)
+    known_red.LOOKED_UP.clear()
+    if not looked_up or os.environ.get(background_probe.IN_BACKGROUND) == "1":
+        return
+    files = timings.file_seconds()
+    line = {"at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"), "base": base, "head": head,
+            "wallSeconds": round(wall_seconds, 1), "jobs": jobs,
+            "files": [{"path": path, **found, "seconds": round(files.get(path, 0.0), 1)}
+                      for path, found in sorted(looked_up.items())]}
+    path = last_run.record_path(GATE, LOOKUPS_LOG)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as log:
+        log.write(json.dumps(line) + "\n")
 
 
 def longest_first[Probed](owed: list[Probed], path_of: Callable[[Probed], str]) -> list[Probed]:
