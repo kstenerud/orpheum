@@ -127,7 +127,13 @@ describe("the shell, laid out by a real browser", () => {
       [".watched-icon__tick", "stroke", "rgb(255, 255, 255)"],
       [".watched-icon__tick", "fill", "none"],
     ];
-    await drawn(<UiGallery />, ({ container }) => {
+    // To an admin, who alone sees an uncertain match's cue on a poster (R70).
+    const asAdmin = (
+      <IsAdminContext value={true}>
+        <UiGallery />
+      </IsAdminContext>
+    );
+    await drawn(asAdmin, ({ container }) => {
       for (const [selector, paint, colour] of cues) {
         // Over posters, in the icons' row, and beside a note, the cannot-play one's words yellow.
         const parts = [...container.querySelectorAll(selector)];
