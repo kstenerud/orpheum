@@ -479,9 +479,10 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
       await press(key);
       walked.push(named());
     }
+    // The top row's first is its ←, named for where it goes (R51), then the chips after it (D752 §14).
     expect(walked).toEqual([
       "Where the film stands",
-      "Film 3",
+      "Back to Film 3",
       "Where the film stands",
       "Full screen",
     ]);

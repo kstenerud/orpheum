@@ -441,7 +441,8 @@ function chipsShown(start: string): number {
 
 /**
  * That Cast's and Watch Together's chips show once each, the overlay shown where there is one, and
- * their old signs not at all: the chips are the full-screen bar's (D753, R13).
+ * their old signs not at all: the chips are the bar's in the window and the overlay's in full
+ * screen, which hides the bar (D753, R13).
  */
 async function expectEachSignOnce(): Promise<void> {
   overlayShown();
@@ -449,6 +450,18 @@ async function expectEachSignOnce(): Promise<void> {
   await expect.poll(() => chipsShown("Watching with: ")).toBe(1);
   expect(signsShown("Play on")).toBe(0);
   expect(signsShown("Watch Together")).toBe(0);
+}
+
+/** That the chips are the bar's, which carries them in the window (R13), and none the overlay's. */
+function expectChipsTheBars(stage: HTMLElement): void {
+  expect(
+    document.querySelector(".now-playing__chip-row [aria-label^='Playing on: ']"),
+  ).not.toBeNull();
+  expect(
+    document.querySelector(".now-playing__chip-row [aria-label^='Watching with: ']"),
+  ).not.toBeNull();
+  expect(stage.querySelector(".player-overlay")).not.toBeNull();
+  expect(stage.querySelector(".player-overlay [aria-label^='Playing on: ']")).toBeNull();
 }
 
 /** That the phone's player, its pad drawn, shows neither Cast's sign nor Watch Together's (R44). */
@@ -468,22 +481,18 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     await expectNoSign();
   });
 
-  // D722 §12: the Play page beside the rail has no bar and no rail, so the overlay's are the only.
-  it("are the overlay's bottom row's on a computer whose navigation is the rail", async () => {
+  // R13, D752 §2: in the window the bar, on every route, carries the chips, and the overlay none.
+  it("are the bar's on a computer whose navigation is the rail, the overlay drawing none", async () => {
     const stage = await playPageAt(1280, 800);
     await expectEachSignOnce();
-    expect(
-      stage.querySelector(".player-overlay__buttons [aria-label^='Playing on: ']"),
-    ).not.toBeNull();
+    expectChipsTheBars(stage);
   });
 
-  it("are the overlay's bottom row's on a phone on its side, as wide as the rail's pages", async () => {
+  it("are the bar's on a phone on its side, as wide as the rail's pages, the overlay drawing none", async () => {
     heldByAFinger();
     const stage = await playPageAt(844, 390);
     await expectEachSignOnce();
-    expect(
-      stage.querySelector(".player-overlay__buttons [aria-label^='Playing on: ']"),
-    ).not.toBeNull();
+    expectChipsTheBars(stage);
   });
 
   it("are not drawn on a phone held upright (R44)", async () => {

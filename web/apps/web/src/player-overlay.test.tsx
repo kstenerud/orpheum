@@ -9,6 +9,7 @@ import { act, createRef, useEffect, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { clockText } from "./date-time-text.ts";
+import { fillsWindowClass } from "./film-fullscreen.ts";
 import type { OfferPiece } from "./convenience-area.tsx";
 import type { CommandRights } from "./player-commands.ts";
 import { CommandRightsContext } from "./video-target.ts";
@@ -577,13 +578,15 @@ describe("the player's full-screen overlay on a computer (D407 §6)", () => {
     vi.useRealTimers();
   });
 
-  /** Draws the overlay over video in a stage, as the player does. */
-  async function drawnOver(video: HTMLVideoElement): Promise<Mounted> {
+  /** Draws the overlay over video in a stage, as the player does; filling the window, as full screen. */
+  async function drawnOver(video: HTMLVideoElement, isFullScreen = false): Promise<Mounted> {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     mounted = await mount(
       withServices(
-        <div className="film-player__stage">
+        <div
+          className={isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"}
+        >
           <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
         </div>,
       ),
@@ -593,9 +596,9 @@ describe("the player's full-screen overlay on a computer (D407 §6)", () => {
   }
 
   // D407 §10, Q11: the sound is 🔈, the film's group's last, no mute and slider in the row; after it
-  // only the chips (R13, D753) and full screen.
+  // only the chips (R13, D753), which it draws in full screen alone, and full screen.
   it("draws 🔈 before the chips and full screen, and no mute or slider of the bar's", async () => {
-    const on = await drawnOver(playingVideo());
+    const on = await drawnOver(playingVideo(), true);
     const buttons = on.container.querySelectorAll(overlayButtons);
     const labels = [...buttons].map((button) => button.getAttribute("aria-label"));
     const after = labels.slice(labels.indexOf("Volume"));

@@ -19,8 +19,9 @@ const silk =
 /**
  * The bar's chips over the film (D753, R13): where the film plays and who watches, in place of the
  * Cast and Watch Together signs the overlay drew (D538 §7, struck), the same chips the bar along the
- * bottom draws; off a television at the end of the buttons row before full screen, on one in the top
- * row after ←, which the d-pad reaches (D752 §14).
+ * bottom draws; off a television at the end of the buttons row before full screen, and only in full
+ * screen, the bar carrying them in the window (R13); on one in the top row after ←, which the d-pad
+ * reaches (D752 §14).
  */
 describe("the player's overlay's chips over the film", () => {
   let mounted: Mounted | undefined;
@@ -63,17 +64,23 @@ describe("the player's overlay's chips over the film", () => {
     );
   }
 
-  it.each([true, false])(
-    "draws the output chip and the company chip after the menus, before full screen, in full screen: %s",
-    async (isFullScreen) => {
-      await drawn(isFullScreen);
-      const labels = trailingLabels();
-      const output = labels.findIndex((label) => label?.startsWith("Playing on: ") === true);
-      expect(output).not.toBe(-1);
-      expect(labels[output + 1]?.startsWith("Watching with: ")).toBe(true);
-      expect(labels[output + 2]).toBe("Full screen");
-    },
-  );
+  it("draws the output chip and the company chip after the menus, before full screen, in full screen", async () => {
+    await drawn();
+    const labels = trailingLabels();
+    const output = labels.findIndex((label) => label?.startsWith("Playing on: ") === true);
+    expect(output).not.toBe(-1);
+    expect(labels[output + 1]?.startsWith("Watching with: ")).toBe(true);
+    expect(labels[output + 2]).toBe("Full screen");
+  });
+
+  // R13, D752 §2: in the window the bar along the bottom carries the chips, so the overlay draws none.
+  it("draws no chip out of full screen, the bar carrying them", async () => {
+    await drawn(false);
+    expect(
+      trailingLabels().filter((label) => /^(Playing on|Watching with): /.test(label ?? "")),
+    ).toEqual([]);
+    expect(trailingLabels()).toContain("Full screen");
+  });
 
   // D753: the signs are struck, the chips saying what they said.
   it("draws neither Cast's sign nor Watch Together's, a session's panel drawn or not", async () => {

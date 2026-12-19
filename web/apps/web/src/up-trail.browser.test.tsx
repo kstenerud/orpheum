@@ -14,6 +14,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { isPhoneWidth } from "./phone-width.ts";
 import { resumes, routeHref } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
@@ -195,7 +196,8 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
     // The owner, 2026-10-28: "When I play a video, there's no way to go directly back to the info
     // page", then: "it always leaves a trail that goes back to the info page before going any
     // further back". The Play page's way there is now its ← alone, no trail (R41, D753 §2); the
-    // overlay's ← over the film (R51) goes to the same page.
+    // overlay's ← over the film (R51), where the overlay is drawn (not on a phone, R42), goes to
+    // the same page.
     it("draws no trail, its ← naming what plays' page, the overlay's ← leading there too, and goes there in its place", async () => {
       await page.viewport(width, height);
       walking = await mountApp(walkServices(episodeToPlay, "/play/230"));
@@ -206,10 +208,16 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
       await expect.poll(() => isDrawn("video")).toBe(true);
       expect(drawnAll(".up-trail")).toEqual([]);
       await userEvent.keyboard("{ArrowUp}");
-      await expect.poll(() => isDrawn(".player-overlay .player-overlay__up")).toBe(true);
-      expect(
-        document.querySelector(".player-overlay .player-overlay__up")?.getAttribute("href"),
-      ).toBe(pageBack()?.getAttribute("href"));
+      if (isPhoneWidth()) {
+        // The phone's one layout lies under the picture, nothing over it out of full screen, so
+        // its ← is the page's alone (R42, R44).
+        expect(document.querySelector(".player-overlay")).toBeNull();
+      } else {
+        await expect.poll(() => isDrawn(".player-overlay .player-overlay__up")).toBe(true);
+        expect(
+          document.querySelector(".player-overlay .player-overlay__up")?.getAttribute("href"),
+        ).toBe(pageBack()?.getAttribute("href"));
+      }
       pageBack()?.click();
       await expect
         .poll(() => routeHref(navigation.route()))
