@@ -100,6 +100,23 @@ it once; the bug report and the staleness warning are two views of it.
 Plain markdown the user can actually read before posting — no base64, no binary, nothing opaque.
 "Review before sharing" is meaningless advice if the thing cannot be reviewed.
 
+## Before the next release: a slow link, diagnosable from one report
+
+**Asked by the owner, 2026-12-19; needed before the next release.** A beta tester on a poor
+connection saw "Your connection isn't fast enough for even the lowest quality playback." The
+tester-admin must be able to send a report that says what actually happened, and send it easily.
+The gaps an audit of the code found (status: proposed, awaiting the owner's go):
+
+1. The notice itself is never recorded (`too-slow-at-lowest.ts`): no report shows it was shown.
+2. The report carries no history of the player's choices: no estimate over time, no chunk sizes
+   and fetch times, no rung switches, no buffer timeline. They exist only as log lines.
+3. The server logs no time or bytes per chunk served, so a slow link cannot be told from a slow
+   core or relay.
+4. Transcode speed is per run; nothing ties a chunk's making time to this playback.
+5. The rungs offered, and why the lowest is the lowest, are not logged.
+6. Whether the route was direct or through a relay shows only in the selected pair's text.
+7. Lines at info are gone after 24 hours, so a report sent the next day loses the playback.
+
 ## Done when
 
 A user with a playback problem runs one command, gets one file, can read every line of it, and
