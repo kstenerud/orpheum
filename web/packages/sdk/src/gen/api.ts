@@ -5529,7 +5529,7 @@ export interface components {
             kind: "chunk" | "switch" | "waiting" | "playing";
             /**
              * Format: int64
-             * @description The player's estimate of the link after a chunk, kbit/s
+             * @description The player's estimate of the link as it switched, kbit/s
              */
             linkKbps?: number;
             /**
@@ -5539,7 +5539,7 @@ export interface components {
             madeWaitMs?: number;
             /**
              * Format: int64
-             * @description A chunk's quality, or the one a switch went to, the lowest 0
+             * @description A picture chunk's quality, or the one a switch went to, the lowest 0
              */
             rung?: number;
             /**
