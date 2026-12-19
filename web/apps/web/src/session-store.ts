@@ -21,7 +21,7 @@ import {
   type TogetherSnapshot,
 } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
 import {
@@ -578,7 +578,7 @@ export function detachLive(source: LiveSource): void {
 }
 
 /** The cast this device sends, as the server last said; undefined for none. */
-export function readCastSent(): CastSending | undefined {
+function readCastSent(): CastSending | undefined {
   return live?.source.snapshot().sending;
 }
 
@@ -700,6 +700,11 @@ export function holdRemote(castId: number): () => void {
     remotes.delete(castId);
     moveOutput({ kind: "remoteGone", castId });
   };
+}
+
+/** Holds the cast castId as shown on another screen (holdRemote) while the calling page shows it. */
+export function useHoldsRemote(castId: number): void {
+  useEffect(() => holdRemote(castId), [castId]);
 }
 
 /** Notes the cast this device receives now, or undefined as it receives none. */

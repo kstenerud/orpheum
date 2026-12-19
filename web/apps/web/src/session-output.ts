@@ -33,7 +33,7 @@ export interface PlayedBack {
 export type HandOverEnd = "declined" | "ended" | "unanswered" | "lost";
 
 /** Where the film plays now. */
-export type OutputWhere =
+type OutputWhere =
   | { readonly kind: "here" }
   /**
    * Still here, as the screen named is asked to take the cast castId (D752 §12): isSeen once the server

@@ -10,7 +10,7 @@ import { resetOnEachTestMount } from "./screen-code-load.ts";
 import { tellTogetherChanged, type SessionPerson, type SessionState } from "./session-store.ts";
 
 /** A link the host made that no one has joined by yet: who it is for and their place in the join order. */
-export interface Invitation {
+interface Invitation {
   readonly linkId: number;
   /** The host's note of who it is for. */
   readonly note: string;
