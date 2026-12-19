@@ -32,6 +32,7 @@ A period's length differs, so the rate is what compares.
 | 12-15 08:00 to 12-16 05:00 | 21 | 34M | 1.6M | 31% | 681 | 32 | 78k | 13 | not counted over the period |
 | 12-16 05:00 to 12-17 06:30 | 25.5 | 18M | 0.7M | 94% | 1,146 | 45 | 80k | 26 | not counted over the period |
 | 12-17 06:30 to 12-18 08:00 | 25.5 | 54.5M | 2.1M | 32% | 1,522 | 60 | 78k | 24 | not counted over the period |
+| 12-18 08:00 to 12-19 10:15 | 26 | 37.2M | 1.4M | 24% | 745 | 29 | not counted | 11 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -186,7 +187,20 @@ a peak context of 116k, as every agent does.
 **Changed:** nothing. A slice's brief should state a budget near what slices 4 to 7 took (about
 250 to 430 calls), so that the warning means something.
 
-**Seen after (2026-12-19):** to be written.
+**Seen after (2026-12-19):** the budgets were written near what a slice costs (300 to 450 for
+slices 10 to 13), and 1 agent of 21 ran past its budget (159 against 150), against 9 of 22 the day
+before. The rate fell to 1.4M an hour.
+
+## 2026-12-19
+
+**Found:** a day of building D740's last slices, then integrating the UI revamp package, cost
+37.2M weighted tokens in 26 hours, the agents 76% of it. The lead made 745 calls at a peak context
+of 117k and compacted 11 times, fewer than any day measured; the integration was the lead's alone,
+reading a package of fourteen files and writing four decisions and a plan.
+
+**Changed:** nothing.
+
+**Seen after (2026-12-20):** to be written.
 
 ## Held back, to weigh against what is seen
 
