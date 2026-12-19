@@ -117,6 +117,7 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 		return fmt.Errorf("queue chunks %d to %d of %s: %w", first, last, dir, err)
 	}
 	if isQueued {
+		service.runs.queuedFor(dir, first, asked.playbackID)
 		// Which chunk started a run, and the film it spans, say whether a seek far ahead started one
 		// or waited on another (playback-in-practice.md §3).
 		// Its film, node and store, and the playback that asked, tie it to the playback's other

@@ -17,6 +17,7 @@ func ladderStart(started playback.Started) []any {
 		"ladderQuality", on.StreamName, "ladderSound", on.SoundStreamName,
 		"ladderStartBound", string(on.StartBound), "ladderExpectedSpeedPercent", on.ExpectedSpeedPercent,
 		"ladderExpectedSpeedFrom", string(on.ExpectedSpeedFrom),
+		"ladderRungs", on.Rungs, "ladderLowestBecause", string(on.LowestBecause),
 	}
 }
 

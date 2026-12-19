@@ -99,6 +99,10 @@ type MakeChunks struct {
 	// source's frame rate and its keyframes and cuts fall where they would (D645). False for every
 	// other run: an interlaced picture is never copied.
 	IsPictureInterlaced bool `json:"isPictureInterlaced,omitempty"`
+	// PlaybackID is the playback whose ask queued the run, which the node's lines of its chunks name,
+	// so a playback's report holds how long its chunks took to make (D761 §4); zero for none known.
+	// The run makes its chunks for every player of its store all the same.
+	PlaybackID int64 `json:"playbackId,omitempty"`
 }
 
 // MakeChunksReport is the node's word on how a run ended.

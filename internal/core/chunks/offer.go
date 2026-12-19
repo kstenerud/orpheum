@@ -139,7 +139,26 @@ type offer struct {
 	// isTooSlowToEncode is whether the film's node encodes even the lowest quality slower than
 	// playback, so the offer holds no picture it encodes (D457).
 	isTooSlowToEncode bool
+	// lowestBecause is why its lowest picture is its lowest.
+	lowestBecause LowestBecause
 }
+
+// LowestBecause is why the lowest picture a film offers a playback is its lowest, which its start's
+// line says beside every picture offered (D761 §5).
+type LowestBecause string
+
+// Why the lowest is the lowest: the lowest of the ladder's qualities below the top, the ladder
+// chunkQualities or chunkQualitiesHardware (ladderOf); a quality made at the film's own height, no
+// quality being shorter than its picture (atOwnHeight); the one quality a picture too small for any
+// other is offered (onlyQuality); the film's own picture, copied, its node encoding too slowly to
+// offer any other (D457); and the top, no quality being below its rate and its height.
+const (
+	LowestOfLadder        LowestBecause = "ladderLowest"
+	LowestAtOwnHeight     LowestBecause = "atOwnHeight"
+	LowestOnlyQuality     LowestBecause = "onlyQuality"
+	LowestTooSlowToEncode LowestBecause = "tooSlowToEncode"
+	LowestIsTheTop        LowestBecause = "noneBelowTop"
+)
 
 // has is whether the offer has the stream. A sound made is had levelled or not, whichever the film's
 // loudness now says, so a playback goes on with the sounds its playlist named; a sound copied only of
@@ -203,22 +222,36 @@ func (service *Service) offerOf(ctx context.Context, film cutFilm, playback Play
 		offered.pictures = slices.DeleteFunc(offered.pictures, func(picture Stream) bool {
 			return picture.Kind == nodeproto.StreamQuality
 		})
+		offered.lowestBecause = LowestTooSlowToEncode
 		return offered, nil
 	}
+	below, because := picturesBelow(all, len(top), height, averageBps)
+	offered.pictures, offered.lowestBecause = append(offered.pictures, below...), because
+	return offered, nil
+}
+
+// picturesBelow are the qualities of all a film offers below its top of topCount pictures, its
+// picture height lines high at averageBps, and why the lowest picture offered is the lowest.
+func picturesBelow(all []qualities.Quality, topCount, height int, averageBps int64) ([]Stream, LowestBecause) {
+	var below []Stream
+	because := LowestIsTheTop
 	for _, quality := range all {
 		if (averageBps <= 0 || int64(quality.Kbps)*1000 < averageBps) && (height <= 0 || quality.Height < height) {
-			offered.pictures = append(offered.pictures, Stream{Kind: nodeproto.StreamQuality, Quality: quality})
+			below = append(below, Stream{Kind: nodeproto.StreamQuality, Quality: quality})
+			because = LowestOfLadder
 		}
 	}
-	hasLower := len(offered.pictures) > len(top)
-	offered.pictures = append(offered.pictures, atOwnHeight(all, height, averageBps, hasLower)...)
+	if ownHeight := atOwnHeight(all, height, averageBps, len(below) > 0); len(ownHeight) > 0 {
+		below = append(below, ownHeight...)
+		because = LowestAtOwnHeight
+	}
 	// A picture too small for a twin, which the player cannot decode, has nothing above or below it:
 	// it is offered the one quality, as a film cut on time is, so its playback has a picture (D344 §4).
-	if len(offered.pictures) == 0 && len(all) > 0 {
-		only := onlyQuality(all, height)
-		offered.pictures = append(offered.pictures, Stream{Kind: nodeproto.StreamQuality, Quality: only})
+	if topCount == 0 && len(below) == 0 && len(all) > 0 {
+		below = append(below, Stream{Kind: nodeproto.StreamQuality, Quality: onlyQuality(all, height)})
+		because = LowestOnlyQuality
 	}
-	return offered, nil
+	return below, because
 }
 
 // topOf is the top of the film's ladder for the playback, and the rate the qualities below it step

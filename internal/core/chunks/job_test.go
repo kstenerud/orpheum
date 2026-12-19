@@ -119,6 +119,25 @@ func TestHandleMakeChunks_SendsTheRunOfTheFilmsPictureAndTakesItsChunksAsTheyAre
 	}
 }
 
+// A run names to its node the playback whose ask queued it, which the node's lines of its chunks name
+// (D761 §4).
+func TestHandleMakeChunks_NamesThePlaybackWhoseAskQueuedTheRun(t *testing.T) {
+	t.Parallel()
+	fixture := runsOnAFakeNode(t)
+	picture := Stream{Kind: nodeproto.StreamPicture}
+	err := fixture.service.ensure(t.Context(), ensuring{
+		playbackID: 42, fileID: 1, kind: OnKeyframes, stream: picture, wanted: 3,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.start(t, 7, testRun{"picture", mustGrid(t, fixture.service).ID(), runArgs{FirstChunk: 3, LastChunk: 32}})
+	if sent := testutil.Receive(t, fixture.node.sent, "the run's command").MakeChunks; sent == nil ||
+		sent.PlaybackID != 42 {
+		t.Errorf("the node was sent %+v; want the run of playback 42's ask", sent)
+	}
+}
+
 func TestHandleMakeChunks_ASoundRunStartsAChunkEarlyWithItsTracksGainAndMix(t *testing.T) {
 	t.Parallel()
 	fixture := runsOnAFakeNode(t)

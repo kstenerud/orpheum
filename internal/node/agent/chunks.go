@@ -63,8 +63,9 @@ func (agent *Agent) chunksWork(
 		going.ends()
 		made := agent.madeIn(command, report, times)
 		withSpeedFigures(&report, command, times)
-		run := append(append([]any{"jobId", jobID}, storeNames(command.StoreDir)...),
-			"storeDir", command.StoreDir, "firstChunk", command.FirstChunk, "lastChunk", report.LastChunk,
+		run := append(append([]any{"jobId", jobID, slogx.PlaybackIDKey, command.PlaybackID},
+			storeNames(command.StoreDir)...), "storeDir", command.StoreDir, "firstChunk", command.FirstChunk,
+			"lastChunk", report.LastChunk,
 			"waitedForSlotMs", waitedForSlot.Milliseconds())
 		run = append(run, chunksRunFigures(made, times)...)
 		run = append(run, times.readings.figures(command)...)
@@ -404,11 +405,14 @@ func (agent *Agent) runChunks(
 	defer closeSource()
 	times.openedAt, times.isIndexCutDown = agent.clock.Now(), source.IsIndexCutDown
 	decoding := agent.workers.ChunkMaker.DecodingOf(command)
+	made := chunkMaking{through: command.FirstChunk - 1, since: times.startedAt}
 	onChunk := func(chunk int) {
 		now := agent.clock.Now()
 		if times.firstChunkAt.IsZero() {
 			times.firstChunkAt = now
 		}
+		agent.logChunkMade(ctx, command, made, chunk, now)
+		made = chunkMaking{through: chunk, since: now}
 		running := held.progress(nodeproto.ProgressRunning)
 		running.ChunksMadeThrough, running.Fraction = &chunk, command.FractionMadeThrough(chunk)
 		if times.noteChunk(command, chunk, now, decoding) {
@@ -422,6 +426,34 @@ func (agent *Agent) runChunks(
 	last, decodedOn, err := agent.workers.ChunkMaker.Make(traced, source, command, onChunk)
 	times.decodedOn = decodedOn
 	return chunksRunEnd(last, err)
+}
+
+// chunkMaking is how far a run of chunks has made, through which chunk, and since when it has made
+// the next: its start, before its first.
+type chunkMaking struct {
+	through int
+	since   time.Time
+}
+
+// logChunkMade logs a chunk a run made, at now, with its playback (D761 §4): the time it took to
+// make, madeMs, beside the film it holds, lengthMs, so a playback's report says whether its node made
+// its film slower than it plays. Each is timed from the chunk before it, the first from its run's
+// start, its film's opening and FFmpeg's start with it; and to FFmpeg's progress report that says it
+// is made, at its half-second ticks. Chunks told at once, made between two reports, are one line, its
+// chunks from firstChunk to chunk. One made slower than its film is at info, the others at debug.
+func (agent *Agent) logChunkMade(
+	ctx context.Context, command nodeproto.MakeChunks, made chunkMaking, chunk int, now time.Time,
+) {
+	took := now.Sub(made.since)
+	length := filmThrough(command, chunk) - filmThrough(command, made.through)
+	level := slog.LevelDebug
+	if took.Milliseconds() > length {
+		level = slog.LevelInfo
+	}
+	agent.logger.Log(ctx, level, "a chunk was made", append(append([]any{
+		slogx.EventKey, "chunkMade", slogx.PlaybackIDKey, command.PlaybackID,
+	}, storeNames(command.StoreDir)...),
+		"firstChunk", made.through+1, "chunk", chunk, "madeMs", took.Milliseconds(), "lengthMs", length)...)
 }
 
 // chunksRunEnd is how a run that made chunks through last ended, err its maker's word: done; refused

@@ -76,6 +76,9 @@ type run struct {
 	// nothing since: its first sample is its store's startup. A run learned from its progress, after a
 	// restart, never is: its start is not known.
 	isAwaitingFirstChunk bool
+	// playbackID is the playback whose ask queued it, which its node's lines of its chunks name (D761
+	// §4); zero for none known, as for one learned from its progress after a restart.
+	playbackID int64
 }
 
 // willMake is whether the run is still to make chunk n.
@@ -400,6 +403,25 @@ func (tracker *runTracker) making(dir string) (storeID int64, isMaking bool) {
 	defer tracker.mutex.Unlock()
 	known := tracker.storeLocked(dir)
 	return known.storeID, len(known.runByFirst) > 0
+}
+
+// queuedFor records that the run of the store from first was queued for playbackID's ask.
+func (tracker *runTracker) queuedFor(dir string, first int, playbackID int64) {
+	tracker.mutex.Lock()
+	defer tracker.mutex.Unlock()
+	if each, found := tracker.storeLocked(dir).runByFirst[first]; found {
+		each.playbackID = playbackID
+	}
+}
+
+// playbackOf is the playback whose ask queued the run of the store from first; zero for none known.
+func (tracker *runTracker) playbackOf(dir string, first int) int64 {
+	tracker.mutex.Lock()
+	defer tracker.mutex.Unlock()
+	if each, found := tracker.storeLocked(dir).runByFirst[first]; found {
+		return each.playbackID
+	}
+	return 0
 }
 
 // knowStoreID records the chunk_store row of the store.

@@ -286,6 +286,9 @@ var wireShapeByVersion = map[int]string{
 	// 96: the field sample looks at a picture's pixels along the film when asked (D721): a node of 95
 	// would sample at the start alone.
 	96: "4f1302b1d47ff901389148dda8fa39f706d57b9a84ec1bc54550fa545d07a742",
+	// 97: a run of chunks names the playback whose ask queued it, for the node's line of each chunk
+	// (D761 §4): a node of 96 would drop it.
+	97: "42e91d43ffa5778e826da0028e403964bbebe4c32dffee8ba5d13349dc92bba9",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -572,6 +575,16 @@ var routesByVersion = map[int][]string{
 	},
 	// 96 has sampleFields look at the pixels too (D721); the routes are 95's.
 	96: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 97 adds MakeChunks' playbackId, the playback whose ask queued the run (D761 §4); the routes
+	// are 96's.
+	97: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

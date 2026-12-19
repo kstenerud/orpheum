@@ -162,6 +162,9 @@
 //     is made, and says how far it got however it ended; a quality runs in an encode slot, a copied
 //     picture or a sound in a remux slot (D247 §10).
 //     TestAgent_MakesChunksOfOnlyTheVideoTheCoreNamedAndSaysEachAsItIsMade.
+//   - Each chunk a run makes is logged with the time it took to make beside the film it holds, and
+//     with the playback whose ask queued the run: at info when it took longer than it plays, at
+//     debug otherwise (D761 §4). TestAgent_EachChunkMadeIsLoggedWithItsMakingTimeBesideItsLength.
 //   - Each run of FFmpeg on a film the core named gets it from openFilm: on a node whose FFmpeg reads
 //     through it (Workers.Films, D330), served from the very file the node opened and checked,
 //     through its disk's gate and within a whole read's budget, the run given no path; otherwise by

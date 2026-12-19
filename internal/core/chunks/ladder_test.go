@@ -4,6 +4,7 @@ package chunks
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // startedOnLadder is film 1's playback started on its ladder at 95 s, on a link remembered at
@@ -324,6 +326,57 @@ func TestStartOnLadder_ANodeTooSlowToEncodeOffersOnlyThePictureCopied(t *testing
 	settingstest.Set(t, seeded, settings.ChunkRunSlowestSpeedPercent, "100")
 	if got := offeredBy(lowered); len(got) != 6 {
 		t.Errorf("with chunkRunSlowestSpeedPercent at 100, a node at 105%% offers %v; want every quality", got)
+	}
+}
+
+// A start names every picture its playback is offered, highest first, and why the lowest of them is
+// the lowest, for its line (D761 §5).
+func TestStartOnLadder_NamesThePicturesOfferedAndWhyTheLowestIsTheLowest(t *testing.T) {
+	t.Parallel()
+	ofHeight := func(t *testing.T, service *Service, width, height int) {
+		t.Helper()
+		storetest.ExecRaw(t, service.database.Path(), fmt.Sprintf(`UPDATE file_probe SET probe_json = `+
+			`replace(replace(probe_json, '"height":1080', '"height":%d'), '"width":1920', '"width":%d') `+
+			`WHERE file_id = 1`, height, width))
+	}
+	cases := []struct {
+		name        string
+		speed       encodesAt
+		width       int
+		height      int
+		isDecodable bool
+		wantRungs   int
+		wantBecause LowestBecause
+	}{
+		{"the whole ladder", 0, 0, 0, true, 6, LowestOfLadder},
+		{"a node too slow to encode", 60, 0, 0, true, 1, LowestTooSlowToEncode},
+		{"a film shorter than every quality", 0, 720, 303, true, 0, LowestAtOwnHeight},
+		{"a picture too small for a twin", 0, 160, 120, false, 1, LowestOnlyQuality},
+	}
+	for _, each := range cases {
+		t.Run(each.name, func(t *testing.T) {
+			t.Parallel()
+			service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+			service.encoders = each.speed
+			if each.height > 0 {
+				ofHeight(t, service, each.width, each.height)
+			}
+			offer, err := service.StartOnLadder(t.Context(), Playback{
+				FileID: 1, IsSourcePictureDecodable: each.isDecodable, HasStartingAudio: true,
+			}, 0, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if offer.LowestBecause != each.wantBecause {
+				t.Errorf("the lowest is said to be the lowest because %q; want %q", offer.LowestBecause,
+					each.wantBecause)
+			}
+			if len(offer.Rungs) == 0 || (each.wantRungs > 0 && len(offer.Rungs) != each.wantRungs) ||
+				!slices.Contains(offer.Rungs, offer.StreamName) {
+				t.Errorf("the start at %s names the pictures offered %v; want %d holding it", offer.StreamName,
+					offer.Rungs, each.wantRungs)
+			}
+		})
 	}
 }
 

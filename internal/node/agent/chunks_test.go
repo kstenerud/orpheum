@@ -289,6 +289,41 @@ func TestAgent_ARunOfChunksIsLoggedWithTheFilmItMadeAndHowFast(t *testing.T) {
 	logs.AwaitEvent(t, "chunkRunFinished", `"jobId":5,`, `"decodedOn":"gpu"`)
 }
 
+// Each chunk a run makes is logged with its playback, the time it took to make beside the film it
+// holds: one made slower than its film plays at info, the others at debug (D761 §4). The run's own
+// line names its playback too.
+func TestAgent_EachChunkMadeIsLoggedWithItsMakingTimeBesideItsLength(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	clock := clocktest.NewFake(time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC))
+	logs := &testutil.Log{}
+	root, _ := startAgentWithWorkers(t, socket, Workers{
+		Scanner: fakeScanner{}, Artworker: fakeArtworker{}, Subtitler: fakeSubtitler{},
+		ThroughReader: fakeThroughReader{},
+		ChunkMaker:    pacedChunkMaker{clock: clock, chunkTakes: 3 * time.Second},
+	}, func(node *Agent) {
+		node.clock = clock
+		node.logger = slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	})
+	if err := os.WriteFile(filepath.Join(root.Path(), "film.mkv"), []byte("a film"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Chunk 4 holds 2 s of film and chunk 5 holds 4 s, each made in 3 s.
+	core.sendMakeChunks(1, nodeproto.MakeChunks{
+		Video: nodeproto.BytesFile{
+			RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, "a film"),
+		},
+		StoreDir: "1/chunks-q700k432p/0123456789abcdef", FirstChunk: 4, BoundsMs: []int64{8000, 10000, 14000},
+		Stream: nodeproto.ChunkStream{Kind: nodeproto.StreamPicture}, PlaybackID: 42,
+	})
+	receiveChunksReport(t, core)
+	checkLogLine(t, logs.AwaitEvent(t, "chunkMade", `"chunk":4,`), `"level":"INFO"`, `"playbackId":42,`,
+		`"fileId":1,`, `"stream":"q700k432p",`, `"madeMs":3000,`, `"lengthMs":2000`)
+	checkLogLine(t, logs.AwaitEvent(t, "chunkMade", `"chunk":5,`), `"level":"DEBUG"`, `"playbackId":42,`,
+		`"madeMs":3000,`, `"lengthMs":4000`)
+	logs.AwaitEvent(t, "chunkRunFinished", `"playbackId":42,`)
+}
+
 // A run refused because its file changed or left its path since the scan is logged at info: any
 // library a person tidies does it, and the core takes it in its stride (D100, D363 §8). A run that
 // failed stays at warn (TestAgent_ARunOfChunksIsLoggedWithTheFilmItMadeAndHowFast).

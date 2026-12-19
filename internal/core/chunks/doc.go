@@ -70,6 +70,14 @@
 //     (D457). A node whose speed is not known offers its whole ladder. Enforced by
 //     TestStartOnLadder_ANodeTooSlowToEncodeOffersOnlyThePictureCopied.
 //
+//   - A start on the ladder names every picture offered, highest first, and why the lowest is the
+//     lowest (LowestBecause), for its playback's line (D761 §5). Enforced by
+//     TestStartOnLadder_NamesThePicturesOfferedAndWhyTheLowestIsTheLowest.
+//
+//   - A run's command names the playback whose ask queued it, so the node's line of each chunk it
+//     makes is kept with that playback's lines (D761 §4). Enforced by
+//     TestHandleMakeChunks_NamesThePlaybackWhoseAskQueuedTheRun.
+//
 //   - The film's own picture, copied, says each chunk's bit rate in its media playlist
 //     (EXT-X-BITRATE), from its read-through's bytes in each second, rounded up, so a player whose
 //     picture buffer cannot hold a heavy chunk beside the one playing steps down for it alone

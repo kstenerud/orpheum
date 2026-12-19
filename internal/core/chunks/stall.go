@@ -81,6 +81,10 @@ type Offer struct {
 	// IsOnKeyframesAlone is whether the film was cut on its keyframes alone for it, its picture's
 	// bytes in each second not read yet, which its playback keeps to its end (OnKeyframesSized).
 	IsOnKeyframesAlone bool
+	// Rungs are the pictures the film offers the playback, by stream name, highest first, and
+	// LowestBecause why the last is its lowest: what its start's line says of its ladder (D761 §5).
+	Rungs         []string
+	LowestBecause LowestBecause
 }
 
 // ErrNoQualityOffered is a film that offers no quality below its own picture: nothing lower to go to.
@@ -223,6 +227,10 @@ func (service *Service) startAt(
 		LinkSharePercent:     chosen.sharePercent,
 		IsOnTime:             film.kind == OnTime,
 		IsOnKeyframesAlone:   film.kind == OnKeyframes,
+		LowestBecause:        offered.lowestBecause,
+	}
+	for _, rung := range offered.pictures {
+		offer.Rungs = append(offer.Rungs, rung.Name())
 	}
 	if chosen.isHeldByUpload {
 		ceiling := chosen.uploadCeiling
