@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes, startAt, startPositionMsOf } from "./router.ts";
 import { myDevicesKey } from "./accounts.ts";
 import { OpenedAsContext } from "./around-file.ts";
-import { castTakenWithinMs, endCast, type CastFilm } from "./cast.ts";
+import { endCast, type CastFilm } from "./cast.ts";
 import { CastTargets } from "./cast-to.tsx";
 import { PlayOrSendOn, sendingKnownWithinMs } from "./play-or-send-on.tsx";
 import { LiveProvider } from "./live.tsx";
@@ -285,7 +285,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
     expect(mounted?.container.textContent).not.toContain("ended before it started");
   });
 
-  it("says its receiver did not answer, as it says or after a minute and a little more (D358 §4)", async () => {
+  it("says its receiver did not answer, as it says or after 30 s, whatever the receiver (D358 §4, D752 §12)", async () => {
     const said = await castToTheTv([]);
     await said.session.say({ type: "ended", reason: "unanswered" });
     expect(mounted?.container.textContent).toContain("Fire TV did not answer.");
@@ -295,7 +295,7 @@ describe("setting a cast up (D364 §1, §2; D337 §2)", () => {
       const heard: Heard[] = [];
       await castToTheTv(heard);
       await act(async () => {
-        vi.advanceTimersByTime(castTakenWithinMs - 1_000);
+        vi.advanceTimersByTime(29_000);
         await Promise.resolve();
       });
       expect(mounted?.container.textContent).toContain("Asking Fire TV…");

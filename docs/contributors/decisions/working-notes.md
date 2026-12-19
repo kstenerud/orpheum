@@ -40694,8 +40694,8 @@ R30–R35.
 11. **Watch Together shows from the first link** (R32). The server already opens the session before
     any link (`Hub.Open`); only the interface changes.
 12. **A hand-over keeps playing here and ends at 30 s** (R33, R34): the sender counts down and gives
-    up at 30 s (65 s today, `castTakenWithinMs`). The server's own end of an unanswered cast after a
-    minute (`CastUnanswered`) stays as the backstop, unchanged.
+    up at 30 s (65 s before, `castTakenWithinMs`), for every receiver. The server's own end of an
+    unanswered cast after 90 s (`CastUnansweredAfter`) stays as the backstop, unchanged.
 13. **Nothing drops the place to 0:00** (R35). Its known causes are fixed with the store: a Resume
     cast sends no position, and the server's stop sets the position to 0.
 14. **The television takes the same revamp** through the same parts (D740 §9), changed only where
