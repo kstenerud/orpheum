@@ -40792,3 +40792,31 @@ R70–R72, R80–R82, R90 and R91 of [rulings.md](../design/research/ui-revamp-2
 **Proven by:** nothing yet; each slice names its tests as it lands.
 
 **Status:** decided, not built.
+
+## D756 — The UI revamp is built for speed, not kept usable between slices: a new part replaces the old one where it lands, slice 1 runs beside slice 0, and slices 2 and 4 are one, amending the revamp's playbook order
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19), the order the lead's at the
+owner's word.
+
+The owner: *"I'm only going to use the new orpheum after the revamp is finished, so it doesn't need
+to be in a 100% usable state at all times or at each slice. Order things for efficiency in
+building."* The playbook kept the old parts alive beside the new until a later slice switched them,
+and ran the slices one after another; both cost work the owner does not need.
+
+1. **A new part replaces the old one in the slice that builds it.** No old part is kept for the
+   screens between slices, and no stand-in view of an old decider: ControlSet replaces
+   `controlsShown` at once, a guest without control losing the greyed buttons then (R24, R45); the
+   Pad replaces the remote's grid at its new sizes. A test of what a ruling removes is deleted with
+   `Test-Weakened:` naming the ruling, as the plan's §2 says.
+2. **Slice 1, the store, is built beside slice 0** by an agent in a worktree, since it has no look;
+   its plan gate comes to the owner from its own reconciliation. The bar's reshape moves from slice
+   0 to slice 2, which builds the bar on the finished store, so the bar is wired once.
+3. **Slices 2 and 4 are one slice**, the player and its full screen, through one look gate: both
+   draw the same bar, pad and over-the-picture styles.
+4. **The order after:** 3, 5, 6, 7, as their briefs depend. A slice's report goes to the owner with
+   the next slice's plan gate rather than holding it. The plan, look and report stay the owner's.
+5. Staging may be broken between slices; production is untouched until the owner's go.
+
+**Proven by:** nothing; an order of work.
+
+**Status:** decided.
