@@ -6262,6 +6262,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
      off.
   (`web/apps/web/src/session-sheet.tsx`, `web/apps/web/src/together-guest-controls.tsx`,
   `web/apps/web/src/cast-start-sign.test.tsx`)
+- [ ] **VQ507** — Ending or leaving a session keeps the page (R25, amending D389 §1). Tests end a
+  session in one browser; only two real devices show what each is left on. The owner, on staging:
+  1. On the computer, host a session playing a film, the phone joined by a link as a signed-in
+     guest. From the session sheet press End session for everyone, then End it: report whether the
+     computer stays on the film's Play page, the film playing on there alone, and the phone goes home.
+  2. Start again, and from the phone's sheet press Leave: report whether the phone stays on the page
+     it was on, told "You left the Watch Together session.", and whether that page still plays or
+     shows what it should for one who left (the host's film may not be the guest's to play).
+  3. Report whether any page offers "Stop the film for everyone": it should be gone, pause being it.
+  (`web/apps/web/src/together-session-end.ts`, `web/apps/web/src/together-plays.tsx`,
+  `web/apps/web/src/together-over-the-film.test.tsx`)
 - [ ] **VQ510** — The Debug drawer on a TV (D755 §4, R72): debug tools are an admin's switch on
   this device, drawn in one drawer opened from the window's bottom-right corner. Tests press keys in
   a desktop browser; only a TV shows whether its d-pad reaches the corner and its Back closes the

@@ -244,7 +244,7 @@ it("opens the tray's Watch Together dialog over the film, the host's controls wi
   expect(volumes).toEqual([]);
 });
 
-it("ends the session from the dialog over the film, closing it, as the tray's does (D433 §3)", async () => {
+it("ends the session from the dialog over the film, closing it, as the tray's does, the page staying on the film (D433 §3, R25)", async () => {
   const heard: Heard[] = [];
   const opens: boolean[] = [];
   const services = hosting(heard);
@@ -259,7 +259,7 @@ it("ends the session from the dialog over the film, closing it, as the tray's do
   await settleUntil(() => heard.some((each) => each.methodAndPath === "DELETE /together/3"));
   await settleUntil(() => document.querySelector("dialog[open]") === null);
   expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
-  expect(services.navigation.route()).toEqual({ screen: "home" });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
   expect(opens).toEqual([true, false]);
 });
 

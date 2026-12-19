@@ -420,23 +420,23 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
   }
 
   // The owner, 2026-10-30: the session ended from its dialog, Watch Together's dialog showed again; and
-  // the host's film played on alone (D389 §1).
-  it("closes the session's dialog as the session is ended from it, nothing opening it again, the bar idle, and goes home with no word (D385's Also, D389 §1)", async () => {
+  // the host's film played on alone (D389 §1). The page stays where it was (R25, amending D389 §1).
+  it("closes the session's dialog as the session is ended from it, nothing opening it again, the bar idle, the page staying with no word (D385's Also, R25)", async () => {
     const { services } = await endFromThePanel([204, undefined]);
     expect(document.querySelector("dialog[open]")).toBeNull();
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
     expect(isSessionPanelOpen()).toBe(false);
     expect(isIdle()).toBe(true);
-    expect(services.navigation.route()).toEqual({ screen: "home" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(currentNotice()).toBeUndefined();
   });
 
   // Principles §28: the answer to an end that ended it lost, the second try is answered 404; it showed
   // a problem and said the session ended elsewhere.
-  it("takes a session the server no longer has as ended, as its end is tried again, going home with no word", async () => {
+  it("takes a session the server no longer has as ended, as its end is tried again, the page staying with no word (R25)", async () => {
     const { services } = await endFromThePanel(refusal(404, "notFound"));
     expect(document.querySelector("dialog[open]")).toBeNull();
-    expect(services.navigation.route()).toEqual({ screen: "home" });
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
     expect(currentNotice()).toBeUndefined();
   });
 

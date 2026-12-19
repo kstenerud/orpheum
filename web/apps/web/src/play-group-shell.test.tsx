@@ -247,7 +247,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("leaves from the session's panel, opened by the bar's chip of who watches: home, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07)", async () => {
+  it("leaves from the session's panel, opened by the bar's chip of who watches: the page staying, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07; R25)", async () => {
     const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
     const { services, heard, sockets } = made;
     await click(mounted.container.querySelector('.session-chip[aria-label^="Watching with: "]'));
@@ -260,10 +260,12 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
     await settleUntil(() => buttonWithText(document.body, "Leave") !== undefined);
+    const before = services.navigation.route();
     await click(buttonWithText(document.body, "Leave"));
-    await settleUntil(() => services.navigation.route().screen === "home");
+    await settleUntil(() => currentNotice()?.text === "You left the Watch Together session.");
+    expect(services.navigation.route()).toEqual(before);
+    expect(services.navigation.route().screen).not.toBe("home");
     expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/leave");
-    expect(currentNotice()?.text).toBe("You left the Watch Together session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     expect(isSessionPanelOpen()).toBe(false);
     expect(document.querySelector('dialog[aria-label="Watch Together"]')).toBeNull();

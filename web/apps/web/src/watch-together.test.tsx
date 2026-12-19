@@ -628,7 +628,7 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
   }
 
   // The owner, 2026-10-30: "ultimately there is one playback page that everything goes through".
-  it("holds the way back to the film, whose Play page holds its controls, and Stop for everyone (D384 §2)", async () => {
+  it("holds the way back to the film, whose Play page holds its controls, and no Stop for everyone, which is pause (D384 §2, R25)", async () => {
     const { mounted, sockets } = await sessionPage([], 31);
     const remote = sockets.session;
     expect(remote.heard[0]).toMatchObject({ credential: "host-credential", role: "panel" });
@@ -643,8 +643,10 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     );
     // The page's primary action, drawn as the title page's Play: missed as a plain link (2026-10-29).
     expect(mounted.container.querySelector('a[href="/play/4"]')?.className).toBe("title__play");
-    await click(buttonWithText(mounted.container, "Stop the film for everyone"));
-    expect(remote.heard.at(-1)).toMatchObject({ type: "command", command: "stop" });
+    expect(buttonWithText(mounted.container, "Stop the film for everyone")).toBeUndefined();
+    expect(remote.heard.some((each) => (each as { command?: string }).command === "stop")).toBe(
+      false,
+    );
     mounted.unmount();
   });
 
@@ -658,15 +660,10 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     mounted.unmount();
   });
 
-  it("holds Stop off, saying it reconnects, while the session's connection is down", async () => {
+  it("says it reconnects while the session's connection is down", async () => {
     const { mounted, sockets } = await sessionPage([], 35);
     await sockets.session.drop();
-    const stop = buttonWithText(mounted.container, "Stop the film for everyone");
-    expect(stop?.matches(":disabled")).toBe(true);
     expect(mounted.container.textContent).toContain("Reconnecting…");
-    const heardBefore = sockets.session.heard.length;
-    await click(stop);
-    expect(sockets.session.heard).toHaveLength(heardBefore);
     mounted.unmount();
   });
 

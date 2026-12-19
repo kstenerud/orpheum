@@ -31,7 +31,7 @@ import { StatusNote } from "./status-note.tsx";
  * a film open over whatever page is shown and which never moves it (D384 §2, D722 §6; the owner: "Watch together keeps track of the shared video being played
  * and offers a way to get back to it, but ultimately there is one playback page that everything goes
  * through"): for one who may host, starting a session and running it, what plays with the way back
- * to its film's Play page and Stop for everyone, voice and the volumes, the people and Invite, and
+ * to its film's Play page (no Stop for everyone: R25), voice and the volumes, the people and Invite, and
  * ending it (watch-together.tsx), which closes the dialog, nothing opening it again (D385's Also); for
  * a signed-in guest, the way back to the group's film and Leave; for a host whose session is on another of
  * their devices, where it is, and Host from here (D442 §2, D740 §4), which a device receiving its cast never

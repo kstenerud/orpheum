@@ -46,8 +46,8 @@ export interface SessionEnd {
 /**
  * Why the session is over for this viewer, if it is, and how it ends and starts again: ended, the
  * membership is forgotten, but for a viewer sent away for the host's upload, who is still a member
- * and may come back (D286 §5). A signed-in guest has the app to go back to: ended, they are taken
- * home, told why there, as a page that said only "You can close this page" stopped their app in
+ * and may come back (D286 §5). A signed-in guest who leaves stays on the page, told so (R25); one
+ * whose session ends otherwise has the app to go back to: they are taken home, told why there, as a page that said only "You can close this page" stopped their app in
  * its tracks (the owner, 2026-10-29); a guest by link alone has nowhere else, and is told here, and
  * again on the page loaded again, unless a link is in its address. Refused for its hello's version,
  * the page reloads once, as an out-of-date page does (D675 §9), going home with no word where its
@@ -86,6 +86,10 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
       // Read before the membership goes: who ended it, and how far the group watched (board 38).
       const ended = reason === "hostEnded" ? endedHereOf() : undefined;
       forgetMembership(browserStorage(), "viewer");
+      if (isSignedIn && reason === "left") {
+        showNotice(t("together.overNotice.left")); // the page stays: their own leaving (R25)
+        return;
+      }
       if (isSignedIn) {
         homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), ended);
         return;
@@ -145,12 +149,13 @@ function endForVersion(
   });
 }
 
-/** The sessions this tab's host is ending itself, whose end goes home with no word (useHostsSessionOver). */
+/** The sessions this tab's host is ending itself, whose end leaves the page, with no word (useHostsSessionOver). */
 const endingHere = new Set<number>();
 
 /**
  * Notes that this tab's host ends sessionId itself, as it asks the server to, or, isEnding false, that
- * the asking failed: its end then takes this tab home with no word, the host having done it.
+ * the asking failed: its end then leaves this tab's page where it is, with no word, the host having
+ * done it (R25).
  */
 export function noteEndingHere(sessionId: number, isEnding: boolean): void {
   if (isEnding) {
@@ -164,7 +169,8 @@ export function noteEndingHere(sessionId: number, isEnding: boolean): void {
  * How the session this tab hosts ends for it, whatever ended it and whichever of the tab's
  * connections heard it first (D389 §1, the owner: "when a watch together session ends, ALL
  * associated devices go back home (including the host)"): its membership forgotten, and the page
- * home, its film played on alone no more; told why there, unless this tab ended it (noteEndingHere).
+ * home, its film played on alone no more, told why there; ended by this tab (noteEndingHere), the
+ * page stays and says nothing, the host's own ending moving no page (R25, amending D389 §1).
  * Moved to another device of theirs, movedTo by its name where the server told it, the page stays
  * (staysAsTheSessionMoves). Once: a session that is no longer this tab's to host is left as it is.
  */
@@ -202,8 +208,7 @@ export function useHostsSessionOver(): (
         return;
       }
       if (endingHere.delete(sessionId)) {
-        navigation.replace({ screen: "home" });
-        return;
+        return; // ended here: the page stays, the film playing on here alone (R25)
       }
       homeTold(navigation, t(hostsOverNotice(reason)));
     },

@@ -228,9 +228,6 @@ test(
       const before = await playedTo(guest);
       await expect.poll(() => playedTo(guest), { timeout: 10_000 }).toBeGreaterThan(before + 1);
       expect(await isPlaying(guest)).toBe(true);
-      // Stop, in the dialog, stops it for everyone.
-      await host.getByRole("button", { name: "Stop the film for everyone" }).click();
-      await expect.poll(() => isPlaying(guest), { timeout: 10_000 }).toBe(false);
       await endSession(host);
     } finally {
       await hostContext.close();

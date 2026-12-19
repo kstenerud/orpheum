@@ -275,7 +275,7 @@ function useSessionDialog(details: SessionDetails): {
 
 /**
  * A session as its host runs it, in Watch Together's dialog (D281 §5, D364 §15, D384 §2): what plays,
- * the way back to it and Stop for everyone, voice and each person's volume, the film's volume, the
+ * the way back to it (no Stop for everyone, which is pause: R25), voice and each person's volume, the film's volume, the
  * people with a dialog each, Invite, which opens a dialog of its own, and ending it.
  */
 function SessionView(props: {
