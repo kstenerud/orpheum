@@ -40956,3 +40956,34 @@ name, and a message tells a device which capability it lost (§3).
 **Proven by:** none yet: built after the revamp's slices 2+4 land.
 
 **Status:** proposed.
+
+## D761 — A slow link is diagnosable from one problem report: the player's recent history travels in it, the server logs each chunk's sending and making, and the slow-link notice offers the report, amending D506 §3 and D524
+
+**Decided by the owner** (2026-12-19), from a beta tester who saw D506 §3's notice on a poor
+connection: *"I want to make sure that the beta tester admin is able to send us enough information
+to diagnose what's actually going on in case we can do better."* Amends
+[D506](#d506--the-link-wait-bar-stays-until-the-film-can-play-but-where-the-server-makes-a-chunk-a-film-the-lowest-rung-cannot-carry-says-so-and-goes-on-trying)
+§3 and
+[D524](#d524--a-problem-report-is-made-from-inside-the-app-kept-for-the-households-admin-alone-from-logs-every-process-keeps-in-memory-and-downloaded-shareable-or-full).
+The gaps are listed in plans/bug-reports.md, "Before the next release".
+
+1. **The notice is recorded** among the page's recent problems, with how long the wait was, the rung
+   and the link's measured speed.
+2. **The player keeps its recent history** in memory, about the last ten minutes: its estimates of
+   the link over time, each chunk's rung, bytes and fetch time, its rung switches and why, and its
+   buffer's level. A problem report carries it, so it does not age out of a log.
+3. **The server logs each chunk it sends**: time to send and bytes, in full where slow, and a
+   summary per playback, so a slow link is told from a slow core, node or relay.
+4. **The node logs each chunk's making time against its length**, for the playback it serves.
+5. **A playback's start logs the rungs offered** and why the lowest is the lowest.
+6. **The route is said plainly**, at a playback's start and in the report: direct, on the household's
+   relay, or on the paid relay.
+7. **A playback's own lines are kept 7 days**, not 24 hours.
+8. **The notice offers "Report a problem"**, so the report is made while the evidence is fresh.
+
+A report still goes from the admin to the developers by the admin's own hand: the owner declined a
+send-to-the-developers button (2026-12-19).
+
+**Proven by:** none yet: being built.
+
+**Status:** decided.
