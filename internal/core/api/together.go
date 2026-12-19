@@ -621,7 +621,7 @@ func (server *Server) playTogether(ctx context.Context, input *ViewerPlaybackInp
 		server.logPlaybackRefused(ctx, who, err)
 		return nil, server.playbackError(ctx, "start a viewer's playback", err)
 	}
-	server.logPlaybackStarted(ctx, who, started)
+	server.logPlaybackStarted(ctx, dependencies, who, started)
 	named, _, err := server.namedOutput(ctx, dependencies, holder.Reach,
 		library.Opened{FileID: holder.OnlyFileID, TitleID: playsAs(dependencies, credential, holder.OnlyFileID)},
 		started)

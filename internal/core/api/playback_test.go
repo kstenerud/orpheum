@@ -50,6 +50,20 @@ type fakeNodeBytes struct {
 	silentAsks int
 	// whenSilent, when set, is told of each ask answered silent, the mutex held.
 	whenSilent func()
+	// whenRead, when set, is told before each read of an answer's body, the mutex not held: a node
+	// slow to read its bytes. Guarded by mutex.
+	whenRead func()
+}
+
+// toldReader is a reader that tells told before each read.
+type toldReader struct {
+	io.ReadCloser
+	told func()
+}
+
+func (reader toldReader) Read(data []byte) (int, error) {
+	reader.told()
+	return reader.ReadCloser.Read(data) //nolint:wrapcheck // the fake's read as it is
 }
 
 // stalledRootID is the core's id of the folder a stalled root's refusal names.
@@ -95,6 +109,9 @@ func (fake *fakeNodeBytes) Do(
 		result.Header.Del("Content-Length")
 		result.Body = io.NopCloser(io.MultiReader(strings.NewReader(contents[:fake.breaksAfter]),
 			iotest.ErrReader(errors.New("the node's read broke off"))))
+	}
+	if fake.whenRead != nil {
+		result.Body = toldReader{ReadCloser: result.Body, told: fake.whenRead}
 	}
 	return result, nil
 }
@@ -504,6 +521,8 @@ func TestPlayback_LogsEachStartAndRefusalButNeverTheToken(t *testing.T) {
 		`"userAgent":"Go-http-client/1.1"`,
 		// which way, by which name and from where the request reached the server
 		`"over":"http"`, `"host":"127.0.0.1:`, `"clientAddress":"127.0.0.1"`,
+		// the route its bytes take, plainly: over plain HTTP, straight (D761 §6)
+		`"route":"direct`,
 		`"notOnLadderBecause":""`) // on its ladder, cut on time: its keyframes are not read yet
 	token := decided.URL[strings.LastIndex(strings.TrimSuffix(decided.URL, "/master.m3u8"), "/")+1:]
 	if token == "" || strings.Contains(harness.logs.String(), token) {

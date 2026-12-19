@@ -301,9 +301,9 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 	times.decided = dependencies.Clock.Now()
 	who := []any{
 		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, logKeyFileID, input.Body.FileID,
-		logKeyUserAgent, input.userAgent, "over", input.over, "host", input.host, "clientAddress", input.clientAddress,
-		"cause", input.Body.Cause, "pageStarts", input.Body.PageStarts, "isWebAudioLate", input.Body.IsWebAudioLate,
-		"networkKind", input.Body.NetworkKind,
+		logKeyUserAgent, input.userAgent, logKeyOver, input.over, "host", input.host,
+		"clientAddress", input.clientAddress, "cause", input.Body.Cause, "pageStarts", input.Body.PageStarts,
+		"isWebAudioLate", input.Body.IsWebAudioLate, "networkKind", input.Body.NetworkKind,
 	}
 	if input.Body.StartsAtMs != nil {
 		who = append(who, "pageStartsAtMs", *input.Body.StartsAtMs)
@@ -320,7 +320,8 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 	}
 	// Said as the start's answer is ready, or fails, with how long its parts took.
 	defer func() {
-		server.logPlaybackStarted(ctx, append(who, times.attributes(dependencies.Clock.Now())...), started)
+		server.logPlaybackStarted(ctx, dependencies,
+			append(who, times.attributes(dependencies.Clock.Now())...), started)
 	}()
 	output, work, err := server.namedOutput(ctx, dependencies, principal.Reach,
 		library.Opened{FileID: input.Body.FileID, TitleID: input.Body.ItemID}, started)
@@ -353,7 +354,7 @@ type startTimes struct {
 // decision's (decideMs) and, on a film's ladder, its starting playlists' (playlistsMs).
 func (times startTimes) attributes(now time.Time) []any {
 	attributes := []any{
-		"tookMs", now.Sub(times.begun).Milliseconds(), "decideMs", times.decided.Sub(times.begun).Milliseconds(),
+		logKeyTookMs, now.Sub(times.begun).Milliseconds(), "decideMs", times.decided.Sub(times.begun).Milliseconds(),
 	}
 	if times.hasPlaylists {
 		attributes = append(attributes, "playlistsMs", times.playlists.Milliseconds())
@@ -473,14 +474,17 @@ func (server *Server) playsBody(
 // its delivery the word its answer carries, and isOnLadder whether its bytes come from its film's
 // ladder of chunks, whatever that word (D368 §5; the owner, 2026-12-11: one name, one meaning),
 // so a film that will not play says what was chosen for it (staging, 2026-10-06). The playback's
-// token is a credential to its bytes, so it is never logged.
-func (server *Server) logPlaybackStarted(ctx context.Context, who []any, started playback.Started) {
+// token is a credential to its bytes, so it is never logged. It names the route the playback's
+// request came by (D761 §6).
+func (server *Server) logPlaybackStarted(
+	ctx context.Context, dependencies *Dependencies, who []any, started playback.Started,
+) {
 	reasons := make([]string, 0, len(started.Decision.NotDirectReasons))
 	for _, each := range started.Decision.NotDirectReasons {
 		reasons = append(reasons, string(each))
 	}
 	server.logger.InfoContext(ctx, "a playback started", append(append(who, slogx.EventKey, "playbackStarted",
-		logKeyPlaybackID, started.PlaybackID,
+		logKeyPlaybackID, started.PlaybackID, "route", string(routeOf(ctx, dependencies.OwnRelay)),
 		"delivery", string(started.Decision.Delivery), "isOnLadder", started.OnLadder != nil,
 		"profile", string(started.Decision.Profile), "notDirectReasons", reasons),
 		append(ladderStart(started),
@@ -636,7 +640,7 @@ func (server *Server) logDirectFirstByte(ctx context.Context, source playback.So
 ) {
 	attributes := []any{
 		slogx.EventKey, "directFirstByte", logKeyPlaybackID, source.Playback.PlaybackID,
-		logKeyFileID, source.Playback.FileID, "nodeId", source.NodeID, "tookMs", took.Milliseconds(),
+		logKeyFileID, source.Playback.FileID, "nodeId", source.NodeID, logKeyTookMs, took.Milliseconds(),
 	}
 	if offset, isRanged := rangeOffset(byteRange); isRanged {
 		attributes = append(attributes, "rangeStart", offset)

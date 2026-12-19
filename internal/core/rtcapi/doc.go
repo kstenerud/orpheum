@@ -171,6 +171,9 @@
 //   - The handler believes nothing a request's head says of where it came from: Origin, Host,
 //     Forwarded and X-Forwarded-* are dropped, and IsOverWebRTC tells it the request came over a
 //     channel (the security audit's A1). TestChannel_TheHandlerBelievesNothingTheHeadSaysOfWhereItCameFrom.
+//   - RelayedVia tells the handler the address of the relay a request's connection goes through, as
+//     its selected pair last said, and none for a pair through none (D761 §6).
+//     TestRelayedVia_SaysTheRelayTheRequestsConnectionGoesThrough.
 //   - A connection grants nothing: each request carries its own sign-in, and the offer endpoint
 //     answers only a signed-in client (internal/core/api's
 //     TestRTCOffer_ASignedInClientReachesTheAPIOverDataChannels).

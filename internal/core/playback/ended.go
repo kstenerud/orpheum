@@ -46,6 +46,8 @@ type ended struct {
 	longTasks longTaskTally
 	// frames is what its reports said of the frames it showed and dropped.
 	frames frameTally
+	// sends are its chunks sent to its player (ChunkSent).
+	sends sendTally
 }
 
 // endedOf is the playback known, forgotten now, which idled out at idledOutAt; one forgotten with a
@@ -66,7 +68,7 @@ func endedOf(known *tokenPlayback, idledOutAt time.Time) ended {
 		playbackID: known.playbackID, fileID: known.fileID, userID: known.userID, deviceID: known.deviceID,
 		outcome: outcome, durationMs: known.lastUsedAt.Sub(known.startedAt).Milliseconds(),
 		positionMs: known.positionMs, hasPlayed: known.hasPlayed, longTasks: known.longTasks,
-		frames: known.frames,
+		frames: known.frames, sends: known.sends,
 	}
 }
 
@@ -81,14 +83,15 @@ func endedLogger(logger *slog.Logger) func(ended) {
 // before an idle one idled out its last report arrived, only where it had one; and the chunks its
 // page's long tasks excused, how many and the longest task, only where its notes told of any: their
 // notes after the first are not listed at info (the owner, 2026-12-01); and, once it played, the
-// frames its reports counted, or that none did (frameTally). It is no request's line: the
-// request that found it idle is another's.
+// frames its reports counted, or that none did (frameTally); and the chunks sent to its player, summed
+// up (sendTally, D761 §3). It is no request's line: the request that found it idle is another's.
 func logEnded(logger *slog.Logger, playback ended) {
 	attributes := []any{
 		slogx.EventKey, "playbackEnded", "playbackId", playback.playbackID, "fileId", playback.fileID,
 		"userId", playback.userID, "deviceId", playback.deviceID, "outcome", playback.outcome,
 		"durationMs", playback.durationMs, "hasPlayed", playback.hasPlayed,
 	}
+	attributes = append(attributes, playback.sends.logAttributes()...)
 	if playback.hasPlayed {
 		attributes = append(attributes, "positionMs", playback.positionMs)
 		attributes = append(attributes, playback.frames.logAttributes()...)

@@ -76,6 +76,12 @@
 //     TestWatchUpload_LogsAtInfoOnlyWhatIsNews and
 //     TestUpload_APlaybacksNeedAndTheBytesSentItAreCounted (internal/core/api).
 //
+//   - Each chunk sent to a playback's player is summed up (ChunkSent, D761 §3): its bytes written,
+//     not known delivered, its time from request to last byte, its node's and its link's parts, and
+//     whether it was slow or left by its player; said every sendSummaryEvery while it plays and, for
+//     the whole playback, on its ended line. Enforced by
+//     TestChunks_AQuickChunkSentIsSummedUpOnItsPlaybacksLines (internal/core/api).
+//
 //   - While the need is over the films' share of serverUploadMbps, the playback needing most is
 //     lowered a quality at a time, the newest of those needing the same, onto a quality another
 //     playback of its film loads where the next lower is made for no one; a lowered playback is

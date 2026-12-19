@@ -582,6 +582,7 @@ func (server *Server) recordSelectedPath(
 	if pair != nil {
 		path = pathOf(pair.Local, pair.Remote)
 	}
+	held.noteRelay(pair)
 	server.recordPath(held, path, pair, took, report)
 	return path
 }

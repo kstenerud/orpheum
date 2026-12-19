@@ -400,6 +400,24 @@
 //     it is whole: a client over WebRTC fetches a large chunk in parts over several of its
 //     connections (D613). Enforced by TestChunks_AChunkIsAnsweredInThePartItsRangeAsksFor.
 //
+//   - Each init or chunk a chunk route's GET sends its player is logged with its playback (chunkSent,
+//     D761 §3): the bytes written to the player's connection, which is all the core sees, not what
+//     the player received, the connection's buffers taking what its link has yet to carry, as the
+//     line's message says; the time from its request to its last byte written, of which waitedMs
+//     until its node's answer began, its making and its node's part, and writeBlockedMs held writing
+//     to the player, its link's part, the rest reading its node; and how the player reached the core.
+//     One taking chunkSentSlowMs or more, or left by its player, is said at info, the others at
+//     debug and summed up at info on their playback's lines (playback.Service.ChunkSent). A file
+//     route's bytes are left out of the slow-request log (isTimedRequest) and of this. Enforced by
+//     TestChunks_ASlowChunkSentIsSaidInFullAtInfo,
+//     TestChunks_AQuickChunkSentIsSummedUpOnItsPlaybacksLines and
+//     TestTimedWriter_CountsTheTimeItsWritesHeldAndAPlayerGone.
+//
+//   - A playback's start line says its route plainly (D761 §6): directHome, directInternet,
+//     householdRelay when its WebRTC connection goes through the relay paired at the address its
+//     relayed candidate names, else paidRelay. Enforced by TestRouteFrom_SaysTheRouteAPlaybacksBytesTake
+//     and TestPlayback_LogsEachStartAndRefusalButNeverTheToken.
+//
 //   - An AirPlay grant (GET /bytes/media/g/{grant}/..., D473) is made only for a playback the
 //     caller's session holds (POST /airplay/grants) and serves that playback's film alone, with no
 //     credential, its playlists' URIs relative so the grant carries on; it signs no one in, and is

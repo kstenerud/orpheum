@@ -424,7 +424,7 @@ func (server *Server) loggingAirPlay(next http.Handler) http.Handler {
 		}
 		server.logger.DebugContext(request.Context(), "ended a request under an AirPlay grant",
 			append(attributes, "bytes", answered.bytes, "heldMs", heldUntil.Sub(started).Milliseconds(),
-				"tookMs", ended.Sub(started).Milliseconds(), slogx.EventKey, "airPlayRequest")...)
+				logKeyTookMs, ended.Sub(started).Milliseconds(), slogx.EventKey, "airPlayRequest")...)
 	})
 }
 

@@ -337,7 +337,8 @@ func (server *Server) relayChunkFile(
 	for {
 		answer, err := server.relay(ctx, dependencies, request, func(int) error { return errNotMadeYet })
 		if !errors.Is(err, errNotMadeYet) {
-			return server.relayed(ctx, dependencies, file, wait, answer, err)
+			answer, err = server.relayed(ctx, dependencies, file, wait, answer, err)
+			return server.timedSend(ctx, dependencies, file, relaying, askedAt, answer), err
 		}
 		if ctx.Err() != nil {
 			// The player went away while the node was asked: as below, it is gone, not failed.
@@ -502,7 +503,7 @@ func (server *Server) logChunkWait(
 	heldMs := dependencies.Clock.Now().Sub(wait.askedAt).Milliseconds()
 	attributes := []any{
 		slogx.EventKey, "chunkWaited", logKeyFileID, file.FileID(), logKeyPlaybackID, file.PlaybackID(),
-		"stream", file.StreamName(), "wantedChunk", file.WantedChunk(), "isInit", file.IsInit(),
+		logKeyStream, file.StreamName(), "wantedChunk", file.WantedChunk(), logKeyIsInit, file.IsInit(),
 		"isSought", file.IsSought(), "outcome", outcome, "heldMs", heldMs, "isCovered", wait.isCovered,
 	}
 	if wait.isFirstOfPlayback {
@@ -541,7 +542,7 @@ func (server *Server) logNeverCovered(
 	}
 	attributes := []any{
 		slogx.EventKey, "chunkWaitNeverCovered", logKeyFileID, file.FileID(), logKeyPlaybackID, file.PlaybackID(),
-		"stream", file.StreamName(), "isInit", file.IsInit(), "isHead", wait.isHead, "heldMs", heldMs,
+		logKeyStream, file.StreamName(), logKeyIsInit, file.IsInit(), "isHead", wait.isHead, "heldMs", heldMs,
 	}
 	planned, isJudged := dependencies.Chunks.NoRunPlannedFor(file, wait.askedAt)
 	if isJudged {

@@ -288,7 +288,7 @@ func (server *Server) reportClientPath(ctx context.Context, input *ClientPathInp
 	}
 	attributes := []any{
 		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, logKeyUserAgent, input.userAgent,
-		"over", input.over, "browser", body.Browser, "isLanNameUsed", body.IsLANNameUsed,
+		logKeyOver, input.over, "browser", body.Browser, "isLanNameUsed", body.IsLANNameUsed,
 		"localNetwork", body.LocalNetwork, "directOffered", body.DirectOffered, "lanOffered", body.LANOffered,
 		"names", strings.Join(names, "; "), "reached", body.Reached,
 	}

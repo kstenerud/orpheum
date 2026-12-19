@@ -11,6 +11,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/pion/webrtc/v4"
 )
 
 // heldConnection is what the log says of one connection the core holds: a number to know it by
@@ -36,6 +38,57 @@ type heldConnection struct {
 	asked     uint32
 	// sctp is what its SCTP association counted that pion keeps to itself, for its end line.
 	sctp sctpCounts
+	// relayedVia is the address of the relay its selected pair goes through, nil while it goes through
+	// none (relayOf).
+	relayedVia atomic.Pointer[netip.Addr]
+}
+
+// RelayedVia is the address of the relay the connection a request over WebRTC came on goes through,
+// for its playback's route (D761 §6): false for a request over plain HTTP, or on a connection whose
+// selected pair goes through no relay.
+func RelayedVia(ctx context.Context) (netip.Addr, bool) {
+	held, isHeld := ctx.Value(heldKey{}).(*heldConnection)
+	if !isHeld || held == nil {
+		return netip.Addr{}, false
+	}
+	relay := held.relayedVia.Load()
+	if relay == nil {
+		return netip.Addr{}, false
+	}
+	return *relay, true
+}
+
+// noteRelay keeps the relay pair goes through as the one held's requests go through, none for a pair
+// through none or no pair.
+func (held *heldConnection) noteRelay(pair *webrtc.ICECandidatePair) {
+	if held == nil {
+		return
+	}
+	if pair == nil {
+		held.relayedVia.Store(nil)
+		return
+	}
+	relay, isRelayed := relayOf(pair.Local, pair.Remote)
+	if !isRelayed {
+		held.relayedVia.Store(nil)
+		return
+	}
+	held.relayedVia.Store(&relay)
+}
+
+// relayOf is the address of the relay a selected pair goes through: the core's end's, the relay it
+// was given an address at, else the client's; false for a pair through none. A relayed candidate's
+// address is the one the relay gave it, the relay's own IP.
+func relayOf(local, remote *webrtc.ICECandidate) (netip.Addr, bool) {
+	for _, end := range []*webrtc.ICECandidate{local, remote} {
+		if end == nil || end.Typ != webrtc.ICECandidateTypeRelay {
+			continue
+		}
+		if address, err := netip.ParseAddr(end.Address); err == nil {
+			return address.Unmap(), true
+		}
+	}
+	return netip.Addr{}, false
 }
 
 // newHeldConnection is the record of the connection numbered number, opened at at.

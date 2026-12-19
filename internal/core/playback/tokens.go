@@ -171,6 +171,9 @@ type tokenPlayback struct {
 	// frames is what its reports said of the frames it showed and dropped, which its ended line
 	// counts (countFrames).
 	frames frameTally
+	// sends are its chunks sent to its player, which its ended line sums up, and sendsSince those
+	// since its last summing up while it plays (ChunkSent).
+	sends, sendsSince sendTally
 	// isFramesNotCountedSaid is whether a report of it that counted no frames was said
 	// (framesNotCounted): once a playback, so its ended line's frameReports=0 is explained.
 	isFramesNotCountedSaid bool

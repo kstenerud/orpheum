@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/pion/webrtc/v4"
 )
 
 // A connection's lines carry its number as connectionId and whether it is signed in, and once a
@@ -45,5 +47,50 @@ func TestHeld_ANetworksConnectionsAreListedInOrder(t *testing.T) {
 	want := "c1 (no sign-in yet), c2 (user 1 device 30)"
 	if got := namesOf([]*heldConnection{second, first}); got != want {
 		t.Errorf("listed %q; want %q", got, want)
+	}
+}
+
+// A request on a connection whose selected pair goes through a relay says that relay's address, the
+// end that is relayed, the core's first; one through none, or over plain HTTP, says none (D761 §6).
+func TestRelayedVia_SaysTheRelayTheRequestsConnectionGoesThrough(t *testing.T) {
+	t.Parallel()
+	candidate := func(typ webrtc.ICECandidateType, address string) *webrtc.ICECandidate {
+		return &webrtc.ICECandidate{Typ: typ, Address: address}
+	}
+	cases := []struct {
+		name      string
+		pair      *webrtc.ICECandidatePair
+		wantRelay string
+	}{
+		{"no pair", nil, ""},
+		{"direct", &webrtc.ICECandidatePair{
+			Local:  candidate(webrtc.ICECandidateTypeHost, "192.0.2.1"),
+			Remote: candidate(webrtc.ICECandidateTypeHost, "192.0.2.2"),
+		}, ""},
+		{"the core's end relayed", &webrtc.ICECandidatePair{Local: candidate(webrtc.ICECandidateTypeRelay,
+			"203.0.113.5"), Remote: candidate(webrtc.ICECandidateTypeRelay, "198.51.100.9")}, "203.0.113.5"},
+		{"the client's end relayed", &webrtc.ICECandidatePair{Local: candidate(webrtc.ICECandidateTypeSrflx,
+			"192.0.2.1"), Remote: candidate(webrtc.ICECandidateTypeRelay, "198.51.100.9")}, "198.51.100.9"},
+	}
+	for _, each := range cases {
+		t.Run(each.name, func(t *testing.T) {
+			t.Parallel()
+			held := newHeldConnection(1, time.Unix(0, 0))
+			held.noteRelay(&webrtc.ICECandidatePair{
+				Local:  candidate(webrtc.ICECandidateTypeRelay, "203.0.113.77"),
+				Remote: candidate(webrtc.ICECandidateTypeHost, "192.0.2.2"),
+			})
+			held.noteRelay(each.pair)
+			got := ""
+			if relay, isRelayed := RelayedVia(withHeld(t.Context(), held)); isRelayed {
+				got = relay.String()
+			}
+			if got != each.wantRelay {
+				t.Errorf("relayed via %q; want %q", got, each.wantRelay)
+			}
+		})
+	}
+	if _, isRelayed := RelayedVia(t.Context()); isRelayed {
+		t.Error("a request over plain HTTP is said to go through a relay")
 	}
 }

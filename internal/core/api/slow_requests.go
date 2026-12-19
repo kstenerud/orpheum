@@ -43,13 +43,13 @@ func (server *Server) loggingSlow(next http.Handler) http.Handler {
 		if size > largeResponseAfter {
 			server.logger.WarnContext(ctx, "a response was large", slogx.EventKey, "responseLarge", "method",
 				request.Method,
-				"path", rtcapi.LoggedPath(request.URL.Path), "bytes", size, "over", pathOf(ctx))
+				"path", rtcapi.LoggedPath(request.URL.Path), "bytes", size, logKeyOver, pathOf(ctx))
 		}
 		if took < slowRequestAfter {
 			return
 		}
 		server.logger.InfoContext(ctx, "a request was slow", slogx.EventKey, "requestSlow", "method", request.Method,
-			"path", rtcapi.LoggedPath(request.URL.Path), "tookMs", took.Milliseconds(), "over", pathOf(ctx),
+			"path", rtcapi.LoggedPath(request.URL.Path), logKeyTookMs, took.Milliseconds(), logKeyOver, pathOf(ctx),
 			"statements", tally.String(), "writes", tally.Writes())
 	})
 }
