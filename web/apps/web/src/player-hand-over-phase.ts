@@ -8,10 +8,23 @@
 
 import { useEffect, useState } from "react";
 
-import type { HandOverPhase } from "./cast-hand-over-note.tsx";
 import { monotonicMs } from "./monotonic-clock.ts";
 import { castTakenWithinMs, type SessionOutput } from "./session-output.ts";
 import { useSessionOutput } from "./session-store.ts";
+
+/**
+ * Where a hand-over stands: asked, with the time left and where it picks up (undefined: at the film's
+ * kept place, not said); unanswered; refused.
+ */
+export type HandOverPhase =
+  | {
+      readonly phase: "waiting";
+      readonly screen: string;
+      readonly leftMs: number;
+      readonly atMs: number | undefined;
+    }
+  | { readonly phase: "noAnswer"; readonly screen: string }
+  | { readonly phase: "declined"; readonly screen: string };
 
 /** How often the countdown is read again: each second it shows. */
 const countedEveryMs = 1_000;

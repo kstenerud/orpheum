@@ -7,7 +7,8 @@
 
 import type { JSX } from "react";
 
-import { CastHandOverNote, type HandOverPhase } from "./cast-hand-over-note.tsx";
+import { CastHandOverNote } from "./cast-hand-over-note.tsx";
+import type { HandOverPhase } from "./player-hand-over-phase.ts";
 import { useCastEnding } from "./cast-ending.ts";
 import { cancelHandOver } from "./session-store.ts";
 

@@ -17,21 +17,8 @@ import { useTranslation } from "react-i18next";
 import { ActionRow } from "./action-row.tsx";
 import { clockText } from "./date-time-text.ts";
 import { Stack } from "./layout.tsx";
+import type { HandOverPhase } from "./player-hand-over-phase.ts";
 import { Spinner } from "./spinner.tsx";
-
-/**
- * Where a hand-over stands: asked, with the time left and where it picks up (undefined: at the film's
- * kept place, not said); unanswered; refused.
- */
-export type HandOverPhase =
-  | {
-      readonly phase: "waiting";
-      readonly screen: string;
-      readonly leftMs: number;
-      readonly atMs: number | undefined;
-    }
-  | { readonly phase: "noAnswer"; readonly screen: string }
-  | { readonly phase: "declined"; readonly screen: string };
 
 /** The whole seconds left to show of leftMs: 30 at the start, 1 in the last second, never below 0. */
 export function secondsLeft(leftMs: number): number {

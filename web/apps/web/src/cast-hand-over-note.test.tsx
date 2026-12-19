@@ -5,7 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CastHandOverNote, type HandOverPhase, secondsLeft } from "./cast-hand-over-note.tsx";
+import { CastHandOverNote, secondsLeft } from "./cast-hand-over-note.tsx";
+import type { HandOverPhase } from "./player-hand-over-phase.ts";
 import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
 
 let mounted: Mounted | undefined;

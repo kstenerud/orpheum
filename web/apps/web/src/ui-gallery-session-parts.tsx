@@ -7,7 +7,8 @@ import "./now-playing-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CastHandOverNote, type HandOverPhase } from "./cast-hand-over-note.tsx";
+import { CastHandOverNote } from "./cast-hand-over-note.tsx";
+import type { HandOverPhase } from "./player-hand-over-phase.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { SessionChip, type SessionChipState } from "./session-chip.tsx";
 

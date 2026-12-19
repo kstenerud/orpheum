@@ -15,7 +15,8 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { CastHandOverNote, type HandOverPhase } from "./cast-hand-over-note.tsx";
+import { CastHandOverNote } from "./cast-hand-over-note.tsx";
+import type { HandOverPhase } from "./player-hand-over-phase.ts";
 import { IconButton } from "./icon-button.tsx";
 import { PlayIcon } from "./player-icons.tsx";
 import { SessionChip } from "./session-chip.tsx";
