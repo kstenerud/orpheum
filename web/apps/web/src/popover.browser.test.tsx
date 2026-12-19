@@ -172,7 +172,10 @@ describe.each(screens)("a pop-up on $name screen", ({ width, height }) => {
           </div>,
         ),
       );
-      await userEvent.click(page.getByRole("button", { name: "Volume" }));
+      // Opened as a mouse opens it, by resting on it (R53). The mouse is already where the menu's
+      // button was, so 🔈 may have opened under it, its speaker over the button taking a press.
+      await userEvent.hover(page.getByRole("button", { name: "Volume" }), { force: true });
+      await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
       expectClearOfTheEdges(boxOf(popUp()), width, height);
     },
   );
@@ -196,7 +199,10 @@ async function volumeOpenedAt(spot: Readonly<Record<string, string>>): Promise<{
       </div>,
     ),
   );
-  await userEvent.click(page.getByRole("button", { name: "Volume" }));
+  // Pressed where the mouse is not (click(), not userEvent's): a mouse moved onto 🔈 opens it by
+  // resting there (R53), its speaker then over the button and taking the press.
+  document.querySelector<HTMLElement>('[aria-haspopup][aria-label="Volume"]')?.click();
+  await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
   return {
     // Measured open: the page's scrollbar's room, kept while a pop-up is open (modal-layer.css),
     // may move it.

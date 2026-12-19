@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Where the Up next card sits over a television's film, as a real browser lays it out: shown
- * in the film's top-right corner, clear of the action, with or without the rest of the overlay (the
- * owner, 2026-11-09).
+ * Where the Up next card sits over a television's film, as a real browser lays it out: at the film's
+ * bottom right, above where the overlay's rows are, in the same place with or without the rest of the
+ * overlay (R56; the owner, 2026-11-09, for its staying put).
  */
 
 // Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
@@ -106,20 +106,29 @@ describe("Up next over a television's film", () => {
   }
 
   /**
-   * Expects the card in the stage's top-right corner, clear of the film's middle: its top within the
-   * stage's top 15 %, its end within 5 % of the stage's, all of it in the stage's top-right quarter.
+   * Expects the card at the stage's bottom right (R56): its end within 5 % of the stage's, all of it in
+   * the stage's bottom-right quarter, its bottom above the scrub bar's top, which the overlay's rows
+   * start at, and where it first stood (first), whatever of the overlay shows. Returns its box.
    */
-  function expectsTheTopRightCorner(): void {
+  function expectsTheBottomRightCorner(first?: DOMRect): DOMRect {
     const { card, stage } = boxes();
-    expect(card.top - stage.top).toBeLessThanOrEqual(stage.height * 0.15);
     expect(stage.right - card.right).toBeLessThanOrEqual(stage.width * 0.05);
-    expect(card.bottom).toBeLessThanOrEqual(stage.top + stage.height / 2);
+    expect(card.top).toBeGreaterThanOrEqual(stage.top + stage.height / 2);
     expect(card.left).toBeGreaterThanOrEqual(stage.left + stage.width / 2);
+    const scrub = document.querySelector(".player-overlay .timeline__range");
+    if (scrub?.checkVisibility() === true) {
+      expect(card.bottom).toBeLessThanOrEqual(scrub.getBoundingClientRect().top);
+    }
+    if (first !== undefined) {
+      expect(Math.abs(card.top - first.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(card.right - first.right)).toBeLessThanOrEqual(1);
+    }
+    return card;
   }
 
-  // In row 0, its place in the full overlay, the card stood a third of the way up the film, over
-  // the action, as a series of the owner's has its closing skits (the owner, 2026-11-09).
-  it("sits in the film's top-right corner, there through a seek's scrub bar and the whole overlay, and OK still plays it", async () => {
+  // At the film's bottom right, above the overlay's rows (R56): it moves with nothing the overlay
+  // shows.
+  it("sits at the film's bottom right, there through a seek's scrub bar and the whole overlay, and OK still plays it", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     vi.spyOn(Element.prototype, "requestFullscreen").mockRejectedValue(new Error("refused"));
     await page.viewport(960, 480);
@@ -140,11 +149,11 @@ describe("Up next over a television's film", () => {
         return shown();
       })
       .toBe("convenience");
-    expectsTheTopRightCorner();
+    const first = expectsTheBottomRightCorner();
     // A seek shows the scrub bar along the film's bottom, and the offer stays in its corner (Q3).
     await press("{ArrowLeft}");
     await expect.poll(shown).toBe("scrub");
-    expectsTheTopRightCorner();
+    expectsTheBottomRightCorner(first);
     const { stage } = boxes();
     const scrub = document.querySelector(".player-overlay .timeline__range");
     expect(scrub?.getBoundingClientRect().top).toBeGreaterThan(stage.top + stage.height / 2);
@@ -152,13 +161,13 @@ describe("Up next over a television's film", () => {
     // are along the film's bottom, clear of it.
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
-    expectsTheTopRightCorner();
+    expectsTheBottomRightCorner(first);
     const buttons = document.querySelector(".player-overlay__buttons");
     expect(buttons?.getBoundingClientRect().top).toBeGreaterThan(stage.top + stage.height / 2);
     // Back hides the overlay and leaves the offer in its corner, where a remote's OK presses it.
     await press("{Escape}");
     await expect.poll(shown).toBe("convenience");
-    expectsTheTopRightCorner();
+    expectsTheBottomRightCorner(first);
     await press("{Enter}");
     await expect
       .poll(() => routeHref(services.navigation.route()))

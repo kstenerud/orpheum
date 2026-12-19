@@ -3,7 +3,7 @@
 // What is drawn over the film, laid out and driven as each device drives it (D538 §1; player-spec's
 // three places; brief-common's browser tests): the notes at the bottom-left stack there without
 // covering a control or each other; the sound-on Pill stands at the film's
-// top centre and takes every press; and the offers in the top-right corner, Skip, Up next and Still
+// top centre and takes every press; and the offers at the bottom right (R56), Skip, Up next and Still
 // watching, are reached and taken by a mouse, a finger, the keyboard and a remote; none has a ✕.
 
 import { PlayUpwardContext } from "./play-upward.ts";
@@ -431,7 +431,7 @@ function offerButton(name: string): HTMLElement {
   return found;
 }
 
-describe("the offers in the film's top-right corner (D538 §1, player-spec's OfferCard)", () => {
+describe("the offers at the film's bottom right (R56; D538 §1, player-spec's OfferCard)", () => {
   // A screen reader says a button by its name, and the card's words sit in an <output>, whose
   // content a button's name leaves out: the name is given them, the line under them describing it.
   it("names a card pressed itself by its words, as a screen reader says it", async () => {
@@ -459,18 +459,20 @@ describe("the offers in the film's top-right corner (D538 §1, player-spec's Off
     for (const offer of offers) {
       const named = [offer.take];
 
-      it(`draws ${offer.name} in the corner, taken by a mouse's press and a finger's tap, at ${at}`, async () => {
+      it(`draws ${offer.name} at the bottom right, taken by a mouse's press and a finger's tap, at ${at}`, async () => {
         const pressed: Pressed = [];
         await drawnOn(screen, { offer: offer.piece(pressed) });
         await shown();
         const card = document
           .querySelector(".convenience-area .offer-card")!
           .getBoundingClientRect();
-        // At the end of the overlay's top row, laid over it (the owner's look 1, 2026-11-23): inside
-        // the overlay's own padding, a phone's --space-2 --space-3, else --space-5 --space-6.
+        // At the film's bottom right, above where the buttons row is (R56): inside the overlay's own
+        // padding, a phone's --space-3, else --space-6, and over the scrub bar, which the rows start at.
         const isPhone = isPhoneLaidOut();
         expect(Math.round(window.innerWidth - card.right)).toBe(isPhone ? 12 : 32);
-        expect(Math.round(card.top)).toBe(isPhone ? 8 : 24);
+        expect(card.top).toBeGreaterThanOrEqual(window.innerHeight / 2);
+        const scrub = overlay().querySelector(".player-overlay__scrub")?.getBoundingClientRect();
+        expect(card.bottom).toBeLessThanOrEqual(scrub?.top ?? 0);
         expect(card.width).toBeLessThanOrEqual(Math.min(26 * 16, window.innerWidth - 48) + 0.5);
         for (const name of named) {
           await userEvent.click(offerButton(name));
@@ -497,11 +499,9 @@ describe("the offers in the film's top-right corner (D538 §1, player-spec's Off
         try {
           for (const name of named) {
             await shown();
-            overlay()
-              .querySelector<HTMLElement>(':is(button, [role=button])[aria-label="Play"]')
-              ?.focus();
-            // Up alone reaches the card's first button, the one that takes it: Up next's, with no
-            // ✕ before it (the owner, 2026-11-23).
+            overlay().querySelector<HTMLElement>(".player-overlay__scrub input")?.focus();
+            // Up alone from the scrub bar under it reaches the card's first button, the one that
+            // takes it (R56): Up next's, with no ✕ before it (the owner, 2026-11-23).
             await reachedBy(["{ArrowUp}"], () => document.activeElement === offerButton(name));
             expect(isRingShown()).toBe(true);
             await userEvent.keyboard("{Enter}");
