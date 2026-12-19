@@ -458,7 +458,7 @@ async function connectAttempt(
     await withinConnectTimeout(verdict);
     noteStep("WebRTC: the core held the connection");
     reportIfSlow(offered, { startedAt, gatheredAt, answeredAt, connectedAt });
-    return peerOf(peer);
+    return peerOf(peer, rtcConfig.iceServers);
   } catch (error: unknown) {
     noteFailure(error, signal);
     peer?.close();

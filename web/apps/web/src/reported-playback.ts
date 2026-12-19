@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { playerHistoryOf } from "@orpheum/player";
 import type { components, PlaybackReport } from "@orpheum/sdk";
 
 // The player's state as a problem report carries it (D524 §2), read from the video as ⁝'s Report a
@@ -14,8 +15,8 @@ export type SuggestedSoundOffset = components["schemas"]["ProblemReportSoundOffs
 /**
  * The player's state for a report from ⁝ (D524 §2): its file and its playback (by the number the
  * core's log lines name it by, when the page holds it), where the film stands, how it plays (its own
- * file as it is, or converted, at what rate over what link), and whether it plays, is paused or
- * waits for data.
+ * file as it is, or converted, at what rate over what link), whether it plays, is paused or waits
+ * for data, and the player's last ten minutes, where it played in chunks (D761 §2).
  */
 export function playbackNow(
   of: { readonly fileId: number; readonly playbackId?: number | undefined },
@@ -28,7 +29,14 @@ export function playbackNow(
     positionMs: video === null ? 0 : Math.max(0, Math.round(video.currentTime * 1000)),
     quality: qualityOf(playing),
     state: stateOf(video),
+    ...historyOf(video),
   };
+}
+
+/** The player's recent history in video, for a report; nothing where it has none (D761 §2). */
+function historyOf(video: HTMLVideoElement | null): Pick<ReportedPlayback, "history"> {
+  const history = video === null ? [] : playerHistoryOf(video);
+  return history.length === 0 ? {} : { history: [...history] };
 }
 
 /** How the film plays, in the report's words: "converted, 4000 kb/s over 12000 kb/s". */

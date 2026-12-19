@@ -186,7 +186,13 @@ export {
 } from "./media-credentials.ts";
 export type { Description, Signaller } from "./rtc-connect.ts";
 export type { CarrierSeen } from "./rtc-transport.ts";
-export { candidatePairsOf, pairsReportedMost, type CandidatePairSeen } from "./rtc-pairs.ts";
+export {
+  candidatePairsOf,
+  pairsReportedMost,
+  routeOf,
+  type CandidatePairSeen,
+  type RouteSeen,
+} from "./rtc-pairs.ts";
 export {
   ApiProblem,
   attachLogDetail,
@@ -194,6 +200,7 @@ export {
   dataOrThrow,
   failureText,
   noteForTheLog,
+  oneLine,
   problemFromAnswer,
   recentFailures,
   recentFailuresMost,
@@ -359,6 +366,7 @@ export {
   playerMovedItselfEvent,
   playerMovedSoundEvent,
   playerSwitchedQualityEvent,
+  qualitySwitchedOf,
   soundMovedOf,
 } from "./together-player-events.ts";
 export { PlaybackTold } from "./together-leader.ts";

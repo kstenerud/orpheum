@@ -9,7 +9,7 @@
  * says so, rather than failing obscurely.
  */
 
-import type { FetchRequest, MediaCredentials, OpenTogetherSocket } from "@orpheum/sdk";
+import type { FetchRequest, MediaCredentials, OpenTogetherSocket, RouteSeen } from "@orpheum/sdk";
 
 import type { Session } from "./session.ts";
 
@@ -17,7 +17,7 @@ import type { Session } from "./session.ts";
 export const loaderMajor = 1;
 
 /** The loader interface's minor version: what this source adds within the major. */
-export const loaderMinor = 9;
+export const loaderMinor = 10;
 
 /**
  * The meta element the client's build writes into its page's head naming loaderMajor, which the
@@ -42,6 +42,9 @@ export function loaderMajorMeta(): {
 
 /** The kind of path a loader's requests and media go over: a core's name, or WebRTC. */
 type LoaderPathKind = "direct" | "webrtc";
+
+/** The route the page's media take, as a problem report names it (D761 §6). */
+export type LoaderRoute = "http" | RouteSeen;
 
 /** The core the loader reached: its id, the fingerprint it holds for it, and the realm, when any. */
 interface LoadedCore {
@@ -129,6 +132,12 @@ export interface OrpheumLoader {
    * "http" of every load.
    */
   readonly mediaCarrierOf?: (url: string) => string;
+  /**
+   * The route the page's media take now, for a problem report (D761 §6): "http" to the core's name,
+   * or over WebRTC the selected pair's (the SDK's routeOf); undefined where the connection cannot
+   * say. Since minor 10: an older loader has none, and its client's reports say no route.
+   */
+  readonly routeInUse?: () => Promise<LoaderRoute | undefined>;
   /**
    * Tells listener each time the way to the core may work again: the browser back online, or the
    * WebRTC transport in use connected again after a time with none; returns its removal. The client's

@@ -324,6 +324,8 @@ describe("the kept path", () => {
     expect(loader.pathInUse?.()).toBe("direct");
     // The address a receiver that fetches a playlist itself reaches the core at (the AirPlay lab).
     expect(loader.directOriginInUse?.()).toBe(home.origin);
+    // The route a problem report says the media take: to the core's name, over HTTP (D761 §6).
+    await expect(loader.routeInUse?.()).resolves.toBe("http");
     kept.close();
     globalThis.fetch = realFetch;
   });

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Play } from "./play.tsx";
 import { resumes } from "./router.ts";
+import { createPathMoves } from "./services.ts";
 import { playbackPlayingHere } from "./playing-here.ts";
 import {
   bodyField,
@@ -68,6 +69,31 @@ describe("a problem reported from the Play page's ⁝", () => {
     const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
     expect(sent).toBeDefined();
     expect(bodyField(sent!, "playback")).toMatchObject({ fileId: 2, playbackId: 31 });
+  });
+
+  it("says the route the page's media take, as the loader tells it when the report is sent (D761 §6)", async () => {
+    const heard: Heard[] = [];
+    const served = servedBy(
+      { "POST /playback": [200, directDecision({ playbackId: 31 })], ...answers },
+      heard,
+    );
+    const route = async (): Promise<"paidRelay"> => await Promise.resolve("paidRelay");
+    mounted = await mount(
+      withServices(<Play fileId={2} start={resumes} />, {
+        ...served,
+        pathMoves: { ...createPathMoves(), route },
+      }),
+    );
+    await fire(
+      mounted.container.querySelector('[aria-haspopup][aria-label="Settings"]'),
+      new MouseEvent("click", { bubbles: true }),
+    );
+    await choosing(mounted, "Report a problem");
+    const dialog = mounted.container.querySelector('dialog[aria-label="Report a problem"]');
+    await enter(dialog?.querySelector("textarea"), "it waits");
+    await click(buttonWithText(mounted.container, "Send"));
+    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
+    expect(bodyField(sent!, "playback")).toMatchObject({ fileId: 2, route: "paidRelay" });
   });
 
   // The Pixel's walk, 2026-12-11: Settings → Report a problem opened no dialog. Its close left the

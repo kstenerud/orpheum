@@ -27,6 +27,7 @@ import {
 import { carryMediaOver, type MediaPath } from "@orpheum/sdk-web";
 
 import type { Reached, Reaching } from "./discovery-start.ts";
+import type { LoaderRoute } from "./loader-interface.ts";
 import { buildOfPage } from "./page-build.ts";
 import { pageOpenedOf, reportPathChoice, type PathChoice } from "./path-choice.ts";
 import { pathName } from "./transport-wanted.ts";
@@ -45,6 +46,8 @@ export interface KeptPath {
   readonly directOriginInUse: () => string | undefined;
   /** What carries the load of a media url now, for a stuck chunk's log (the SDK's mediaCarrierOf). */
   readonly mediaCarrierOf: (url: string) => string;
+  /** The route the media take now, for a problem report (D761 §6): "http", or the transport's. */
+  readonly routeInUse: () => Promise<LoaderRoute | undefined>;
   /**
    * Tells listener each time the way to the core may work again: on WebRTC, its transport's word
    * (RtcTransport.onBack: the browser back online, or a connection up after none); on a core's name,
@@ -205,6 +208,7 @@ export function keepPath(
     pathInUse: () => inUse.kind,
     directOriginInUse: () => (inUse.kind === "direct" ? inUse.origin : undefined),
     mediaCarrierOf,
+    routeInUse: async () => (inUse.kind === "direct" ? "http" : await inUse.transport.route()),
     onPathBack: used.onPathBack,
     onPathRefused: used.onPathRefused,
     setMediaCredentials: (named) => {

@@ -6,7 +6,7 @@
  * are given.
  */
 
-import type { CandidatePairSeen } from "./rtc-pairs.ts";
+import type { CandidatePairSeen, RouteSeen } from "./rtc-pairs.ts";
 import type { ChannelLike } from "./rtc-request.ts";
 
 /**
@@ -40,6 +40,8 @@ export interface PeerLike {
   networkChanged?(): void;
   /** Its candidate pairs as the browser sees them (rtc-pairs.ts); a test's peer may have none. */
   candidatePairs?(): Promise<CandidatePairSeen[]>;
+  /** The route its selected pair takes (rtc-pairs.ts's routeOf); a test's peer may not say. */
+  route?(): Promise<RouteSeen | undefined>;
 }
 
 /**

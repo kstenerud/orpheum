@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { candidatePairsOf, pairsReportedMost } from "./rtc-pairs.ts";
+import { candidatePairsOf, pairsReportedMost, routeOf } from "./rtc-pairs.ts";
 import type { ChannelLike } from "./rtc-request.ts";
 import { RtcTransport } from "./rtc-transport.ts";
 
@@ -164,5 +164,78 @@ describe("a WebRTC connection's candidate pairs as the browser sees them (local-
     expect(await saying.candidatePairs()).toEqual(pairs);
     const silent = new RtcTransport([{ createDataChannel: () => channel, close: () => undefined }]);
     expect(await silent.candidatePairs()).toEqual([]);
+  });
+});
+
+/** Stats with one selected pair, between a browser candidate and a core candidate as given. */
+function selectedBetween(browser: object, core: object): object[] {
+  return [
+    { id: "L", type: "local-candidate", ...browser },
+    { id: "R", type: "remote-candidate", ...core },
+    { id: "P", type: "candidate-pair", localCandidateId: "L", remoteCandidateId: "R" },
+    { id: "T", type: "transport", selectedCandidatePairId: "P" },
+  ];
+}
+
+describe("the route a WebRTC connection's selected pair takes, for a problem report (D761 §6)", () => {
+  const household = { urls: "turn:relay.home.example:3478", username: "1900000000:found" };
+  const paid = {
+    urls: ["turn:relay.example:3478", "turns:relay.example:5349"],
+    username: "1900000000:client:abcdefgh12:8000",
+  };
+  const stun = { urls: "stun:stun.example:3478" };
+  const host = { candidateType: "host", address: "3f2a.local" };
+  const outside = { candidateType: "srflx", address: "11.22.33.144" };
+
+  it("is on the household's network where both ends are addresses only it reaches, else across the internet", () => {
+    const lan = selectedBetween(host, { candidateType: "host", address: "192.168.1.199" });
+    expect(routeOf(lan, [])).toBe("lan");
+    expect(routeOf(selectedBetween(host, { candidateType: "host", address: "fd00::5" }), [])).toBe(
+      "lan",
+    );
+    expect(routeOf(selectedBetween(outside, outside), [])).toBe("internet");
+    const toPublicHost = selectedBetween(host, { candidateType: "host", address: "203.0.113.7" });
+    expect(routeOf(toPublicHost, [])).toBe("internet");
+  });
+
+  it("names the relay by the credential of the server the browser says it used, or of the one relay it was given", () => {
+    const relayed = (url?: string): object[] =>
+      selectedBetween(
+        { candidateType: "relay", address: "198.51.100.4", ...(url === undefined ? {} : { url }) },
+        outside,
+      );
+    const given = [stun, household, paid];
+    expect(routeOf(relayed("turn:relay.home.example:3478"), given)).toBe("householdRelay");
+    expect(routeOf(relayed("turns:relay.example:5349"), given)).toBe("paidRelay");
+    // Firefox gives no url: one relay alone tells; two cannot.
+    expect(routeOf(relayed(), [stun, paid])).toBe("paidRelay");
+    expect(routeOf(relayed(), [household, paid])).toBe("relay");
+    expect(routeOf(relayed(), [{ urls: "turn:other.example", username: "someone" }])).toBe("relay");
+  });
+
+  it("cannot tell which relay the core asked, and says none where no pair is selected", () => {
+    const viaCore = selectedBetween(outside, { candidateType: "relay", address: "198.51.100.4" });
+    expect(routeOf(viaCore, [household])).toBe("relay");
+    const unpaired = hairpinned.filter((entry) => entry.type !== "candidate-pair");
+    expect(routeOf(unpaired, [])).toBeUndefined();
+  });
+
+  it("is the route of the transport's first connection, or none from one that cannot say", async () => {
+    const channel: ChannelLike = {
+      readyState: "open",
+      send: () => undefined,
+      close: () => undefined,
+      listen: () => undefined,
+    };
+    const saying = new RtcTransport([
+      {
+        createDataChannel: () => channel,
+        close: () => undefined,
+        route: () => Promise.resolve("householdRelay" as const),
+      },
+    ]);
+    expect(await saying.route()).toBe("householdRelay");
+    const silent = new RtcTransport([{ createDataChannel: () => channel, close: () => undefined }]);
+    expect(await silent.route()).toBeUndefined();
   });
 });

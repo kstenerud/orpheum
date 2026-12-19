@@ -12,7 +12,7 @@
 
 import { apiPrefix, artPathPrefix, trickplayPathPrefix } from "./client.ts";
 import { reportFailure } from "./problem.ts";
-import type { CandidatePairSeen } from "./rtc-pairs.ts";
+import type { CandidatePairSeen, RouteSeen } from "./rtc-pairs.ts";
 import {
   backAfter,
   BackOnline,
@@ -327,12 +327,14 @@ export class RtcTransport {
     });
   }
 
-  /**
-   * The candidate pairs of the connection the transport holds longest, as the browser sees them, or
-   * none while it holds none or its connections cannot say.
-   */
+  /** Its longest-held connection's candidate pairs, as the browser sees them; none if it cannot. */
   async candidatePairs(): Promise<readonly CandidatePairSeen[]> {
     return (await this.links[0]?.peer.candidatePairs?.()) ?? [];
+  }
+
+  /** The route its longest-held connection takes (D761 §6); undefined if it cannot say. */
+  async route(): Promise<RouteSeen | undefined> {
+    return await this.links[0]?.peer.route?.();
   }
 
   /**

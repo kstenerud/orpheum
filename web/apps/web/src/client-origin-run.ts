@@ -273,6 +273,7 @@ export function loaderOver(
     pathInUse: kept.pathInUse,
     directOriginInUse: kept.directOriginInUse,
     mediaCarrierOf: kept.mediaCarrierOf,
+    routeInUse: kept.routeInUse,
     onPathBack: kept.onPathBack,
     onLocalNetworkAsking: reaching.onLocalNetworkAsking,
     willLeaveWhenSignedOut: leavesWhenSignedOut(core, at.config.hasRealms),

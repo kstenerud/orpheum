@@ -4,6 +4,7 @@ import { firstCharacters, lastCharacters, playerBufferedFirstEvent } from "@orph
 import type { Events } from "hls.js";
 import Hls, { type BufferCodecsData, type ErrorData } from "hls.js";
 
+import { keepHistory, type HistoryHls } from "./history.ts";
 import { linkNoter } from "./link-estimate.ts";
 
 /**
@@ -300,8 +301,11 @@ export function hlsFailureText(
   return `${data.type} ${errorText(data)}; status ${code}; carried ${carrier}`;
 }
 
-/** What diagnosing a playback needs of hls.js. */
-export interface DiagnosedHls {
+/** What diagnosing a playback needs of hls.js: what it hears itself, and what its history hears. */
+export type DiagnosedHls = HeardByDiagnosis & HistoryHls;
+
+/** What a diagnosis hears of hls.js itself. */
+interface HeardByDiagnosis {
   on: ((
     event: typeof Hls.Events.FRAG_BUFFERED,
     listener: (
@@ -351,13 +355,15 @@ export interface DiagnosedHls {
 /**
  * Keeps video's diagnosis as hls.js appends to its buffers and reports errors, and tells video by
  * playerBufferedFirstEvent as each playlist's first chunk is buffered. Its start's steps are timed by
- * nowMs (startStepsOf).
+ * nowMs (startStepsOf), and so is the player's recent history it keeps for a report (keepHistory, D761
+ * §2), its listeners first.
  */
 export function diagnose(
   hls: DiagnosedHls,
   video: EventTarget,
   nowMs: () => number = () => performance.now(),
 ): void {
+  keepHistory(hls, video, nowMs);
   const diagnosis = newKept();
   diagnoses.set(video, diagnosis);
   keepSteps(hls, diagnosis, nowMs);

@@ -13,6 +13,7 @@
 export { hlsErrorFailure, mediaErrorFailure, playbackFailures } from "./failure.ts";
 export type { PlaybackFailed, PlaybackFailure } from "./failure.ts";
 export { codecsOf, diagnosisOf, startStepsOf } from "./diagnosis.ts";
+export { playerHistoryOf, type PlayerMoment } from "./history.ts";
 export { steadinessNoter, steadinessOf } from "./steadiness.ts";
 export { linkSpreadOf, takeLinkNotes } from "./link-estimate.ts";
 export type { PlaybackDiagnosis, StartSteps } from "./diagnosis.ts";

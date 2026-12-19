@@ -78,7 +78,7 @@ function isPrivateIPv6(text: string): boolean {
  * resolves only on the client's own LAN, and the core never checks a private address it was offered
  * through a discovery (internal/core/rtcapi's relayed offers).
  */
-function isReachableFromOutside(address: string): boolean {
+export function isReachableFromOutside(address: string): boolean {
   const parts = ipv4Parts(address);
   if (parts !== undefined) {
     return !isPrivateIPv4(parts);

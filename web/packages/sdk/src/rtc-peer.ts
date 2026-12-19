@@ -5,12 +5,13 @@
  * its word, once, that it is gone, judged from its states (D273 §8, plans/webrtc-transport.md W2d).
  */
 
-import { candidatePairsOf } from "./rtc-pairs.ts";
+import { candidatePairsOf, routeOf } from "./rtc-pairs.ts";
 import { channelOf } from "./rtc-request.ts";
 import type { PeerLike } from "./rtc-transport.ts";
 import { noteStep } from "./steps.ts";
 import type {
   IceConnectionState,
+  IceServer,
   PeerConnectionState,
   RtcPeer,
   SignalingState,
@@ -217,9 +218,10 @@ function lookAfter(unrunMs: number, judge: () => void, gone: (why: string) => vo
 /**
  * A browser's peer connection as the transport uses it: each channel delivers ArrayBuffers, it says
  * whether it can carry a request now (canCarry) and each time its states were judged, and it says
- * once when it is gone, and why (watchGone), judged at once when told its network changed.
+ * once when it is gone, and why (watchGone), judged at once when told its network changed; and the
+ * route its selected pair takes, its relay told by iceServers, the ones it was made with.
  */
-export function peerOf(peer: RtcPeer): PeerLike {
+export function peerOf(peer: RtcPeer, iceServers: readonly IceServer[] = []): PeerLike {
   let stopWatching = (): void => undefined;
   const judgedListeners: (() => void)[] = [];
   const changedListeners: (() => void)[] = [];
@@ -239,6 +241,7 @@ export function peerOf(peer: RtcPeer): PeerLike {
       peer.close();
     },
     candidatePairs: async () => candidatePairsOf((await peer.getStats()).values()),
+    route: async () => routeOf((await peer.getStats()).values(), iceServers),
     canCarry: () => canCarry(peer),
     onJudged: (listener) => {
       judgedListeners.push(listener);

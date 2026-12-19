@@ -11,7 +11,7 @@ import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createContext, use, useSyncExternalStore, type Context } from "react";
 
 import type { LinkDebug } from "./link-debug.ts";
-import type { OrpheumLoader } from "./loader-interface.ts";
+import type { LoaderRoute, OrpheumLoader } from "./loader-interface.ts";
 import type { Navigation } from "./navigation.ts";
 import type { Route } from "./router.ts";
 import type { Session } from "./session.ts";
@@ -178,6 +178,11 @@ export interface PathMoves {
    * a playlist itself, as an AirPlay receiver does, is handed it on (plans/airplay.md item 2).
    */
   readonly directOrigin?: (() => string | undefined) | undefined;
+  /**
+   * The route the page's media take now, for a problem report (D761 §6), under a loader that says
+   * it (since its minor 10); undefined where it cannot say. Absent on the core's own origin.
+   */
+  readonly route?: (() => Promise<LoaderRoute | undefined>) | undefined;
 }
 
 /**
@@ -219,22 +224,22 @@ export function createPathMoves(): PathMoves & {
 /**
  * The path moves a loader tells of, with the name of the path each went to, for the screens that
  * read again on a move and the play report that logs it (the owner, 2026-10-17), the kind of path
- * in use, where the loader says it (since its minor 2), and the core's name it goes to directly,
- * where the loader says it (since its minor 6).
+ * in use, where the loader says it (since its minor 2), the core's name it goes to directly,
+ * where the loader says it (since its minor 6), and the route the media take, where it says it
+ * (since its minor 10).
  */
 export function pathMovesHeardFrom(
-  onPathMove: OrpheumLoader["onPathMove"],
-  pathInUse?: OrpheumLoader["pathInUse"],
-  directOriginInUse?: OrpheumLoader["directOriginInUse"],
+  loader: Pick<OrpheumLoader, "onPathMove" | "pathInUse" | "directOriginInUse" | "routeInUse">,
 ): PathMoves {
   const pathMoves = createPathMoves();
-  onPathMove((to) => {
+  loader.onPathMove((to) => {
     pathMoves.moved(to);
   });
   return {
     ...pathMoves,
-    isOverWebrtc: () => pathInUse?.() === "webrtc",
-    directOrigin: () => directOriginInUse?.(),
+    isOverWebrtc: () => loader.pathInUse?.() === "webrtc",
+    directOrigin: () => loader.directOriginInUse?.(),
+    route: async () => await loader.routeInUse?.(),
   };
 }
 

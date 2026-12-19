@@ -591,6 +591,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // bar of what plays keeps the page's scroll and focus clear of the window's foot (scroll-into-view.ts
 // takes the highest of what covers it) and an arrow from the rail returns to the page, not the bar's
 // chips (focus-navigation.ts). No dependency came with it. Meant: nothing focused stands behind the bar.
+// Then, 2026-12-19, the page that joins a session 723 to 725 kB, by under 2 kB at its edge: a problem
+// report holds the player's last ten minutes and the route its media take (D761 §2, §6;
+// @orpheum/player's history.ts, the sdk's routeOf), which every page that plays carries to report
+// from. No dependency came with it. Meant: a slow link is diagnosable from one report.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -599,7 +603,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 388,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 723,
+  playing: 725,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */
