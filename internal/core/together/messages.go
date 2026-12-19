@@ -46,6 +46,10 @@ const (
 	// MessageLink is a device's own judgement of its link, poor or fine (Link, D740 §10): shown to
 	// everyone in the roster, it changes nothing of whom the group waits for.
 	MessageLink MessageType = "link"
+	// MessageRole is a device saying the part it now fulfils (DeviceRole) and, as its hello does,
+	// whether it can set its player's rate: a page's one connection takes the part of what the page
+	// does now, a player mounting or leaving it.
+	MessageRole MessageType = "role"
 )
 
 // The messages the server sends.
@@ -91,6 +95,9 @@ const (
 
 // plays is whether a device of the role plays the film, and so takes part in the group's sync.
 func (role DeviceRole) plays() bool { return role == RoleVideo || role == RoleBoth }
+
+// isKnown is whether the role is one of the device roles.
+func (role DeviceRole) isKnown() bool { return role.plays() || role == RolePanel }
 
 // CommandKind is one thing a command asks of the group.
 type CommandKind string
@@ -468,10 +475,12 @@ type Inbound struct {
 	// Credential, in a hello, is the membership's (D243 §2); SessionToken, in a hello, a signed-in
 	// person's session token, which makes the membership theirs. Recording their viewing waits
 	// with D246 §4.
-	Credential   string     `json:"credential,omitempty"`
-	SessionToken string     `json:"sessionToken,omitempty"`
-	Role         DeviceRole `json:"role,omitempty"`
-	CanSetRate   bool       `json:"canSetRate,omitempty"`
+	Credential   string `json:"credential,omitempty"`
+	SessionToken string `json:"sessionToken,omitempty"`
+	// Role and CanSetRate, in a hello and in a role, are the part the device fulfils and whether its
+	// player can set its rate.
+	Role       DeviceRole `json:"role,omitempty"`
+	CanSetRate bool       `json:"canSetRate,omitempty"`
 	// ClientScript, in a hello, is the web client's script the page runs, "index-DCLi77_b.js", logged so
 	// a device's report says which client made it: an iPhone's tab ran an old one through a day of
 	// updates, and nothing said so (agent-failures A28).

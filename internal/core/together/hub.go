@@ -340,7 +340,7 @@ func (each *device) takeState(message Inbound) {
 			each.playback = message.Playback
 		}
 	case MessageHello, MessagePing, MessageCommand, MessageRTC, MessageNote, MessageStanding, MessageSound,
-		MessagePicture, MessageCastState, MessageLink, MessageWelcome, MessagePong, MessageGroup,
+		MessagePicture, MessageCastState, MessageLink, MessageRole, MessageWelcome, MessagePong, MessageGroup,
 		MessageRoster, MessageError, MessageEnded, MessageHostMoved:
 	}
 }
@@ -633,7 +633,7 @@ func (hub *Hub) Attach(
 	ctx context.Context, hello Inbound, signedIn *SignedIn, tuning Tuning, send Sender,
 ) (Attachment, error) {
 	credential, role, canSetRate := hello.Credential, hello.Role, hello.CanSetRate
-	if !role.plays() && role != RolePanel {
+	if !role.isKnown() {
 		return Attachment{}, fmt.Errorf("role %q: want video, panel or both", role)
 	}
 	hub.mutex.Lock()

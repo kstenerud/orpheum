@@ -251,7 +251,7 @@ func (current *session) takeAside(ctx context.Context, now time.Time, who *membe
 	case MessageLink:
 		current.takeLink(ctx, who, from, message.Link)
 	case MessageHello, MessagePing, MessageState, MessageCommand, MessageSuspend, MessageResume, MessageCastState,
-		MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
+		MessageRole, MessageRTC, MessageWelcome, MessagePong, MessageGroup, MessageRoster, MessageError, MessageEnded,
 		MessageHostMoved:
 		// Handle takes these itself, never here.
 	}

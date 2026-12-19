@@ -354,6 +354,15 @@
 //   - A device's state report sends the roster only when it changed what every device was last
 //     told, and a message to every device is encoded once for them all. Enforced by
 //     TestHub_AStateThatChangesNothingSendsNoRoster and TestBroadcast_IsEncodedOnceForEveryDevice.
+//   - A device's role changes in place as it says a new one (MessageRole): a page holds one
+//     connection per membership, whose role is what the page does now. Coming to play it starts as a
+//     hello in that role would, loading, and contends for the lead as its state brings the film;
+//     ceasing to play ends its run and, leading, hands the lead on as a leader gone does
+//     (goneBecause panel). The roster says the new role; a role that is none of the three is
+//     refused. Enforced by TestHub_ADevicesRoleMessageChangesItsRoleInTheRoster,
+//     TestHub_APanelBecomingAPlayerContendsForTheLead,
+//     TestHub_ALeaderBecomingAPanelPassesTheLeadAsALeavingLeaderDoes and
+//     TestHub_AnUnknownRoleIsRefused.
 //   - Voice signalling goes only to the device it names. Enforced by
 //     TestHub_RelaysVoiceSignallingToTheDeviceItNames.
 //   - A discovery finds the core by each unused link's locate hash, its offers proven under the link's
