@@ -18,8 +18,8 @@ const ownHeadings: Readonly<Record<string, number>> = {
   "library-browse.tsx": 2,
   // A title's name stands beside its poster, in the head a film, a series and an episode share.
   "title-head.tsx": 1,
-  // The playing page's title, over the picture: the way up itself on a television.
-  "play-up.tsx": 2,
+  // The playing page's title, over the picture, beside its ← (player-back.tsx).
+  "play-up.tsx": 1,
   // A guest's page of a watch together, drawn over the picture with no shell around it.
   "together-guest-controls.tsx": 1,
   // The signed-out forms, a card in the middle of a window with no shell.
@@ -44,8 +44,6 @@ const ownWaysUp: Readonly<Record<string, number>> = {
   // A title's and a series' trail lies over the poster, above the head they share.
   "title.tsx": 1,
   "series.tsx": 1,
-  // The playing page's way up is its title.
-  "play-up.tsx": 1,
   // A frame's page on a phone: the way back to the frame's list, whatever page is drawn under it.
   "listed-pages-frame.tsx": 1,
   // Making a library has no heading of its own: its form's is shared with the first run's.

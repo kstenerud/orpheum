@@ -133,13 +133,13 @@ describe("playing a file", () => {
   it("names the film above the picture, and nothing where the file is filed as no title", async () => {
     const named = await playedMarkup(directDecision({ titleName: "Metropolis" }));
     expect(named).toMatch(
-      /<\/nav><h1 class="play__title">Metropolis<\/h1><div class="ends-place"><\/div><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
+      /<\/a><h1 class="play__title">Metropolis<\/h1><div class="ends-place"><\/div><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
     );
     const unnamed = await playedMarkup(directDecision());
     expect(unnamed).not.toContain("play__title");
   });
 
-  it("offers its trail up to the film's page, first on the page, and no Back of its own (D367 §6, §8)", async () => {
+  it("offers its one ← up to the film's page, first on the page, no trail and no Back of its own (R41, D367 §6)", async () => {
     const markup = await playedMarkup(
       directDecision({
         titleName: "Metropolis",
@@ -147,19 +147,19 @@ describe("playing a file", () => {
       }),
     );
     expect(markup).toMatch(
-      /^<div class="play-layer"><nav class="up-trail" aria-label="Where you are" data-focus-before-arrival=""><ol class="up-trail__crumbs"><li><a href="\/browse\?library=1">Films<\/a><\/li><li><a href="\/titles\/10">Metropolis<\/a><\/li><li aria-current="page">Playing<\/li><\/ol><\/nav>/u,
+      /^<div class="play-layer"><a href="\/titles\/10" class="player-back" aria-label="Back to Metropolis" data-focus-before-arrival="">/u,
     );
+    expect(markup).not.toContain("up-trail");
     expect(markup).not.toContain("back-button");
   });
 
-  it("puts what plays' own page last before the playing, a press up (the owner, 2026-10-28)", async () => {
+  it("goes up to what plays' own page, a press up (the owner, 2026-10-28)", async () => {
     const trailOf = async (plays: Parameters<typeof directDecision>[0]): Promise<string> => {
       const markup = await playedMarkup(directDecision(plays));
-      const crumbs = /<ol class="up-trail__crumbs">(.*?)<\/ol>/u.exec(markup)?.[1] ?? "";
-      return [...crumbs.matchAll(/<li[^>]*>(.*?)<\/li>/gu)]
-        .map((part) => part[1])
-        .slice(-2)
-        .join(" › ");
+      const arrow = /<a href="([^"]*)" class="player-back" aria-label="Back to ([^"]*)"/u.exec(
+        markup,
+      );
+      return `<a href="${arrow?.[1] ?? ""}">${arrow?.[2] ?? ""}</a> › Playing`;
     };
     const episode = { seriesId: 20, seriesName: "Glass Tide", seasonNumber: 2, episodeNumber: 3 };
     expect(

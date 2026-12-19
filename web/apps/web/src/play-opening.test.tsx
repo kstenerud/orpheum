@@ -35,10 +35,10 @@ describe("the Play page while its playback opens (the owner, 2026-11-28)", () =>
     );
     expect(page.container.textContent).toContain("Loading");
     expect(page.container.querySelector("h1.play__title")?.textContent).toBe("Metropolis");
-    const trail = [...page.container.querySelectorAll(".up-trail a")];
-    expect(trail.map((link) => link.getAttribute("href"))).toEqual([
-      "/browse?library=4",
+    const back = page.container.querySelector(".player-back");
+    expect([back?.getAttribute("href"), back?.getAttribute("aria-label")]).toEqual([
       "/titles/31",
+      "Back to Metropolis",
     ]);
     page.unmount();
   });

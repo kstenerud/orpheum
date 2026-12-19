@@ -11,6 +11,7 @@ export const enNavigation = {
   trail: {
     label: "Where you are",
     up: "‹ {{name}}",
+    back: "Back to {{name}}",
     episode: "{{code}} {{name}}",
     season: "S{{season}}",
     episodeNumber: "E{{number}}",

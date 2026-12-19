@@ -19,7 +19,7 @@ import {
   useEpisodesReachedLetGoOnGoing,
 } from "./episode-reached.ts";
 import { createNavigation } from "./navigation.ts";
-import { PlayTrail } from "./play-up.tsx";
+import { PlayTop } from "./play-up.tsx";
 import { Series, type SeriesDetail } from "./series.tsx";
 import { useRoute } from "./services.ts";
 import {
@@ -148,14 +148,18 @@ describe("a series' page, one page with a season picker (D367 §9)", () => {
   it("is told of an episode played, as of one whose page was shown, to show its season", async () => {
     shown = await mount(
       withServices(
-        <PlayTrail
-          upward={{ crumbs: [], here: "Episode 42" }}
+        <PlayTop
+          titleName="Episode 42"
+          isOwn
+          video={null}
           plays={{
             itemId: 42,
             kind: "episode",
             episode: { seriesId: 7, seriesName: "Other Run", seasonNumber: 3, episodeNumber: 2 },
           }}
-        />,
+        >
+          {null}
+        </PlayTop>,
       ),
     );
     expect(episodeReachedOf(7)).toEqual({ season: 3, episodeId: 42 });

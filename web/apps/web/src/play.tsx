@@ -208,7 +208,7 @@ function PlayerView(
   usePlayedMediaMetadata(isOwn ? decision.plays?.itemId : undefined, isOwn ? titleName : undefined);
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
-      <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>
+      <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn} video={video}>
         <LeavesAtTheEnd video={video} isNothingNext={isNothingNext} />
         <PlayContext value={ways}>
           <PlayArea isOwn={isOwn} fileId={fileId} video={video}>

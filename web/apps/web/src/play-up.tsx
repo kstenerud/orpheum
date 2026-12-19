@@ -8,11 +8,11 @@ import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { useBackTarget } from "./input-told.ts";
 import { PlayUpwardContext } from "./play-upward.ts";
 import { BackIcon } from "./player-icons.tsx";
+import { BackArrow } from "./player-back.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
-import { beforeArrivalMark } from "./focus-navigation.ts";
-import { isOnTelevision, useIsUpright } from "./input-mode.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import { UpLink } from "./up-link.tsx";
-import { UpTrail, useLibraryContext } from "./up-trail.tsx";
+import { useLibraryContext } from "./up-trail.tsx";
 import {
   episodeCrumbs,
   episodeHere,
@@ -114,66 +114,45 @@ function routesOf(hrefs: string): Route[] {
 }
 
 /**
- * The Play page's way up, at its top (D367 §8): on a computer or a phone its trail; on a television
- * none here, its player's overlay holding its Up (OverlayUp), and a remote's Back
- * with nothing of the app behind going up as the Up does. Notes an episode played, whose series'
- * page shows its season when returned to (§9).
+ * The Play page's way out, at its top (R41, D753 §2): its one ← (BackArrow), up to the page of what
+ * plays; on a television none here, its player's overlay holding its Up (OverlayUp), and a remote's
+ * Back with nothing of the app behind going up as the Up does. Notes an episode played, whose
+ * series' page shows its season when returned to (D367 §9).
  */
-export function PlayTrail(props: { readonly upward: Upward; readonly plays: Plays }): JSX.Element {
-  useEpisodePlayed(props.plays);
-  return isOnTelevision() ? (
-    <UpByTheRemote up={parentOf(props.upward)?.to ?? { screen: "home" }} />
-  ) : (
-    <UpTrail upward={props.upward} />
-  );
-}
-
-/**
- * The Play page's heading on a phone or a tablet held upright: one link, "‹ S1E1 Pilot", what plays
- * and the way up to its page, as a cast's remote has it (the owner, 2026-11-28: "On the playback page
- * we don't need the full path back to the top library, nor do we need a second copy of the title").
- * A stop above the page's arrival, as the trail is; Back with nothing of the app behind goes there
- * too. Notes an episode played, as the trail does.
- */
-function UpAsHeading(props: {
+function PlayBack(props: {
   readonly upward: Upward;
   readonly plays: Plays;
-}): JSX.Element | null {
+  readonly video: HTMLVideoElement | null;
+}): JSX.Element {
   useEpisodePlayed(props.plays);
   const parent = parentOf(props.upward);
-  useBackTarget(parent?.to ?? { screen: "home" });
-  return parent === undefined ? null : (
-    <h1 className="play__title play__title--up" {...beforeArrivalMark}>
-      <UpLink crumb={parent} className="play__up">
-        <BackIcon />
-        <span className="play__up-name">{parent.label}</span>
-      </UpLink>
-    </h1>
+  return isOnTelevision() ? (
+    <UpByTheRemote up={parent?.to ?? { screen: "home" }} />
+  ) : (
+    <BackArrow parent={parent} video={props.video} />
   );
 }
 
 /**
- * The Play page's top, its trail and the film's name (held upright, the one link that is both,
- * UpAsHeading), over children, the player, whose full-screen
- * overlay finds its Up by PlayUpwardContext; a cast's receiver shows neither (D337 §3).
- * Notes on the page's history entry its title's page, which Back or Forward shows in its place.
+ * The Play page's top, its ← and the film's name, over children, the player, whose full-screen
+ * overlay finds its Up by PlayUpwardContext; a cast's receiver shows neither (D337 §3). video is
+ * the film playing, which ← puts in picture-in-picture; null while none is. Notes on the page's
+ * history entry its title's page, which Back or Forward shows in its place.
  */
 export function PlayTop(props: {
   readonly plays: Plays;
   readonly titleName: string | undefined;
   readonly isOwn: boolean;
+  readonly video: HTMLVideoElement | null;
   readonly children: ReactNode;
 }): JSX.Element {
   const { plays, titleName, isOwn } = props;
   const upward = usePlayUpward(plays, titleName);
   useTitleNotedInPlace(plays?.itemId);
-  const hasUpAsHeading = useIsUpright() && !isOnTelevision();
-  const titleHeading =
-    titleName === undefined ? null : <h1 className="play__title">{titleName}</h1>;
-  const heading = hasUpAsHeading ? <UpAsHeading upward={upward} plays={plays} /> : titleHeading;
+  const heading = titleName === undefined ? null : <h1 className="play__title">{titleName}</h1>;
   return (
     <>
-      {isOwn && !hasUpAsHeading ? <PlayTrail upward={upward} plays={plays} /> : null}
+      {isOwn ? <PlayBack upward={upward} plays={plays} video={props.video} /> : null}
       <EndsUnderTheHeading heading={isOwn ? heading : null}>
         <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
       </EndsUnderTheHeading>
@@ -197,7 +176,7 @@ export function OpeningTop(props: {
   return title === undefined || !props.isOwn ? (
     props.children
   ) : (
-    <PlayTop plays={plays} titleName={title.name} isOwn>
+    <PlayTop plays={plays} titleName={title.name} isOwn video={null}>
       {props.children}
     </PlayTop>
   );

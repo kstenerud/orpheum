@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The player's ← (player-back.tsx): the arrow drawn 40 px over a 44 px press. */
+.player-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  color: inherit;
+}
+
+.player-back .player-icons__icon {
+  width: 40px;
+  height: 40px;
+}
