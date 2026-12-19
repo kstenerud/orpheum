@@ -125,7 +125,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D117](working-notes.md#d117--the-session-link-is-the-grant-revocation-is-the-control-and-the-creator-owns-what-plays) The session link is the grant, revocation is the control, and the creator owns what plays — *revisited by D119, D121*
 - [D118](working-notes.md#d118--the-scan-is-incremental-prioritised-and-steerable-and-playability-comes-first) The scan is incremental, prioritised, and steerable, and playability comes first — *revisited by D193*
 - [D119](working-notes.md#d119--a-join-link-admits-membership-is-what-persists-rotation-is-seamless-ejection-is-owner-only-and-a-cap-bounds-the-leak) A join link admits; membership is what persists. Rotation is seamless, ejection is owner-only, and a cap bounds the leak — *revisited by D120, D187*
-- [D120](working-notes.md#d120--a-participant-is-a-person-devices-attach-to-them-with-roles-and-the-cap-counts-people) A participant is a person; devices attach to them with roles, and the cap counts people
+- [D120](working-notes.md#d120--a-participant-is-a-person-devices-attach-to-them-with-roles-and-the-cap-counts-people) A participant is a person; devices attach to them with roles, and the cap counts people — *revisited by D760*
 - [D121](working-notes.md#d121--an-ability-is-a-row-in-a-closed-table-with-a-two-valued-grant-chosen-at-session-creation) An ability is a row in a closed table with a two-valued grant, chosen at session creation — *revisited by D246*
 - [D122](working-notes.md#d122--the-session-is-the-object-what-plays-is-mutable-state-on-it-and-a-guest-sees-the-stream-rather-than-the-library) The session is the object; what plays is mutable state on it, and a guest sees the stream rather than the library
 - [D123](working-notes.md#d123--bandwidth-is-per-participant-the-group-shares-a-position-not-a-stream) Bandwidth is per-participant; the group shares a position, not a stream
@@ -765,6 +765,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D757](working-notes.md#d757--a-persons-chip-shows-one-letter-of-their-name-whatever-the-font-or-the-magnification-amending-d440-2) A person's chip shows one letter of their name, whatever the font or the magnification, amending D440 §2
 - [D758](working-notes.md#d758--a-failure-of-something-that-should-work-is-said-in-a-dialog-the-person-dismisses-never-by-a-greyed-control-or-a-warning-left-on-the-page) A failure of something that should work is said in a dialog the person dismisses, never by a greyed control or a warning left on the page
 - [D759](working-notes.md#d759--a-page-holds-one-watch-together-connection-per-membership-its-role-what-the-page-does) A page holds one Watch Together connection per membership, its role what the page does
+- [D760](working-notes.md#d760--a-device-holds-a-set-of-capabilities-not-a-role-video-hear-speak-and-control-no-two-of-a-persons-devices-sharing-video-hear-or-speak-amending-d120-d338-4-and-d759-23) A device holds a set of capabilities, not a role: video, hear, speak and control, no two of a person's devices sharing video, hear or speak, amending D120, D338 §4 and D759 §2–§3
 
 ## Archived
 

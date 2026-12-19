@@ -40906,3 +40906,53 @@ lint's `no-restricted-imports` on `createTogetherConnection` outside it (one mak
 `video` until the owner says otherwise.
 
 **Status:** proposed.
+
+## D760 — A device holds a set of capabilities, not a role: video, hear, speak and control, no two of a person's devices sharing video, hear or speak, amending D120, D338 §4 and D759 §2–§3
+
+**Proposed** (2026-12-19), from the owner's model of four capabilities; the text is for the owner's review. Amends
+[D120](#d120--a-participant-is-a-person-devices-attach-to-them-with-roles-and-the-cap-counts-people)'s
+roles, [D338](#d338--a-cast-goes-to-the-devices-tab-in-front-its-receiver-keeps-a-televisions-controls-and-leaves-by-back-or-a-double-ok-and-stop-casting-returns-it-to-the-page-it-was-on)
+§4's two roles and
+[D759](#d759--a-page-holds-one-watch-together-connection-per-membership-its-role-what-the-page-does)
+§2–§3; keeps D759's one connection per membership.
+
+The roles `video`, `panel` and `both` were combinations of separate jobs, `both` there only because
+one name could not say two. The owner: *"This feels to me like trying to stuff more meaning into an
+enum than it is designed for. From what I can tell, a device can fulfill one to multiple roles: play
+video, play voice from other people, record the user's voice to send out, and send commands. We just
+want to make sure that no two devices of the same user's in the session have an overlapping role
+set."*
+
+1. **A device holds a set of capabilities**, said in its hello and changed on the same connection:
+   - `video`: plays the film, takes part in the group's sync, and may lead;
+   - `hear`: plays the others' voices;
+   - `speak`: sends the person's microphone;
+   - `control`: sends the transport (play, pause, seek).
+   An empty set is a device that only watches the roster.
+2. **No two of a person's devices share `video`, `hear` or `speak`.** `control` is shared freely: two
+   of a person's devices pressing pause conflict no more than two people do, and a television's remote
+   and a phone in hand together are ordinary.
+3. **The newest claim takes the capability over.** The server takes it from the device that held it
+   and tells that device, which stops doing it: a phone that starts casting takes `video` from the
+   laptop, as a person picking it up means. A device losing `video` while it led hands the lead on as
+   a leader gone does (D759 §3).
+4. **`hear` and `speak` may be on different devices.** The owner: *"You could move all of the things
+   that cause sound into one device the user has headphones on, and use another device for its
+   microphone. So for example: Their TV does video and voice (hearing), and their phone is the
+   microphone."* A device's own default takes both together; splitting them is the person's choice.
+   Echo cancellation works only on the device that both plays and records, so a split is meant for
+   headphones on the hearing device: a television's speakers heard by the phone's microphone come
+   back to the others (D120's research on microphone geometry).
+5. **Voice follows the capabilities:** a `speak` device sends audio, a `hear` device receives it,
+   one with both does both; voice partners are chosen by them, no longer by role names.
+6. **A page claims what it does now** (D759 §2, restated): `video` while a player is mounted on it,
+   `hear` and `speak` while its voice is on, `control` while it offers the transport. A guest's page
+   is no exception: it claims `video` only while a player is on it, which settles D759's open guest
+   question.
+
+**Wire:** the hello's `role` and the `role` message carry a capability set in place of the role
+name, and a message tells a device which capability it lost (§3).
+
+**Proven by:** none yet: built after the revamp's slices 2+4 land.
+
+**Status:** proposed.
