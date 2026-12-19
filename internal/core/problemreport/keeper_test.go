@@ -66,6 +66,8 @@ type keeperFixture struct {
 	clock    *clocktest.Fake
 	nodes    *fakeNodes
 	userID   int64
+	// coreLog logs into the core's recent log.
+	coreLog *slog.Logger
 	// logs is what the keeper said.
 	logs *strings.Builder
 }
@@ -92,7 +94,7 @@ func newKeeperFixture(t *testing.T) *keeperFixture {
 		House: func() string { return "hillhouse" }, Logger: slog.New(slog.NewJSONHandler(logs, nil)),
 	})
 	return &keeperFixture{
-		keeper: keeper, database: database, clock: clock, nodes: fake, logs: logs,
+		keeper: keeper, database: database, clock: clock, nodes: fake, logs: logs, coreLog: coreLogger,
 		userID: storetest.InsertUser(t, database, "danielle", "user"),
 	}
 }
@@ -167,6 +169,34 @@ func TestMake_KeepsTheCoresAndEachNodesLogAndNamesANodeThatGaveNoneAbsent(t *tes
 	}
 	if len(fixture.nodes.asked) != 2 {
 		t.Errorf("asked nodes %v for their logs; want the two connected ones alone", fixture.nodes.asked)
+	}
+}
+
+// A report made days after a playback still holds the playback's own lines, kept a week, though the
+// core's other lines of then are gone (D761 §7).
+func TestMake_HoldsAPlaybacksLinesFromDaysBefore(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	threeDaysBefore := keeperStart.Add(-3 * 24 * time.Hour)
+	for _, logged := range []struct {
+		logger  *slog.Logger
+		message string
+	}{
+		{fixture.coreLog.With(slogx.PlaybackIDKey, int64(3)), "the playback's slow chunk"},
+		{fixture.coreLog, "the core's other step"},
+	} {
+		record := slog.NewRecord(threeDaysBefore, slog.LevelInfo, logged.message, 0)
+		if err := logged.logger.Handler().Handle(t.Context(), record); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	full := fixture.download(t, fixture.report(t, "it stalled on Monday"), problemreport.FormFull)
+	if !strings.Contains(full, "the playback's slow chunk") {
+		t.Errorf("the report does not hold the playback's line of three days before:\n%s", full)
+	}
+	if strings.Contains(full, "the core's other step") {
+		t.Errorf("the report holds the core's other line of three days before, kept a day alone:\n%s", full)
 	}
 }
 

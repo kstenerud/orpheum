@@ -125,6 +125,9 @@
 //   - A report holds the core's recent log at every level and each connected node's; a node that
 //     gave none is named absent with why and when it was last heard. Enforced by
 //     TestMake_KeepsTheCoresAndEachNodesLogAndNamesANodeThatGaveNoneAbsent.
+//   - A report holds a playback's own lines at info and above from up to 7 days before, as the
+//     recent log keeps them, though its other lines of then are gone (D761 §7). Enforced by
+//     TestMake_HoldsAPlaybacksLinesFromDaysBefore.
 //   - A report holds too the newest EarlierLinesMost lines of the core's recent log files from before
 //     it last started, under a name of their own before the core's, made safe as its own lines are
 //     (D524 §3); and each node's that sends them (protocol 88) before the node's own

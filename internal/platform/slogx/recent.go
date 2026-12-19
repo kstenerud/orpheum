@@ -10,22 +10,34 @@ import (
 	"time"
 )
 
-// RecentLimits bound what a Recent keeps: every line for Fine, a line at info or above for Kept,
-// and no more than the counts of either, the oldest going first.
+// RecentLimits bound what a Recent keeps: every line for Fine, a line at info or above for Kept, one
+// of those of a playback's own, carrying PlaybackIDKey, for Played, and no more than the counts of
+// each, the oldest going first.
 type RecentLimits struct {
 	// Fine is how long a line below info is kept (D524 §3: 30 minutes).
 	Fine time.Duration
 	// Kept is how long a line at info or above is kept (D524 §3: 24 hours).
 	Kept time.Duration
-	// FineCount and KeptCount are the most lines of each kind kept, whatever their age.
-	FineCount, KeptCount int
+	// Played is how long a line at info or above of a playback's own is kept (D761 §7: 7 days).
+	Played time.Duration
+	// FineCount, KeptCount and PlayedCount are the most lines of each kind kept, whatever their age.
+	FineCount, KeptCount, PlayedCount int
 }
 
-// ProcessRecentLimits are D524 §3's: 30 minutes of every line and 24 hours of those at info and
-// above, each bounded by a count a busy hour's log stays under.
+// ProcessRecentLimits are D524 §3's and D761 §7's: 30 minutes of every line, 24 hours of those at
+// info and above, and 7 days of those of a playback's own, each bounded by a count: a busy hour's
+// log stays under the first two, a busy week's playbacks under the third.
 func ProcessRecentLimits() RecentLimits {
-	return RecentLimits{Fine: 30 * time.Minute, Kept: 24 * time.Hour, FineCount: 20000, KeptCount: 20000}
+	return RecentLimits{
+		Fine: 30 * time.Minute, Kept: 24 * time.Hour, Played: 7 * 24 * time.Hour,
+		FineCount: 20000, KeptCount: 20000, PlayedCount: 40000,
+	}
 }
+
+// PlaybackIDKey is the key of the field naming the playback a line is of, which the core's lines of
+// a playback carry: a line at info or above carrying one not zero is kept for RecentLimits.Played,
+// so a report sent days after a bad playback still holds its lines (D761 §7).
+const PlaybackIDKey = "playbackId"
 
 // Recent is a process's recent log, kept in memory whatever level the log is written at, for a
 // problem report to read (D524 §3). It is lost when the process ends, unless it is also written to
@@ -35,8 +47,9 @@ type Recent struct {
 	// files, when not nil, are where every line kept is also written, to outlast the process.
 	files *RecentFiles
 	mutex sync.Mutex
-	// fine and kept are in the order logged: lines below info, and at info or above.
-	fine, kept []Line
+	// fine, kept and played are in the order logged: lines below info; at info or above; and at info
+	// or above of a playback's own.
+	fine, kept, played []Line
 }
 
 // NewRecent is an empty recent log keeping what limits allow.
@@ -66,8 +79,9 @@ func (recent *Recent) Lines(now time.Time) []Line {
 	defer recent.mutex.Unlock()
 	recent.fine = withinAge(recent.fine, now.Add(-recent.limits.Fine))
 	recent.kept = withinAge(recent.kept, now.Add(-recent.limits.Kept))
-	lines := make([]Line, 0, len(recent.fine)+len(recent.kept))
-	lines = append(append(lines, recent.kept...), recent.fine...)
+	recent.played = withinAge(recent.played, now.Add(-recent.limits.Played))
+	lines := make([]Line, 0, len(recent.fine)+len(recent.kept)+len(recent.played))
+	lines = append(append(append(lines, recent.played...), recent.kept...), recent.fine...)
 	slices.SortStableFunc(lines, func(a, b Line) int { return a.Time.Compare(b.Time) })
 	return lines
 }
@@ -82,8 +96,25 @@ func (recent *Recent) add(line Line) {
 			recent.limits.FineCount)
 		return
 	}
+	if isOfAPlayback(line) {
+		recent.played = withinCount(withinAge(append(recent.played, line), line.Time.Add(-recent.limits.Played)),
+			recent.limits.PlayedCount)
+		return
+	}
 	recent.kept = withinCount(withinAge(append(recent.kept, line), line.Time.Add(-recent.limits.Kept)),
 		recent.limits.KeptCount)
+}
+
+// isOfAPlayback is whether line names the playback it is of: a PlaybackIDKey field, not zero.
+func isOfAPlayback(line Line) bool {
+	for _, field := range line.Fields {
+		if field.Key != PlaybackIDKey {
+			continue
+		}
+		said := field.Value.String()
+		return said != "" && said != "0"
+	}
+	return false
 }
 
 // withinAge is lines from the first logged at or after since.

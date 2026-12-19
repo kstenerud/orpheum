@@ -92,6 +92,42 @@ func TestRecent_KeepsNoMoreThanItsCountOfEachKind(t *testing.T) {
 	}
 }
 
+func TestRecent_KeepsAPlaybacksOwnLinesAtInfoAWeek(t *testing.T) {
+	t.Parallel()
+	logger, recent, _ := keepingLogger(t, slogx.ProcessRecentLimits())
+	played := logger.With(slogx.PlaybackIDKey, int64(41))
+	logAt(t, played, recentStart, slog.LevelInfo, "a playback started")
+	logAt(t, played, recentStart, slog.LevelDebug, "a playback's detail")
+	logAt(t, logger.With(slogx.PlaybackIDKey, int64(0)), recentStart, slog.LevelInfo, "no playback yet")
+	logAt(t, logger, recentStart, slog.LevelInfo, "a step of no playback")
+	logAt(t, played, recentStart.Add(time.Hour), slog.LevelWarn, "a playback's chunk was slow")
+
+	got := strings.Join(messages(recent.Lines(recentStart.Add(6*24*time.Hour))), "|")
+	if got != "a playback started|a playback's chunk was slow" {
+		t.Errorf("after 6 days kept %q; want the playback's lines at info and above alone", got)
+	}
+	got = strings.Join(messages(recent.Lines(recentStart.Add(7*24*time.Hour+30*time.Minute))), "|")
+	if got != "a playback's chunk was slow" {
+		t.Errorf("after 7 days and a half hour kept %q; want the line a week old alone", got)
+	}
+}
+
+func TestRecent_KeepsNoMoreThanItsCountOfAPlaybacksLines(t *testing.T) {
+	t.Parallel()
+	limits := slogx.RecentLimits{Fine: time.Hour, Kept: time.Hour, Played: time.Hour, KeptCount: 5, PlayedCount: 2}
+	logger, recent, _ := keepingLogger(t, limits)
+	played := logger.With(slogx.PlaybackIDKey, "7")
+	for index, message := range []string{"chunk 1", "chunk 2", "chunk 3"} {
+		logAt(t, played, recentStart.Add(time.Duration(index)*time.Second), slog.LevelInfo, message)
+	}
+	logAt(t, logger, recentStart.Add(5*time.Second), slog.LevelInfo, "a step")
+
+	got := strings.Join(messages(recent.Lines(recentStart.Add(time.Minute))), "|")
+	if got != "chunk 2|chunk 3|a step" {
+		t.Errorf("kept %q; want the playback's last two lines and the step, its own kind's", got)
+	}
+}
+
 // secretValue logs as a secret does, by a LogValuer.
 type secretValue struct{}
 

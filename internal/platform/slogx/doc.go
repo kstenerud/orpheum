@@ -34,12 +34,15 @@
 //     with its own constant message. Enforced by TestFailing_SaysAFailureOnceAMinuteAndItsEnd and
 //     TestFailing_SaysAFailureAgainAtItsOwnInterval.
 //   - A logger built with a Recent keeps every line in it, at any level, the written level unchanged:
-//     each line 30 minutes and those at info and above 24 hours, each kind within its count, the
-//     oldest going first; a line keeps its logger's fields, its groups' dotted keys and its request's
-//     ID, a secret still "[redacted]" (D524 §3). Enforced by
+//     each line 30 minutes, those at info and above 24 hours, and those at info and above of a
+//     playback's own, carrying a PlaybackIDKey not zero, 7 days (D761 §7), each kind within its
+//     count, the oldest going first; a line keeps its logger's fields, its groups' dotted keys and its
+//     request's ID, a secret still "[redacted]" (D524 §3). Enforced by
 //     TestRecent_KeepsALineBelowTheLevelItDoesNotWrite,
 //     TestRecent_KeepsEveryLineHalfAnHourAndThoseAtInfoADay,
+//     TestRecent_KeepsAPlaybacksOwnLinesAtInfoAWeek,
 //     TestRecent_KeepsNoMoreThanItsCountOfEachKind,
+//     TestRecent_KeepsNoMoreThanItsCountOfAPlaybacksLines,
 //     TestRecent_ALineHasTheLoggersFieldsItsGroupsAndItsRequestsID.
 //   - A written log read back (KeepWritten) keeps what its logger kept: each line's time, level,
 //     message and fields in order, a JSON line's values of their kinds and a text line's as strings,
