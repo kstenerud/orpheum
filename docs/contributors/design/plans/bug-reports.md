@@ -105,7 +105,8 @@ Plain markdown the user can actually read before posting — no base64, no binar
 **Asked by the owner, 2026-12-19; needed before the next release.** A beta tester on a poor
 connection saw "Your connection isn't fast enough for even the lowest quality playback." The
 tester-admin must be able to send a report that says what actually happened, and send it easily.
-The gaps an audit of the code found (status: proposed, awaiting the owner's go):
+The gaps an audit of the code found, each with its fix in
+[D761](../../decisions/working-notes.md) (the owner's go, 2026-12-19; building):
 
 1. The notice itself is never recorded (`too-slow-at-lowest.ts`): no report shows it was shown.
 2. The report carries no history of the player's choices: no estimate over time, no chunk sizes
