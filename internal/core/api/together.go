@@ -160,15 +160,6 @@ type TogetherMemberInput struct {
 	MemberID  int64 `minimum:"1" path:"member"`
 }
 
-// TogetherRightsInput sets what a guest may do to playback: the host's Can control switch gives or
-// takes them all at once, and they stay separate here (R24, D752 §7).
-type TogetherRightsInput struct {
-	AuthorizationHeader
-	SessionID int64 `minimum:"1" path:"id"`
-	MemberID  int64 `minimum:"1" path:"member"`
-	Body      TogetherRightsBody
-}
-
 // ViewerPlaybackInput starts a viewer's playback of what the session plays now: the membership
 // credential in the Authorization header, never in the URL (D154), and how this device plays, as
 // POST /playback is told; no viewer is asked how they hear it (D336 §4). The sound's features are
@@ -693,22 +684,6 @@ func (server *Server) ejectFromTogether(ctx context.Context, input *TogetherMemb
 	server.logger.InfoContext(ctx, "watch together: the host removed a member",
 		slogx.EventKey, "memberEjected",
 		"sessionId", input.SessionID, "memberId", input.MemberID, "hostUserId", principal.UserID)
-	return &struct{}{}, nil
-}
-
-func (server *Server) giveTogetherRights(ctx context.Context, input *TogetherRightsInput) (*struct{}, error) {
-	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
-	if err != nil {
-		return nil, err
-	}
-	rights := together.Rights(input.Body)
-	err = dependencies.Together.GiveRights(ctx, input.SessionID, principal.UserID, input.MemberID, rights)
-	if err != nil {
-		return nil, server.togetherError(ctx, "give a guest rights", err)
-	}
-	server.logger.InfoContext(ctx, "watch together: the host set what a guest may do to playback",
-		slogx.EventKey, "togetherRightsGiven", "sessionId", input.SessionID, "memberId", input.MemberID,
-		"mayPlayPause", rights.CanPlayPause, "maySeek", rights.CanSeek, "mayNext", rights.CanNext)
 	return &struct{}{}, nil
 }
 
