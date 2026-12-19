@@ -141,6 +141,30 @@ describe("a card's …", () => {
     expect(services.navigation.route()).toEqual({ screen: "home" });
   });
 
+  // The audit of the forms' differences, P2: a right-click opened a file's row's menu and did
+  // nothing on a card.
+  it("opens at a mouse's right-click on the card, in place of the browser's menu, and the card is not opened; a finger's long press stays the browser's", async () => {
+    const services = testServices(undefined, "/");
+    mounted = await aCard(services, []);
+    const link = mounted.container.querySelector<HTMLElement>(".poster-card__link");
+    /** A press of button by pointerType on the card, then the menu it asks for: whether the page took it. */
+    const pressedForAMenu = (pointerType: string, button: number): boolean => {
+      const asked = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button });
+      act(() => {
+        link?.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, pointerType, button }),
+        );
+        link?.dispatchEvent(asked);
+      });
+      return asked.defaultPrevented;
+    };
+    expect(pressedForAMenu("touch", 0)).toBe(false);
+    expect(isMenuOpen()).toBe(false);
+    expect(pressedForAMenu("mouse", 2)).toBe(true);
+    expect(isMenuOpen()).toBe(true);
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+  });
+
   it("is a badge over the poster, a stop of its own, where a mouse or a finger presses (D597 §2–3)", async () => {
     mounted = await aCard(testServices(undefined, "/"), []);
     const more = mounted.container.querySelector(".poster-card__more");

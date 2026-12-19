@@ -27,6 +27,8 @@ interface CardHold {
  * is pressed, neither the link at the release nor, once the menu took focus, its first entry by the
  * held OK's repeats, nor the link by a click the release might bring. The input layer's own press of
  * OK, at its keydown, is kept from the link, so a long press never also plays the film. A mouse's
+ * right-click opens it too, as it opens a file's row's (the audit of the forms' differences, P2),
+ * in place of the browser's menu for the link; a finger's long press stays the browser's. A mouse's
  * click and a finger's tap are the link's own.
  */
 export function useCardHold(
@@ -47,9 +49,24 @@ export function useCardHold(
         openedRef.current();
       }
     };
+    let isRightClick = false;
+    const pressed = (event: PointerEvent): void => {
+      isRightClick = event.pointerType === "mouse" && event.button === 2;
+    };
+    const asked = (event: MouseEvent): void => {
+      if (isRightClick) {
+        isRightClick = false;
+        event.preventDefault();
+        openedRef.current();
+      }
+    };
     link.addEventListener("keydown", heardKey);
+    link.addEventListener("pointerdown", pressed);
+    link.addEventListener("contextmenu", asked);
     return () => {
       link.removeEventListener("keydown", heardKey);
+      link.removeEventListener("pointerdown", pressed);
+      link.removeEventListener("contextmenu", asked);
       holdRef.current?.stop();
     };
   }, [cardRef, isOn, openedRef]);
