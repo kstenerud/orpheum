@@ -21,8 +21,11 @@
    commit. Carried to the next batch: the list of the films the look found (the plan file's "Next
    batch: the films the look at fields found"). Deferred: VQ81's disk case; the runbook's checks,
    which wait for the owner's time. Closed unwalked: VQ90, VQ118.
-3. **Now (the owner, 2026-12-14):** the sidebar, from `/yoloai/files/orpheum-sidebar-handoff.zip` as
-   the other agent remade it after the lead's comments.
+3. **Now (the owner, 2026-12-19):** the UI revamp. Follow the plan
+   `docs/contributors/design/plans/ui-revamp-2026-12-19.md` and its PLAYBOOK
+   (`docs/contributors/design/research/ui-revamp-2026-12-19/PLAYBOOK.md`); D752–D755 are its
+   decisions. The build starts at Stage P on the owner's word. The walks owed from the D740 batch
+   (the desktop re-walk, VQ503) wait: the revamp will likely change what they test (the owner).
    **After it:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 
