@@ -2,14 +2,14 @@
 
 import type { JSX } from "react";
 
+import { peopleOf, useSessionVoice } from "./session-voice.ts";
 import { noOverlay, RemoteMenus } from "./cast-remote-choices.tsx";
 import type { PlaybackTarget, PlayerSound } from "./playback-target.ts";
 import { PlayerMenus, VolumeMenu } from "./player-menus.tsx";
-import type { OverlayControl } from "./player-overlay-state.ts";
-import { peopleOf, useSessionVoice } from "./together-voice.tsx";
+import type { Control } from "./control-set.ts";
 
 /** No control of the bar's: a castee's menus, or a page that names none. */
-const noControls: readonly OverlayControl[] = [];
+const noControls: readonly Control[] = [];
 
 /**
  * The menus over the playback target (D555 §8, §10), the one entry point the Play page's bar and
@@ -25,10 +25,10 @@ const noControls: readonly OverlayControl[] = [];
 export function TargetMenus(props: {
   readonly target: PlaybackTarget;
   /**
-   * The controls this device's bar or overlay shows (controlsShown): which menus over the video here
+   * The controls this device's bar or overlay shows (controlSet): which menus over the video here
    * are drawn, none of the bar's by default. A castee's are what it says.
    */
-  readonly shown?: readonly OverlayControl[] | undefined;
+  readonly shown?: readonly Control[] | undefined;
   /** Told whether a menu is open, for an overlay to hold its time (D407 §6). */
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }): JSX.Element {

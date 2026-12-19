@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useSessionVoice } from "./session-voice.ts";
 import "./watch-together.css";
 
 import type { TogetherEndReason } from "@orpheum/sdk";
@@ -18,7 +19,6 @@ import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { useMoveHere, useHostedElsewhereHere } from "./together-mine.ts";
 import { useSessionState, type HostedElsewhere } from "./session-store.ts";
-import { useSessionVoice } from "./together-voice.tsx";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";

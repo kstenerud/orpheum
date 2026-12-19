@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { SequenceMoves } from "./player-control.ts";
 import "./page-controls.css";
 import "./play-words.ts";
 
@@ -22,9 +23,9 @@ import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
-import type { SequenceMoves } from "./player-controls.tsx";
 import { useVideoTarget } from "./video-target.ts";
-import { PlayerOverlay, useControlsShown } from "./player-overlay.tsx";
+import { PlayerOverlay } from "./player-overlay.tsx";
+import { useControlSet } from "./control-set-here.ts";
 import { SkippedPopUp, SkippedSign } from "./skipped-parts.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
 import { isOnTelevision } from "./input-mode.ts";
@@ -96,7 +97,7 @@ const noMenuHeld = (): void => undefined;
 /**
  * The controls under the film held upright (the owner, 2026-11-26: "the layout in portrait for local
  * playback" is the remote's 3×3 pad): the timeline with the time under it; the pad, its buttons those
- * the device shows (controlsShown) and can press now, no volume's row, a phone's level its own
+ * the device shows (useControlSet) and can press now, no volume's row, a phone's level its own
  * (D555 §10); the menus' row, end-aligned, its menus those the device shows and ⤢ last; then the
  * offers as ordinary buttons, Up next or Still watching (convenience-area.tsx), after a television's
  * ‹, its one way up; when the film ends under the page's heading (EndsUnderTheHeading), or among the
@@ -117,7 +118,9 @@ function ControlsBar(props: {
   const barRef = useRef<HTMLDivElement>(null);
   const source = useVideoTarget(videoRef);
   const isTv = isOnTelevision();
-  const shown = useControlsShown(isTv, moves);
+  // The overlay's set holds the menus and full screen the pad's row draws; the pad, its own (R43).
+  const shown = useControlSet({ source, isTv, moves, form: "overlay" });
+  const padShown = useControlSet({ source, isTv, moves, form: "pad" });
   usePlayersControls(barRef, videoRef);
   useDownFromTheFilm(videoRef, playRef);
   usePageAtItsFoot(barRef);
@@ -131,7 +134,7 @@ function ControlsBar(props: {
       <RemotePad
         source={source}
         moves={moves}
-        shown={shown}
+        shown={padShown}
         sound={undefined}
         isDisabled={!source.isReady}
         isSoundDisabled={false}

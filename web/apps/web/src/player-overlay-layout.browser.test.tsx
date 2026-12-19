@@ -6,6 +6,7 @@
 // on a computer's screen and a television's. No row wraps, focus shows its ring and never lands on
 // nothing as the overlay hides and shows, and the remote's arrows reach every control.
 
+import { PlayUpwardContext } from "./play-upward.ts";
 import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
@@ -15,7 +16,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { commandEventName, startInput } from "./input-commands.ts";
-import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";

@@ -6,6 +6,7 @@
 // top centre and takes every press; and the offers in the top-right corner, Skip, Up next and Still
 // watching, are reached and taken by a mouse, a finger, the keyboard and a remote; none has a ✕.
 
+import { PlayUpwardContext } from "./play-upward.ts";
 import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
@@ -19,7 +20,6 @@ import type { OfferPiece } from "./convenience-area.tsx";
 import { CornerNotes, type CornerNote } from "./corner-notes.tsx";
 import { commandEventName, startInput } from "./input-commands.ts";
 import { OfferCard } from "./offer-card.tsx";
-import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { StillWatching } from "./still-watching.tsx";

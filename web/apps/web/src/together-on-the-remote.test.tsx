@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk";
@@ -19,7 +20,6 @@ import {
 import { withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherOnTheRemote } from "./together-on-the-remote.tsx";
-import { SessionVoiceContext } from "./together-voice.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 
 let mounted: Mounted | undefined;

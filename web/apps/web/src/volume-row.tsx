@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { peopleOf, type VoicePerson } from "./session-voice.ts";
 import "./volume-row.css";
 import "./play-words.ts";
 
@@ -8,19 +9,13 @@ import { useTranslation } from "react-i18next";
 
 import { VolumeButtonsNote } from "./film-volume-slider.tsx";
 import { FilmStripIcon } from "./icons.tsx";
-import { lettersOf, PersonChip, personColourOf } from "./person-chip.tsx";
+import { chipLetter, PersonChip, personColourOf } from "./person-chip.tsx";
 import { useSliderFocusHeard } from "./volume-slider-focus.ts";
 import { stepSound } from "./volume-step.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { SoundControls } from "./player-controls.tsx";
 import type { OneControl } from "./popover-closing.ts";
-import {
-  partnerGainAfter,
-  partnerGainOf,
-  peopleOf,
-  PersonVoiceRange,
-  type VoicePerson,
-} from "./together-voice.tsx";
+import { partnerGainAfter, partnerGainOf, PersonVoiceRange } from "./together-voice.tsx";
 import {
   useNamesShown,
   useSessionState,
@@ -108,7 +103,6 @@ export function VolumeRow(props: {
 }): JSX.Element {
   const { sound, voice, row } = props;
   const session = useSessionState(voice?.credential);
-  const letters = lettersOf(row.people.map((person) => person.name));
   return (
     <div className="volume-row">
       <FilmSlider
@@ -125,7 +119,7 @@ export function VolumeRow(props: {
               key={person.memberId}
               voice={voice}
               person={person}
-              letters={letters[index] ?? "?"}
+              letters={chipLetter(person.name)}
               inSession={sessionPersonOf(session, person.memberId)}
               isFocused={row.focusedAt === index + 1}
               isFocusable={false}
@@ -152,17 +146,16 @@ export function RemoteVolumeRow(props: {
   if (people.length === 0) {
     return null;
   }
-  const letters = lettersOf(people.map((person) => person.name));
   return (
     <div className="volume-row volume-row--on-the-page">
       {voice === undefined
         ? null
-        : people.map((person, index) => (
+        : people.map((person) => (
             <PersonSlider
               key={person.memberId}
               voice={voice}
               person={person}
-              letters={letters[index] ?? "?"}
+              letters={chipLetter(person.name)}
               inSession={sessionPersonOf(session, person.memberId)}
               isFocused={focusedId === person.memberId}
               isFocusable

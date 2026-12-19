@@ -125,6 +125,15 @@ export const enGallery = {
       poorName: "Sam",
       here: "Here",
     },
+    sessionParts: {
+      title: "The session's parts",
+      lead: "The output and company chips in every state, at a computer's size and a phone's, and the hand-over's note in its three phases.",
+      computer: "On a computer",
+      phone: "On a phone",
+      note: "The hand-over's note",
+      screen: "Den TV",
+      host: "Sam",
+    },
     layoutParts: {
       title: "A page's parts",
       lead: "A page, its heading and its actions first, then what needs the person, then its sections; the buttons that end a form; and what shows over a film.",

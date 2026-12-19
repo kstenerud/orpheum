@@ -103,7 +103,7 @@ describe("what everyone in a session is told", () => {
     );
     expect(wordsWithoutChips(here)).toBe("Here: Karl and Kim (away)");
     // Each chip just before its name.
-    expect(here?.textContent).toBe("Here: Ka Karl and Ki Kim (away)");
+    expect(here?.textContent).toBe("Here: K Karl and K Kim (away)");
     expect(
       [...(here?.querySelectorAll(".person-chip") ?? [])].map((chip) =>
         chip.getAttribute("data-colour"),

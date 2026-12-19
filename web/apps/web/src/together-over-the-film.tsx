@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes, type NoteTold } from "./corner-notes.tsx";
 import { clockText } from "./date-time-text.ts";
-import { lettersOf } from "./person-chip.tsx";
+import { chipLetter } from "./person-chip.tsx";
 import { useLinkGuest } from "./play-guest.ts";
 import { useFilmsStageAround } from "./drawn-film-stage.ts";
 import { IconButton } from "./icon-button.tsx";
@@ -225,11 +225,10 @@ function presentPeople(
     return undefined;
   }
   const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
-  const letters = lettersOf(snapshot.roster.map((member) => member.name));
-  return snapshot.roster.flatMap((member, at): Present[] =>
+  return snapshot.roster.flatMap((member): Present[] =>
     member.devices.length === 0
       ? []
-      : [[member.id, shown(member), letters[at] ?? "?", member.joinOrder]],
+      : [[member.id, shown(member), chipLetter(member.name), member.joinOrder]],
   );
 }
 
@@ -328,7 +327,7 @@ function hostMovedNote(
           ...words,
           position: clockText(positionMs, said.language),
         });
-  const letters = lettersOf(roster.map((member) => member.name))[at] ?? "?";
+  const letters = chipLetter(host?.name ?? "");
   return host === undefined ? text : { text, person: { letters, joinOrder: host.joinOrder } };
 }
 
@@ -483,10 +482,9 @@ function noticeOf(t: TFunction, session: SessionState): NoteTold | undefined {
   if (by === undefined) {
     return { text: eventText(t, action, t("together.someone")), isAction: true };
   }
-  const letters = lettersOf(people.map((person) => person.name));
   return {
     text: eventText(t, action, shownName(t, by, people)),
-    person: { letters: letters[at] ?? "?", joinOrder: by.joinOrder },
+    person: { letters: chipLetter(by.name), joinOrder: by.joinOrder },
     isAction: true,
   };
 }

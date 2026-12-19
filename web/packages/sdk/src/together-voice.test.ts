@@ -11,6 +11,7 @@ import {
   type VoiceCallStats,
 } from "./together-voice-stats.ts";
 import { isVoiceLive } from "./voice-live.ts";
+import { recentFailures } from "./problem.ts";
 import type { PlayerNote } from "./together-notes.ts";
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import {
@@ -762,8 +763,11 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
     expect(refused.voice.snapshot()).toMatchObject({
       status: "failed",
       failure: "refused",
-      browserReason: "NotAllowedError: no",
       isHearing: true,
+    });
+    expect(recentFailures().at(-1)).toMatchObject({
+      message: "NotAllowedError: no",
+      whatFailed: "voice: opening the microphone",
     });
     expect(refused.server.sockets).toHaveLength(1);
     expect(refused.server.closedHere).toEqual([]);

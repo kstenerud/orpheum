@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { PlayerControl, SequenceMoves } from "./player-control.ts";
 import "./player-overlay.css";
 import "./play-words.ts";
 
@@ -14,20 +15,15 @@ import {
 } from "react";
 
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
+import { barControlsOf } from "./control-set.ts";
+import { useControlSet } from "./control-set-here.ts";
 import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
-import { useIsVolumeSettable } from "./film-volume.ts";
 import { levelRowAttribute } from "./focus-engine.ts";
 import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
-import { isThisHandheld } from "./handheld.ts";
-import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
+import { OverlayUp } from "./play-up.tsx";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
-import { PlayerControls, type PlayerControl, type SequenceMoves } from "./player-controls.tsx";
-import {
-  controlsShown,
-  shownWith,
-  type OverlayControl,
-  type OverlayState,
-} from "./player-overlay-state.ts";
+import { PlayerControls } from "./player-controls.tsx";
+import { shownWith, type OverlayState } from "./player-overlay-state.ts";
 import { OverlayShield } from "./overlay-shield.tsx";
 import { OverThePicture } from "./over-the-picture.tsx";
 import { useOverlay } from "./overlay-answers.ts";
@@ -37,7 +33,6 @@ import { StopCastingHere } from "./stop-casting-here.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
-import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { useIsFullScreen } from "./full-screen.ts";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
@@ -196,7 +191,7 @@ function SignsOverTheFilm(props: {
 
 /**
  * The overlay's three rows (D407 §1): the way up and the convenience area (convenience-area.tsx);
- * the scrub bar; the buttons, those the device shows (controlsShown), the menus (player-menus.tsx)
+ * the scrub bar; the buttons, those the device shows (controlSet), the menus (player-menus.tsx)
  * and the signs over the film (SignsOverTheFilm) before full screen, and previous and next where
  * the sequence has them (moves). No row wraps (player-overlay.css). Exported for the UI gallery, which draws the real rows over no film (ui-gallery.tsx);
  * what the overlay does with them, its showing, hiding and presses, is PlayerOverlay's.
@@ -216,7 +211,7 @@ export function OverlayRows({
   readonly moves: SequenceMoves | undefined;
   readonly onMenuOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
-  const shown = useControlsShown(isTv, moves);
+  const shown = useControlSet({ source, isTv, moves, form: "overlay" });
   return (
     <OverlayRowsOf
       top={
@@ -299,40 +294,4 @@ function OverlayRowsOf(props: {
       </div>
     </>
   );
-}
-
-/** The controls the overlay shows on this device (controlsShown), and the bar under the film. */
-export function useControlsShown(
-  isTv: boolean,
-  moves: SequenceMoves | undefined,
-): readonly OverlayControl[] {
-  // Undefined on a cast's receiver alone: a Watch Together guest's own film has one with no page
-  // above it, so no Up, but the menus that hold its tracks (play-group-film.tsx's GuestsPage).
-  const upward = use(PlayUpwardContext);
-  const isVolumeSettable = useIsVolumeSettable();
-  const voice = useSessionVoice();
-  return controlsShown({
-    isTelevision: isTv,
-    isTouch: isThisHandheld(),
-    isVolumeSettable,
-    hasVoicesToMix: voice !== undefined && peopleOf(voice.snapshot).length > 0,
-    hasPrevious: moves?.previous !== undefined,
-    hasNext: moves?.next !== undefined,
-    isReceiver: upward === undefined,
-  });
-}
-
-/**
- * The bar's controls among those the overlay shows, which the bar draws today: the sound is 🔈 among
- * the menus (player-menus.tsx), not the bar's mute and slider.
- */
-function barControlsOf(shown: readonly OverlayControl[]): PlayerControl[] {
-  const drawn: Partial<Record<OverlayControl, PlayerControl>> = {
-    previous: "previous",
-    seekBack: "steps",
-    play: "play",
-    next: "next",
-    fullScreen: "fullScreen",
-  };
-  return [...new Set(shown.flatMap((control) => drawn[control] ?? []))];
 }

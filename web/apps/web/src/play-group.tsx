@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { SessionVoiceContext } from "./session-voice.ts";
 import "./together-viewer.css";
 import "./cast-words.ts";
 
@@ -32,7 +33,7 @@ import type { Membership } from "./together-storage.ts";
 import { hasBeenPressed, useKeptVideo, type KeptVideo } from "./together-tap.ts";
 import { SessionOver } from "./together-viewer-outside.tsx";
 import { TapToContinue, ViewerPage } from "./together-viewer-tap.tsx";
-import { GuestSessionHolder, SessionVoiceContext, VoiceControls } from "./together-voice.tsx";
+import { GuestSessionHolder, VoiceControls } from "./together-voice.tsx";
 import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
 import { useTogether, useToldStanding } from "./use-together.ts";
 

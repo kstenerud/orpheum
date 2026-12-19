@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import {
@@ -43,7 +44,6 @@ import { GuestsWayIn } from "./play-join.tsx";
 import {
   HostVoiceControls,
   SessionVoiceProvider,
-  SessionVoiceContext,
   useHostVoice,
   VoiceControls,
 } from "./together-voice.tsx";
@@ -218,6 +218,15 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
+/** The notice shown now, taken away. */
+function noticeShown(): string | undefined {
+  const notice = currentNotice();
+  if (notice !== undefined) {
+    dismissNotice(notice);
+  }
+  return notice?.text;
+}
+
 describe("voice controls in a Watch Together session (watch-together.md, Voice; D281)", () => {
   it("hears everyone from the start: attaches for voice with no microphone, asks for the relay, and says whom it hears", async () => {
     const devices = fakeDevices();
@@ -362,7 +371,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     mounted.unmount();
   });
 
-  it("says when no one else is here to hear", async () => {
+  it("says nothing of voice when no one else is here, which the people already show (the owner, 2026-12-19)", async () => {
     const devices = fakeDevices();
     const { services, server } = voiceServices(devices, []);
     const mounted = await mount(withServices(<Voice />, services));
@@ -375,7 +384,8 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       })),
     });
     expect(devices.calls).toHaveLength(0);
-    expect(mounted.container.textContent).toContain("Voice: no one else is here yet.");
+    expect(mounted.container.querySelector(".together-voice__status")).toBeNull();
+    expect(mounted.container.textContent).not.toContain("Voice:");
     mounted.unmount();
   });
 
@@ -441,17 +451,16 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     mounted.unmount();
   });
 
-  it("says the microphone was not allowed when it is refused, still hearing, and Talk tries again", async () => {
+  it("says the microphone was not allowed in the tab's notice when it is refused, still hearing, and Talk tries again (D758)", async () => {
     const devices = fakeDevices(() => Promise.reject(new DOMException("no", "NotAllowedError")));
     const { services, server } = voiceServices(devices);
     const mounted = await mount(withServices(<Voice />, services));
     await server.accept();
     await click(talkButton(mounted.container, "Talk"));
-    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
-      "Your microphone was not allowed",
-    );
-    // The browser's own words, to read out to whoever is helping.
-    expect(mounted.container.textContent).toContain("The browser said: NotAllowedError: no");
+    expect(noticeShown()).toContain("Your microphone was not allowed");
+    // Said in the notice, not in the panel's room; the browser's own words go to the log alone.
+    expect(mounted.container.querySelector('[role="alert"]')).toBeNull();
+    expect(mounted.container.textContent).not.toContain("NotAllowedError");
     expect(talkButton(mounted.container, "Talk")).toBeDefined();
     expect(server.openedCount()).toBe(1);
     mounted.unmount();
@@ -462,9 +471,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     const { services } = voiceServices(devices);
     const mounted = await mount(withServices(<Voice />, services));
     await click(talkButton(mounted.container, "Talk"));
-    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
-      "needs the https:// address",
-    );
+    expect(noticeShown()).toContain("needs the https:// address");
     mounted.unmount();
   });
 
@@ -633,15 +640,6 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     );
     await server.accept();
     return { services, server };
-  }
-
-  /** The notice shown now, taken away. */
-  function noticeShown(): string | undefined {
-    const notice = currentNotice();
-    if (notice !== undefined) {
-      dismissNotice(notice);
-    }
-    return notice?.text;
   }
 
   it("goes home, told, as the session is ended on another of the host's devices", async () => {

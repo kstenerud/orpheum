@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useSessionVoice } from "./session-voice.ts";
 import "./together-on-the-remote.css";
 import "./cast-words.ts";
 
@@ -27,7 +28,7 @@ import { useMembership } from "./together-membership.ts";
 import { keepCastSoundRange } from "./together-sound.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
-import { SessionTalk, useSessionVoice, VoiceControls } from "./together-voice.tsx";
+import { SessionTalk, VoiceControls } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
 import { useCastSent } from "./session-store.ts";
 

@@ -112,13 +112,13 @@
 
 /* Play and pause larger than every other button of the overlay, a phone's centre's too (D555 §8;
    player-controls.tsx's largerPlayPx), its icon with it. */
-.player-overlay[data-layout="phone"] .player-controls__centre .icon-button--remote-64 {
-  width: var(--remote-size);
-  min-width: var(--remote-size);
-  height: var(--remote-size);
+.player-overlay[data-layout="phone"] .player-controls__centre .icon-button--larger-play {
+  width: 4rem;
+  min-width: 4rem;
+  height: 4rem;
 }
 
-.player-overlay .icon-button--remote-64 .player-icons__icon {
+.player-overlay .icon-button--larger-play .player-icons__icon {
   width: 2rem;
   height: 2rem;
 }

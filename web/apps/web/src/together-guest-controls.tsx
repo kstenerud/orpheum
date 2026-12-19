@@ -4,10 +4,10 @@ import type { TogetherConnection, TogetherEndReason, TogetherSnapshot } from "@o
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { SequenceMoves } from "./player-control.ts";
 import type { UpNext } from "./around-file.ts";
 import logo from "./assets/orpheum-logo.svg";
 import { Cluster } from "./layout.tsx";
-import type { SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { productName } from "./product-name.ts";

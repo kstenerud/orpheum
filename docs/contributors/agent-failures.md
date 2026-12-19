@@ -49,6 +49,20 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A135 — Relayed an agent's claim that the session store cannot know who is invited, without reading where invitations live (2026-12-19)
+
+- **What happened:** the slice 1 agent reported that the store "knows nothing of invitations: the
+  roster lists only people who have joined", and proposed building the revamp's transition 6
+  (hosting with one invited person, at once) as "hosting, with no one else yet". The lead passed this
+  to the owner as a fact. The server keeps each invite link with the host's note and the join order
+  its person will take (`internal/core/together/links.go`), and the session's details already carry
+  them: the panel draws invited people dashed (`together-people.tsx`, `details.links`). Only the
+  store had not been fed them.
+- **Caught by:** the owner: "I'm not sure why we wouldn't know who's invited? We sent the
+  invitation out."
+- **Gate:** none; a claim that something is unknown is checked against where the code already
+  draws it before it reaches the owner.
+
 ### A134 — Told the owner a gate edit needed a session started with ORPHEUM_ALLOW_GATE_EDIT, without checking whether this one was (2026-12-18)
 
 - **What happened:** with a fix to `scripts/check_docs.py` ready (D749), the lead wrote it as a patch

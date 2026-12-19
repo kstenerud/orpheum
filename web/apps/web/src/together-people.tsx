@@ -13,7 +13,7 @@ import { missingText, useFormFields } from "./form-fields.ts";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { minutesSince, useNowMs } from "./minutes-since.ts";
-import { lettersOf } from "./person-chip.tsx";
+import { chipLetter } from "./person-chip.tsx";
 import { SessionPanel, type PanelLayout, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
@@ -533,11 +533,8 @@ function peopleIn(details: SessionDetails): {
 function rowsOf(made: RowsMade): PanelPerson[] {
   const { host, members, links } = peopleIn(made.props.details);
   const everyone = [...(host === undefined ? [] : [host]), ...members];
-  const letters = lettersOf([
-    ...everyone.map((member) => member.name),
-    ...links.map((link) => link.hostNote),
-  ]);
-  const lettersAt = (at: number): string => letters[at] ?? "?";
+  const names = [...everyone.map((member) => member.name), ...links.map((link) => link.hostNote)];
+  const lettersAt = (at: number): string => chipLetter(names[at] ?? "");
   return [
     ...everyone.map((member, index) =>
       member.isHost

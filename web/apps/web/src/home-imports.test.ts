@@ -564,6 +564,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // the live connection itself in the pages that play moved into it, so those grew least. Looked into
 // first: no dependency came with it, and the output cannot sit behind an import(), as the store
 // follows each word the server says as it comes. Meant: one store says where the film plays.
+// Then, 2026-12-19, nothing over the ceilings above, though slice 0's change removed more than it
+// added: the one control set (control-set.ts, R90), which the bar, the pad and the overlay
+// each draw from in place of their own rules, a guest's controls hidden, not greyed (R24, R45; the
+// UI revamp's slice 0, D756). Meant: one place decides which buttons a surface shows.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,

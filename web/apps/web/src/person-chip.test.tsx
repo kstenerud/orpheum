@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  lettersOf,
+  chipLetter,
   PersonChip,
   personColourCount,
   personColourOf,
@@ -19,9 +19,22 @@ afterEach(() => {
   mounted = undefined;
 });
 
-describe("a person's letters and colour (D440 §2, D740 §2)", () => {
-  it("gives each their first letter, and two where first letters collide", () => {
-    expect(lettersOf(["dan", "Karl", "Kim", "eve"])).toEqual(["D", "Ka", "Ki", "E"]);
+describe("a person's letters and colour (D740 §2, D757)", () => {
+  it("gives one letter, a capital, even where first letters are the same (D757)", () => {
+    expect(["dan", "Karl", "Kim", "  eve "].map(chipLetter)).toEqual(["D", "K", "K", "E"]);
+  });
+
+  it("gives one wide letter alone", () => {
+    expect(["鶴子", "김민"].map(chipLetter)).toEqual(["鶴", "김"]);
+  });
+
+  it("keeps a letter whole as a reader sees it: an accent written apart, a joined emoji", () => {
+    expect(chipLetter("e\u0301mile")).toBe("E\u0301");
+    expect(chipLetter("👩‍👩‍👧 Sam")).toBe("👩‍👩‍👧");
+  });
+
+  it("gives a question mark for an empty name", () => {
+    expect(["", "   "].map(chipLetter)).toEqual(["?", "?"]);
   });
 
   it("gives each of eight who join one after another a colour of their own, the ninth the first's again", () => {

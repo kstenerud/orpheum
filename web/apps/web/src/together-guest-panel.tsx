@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { FilmVolumeSlider } from "./film-volume-slider.tsx";
 import { Cluster } from "./layout.tsx";
-import { lettersOf } from "./person-chip.tsx";
+import { chipLetter } from "./person-chip.tsx";
 import { resumes } from "./router.ts";
 import { useServices } from "./services.ts";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
@@ -97,7 +97,6 @@ export function GuestsSessionPanel(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const people = [...(props.session?.people ?? [])].sort(hostFirst);
-  const letters = lettersOf(people.map((person) => person.name));
   const host = props.session?.host;
   return (
     <SessionPanel
@@ -110,7 +109,7 @@ export function GuestsSessionPanel(props: {
           <Onward fileId={props.fileId} />
         </>
       }
-      people={people.map((person, at) => guestsRow(t, person, letters[at] ?? "?"))}
+      people={people.map((person) => guestsRow(t, person, chipLetter(person.name)))}
       voice={props.voice}
       sound={
         <>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { SequenceMoves } from "./player-control.ts";
 import "./cast-words.ts";
 
 import type { GroupState, TogetherConnection, TogetherSnapshot } from "@orpheum/sdk";
@@ -8,7 +9,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useShowsARemote } from "./hidden-need.ts";
-import { PlayerControls, type SequenceMoves } from "./player-controls.tsx";
+import { PlayerControls } from "./player-controls.tsx";
 import { useRemoteSource } from "./remote-source.ts";
 
 /**

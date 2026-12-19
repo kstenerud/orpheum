@@ -40820,3 +40820,59 @@ and ran the slices one after another; both cost work the owner does not need.
 **Proven by:** nothing; an order of work.
 
 **Status:** decided.
+
+## D757 — A person's chip shows one letter of their name, whatever the font or the magnification, amending D440 §2
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19). The revamp's mockups draw two
+letters ("Ad", "Sa"), and the owner first asked for two "where space allows. For example someone
+named 鶴子"; two were built, measured to fit at the chip's size in the fonts here (Wm the widest pair,
+about a pixel to spare). The owner then chose one: *"we'd be better off using the first letter only,
+with a way to show the full name when someone wants to check. Font differences (also going forward)
+and the user's magnification level would make it iffy."*
+
+1. **One letter, a capital, for everyone,** first letters the same or not: no collision rule. **Amends
+   D440 §2's** "their first letter (two where they collide)": *"If there's a clash (Karl and
+   Kevin), we just show K for each, with the color differentiating them"* (the owner, 2026-12-19).
+2. **A letter is what a reader sees as one** (a grapheme): an accent written apart and a joined emoji
+   stay whole, as the credits' initials do.
+3. **The full name is a check away wherever a chip stands without it.** Most places draw the name
+   beside the chip or say it on focus (the panels' rows, the corner notes, the volume sliders). The bar's
+   row of chips, the one place they stand alone, opens the session panel, which names everyone, at a
+   press from any input; a mouse's hover names the chip under it. Built with the bar, in the revamp's
+   slice 2 (the owner, 2026-12-19).
+
+**Proven by:** `person-chip.test.tsx`, "a person's letters and colour".
+
+**Status:** decided.
+
+## D758 — A failure of something that should work is said in a dialog the person dismisses, never by a greyed control or a warning left on the page
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19). A microphone that would not
+open was said in a warning that stayed in the session panel, with the browser's own words under it,
+taking the panel's room; the owner: *"The pop-up should be a dismissable error dialog that has an OK
+button (or tap outside of it) to close. We'll use that for error reporting in response to things that
+should normally work but don't in specific circumstances. Normally people have just disabled and
+greyed out the button in cases such as this, but that just leaves the user wondering why it doesn't
+work."*
+
+1. **What should work and, here and now, did not, is said in the tab's notice** (`notice.ts`'s
+   `showNotice`, drawn by `NoticeNote`): a dialog with one OK, closed too by a press outside, Escape or
+   Back (ui.md §6). It says what happened and what to do, once, as it happens.
+2. **The control stays live.** It is not greyed or hidden to avoid the failure: pressed again, it tries
+   again, and says again if it fails.
+3. **The cause's own words go to the log, not the screen:** the browser's error, the server's text,
+   by `reportFailure`, where a problem report finds them (D590 §2).
+4. **Every page that can meet such a failure shows the notice:** the shell's, and the page of a guest
+   by link, which has no shell (D246 §3).
+5. Not for what a person must fix before something can work at all: that is a problem with a home
+   (ui.md §13). Nor for a main action failing inside a dialog, which says why next to its cause
+   (ui.md §6).
+
+The first use is voice's microphone (`use-voice.ts`'s `useFailureShown`).
+
+**Proven by:** `together-voice.test.tsx`, "says the microphone was not allowed in the tab's notice
+when it is refused, still hearing, and Talk tries again (D758)"; `together-voice.test.ts` (SDK), "says
+why when the microphone is refused, and still hears everyone"; `play-group-shell.test.tsx`, "is shown
+the tab's notice on their page, outside the shell, and dismisses it with OK (D758)".
+
+**Status:** decided.

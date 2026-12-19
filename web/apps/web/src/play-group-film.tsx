@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { PlayUpwardContext } from "./play-upward.ts";
 import "./together-viewer.css";
 
 import {
@@ -21,7 +22,6 @@ import { ownTrackPlaying } from "./ladder-sound.ts";
 import { Loaded } from "./loaded.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { IsGuestContext } from "./play-guest.ts";
-import { PlayUpwardContext } from "./play-up.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { startNeededMemory } from "./start-needed.ts";
 import {

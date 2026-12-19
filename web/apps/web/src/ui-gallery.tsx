@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { PlayUpwardContext } from "./play-upward.ts";
+import { SessionVoiceContext } from "./session-voice.ts";
 import "./ui-gallery.css";
 import "./app-shell.css";
 import "./poster.css";
@@ -59,7 +61,6 @@ import { linkWaitBarAfterMs, linkWaitShare } from "./link-wait-bar.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { ListBox, ListNote, ListOption } from "./list-box.tsx";
 import { OverlayParts } from "./ui-gallery-overlays.tsx";
-import { PlayUpwardContext } from "./play-up.tsx";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { OverlayRows } from "./player-overlay.tsx";
@@ -92,9 +93,9 @@ import { Stepper } from "./stepper.tsx";
 import { Timeline } from "./timeline.tsx";
 import { GalleryLayoutParts } from "./ui-gallery-layout.tsx";
 import { GalleryPeople } from "./ui-gallery-people.tsx";
+import { GallerySessionParts } from "./ui-gallery-session-parts.tsx";
 import { FormParts } from "./ui-gallery-forms.tsx";
 import { useGallerySession } from "./ui-gallery-session.ts";
-import { SessionVoiceContext } from "./together-voice.tsx";
 import type { Upward } from "./upward.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
@@ -167,6 +168,7 @@ export function UiGallery(): JSX.Element {
       <GallerySettings />
       <OverlayParts />
       <GalleryPeople />
+      <GallerySessionParts />
       <PlayerWidgets />
     </article>
   );
@@ -629,7 +631,6 @@ function useGalleryVoice(): VoiceInUse {
   const snapshot = {
     status: "off" as const,
     failure: undefined,
-    browserReason: undefined,
     isHearing: true,
     isMuted: false,
     partnerGains,

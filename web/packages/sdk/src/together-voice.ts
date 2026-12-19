@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { reportFailure } from "./problem.ts";
 import { setVoiceLive } from "./voice-live.ts";
 import { waitMs } from "./wait-ms.ts";
 import { voiceFirstStatsAfterMs, voiceStatsEveryMs } from "./together-voice-stats.ts";
 import { watchCallsLink, type MeasuredCall, type TellsLink } from "./together-link.ts";
 import {
   CallEntry,
-  browserReasonOf,
   heardLevelsOf,
   microphoneFailureOf,
   partnersIn,
@@ -54,11 +54,6 @@ export type VoiceStatus = "off" | "starting" | "on" | "failed";
 export interface VoiceSnapshot {
   readonly status: VoiceStatus;
   readonly failure: VoiceFailure | undefined;
-  /**
-   * The browser's own words for a microphone that did not open, its error's name and message, to
-   * read out to whoever is helping; undefined for any other failure.
-   */
-  readonly browserReason: string | undefined;
   /** Whether this person hears the others: from the start, until voice fails or is left. */
   readonly isHearing: boolean;
   /** Whether the microphone, open, sends nothing: the others are heard as ever (D281 §3). */
@@ -160,7 +155,6 @@ export const partnerGainMost = 4;
 const offSnapshot: VoiceSnapshot = {
   status: "off",
   failure: undefined,
-  browserReason: undefined,
   isHearing: false,
   isMuted: false,
   partnerGains: {},
@@ -232,7 +226,6 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       ...this.#snapshot,
       isHearing: true,
       failure: undefined,
-      browserReason: undefined,
     });
     this.#attach();
   };
@@ -248,7 +241,6 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       ...this.#snapshot,
       status: "starting",
       failure: undefined,
-      browserReason: undefined,
     });
     let microphone: Microphone;
     try {
@@ -259,7 +251,10 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
           ...this.#snapshot,
           status: "failed",
           failure: microphoneFailureOf(error),
-          browserReason: browserReasonOf(error),
+        });
+        // The browser's own words are for the log, never the person's screen (D758).
+        reportFailure(error, "Orpheum: the microphone did not open", {
+          whatFailed: "voice: opening the microphone",
         });
       }
       return;

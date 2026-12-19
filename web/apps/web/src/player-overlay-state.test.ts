@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterPictureTap,
-  controlsShown,
   doubleTapSeekTo,
   doubleTapWaitMs,
   hideAfter,
@@ -12,7 +11,6 @@ import {
   shownWith,
   tapAnswer,
   tapZoneOf,
-  type ControlsContext,
   type OverlayState,
   type PressContext,
 } from "./player-overlay-state.ts";
@@ -356,87 +354,6 @@ describe("when the overlay hides (D407 §6)", () => {
   it("hides the scrub bar after 1.5 s, the film playing or paused, and nothing hidden", () => {
     expect(hideAfter(scrub, unheld)).toBe(1500);
     expect(hideAfter(hidden, unheld)).toBeUndefined();
-  });
-});
-
-describe("which controls show (D407 §2)", () => {
-  const computer: ControlsContext = {
-    isTelevision: false,
-    isTouch: false,
-    isVolumeSettable: true,
-    hasVoicesToMix: false,
-    hasPrevious: false,
-    hasNext: false,
-    isReceiver: false,
-  };
-
-  it("shows a computer's every control but previous and next, the Sound menu for a lone audio track too", () => {
-    expect(controlsShown(computer)).toEqual([
-      "up",
-      "seekBack",
-      "play",
-      "seekForward",
-      "sound",
-      "subtitles",
-      "audio",
-      "more",
-      "fullScreen",
-    ]);
-  });
-
-  it("shows no sound on a television, a touch screen or where the page cannot set the volume, alone", () => {
-    for (const context of [
-      { ...computer, isTelevision: true },
-      { ...computer, isTouch: true },
-      { ...computer, isVolumeSettable: false },
-    ]) {
-      expect(controlsShown(context)).not.toContain("sound");
-      expect(controlsShown(context)).toContain("fullScreen");
-    }
-  });
-
-  it("shows the sound everywhere while a session's voices mix with the film (the owner, 2026-11-07)", () => {
-    for (const context of [
-      { ...computer, isTelevision: true },
-      { ...computer, isTouch: true },
-      { ...computer, isVolumeSettable: false },
-    ]) {
-      expect(controlsShown({ ...context, hasVoicesToMix: true })).toContain("sound");
-    }
-  });
-
-  it("shows a cast's receiver's sound on a computer alone, its remote holding it elsewhere", () => {
-    const receiver = { ...computer, isReceiver: true, hasVoicesToMix: true };
-    expect(controlsShown(receiver)).toContain("sound");
-    expect(controlsShown({ ...receiver, isTelevision: true })).not.toContain("sound");
-    expect(controlsShown({ ...receiver, isTouch: true })).not.toContain("sound");
-  });
-
-  it("shows previous and next within a sequence", () => {
-    const shown = controlsShown({ ...computer, hasPrevious: true, hasNext: true });
-    expect(shown).toContain("previous");
-    expect(shown).toContain("next");
-  });
-
-  it("shows no way up on a cast's receiver", () => {
-    expect(controlsShown({ ...computer, isReceiver: true })).not.toContain("up");
-  });
-
-  it("shows no menus on a cast's receiver (D407 §12)", () => {
-    const shown = controlsShown({ ...computer, isReceiver: true });
-    expect(shown).not.toContain("subtitles");
-    expect(shown).not.toContain("audio");
-    expect(shown).not.toContain("more");
-  });
-
-  // D740's slice 8 (plans/playback-2026-12-17.md, Guests): a guest's controls they may not use are
-  // greyed (player-controls.test.tsx), no longer gone (D555 §10).
-  it("shows play and the steps whatever a guest's link gives, which greys them, not hides them", () => {
-    const watching = controlsShown(computer);
-    expect(watching).toContain("play");
-    expect(watching).toContain("seekBack");
-    expect(watching).toContain("seekForward");
-    expect(watching).toContain("fullScreen");
   });
 });
 

@@ -11,8 +11,7 @@
   justify-self: start;
 }
 
-.together-voice__hint,
-.together-voice__reason {
+.together-voice__hint {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-small);

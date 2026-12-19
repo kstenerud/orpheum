@@ -28,10 +28,10 @@ export type StackAlign = "stretch" | "start" | "center" | "end";
 
 /**
  * The element a Stack is drawn as where its markup is not a plain `div`: a paragraph, a list, a
- * list's item or a header. The Stack sets its column alone; the element keeps its own styles (a
+ * list's item, a header, or an `output` whose words are read out as they change. The Stack sets its column alone; the element keeps its own styles (a
  * list's markers and indent, a paragraph's margins).
  */
-export type StackElement = "div" | "p" | "ul" | "ol" | "li" | "header";
+export type StackElement = "div" | "p" | "ul" | "ol" | "li" | "header" | "output";
 
 /**
  * The element a Cluster is drawn as where its markup is not a plain `div`: a paragraph, a list's item

@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The hand-over's note (cast-hand-over-note.tsx, R33, R34): a card on the surface, its heading, a line of detail, its buttons. */
+
+.cast-hand-over-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 26rem;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.cast-hand-over-note__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cast-hand-over-note__spinner {
+  flex: none;
+}
+
+.cast-hand-over-note__title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.cast-hand-over-note__detail {
+  color: var(--color-muted);
+}

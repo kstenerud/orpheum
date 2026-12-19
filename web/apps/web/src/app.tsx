@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
+import { NoticeNote } from "./notice-note.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import type { LibraryOrder } from "./navigation-places.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -123,6 +124,8 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       <LaterScreen resetKey="together">
         <LiveProvider>
           <GuestsWayIn />
+          {/* What failed that should have worked is said here as in the shell (D758). */}
+          <NoticeNote />
         </LiveProvider>
       </LaterScreen>
     );

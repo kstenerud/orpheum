@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import type { TogetherSnapshot, TogetherVoice, VoiceSnapshot } from "@orpheum/sdk";
@@ -12,7 +13,6 @@ import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { SessionVoiceContext } from "./together-voice.tsx";
 import { personColourOf } from "./person-chip.tsx";
 import { feedSession, noteOthersTalking } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";

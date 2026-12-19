@@ -59,20 +59,6 @@ export function microphoneFailureOf(error: unknown): MicrophoneFailure {
   }
 }
 
-/** An error's name and message as the browser gave them, or its text when it has neither. */
-export function browserReasonOf(error: unknown): string {
-  const field = (name: string): string => {
-    const value: unknown =
-      typeof error === "object" && error !== null ? Reflect.get(error, name) : undefined;
-    return typeof value === "string" ? value : "";
-  };
-  const [name, message] = [field("name"), field("message")];
-  if (name === "") {
-    return message === "" ? String(error) : message;
-  }
-  return message === "" ? name : `${name}: ${message}`;
-}
-
 /** A microphone's sound track: a browser's MediaStreamTrack is one. */
 export interface VoiceTrack {
   // eslint-disable-next-line @typescript-eslint/naming-convention -- MediaStreamTrack's own name, which this stands in for

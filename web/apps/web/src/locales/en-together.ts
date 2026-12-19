@@ -103,9 +103,7 @@ export const enTogether = {
       talking: "The others hear you.",
       personVolume: "{{name}}'s voice",
       connecting: "Voice: connecting…",
-      alone: "Voice: no one else is here yet.",
       connectingTo: "Voice: connecting to {{names, list}}…",
-      browserReason: "The browser said: {{reason}}",
       connectedTo: "Voice: hearing {{names, list}}",
       failure: {
         refused:

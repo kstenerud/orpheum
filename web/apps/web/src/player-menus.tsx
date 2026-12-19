@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useSessionVoice } from "./session-voice.ts";
 import "./play-words.ts";
 
 import type { PlaybackReport } from "@orpheum/sdk";
@@ -19,7 +20,7 @@ import { PopoverButton } from "./popover.tsx";
 import type { PlayerSound } from "./playback-target.ts";
 import { muteClass } from "./player-controls.tsx";
 import { MutedIcon, SoundIcon } from "./player-icons.tsx";
-import type { OverlayControl } from "./player-overlay-state.ts";
+import type { Control } from "./control-set.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback, SuggestedSoundOffset } from "./reported-playback.ts";
 import { startOver, useReportOpeners } from "./player-menu-actions.ts";
@@ -28,7 +29,7 @@ import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { OffsetControl, useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles.tsx";
-import { SessionTalk, useSessionVoice } from "./together-voice.tsx";
+import { SessionTalk } from "./together-voice.tsx";
 import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
 import type { SubtitleChoice } from "./subtitle-choice.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
@@ -85,8 +86,8 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
  */
 export function PlayerMenus(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
-  /** The overlay's controls on this device (controlsShown): which menus to draw. */
-  readonly shown: readonly OverlayControl[];
+  /** The overlay's controls on this device (controlSet): which menus to draw. */
+  readonly shown: readonly Control[];
   /** The film's sound, which 🔈 sets. */
   readonly sound?: PlayerSound | undefined;
   readonly onOpenChange: (isOpen: boolean) => void;
@@ -180,7 +181,7 @@ function TrackMenus(props: {
   readonly tracks: PlayerTracks;
   readonly ways: PlayerMenusWays | undefined;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
-  readonly shown: readonly OverlayControl[];
+  readonly shown: readonly Control[];
   readonly toldOf: (menu: OpenMenu) => (isNowOpen: boolean) => void;
   readonly onFind: (() => void) | undefined;
   /** Opens ⁝'s Report a problem, where the page plays a film of its own (D524 §2). */

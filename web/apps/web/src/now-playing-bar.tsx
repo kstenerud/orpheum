@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { CastFilm } from "./cast.ts";
+import { barControlsFor } from "./control-set.ts";
 import { clockText } from "./date-time-text.ts";
 import { IconButton } from "./icon-button.tsx";
 import { CastIcon } from "./icons.tsx";
@@ -32,7 +33,7 @@ import {
 import type { NavigationForm } from "./navigation-places.ts";
 import { useLive } from "./page-live.ts";
 import { usePageHasAMainButton } from "./page-main-button.ts";
-import { lettersOf, PersonChip } from "./person-chip.tsx";
+import { chipLetter, PersonChip } from "./person-chip.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { Poster } from "./poster.tsx";
@@ -184,15 +185,31 @@ function WideBar(props: {
   );
 }
 
-/** The middle's transport: a video's back 10, play or pause and forward 10; nothing for none. */
+/**
+ * The middle's transport: a video's back 10, play or pause and forward 10, those this person may use
+ * (barControlsFor, R24); nothing for none.
+ */
 function Transport(props: {
   readonly playing: Playing;
   readonly medium: Medium;
 }): JSX.Element | null {
+  const { source } = props.playing;
   if (props.medium === "none") {
     return null;
   }
-  return <PlayerControls source={props.playing.source} controls={["steps", "play"]} isOverlayRow />;
+  return (
+    <PlayerControls source={source} controls={barControlsFor(source, "desktopBar")} isOverlayRow />
+  );
+}
+
+/** The phone's bar's transport: play or pause, where this person may use it (barControlsFor, R24). */
+function CompactTransport(props: { readonly playing: Playing }): JSX.Element {
+  const { source } = props.playing;
+  return (
+    <div className="now-playing__middle">
+      <PlayerControls source={source} controls={barControlsFor(source, "phoneBar")} />
+    </div>
+  );
 }
 
 /** How far along it is, a thin line on the bar's edge; none while nothing plays or its length is unknown. */
@@ -306,14 +323,13 @@ function PeopleChips(props: { readonly together: TogetherPart }): JSX.Element | 
   if (names.length === 0) {
     return null;
   }
-  const letters = lettersOf(people.map((person) => person.name));
   return (
     <ul className="now-playing__people" aria-label={t("nowPlaying.people", { names })}>
-      {people.map((person, at) =>
+      {people.map((person) =>
         person.isYou ? null : (
           <li key={person.memberId}>
             <PersonChip
-              letters={letters[at] ?? "?"}
+              letters={chipLetter(person.name)}
               joinOrder={person.joinOrder}
               isTalking={person.isTalking}
             />
@@ -450,11 +466,7 @@ function CompactBar(props: {
   return (
     <>
       <Opener playing={playing} />
-      {mediumOf(playing) === "none" ? null : (
-        <div className="now-playing__middle">
-          <PlayerControls source={playing.source} controls={["play"]} />
-        </div>
-      )}
+      {mediumOf(playing) === "none" ? null : <CompactTransport playing={playing} />}
       {playing.together === undefined ? null : (
         <SessionButton sessionRef={props.sessionRef} isOpen={props.isPanelOpen} />
       )}

@@ -7,7 +7,7 @@ import { clockText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { lettersOf, PersonChip } from "./person-chip.tsx";
+import { chipLetter, PersonChip } from "./person-chip.tsx";
 import { PlayIcon } from "./player-icons.tsx";
 import { startAt } from "./router.ts";
 import { useServices } from "./services.ts";
@@ -67,10 +67,7 @@ export function SessionEndedDialog(props: {
     >
       <Stack space="3">
         <Cluster space="3">
-          <PersonChip
-            letters={lettersOf([ended.hostName])[0] ?? "?"}
-            joinOrder={ended.hostJoinOrder}
-          />
+          <PersonChip letters={chipLetter(ended.hostName)} joinOrder={ended.hostJoinOrder} />
           <h2>{heading}</h2>
         </Cluster>
         {film === undefined ? null : <WatchedUpTo film={film} isSignedIn={props.isSignedIn} />}

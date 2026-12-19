@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { PlayUpwardContext } from "./play-upward.ts";
 import "./i18n.ts";
 
 import { playerSkippedEvent } from "@orpheum/player";
@@ -23,7 +24,6 @@ import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { castSignOverTheFilm } from "./cast-start-sign.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
-import { PlayUpwardContext } from "./play-up.tsx";
 import {
   answerPlayerCommand,
   markPlayersControls,

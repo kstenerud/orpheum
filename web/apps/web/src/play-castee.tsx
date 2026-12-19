@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { PlayUpwardContext } from "./play-upward.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import "./cast.css";
 import "./play-castee.css";
 import "./cast-words.ts";
@@ -48,12 +50,13 @@ import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { useShowsARemote } from "./hidden-need.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { VolumeShown } from "./over-the-picture.tsx";
-import { OverlayUp, PlayUpwardContext } from "./play-up.tsx";
+import { OverlayUp } from "./play-up.tsx";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { useStageCommands, usePlayersControls } from "./player-commands.ts";
 import { useStageNow } from "./overlay-stage.ts";
-import { useControlsShown } from "./player-overlay.tsx";
+import type { Control } from "./control-set.ts";
+import { useControlSet } from "./control-set-here.ts";
 import {
   PadMenus,
   PadTimeline,
@@ -232,7 +235,6 @@ function CasteePlaying(props: {
   usePlayersControls(pageRef, stageRef);
   const volume = useVolumeShown();
   useShowsACasteesVolume(target.sound, volume.show);
-  const shown = useControlsShown(isOnTelevision(), moves);
   return (
     <CasteeContexts fileId={sent.fileId} upward={title.upward}>
       <div ref={pageRef} className="castee-play__page" data-player-controls="">
@@ -257,7 +259,7 @@ function CasteePlaying(props: {
         <RemotePad
           source={target}
           moves={moves}
-          shown={shown}
+          shown={useCasteePadShown(target, moves)}
           sound={casteeSoundMovesOf(target, volume.show)}
           isDisabled={start.isDisabled}
           {...start.pad}
@@ -272,6 +274,20 @@ function CasteePlaying(props: {
       </div>
     </CasteeContexts>
   );
+}
+
+/** The castee's pad's controls (R43): its volume where the TV reports a level. */
+function useCasteePadShown(
+  target: CasteeTarget,
+  moves: SequenceMoves | undefined,
+): readonly Control[] {
+  return useControlSet({
+    source: target,
+    isTv: isOnTelevision(),
+    moves,
+    form: "pad",
+    hasLevel: target.sound !== undefined,
+  });
 }
 
 /**

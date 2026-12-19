@@ -6,6 +6,7 @@
  */
 
 // Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
+import { PlayUpwardContext } from "./play-upward.ts";
 import "./tokens.css";
 import "./base.css";
 import "./cast.css";
@@ -32,7 +33,6 @@ import {
   PreviousIcon,
   SubtitlesIcon,
 } from "./player-icons.tsx";
-import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";

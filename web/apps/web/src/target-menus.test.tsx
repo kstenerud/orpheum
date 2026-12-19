@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk";
@@ -13,7 +14,6 @@ import { TargetMenus } from "./target-menus.tsx";
 import { buttonNamed, click, enter, mount, type Mounted } from "./test-dom.tsx";
 import { tracksNoting, ways } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
-import { SessionVoiceContext } from "./together-voice.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
 

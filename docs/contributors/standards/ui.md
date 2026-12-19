@@ -201,6 +201,11 @@ module. No part reads the user agent itself.
 - The header's warning sign leads to the Needs attention page (D538 §12, D280 §4), which lists every
   problem grouped by its home page, each line linking to where it is fixed.
 - The menu, the sign and each page read the same counts, so they never disagree.
+- **Something that should work and did not, here and now, is said in the tab's notice** (D758):
+  `showNotice` in `src/notice.ts`, a dialog with one OK that a press outside, Escape or Back closes
+  too. Never a control greyed with no reason given, nor a warning left in the page's room. Its words
+  say what happened and what to do; the browser's or the server's own words go to the log
+  (`reportFailure`), not the screen.
 
 *Enforced by:* `src/layout-parts.browser.test.tsx` (Needs you first, or absent); review.
 
@@ -300,7 +305,9 @@ named yet.
 | Navigation tabs and their drawer | `navigation-tabs.tsx`, `navigation-place-items.tsx`, `navigation-panel.tsx` | The places of a phone held upright: a bar of tabs at the bottom, the panel as a drawer that stops at it, the list of libraries as a sheet over it (D722) |
 | Stepper | `number-input.tsx`, becoming the Stepper | A small whole number in a range (D538 §9) |
 | Confirm | `confirm-button.tsx`, until batch 2 | Today's ask-first for what cannot be undone (rule 8) |
-| IconButton | `icon-button.tsx` | A button that is an icon alone, with its accessible name; round at 56, 64, 72 and 96 px where asked, as the overlay's larger play is (D548 §11) |
+| IconButton | `icon-button.tsx` | A button that is an icon alone, with its accessible name; round at 56, 64, 72 and 96 px where asked, as the overlay's larger play is (D548 §11); bare on the page's ground at the pad's 48 px, and 60 px for its play (R43) |
+| SessionChip | `session-chip.tsx` | The session's two chips, where the film plays and who watches with this person: each says its state and lights in the status blue away from here and alone, and opens the session's sheet at its section (R13); 36 px tall, 30 px on a phone, pressed over 44 px |
+| CastHandOverNote | `cast-hand-over-note.tsx` | A hand-over to a screen: waiting, with its countdown, hint and Cancel; unanswered or refused, on the same card, with Pick another and Try again (R33, R34) |
 | CasteePlay | `play-castee.tsx` | The Play page over a film on another screen: its key frame where the video would be, with the offers over it, and the Play page's bar and overlay over the castee (D555 §8) |
 | Icon | `icons.tsx`, `player-icons.tsx` | Every drawing, one library each for the client and the player |
 | Stack, Cluster | `layout.tsx` | A column, or a row that wraps, its gap a step of the space scale |
@@ -319,7 +326,8 @@ Each part is shown at `/ui-gallery` (`src/ui-gallery.tsx`), drawn by the part it
 Every change to what a person sees passes this before it is committed (rule 17 of `AGENTS.md`, the
 audit at every commit). A part's browser test walks the first four for it.
 
-- [ ] **A mouse** presses every control, and every hover sits inside `@media (hover: hover)`.
+- [ ] **A mouse** presses every control, and every hover is a pointer's, under the root's
+      `data-input` (D734), never a `@media (hover: hover)` of its own.
 - [ ] **A finger** (`pointerType` touch) presses every control, each at least 44px square, and
       nothing is left painted after a tap.
 - [ ] **A keyboard** reaches every control by Tab in reading order; Enter and Space press; Escape
@@ -333,3 +341,5 @@ audit at every commit). A part's browser test walks the first four for it.
 - [ ] It uses the **shared part** for each job, from the catalogue above.
 - [ ] Colour is never the only cue, and the **contrast** meets rule 10.
 - [ ] Problems come **first**, and each has one home.
+- [ ] Something that should work and failed is said in the **tab's notice** (D758), not by a greyed
+      control or a warning left on the page.

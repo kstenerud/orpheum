@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "@orpheum/sdk";
-import { createContext, use, useMemo, type Context, type JSX, type ReactNode } from "react";
+import { use, useMemo, type JSX, type ReactNode } from "react";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { useBackTarget } from "./input-told.ts";
+import { PlayUpwardContext } from "./play-upward.ts";
 import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { beforeArrivalMark } from "./focus-navigation.ts";
@@ -111,14 +112,6 @@ export function usePlayUpward(plays: Plays, titleName: string | undefined): Upwa
 function routesOf(hrefs: string): Route[] {
   return hrefs === "" ? [] : hrefs.split(" ").map(routeOfHref);
 }
-
-/**
- * A Play page's upward, for the player's full-screen overlay, which shows its Up and what plays
- * (player-overlay.tsx); undefined where the page plays no film of its own, a cast's receiver.
- */
-export const PlayUpwardContext: Context<Upward | undefined> = createContext<Upward | undefined>(
-  undefined,
-);
 
 /**
  * The Play page's way up, at its top (D367 §8): on a computer or a phone its trail; on a television

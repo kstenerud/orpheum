@@ -95,7 +95,7 @@ describe("the host's list of people, each with their chip (D740 §2)", () => {
     expect(grandma?.hasAttribute("data-invited")).toBe(true);
     expect(grandma?.dataset["colour"]).toBe(String(personColourOf(4)));
     // Two whose names start alike: two letters each.
-    expect([gran?.textContent, grandma?.textContent]).toEqual(["Gr", "Gr"]);
+    expect([gran?.textContent, grandma?.textContent]).toEqual(["G", "G"]);
   });
 
   it("draws a member uncoloured until the roster is known", async () => {

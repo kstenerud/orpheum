@@ -8,6 +8,7 @@ import {
 } from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 
 import { builtScriptOf } from "./app-update.ts";
 import { connectionOf } from "./data-cap.ts";
@@ -19,6 +20,7 @@ import { monotonicMs } from "./use-together.ts";
 import { thisDeviceName } from "./device.ts";
 import { pageClaims } from "./page-build.ts";
 import { noteTalking } from "./session-store.ts";
+import { showNotice } from "./notice.ts";
 import { useOthersTalkingNoted } from "./voice-talking.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
@@ -51,8 +53,7 @@ export function useVoice(
     readonly devices?: BrowserVoiceDevices | undefined;
   } = {},
 ): VoiceInUse {
-  const isReady = page.isReady ?? true;
-  const pageDevices = page.devices;
+  const { isReady = true, devices: pageDevices } = page;
   const { openTogetherSocket, voiceDevices } = useServices();
   const devices = useMemo(() => pageDevices ?? voiceDevices(), [pageDevices, voiceDevices]);
   const { sessionId, credential } = membership;
@@ -96,6 +97,7 @@ export function useVoice(
     }
   }, [voice, isReady]);
   const snapshot = useSyncExternalStore(voice.subscribe, voice.snapshot);
+  useFailureShown(snapshot);
   useTalkingNoted(credential, snapshot.status === "on");
   useOthersTalkingNoted(credential, voice);
   const isWaiting = useSyncExternalStore(
@@ -120,4 +122,20 @@ function useTalkingNoted(credential: string, isTalking: boolean): void {
     },
     [credential],
   );
+}
+
+/**
+ * Says a microphone that did not open in the tab's notice, dismissed with OK or a press outside
+ * (D758): what should work and did not, said once as it happens, never a warning that takes the
+ * panel's room or a Talk greyed with no reason given. The browser's own words go to the log (the
+ * SDK's reportFailure), not the person's screen.
+ */
+function useFailureShown(snapshot: VoiceSnapshot): void {
+  const { t } = useTranslation();
+  const { failure } = snapshot;
+  useEffect(() => {
+    if (failure !== undefined) {
+      showNotice(t(`together.voice.failure.${failure}`));
+    }
+  }, [failure, t]);
 }

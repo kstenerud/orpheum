@@ -150,6 +150,47 @@
   /* A count's pill on a button, its height and least width (--font-size-badge). */
   --size-badge: 1.125rem;
 
+  /*
+   * The player's controls (the UI revamp's components.md, the owner's values): each surface's button,
+   * its icon drawn bare (no ground behind it), and its pause. Where a drawn size is under 44 px the
+   * press area is still --size-control (ui.md rule 2).
+   */
+  --size-bar-button: 2.75rem;
+  --size-bar-icon: 1.5rem;
+  --size-bar-play: 3rem;
+  --size-phone-bar-button: 2.25rem;
+  --size-phone-bar-icon: 1.25rem;
+  --size-pad-button: 3rem;
+  --size-pad-icon: 1.875rem;
+  --size-pad-play: 3.75rem;
+  --size-back-button: 2.5rem;
+  --size-back-icon: 1.5rem;
+  /* A session's chip (SessionChip): a computer's, and a phone's drawn inside its 44 px press area. */
+  --size-chip: 2.25rem;
+  --size-chip-phone: 1.875rem;
+  /* The bar under the player: a computer's playing, a phone's film row over its chips, either idle. */
+  --size-bar-desktop: 4rem;
+  --size-bar-phone-film: 3.5rem;
+  --size-bar-idle: 3rem;
+  /* The phone's chip row, under its film row. */
+  --color-chip-row: #1c1c20;
+  --color-chip-row-border: #3a3a42;
+
+  /*
+   * Full screen, the bar over the picture (R59): the dim over the whole picture while the controls
+   * show; the shades' heights, a gradient from 85 % black at the edge through 50 % to clear; the
+   * shadow under bare icons and words; the timeline's unplayed track, solid.
+   */
+  --color-full-screen-dim-phone: rgb(0 0 0 / 40%);
+  --color-full-screen-dim-desktop: rgb(0 0 0 / 25%);
+  --size-shade-top-phone: 8.125rem;
+  --size-shade-top-desktop: 10rem;
+  --size-shade-bottom-phone: 10rem;
+  --size-shade-bottom-desktop: 12.5rem;
+  --shade-over-picture: rgb(0 0 0 / 85%), rgb(0 0 0 / 50%), rgb(0 0 0 / 0%);
+  --shadow-over-picture: 0 1px 3px rgb(0 0 0 / 60%);
+  --color-track-unplayed: #5a5a62;
+
   /* The least a film's box is squeezed to where its page fits the screen (play.css). */
   --size-film-least: 7.5rem;
   --size-poster-min: 6.75rem;

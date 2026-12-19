@@ -10,6 +10,7 @@
  * usePlayersControls), not the pad's.
  */
 
+import type { SequenceMoves } from "./player-control.ts";
 import "./remote-pad.css";
 import "./play-words.ts";
 import "./cast-words.ts";
@@ -30,7 +31,7 @@ import { IconButton, type IconButtonSize } from "./icon-button.tsx";
 import { useHeldRepeats } from "./held-repeats.ts";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
-import { seekStepped, type SequenceMoves } from "./player-controls.tsx";
+import { seekStepped } from "./player-controls.tsx";
 import {
   MutedIcon,
   NextIcon,
@@ -42,7 +43,7 @@ import {
   VolumeDownIcon,
   VolumeUpIcon,
 } from "./player-icons.tsx";
-import type { OverlayControl } from "./player-overlay-state.ts";
+import type { Control } from "./control-set.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { isSeekable, TargetTimeline } from "./target-timeline.tsx";
 import { stepSound } from "./volume-step.ts";
@@ -113,8 +114,8 @@ export function PadTimeline(props: {
  * Next; Back 10 s, Play or Pause, Forward 10 s; Volume down, Mute, Volume up. A button shows only
  * where pressing it can do something (the owner, 2026-11-26), its cell left empty and out of the
  * focus order, nothing else moving: Previous where something plays before, Next where something
- * plays next (moves), each as the page shows them (shown, controlsShown: a guest's rights, D555
- * §10); the volume's row is gone where the page sets no level (sound), and waits, drawn, while a castee is
+ * plays next (moves), each as the page shows them (shown, the control set's pad, R43: a guest's
+ * rights, R24); the volume's row is gone where the page sets no level (sound), and waits, drawn, while a castee is
  * yet to say whether it has one: a castee's is its film's level
  * there, a phone playing itself has none (D555 §10). While the target is not reached (isDisabled)
  * every button is aria-disabled, a press doing nothing (§9). Play is playRef, which the page focuses
@@ -123,7 +124,7 @@ export function PadTimeline(props: {
 export function RemotePad(props: {
   readonly source: PlayerSource;
   readonly moves: SequenceMoves | undefined;
-  readonly shown: readonly OverlayControl[];
+  readonly shown: readonly Control[];
   /**
    * The volume's moves; "awaited" where the target is yet to say whether it has a level, its row
    * drawn waiting, so the pad is its whole size from the first (the owner, 2026-11-28: a cast's page
@@ -173,7 +174,7 @@ function MovesRow(props: {
       <PadCell>
         {previous === undefined ? null : (
           <PadButton
-            size={64}
+            size="pad"
             label={t("playerControls.previous")}
             icon={<PreviousIcon />}
             isDisabled={isDisabled}
@@ -185,7 +186,7 @@ function MovesRow(props: {
       <PadCell>
         {next === undefined ? null : (
           <PadButton
-            size={64}
+            size="pad"
             label={t("playerControls.next")}
             icon={<NextIcon />}
             isDisabled={isDisabled}
@@ -210,7 +211,7 @@ function PlayRow(props: {
   const step = (isForward: boolean): JSX.Element | null =>
     canSeek ? (
       <PadButton
-        size={72}
+        size="pad"
         label={isForward ? t("playerControls.forward") : t("playerControls.back")}
         icon={isForward ? <SeekForwardIcon /> : <SeekBackIcon />}
         isDisabled={isDisabled}
@@ -226,7 +227,7 @@ function PlayRow(props: {
         {props.canPlay ? (
           <PadButton
             buttonRef={props.playRef}
-            size={96}
+            size="padPlay"
             label={source.isPaused ? t("playerControls.play") : t("playerControls.pause")}
             icon={source.isPaused ? <PlayIcon /> : <PauseIcon />}
             isDisabled={isDisabled}
@@ -256,7 +257,7 @@ function VolumeRow(props: {
     <>
       <PadCell>
         <PadButton
-          size={64}
+          size="pad"
           label={t("cast.pad.volumeDown")}
           icon={<VolumeDownIcon />}
           isDisabled={isDisabled}
@@ -265,7 +266,7 @@ function VolumeRow(props: {
       </PadCell>
       <PadCell>
         <PadButton
-          size={64}
+          size="pad"
           label={t("playerControls.mute")}
           icon={<MutedIcon />}
           isDisabled={isDisabled}
@@ -275,7 +276,7 @@ function VolumeRow(props: {
       </PadCell>
       <PadCell>
         <PadButton
-          size={64}
+          size="pad"
           label={t("cast.pad.volumeUp")}
           icon={<VolumeUpIcon />}
           isDisabled={isDisabled}
@@ -291,7 +292,7 @@ function PadCell(props: { readonly children: ReactNode }): JSX.Element {
   return <div className="remote-pad__cell">{props.children}</div>;
 }
 
-/** A pad's round button on the film's card ground (D548 §5). */
+/** A pad's button, its icon bare on the page's ground (the UI revamp's components.md). */
 function PadButton(props: {
   readonly size: IconButtonSize;
   readonly label: string;
@@ -309,8 +310,6 @@ function PadButton(props: {
       size={size}
       label={label}
       icon={icon}
-      isOverVideo
-      isOnCard
       isPressed={isPressed}
       isUnavailable={isDisabled}
       onClick={onPress}

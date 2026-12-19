@@ -12,7 +12,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type Context,
   type JSX,
   type ReactNode,
 } from "react";
@@ -32,11 +31,11 @@ import {
   type GuestSession,
 } from "./together-voice-hold.ts";
 import { useNamesShown } from "./session-store.ts";
+import { SessionVoiceContext, useSessionVoice } from "./session-voice.ts";
 import type { Membership } from "./together-storage.ts";
 import { useVoice, type VoiceInUse } from "./use-voice.ts";
 import { useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
 import { VolumeRange } from "./volume-range.tsx";
-import { StatusNote } from "./status-note.tsx";
 
 /**
  * The host's voice in the session this tab hosts, one for the whole tab, so the status tray's
@@ -50,20 +49,6 @@ const TabHostsContext = createContext(false);
 /** The host's voice, from SessionVoiceProvider; undefined while this tab hosts no session. */
 export function useHostVoice(): VoiceInUse | undefined {
   return use(HostVoiceContext);
-}
-
-/**
- * This page's voice in the Watch Together session it is in, the host's (SessionVoiceProvider) or a
- * guest's (play-group.tsx): what the player's overlay reaches the people's volumes and Talk
- * from (D440 §2, §3); undefined outside a session.
- */
-export const SessionVoiceContext: Context<VoiceInUse | undefined> = createContext<
-  VoiceInUse | undefined
->(undefined);
-
-/** This page's voice in its session (SessionVoiceContext); undefined outside one. */
-export function useSessionVoice(): VoiceInUse | undefined {
-  return use(SessionVoiceContext);
 }
 
 /**
@@ -206,19 +191,20 @@ function HostVoiceOf(props: {
 }
 
 /**
- * Where voice stands, in a line: connecting, alone, or whom it hears (watch-together.md: What each
- * person sees).
+ * Where voice stands, in a line: connecting, or whom it hears (watch-together.md: What each person
+ * sees); undefined with no one else there, which the panel's people already show (the owner,
+ * 2026-12-19).
  */
 function voiceStatusText(
   t: TFunction,
   snapshot: VoiceSnapshot,
   shown: (partner: VoiceSnapshot["partners"][number]) => string,
-): string {
+): string | undefined {
   if (!snapshot.isConnected) {
     return t("together.voice.connecting");
   }
   if (snapshot.partners.length === 0) {
-    return t("together.voice.alone");
+    return undefined;
   }
   const namesIn = (state: string): string[] =>
     snapshot.partners.filter((partner) => partner.state === state).map(shown);
@@ -357,18 +343,6 @@ function TalkButton(props: {
   );
 }
 
-/** A person in the session whose voice this page hears, by their member, whatever their devices. */
-export interface VoicePerson {
-  readonly memberId: number;
-  readonly name: string;
-}
-
-/** Each other person in the session, once whatever their devices, in the roster's order. */
-export function peopleOf(snapshot: Pick<VoiceSnapshot, "partners">): readonly VoicePerson[] {
-  const people = new Map(snapshot.partners.map((each) => [each.memberId, each.name]));
-  return [...people].map(([memberId, name]) => ({ memberId, name }));
-}
-
 /** How loud memberId's voice plays now, 1 as it came for one not set (D281 §4). */
 export function partnerGainOf(
   snapshot: Pick<VoiceSnapshot, "partnerGains">,
@@ -422,21 +396,22 @@ export function PersonVoiceRange(
  * connect again. Headphones are the supported way to keep the film out of the microphone (D63), so
  * the controls say so, and an iPhone's first Talk warns that only they carry the film and the
  * voices together: no one is asked whether theirs are on (D336 §4). A microphone that cannot open
- * says why.
+ * says why in the tab's notice (useVoice, D758).
  */
 export function VoiceControls(props: VoiceInUse): JSX.Element {
   const { t } = useTranslation();
   const { voice, snapshot } = props;
   const shown = useNamesShown(t, props.credential);
   const isTalking = snapshot.status === "on";
+  const status = voiceStatusText(t, snapshot, shown);
   return (
     <section className="together-voice" aria-label={t("together.voice.label")}>
-      {snapshot.isHearing ? (
+      {snapshot.isHearing && status !== undefined ? (
         <output
           className="together-voice__status"
           data-connecting={isConnecting(snapshot) ? "" : undefined}
         >
-          {voiceStatusText(t, snapshot, shown)}
+          {status}
         </output>
       ) : null}
       {snapshot.isHearing && props.tap.isWaiting ? (
@@ -444,16 +419,6 @@ export function VoiceControls(props: VoiceInUse): JSX.Element {
           {t("together.voice.tapToHear")}
         </button>
       ) : null}
-      {snapshot.failure === undefined ? null : (
-        <StatusNote
-          told={{ kind: "problem", text: t(`together.voice.failure.${snapshot.failure}`) }}
-        />
-      )}
-      {snapshot.browserReason === undefined ? null : (
-        <p className="together-voice__reason">
-          {t("together.voice.browserReason", { reason: snapshot.browserReason })}
-        </p>
-      )}
       <TalkToggle
         voice={voice}
         snapshot={snapshot}

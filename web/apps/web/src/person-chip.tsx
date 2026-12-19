@@ -18,24 +18,15 @@ export function personColourOf(joinOrder: number): number {
   return (((joinOrder % personColourCount) + personColourCount) % personColourCount) + 1;
 }
 
-/** A name's first letters, as many as count, the first a capital: by what a reader sees as letters. */
-function firstLetters(name: string, count: number): string {
-  const letters = Array.from(name.trim()).slice(0, count);
-  const [first = "?", ...rest] = letters;
-  return first.toLocaleUpperCase() + rest.join("").toLocaleLowerCase();
-}
-
 /**
- * What each person's chip shows of their name, in the order of names: its first letter, or its
- * first two where another among them starts with the same letter (D440 §2).
+ * What a person's chip shows of their name: its first letter, a capital, one letter whatever the
+ * font or the reader's magnification, the full name a press or a focus away (D757, amending D440 §2).
+ * A letter is what a reader sees as one, an accent or a joined emoji with it.
  */
-export function lettersOf(names: readonly string[]): readonly string[] {
-  const firsts = names.map((name) => firstLetters(name, 1));
-  return names.map((name, at) =>
-    firsts.filter((first) => first === firsts[at]).length > 1
-      ? firstLetters(name, 2)
-      : (firsts[at] ?? "?"),
-  );
+export function chipLetter(name: string): string {
+  const segments = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name.trim());
+  const first = segments.containing(0)?.segment;
+  return first === undefined ? "?" : first.toLocaleUpperCase();
 }
 
 /**

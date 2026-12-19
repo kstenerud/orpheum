@@ -10,12 +10,12 @@
 import type { CastSending } from "@orpheum/sdk";
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 
+import type { SequenceMoves } from "./player-control.ts";
 import { startAtOrResume } from "./router.ts";
 import { useRemotePrevious } from "./cast-remote-choices.tsx";
 import { useCastRequests } from "./cast-requests.ts";
 import type { PlaysHereFrom } from "./castee-cast-end.ts";
 import type { WorkedSession } from "./castee-target.ts";
-import type { SequenceMoves } from "./player-controls.tsx";
 import { useServices } from "./services.ts";
 import type { AroundFile } from "./around-file.ts";
 import { useCastSent } from "./session-store.ts";

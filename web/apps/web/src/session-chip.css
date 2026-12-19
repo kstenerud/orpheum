@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * The session's chips (session-chip.tsx, R13): a pill of a dot and words, on the raised surface;
+ * lit, in the status blue, its edge and dot and words. The press area is 44 px tall around the pill
+ * drawn smaller (ui.md rule 2).
+ */
+
+.session-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--size-control);
+  min-height: var(--size-control);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.session-chip__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-chip);
+  max-width: 14rem;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  white-space: nowrap;
+}
+
+.session-chip--compact .session-chip__face {
+  height: var(--size-chip-phone);
+  font-size: 0.875rem;
+}
+
+.session-chip__dot {
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.session-chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-chip--lit {
+  color: var(--color-status);
+}
+
+.session-chip--lit .session-chip__face {
+  border-color: var(--color-status);
+  background: none;
+}
+
+/* A hover is a pointer's, as base.css's. */
+:where(:root:not([data-input="touch"])) .session-chip:hover .session-chip__face {
+  border-color: currentcolor;
+}

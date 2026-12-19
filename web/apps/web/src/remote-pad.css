@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The remote's layout's pieces (remote-pad.tsx; D548 §4–§7), as the cast remote drew them before
-   the D555 rework (the owner, 2026-11-26): where each page lays them is its own sheet's
-   (play-castee.css, page-controls.css). */
+/* The remote's layout's pieces (remote-pad.tsx; D548 §4–§7): the pad's buttons bare icons on the
+   page's ground, 48 px and its play 60 px (the UI revamp's R43, IconButton's pad sizes), each
+   shown as the control set says (control-set.ts, R90). Where each page lays them is its own
+   sheet's (play-castee.css, page-controls.css). */
 
 /* The timeline the whole width, the time under its track at its end, as close under it as the
    slider's thumb leaves room for, in the slider's own room for a finger, which it lets through to it:
@@ -31,27 +32,14 @@
   padding: calc(var(--tall) * var(--space-4) + var(--short) * var(--space-2)) var(--space-4);
 }
 
-/* Its buttons the sizes icon-button.css gives them, smaller on a short screen. */
-.remote-pad .icon-button--remote-64 {
-  --remote-size: calc(var(--tall) * 4rem + var(--short) * 3.5rem);
-}
-
-.remote-pad .icon-button--remote-72 {
-  --remote-size: calc(var(--tall) * 4.5rem + var(--short) * 3.5rem);
-}
-
-.remote-pad .icon-button--remote-96 {
-  --remote-size: calc(var(--tall) * 6rem + var(--short) * 4.5rem);
-}
-
 .remote-pad__cell {
   display: grid;
   place-items: center;
 }
 
-/* Mute pressed: the status ground, so it reads as on (D548 §6). */
+/* Mute pressed: the status blue, so it reads as on (D548 §6), the icon bare. */
 .remote-pad .icon-button[aria-pressed="true"] {
-  background: var(--color-status);
+  color: var(--color-status);
 }
 
 /* Not yet reached (D548 §9): every button faint, its press doing nothing. The castee's page draws

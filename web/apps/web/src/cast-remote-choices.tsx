@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { SequenceMoves } from "./player-control.ts";
 import "./play-words.ts";
 import "./cast-words.ts";
 
@@ -22,7 +23,6 @@ import { fromTheStart } from "./router.ts";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
-import type { SequenceMoves } from "./player-controls.tsx";
 import {
   ChoicesSubmenu,
   KeptOpen,

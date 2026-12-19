@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { PlayUpwardContext } from "./play-upward.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import "./i18n.ts";
 
 import { act, createRef, useEffect, type JSX } from "react";
@@ -8,9 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import { clockText } from "./date-time-text.ts";
 import type { OfferPiece } from "./convenience-area.tsx";
-import { PlayUpwardContext } from "./play-up.tsx";
 import type { CommandRights } from "./player-commands.ts";
-import type { SequenceMoves } from "./player-controls.tsx";
 import { CommandRightsContext } from "./video-target.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";

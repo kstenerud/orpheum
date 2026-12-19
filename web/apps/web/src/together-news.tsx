@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import { Fragment, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { lettersOf, PersonChip } from "./person-chip.tsx";
+import { chipLetter, PersonChip } from "./person-chip.tsx";
 import { rateText } from "./rate-text.ts";
 import { groupEventText, isAction } from "./together-events.ts";
 import { rosterNamesShown } from "./session-store.ts";
@@ -81,14 +81,13 @@ function PeopleHere(props: {
     .formatToParts(names)
     .filter((part) => part.type === "literal")
     .map((part) => part.value);
-  const letters = lettersOf(roster.map((member) => member.name));
   return (
     <p>
       {t("together.here")}{" "}
       {roster.map((member, at) => (
         <Fragment key={member.id}>
           {at === 0 ? null : between[at - 1]}
-          <PersonChip letters={letters[at] ?? "?"} joinOrder={member.joinOrder} /> {names[at]}
+          <PersonChip letters={chipLetter(member.name)} joinOrder={member.joinOrder} /> {names[at]}
         </Fragment>
       ))}
     </p>

@@ -8,7 +8,7 @@ import { act, createRef, type JSX, type RefObject } from "react";
 import { commandEventName } from "./input-commands.ts";
 
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import type { OverlayControl } from "./player-overlay-state.ts";
+import type { Control } from "./control-set.ts";
 import { SubtitleControls } from "./subtitles.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 
@@ -89,7 +89,7 @@ export const ways: PlayerMenusWays = {
   onSubtitleFetched: () => undefined,
 };
 
-export const everyMenu: readonly OverlayControl[] = ["subtitles", "audio", "more"];
+export const everyMenu: readonly Control[] = ["subtitles", "audio", "more"];
 
 /** Draws the overlay's menus over tracks, telling told each opening and closing. */
 export async function drawnMenus(tracks: PlayerTracks, told: boolean[] = []): Promise<Mounted> {

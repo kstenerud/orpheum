@@ -55,47 +55,43 @@
   background: var(--color-video-card);
 }
 
-/* The remote pad's sizes (D548 §5, §11): round, larger than a fingertip, a 2rem icon, 2.5rem
-   in the 96 px Play. The pad sets --remote-size smaller on a short screen (remote-pad.css). */
-.icon-button--remote-56 {
-  --remote-size: 3.5rem;
+/* The pad's buttons and its pause (the UI revamp's components.md): bare, no ground behind the icon,
+   hover and a television's focus fill aside, in the page's colour. */
+.icon-button--pad {
+  --icon-button-size: var(--size-pad-button);
 }
 
-.icon-button--remote-64 {
-  --remote-size: 4rem;
+.icon-button--pad-play {
+  --icon-button-size: var(--size-pad-play);
 }
 
-.icon-button--remote-72 {
-  --remote-size: 4.5rem;
+:is(.icon-button--pad, .icon-button--pad-play) {
+  width: var(--icon-button-size);
+  min-width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  min-height: var(--icon-button-size);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: inherit;
 }
 
-.icon-button--remote-96 {
-  --remote-size: 6rem;
-  --remote-icon-size: 2.5rem;
+:is(.icon-button--pad, .icon-button--pad-play) > .icon {
+  width: var(--size-pad-icon);
+  height: var(--size-pad-icon);
 }
 
-:is(
-  .icon-button--remote-56,
-  .icon-button--remote-64,
-  .icon-button--remote-72,
-  .icon-button--remote-96
-) {
-  width: var(--remote-size);
-  min-width: var(--remote-size);
-  height: var(--remote-size);
-  min-height: var(--remote-size);
+/* The overlay's pause, larger than its other buttons (D555 §8), round over the film. */
+.icon-button--larger-play {
+  width: 4rem;
+  min-width: 4rem;
+  height: 4rem;
+  min-height: 4rem;
   border-radius: var(--radius-pill);
 }
 
-:is(
-    .icon-button--remote-56,
-    .icon-button--remote-64,
-    .icon-button--remote-72,
-    .icon-button--remote-96
-  )
-  > .icon {
-  width: var(--remote-icon-size, 2rem);
-  height: var(--remote-icon-size, 2rem);
+.icon-button--larger-play > .icon {
+  width: 2rem;
+  height: 2rem;
 }
 
 /* A filter it opens is applied (a listing's search): its icon in the accent. */

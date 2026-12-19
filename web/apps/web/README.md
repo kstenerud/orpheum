@@ -1467,8 +1467,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   (`src/volume-row.tsx`, D440 §2): the film's, marked by a film icon, or where the page cannot set
   the film's volume (an iPhone) the word that the phone's buttons do in its place; then, in a Watch
   Together session (`SessionVoiceContext`), one per other person, the same per-person gain the
-  session's controls set (`PersonVoiceRange`, D281 §4), carrying their letters (two where first
-  letters collide) and a colour of `--color-person-1`…`6` by their member id, the focused one their
+  session's controls set (`PersonVoiceRange`, D281 §4), carrying their chip's letter (`chipLetter`,
+  D757) and a colour of `--color-person-1`…`6` by their member id, the focused one their
   name above it; Left and Right move along it and close it past either end, Up and Down step the
   focused slider, a finger drags each. The host's dialog for a person drops their volume while the
   film plays under it (D440 §2, amending D281 §5). Talk sits beside 🔈 in a session on a device with

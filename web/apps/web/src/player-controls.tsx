@@ -19,29 +19,11 @@ import {
   SoundIcon,
 } from "./player-icons.tsx";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
+import type { PlayerControl, SequenceMoves } from "./player-control.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { TargetTimeline } from "./target-timeline.tsx";
-import { useSessionHere } from "./together-membership.ts";
-import { shownName } from "./session-store.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { useSideTapsOf } from "./side-taps.ts";
-
-/**
- * The controls a bar offers: play or pause; a step back and forward (seekStepMs); the previous and
- * the next in the sequence, where the bar is given them (SequenceMoves); the timeline; the sound
- * (mute, and the volume where the page can set it); full screen.
- */
-export type PlayerControl =
-  "play" | "steps" | "previous" | "next" | "timeline" | "sound" | "fullScreen";
-
-/**
- * What the bar's previous and next play (D407 §1–§2): the video before and after this one in its
- * sequence, each absent where there is none to go to, and its button with it.
- */
-export interface SequenceMoves {
-  readonly previous?: (() => void) | undefined;
-  readonly next?: (() => void) | undefined;
-}
 
 /**
  * The player's bar (D369 §1), one for every device and every source: over a film on this page, a
@@ -231,34 +213,6 @@ function TrailingGroups(
   );
 }
 
-/**
- * The overlay's play and pause, in px: the round size a step above the phone's centre buttons (56 px,
- * player-overlay.css), larger than every other button (D555 §8). A justified constant, a size.
- */
-const largerPlayPx = 64;
-
-/**
- * A control's label where its source takes it (isAllowed), or, greyed for a Watch Together guest whose
- * link does not give it, the label saying whose it is: "(Ann only)", the host's shown name (D740's
- * slice 8; plans/playback-2026-12-17.md, Guests).
- */
-function useLabelOfMay(): (control: string, isAllowed: boolean | undefined) => string {
-  const { t } = useTranslation();
-  const session = useSessionHere();
-  return (control, isAllowed) => {
-    if (isAllowed !== false) {
-      return control;
-    }
-    const host = session?.host;
-    return host === undefined
-      ? t("playerControls.onlyTheHosts", { control })
-      : t("playerControls.onlyTheirs", {
-          control,
-          name: shownName(t, host, session?.people ?? []),
-        });
-  };
-}
-
 /** Play or pause, larger than the other buttons where isPlayLarger, the overlay's (D555 §8). */
 function PlayButton({
   source,
@@ -267,19 +221,14 @@ function PlayButton({
   isPlayLarger,
 }: Pick<ButtonsParts, "source" | "isOverVideo" | "playRef" | "isPlayLarger">): JSX.Element {
   const { t } = useTranslation();
-  const labelOf = useLabelOfMay();
   return (
     <IconButton
       ref={playRef}
       isOverVideo={isOverVideo}
-      label={labelOf(
-        source.isPaused ? t("playerControls.play") : t("playerControls.pause"),
-        source.canPlayPause,
-      )}
+      label={source.isPaused ? t("playerControls.play") : t("playerControls.pause")}
       icon={source.isPaused ? <PlayIcon /> : <PauseIcon />}
       isDisabled={!source.isReady}
-      isUnavailable={source.canPlayPause === false}
-      size={isPlayLarger === true ? largerPlayPx : undefined}
+      size={isPlayLarger === true ? "largerPlay" : undefined}
       onClick={source.playOrPause}
     />
   );
@@ -296,18 +245,13 @@ function StepButton(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { source, isForward } = props;
-  const labelOf = useLabelOfMay();
   const byMs = isForward ? seekStepMs : -seekStepMs;
   return (
     <IconButton
       isOverVideo={props.isOverVideo}
-      label={labelOf(
-        isForward ? t("playerControls.forward") : t("playerControls.back"),
-        source.canSeek,
-      )}
+      label={isForward ? t("playerControls.forward") : t("playerControls.back")}
       icon={isForward ? <SeekForwardIcon /> : <SeekBackIcon />}
       isDisabled={!source.isReady}
-      isUnavailable={source.canSeek === false}
       onClick={() => {
         seekStepped(source, byMs);
       }}

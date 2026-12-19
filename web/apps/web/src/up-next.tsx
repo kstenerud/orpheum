@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { PlayUpwardContext } from "./play-upward.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import "./up-next.css";
 import "./play-words.ts";
 
@@ -28,9 +30,7 @@ import { useCommands } from "./input-told.ts";
 import { useAtTheEndWithNothingNext } from "./film-end.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { usePlayerSeen } from "./player-seen.ts";
-import { PlayUpwardContext } from "./play-up.tsx";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
-import type { SequenceMoves } from "./player-controls.tsx";
 import { useVideoTarget } from "./video-target.ts";
 import { StillWatching } from "./still-watching.tsx";
 import { segmentsOf, SegmentsContext, SkipOffer, SkipsCommercials } from "./segments.tsx";

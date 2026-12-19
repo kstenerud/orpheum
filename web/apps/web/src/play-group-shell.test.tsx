@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resumes, startAt } from "./router.ts";
 import { App } from "./app.tsx";
 import { createNavigation } from "./navigation.ts";
-import { dismissNotice, currentNotice } from "./notice.ts";
+import { dismissNotice, currentNotice, showNotice } from "./notice.ts";
 import {
   buttonWithText,
   click,
@@ -523,6 +523,21 @@ describe("a guest by link alone on the Play page of the group's film (D740's sli
     expect(container.querySelector("nav")).toBeNull();
     expect(container.textContent).not.toContain("Sign in");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
+    mounted.unmount();
+  });
+
+  it("is shown the tab's notice on their page, outside the shell, and dismisses it with OK (D758)", async () => {
+    const { services, server } = linkGuest("/together");
+    const mounted = await mount(withServices(<App />, services));
+    await settleUntil(() => server.openedCount() > 0);
+    act(() => {
+      showNotice("Your microphone could not start.");
+    });
+    const dialog = (): Element | null => document.querySelector('[role="alertdialog"]');
+    expect(dialog()?.textContent).toContain("Your microphone could not start.");
+    await click(buttonWithText(document.body, "OK"));
+    expect(dialog()).toBeNull();
+    expect(currentNotice()).toBeUndefined();
     mounted.unmount();
   });
 
