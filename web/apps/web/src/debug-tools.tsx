@@ -24,12 +24,12 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 export const debugSwitchKey = "orpheum.debug.toolsShown";
 
 /** Whether the debug switch is on in this browser: off until turned on, kept per device (D755 §4). */
-export function isDebugSwitchOn(storage: StringStorage = browserStorage()): boolean {
+function isDebugSwitchOn(storage: StringStorage = browserStorage()): boolean {
   return storage.getItem(debugSwitchKey) === "1";
 }
 
 /** Keeps whether the debug switch is on in this browser. */
-export function keepDebugSwitch(isOn: boolean, storage: StringStorage = browserStorage()): void {
+function keepDebugSwitch(isOn: boolean, storage: StringStorage = browserStorage()): void {
   if (isOn) {
     storage.setItem(debugSwitchKey, "1");
   } else {
@@ -49,10 +49,7 @@ export function isCastLogTicked(storage: StringStorage = browserStorage()): bool
 }
 
 /** Keeps whether Show cast log is ticked in this browser. */
-export function keepCastLogTicked(
-  isTicked: boolean,
-  storage: StringStorage = browserStorage(),
-): void {
+function keepCastLogTicked(isTicked: boolean, storage: StringStorage = browserStorage()): void {
   if (isTicked) {
     storage.setItem(castLogTickedKey, "1");
   } else {
