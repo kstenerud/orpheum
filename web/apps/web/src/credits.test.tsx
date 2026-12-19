@@ -14,7 +14,16 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { CreditedPerson, initialsOf, type Credits } from "./credits.tsx";
 import { SeriesView, type SeriesDetail } from "./series.tsx";
-import { mount, servedBy, settleUntil, unanswered, type Heard, type Mounted } from "./test-dom.tsx";
+import {
+  buttonWithText,
+  click,
+  mount,
+  servedBy,
+  settleUntil,
+  unanswered,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { TitleView, type TitleDetail } from "./title.tsx";
 
@@ -69,21 +78,69 @@ function parsed(markup: string): ParentNode {
 }
 
 describe("a title's people", () => {
-  it("shows a film's cast in billing order, each part under the name, then its directors and writers, each leading to their page", () => {
+  it("shows a film's cast in billing order, each part under the name, and All cast and crew its directors and writers too, each leading to their page (R70)", async () => {
     const page = parsed(renderToStaticMarkup(withServices(<TitleView title={metropolis} />)));
-    expect(creditsIn(page)).toEqual([
+    const cast = [
       "Ada Wexcombe|Teodor Vane|/people/41",
       "Oren de Talisk|Silas Marrow|/people/42",
       "Ivo Brannick||/people/43",
+    ];
+    expect(creditsIn(page)).toEqual(cast);
+    expect([...page.querySelectorAll(".credits h2")].map((heading) => heading.textContent)).toEqual(
+      ["Cast"],
+    );
+    const shown = await mount(withServices(<TitleView title={metropolis} />));
+    await click(buttonWithText(shown.container, "All cast and crew"));
+    const all = shown.container.querySelector(".modal-dialog");
+    expect(creditsIn(all ?? document)).toEqual([
+      ...cast,
       "Mira Holloway-Pent||/people/50",
       "Mira Holloway-Pent||/people/50",
     ]);
-    expect([...page.querySelectorAll(".credits h2")].map((heading) => heading.textContent)).toEqual(
-      ["Cast", "Directed by", "Written by"],
-    );
+    expect(
+      [...(all?.querySelectorAll(".credits h2") ?? [])].map((heading) => heading.textContent),
+    ).toEqual(["Cast", "Directed by", "Written by"]);
+    shown.unmount();
     // No picture is served yet: initials hold the face's place, and no image is asked for.
     expect(page.querySelector(".credit .person-face")?.textContent).toBe("AW");
     expect(page.querySelector(".credits img")).toBeNull();
+  });
+
+  it("shows a title's cast's first eight on its page, and all of it under All cast and crew (R70)", async () => {
+    const crowded: TitleDetail = {
+      ...uncredited,
+      credits: {
+        cast: Array.from({ length: 10 }, (_, index) => ({
+          personId: index + 1,
+          name: `Actor ${String(index + 1)}`,
+        })),
+        directors: null,
+        writers: null,
+      },
+    };
+    const shown = await mount(withServices(<TitleView title={crowded} />));
+    expect(creditsIn(shown.container)).toHaveLength(8);
+    expect(creditsIn(shown.container).at(-1)).toBe("Actor 8||/people/8");
+    await click(buttonWithText(shown.container, "All cast and crew"));
+    expect(creditsIn(shown.container.querySelector(".modal-dialog") ?? document)).toHaveLength(10);
+    shown.unmount();
+    const few = await mount(
+      withServices(
+        <TitleView
+          title={{
+            ...crowded,
+            credits: {
+              cast: crowded.credits?.cast?.slice(0, 8) ?? [],
+              directors: null,
+              writers: null,
+            },
+          }}
+        />,
+      ),
+    );
+    expect(creditsIn(few.container)).toHaveLength(8);
+    expect(buttonWithText(few.container, "All cast and crew")).toBeUndefined();
+    few.unmount();
   });
 
   it("shows nothing of people for a title that credits no one", () => {

@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
 import { camelKey } from "./catalogue-key.ts";
-import { TitlePeople } from "./credits.tsx";
+import { TitleCast } from "./credits.tsx";
 import { channelsText } from "./tracks-note.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
@@ -60,6 +60,7 @@ import {
   type WatchedMarking,
 } from "./watched-mark.tsx";
 import { IsAdminContext } from "./is-admin.ts";
+import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 
 // Where they were before a screen that shows no title used them: a title's page loads with the player
 // (later-screens.tsx), and they do not (the audit of 2026-10-25, W1).
@@ -105,9 +106,10 @@ export function StreamLine(props: { readonly stream: Stream }): JSX.Element | nu
  * length alone, and the actions row: an episode's Previous, Play or Resume (the owner, 2026-10-29:
  * "Play is the page's first button, not its last"), Start over when resuming, an episode's Next, and
  * the "…" of what is rarely used, Mark as watched first; under them what it is about, whole; then its
- * extras, its parts; then a fold, closed, for the rest: its cast and crew, its genres and sound, and
- * its versions' technical detail. Play plays the first version's first file (firstPlayableFile), the
- * one its page warms up.
+ * extras, its parts; then a film's genres and an episode's aired place, and its cast's first eight
+ * with "All cast and crew" (R70). Its files' technical detail is an admin's, in the "…"'s File
+ * information (R70). Play plays the first version's first file (firstPlayableFile), the one its page
+ * warms up.
  */
 export function TitleView(props: {
   readonly title: TitleDetail;
@@ -157,6 +159,7 @@ export function TitleView(props: {
           <TitleMoreActions
             title={title}
             onMatchCorrected={props.onMatchCorrected}
+            onRetireFile={props.onRetireFile}
             marking={isMarkable ? { ...marking, isWatched } : undefined}
           />
         }
@@ -165,10 +168,8 @@ export function TitleView(props: {
         isOverviewWhole
       />
       <Extras extras={title.extras ?? []} />
-      <TitleFold
-        title={title}
-        {...(props.onRetireFile === undefined ? {} : { onRetireFile: props.onRetireFile })}
-      />
+      <TitleKinds title={title} />
+      <TitleCast credits={title.credits} />
     </article>
   );
 }
@@ -179,38 +180,27 @@ function noChange(): void {
 }
 
 /**
- * The rest of a title's page, under a fold a person opens (plans/info-page-revamp.md §5): its cast
- * and crew; a film's genres and the sound its Play plays, the facts beside its name being its year
- * and length alone; an episode's aired place where its person watches its series in another
- * ordering; and its versions' technical detail.
+ * What kind of title it is, under its extras (R70): a film's genres, each its library's page filtered
+ * by it, the facts beside its name being its year and length alone; an episode's aired place where its
+ * person watches its series in another ordering. Neither is a file's detail, so both are every
+ * person's, on the page.
  */
-function TitleFold(props: {
-  readonly title: TitleDetail;
-  readonly onRetireFile?: (fileId: number) => void;
-}): JSX.Element {
-  const { t } = useTranslation();
+function TitleKinds(props: { readonly title: TitleDetail }): JSX.Element | null {
   const { title } = props;
-  const sound = soundOf(t, title);
   const place = title.episode;
+  const hasGenres = title.kind === "film" && (title.genres ?? []).length > 0;
+  if (!hasGenres && place?.ordering === undefined) {
+    return null;
+  }
   return (
-    <details className="title__fold">
-      <summary>{t("title.fold")}</summary>
-      {title.kind === "film" || sound !== undefined ? (
+    <>
+      {hasGenres ? (
         <p className="title-head__facts">
-          {title.kind === "film" ? (
-            <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
-          ) : null}
-          {sound === undefined ? null : <span>{sound}</span>}
+          <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
         </p>
       ) : null}
       {place?.ordering === undefined ? null : <AiredPlace place={place} />}
-      <TitlePeople credits={title.credits} />
-      <Versions
-        versions={title.versions ?? []}
-        isPlayable={title.unavailable === undefined}
-        {...(props.onRetireFile === undefined ? {} : { onRetireFile: props.onRetireFile })}
-      />
-    </details>
+    </>
   );
 }
 
@@ -267,12 +257,13 @@ function SequenceMove(props: {
  * extra, a work of its film's), its match chosen again only for a film, the one kind of title matched
  * itself (D301 §2), and only where the page is told of a correction; while its match is a guess,
  * "Identified correctly", which confirms it (D301 §4); then, for everyone, where it has more than
- * one version to play, the choice of which (ui-audit-2026-11-04.md §3). Its File details are the
- * section below its cast alone, the one place for its technical detail (D418 §5).
+ * one version to play, the choice of which (ui-audit-2026-11-04.md §3); last, an admin's File
+ * information, the one place for its files' technical detail (R70).
  */
 function TitleMoreActions(props: {
   readonly title: TitleDetail;
   readonly onMatchCorrected: (() => void) | undefined;
+  readonly onRetireFile: ((fileId: number) => void) | undefined;
   /** Its mark by hand, where it is marked, and whether it is watched now. */
   readonly marking: (WatchedMarking & { readonly isWatched: boolean }) | undefined;
 }): JSX.Element | null {
@@ -288,13 +279,7 @@ function TitleMoreActions(props: {
     });
   }
   if (isAdmin && title.kind !== "extra") {
-    const isWork = title.kind === "film" && onMatchCorrected !== undefined;
-    const onCorrected = onMatchCorrected ?? (() => undefined);
-    actions.push(identifiedIncorrectlyAction(t, { itemId: title.id, isWork, onCorrected }));
-    if (title.isGuessed === true) {
-      actions.push(identifiedCorrectlyAction(t, { itemId: title.id, onConfirmed: onCorrected }));
-    }
-    actions.push(rescanAction(t, { itemId: title.id, onStarted: onCorrected }));
+    actions.push(...identificationActions(t, title, onMatchCorrected));
   }
   const versions = title.versions ?? [];
   if (title.unavailable === undefined && versions.length > 1) {
@@ -304,7 +289,37 @@ function TitleMoreActions(props: {
       submenu: versionChoices(t, title.id, versions),
     });
   }
+  if (isAdmin && title.kind !== "extra" && versions.length > 0) {
+    actions.push({
+      key: "files",
+      label: t("title.fileInformation"),
+      dialog: (close) => (
+        <FileInformation
+          title={title}
+          onClose={close}
+          retiring={title.unavailable === undefined ? undefined : props.onRetireFile}
+        />
+      ),
+    });
+  }
   return <MoreActions actions={actions} />;
+}
+
+/** An admin's say on a title's match: wrong, right while a guess, or read again (D301). */
+function identificationActions(
+  t: TFunction,
+  title: TitleDetail,
+  onMatchCorrected: (() => void) | undefined,
+): MoreAction[] {
+  const isWork = title.kind === "film" && onMatchCorrected !== undefined;
+  const onCorrected = onMatchCorrected ?? (() => undefined);
+  return [
+    identifiedIncorrectlyAction(t, { itemId: title.id, isWork, onCorrected }),
+    ...(title.isGuessed === true
+      ? [identifiedCorrectlyAction(t, { itemId: title.id, onConfirmed: onCorrected })]
+      : []),
+    rescanAction(t, { itemId: title.id, onStarted: onCorrected }),
+  ];
 }
 
 /**
@@ -357,7 +372,8 @@ function TitlePicture(props: { readonly title: TitleDetail }): JSX.Element {
 
 /**
  * A title's quick details, one line beside its picture (plans/info-page-revamp.md §3): its year and
- * its length, and nothing else; its genres and its sound are under its fold (TitleFold).
+ * its length, and nothing else; its genres are under its extras (TitleKinds), its sound an admin's,
+ * in File information.
  */
 function TitleFacts(props: { readonly title: TitleDetail }): JSX.Element {
   const { t } = useTranslation();
@@ -411,59 +427,42 @@ function soundOf(t: TFunction, title: TitleDetail): string | undefined {
 }
 
 /**
- * A title's versions' technical detail, below its cast (R8): each file with its path (for an admin)
- * and its streams, closed until asked for, and, for an admin, a way to say one that cannot be read
- * now is gone for good (D241 §5). Its Play is the actions row's; another version's, the "…"'s.
+ * A title's File information, an admin's, from its "…" (R70): the sound its Play plays, then each
+ * version's files, each its path and streams, and, while the title cannot be played, a way to say a
+ * file that cannot be read now is gone for good (D241 §5). Its Play is the actions row's; another
+ * version's, the "…"'s.
  */
-function Versions(props: {
-  readonly versions: readonly components["schemas"]["VersionBody"][];
-  readonly isPlayable: boolean;
-  readonly onRetireFile?: (fileId: number) => void;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const { versions } = props;
-  if (versions.length === 0) {
-    return null;
-  }
-  return (
-    <section aria-labelledby="title-versions">
-      <h2 id="title-versions">{t("title.versions")}</h2>
-      <VersionsDetail
-        versions={versions}
-        retiring={
-          props.isPlayable || props.onRetireFile === undefined ? undefined : props.onRetireFile
-        }
-      />
-    </section>
-  );
-}
-
-/** Each version's files, each its path and streams in a closed File details. */
-function VersionsDetail(props: {
-  readonly versions: readonly components["schemas"]["VersionBody"][];
+function FileInformation(props: {
+  readonly title: TitleDetail;
+  readonly onClose: () => void;
   /** Where given, an admin's retire of each file with a path. */
-  readonly retiring?: ((fileId: number) => void) | undefined;
+  readonly retiring: ((fileId: number) => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { versions, retiring } = props;
+  const { title, retiring } = props;
+  const versions = title.versions ?? [];
+  const sound = soundOf(t, title);
   return (
-    <>
+    <ModalDialog
+      label={t("title.fileInformation")}
+      heading={t("title.fileInformation")}
+      onClose={props.onClose}
+      isWide
+      footer={<DialogClose onClose={props.onClose} />}
+    >
+      {sound === undefined ? null : <p className="title__sound">{sound}</p>}
       {versions.map((version, index) => (
         <div key={version.id}>
           {versions.length === 1 ? null : <h3>{t("title.version", { index: index + 1 })}</h3>}
           {(version.files ?? []).map((file) => (
             <div key={file.id} className="title__file">
-              {/* What the file is, for whoever wants it, kept out of the way (the owner, 2026-10-06). */}
-              <details className="title__details">
-                <summary>{t("title.fileDetails")}</summary>
-                {file.path === undefined ? null : <code>{file.path}</code>}
-                <ul>
-                  {(file.streams ?? []).map((stream) => (
-                    <StreamLine key={stream.id} stream={stream} />
-                  ))}
-                </ul>
-              </details>
-              {/* An admin sees the path, and says a file that cannot be read now is gone (D241 §5). */}
+              {file.path === undefined ? null : <code>{file.path}</code>}
+              <ul>
+                {(file.streams ?? []).map((stream) => (
+                  <StreamLine key={stream.id} stream={stream} />
+                ))}
+              </ul>
+              {/* Says a file that cannot be read now is gone (D241 §5). */}
               {retiring === undefined || file.path === undefined ? null : (
                 <ConfirmButton
                   label={t("title.retireFile")}
@@ -479,7 +478,7 @@ function VersionsDetail(props: {
           ))}
         </div>
       ))}
-    </>
+    </ModalDialog>
   );
 }
 

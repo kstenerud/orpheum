@@ -7,6 +7,7 @@
 export const enCredits = {
   credits: {
     cast: "Cast",
+    all: "All cast and crew",
     directors: "Directed by",
     writers: "Written by",
     roleDirector: "Director",

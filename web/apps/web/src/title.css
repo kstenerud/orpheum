@@ -12,18 +12,6 @@
   inset-inline-end: var(--space-2);
 }
 
-/* The rest of the page, closed until a person opens it (plans/info-page-revamp.md §5). */
-.title__fold {
-  margin-block-end: var(--space-6);
-}
-
-.title__fold > summary {
-  min-block-size: var(--size-control);
-  padding-block: var(--space-2);
-  cursor: pointer;
-  font-weight: var(--font-weight-strong);
-}
-
 /* Play's triangle, before its word. */
 .title__play-icon {
   width: 1.25rem;
@@ -49,22 +37,11 @@
   background: var(--color-surface);
 }
 
-/* The file's path and streams, closed until asked for. */
-.title__details {
+/* A file's streams, under its path (File information, R70). */
+.title__file ul {
+  margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-small);
-}
-
-.title__details > summary {
-  cursor: pointer;
-}
-
-.title__details[open] > summary {
-  margin-block-end: var(--space-2);
-}
-
-.title__details ul {
-  margin: var(--space-2) 0 0;
 }
 
 /* Play is a button like every other, filled in the accent as the page's most important (D369 §3):

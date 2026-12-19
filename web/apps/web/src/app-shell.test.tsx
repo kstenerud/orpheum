@@ -125,10 +125,10 @@ describe("AppShell", () => {
     expect(link?.getAttribute("href")).toBe("https://account.example");
     expect(link?.getAttribute("target")).toBe("_blank");
     expect(link?.getAttribute("rel")).toBe("noreferrer noopener");
-    // Last under Admin: the entry before it is Update, Admin's last place.
+    // Last under Admin: the entry before it is Developer, Admin's last place (R72).
     expect(
       link?.closest("li")?.previousElementSibling?.querySelector("a")?.getAttribute("href"),
-    ).toBe("/update");
+    ).toBe("/developer");
     for (const [isAdmin, adminAccountAt] of [
       [true, ""],
       [false, "https://account.example"],

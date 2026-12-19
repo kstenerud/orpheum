@@ -60,44 +60,18 @@ const metropolis: TitleDetail = {
 };
 
 describe("TitleView", () => {
-  it("shows a film's art, facts, streams and extras", () => {
+  it("shows a film's art, facts and extras, and a viewer no file's path, streams or sound (R70)", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
     expect(markup).toContain('src="/api/v1/bytes/art/b1/landscape-l.webp"');
     expect(markup).toContain('src="/api/v1/bytes/art/p1/portrait-m.webp"');
     expect(markup).toContain("<h1>Metropolis</h1>");
     expect(markup).toContain("170 min");
-    expect(markup).toContain("Sound: truehd English 8 channels");
-    expect(markup).not.toContain("ttf");
     expect(markup).toContain('href="/titles/30"');
     expect(markup).toContain("Trailer");
     expect(markup).toContain("Behind the scenes");
-    expect(markup).toContain("/m/Metropolis (1927).mkv");
-  });
-
-  it("names its sound's channels as the player does: mono, not 1 channels (the demo library, 2026-11-08)", () => {
-    // The title's facts said "AAC · 1 channels" for a mono file: it counted channels itself,
-    // rather than through the player's sound line, which names mono, stereo, 5.1 and 7.1.
-    const withSound = (channelCount: number): TitleDetail => ({
-      ...metropolis,
-      versions: [
-        {
-          id: 1,
-          files: [
-            {
-              id: 1,
-              path: "/m/a.mkv",
-              streams: [{ id: 2, kind: "audio", codec: "aac", channelCount }],
-            },
-          ],
-        },
-      ],
-    });
-    expect(renderToStaticMarkup(withServices(<TitleView title={withSound(1)} />))).toContain(
-      "<span>AAC · mono</span>",
-    );
-    expect(renderToStaticMarkup(withServices(<TitleView title={withSound(8)} />))).toContain(
-      "<span>AAC · 7.1</span>",
-    );
+    expect(markup).not.toContain("/m/Metropolis (1927).mkv");
+    expect(markup).not.toContain("truehd");
+    expect(markup).not.toContain("TRUEHD");
   });
 
   it("shows no broken banner or still art not made yet, through the posters' own way (the owner, 2026-10-26)", async () => {
@@ -152,26 +126,6 @@ describe("TitleView", () => {
     expect(markup).not.toContain("Cast to another device");
   });
 
-  it("keeps a file's path and streams in a closed File details, with Play outside it, first in the actions row", () => {
-    const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
-    const details =
-      /<details class="title__details"><summary>File details<\/summary>(.*?)<\/details>/u.exec(
-        markup,
-      )?.[1];
-    expect(details).toContain("/m/Metropolis (1927).mkv");
-    expect(details).toContain("Sound: truehd English 8 channels");
-    expect(details).not.toContain("Play");
-    // Play is the actions row's first, above the synopsis, not a file's below the cast (R8): the
-    // left part of its Play button (D740 §1).
-    expect(markup).toMatch(
-      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><div class="play-button"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
-    );
-    expect(markup.indexOf('class="title__play"')).toBeLessThan(
-      markup.indexOf('<details class="title__details">'),
-    );
-    expect(markup.match(/class="title__play"/gu)).toHaveLength(1);
-  });
-
   it("says why a title cannot be played now, and offers no play (D241 §3)", () => {
     const playable = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
     const missing = renderToStaticMarkup(
@@ -190,31 +144,6 @@ describe("TitleView", () => {
     );
     expect(missing).not.toContain('href="/play/1?item=10"');
     expect(missing).toContain("<h1>Metropolis</h1>");
-  });
-
-  it("offers an admin to retire a file that cannot be read now, and no one else (D241 §5)", () => {
-    const missing = {
-      ...metropolis,
-      unavailable: { reason: "nodeAway" as const, nodeName: "devnas" },
-    };
-    const retire = (): void => undefined;
-    const forAdmin = renderToStaticMarkup(
-      withServices(<TitleView title={missing} onRetireFile={retire} />),
-    );
-    const readable = renderToStaticMarkup(
-      withServices(<TitleView title={metropolis} onRetireFile={retire} />),
-    );
-    const forUser = renderToStaticMarkup(
-      withServices(
-        <TitleView
-          title={{ ...missing, versions: [{ id: 1, files: [{ id: 1, streams: [] }] }] }}
-          onRetireFile={retire}
-        />,
-      ),
-    );
-    expect(forAdmin).toContain("This file is gone for good…");
-    expect(readable).not.toContain("This file is gone for good…");
-    expect(forUser).not.toContain("This file is gone for good…");
   });
 
   it("shows a film with no poster its list card's still in the poster's place (D362 §2)", () => {
@@ -770,24 +699,6 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     // Nothing else is under a person's "…" there, so there is none.
     expect(buttonNamed(page, "More actions")).toBeUndefined();
     expect(buttonWithText(page, "Versions")).toBeUndefined();
-    mounted.unmount();
-  });
-
-  // D418 §5: a title's technical detail lives in one place, the section below its cast.
-  it("keeps its File details below its cast alone, none under its …", async () => {
-    const twoVersions: TitleDetail = {
-      ...metropolis,
-      versions: [
-        ...(metropolis.versions ?? []),
-        { id: 2, files: [{ id: 5, path: "/m/Metropolis (1927) 4K.mkv", streams: [] }] },
-      ],
-    };
-    const mounted = await mount(withServices(<TitleView title={twoVersions} />));
-    const page = mounted.container;
-    expect(page.querySelectorAll("section details.title__details")).toHaveLength(2);
-    await click(buttonNamed(page, "More actions"));
-    expect(page.querySelector(".list-box__submenu-entry")?.textContent).toContain("Versions");
-    expect(buttonWithText(page, "File details")).toBeUndefined();
     mounted.unmount();
   });
 });

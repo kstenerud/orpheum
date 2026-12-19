@@ -210,8 +210,6 @@ describe("a title's actions row, by a remote", () => {
     await userEvent.keyboard("{Enter}");
     expect(routeHref(walking.services.navigation.route())).toBe("/titles/105");
     expect(heard.slice(asked).filter((request) => !request.startsWith("GET "))).toEqual([]);
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focusedName()).toBe("Cast, crew and file details");
   });
 
   it("arrives on the … of a series with nothing next, not on Mark as watched", async () => {
@@ -303,10 +301,9 @@ describe("a title's genres, by a remote", () => {
     walking = undefined;
   });
 
-  // b2.md Phase A: each genre is a link, under the page's fold now (plans/info-page-revamp.md), opened
-  // by OK on its summary; a remote moves along them by Right and follows one by OK to its
-  // library's page filtered by it.
-  it("reaches a film's genres in its fold, and OK opens its library's page filtered by one", async () => {
+  // b2.md Phase A: each genre is a link, on the page under its extras (R70); a remote moves along
+  // them by Right and follows one by OK to its library's page filtered by it.
+  it("reaches a film's genres below Play, and OK opens its library's page filtered by one", async () => {
     await page.viewport(1280, 800);
     const genred = {
       ...film,
@@ -324,16 +321,10 @@ describe("a title's genres, by a remote", () => {
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("Play");
     // The first Down reads its whole synopsis, scrolling, Play kept (focus-navigation.ts's reading
-    // gap); the next reaches its fold, in line below Play, OK opens it, and Down reaches its genres.
+    // gap); the next reaches its genres.
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedName()).toBe("Play");
     expect(window.scrollY).toBeGreaterThan(0);
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focusedName()).toBe("Cast, crew and file details");
-    await userEvent.keyboard("{Enter}");
-    await expect
-      .poll(() => document.querySelector(".title__fold")?.hasAttribute("open"))
-      .toBe(true);
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedName()).toBe("Crime");
     await userEvent.keyboard("{ArrowRight}");
@@ -372,12 +363,8 @@ describe("a title's cast list under its backdrop", () => {
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /items/103": crowded }, "/titles/103"),
     );
-    // The cast is under the page's fold (plans/info-page-revamp.md), opened as a person opens it.
-    await expect.poll(() => document.querySelector(".title__fold > summary") !== null).toBe(true);
-    await userEvent.click(
-      document.querySelector<HTMLElement>(".title__fold > summary") ?? document.body,
-    );
-    await expect.poll(() => document.querySelectorAll(".credit").length).toBe(40);
+    // The page shows the cast's first eight (R70).
+    await expect.poll(() => document.querySelectorAll(".credit").length).toBe(8);
     const entries = [...document.querySelectorAll<HTMLElement>(".credit")];
     const covered = entries
       .filter((entry) => {
@@ -527,19 +514,6 @@ describe("a title page's picture, synopsis, fold and Play", () => {
     const last = paragraphs.at(-1)?.getBoundingClientRect() ?? new DOMRect();
     const whole = about?.getBoundingClientRect() ?? new DOMRect();
     expect(whole.bottom - last.bottom).toBeCloseTo(tokenPx("--space-2") + tokenPx("--space-4"), 0);
-  });
-
-  it("gives its fold's summary at least a control's height, and room under the fold", async () => {
-    await watchedFilmPage();
-    const fold = document.querySelector<HTMLElement>(".title__fold");
-    const summary = document.querySelector<HTMLElement>(".title__fold > summary");
-    expect(summary?.getBoundingClientRect().height).toBeGreaterThanOrEqual(
-      tokenPx("--size-control") - 0.5,
-    );
-    expect(parseFloat(getComputedStyle(fold ?? document.body).marginBlockEnd)).toBeCloseTo(
-      tokenPx("--space-6"),
-      0,
-    );
   });
 
   it("draws Play's triangle at its size, before its word, apart from it", async () => {

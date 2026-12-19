@@ -5,7 +5,7 @@ import "./credits-words.ts";
 
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCreditedPerson, type PersonItem } from "./credited-person-read.ts";
@@ -13,6 +13,7 @@ import { arrivalMark } from "./focus-navigation.ts";
 import { GridList, type GridColumn } from "./grid-list.tsx";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
+import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { itemRoute } from "./router.ts";
 
 /** A title's cast, directors and writers, as the server sends them, each in billing order. */
@@ -123,6 +124,72 @@ export function TitlePeople(props: { readonly credits: Credits | undefined }): J
       />
       <CreditGroup id="credits-writers" heading={t("credits.writers")} credits={credits.writers} />
     </div>
+  );
+}
+
+/** How many of a title's cast its page shows, in billing order, before "All cast and crew" (R70). */
+export const castShownFirst = 8;
+
+/**
+ * A title's people on its page (R70): its cast's first eight in billing order, and, where it credits
+ * more, "All cast and crew", which opens them all, the cast whole and its directors and writers
+ * (TitlePeople), in a dialog. Nothing when the title credits no one.
+ */
+export function TitleCast(props: { readonly credits: Credits | undefined }): JSX.Element | null {
+  const { t } = useTranslation();
+  const [isAllShown, setIsAllShown] = useState(false);
+  const { credits } = props;
+  if (credits === undefined) {
+    return null;
+  }
+  const cast = credits.cast ?? [];
+  const isMore = isMoreThanItsFirstCast(credits);
+  if (cast.length === 0 && !isMore) {
+    return null;
+  }
+  const close = (): void => {
+    setIsAllShown(false);
+  };
+  return (
+    <div className="credits">
+      <CreditGroup
+        id="credits-cast-first"
+        heading={t("credits.cast")}
+        credits={cast.slice(0, castShownFirst)}
+      />
+      {isMore ? (
+        <button
+          type="button"
+          className="credits__all"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setIsAllShown(true);
+          }}
+        >
+          {t("credits.all")}
+        </button>
+      ) : null}
+      {isAllShown ? (
+        <ModalDialog
+          label={t("credits.all")}
+          heading={t("credits.all")}
+          onClose={close}
+          isWide
+          footer={<DialogClose onClose={close} />}
+        >
+          <TitlePeople credits={credits} />
+        </ModalDialog>
+      ) : null}
+    </div>
+  );
+}
+
+/** Whether a title credits more than its page's first cast: more cast, or a director or writer. */
+function isMoreThanItsFirstCast(credits: Credits): boolean {
+  return (
+    (credits.cast ?? []).length > castShownFirst ||
+    (credits.directors ?? []).length > 0 ||
+    (credits.writers ?? []).length > 0
   );
 }
 

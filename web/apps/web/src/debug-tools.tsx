@@ -113,7 +113,8 @@ export function useDebugPanel(): HTMLElement | undefined {
       return undefined;
     }
     const made = document.createElement("div");
-    made.className = "debug-drawer";
+    // Stack's own classes (layout.tsx): the box is made here, for every tool to portal into.
+    made.className = "debug-drawer stack layout-space-4";
     return made;
   });
   return panel;

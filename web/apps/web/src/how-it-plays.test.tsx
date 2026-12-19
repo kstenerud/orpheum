@@ -26,9 +26,7 @@ function PlaysHere(props: { readonly delivery: PlaybackReport["delivery"] }): JS
       <video ref={videoRef}>
         <track kind="captions" />
       </video>
-      <ul>
-        <HowItPlays playback={playback} />
-      </ul>
+      <HowItPlays playback={playback} />
     </>
   );
 }
@@ -54,14 +52,14 @@ it("says how the film plays here from the local player's own playback: its deliv
 
 // The menu spec of D538, "▶ Converted 12.1 Mb/s · 📶 69.2 Mb/s", and the owner, 2026-11-23: "the
 // text about how it's playing was supposed to use shortened text and icons".
-it("marks each fact by its icon, its word said to a screen reader alone, on one line of ⁝", async () => {
+// Once ⁝'s last row, it is a line of the Debug drawer of its own now (R72), no list's row.
+it("marks each fact by its icon, its word said to a screen reader alone, in a line of its own", async () => {
   mounted = await mount(
-    <ul>
-      <HowItPlays playback={{ delivery: "direct", qualityKbps: 4200, linkKbps: 18_000 }} />
-    </ul>,
+    <HowItPlays playback={{ delivery: "direct", qualityKbps: 4200, linkKbps: 18_000 }} />,
   );
-  const note = mounted.container.querySelector("li");
-  expect(note?.className).toBe("list-box__note list-box__note--one-line");
+  const line = mounted.container.firstElementChild;
+  expect(line?.tagName).toBe("P");
+  expect(line?.className).toBe("how-it-plays");
   const facts = [...mounted.container.querySelectorAll(".how-it-plays__fact")];
   expect(facts).toHaveLength(2);
   for (const fact of facts) {
@@ -76,10 +74,6 @@ it("marks each fact by its icon, its word said to a screen reader alone, on one 
 });
 
 it("says nothing where nothing is said of how the film plays", async () => {
-  mounted = await mount(
-    <ul>
-      <HowItPlays playback={undefined} />
-    </ul>,
-  );
+  mounted = await mount(<HowItPlays playback={undefined} />);
   expect(mounted.container.querySelector(".how-it-plays")).toBeNull();
 });

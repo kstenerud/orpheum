@@ -126,28 +126,24 @@ describe("a film's and an episode's page", () => {
     expect(markup).not.toContain("Next episode");
   });
 
-  // plans/info-page-revamp.md §4–5: the synopsis whole under the picture, the rest in a fold.
-  it("says what it is about whole under its picture, with no More, and keeps its files in a closed fold", () => {
+  // plans/info-page-revamp.md §4: the synopsis whole under the picture; R70: no fold, its files an
+  // admin's.
+  it("says what it is about whole under its picture, with no More, and no fold nor file on the page", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
     expect(markup).toContain(
       '<div class="title-head__about"><p class="title-head__tagline">A Los Angeles crime saga</p><p>A crime saga.</p></div>',
     );
     expect(markup).not.toContain("title-head__more");
-    const fold =
-      /<details class="title__fold"><summary>Cast, crew and file details<\/summary>.*<\/details>/su.exec(
-        markup,
-      )?.[0];
-    expect(fold).toContain('<details class="title__details"><summary>File details</summary>');
+    expect(markup).not.toContain("<details");
+    expect(markup).not.toContain("title__file");
   });
 
   // plans/info-page-revamp.md: beside the picture, the year and the length only.
-  it("says its facts on one line: year and length, and the sound its Play plays in its fold", () => {
+  it("says its facts on one line: year and length, and to a viewer not the sound its Play plays (R70)", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
     expect(markup).toContain(
       '<p class="title-head__facts"><span>1927</span><span>170 min</span></p>',
     );
-    expect(/<details class="title__fold">.*<\/details>/su.exec(markup)?.[0]).toContain(
-      "<span>TRUEHD · 7.1</span>",
-    );
+    expect(markup).not.toContain("TRUEHD · 7.1");
   });
 });

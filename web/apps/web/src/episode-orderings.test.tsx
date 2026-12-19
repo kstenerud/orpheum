@@ -294,16 +294,15 @@ describe("an episode in the ordering its person chose (§7 Q8)", () => {
   };
 
   // Its trail, "Series > [the series] > Disc 1 > E2" (plans/info-page-revamp.md §1); its aired
-  // place under its fold.
-  it("is placed in its group there, a link up of its trail, with its aired place in its fold", () => {
+  // place on its page, under its extras (R70).
+  it("is placed in its group there, a link up of its trail, with its aired place on its page", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={pilot} />));
     const trail = renderToStaticMarkup(
       withServices(<UpTrail upward={titleUpward(pilot, { t: i18n.t, behind: [] })} />),
     );
     expect(trail).toMatch(/<a href="\/series\/20\?season=1">Disc 1<\/a>.*E2/su);
-    expect(/<details class="title__fold">.*<\/details>/su.exec(markup)?.[0]).toContain(
-      "Aired as S1E1",
-    );
+    expect(markup).toContain("Aired as S1E1");
+    expect(markup).not.toContain("<details");
     expect(titleUp(pilot)).toEqual({ screen: "series-page", collectionId: 20, season: 1 });
   });
 

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* ⁝'s How it plays (how-it-plays.tsx): two facts, each its mark then its words, on one line. */
+/* How it plays in the Debug drawer (how-it-plays.tsx): two facts, each its mark then its words, on one line. */
 .how-it-plays__fact {
   display: inline-flex;
   gap: var(--space-1);

@@ -17,14 +17,9 @@
   font-size: var(--font-size-small);
 }
 
-.debug-drawer__opener:hover,
+:where(:root:not([data-input="touch"])) .debug-drawer__opener:hover,
 .debug-drawer__opener:focus-visible {
   background: var(--color-focus-fill);
 }
 
 /* The drawer's tools, one under another. */
-.debug-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}

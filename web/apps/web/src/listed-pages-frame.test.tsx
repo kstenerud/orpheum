@@ -69,6 +69,7 @@ const everyPage = [
   "/system",
   "/network",
   "/update",
+  "/developer",
 ];
 
 describe("Admin in a window with room (D722 §9)", () => {
@@ -114,7 +115,7 @@ describe("Admin in a window with room (D722 §9)", () => {
       shellAt("/ui-gallery", "ui-gallery", { showsDeveloperPages: true }).tree,
     );
     expect(listed(mounted).slice(-3)).toEqual([
-      "/update",
+      "/developer",
       "https://account.example",
       "/ui-gallery",
     ]);

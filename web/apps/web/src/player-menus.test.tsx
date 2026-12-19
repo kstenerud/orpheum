@@ -7,8 +7,10 @@ import { act, createRef, type RefObject } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { PlayerSound } from "./playback-target.ts";
-import { PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
+import { DebugToolsContext } from "./debug-tools.tsx";
 import {
+  debugPanelIf,
   bodyField,
   buttonWithText,
   click,
@@ -143,20 +145,29 @@ describe("the overlay's menus (D407 §8)", () => {
     expect(shown).not.toContain("This device");
   });
 
-  it("says under ⁝ how the film plays here, read-only: as it is or converted, quality and link (D444)", async () => {
+  it("says in the Debug drawer, not ⁝, how the film plays here, read-only: as it is or converted, quality and link (D444, R72)", async () => {
+    const panel = debugPanelIf(true);
     mounted = await mount(
       withServices(
-        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
-          <PlayerMenusContext
-            value={{ ...ways, playback: { delivery: "converted", qualityKbps: 4200 } }}
-          >
-            <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
-          </PlayerMenusContext>
-        </PlayerTracksContext>,
+        <DebugToolsContext value={panel}>
+          <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+            <PlayerMenusContext
+              value={{ ...ways, playback: { delivery: "converted", qualityKbps: 4200 } }}
+            >
+              <PlayerMenus
+                videoRef={createRef()}
+                shown={everyMenu}
+                onOpenChange={() => undefined}
+              />
+              <PlayerDebugTools />
+            </PlayerMenusContext>
+          </PlayerTracksContext>
+        </DebugToolsContext>,
       ),
     );
+    expect(panel?.textContent).toContain("Converted 4.2 Mb/s");
     await opened(mounted, "Settings");
-    expect(places(mounted)).toContain("Playing: Converted 4.2 Mb/s");
+    expect(places(mounted).join(" ")).not.toContain("Converted 4.2 Mb/s");
   });
 
   it("tells the overlay a menu is open, and Find subtitles' dialog after it, until it closes", async () => {
