@@ -587,11 +587,15 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // dependency came with it. Meant: the card counts down and says where the film picks up (R33, R34).
 // The two together, the same day: the page that joins a session 723 kB, the bar's and the card's
 // edges summed; measured after both landed, nothing else grew.
+// Then, 2026-12-19, the entry 316 to 317 kB, by under 1 kB at its edge (315,984 bytes before): the
+// bar of what plays keeps the page's scroll and focus clear of the window's foot (scroll-into-view.ts
+// takes the highest of what covers it) and an arrow from the rail returns to the page, not the bar's
+// chips (focus-navigation.ts). No dependency came with it. Meant: nothing focused stands behind the bar.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 316,
+  "apps/web/src/client-main.tsx": 317,
   /** Every other page that plays nothing. */
   other: 388,
   /** A page that plays: it carries hls.js and the player. */
