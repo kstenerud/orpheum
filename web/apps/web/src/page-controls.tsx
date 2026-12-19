@@ -5,8 +5,7 @@ import "./page-controls.css";
 import "./play-words.ts";
 
 import type { SkippedStretch } from "@orpheum/player";
-import { use, useRef, useState, type JSX, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState, type JSX, type RefObject } from "react";
 
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
 import {
@@ -16,13 +15,10 @@ import {
   usePlayFocusedAsFullScreenEnds,
   usePressesOnTheFilm,
 } from "./controls-of-the-film.ts";
-import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
-import { useEndsPlace } from "./ends-place.tsx";
+import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
 import { OverlayUp } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
-import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
-import { PageHasTopBarContext } from "./page-top-bar.ts";
 import { useVideoTarget } from "./video-target.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { useControlSet } from "./control-set-here.ts";
@@ -101,8 +97,8 @@ const noMenuHeld = (): void => undefined;
  * the device shows (useControlSet) and can press now, no volume's row, a phone's level its own
  * (D555 §10); the menus' row, end-aligned, its menus those the device shows and ⤢ last; then the
  * offers as ordinary buttons, Up next or Still watching (convenience-area.tsx), after a television's
- * ‹, its one way up; when the film ends under the page's heading (EndsUnderTheHeading), or among the
- * offers where the page leaves no place for it (a Watch Together guest's). Always shown. The video is a
+ * ‹, its one way up. No sign of Cast or Watch Together, and no time the film ends (R42, R44): the
+ * chip row's menus are the film's own. Always shown. The video is a
  * stop for the arrows and Tab, where Left and Right seek and OK and Space play and pause
  * (player-commands.ts), and Down goes into the pad, to play.
  */
@@ -125,10 +121,6 @@ function ControlsBar(props: {
   usePlayersControls(barRef, videoRef);
   useDownFromTheFilm(videoRef, playRef);
   usePageAtItsFoot(barRef);
-  const endsPlace = useEndsPlace();
-  // With no top bar to hold it (D722 §12), Watch Together's sign stands with the menus, Cast's after
-  // it (PadMenus), as they do over the film.
-  const hasTopBar = use(PageHasTopBarContext);
   return (
     <PhonePlayer
       className="page-controls"
@@ -138,24 +130,10 @@ function ControlsBar(props: {
       isDisabled={!source.isReady}
       hasArrowsAsCommands
       pad={{ moves, shown: padShown, sound: undefined, isSoundDisabled: false, playRef }}
-      chips={
-        <>
-          <TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />
-          {hasTopBar ? null : <TogetherSignOverTheFilm onOpenChange={noMenuHeld} />}
-        </>
-      }
+      chips={<TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />}
       fullScreenOf={shown.includes("fullScreen") ? videoRef : undefined}
     >
-      <BarOffers
-        film={film}
-        offer={offer}
-        skipped={skipped}
-        isTv={isTv}
-        ends={endsPlace === null ? { leftMs: leftMsOf(source) } : undefined}
-      />
-      {endsPlace === null
-        ? null
-        : createPortal(<EndsAt leftMs={leftMsOf(source)} isShown />, endsPlace)}
+      <BarOffers film={film} offer={offer} skipped={skipped} isTv={isTv} />
     </PhonePlayer>
   );
 }
@@ -169,8 +147,6 @@ function BarOffers(props: {
   readonly offer: OfferPiece | undefined;
   readonly skipped: readonly SkippedStretch[];
   readonly isTv: boolean;
-  /** When the film ends, drawn here where the page's heading leaves no place for it (a guest's). */
-  readonly ends: { readonly leftMs: number | undefined } | undefined;
 }): JSX.Element {
   const areaRef = useRef<HTMLDivElement>(null);
   const [hasOffer, setHasOffer] = useState(false);
@@ -185,7 +161,7 @@ function BarOffers(props: {
         hasOffer={hasOffer}
         isOverlayFull
         onOffered={setHasOffer}
-        ends={props.ends}
+        ends={undefined}
         areaRef={areaRef}
       />
     </div>

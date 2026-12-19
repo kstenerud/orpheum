@@ -137,7 +137,7 @@ describe("playing a file", () => {
   it("names the film above the picture, and nothing where the file is filed as no title", async () => {
     const named = await playedMarkup(directDecision({ titleName: "Metropolis" }));
     expect(named).toMatch(
-      /<\/a><h1 class="play__title">Metropolis<\/h1><div class="ends-place"><\/div><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
+      /<\/a><h1 class="play__title">Metropolis<\/h1><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
     );
     const unnamed = await playedMarkup(directDecision());
     expect(unnamed).not.toContain("play__title");

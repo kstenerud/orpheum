@@ -12,7 +12,6 @@ import {
 import type { PlayerSeen } from "@orpheum/player";
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 
-import { EndsUnderTheHeading } from "./ends-place.tsx";
 import type { FilmParts } from "./film-parts.ts";
 import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
@@ -51,8 +50,7 @@ import { monotonicMs, useToldCannotKeepUp } from "./use-together.ts";
 /**
  * The group's film, asked for afresh each time it changes, playing as the server decided, in the one
  * player every page composes: following the group, with the Play page's controls as far as the
- * guest's rights give them (D271 §4, D555 §8), when it ends under its name as the Play page's is
- * (EndsUnderTheHeading; the owner, 2026-11-26), Tap for sound over it, its play reported by the
+ * guest's rights give them (D271 §4, D555 §8), Tap for sound over it, its play reported by the
  * membership, its sound and subtitles the guest's own (D471, IsGuestContext). A guest may not ask
  * why the host's file cannot be read: the player's own words are told. Its playback is its playback
  * session's (useGroupFilmPlayback), asked for again as the guest keeps a sound that needs one of its
@@ -195,8 +193,7 @@ function guestsComposition(
 }
 
 /**
- * The guest's page: the film's name over its player, when it ends directly under the name as the
- * Play page's is (EndsUnderTheHeading); its sound and subtitles the guest's own (IsGuestContext), and
+ * The guest's page: the film's name over its player; its sound and subtitles the guest's own (IsGuestContext), and
  * its menus drawn (the owner, 2026-11-26: "put in their relative submenus") as the page's own, with no
  * page above it and so no Up (PlayUpwardContext), unless a cast's receiver takes the guest's part,
  * whose remote holds its choices (D407 §12): a receiver's page has no upward.
@@ -216,11 +213,12 @@ function GuestsPage(props: {
       <p className="together-viewer__title">{props.titleName}</p>
     );
   return (
-    <EndsUnderTheHeading heading={name}>
+    <>
+      {name}
       <IsGuestContext value={true}>
         <PlayUpwardContext value={upward}>{props.children}</PlayUpwardContext>
       </IsGuestContext>
-    </EndsUnderTheHeading>
+    </>
   );
 }
 

@@ -182,10 +182,8 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(controls?.querySelector(':is(button, [role=button])[aria-label="Play"]')).not.toBeNull();
   });
 
-  // The owner, 2026-11-26: "The "Ends" line is placed wrong. It should be under the backlink at the
-  // top." Held upright, the page's top is its trail and the film's name: Ends directly under the name,
-  // over the picture.
-  it("draws when the film ends directly under the film's name on a phone held upright", async () => {
+  // R42: the phone's player says no time the film ends, its length known.
+  it("draws no time the film ends on a phone held upright (R42)", async () => {
     heldByAFinger();
     const stage = await playPageAt(390, 844);
     const video = stage.querySelector("video")!;
@@ -193,16 +191,9 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     act(() => {
       video.dispatchEvent(new Event("durationchange"));
     });
-    await expect
-      .poll(() => document.querySelector(".ends-place > .convenience-area__ends")?.textContent)
-      .toMatch(/^Ends: /u);
-    const title = boxOf(".play__title");
-    const ends = boxOf(".ends-place > .convenience-area__ends");
-    expect(ends.top).toBeGreaterThanOrEqual(title.bottom - 0.5);
-    expect(ends.top - title.bottom).toBeLessThanOrEqual(16);
-    expect(Math.abs(ends.left - title.left)).toBeLessThan(1.5);
-    expect(ends.bottom).toBeLessThanOrEqual(video.getBoundingClientRect().top);
-    expect(document.querySelector(".page-controls .convenience-area__ends")).toBeNull();
+    await expect.poll(() => document.querySelector(".page-controls .remote-pad")).not.toBeNull();
+    expect(document.querySelector(".convenience-area__ends")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Ends: /u);
   });
 
   // The owner, 2026-11-26: "In portrait mode, the scrub bar can be much closer to the video frame
@@ -447,15 +438,21 @@ async function expectEachSignOnce(): Promise<void> {
   await expect.poll(() => signsShown("Watch Together")).toBe(1);
 }
 
+/** That the phone's player, its pad drawn, shows neither Cast's sign nor Watch Together's (R44). */
+async function expectNoSign(): Promise<void> {
+  await expect.poll(() => document.querySelector(".page-controls .remote-pad")).not.toBeNull();
+  expect(signsShown("Play on")).toBe(0);
+  expect(signsShown("Watch Together")).toBe(0);
+}
+
 // The owner, 2026-11-26: "Cast and watch together buttons only show once (top bar if it's visible,
 // bottom bar otherwise)."
 describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)", () => {
   // D722 §12: no form of the navigation draws a bar on the Play page, so the page's own controls
   // hold the signs wherever it is drawn.
-  it("are the pad's menus' row's in a computer's window as narrow as a phone's, the phone's one layout (R42)", async () => {
+  it("are not drawn in a computer's window as narrow as a phone's, the phone's one layout (R42, R44)", async () => {
     await playPageAt(...narrowWindow);
-    await expectEachSignOnce();
-    expect(document.querySelector(".remote-pad__menus [aria-label='Play on']")).not.toBeNull();
+    await expectNoSign();
   });
 
   // D722 §12: the Play page beside the rail has no bar and no rail, so the overlay's are the only.
@@ -472,11 +469,10 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
   });
 
-  it("are the pad's menus' row's on a phone held upright", async () => {
+  it("are not drawn on a phone held upright (R44)", async () => {
     heldByAFinger();
     await playPageAt(390, 844);
-    await expectEachSignOnce();
-    expect(document.querySelector(".remote-pad__menus [aria-label='Play on']")).not.toBeNull();
+    await expectNoSign();
   });
 
   it("are the overlay's bottom row's in full screen too", async () => {

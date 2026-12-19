@@ -15,21 +15,12 @@ import "./remote-pad.css";
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import {
-  use,
-  type JSX,
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { JSX, MouseEvent, PointerEvent, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { IconButton, type IconButtonSize } from "./icon-button.tsx";
 import { useHeldRepeats } from "./held-repeats.ts";
-import { PageHasTopBarContext } from "./page-top-bar.ts";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
 import { seekStepped } from "./player-controls.tsx";
 import {
@@ -318,28 +309,19 @@ function PadButton(props: {
   );
 }
 
-/** The pad is always shown: no overlay waits on a dialog opened from it. */
-const noOverlayHeld = (): void => undefined;
-
 /**
  * The menus' row at the end (D548 §7), right-aligned as every bottom row of buttons is (the owner,
  * 2026-11-26): the menus given, then, where fullScreenOf is given, ⤢, which puts the stage it holds,
  * or the one it is in, full screen, where the overlay is the controls (D555 §9). A castee's has none:
- * casting is never full screen (the owner, 2026-11-26). Where the page has no top bar
- * (PageHasTopBarContext), as beside the navigation's rail, which a Play page does not draw (D722
- * §12), Cast's sign stands after the menus, as it does over the film (player-overlay.tsx): nothing
- * else on the page holds it.
+ * casting is never full screen (the owner, 2026-11-26). No sign of Cast (R44).
  */
 export function PadMenus(props: {
   readonly menus: ReactNode;
   readonly fullScreenOf?: RefObject<HTMLElement | null> | undefined;
 }): JSX.Element {
-  const castSign = use(CastSignOverTheFilmContext);
-  const hasTopBar = use(PageHasTopBarContext);
   return (
     <div className="remote-pad__menus" data-focus-container="">
       {props.menus}
-      {hasTopBar ? null : castSign(noOverlayHeld)}
       {props.fullScreenOf === undefined ? null : (
         <FullScreenButton inStageRef={props.fullScreenOf} />
       )}

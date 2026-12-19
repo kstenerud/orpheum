@@ -20,7 +20,6 @@ import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useReportFromTheRemote } from "./cast-remote-report.tsx";
 import { useCastRequests } from "./cast-requests.ts";
 import { fromTheStart } from "./router.ts";
-import { HowItPlays } from "./how-it-plays.tsx";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
 import {
@@ -56,7 +55,7 @@ export function noOverlay(): void {
  * done due to a device or circumstances"): Talk in a Watch Together session; 💬,
  * the receiver's subtitle tracks, their timing and Find subtitles; 🎧, its sound track, Level
  * loudness, the dialogue boost and, under Sound timing, That device's timing;
- * ⁝, the original and How it plays. Each choice is sent to the
+ * ⁝, the original. Each choice is sent to the
  * receiver in the cast's session (D434), which carries it out as its own press and says how it stands
  * after: a Fire TV's own controls are hidden while it is controlled (D407 §12; the owner, VQ116's
  * run). Neither the bare player nor Start over: the bar's ⏮ covers the start (the owner,
@@ -147,8 +146,9 @@ function ReceiverChoicesMenus(props: {
 }
 
 /**
- * ⁝ over the receiver's film: the original where its file can play as it is, and How it plays;
- * nothing until the receiver says how it plays or that the original can.
+ * ⁝ over the receiver's film: the original where its file can play as it is, and Report a problem;
+ * no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
+ * original can.
  */
 function ReceiverMore(props: {
   readonly playback: PlaybackReport | undefined;
@@ -176,7 +176,6 @@ function ReceiverMore(props: {
         </ListEntry>
       )}
       {props.report}
-      <HowItPlays playback={playback} />
     </MoreMenuOf>
   );
 }

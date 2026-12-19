@@ -181,23 +181,21 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     });
   });
 
-  // A menu with nothing in it is not drawn (the owner, 2026-11-23): no ⁝ until the receiver says.
-  it("shows how the receiver plays the film in ⁝'s How it plays, as its state comes back: delivery, quality and link, and no ⁝ before (D371 §4, D444)", async () => {
+  // R44: the remote says nothing of how the receiver plays the film, its state come back or not.
+  it("draws no How it plays, the receiver's state come back or not (R44)", async () => {
     const { sockets } = await casting({});
     const page = mounted!.container;
-    expect(page.querySelector("[aria-haspopup][aria-label='Settings']")).toBeNull();
     expect(page.querySelector(".how-it-plays")).toBeNull();
     await receiverSays(sockets.session, {
       delivery: "converted",
       qualityKbps: 4200,
       linkKbps: 18_000,
     });
-    await openedMenu(page, "Settings");
-    expect(page.querySelector(".how-it-plays")?.textContent).toBe(
-      "Playing: Converted 4.2 Mb/s · Connection: 18.0 Mb/s",
-    );
-    await receiverSays(sockets.session, { delivery: "direct" });
-    expect(page.querySelector(".how-it-plays")?.textContent).toBe("Playing: Original");
+    if (page.querySelector("[aria-haspopup][aria-label='Settings']") !== null) {
+      await openedMenu(page, "Settings");
+    }
+    expect(page.querySelector(".how-it-plays")).toBeNull();
+    expect(page.textContent).not.toContain("Playing: Converted");
   });
 
   it("moves the cast on to the next episode at ⏭, where one can play next", async () => {

@@ -1467,8 +1467,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   of full screen, the controls under the film are the remote's pad (`src/page-controls.tsx`'s
   `ControlsBar`, `src/remote-pad.tsx`): the timeline, its track a step under the picture, the pad
   with no volume's row, and the menus' row end-aligned with ⤢ last (`src/page-controls.test.tsx`),
-  and when the film ends directly under the page's heading, the film's name (`src/ends-place.tsx`;
-  the owner, 2026-11-26; `src/play-layout.browser.test.tsx`); a press of play that plays or
+  with no time the film ends and no sign of Cast or Watch Together (R42, R44;
+  `src/play-layout.browser.test.tsx`); a press of play that plays or
   Down from the buttons puts focus on the video so the overlay hides (D407 §6), and + and − show the
   volume they leave a moment (D407 §10). 🔈 shows where there is mixing to do (`controlsShown`'s
   `hasVoicesToMix`): always on a computer with no touch screen, and on a television, a touch screen

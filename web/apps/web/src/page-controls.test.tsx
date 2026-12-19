@@ -17,7 +17,6 @@ import {
   type CommandRelease,
 } from "./input-commands.ts";
 import { uprightQuery } from "./input-mode.ts";
-import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { startChromecastConnecting } from "./google-cast-connecting.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { PageHasTopBarContext } from "./page-top-bar.ts";
@@ -107,13 +106,10 @@ function buttonNames(element: Element | null | undefined): (string | null)[] {
 
 describe("the player's controls under the film outside full screen (D369 §2, D407 §9)", () => {
   let mounted: Mounted | undefined;
-  /** Whether the page drawn has a heading leaving a place for Ends under it (a guest's has not). */
-  let hasHeading = true;
   /** Whether the page drawn has a top bar, which holds Cast's and Watch Together's signs. */
   let hasTopBar = true;
   beforeEach(heldUpright);
   afterEach(() => {
-    hasHeading = true;
     hasTopBar = true;
     vi.unstubAllGlobals();
     mounted?.unmount();
@@ -148,15 +144,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
         </CanStartTogetherContext>
       </CastSignOverTheFilmContext>
     );
-    mounted = await mount(
-      withServices(
-        hasHeading ? (
-          <EndsUnderTheHeading heading={<h1>Film 1</h1>}>{page}</EndsUnderTheHeading>
-        ) : (
-          page
-        ),
-      ),
-    );
+    mounted = await mount(withServices(page));
     const stage = mounted.container.querySelector<HTMLElement>(".film-player__stage");
     if (stage === null) {
       throw new Error("no stage");
@@ -209,25 +197,20 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     expect(buttonNames(bar()?.querySelector(".remote-pad"))).toContain("Play");
   });
 
-  it("draws neither Cast's sign nor Watch Together's under a top bar, which holds them", async () => {
-    const { video, videoRef } = stagedVideo(() => false);
-    await drawn(video, videoRef);
-    const names = buttonNames(bar()?.querySelector(".remote-pad__menus"));
-    expect(names).not.toContain("Play on");
-    expect(names).not.toContain("Watch Together");
-  });
-
-  // D722 §12: a Play page beside the navigation's rail draws neither rail nor bar.
-  it("draws Watch Together's sign and Cast's in its menus' row, before ⤢, where the page has no top bar to hold them", async () => {
-    hasTopBar = false;
-    const { video, videoRef } = stagedVideo(() => false);
-    await drawn(video, videoRef);
-    expect(buttonNames(bar()?.querySelector(".remote-pad__menus")).slice(-3)).toEqual([
-      "Watch Together",
-      "Play on",
-      "Full screen",
-    ]);
-  });
+  // R44: the phone's player draws neither sign, top bar or none (D722 §12: a Play page beside the
+  // navigation's rail draws neither rail nor bar).
+  it.each([true, false])(
+    "draws neither Cast's sign nor Watch Together's, the page having a top bar: %s (R44)",
+    async (isTopBar) => {
+      hasTopBar = isTopBar;
+      const { video, videoRef } = stagedVideo(() => false);
+      await drawn(video, videoRef);
+      const names = buttonNames(bar());
+      expect(names).not.toContain("Play on");
+      expect(names).not.toContain("Watch Together");
+      expect(buttonNames(bar()?.querySelector(".remote-pad__menus")).at(-1)).toBe("Full screen");
+    },
+  );
 
   it("says a Chromecast picked is being connected over the film, with Cancel, play/pause and seeking waiting, keys too, and the volume not (D570 §2)", async () => {
     const cancelled = vi.fn();
@@ -575,36 +558,20 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     expect(offer(playButton ?? document.body, "down")).toBe(false);
   });
 
-  // The owner, 2026-11-23: "Ends" is no longer replaced by an offer. The owner, 2026-11-26: "The
-  // "Ends" line ... should be under the backlink at the top".
-  it("draws an offer among its buttons, and when the film ends under the page's heading, offer or none", async () => {
+  // R42: the phone's player says no time the film ends, offer or none.
+  it("draws an offer among its buttons, and no time the film ends, offer or none (R42)", async () => {
     const { video, videoRef } = stagedVideo(() => true);
     const stage = await drawn(video, videoRef, OfferedAtOnce);
     expect([...stage.children]).toEqual([video]);
     expect(buttonNames(bar()?.querySelector(".page-controls__offers"))).toEqual(["Up next"]);
     const area = bar()?.querySelector(".page-controls__offers .convenience-area");
     expect(area?.hasAttribute("data-has-offer")).toBe(true);
-    expect(area?.querySelector(".convenience-area__ends")).toBeNull();
     expect(area?.children).toHaveLength(1);
-    expect(
-      document.querySelector("h1 + .ends-place > .convenience-area__ends[data-shown]"),
-    ).not.toBeNull();
+    expect(document.querySelector(".convenience-area__ends")).toBeNull();
     mounted?.unmount();
     const other = stagedVideo(() => true);
     await drawn(other.video, other.videoRef);
-    expect(bar()?.querySelector(".convenience-area__ends")).toBeNull();
-    expect(document.querySelector("h1 + .ends-place > .convenience-area__ends")).not.toBeNull();
-  });
-
-  // A Watch Together guest's page leaves no place under a heading for it: Ends stays among the offers.
-  it("draws when the film ends among the offers where the page leaves no place under its heading", async () => {
-    const { video, videoRef } = stagedVideo(() => true);
-    hasHeading = false;
-    await drawn(video, videoRef);
-    expect(
-      bar()?.querySelector(".page-controls__offers .convenience-area__ends[data-shown]"),
-    ).not.toBeNull();
-    expect(document.querySelector(".ends-place")).toBeNull();
+    expect(document.querySelector(".convenience-area__ends")).toBeNull();
   });
 
   it("carries a television's ‹, its one way up, among the offers", async () => {

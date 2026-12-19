@@ -4,7 +4,6 @@ import type { components } from "@orpheum/sdk";
 import { use, useMemo, type JSX, type ReactNode } from "react";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
-import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { useBackTarget } from "./input-told.ts";
 import { PlayUpwardContext } from "./play-upward.ts";
 import { BackIcon } from "./player-icons.tsx";
@@ -153,9 +152,8 @@ export function PlayTop(props: {
   return (
     <>
       {isOwn ? <PlayBack upward={upward} plays={plays} video={props.video} /> : null}
-      <EndsUnderTheHeading heading={isOwn ? heading : null}>
-        <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
-      </EndsUnderTheHeading>
+      {isOwn ? heading : null}
+      <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
     </>
   );
 }

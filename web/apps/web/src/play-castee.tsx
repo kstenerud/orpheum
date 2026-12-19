@@ -45,7 +45,6 @@ import {
   type WorkedSession,
 } from "./castee-target.ts";
 import { ScrubPicturesContext } from "./scrub-pictures.tsx";
-import { EndsAt, leftMsOf } from "./convenience-area.tsx";
 import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { useShowsARemote } from "./hidden-need.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -144,7 +143,7 @@ function CasteePlayOf(props: {
     <>
       {sent.fileId === 0 ? (
         <div className="castee-play__page">
-          <CasteeTop sign="cast.readyOn" receiverName={sent.receiverName} leftMs={undefined} />
+          <CasteeTop sign="cast.readyOn" receiverName={sent.receiverName} />
         </div>
       ) : (
         <CasteePlaying
@@ -240,7 +239,7 @@ function CasteePlaying(props: {
         isFocusContainer={false}
         above={
           <>
-            <CasteeTop sign="cast.on" receiverName={sent.receiverName} leftMs={leftMsOf(target)} />
+            <CasteeTop sign="cast.on" receiverName={sent.receiverName} />
             <CasteeStage
               stageRef={stageRef}
               sent={sent}
@@ -315,15 +314,13 @@ function CasteeContexts(props: {
 }
 
 /**
- * The castee page's bar: the way up, and directly under it when the film ends (the owner, 2026-11-26:
- * "The "Ends" line ... should be under the backlink at the top"), its sign after it on its line; the
- * same bar before a film plays there, with no end to say.
+ * The castee page's bar: the way up, and under it its sign; the same bar before a film plays there.
+ * No time the film ends (R42).
  */
 function CasteeTop(props: {
   /** Its sign's words: "On: ‹TV›" while a film plays there, "Ready on ‹TV›" before one does. */
   readonly sign: "cast.on" | "cast.readyOn";
   readonly receiverName: string;
-  readonly leftMs: number | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
@@ -332,7 +329,6 @@ function CasteeTop(props: {
         <OverlayUp />
       </div>
       <div className="castee-play__where">
-        <EndsAt leftMs={props.leftMs} isShown />
         <h2 id="castee-play-sign" className="castee-play__sign">
           {t(props.sign, { name: props.receiverName })}
         </h2>
