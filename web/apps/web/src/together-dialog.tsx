@@ -49,16 +49,9 @@ export function TogetherDialog(props: {
   readonly panelPlace?: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
-  const isHosting = useMembership(tabStorage, "host") !== undefined;
-  const viewing = useMembership(browserStorage, "viewer");
-  const hasPanel = props.panelPlace !== undefined;
-  const isGuest = viewing !== undefined && !isHosting;
-  const elsewhere = useHostedElsewhereHere();
-  const isElsewhere = elsewhere !== undefined;
-  const inviteShown = useInviteShown({ isHosting, isGuest, isElsewhere, hasPanel });
-  const invite = inviteShown.show;
+  const inviteShown = useTogetherInvite(props.panelPlace !== undefined);
   if (inviteShown.isShown) {
-    return <InviteDialogs onMaking={invite} onClose={props.onClose} />;
+    return <InviteDialogs onMaking={inviteShown.show} onClose={props.onClose} />;
   }
   return (
     <ModalDialog
@@ -67,22 +60,57 @@ export function TogetherDialog(props: {
       onClose={props.onClose}
       footer={<DialogClose onClose={props.onClose} />}
     >
-      <section className="watch-together">
-        {isGuest && !hasPanel ? (
-          <GuestsSession membership={viewing} onEnded={props.onClose} />
-        ) : null}
-        {elsewhere === undefined ? null : <OnElsewhere elsewhere={elsewhere} />}
-        {isGuest || isElsewhere ? null : (
-          <WatchTogetherControls
-            onEnded={props.onClose}
-            onInvite={invite}
-            panelPlace={isHosting ? props.panelPlace : undefined}
-          />
-        )}
-        {/* The host's panel stands under what plays, among the controls; any other at the foot. */}
-        {isHosting ? null : props.panelPlace}
-      </section>
+      <WatchingWith
+        onClose={props.onClose}
+        onInvite={inviteShown.show}
+        panelPlace={props.panelPlace}
+      />
     </ModalDialog>
+  );
+}
+
+/**
+ * Whether the invite stands in the place of what opened it, and the way to show it: at once where
+ * nothing is on and what opened it opens on the invite (isOpenedOnTheInvite), else as Invite is
+ * pressed (together-inviting.ts).
+ */
+export function useTogetherInvite(hasPanel: boolean): ReturnType<typeof useInviteShown> {
+  const isHosting = useMembership(tabStorage, "host") !== undefined;
+  const isGuest = useMembership(browserStorage, "viewer") !== undefined && !isHosting;
+  const isElsewhere = useHostedElsewhereHere() !== undefined;
+  return useInviteShown({ isHosting, isGuest, isElsewhere, hasPanel });
+}
+
+/**
+ * Who watches with this person, Watch Together's dialog's body and the session sheet's Watching with
+ * (session-sheet.tsx) alike: a guest's session, a session hosted on another device, or the host's
+ * controls, the people and Invite; given panelPlace, the session's panel among them.
+ */
+export function WatchingWith(props: {
+  readonly onClose: () => void;
+  readonly onInvite: () => void;
+  readonly panelPlace?: ReactNode;
+}): JSX.Element {
+  const isHosting = useMembership(tabStorage, "host") !== undefined;
+  const viewing = useMembership(browserStorage, "viewer");
+  const hasPanel = props.panelPlace !== undefined;
+  const isGuest = viewing !== undefined && !isHosting;
+  const elsewhere = useHostedElsewhereHere();
+  const isElsewhere = elsewhere !== undefined;
+  return (
+    <section className="watch-together">
+      {isGuest && !hasPanel ? <GuestsSession membership={viewing} onEnded={props.onClose} /> : null}
+      {elsewhere === undefined ? null : <OnElsewhere elsewhere={elsewhere} />}
+      {isGuest || isElsewhere ? null : (
+        <WatchTogetherControls
+          onEnded={props.onClose}
+          onInvite={props.onInvite}
+          panelPlace={isHosting ? props.panelPlace : undefined}
+        />
+      )}
+      {/* The host's panel stands under what plays, among the controls; any other at the foot. */}
+      {isHosting ? null : props.panelPlace}
+    </section>
   );
 }
 

@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The session sheet's two sections, Playing on above Watching with, a rule between them (D752 §4). */
+.session-sheet__section + .session-sheet__section {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.session-sheet__section > h2 {
+  margin-block: 0 var(--space-3);
+}

@@ -319,7 +319,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(within().querySelector(".now-playing__title")?.textContent).toBe("A film");
     expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: With owner");
     const panel = await opened(companyChip());
-    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     // The panel's own hold on the session, welcomed as the bar's was.
     await sockets.session.accept();
     await sockets.session.say(guestsWelcome);
@@ -337,13 +337,13 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     ]);
   });
 
-  it("opens Cast by the output chip, over the page, which stays: where it plays and Stop casting, which ends the cast and turns the bar idle", async () => {
+  it("opens the session sheet by the output chip, over the page, which stays: where it plays and Stop casting, which ends the cast and turns the bar idle, the sheet staying open (D752 §4)", async () => {
     const { services, sockets, heard } = await casting({
       "POST /me/casts/9/end": [200, { positionMs: 61_000, isPlaying: false }],
     });
     services.navigation.go({ screen: "home" });
     const dialog = await opened(outputChip());
-    expect(dialog.querySelector("h2")?.textContent).toBe("Cast");
+    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
     expect(dialog.textContent).toContain("Playing on Fire TV");
     expect(services.navigation.route()).toEqual({ screen: "home" });
     await click(buttonWithText(dialog, "Stop casting"));
@@ -352,20 +352,23 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
       reason: "stopped",
     });
     await sockets.live.say({ type: "sending" });
-    await settleUntil(() => document.querySelector("dialog[open]") === null);
+    await settleUntil(() => buttonWithText(dialog, "Stop casting") === undefined);
+    expect(dialog.open).toBe(true);
     expect(isIdle()).toBe(true);
+    expect(services.navigation.route()).toEqual({ screen: "home" });
   });
 
-  it("opens Cast by the idle bar's output chip, with nothing playing", async () => {
+  it("opens the session sheet by the idle bar's output chip, with nothing playing", async () => {
     await place();
     const dialog = await opened(outputChip());
-    expect(dialog.querySelector("h2")?.textContent).toBe("Play on");
+    expect(dialog.classList.contains("modal-dialog--sheet")).toBe(true);
+    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
   });
 
-  it("opens Watch Together's dialog by the idle bar's company chip, alone: its invite", async () => {
+  it("opens the session sheet by the idle bar's company chip, alone: the sheet, not straight onto the invite (D752 §4)", async () => {
     await place();
     const dialog = await opened(companyChip());
-    expect(dialog.getAttribute("aria-label")).toBe("Invite someone to watch with you");
+    expect(dialog.getAttribute("aria-label")).toBe("Playing on and watching with");
     expect(isSessionPanelOpen()).toBe(true);
   });
 
@@ -379,7 +382,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     await hosting(withAGuest);
     await settleUntil(() => companyChip()?.getAttribute("aria-label") === "Watching with: With 1");
     const panel = await opened(companyChip());
-    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     expect(buttonWithText(panel, "Leave")).toBeUndefined();
     await click(buttonWithText(panel, "Invite someone"));
     await settleUntil(
@@ -443,7 +446,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(isIdle()).toBe(true);
     expect(within().querySelector(".now-playing__middle")).toBeNull();
     const panel = await opened(companyChip());
-    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
   });
 
   it("draws a phone's bar as its film row, one press to the remote with play and no steps, over its chip row", async () => {
@@ -472,7 +475,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     await settleUntil(() => opener() !== null);
     expect(within().classList.contains("now-playing--phone")).toBe(true);
     const panel = await opened(companyChip());
-    expect(panel.querySelector("h2")?.textContent).toBe("Watch Together");
+    expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     expect(isSessionPanelOpen()).toBe(true);
   });
 

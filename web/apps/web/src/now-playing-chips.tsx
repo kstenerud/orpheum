@@ -1,44 +1,35 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The bar's two chips (R13, D752 §3): the output chip, where the film plays, which opens Play on
- * (cast-dialog.tsx); and the company chip, who watches with this person, which opens Watch Together's
- * dialog (together-dialog.tsx) through the tab's one session panel (session-panel-open.ts), so an old
- * address that opens the panel opens the same dialog. Each is read from the session store, the one
+ * The bar's two chips (R13, D752 §3): the output chip, where the film plays, and the company chip,
+ * who watches with this person, each opening the tab's one session sheet (session-sheet.tsx,
+ * session-panel-open.ts) at its section, so an old address that opens the panel opens the same
+ * sheet. Each is read from the session store, the one
  * account of the output and the company, so the bar says what the pad and the Play button say.
  */
 
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 
 import type { CastFilm } from "./cast.ts";
 import { useLive } from "./page-live.ts";
-import { LaterScreen } from "./screen-load.tsx";
 import { SessionChip, type SessionChipState } from "./session-chip.tsx";
-import { openSessionPanel } from "./session-panel-open.ts";
+import { openSessionSheet } from "./session-panel-open.ts";
 import type { SessionOutput } from "./session-output.ts";
 import { useSessionOutput } from "./session-store.ts";
-import { CastDialog } from "./start-dialog-code.tsx";
 import type { Company } from "./session-company.ts";
 import { useCompany } from "./together-membership.ts";
 
 /**
- * The chips, a pill each (isCompact on a phone's chip row): pressed, the output's opens Play on over
- * the page, a cast started there moving film where the bar names one (the session's film this tab
- * hosts), else the Play page's own; the company's opens the session's panel, which the bar's place
- * draws (now-playing.tsx). A lit output chip is
- * faint while the live connection is down, as the server last said it (VQ477).
+ * The chips, a pill each (isCompact on a phone's chip row): pressed, each opens the session sheet at
+ * its section over the page (D752 §4), the output's at Playing on, a cast started there moving film
+ * where the bar names one (the session's film this tab hosts), else the Play page's own; the
+ * company's at Watching with. The bar's place draws the sheet (now-playing.tsx). A lit output chip
+ * is faint while the live connection is down, as the server last said it (VQ477).
  */
 export function NowPlayingChips(props: {
   readonly isCompact: boolean;
   readonly film?: CastFilm | undefined;
-  /** Told as Play on opens and closes, as the player's overlay holds itself shown while it is open. */
-  readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }): JSX.Element {
-  const [isCastOpen, setIsCastOpen] = useState(false);
-  const castOpens = (isOpen: boolean): void => {
-    setIsCastOpen(isOpen);
-    props.onOpenChange?.(isOpen);
-  };
   const output = outputChipOf(useSessionOutput().where);
   const company = companyChipOf(useCompany());
   const isLastHeard = !useLive().isSendingToldNow;
@@ -49,20 +40,16 @@ export function NowPlayingChips(props: {
         isCompact={props.isCompact}
         isLastHeard={isLastHeard}
         onPress={() => {
-          castOpens(true);
+          openSessionSheet("playingOn", props.film);
         }}
       />
-      <SessionChip state={company} isCompact={props.isCompact} onPress={openSessionPanel} />
-      {isCastOpen ? (
-        <LaterScreen resetKey="cast-dialog">
-          <CastDialog
-            film={props.film}
-            onClose={() => {
-              castOpens(false);
-            }}
-          />
-        </LaterScreen>
-      ) : null}
+      <SessionChip
+        state={company}
+        isCompact={props.isCompact}
+        onPress={() => {
+          openSessionSheet("watchingWith");
+        }}
+      />
     </div>
   );
 }

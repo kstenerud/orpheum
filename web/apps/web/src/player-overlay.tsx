@@ -197,7 +197,7 @@ export function OverlayRows({
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
   // In the window the bar carries the chips (R13); full screen hides the bar, so the overlay does.
   const isFullScreen = useIsFullScreen();
-  const chips = <NowPlayingChips isCompact onOpenChange={onMenuOpenChange} />;
+  const chips = <NowPlayingChips isCompact />;
   return (
     <OverlayRowsOf
       top={

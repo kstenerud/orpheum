@@ -31,6 +31,26 @@
   height: 85dvh;
 }
 
+/* A sheet, on a computer, from the screen's right edge its full height, sliding in as it opens; on
+   a phone it is a sheet from the bottom as every dialog there (D752 §4). */
+@keyframes modal-dialog-slide-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+:where(:root:not([data-form="phone"])) .modal-dialog--sheet {
+  width: min(26rem, 92vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-block: none;
+  border-inline-end: none;
+  border-inline-start: 3px solid var(--color-status);
+  border-radius: 0;
+  animation: modal-dialog-slide-in var(--duration-slow) var(--easing-standard);
+}
+
 /* A confirm, a short question before what cannot be undone, as narrow at any width (D538 §4). */
 .modal-dialog--confirm {
   width: min(24rem, 92vw);

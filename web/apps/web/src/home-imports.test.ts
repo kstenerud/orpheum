@@ -595,6 +595,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // report holds the player's last ten minutes and the route its media take (D761 §2, §6;
 // @orpheum/player's history.ts, the sdk's routeOf), which every page that plays carries to report
 // from. No dependency came with it. Meant: a slow link is diagnosable from one report.
+// Then, 2026-12-20, 725 to 727 kB, by 1 kB at its edge: the session sheet (session-sheet.tsx, D752
+// §4), which a joined guest opens from the bar's chips, with a guest's control given live (R24,
+// together-guest-controls.tsx), landing beside the Debug drawer's opener (debug-tools.tsx, R72). No
+// dependency came with it. Meant: one sheet holds what plays where and who watches.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -603,7 +607,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 388,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 725,
+  playing: 727,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

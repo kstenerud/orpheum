@@ -48,6 +48,11 @@ interface ModalDialogProps {
    */
   readonly isLarge?: boolean;
   /**
+   * Whether it is a sheet: on a computer, from the screen's right edge its full height; on a phone,
+   * from its bottom as every dialog is there (D752 §4): the session sheet.
+   */
+  readonly isSheet?: boolean;
+  /**
    * Offered Back and Escape first, whether it took them: a file browser going up a folder, the
    * dialog closing only at its top (D539 §4).
    */
@@ -138,6 +143,7 @@ function classesOf(props: ModalDialogProps, isGrown: boolean): string {
     props.isConfirm === true ? "modal-dialog--confirm" : "",
     props.isWide === true ? "modal-dialog--wide" : "",
     props.isLarge === true ? "modal-dialog--large" : "",
+    props.isSheet === true ? "modal-dialog--sheet" : "",
     props.mark === "warning" ? "modal-dialog--warning" : "",
   ]
     .filter((name) => name !== "")

@@ -11,9 +11,9 @@ import { LaterScreen, ScreenCodeCatch } from "./screen-load.tsx";
 import {
   closeSessionPanel,
   useClosesThePanelOnceNothingIsOn,
-  useSessionPanelOpen,
+  useSessionSheetOpen,
 } from "./session-panel-open.ts";
-import { TogetherDialog } from "./together-dialog-code.tsx";
+import { SessionSheet } from "./start-dialog-code.tsx";
 import { useMembership } from "./together-membership.ts";
 
 /**
@@ -57,10 +57,11 @@ export function NowPlayingPlace(props: {
  * chip's press, or an old address of the pages it replaced. Drawn beside the bar, not in it, so a
  * session started in it, which turns the idle bar to the playing one, keeps it where it stood.
  */
-function SessionPanel(): JSX.Element | null {
-  return useSessionPanelOpen() ? (
-    <LaterScreen resetKey="together-dialog">
-      <TogetherDialog onClose={closeSessionPanel} />
+export function SessionPanel(): JSX.Element | null {
+  const opened = useSessionSheetOpen();
+  return opened === undefined ? null : (
+    <LaterScreen resetKey="session-sheet">
+      <SessionSheet section={opened.section} film={opened.film} onClose={closeSessionPanel} />
     </LaterScreen>
-  ) : null;
+  );
 }

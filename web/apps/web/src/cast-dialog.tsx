@@ -4,7 +4,7 @@ import "./cast.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CastTargets } from "./cast-to.tsx";
@@ -38,7 +38,53 @@ export function CastDialog(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
-  const { sending, isSendingKnown } = useLive();
+  const { sending } = useLive();
+  const fileId = route.screen === "play" ? route.fileId : undefined;
+  const taken = sending?.isAccepted === true ? sending : undefined;
+  useClosesOnceTaken(taken?.castId, props.onClose);
+  if (taken !== undefined) {
+    return <CastOn sent={taken} isOnItsPage={fileId === taken.fileId} onClose={props.onClose} />;
+  }
+  return (
+    <ModalDialog label={t("cast.playOn")} heading={t("cast.playOn")} onClose={props.onClose}>
+      <PlayOnTargets film={props.film} together={props.together} onClose={props.onClose} />
+    </ModalDialog>
+  );
+}
+
+/**
+ * The session sheet's Playing on (session-sheet.tsx, D752 §4): once a receiver has taken a cast, what
+ * plays where, the way back to its film and Stop casting, which leaves the sheet open on the screens
+ * to play on; else those screens, a pick closing the sheet as it closes Play on.
+ */
+export function PlayingOn(props: {
+  readonly onClose: () => void;
+  readonly film?: CastFilm | undefined;
+}): JSX.Element {
+  const route = useRoute();
+  const { sending } = useLive();
+  const fileId = route.screen === "play" ? route.fileId : undefined;
+  const taken = sending?.isAccepted === true ? sending : undefined;
+  return taken === undefined ? (
+    <PlayOnTargets film={props.film} onClose={props.onClose} />
+  ) : (
+    <CastOnHere sent={taken} isOnItsPage={fileId === taken.fileId} onClose={props.onClose} />
+  );
+}
+
+/**
+ * The screens to play on, this device first and, given together, Watch together last: Play on's
+ * body and the sheet's Playing on alike, a cast started there moving the Play page's film it opened
+ * over at its position, but a guest's group's film (D364 §1, D371 §4).
+ */
+function PlayOnTargets(props: {
+  readonly onClose: () => void;
+  readonly film?: CastFilm | undefined;
+  readonly together?: TogetherPick | undefined;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const route = useRoute();
+  const { isSendingKnown } = useLive();
   const fileId = route.screen === "play" ? route.fileId : undefined;
   const itemId = route.screen === "play" ? route.itemId : undefined; // what it plays as (B0 question 20)
   const film = (): CastFilm | undefined =>
@@ -51,26 +97,17 @@ export function CastDialog(props: {
           start: startAtOrResume(positionPlayedHere(fileId)),
           isPaused: isPausedHere(fileId),
         });
-  const taken = sending?.isAccepted === true ? sending : undefined;
-  useClosesOnceTaken(taken?.castId, props.onClose);
-  if (taken !== undefined) {
-    return <CastOn sent={taken} isOnItsPage={fileId === taken.fileId} onClose={props.onClose} />;
-  }
-  return (
-    <ModalDialog label={t("cast.playOn")} heading={t("cast.playOn")} onClose={props.onClose}>
-      {isSendingKnown ? (
-        <CastTargets
-          film={film}
-          here={<ThisDevice isPlayingHere={fileId !== undefined} onPick={props.onClose} />}
-          also={props.together === undefined ? undefined : <WatchTogether {...props.together} />}
-          onAirPlayPressed={props.onClose}
-          // Over a film's page, which says the connect from the pick, with its Cancel (D570 §2).
-          onChromecastPicked={fileId === undefined ? undefined : props.onClose}
-        />
-      ) : (
-        <p>{t("common.loading")}</p>
-      )}
-    </ModalDialog>
+  return isSendingKnown ? (
+    <CastTargets
+      film={film}
+      here={<ThisDevice isPlayingHere={fileId !== undefined} onPick={props.onClose} />}
+      also={props.together === undefined ? undefined : <WatchTogether {...props.together} />}
+      onAirPlayPressed={props.onClose}
+      // Over a film's page, which says the connect from the pick, with its Cancel (D570 §2).
+      onChromecastPicked={fileId === undefined ? undefined : props.onClose}
+    />
+  ) : (
+    <p>{t("common.loading")}</p>
   );
 }
 
@@ -164,9 +201,7 @@ function CastOn(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
   const { sent, onClose } = props;
-  const name = sent.receiverName;
   const { isBusy, problem, end } = useCastEnding(sent.castId, "stopped", onClose);
   return (
     <ModalDialog
@@ -179,26 +214,71 @@ function CastOn(props: {
         </button>
       }
     >
-      <section className="cast-on" aria-labelledby="cast-on-heading">
-        <h3 id="cast-on-heading">
-          {sent.fileId === 0 ? t("cast.readyOn", { name }) : t("cast.playingOn", { name })}
-        </h3>
-        {sent.fileId === 0 || props.isOnItsPage ? null : (
-          <div className="cast-on__buttons">
-            <button
-              type="button"
-              className="title__play"
-              onClick={() => {
-                onClose();
-                navigation.go({ screen: "play", fileId: sent.fileId, start: resumes });
-              }}
-            >
-              {t("cast.backToTheFilm")}
-            </button>
-          </div>
-        )}
-        {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-      </section>
+      <CastOnSection
+        sent={sent}
+        isOnItsPage={props.isOnItsPage}
+        problem={problem}
+        onClose={onClose}
+      />
     </ModalDialog>
+  );
+}
+
+/** The sheet's taken cast: what CastOn says, its Stop casting under it, the sheet staying open. */
+function CastOnHere(props: {
+  readonly sent: CastSending;
+  readonly isOnItsPage: boolean;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { isBusy, problem, end } = useCastEnding(props.sent.castId, "stopped");
+  return (
+    <CastOnSection
+      sent={props.sent}
+      isOnItsPage={props.isOnItsPage}
+      problem={problem}
+      onClose={props.onClose}
+    >
+      <button type="button" disabled={isBusy} onClick={end}>
+        {t("cast.stop")}
+      </button>
+    </CastOnSection>
+  );
+}
+
+/** What plays on the screen that took the cast, and the way back to its film off its page. */
+function CastOnSection(props: {
+  readonly sent: CastSending;
+  readonly isOnItsPage: boolean;
+  readonly problem: string | undefined;
+  readonly onClose: () => void;
+  readonly children?: ReactNode;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const { sent, onClose, problem } = props;
+  const name = sent.receiverName;
+  return (
+    <section className="cast-on" aria-labelledby="cast-on-heading">
+      <h3 id="cast-on-heading">
+        {sent.fileId === 0 ? t("cast.readyOn", { name }) : t("cast.playingOn", { name })}
+      </h3>
+      {sent.fileId === 0 || props.isOnItsPage ? null : (
+        <div className="cast-on__buttons">
+          <button
+            type="button"
+            className="title__play"
+            onClick={() => {
+              onClose();
+              navigation.go({ screen: "play", fileId: sent.fileId, start: resumes });
+            }}
+          >
+            {t("cast.backToTheFilm")}
+          </button>
+        </div>
+      )}
+      {props.children}
+      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+    </section>
   );
 }

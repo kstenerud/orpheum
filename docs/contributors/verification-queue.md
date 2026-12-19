@@ -6248,6 +6248,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Upright, press full screen: report whether it stays full screen, the phone not turned.
   (`web/apps/web/src/phone-turned.ts`, `web/apps/web/src/phone-width.ts`,
   `web/apps/web/src/phone-turned.browser.test.tsx`)
+- [ ] **VQ506** — The session sheet (D752 §4) and a guest's control (R24, D752 §7) on real
+  screens. Tests draw the sheet in a browser of one size; only real screens show its slide from the
+  side or the bottom, and a guest's second device the switch's effect at once. The owner, on
+  staging:
+  1. On the computer, press the bar's output chip: report whether a sheet slides in from the right,
+     the screen's full height, its focus on "Playing on".
+  2. Press the company chip: report whether the same sheet opens with the focus on "Watching with".
+  3. On the Android phone, press either chip: report whether the sheet rises from the bottom.
+  4. Host a session, join from the phone by a link: report whether the phone shows no playback
+     controls; on the computer, turn on Can control for the phone's guest: report whether the
+     phone's controls show at once with "You can now control playback", and go when it is turned
+     off.
+  (`web/apps/web/src/session-sheet.tsx`, `web/apps/web/src/together-guest-controls.tsx`,
+  `web/apps/web/src/cast-start-sign.test.tsx`)
 - [ ] **VQ510** — The Debug drawer on a TV (D755 §4, R72): debug tools are an admin's switch on
   this device, drawn in one drawer opened from the window's bottom-right corner. Tests press keys in
   a desktop browser; only a TV shows whether its d-pad reaches the corner and its Back closes the

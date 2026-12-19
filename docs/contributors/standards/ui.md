@@ -298,7 +298,7 @@ named yet.
 | Pill, ActionPill | `pill.tsx` | A note over a film (feedback, news about other people); ActionPill when it offers one action |
 | CentreNote | `centre-note.tsx` | The one place of a Pill in a picture's centre, wrapping inside one side room, and what comes under it (a Cancel) |
 | OfferCard | `offer-card.tsx` | An offer over a film to take or leave: Skip, Up next, Still watching? |
-| Dialog | `modal-dialog.tsx` | Modal work, or a question that must be answered (rule 6) |
+| Dialog | `modal-dialog.tsx` | Modal work, or a question that must be answered (rule 6); `isSheet`, the session sheet: from the right edge on a computer, the bottom on a phone (D752 §4) |
 | Pop-up | `popover.tsx` | A quick control at its opener (rule 6) |
 | Chooser and menu list | `drop-down.tsx`, `list-box.tsx` | One of many, at its opener; the menu's list |
 | Navigation rail, its panel and the Account menu | `navigation-rail.tsx`, `navigation-place-items.tsx`, `navigation-panel.tsx`, `account-menu.tsx` | The places of a window wider than a phone's that is no television's: the rail at the left, the panel over the content at Menu, the person's own at Account (D722). Every form's items and rows are the one drawing, `navigation-place-items.tsx` and `navigation-panel.tsx` (D729) |

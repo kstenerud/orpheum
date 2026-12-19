@@ -2,41 +2,61 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
+import type { CastFilm } from "./cast.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
 import { afterThenWhenIdle } from "./when-idle.ts";
 
+/** A section of the session sheet: where the film plays, or who watches with this person. */
+export type SessionSheetSection = "playingOn" | "watchingWith";
+
+/** The session sheet as opened: at which section, and the film a cast started in it moves. */
+export interface SessionSheetOpen {
+  readonly section: SessionSheetSection;
+  readonly film?: CastFilm | undefined;
+}
+
 /**
- * Whether Watch Together's dialog is open over the page (D740 §1, D752 §3): the one panel, opened by
- * the bar's company chip (now-playing-chips.tsx), which never moves the page; an old address of the
- * pages it replaces opens it too (old-address-leaving.ts). One for the tab, kept apart from the bar
- * whose place draws it (now-playing.tsx), so the bar's turn from idle to playing keeps it open.
+ * Whether the session sheet is open over the page, and at which section (D752 §4): the one sheet,
+ * opened by the bar's chips (now-playing-chips.tsx) at their section, which never moves the page;
+ * an old address of the pages it replaces opens it at Watching with (old-address-leaving.ts). One
+ * for the tab, kept apart from the bar whose place draws it (now-playing.tsx), so the bar's turn
+ * from idle to playing keeps it open.
  */
-let isOpen = false;
+let opened: SessionSheetOpen | undefined;
 const listeners = new Set<() => void>();
 
-function setOpen(isNowOpen: boolean): void {
-  if (isNowOpen !== isOpen) {
-    isOpen = isNowOpen;
+function setOpened(now: SessionSheetOpen | undefined): void {
+  if (now !== opened) {
+    opened = now;
     for (const listener of listeners) {
       listener();
     }
   }
 }
 
-/** Opens the session's panel. */
+/** Opens the session sheet at section, a cast started there moving film where one is named. */
+export function openSessionSheet(section: SessionSheetSection, film?: CastFilm): void {
+  setOpened({ section, film });
+}
+
+/** Opens the session sheet at Watching with. */
 export function openSessionPanel(): void {
-  setOpen(true);
+  openSessionSheet("watchingWith");
 }
 
-/** Closes the session's panel. */
+/** Closes the session sheet. */
 export function closeSessionPanel(): void {
-  setOpen(false);
+  setOpened(undefined);
 }
 
-/** Whether the session's panel is open now. */
+/** Whether the session sheet is open now. */
 export function isSessionPanelOpen(): boolean {
-  return isOpen;
+  return opened !== undefined;
+}
+
+function openedNow(): SessionSheetOpen | undefined {
+  return opened;
 }
 
 function subscribe(listener: () => void): () => void {
@@ -44,9 +64,14 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Whether the session's panel is open now, re-rendering as it opens or closes. */
+/** Whether the session sheet is open now, re-rendering as it opens or closes. */
 export function useSessionPanelOpen(): boolean {
   return useSyncExternalStore(subscribe, isSessionPanelOpen, isSessionPanelOpen);
+}
+
+/** The session sheet as opened now, re-rendering as it opens, moves or closes. */
+export function useSessionSheetOpen(): SessionSheetOpen | undefined {
+  return useSyncExternalStore(subscribe, openedNow, openedNow);
 }
 
 /**

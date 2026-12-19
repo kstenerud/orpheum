@@ -13,19 +13,12 @@ import { hostedDetailsKey } from "./hosted-details.ts";
 import { heldAnswer } from "./use-resource.ts";
 import { LiveProvider } from "./live.tsx";
 import { NeedsAttention } from "./needs-attention.tsx";
-import { NowPlayingPlace } from "./now-playing.tsx";
+import { NowPlayingPlace, SessionPanel } from "./now-playing.tsx";
 import { NowPlayingChips } from "./now-playing-chips.tsx";
+import { closeSessionPanel, isSessionPanelOpen } from "./session-panel-open.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { areStartDialogsLoaded } from "./start-dialog-code.tsx";
-import {
-  buttonNamed,
-  fire,
-  mount,
-  servedBy,
-  settleUntil,
-  type Heard,
-  type Mounted,
-} from "./test-dom.tsx";
+import { fire, mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 
@@ -112,21 +105,22 @@ it("shows no sign of Cast or of Watch Together, to one who may host or not, a ca
 });
 
 // The bar's chips over the film in full screen (D753, R13) take the place of Cast's sign: the output
-// chip's Play on opens over the film, the overlay held shown while it is open.
-it("has the output chip over the film open Play on in the player, telling the overlay it is open until it closes, the page staying where it is", async () => {
+// chip opens the session sheet at Playing on (D752 §4), its heading taking the focus, the overlay held
+// shown while it is open, the page staying where it is as it closes.
+it("has the output chip over the film open the session sheet at Playing on, the page staying where it is", async () => {
   const server = fakeTogetherServer();
   const services = {
     ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
     openTogetherSocket: server.openSocket,
   };
   services.navigation.go({ screen: "play", fileId: 9, start: resumes });
-  const opens: boolean[] = [];
   mounted = await mount(
     withServices(
       <LiveProvider>
         <div className="player-overlay">
-          <NowPlayingChips isCompact onOpenChange={(isOpen) => opens.push(isOpen)} />
+          <NowPlayingChips isCompact />
         </div>
+        <SessionPanel />
       </LiveProvider>,
       services,
     ),
@@ -141,18 +135,49 @@ it("has the output chip over the film open Play on in the player, telling the ov
     button?.click();
     await Promise.resolve();
   });
-  await settleUntil(() => document.querySelector(".player-overlay dialog[open]") !== null);
-  const dialog = document.querySelector<HTMLDialogElement>(".player-overlay dialog[open]");
+  await settleUntil(() => document.querySelector("dialog[open].modal-dialog--sheet") !== null);
+  const dialog = document.querySelector<HTMLDialogElement>("dialog[open].modal-dialog--sheet");
   if (dialog === null) {
-    throw new Error("no dialog opened over the film");
+    throw new Error("no sheet opened");
   }
   await settleUntil(() => dialog.textContent.includes("None of your other devices"));
-  expect(opens).toEqual([true]);
-  expect(buttonNamed(dialog, "Done")).toBeUndefined();
+  expect(isSessionPanelOpen()).toBe(true);
+  expect(document.activeElement?.textContent).toBe("Playing on");
   await fire(dialog, new Event("cancel", { cancelable: true }));
   expect(document.querySelector("dialog[open]")).toBeNull();
-  expect(opens).toEqual([true, false]);
+  expect(isSessionPanelOpen()).toBe(false);
   expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
+});
+
+// The company chip opens the same sheet at Watching with, its heading taking the focus (D752 §4).
+it("has the company chip open the session sheet at Watching with", async () => {
+  const server = fakeTogetherServer();
+  const services = {
+    ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
+    openTogetherSocket: server.openSocket,
+  };
+  mounted = await mount(
+    withServices(
+      <LiveProvider>
+        <NowPlayingChips isCompact={false} />
+        <SessionPanel />
+      </LiveProvider>,
+      services,
+    ),
+  );
+  await server.accept();
+  await server.say({ type: "sending" });
+  const button = mounted.container.querySelector<HTMLElement>(
+    '.session-chip[aria-label^="Watching with: "]',
+  );
+  await act(async () => {
+    button?.click();
+    await Promise.resolve();
+  });
+  await settleUntil(() => document.querySelector("dialog[open].modal-dialog--sheet") !== null);
+  await settleUntil(() => document.activeElement?.textContent === "Watching with");
+  expect(document.activeElement?.tagName).toBe("H2");
+  closeSessionPanel();
 });
 
 // The owner, 2026-11-03 (plans/toolkit.md item 10): a first press of Cast or Watch Together showed

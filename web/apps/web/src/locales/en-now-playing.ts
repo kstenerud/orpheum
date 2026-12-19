@@ -19,6 +19,11 @@ export const enNowPlaying = {
     with: "with {{names, list}}",
     withStart: "With {{names, list}}",
     place: "{{at}} / {{length}}",
+    sheet: {
+      label: "Playing on and watching with",
+      playingOn: "Playing on",
+      watchingWith: "Watching with",
+    },
     chip: {
       here: "This device",
       handingOver: "→ {{screen}}…",
