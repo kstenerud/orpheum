@@ -188,7 +188,7 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 			"a change names a new name, its sound offset, its data caps or its sound's range")
 	}
 	if name := input.Body.Name; name != nil {
-		err = dependencies.Auth.RenameDevice(ctx, principal.UserID, input.DeviceID, *name)
+		err = renameDevice(ctx, dependencies, principal, input.DeviceID, *name)
 	}
 	if offsetMs := input.Body.SoundOffsetMs; err == nil && offsetMs != nil {
 		err = dependencies.Auth.SetSoundOffset(ctx, principal.UserID, input.DeviceID, *offsetMs)
@@ -216,6 +216,18 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 		err = server.setDeviceSoundRange(ctx, dependencies, principal, input.DeviceID, body.SoundRange)
 	}
 	return server.deviceAnswer(ctx, "change a device", err)
+}
+
+// renameDevice names one of principal's devices name, and tells each of their pages, whose every list
+// of their devices open reads it again (D752 §6).
+func renameDevice(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, deviceID int64, name string,
+) error {
+	if err := dependencies.Auth.RenameDevice(ctx, principal.UserID, deviceID, name); err != nil {
+		return fmt.Errorf("rename the device: %w", err)
+	}
+	dependencies.Live.TellDevicesChanged(principal.UserID)
+	return nil
 }
 
 // setDeviceSoundRange keeps the range one of principal's devices plays sound at (D598 §3): a device

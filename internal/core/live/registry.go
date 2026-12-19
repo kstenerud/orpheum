@@ -284,6 +284,17 @@ func (registry *Registry) SignedOut(userID int64, sessionKeys []string) {
 // TellTogetherChanged tells every connection of userID that their part in a Watch Together session
 // changed (MessageTogether): the hub's OnPartChanged, whatever path changed it.
 func (registry *Registry) TellTogetherChanged(userID int64) {
+	registry.tellEveryConnection(userID, MessageTogether)
+}
+
+// TellDevicesChanged tells every connection of userID that a device of theirs changed
+// (MessageDevicesChanged): the API's change of a device, whichever device asked it.
+func (registry *Registry) TellDevicesChanged(userID int64) {
+	registry.tellEveryConnection(userID, MessageDevicesChanged)
+}
+
+// tellEveryConnection sends every connection of userID a bare message of kind.
+func (registry *Registry) tellEveryConnection(userID int64, kind MessageType) {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
 	owner := registry.people[userID]
@@ -291,7 +302,7 @@ func (registry *Registry) TellTogetherChanged(userID int64) {
 		return
 	}
 	for _, each := range owner.connections {
-		each.send(Outbound{Type: MessageTogether})
+		each.send(Outbound{Type: kind})
 	}
 }
 

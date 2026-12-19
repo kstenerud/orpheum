@@ -152,6 +152,12 @@ export interface LiveSnapshot {
    * changed, on this device or another of theirs: each time, the page reads it again.
    */
   readonly togetherChanges: number;
+  /**
+   * How many times the server has said, since the page loaded, that the person's devices changed: one
+   * renamed, signed out or removed, on any of their devices. Each time, the page reads them again
+   * (D752 §6).
+   */
+  readonly devicesChanges: number;
 }
 
 /**
@@ -227,6 +233,7 @@ const startingSnapshot: LiveSnapshot = {
   isRefused: false,
   refusalReason: undefined,
   togetherChanges: 0,
+  devicesChanges: 0,
 };
 
 /**
@@ -265,6 +272,22 @@ export const sendingSchema: GenericSchema<unknown, CastSending> = object({
 });
 
 /** One message the server sends on a live connection, as its schema reads it (liveSchemas). */
+/**
+ * The messages that say only that something of the person's changed, here or on another of their
+ * devices, and the snapshot's count of each, by which the page reads it again.
+ */
+const changesCounted = {
+  together: "togetherChanges",
+  devicesChanged: "devicesChanges",
+} as const satisfies Record<string, keyof LiveSnapshot>;
+
+/** Whether message only says something of the person's changed (changesCounted). */
+function isChangeCounted(
+  message: LiveMessage,
+): message is Extract<LiveMessage, { readonly type: keyof typeof changesCounted }> {
+  return Object.hasOwn(changesCounted, message.type);
+}
+
 export type LiveMessage =
   /**
    * The core's answer to the hello (D675 §4, amending D673 §1), before anything else the connection
@@ -292,6 +315,8 @@ export type LiveMessage =
   | { readonly type: "signedOut" }
   /** The person's Watch Together part changed, here or on another device of theirs: read it again. */
   | { readonly type: "together" }
+  /** The person's devices changed, one renamed or gone: read them again (D752 §6). */
+  | { readonly type: "devicesChanged" }
   /** A guest receiver this device asked a grant for is ready (D684 §1). */
   | { readonly type: "guestReady"; readonly guestReady: GuestReady }
   /**
@@ -338,6 +363,7 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   ["pong", object({ type: literal("pong"), tMono: optional(number(), 0) })],
   ["signedOut", object({ type: literal("signedOut") })],
   ["together", object({ type: literal("together") })],
+  ["devicesChanged", object({ type: literal("devicesChanged") })],
   [
     "guestReady",
     object({
@@ -592,6 +618,11 @@ class PageLiveConnection implements LiveConnection {
     if (message === undefined) {
       return;
     }
+    if (isChangeCounted(message)) {
+      const counted = changesCounted[message.type];
+      this.#change({ ...this.#snapshot, [counted]: this.#snapshot[counted] + 1 });
+      return;
+    }
     switch (message.type) {
       case "welcome":
         // Its hello taken: connected, though the devices follow (live_socket.go sends them next).
@@ -614,9 +645,6 @@ class PageLiveConnection implements LiveConnection {
         return;
       case "sending":
         this.#heardSending(message);
-        return;
-      case "together":
-        this.#change({ ...this.#snapshot, togetherChanges: this.#snapshot.togetherChanges + 1 });
         return;
       case "pong":
         this.#heardPong(message.tMono);

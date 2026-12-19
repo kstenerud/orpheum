@@ -250,6 +250,21 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot().togetherChanges).toBe(2);
   });
 
+  it("counts each time the server says the person's devices changed, for the page to read them again (D752 §6)", () => {
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(connection.snapshot().devicesChanges).toBe(0);
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "devicesChanged" }));
+    expect(connection.snapshot().devicesChanges).toBe(1);
+    expect(connection.snapshot().togetherChanges).toBe(0);
+  });
+
   it("hands each guest receiver the core says is ready to those hearing then, and keeps none of it (D684 §1)", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({

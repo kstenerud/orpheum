@@ -41,6 +41,11 @@ const (
 	// says it stays the page load's (the owner's staging walk, 2026-11-25: a page open before showed
 	// "Start a session" until reloaded).
 	MessageTogether MessageType = "together"
+	// MessageDevicesChanged tells the device a device of its person's was changed (renamed, its sound
+	// offset, data caps or sound range set), on this device or another of theirs. Its page reads its
+	// devices again (GET /me/devices) rather than the message carrying them, so every list of devices
+	// open shows the new name at once (D752 §6: a renamed device kept its old name in a menu open).
+	MessageDevicesChanged MessageType = "devicesChanged"
 	// MessageError is an error in the API's one shape (D675 §8): a message refused, nothing in it acted
 	// on and the connection going on (UnknownKeyRefusal, D673), or the connection ended, its close next
 	// (Ending).
@@ -61,7 +66,7 @@ func (kind MessageType) IsKnown() bool {
 	switch kind {
 	case MessageHello, MessagePing, MessageFront,
 		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
-		MessageError, MessageWelcome, MessageGuestReady:
+		MessageDevicesChanged, MessageError, MessageWelcome, MessageGuestReady:
 		return true
 	default:
 		return false

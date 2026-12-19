@@ -30,3 +30,21 @@ func TestTogether_APersonsOpenPagesAreToldTheirPartChanged(t *testing.T) {
 	}
 	tvSocket.await(live.MessageTogether, isAny)
 }
+
+// A person's every open page is told a device of theirs was renamed, by the page on another device,
+// so each list of devices it has open reads them again and shows the new name at once (D752 §6).
+func TestLive_APersonsOpenPagesAreToldTheirDevicesChanged(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	tv := harness.thisDevice(t, tvToken)
+	tvSocket := harness.dialLive(t, tvToken)
+	tvSocket.awaitDevices(tv)
+	path := fmt.Sprintf("/me/devices/%d", tv)
+	renamed := harness.do(t, http.MethodPut, path, phoneToken, map[string]string{"name": "Living room"})
+	if renamed.status != http.StatusNoContent {
+		t.Fatalf("PUT %s = %d %s", path, renamed.status, renamed.body)
+	}
+	tvSocket.await(live.MessageDevicesChanged, func(live.Outbound) bool { return true })
+}

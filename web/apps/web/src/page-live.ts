@@ -40,6 +40,7 @@ import { resumes, type Route } from "./router.ts";
 import { useServices, useToken } from "./services.ts";
 import { useChecksTheSessionWhenRefused } from "./session-check.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
+import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
 import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
@@ -133,10 +134,19 @@ export function useLive(): Live {
 const noDevices: readonly number[] = [];
 
 /**
+ * Reads again what the server says changed of the person's, on any of their devices: their Watch
+ * Together part, and their devices (D752 §6).
+ */
+function useReadsAgainWhatChanged(snapshot: LiveSnapshot | undefined): void {
+  useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0);
+  useReadsMyDevicesAgainAsTheyChange(snapshot?.devicesChanges ?? 0);
+}
+
+/**
  * The page's live connection while it is signed in, as LiveProvider (live.tsx) holds it: what every
  * signed-in screen reads of it, and the cast handed to a page never pressed, held for its press.
- * Checks the session when the live connection is refused, has back the person's sessions as they
- * change and marks the live connection open while it is.
+ * Checks the session when the live connection is refused, reads again what changed
+ * of theirs and marks the live connection open while it is.
  */
 export function usePageLive(): {
   readonly live: Live;
@@ -146,7 +156,7 @@ export function usePageLive(): {
   const { connection, snapshot } = usePageLiveConnection();
   useChecksTheSessionWhenRefused(snapshot?.isRefused === true);
   useAnswersLiveVersionRefusal(snapshot?.isConnected === true, snapshot?.refusalReason);
-  useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0);
+  useReadsAgainWhatChanged(snapshot);
   useMarksTheLiveOpen(snapshot?.isConnected === true);
   const received = useReceiving(connection, navigation);
   const isInDoubt = useLeavesACastNoOneControls(snapshot?.isReceiveKnown === true, received);

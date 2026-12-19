@@ -551,15 +551,20 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // menu's row of the page shown and Up and Down nowhere (D751 §1, §2), Down from the rail's last row
 // going nowhere, and a page opened from a frame's page arriving in it (D732 §2), a few dozen lines
 // of the focus code every page carries. Meant: the arrows go where the owner walked them to.
+// Then the entry 311 to 312 kB and the page that plays 714 to 715 kB, each by under 1 kB at its
+// edge: the live connection's devicesChanged, the tab's one list of devices read again for every
+// reader on it (use-resource.ts's readAgain) and a read's answer kept through a failure while Cast's
+// menu reconnects, in place of the copy the menu kept (D752 §6). Meant: a device renamed shows its
+// new name in every list open.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 311,
+  "apps/web/src/client-main.tsx": 312,
   /** Every other page that plays nothing. */
   other: 383,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 714,
+  playing: 715,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

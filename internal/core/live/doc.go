@@ -107,6 +107,10 @@
 //     than offering what is no longer so. Enforced by
 //     TestRegistry_APersonsConnectionsAreToldTheirTogetherPartChanged and, through the socket,
 //     TestTogether_APersonsOpenPagesAreToldTheirPartChanged in internal/core/api.
+//   - Every connection of a person one of whose devices was changed is told so
+//     (MessageDevicesChanged), and no other is, so each list of devices open reads them again and
+//     shows a new name at once (D752 §6). Enforced by
+//     TestLive_APersonsOpenPagesAreToldTheirDevicesChanged in internal/core/api.
 //   - A guest receiver (D465 §1) is listed to no one, casts to no one, and is cast to once, by the
 //     device that asked for its grant alone; EndGuests ends it once that cast has ended and its page
 //     has no connection open, or GuestLeavesWithin after the end, whichever is first, so its leaving

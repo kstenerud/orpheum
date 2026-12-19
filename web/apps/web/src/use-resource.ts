@@ -36,6 +36,11 @@ export interface ResourceOptions<T> {
    * as playback's "Opening the film again", shows it.
    */
   readonly isKeptOnReload?: boolean | undefined;
+  /**
+   * Whether a read that fails keeps the answer shown rather than showing the failure: Cast's menu
+   * while the live connection reconnects, which shows the devices it last had (D564 §4).
+   */
+  readonly isKeptThroughFailure?: boolean | undefined;
 }
 
 /** An answer the tab holds for a key: read, or handed by the write that answered it (handAnswer). */
@@ -111,9 +116,34 @@ export function readAhead(key: string, load: () => Promise<unknown>): void {
   if (readsUnderway.has(key)) {
     return;
   }
+  readForTheTab(key, load, "join");
+}
+
+/**
+ * Reads key anew by load, where the tab holds an answer for it or a reader shows it, and keeps the
+ * answer for the tab and every reader of the key: what the server said changed (D752 §6: a device
+ * renamed reaches every list of devices open). A read under way, begun before the change, is not
+ * joined. A failure is dropped: the readers keep what they show.
+ */
+export function readAgain(key: string, load: () => Promise<unknown>): void {
+  if (answers.get(key) === undefined && !readersOf.has(key)) {
+    return;
+  }
+  readForTheTab(key, load, "anew");
+}
+
+/** A read of key by load for the tab, as how says, kept for the tab and every reader of the key. */
+function readForTheTab(key: string, load: () => Promise<unknown>, how: ReadHow): void {
   const startedUnder = readsOf;
-  const reader = { key, load, show: () => undefined, willAskAgain: false, isSingleUse: false };
-  readOf(reader, { signal: undefined, how: "join" }).then(
+  const reader = {
+    key,
+    load,
+    show: () => undefined,
+    willAskAgain: false,
+    isSingleUse: false,
+    isKeptThroughFailure: { current: false },
+  };
+  readOf(reader, { signal: undefined, how }).then(
     (value) => {
       if (startedUnder === readsOf) {
         keep(key, value, readersOf.has(key));
@@ -168,11 +198,14 @@ function keep(key: string, value: unknown, isRead: boolean): void {
  * WebRTC connection left unanswered (isUnanswered), while a poller asks again.
  */
 function keepsAnswerThrough(
-  reader: { readonly willAskAgain: boolean },
+  reader: Pick<Reader<unknown>, "willAskAgain" | "isKeptThroughFailure">,
   lastAnswer: string | undefined,
   cause: unknown,
 ): boolean {
-  return reader.willAskAgain && lastAnswer !== undefined && isUnanswered(cause);
+  if (lastAnswer === undefined) {
+    return false;
+  }
+  return reader.isKeptThroughFailure.current || (reader.willAskAgain && isUnanswered(cause));
 }
 
 /** Has hear told every answer a reader of key has, until the returned function is called. */
@@ -202,6 +235,8 @@ interface Reader<T> {
   readonly show: (resource: Resource<T>) => void;
   readonly willAskAgain: boolean;
   readonly isSingleUse: boolean;
+  /** Whether a failed read keeps the answer shown, as the reader's options say now. */
+  readonly isKeptThroughFailure: RefObject<boolean>;
 }
 
 /**
@@ -511,6 +546,7 @@ export function useResource<T>(
   // The key and attempt last read for: another attempt at the same key is a reload, which reads anew.
   const readFor = useRef<ReadFor | undefined>(undefined);
   const heldRef = useLatest(held);
+  const isKeptThroughFailure = useLatest(options.isKeptThroughFailure === true);
   useEffect(() => {
     if (givenState === "waiting") {
       return undefined;
@@ -520,7 +556,8 @@ export function useResource<T>(
       setHeld((before) => (isShowing(before, key, resource) ? before : { key, resource }));
     });
     const { show } = back;
-    const reads = keyReads({ key, load, show, willAskAgain: poller !== undefined, isSingleUse });
+    const reader = { key, load, show, willAskAgain: poller !== undefined, isSingleUse };
+    const reads = keyReads({ ...reader, isKeptThroughFailure });
     const isReload = isReloadOf(readFor.current, key, attempt);
     readFor.current = { key, attempt };
     if (isGivenFor(givenFor.current, key, attempt) && givenRef.current !== undefined) {

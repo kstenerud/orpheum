@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { act, type JSX } from "react";
+import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { myDevicesKey } from "./accounts.ts";
 import { useDevicesOpen } from "./cast-devices-open.ts";
-import { mount, settleAnswers, type Mounted } from "./test-dom.tsx";
+import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
+import { buttonWithText, click, mount, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { rememberAnswer } from "./use-resource.ts";
 
@@ -64,5 +65,70 @@ describe("the devices Cast's menu lists while reconnecting (D480 §3, D564 §4)"
       await settleAnswers();
     });
     expect(shown?.textContent).toBe("Fire TV");
+  });
+});
+
+describe("the devices Cast's menu lists as one is renamed elsewhere (D752 §6)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("shows a device's new name the moment the server says the devices changed, the menu open", async () => {
+    /** The page's live connection, as far as its count of device changes, and Cast's menu, opened. */
+    function Page(): JSX.Element {
+      const [changes, setChanges] = useState(0);
+      const [isOpen, setIsOpen] = useState(false);
+      useReadsMyDevicesAgainAsTheyChange(changes);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setIsOpen(true);
+            }}
+          >
+            Open the menu
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setChanges((count) => count + 1);
+            }}
+          >
+            Devices changed
+          </button>
+          {isOpen ? <Opened /> : <p>closed</p>}
+        </>
+      );
+    }
+    function Opened(): JSX.Element {
+      const open = useDevicesOpen(connected, false);
+      return (
+        <p>
+          {open.state === "loaded" ? open.value.map((each) => each.name).join(", ") : open.state}
+        </p>
+      );
+    }
+    const asked: string[] = [];
+    const server = testServices(undefined, "/browse?library=1", (request) => {
+      asked.push(new URL(request.url).pathname);
+      return Promise.resolve(
+        Response.json({ devices: [device(1, "Laptop", true), device(2, "Living room")] }),
+      );
+    });
+    mounted = await mount(withServices(<Page />, server));
+    rememberAnswer(myDevicesKey, [device(1, "Laptop", true), device(2, "Fire TV")]);
+    await click(buttonWithText(mounted.container, "Open the menu"));
+    const shown = (): string | undefined => mounted?.container.querySelector("p")?.textContent;
+    expect(shown()).toBe("Fire TV");
+    expect(asked).toEqual([]); // the list held names the Fire TV (D480 §3)
+    await click(buttonWithText(mounted.container, "Devices changed"));
+    await act(async () => {
+      await settleAnswers();
+    });
+    expect(asked).toEqual(["/api/v1/me/devices"]);
+    expect(shown()).toBe("Living room");
   });
 });
