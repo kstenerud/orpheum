@@ -5,7 +5,14 @@ import "./play-castee.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk";
-import { useRef, type ContextType, type JSX, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  type ContextType,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -34,6 +41,7 @@ import {
   useLeavesAtTheCastsEnd,
 } from "./castee-moves-followed.ts";
 import { CasteeCentre } from "./castee-start.tsx";
+import { holdRemote } from "./session-store.ts";
 import { useCasteeStart } from "./castee-starting.ts";
 import {
   holdsNoFilmIn,
@@ -89,7 +97,10 @@ export function CasteePlay(props: {
 }): JSX.Element | null {
   // Its page hidden, it keeps connecting as when shown, so the castee's controls stay at hand (D482 §3).
   useShowsARemote();
-  const sent = useHeldCast(props.castId);
+  const { castId } = props;
+  // Its end waits for this page's word on where the film goes (the session store's output).
+  useEffect(() => holdRemote(castId), [castId]);
+  const sent = useHeldCast(castId);
   if (sent === undefined) {
     return null;
   }

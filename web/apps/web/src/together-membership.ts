@@ -3,7 +3,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import { browserStorage, tabStorage, type StringStorage } from "./browser-storage.ts";
-import { useSessionState, type SessionState } from "./session-store.ts";
+import { companyOf, readLinks, type Company } from "./session-company.ts";
+import { subscribeToTogether, useSessionState, type SessionState } from "./session-store.ts";
 import {
   membershipText,
   readMembership,
@@ -40,4 +41,20 @@ export function useSessionHere(): SessionState | undefined {
   const hosting = useMembership(tabStorage, "host");
   const viewing = useMembership(browserStorage, "viewer");
   return useSessionState((hosting ?? viewing)?.credential);
+}
+
+/**
+ * Who this tab's person watches with (companyOf): from the session this tab hosts, or the one this
+ * browser is a guest in, as the store holds it, with the host's links.
+ */
+export function useCompany(): Company {
+  const hosting = useMembership(tabStorage, "host");
+  const viewing = useMembership(browserStorage, "viewer");
+  const state = useSessionState((hosting ?? viewing)?.credential);
+  const readHostedLinks = (): ReturnType<typeof readLinks> => readLinks(hosting?.sessionId);
+  const links = useSyncExternalStore(subscribeToTogether, readHostedLinks, readHostedLinks);
+  return useMemo(
+    () => companyOf({ hosting, viewing, state, links }),
+    [hosting, viewing, state, links],
+  );
 }

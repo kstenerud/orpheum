@@ -22,6 +22,9 @@ type Opened = components["schemas"]["OpenTogetherOutputBody"];
  * and when it stops admitting anyone (D346).
  */
 interface MadeLink {
+  readonly linkId: number;
+  /** The place in the join order whoever joins by it takes. */
+  readonly joinOrder: number;
   readonly secret: string;
   readonly link?: string | undefined;
   readonly expiresAt: number;

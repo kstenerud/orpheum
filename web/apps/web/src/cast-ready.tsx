@@ -21,6 +21,7 @@ import { FollowsTheGroupHere } from "./play-group.tsx";
 import { useTogether } from "./use-together.ts";
 import { useWarmsPlay } from "./warm-play.ts";
 import { useLive } from "./page-live.ts";
+import { useCastReceived } from "./session-store.ts";
 import { useIsFullScreen } from "./full-screen.ts";
 
 /**
@@ -36,7 +37,7 @@ import { useIsFullScreen } from "./full-screen.ts";
  */
 export function CastReady(): JSX.Element {
   const { t } = useTranslation();
-  const { receiving } = useLive();
+  const receiving = useCastReceived();
   if (receiving?.fileId !== 0) {
     return (
       <section className="cast-ready-none">

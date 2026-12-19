@@ -555,6 +555,24 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`useSessionState`), as the now-playing bar does, and the places still reading a connection's
   roster move to it slice by slice (plans/playback-2026-12-17.md §4); what a person may do is
   `mayDo`'s, and the name they are shown by `shownName`'s. `src/session-store.test.ts`, `src/now-playing.test.tsx`, `src/voice-talking.test.ts`.
+- **Where the tab's film plays, its output, is the session store's alone** (D752;
+  `src/session-output.ts`, `src/session-store.ts`): here, being handed over to a screen, or on
+  another screen. The page's live connection feeds it the cast this device sends, the connected
+  devices and the cast it receives (`attachLive`, `noteReceived`); the readers of those
+  (`PlayOrSendOn`, the Play button's destination, the cast remote, the ready page, the guest's
+  remote) read the store, never `useLive`'s copies. Each change is a pure reducer
+  (`outputAfter`): a hand-over keeps the film playing here until the screen accepts, and ends with
+  it still here, as it played, on a no, a cancel, a loss, or no answer at `castTakenWithinMs`
+  (30 s), whose clock is the store's, started at the hand-over, so it runs on whatever page shows
+  then; a cast left (played here, or a hand-over over) is never taken back by the server saying it
+  again; a cast's end waits on another screen while a page shows its remote (`holdRemote`), which
+  says where the film goes. A session's start or end moves nothing in the output.
+  `src/session-output.test.ts`, `src/cast-to.test.tsx`, `src/play-goes.test.ts`.
+- **Who the person watches with, the company, is the store's too** (D752;
+  `src/session-company.ts`'s `companyOf`): alone, a guest with their host, or hosting with everyone
+  in the session and the people invited, each by their link's note and join order, shown from the
+  moment the link is made (`noteLinkMade`) and moved to joined as the roster names someone in their
+  place, before the details are read again. `src/session-output.test.ts`.
 - **A host's command is never held for a reconnect, and never dropped unsaid:**
   `TogetherConnection.command` says whether it went, and Stop the film (`src/together-plays.tsx`)
   and the remote's buttons (`src/session-remote.tsx`) wait, saying the connection reconnects, while

@@ -11,8 +11,11 @@
 
 import {
   everyRight,
+  type CastSending,
+  type CastToReceive,
   type GroupEvent,
   type GroupState,
+  type LiveSnapshot,
   type PlaybackRights,
   type RosterMember,
   type TogetherSnapshot,
@@ -21,6 +24,15 @@ import type { TFunction } from "i18next";
 import { useSyncExternalStore } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
+import {
+  castTakenWithinMs,
+  outputAfter,
+  outputHere,
+  type HandOverEnd,
+  type OutputChange,
+  type PlayedBack,
+  type SessionOutput,
+} from "./session-output.ts";
 
 /**
  * The session the person hosts on another device, as this tab hosts none, or, isGuest, the one they
@@ -250,7 +262,7 @@ export function subscribeToTogether(listener: () => void): () => void {
 }
 
 /** Tells every listener the store changed: as it does, and as a membership is kept or forgotten. */
-function tellTogetherChanged(): void {
+export function tellTogetherChanged(): void {
   for (const listener of listeners) {
     listener();
   }
@@ -515,12 +527,236 @@ function rightsOf(
   return isYou ? own : undefined;
 }
 
+/** What the store reads of the live connection: its snapshot, and its word of a change. */
+interface LiveSource {
+  readonly snapshot: () => Pick<LiveSnapshot, "sending" | "isSendingKnown" | "deviceIds">;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
+let live: { readonly source: LiveSource; readonly unsubscribe: () => void } | undefined;
+let output: SessionOutput = outputHere;
+/** The sent word output last followed; null before it followed any. */
+let followedSent: CastSending | undefined | null = null;
+/** How many pages show each cast on another screen, by its id. */
+const remotes = new Map<number, number>();
+let handOverClock:
+  { readonly castId: number; readonly timer: ReturnType<typeof setTimeout> } | undefined;
+let received: CastToReceive | undefined;
+const noDevices: readonly number[] = [];
+
 /**
- * Test-only: forgets the sessions the store holds, as a page loaded anew. A session elsewhere is
+ * Feeds the store the live connection's word, source's: the cast this device sends and the person's
+ * devices connected. Called as the page's connection is made, so the render that makes it reads it,
+ * telling no one (isTold false); and as it is held, telling every reader where it changed.
+ */
+export function attachLive(source: LiveSource, isTold: boolean): void {
+  if (live?.source === source) {
+    return;
+  }
+  live?.unsubscribe();
+  live = {
+    source,
+    unsubscribe: source.subscribe(() => {
+      readSessionOutput(); // each word followed as it comes, read or not, so none is missed
+      tellTogetherChanged();
+    }),
+  };
+  readSessionOutput();
+  if (isTold) {
+    tellTogetherChanged();
+  }
+}
+
+/** Stops feeding the store from source, as the page's connection closes. */
+export function detachLive(source: LiveSource): void {
+  if (live?.source !== source) {
+    return;
+  }
+  live.unsubscribe();
+  live = undefined;
+  tellTogetherChanged();
+}
+
+/** The cast this device sends, as the server last said; undefined for none. */
+export function readCastSent(): CastSending | undefined {
+  return live?.source.snapshot().sending;
+}
+
+/**
+ * Whether the server has said what this device sends: true with no live connection, which sends
+ * nothing.
+ */
+function readIsSentKnown(): boolean {
+  return live?.source.snapshot().isSendingKnown ?? true;
+}
+
+/** The person's devices connected now, as the live connection last said; none before it said. */
+function readConnectedDeviceIds(): readonly number[] {
+  return live?.source.snapshot().deviceIds ?? noDevices;
+}
+
+/**
+ * The output as the server's word on the cast sent leaves it, followed once per word: as the word
+ * comes (attachLive), and as it is read, for a word said before the store was told of it.
+ */
+export function readSessionOutput(): SessionOutput {
+  const sent = readCastSent();
+  if (sent !== followedSent) {
+    followedSent = sent;
+    output = outputAfter(output, { kind: "sent", sent, isHeld: isShownElsewhere(output) });
+  }
+  return output;
+}
+
+/** Whether a page shows the cast output plays on another screen. */
+function isShownElsewhere(now: SessionOutput): boolean {
+  return now.where.kind === "another" && (remotes.get(now.where.cast.castId) ?? 0) > 0;
+}
+
+/** Moves the output by change, then by the server's word again, telling every reader where it moved. */
+function moveOutput(change: OutputChange): void {
+  const was = readSessionOutput();
+  const moved = outputAfter(was, change);
+  output = outputAfter(moved, {
+    kind: "sent",
+    sent: readCastSent(),
+    isHeld: isShownElsewhere(moved),
+  });
+  if (handOverClock !== undefined && !isStillHandingOver(handOverClock.castId)) {
+    clearTimeout(handOverClock.timer);
+    handOverClock = undefined;
+  }
+  if (output !== was) {
+    tellTogetherChanged();
+  }
+}
+
+/** Whether the output hands the cast castId over now. */
+function isStillHandingOver(castId: number): boolean {
+  return output.where.kind === "handingOver" && output.where.castId === castId;
+}
+
+/**
+ * Hands the film over to the screen named, asked to take the cast castId: it plays on here until the
+ * screen takes it, and for no longer than castTakenWithinMs, when it gives up (giveUp), the film still
+ * here (D752 §12).
+ */
+export function startHandOver(castId: number, name: string, giveUp: () => void): void {
+  if (isStillHandingOver(castId) && handOverClock?.castId === castId) {
+    return; // started already: its clock runs on
+  }
+  moveOutput({ kind: "handOverStarted", castId, name });
+  if (!isStillHandingOver(castId)) {
+    return; // taken already
+  }
+  if (handOverClock !== undefined) {
+    clearTimeout(handOverClock.timer);
+  }
+  handOverClock = {
+    castId,
+    timer: setTimeout(() => {
+      handOverClock = undefined;
+      if (isStillHandingOver(castId)) {
+        moveOutput({ kind: "handOverEnded", castId, reason: "unanswered" });
+        giveUp();
+      }
+    }, castTakenWithinMs),
+  };
+}
+
+/** Ends the hand-over of castId, not taken, for reason; the film plays on here. */
+export function endHandOver(castId: number, reason: HandOverEnd): void {
+  moveOutput({ kind: "handOverEnded", castId, reason });
+}
+
+/** Cancels the hand-over of castId: the film plays on here, and no card says so. */
+export function cancelHandOver(castId: number): void {
+  moveOutput({ kind: "handOverCancelled", castId });
+}
+
+/** Plays the film of the cast castId here again, from back (transition 5): it leaves the cast. */
+export function playHereFrom(castId: number, back: PlayedBack): void {
+  moveOutput({ kind: "playedHere", castId, back });
+}
+
+/**
+ * Notes a page showing the cast castId on another screen until the returned release: while any does,
+ * the cast's end leaves the output on it until the page says where the film goes; the last let go of
+ * once it is over, nothing plays it elsewhere.
+ */
+export function holdRemote(castId: number): () => void {
+  remotes.set(castId, (remotes.get(castId) ?? 0) + 1);
+  let isHeld = true;
+  return () => {
+    if (!isHeld) {
+      return;
+    }
+    isHeld = false;
+    const left = (remotes.get(castId) ?? 1) - 1;
+    if (left > 0) {
+      remotes.set(castId, left);
+      return;
+    }
+    remotes.delete(castId);
+    moveOutput({ kind: "remoteGone", castId });
+  };
+}
+
+/** Notes the cast this device receives now, or undefined as it receives none. */
+export function noteReceived(cast: CastToReceive | undefined): void {
+  if (received === cast) {
+    return;
+  }
+  received = cast;
+  tellTogetherChanged();
+}
+
+/** The cast this device receives now; undefined for none. */
+export function readCastReceived(): CastToReceive | undefined {
+  return received;
+}
+
+/** The output, re-rendering as it moves. */
+export function useSessionOutput(): SessionOutput {
+  return useSyncExternalStore(subscribeToTogether, readSessionOutput, readSessionOutput);
+}
+
+/** The cast this device sends as the server last said, re-rendering as it says another. */
+export function useCastSent(): CastSending | undefined {
+  return useSyncExternalStore(subscribeToTogether, readCastSent, readCastSent);
+}
+
+/** Whether the server has said what this device sends (readIsSentKnown), re-rendering as it does. */
+export function useIsSentKnown(): boolean {
+  return useSyncExternalStore(subscribeToTogether, readIsSentKnown, readIsSentKnown);
+}
+
+/** The person's devices connected now, re-rendering as they change. */
+export function useConnectedDeviceIds(): readonly number[] {
+  return useSyncExternalStore(subscribeToTogether, readConnectedDeviceIds, readConnectedDeviceIds);
+}
+
+/** The cast this device receives now, re-rendering as it changes. */
+export function useCastReceived(): CastToReceive | undefined {
+  return useSyncExternalStore(subscribeToTogether, readCastReceived, readCastReceived);
+}
+
+/**
+ * Test-only: forgets everything the store holds, as a page loaded anew. A session elsewhere is
  * the test's to note before it mounts, as the server's answer would.
  */
 function forgetSessions(): void {
   sessions.clear();
+  live?.unsubscribe();
+  live = undefined;
+  output = outputHere;
+  followedSent = null;
+  remotes.clear();
+  if (handOverClock !== undefined) {
+    clearTimeout(handOverClock.timer);
+    handOverClock = undefined;
+  }
+  received = undefined;
 }
 
 resetOnEachTestMount(forgetSessions);

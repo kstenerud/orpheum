@@ -15,6 +15,7 @@ import { useMe } from "./signed-in-me.ts";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useMembership } from "./together-membership.ts";
 import { hostedDetailsKey, type SessionDetails } from "./hosted-details.ts";
+import { noteLinkMade } from "./session-company.ts";
 import { keepMembership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { rememberAnswer } from "./use-resource.ts";
@@ -128,6 +129,8 @@ export function useInviting(onIssued: (issued: Issued) => void): Inviting {
           rights === undefined ? { hostNote } : { hostNote, rights },
           idempotencyKey,
         );
+        // The person it is for is invited from now on, before the details are read again (D752).
+        noteLinkMade(sessionId, { id: made.linkId, hostNote, joinOrder: made.joinOrder });
         if (rights !== undefined && me.state === "loaded") {
           keepMe({ ...me.value, nextLinkRights: rights });
         }

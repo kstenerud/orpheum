@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { tabStorage } from "./browser-storage.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { noteLinks } from "./session-company.ts";
 import { useMembership } from "./together-membership.ts";
 import {
   heldAnswer,
@@ -43,11 +44,19 @@ export function useHostedDetailsRead(
   options?: ResourceOptions<SessionDetails>,
 ): [Resource<SessionDetails>, () => void] {
   const { api } = useServices();
-  return useResource(
+  const read = useResource(
     hostedDetailsKey(sessionId),
     async () => await detailsOf(api, sessionId),
     options,
   );
+  const [details] = read;
+  const links = details.state === "loaded" ? details.value.links : undefined;
+  useEffect(() => {
+    if (links !== undefined) {
+      noteLinks(sessionId, links ?? []); // who is invited, for the session store's company
+    }
+  }, [sessionId, links]);
+  return read;
 }
 
 /** Has the details of the session this tab hosts at hand before its page opens (hostedDetailsKey). */
@@ -62,6 +71,7 @@ export function usePrefetchedHostedDetails(): void {
     detailsOf(api, sessionId).then(
       (details) => {
         rememberAnswer(hostedDetailsKey(sessionId), details);
+        noteLinks(sessionId, details.links ?? []);
       },
       () => undefined, // the controls ask again as they open
     );

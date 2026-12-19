@@ -10,35 +10,25 @@ import { useEffect, useRef } from "react";
 import { useOpenedAs } from "./around-file.ts";
 import { useCastRequests } from "./cast-requests.ts";
 import { useLatest } from "./latest.ts";
-import type { PlayedHereFrom } from "./play-opened.ts";
-import { startPositionMsOf, type PlayStart } from "./router.ts";
+import type { PlayStart } from "./router.ts";
 import { useWatching } from "./watching.ts";
 
-/** Where a Play page's film plays: here; sent on to cast castId's receiver; its remote; unknown. */
-export type PlaysWhere =
-  | { readonly kind: "here"; readonly from: PlayedHereFrom; readonly leftCastId?: number }
-  | { readonly kind: "sending"; readonly castId: number }
-  | { readonly kind: "remote"; readonly castId: number }
-  | { readonly kind: "unknown" };
-
 /**
- * Sends the film on to the cast's receiver, from its start, once where says it is sent, telling onSent, the
- * page then its remote; a send that fails plays it here (onFailed). The film's warm-up, preload and
- * playback here are let go of while the page is a remote (watching.ts's sentAway).
+ * Sends the film on to the receiver of the cast send.castId, from its start, once it is given, telling
+ * onSent, the page then its remote; a send that fails plays it here (onFailed). The film's warm-up,
+ * preload and playback here are let go of while the page is a remote (isRemote; watching.ts's
+ * sentAway).
  */
 export function useSendsOn(
-  where: PlaysWhere,
+  send: { readonly castId: number | undefined; readonly isRemote: boolean },
   film: { readonly fileId: number; readonly start: PlayStart },
-  ways: {
-    readonly onSent: (castId: number) => void;
-    readonly onFailed: (atMs: number | undefined) => void;
-  },
+  ways: { readonly onSent: (castId: number) => void; readonly onFailed: () => void },
 ): void {
   const { playIn } = useCastRequests();
   const watching = useWatching();
+  const { castId, isRemote } = send;
   const { fileId, start } = film;
   const itemId = useOpenedAs(); // the title it plays as (B0 question 20)
-  const castId = where.kind === "sending" ? where.castId : undefined;
   const sentRef = useRef<number | undefined>(undefined);
   const waysRef = useLatest(ways);
   useEffect(() => {
@@ -51,11 +41,10 @@ export function useSendsOn(
         waysRef.current.onSent(castId);
       },
       () => {
-        waysRef.current.onFailed(startPositionMsOf(start));
+        waysRef.current.onFailed();
       },
     );
   }, [playIn, castId, fileId, itemId, start, waysRef]);
-  const isRemote = where.kind === "remote";
   useEffect(() => {
     if (isRemote) {
       watching.sentAway(fileId);

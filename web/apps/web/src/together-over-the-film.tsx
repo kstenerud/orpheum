@@ -32,10 +32,14 @@ import {
   useHasPanel,
   usePanelsBox,
 } from "./together-panel-move.ts";
-import { useLive } from "./page-live.ts";
 import { eventText, isAction } from "./together-events.ts";
 import { useTellsYourPoorLink } from "./together-poor-link.ts";
-import { rosterNamesShown, shownName, type SessionState } from "./session-store.ts";
+import {
+  rosterNamesShown,
+  shownName,
+  useCastReceived,
+  type SessionState,
+} from "./session-store.ts";
 
 /**
  * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens
@@ -93,7 +97,7 @@ function useWhatTheButtonOffers(canStart: boolean): {
   const hosting = useMembership(tabStorage, "host");
   const viewing = useMembership(browserStorage, "viewer");
   const session = useSessionHere();
-  const isReceiving = useLive().receiving !== undefined;
+  const isReceiving = useCastReceived() !== undefined;
   const elsewhere = useHostedElsewhereHere();
   const isFree = hosting === undefined && viewing === undefined && !isReceiving;
   const showsElsewhere = isFree && elsewhere !== undefined;

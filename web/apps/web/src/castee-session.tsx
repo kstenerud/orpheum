@@ -18,14 +18,14 @@ import type { WorkedSession } from "./castee-target.ts";
 import type { SequenceMoves } from "./player-controls.tsx";
 import { useServices } from "./services.ts";
 import type { AroundFile } from "./around-file.ts";
-import { useLive } from "./page-live.ts";
+import { useCastSent } from "./session-store.ts";
 
 /**
  * The cast castId as the live connection says it, and after it ends, as it was last said, so its
  * end is said; undefined until it is said.
  */
 export function useHeldCast(castId: number): CastSending | undefined {
-  const { sending } = useLive();
+  const sending = useCastSent();
   const now = sending?.castId === castId ? sending : undefined;
   const [held, setHeld] = useState<CastSending | undefined>(now);
   if (now !== undefined && now !== held) {

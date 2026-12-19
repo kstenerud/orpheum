@@ -9,7 +9,7 @@ import { leaderOf, type CastSending, type TogetherSnapshot } from "@orpheum/sdk"
 import { useEffect, useState } from "react";
 
 import { tellCastSessionLinked, useCastSessionLost } from "./cast-session-lost.ts";
-import { useLive } from "./page-live.ts";
+import { useConnectedDeviceIds } from "./session-store.ts";
 
 /**
  * Whether the receiver is heard (D550 §2): its device among the person's connected devices (the live
@@ -27,7 +27,7 @@ export function useReceiverHeard(
   sent: CastSending,
   snapshot: TogetherSnapshot | undefined,
 ): boolean {
-  const { connectedDeviceIds } = useLive();
+  const connectedDeviceIds = useConnectedDeviceIds();
   const isLeading = snapshot !== undefined && leaderOf(snapshot) !== undefined;
   const isHintLost = useCastSessionLostUnled(sent, isLeading);
   const [hasLed, setHasLed] = useState(false);

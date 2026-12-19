@@ -5,6 +5,7 @@ import "./cast-words.ts";
 
 import type {
   CarriesPictureChoices,
+  CastSending,
   CarriesSoundChoices,
   PlayerSoundRange,
   TogetherConnection,
@@ -28,7 +29,7 @@ import { TogetherNews } from "./together-news.tsx";
 import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
 import { SessionTalk, useSessionVoice, VoiceControls } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
-import { useLive } from "./page-live.ts";
+import { useCastSent } from "./session-store.ts";
 
 /** Leaves the dialog's opening and closing to the dialog: nothing over the remote waits on it. */
 function noOverlay(): void {
@@ -83,7 +84,7 @@ export function useCastingTheGroupsFilm(
     | undefined;
 } {
   const keepFor = useRangeKeeping();
-  const { sending } = useLive();
+  const sending = useCastSent();
   const guests = guestCast?.castingTo === undefined ? undefined : guestCast;
   const isCasting = useIsCastingTheGroupsFilm(snapshot, guests !== undefined);
   const castingTo = guests?.castingTo ?? sending?.receiverName;
@@ -106,7 +107,7 @@ export function useCastingTheGroupsFilm(
  */
 function trayKeepsRange(
   keepFor: ReturnType<typeof useRangeKeeping>,
-  sending: ReturnType<typeof useLive>["sending"],
+  sending: CastSending | undefined,
 ): KeepsRange {
   if (sending?.isGuestReceiver !== true) {
     return keptByTheDevice;
@@ -244,7 +245,7 @@ export function useIsCastingTheGroupsFilm(
   snapshot: TogetherSnapshot | undefined,
   isTheGuestsPartCast = false,
 ): boolean {
-  const { sending } = useLive();
+  const sending = useCastSent();
   const isCasting = isTheGuestsPartCast || sending?.isAccepted === true;
   return isCasting && (snapshot?.group?.fileId ?? 0) !== 0;
 }

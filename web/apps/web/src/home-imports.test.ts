@@ -556,15 +556,23 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // reader on it (use-resource.ts's readAgain) and a read's answer kept through a failure while Cast's
 // menu reconnects, in place of the copy the menu kept (D752 §6). Meant: a device renamed shows its
 // new name in every list open.
+// Then, 2026-12-19, the entry 312 to 314 kB, every other page 383 to 386 kB and the pages that play
+// 715 to 718 kB (the one that joins a session; the others 716 kB): the session store took the output (D752's slice 1), where the film plays and how it
+// moves between here, a hand-over and another screen (session-output.ts), with the hand-over's 30 s
+// clock, the live connection's word it follows, and the company with the host's open invitations. The
+// store is in the entry, which every page carries, as page-live.ts feeds it; the cast code that read
+// the live connection itself in the pages that play moved into it, so those grew least. Looked into
+// first: no dependency came with it, and the output cannot sit behind an import(), as the store
+// follows each word the server says as it comes. Meant: one store says where the film plays.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 312,
+  "apps/web/src/client-main.tsx": 314,
   /** Every other page that plays nothing. */
-  other: 383,
+  other: 386,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 715,
+  playing: 718,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

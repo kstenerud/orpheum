@@ -39,6 +39,13 @@ import { problemText } from "./problem.ts";
 import { resumes, type Route } from "./router.ts";
 import { useServices, useToken } from "./services.ts";
 import { useChecksTheSessionWhenRefused } from "./session-check.ts";
+import {
+  attachLive,
+  detachLive,
+  noteReceived,
+  readCastReceived,
+  useCastReceived,
+} from "./session-store.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
@@ -197,10 +204,18 @@ function usePageLiveConnection(): {
           }),
     [token, openTogetherSocket, onPathBack, firstRead],
   );
+  if (connection !== undefined) {
+    attachLive(connection, false); // the store reads it from this render on, telling no one
+  }
   useEffect(() => {
-    connection?.open();
+    if (connection === undefined) {
+      return undefined;
+    }
+    attachLive(connection, true);
+    connection.open();
     return () => {
-      connection?.close();
+      connection.close();
+      detachLive(connection);
     };
   }, [connection]);
   useTellsWhereTheTabIs(connection);
@@ -350,7 +365,7 @@ export interface Received extends Pick<Live, "receiving" | "answer" | "leaveRece
  * next episode (plans/up-next.md), which plays.
  */
 function useReceiving(connection: LiveConnection | undefined, navigation: Navigation): Received {
-  const [receiving, setReceiving] = useState<CastToReceive | undefined>(undefined);
+  const receiving = useCastReceived();
   const isReceivingRef = useRef(false);
   const receivedRef = useRef<CastToReceive | undefined>(undefined);
   const receive = useCallback(
@@ -364,13 +379,14 @@ function useReceiving(connection: LiveConnection | undefined, navigation: Naviga
         navigation.go(shown);
       }
       receivedRef.current = handed;
-      setReceiving((current) =>
+      const current = readCastReceived();
+      const isKept =
         current?.castId === handed.castId &&
         current.fileId === handed.fileId &&
-        isSamePart(current, handed)
-          ? current
-          : handed,
-      );
+        isSamePart(current, handed);
+      if (!isKept) {
+        noteReceived(handed);
+      }
     },
     [navigation],
   );
@@ -379,7 +395,7 @@ function useReceiving(connection: LiveConnection | undefined, navigation: Naviga
     isReceivingRef.current = false;
     receivedRef.current = undefined;
     forgetReceiving(tabStorage());
-    setReceiving(undefined);
+    noteReceived(undefined);
     sendHome(navigation);
   }, [navigation]);
   return { receiving, leaveReceiving, ...taken };

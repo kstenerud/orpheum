@@ -10,11 +10,9 @@ import "./play-words.ts";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { tabStorage } from "./browser-storage.ts";
 import { isOnTelevision } from "./input-mode.ts";
-import { useLive } from "./page-live.ts";
-import { useMembership } from "./together-membership.ts";
-import { othersShown, useSessionState } from "./session-store.ts";
+import { othersShown, useSessionOutput } from "./session-store.ts";
+import { useCompany } from "./together-membership.ts";
 
 /**
  * Where a Play goes and what its left part does, from what is on now: a cast this device sends
@@ -33,18 +31,17 @@ export interface PlayGoes {
   readonly withNames: readonly string[];
 }
 
-/** Where a Play goes now (PlayGoes). */
+/** Where a Play goes now (PlayGoes): the session store's output and company. */
 export function usePlayGoes(): PlayGoes {
   const { t } = useTranslation();
-  const { sending } = useLive();
-  const hosting = useMembership(tabStorage, "host");
-  const people = useSessionState(hosting?.credential)?.people ?? [];
-  const taken = sending?.isAccepted === true ? sending : undefined;
+  const { where } = useSessionOutput();
+  const company = useCompany();
+  const taken = where.kind === "another" && !where.isOver ? where.cast : undefined;
   return {
     castTo: taken?.receiverName,
     castFileId: taken?.fileId ?? 0,
-    isHosting: hosting !== undefined,
-    withNames: hosting === undefined ? [] : othersShown(t, people),
+    isHosting: company.kind === "hosting",
+    withNames: company.kind === "hosting" ? othersShown(t, company.people) : [],
   };
 }
 

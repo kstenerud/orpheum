@@ -2,71 +2,75 @@
 
 /**
  * A cast's asking as its sender waits for its receiver to take it (cast-to.tsx's AwaitingAnswer,
- * D468 §1, §3): taken, ended before, lost or unanswered, each settled once.
+ * D468 §1, §3): the session store's hand-over (startHandOver) as the page sees it, settled once.
  */
 
 import "./cast-words.ts";
 
-import type { CastSending, TogetherEndReason } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { castTakenWithinMs } from "./cast.ts";
 import { useCastRequests } from "./cast-requests.ts";
 import type { Asking } from "./cast-starts.ts";
 import { useLatest } from "./latest.ts";
 import { useToken } from "./services.ts";
+import type { HandOverEnd } from "./session-output.ts";
+import { cancelHandOver, endHandOver, startHandOver, useSessionOutput } from "./session-store.ts";
 import { useTogether } from "./use-together.ts";
 
 /**
- * Settles the asking of a cast this page started (AwaitingAnswer) once: taken, said by the live
- * connection; ended before, said in a line (onNotTaken); lost, the live connection no longer saying
- * it is sent; or given up on after castTakenWithinMs, the cast then ended. Returns the settling, for
- * Cancel casting request's end.
+ * Hands the film over to the asking's screen (startHandOver) and settles the asking once, as the
+ * store's output says it went: taken, the output on that screen; ended before, lost, or given up on
+ * at the hand-over's 30 s, said in a line (onNotTaken). Returns the settling, for Cancel casting
+ * request's end, which cancels the hand-over.
  */
 export function useSettlesTheAsking(
   asking: Asking,
-  sending: CastSending | undefined,
   onNotTaken: (said: string) => void,
 ): (said: string | undefined) => boolean {
   const { t } = useTranslation();
   const { endRetrying } = useCastRequests();
   const token = useToken();
   const { cast, name } = asking;
+  const { castId } = cast;
   const { snapshot } = useTogether({
     credential: cast.membershipCredential,
     sessionToken: token,
     role: "panel",
   });
-  const isSent = sending?.castId === cast.castId;
-  const isTaken = isSent && sending.isAccepted;
   const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
   const settle = useSettlesOnce(onNotTaken);
-  const isLost = useIsLost(isSent);
+  const output = useSessionOutput();
+  useEffect(() => {
+    startHandOver(castId, name, () => {
+      // Failing twice, the core ends it itself once it is unanswered past live.UnansweredAfter.
+      endRetrying(castId, "unanswered").catch(() => undefined);
+    });
+  }, [castId, name, endRetrying]);
+  useEffect(() => {
+    if (endReason !== undefined) {
+      endHandOver(castId, handOverEndOf(endReason));
+    }
+  }, [castId, endReason]);
+  const { where, ended } = output;
+  const isTaken = where.kind === "another" && where.cast.castId === castId;
+  const endedReason = where.kind === "here" && ended?.castId === castId ? ended.reason : undefined;
   useEffect(() => {
     if (isTaken) {
       settle(undefined); // the casting page shows the session from now on
-    } else if (endReason !== undefined) {
-      settle(notTakenText(t, endReason, name));
-    } else if (isLost) {
-      settle(t("cast.over.lost"));
+    } else if (endedReason !== undefined) {
+      settle(notTakenText(t, endedReason, name));
     }
-  }, [isTaken, endReason, isLost, name, t, settle]);
-  const unansweredText = t("cast.answered.unanswered", { name });
-  const unansweredRef = useLatest(unansweredText);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (settle(unansweredRef.current)) {
-        // Failing twice, the core ends it itself once it is unanswered past live.UnansweredAfter.
-        endRetrying(cast.castId, "unanswered").catch(() => undefined);
-      }
-    }, castTakenWithinMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [endRetrying, cast.castId, settle, unansweredRef]);
-  return settle;
+  }, [isTaken, endedReason, name, t, settle]);
+  return useCallback(
+    (said: string | undefined) => {
+      cancelHandOver(castId);
+      return settle(said);
+    },
+    [castId, settle],
+  );
 }
 
 /**
@@ -91,21 +95,24 @@ function useSettlesOnce(onNotTaken: (said: string) => void): (said: string | und
   );
 }
 
-/** Whether a cast the live connection said this device sends (isSent) no longer is. */
-function useIsLost(isSent: boolean): boolean {
-  const [wasSent, setWasSent] = useState(false);
-  if (isSent && !wasSent) {
-    setWasSent(true);
+/** How the session's end ends the hand-over: the screen's no, no answer, or its other end. */
+function handOverEndOf(reason: TogetherEndReason): HandOverEnd {
+  if (reason === "declined" || reason === "unanswered") {
+    return reason;
   }
-  return wasSent && !isSent;
+  return "ended";
 }
 
 /** What a sender says of a cast that ended before its receiver took it. */
-function notTakenText(t: TFunction, reason: TogetherEndReason, name: string): string {
-  if (reason === "declined") {
-    return t("cast.answered.declined", { name });
+function notTakenText(t: TFunction, reason: HandOverEnd, name: string): string {
+  switch (reason) {
+    case "declined":
+      return t("cast.answered.declined", { name });
+    case "unanswered":
+      return t("cast.answered.unanswered", { name });
+    case "ended":
+      return t("cast.answered.ended", { name });
+    case "lost":
+      return t("cast.over.lost");
   }
-  return reason === "unanswered"
-    ? t("cast.answered.unanswered", { name })
-    : t("cast.answered.ended", { name });
 }

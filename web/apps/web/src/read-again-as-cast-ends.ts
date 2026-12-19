@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { useLatest } from "./latest.ts";
-import { useLive } from "./page-live.ts";
+import { useCastSent } from "./session-store.ts";
 
 /**
  * Calls readAgain as a cast this device sends ends, so a page reads its film again and its Play
@@ -11,8 +11,7 @@ import { useLive } from "./page-live.ts";
  * "Resume at ‹position›" (D740 §5).
  */
 export function useReadAgainAsCastEnds(readAgain: () => void): void {
-  const { sending } = useLive();
-  const castId = sending?.castId;
+  const castId = useCastSent()?.castId;
   const readAgainRef = useLatest(readAgain);
   const lastRef = useRef(castId);
   useEffect(() => {

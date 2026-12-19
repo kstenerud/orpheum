@@ -66,14 +66,6 @@ function keepCastAnswered(cast: Cast): void {
  */
 export type CastEnd = components["schemas"]["EndCastInputBody"]["reason"];
 
-/**
- * How long a sender waits for its receiver to take a cast before ending it as unanswered itself, in
- * milliseconds: a receiver takes it at once, a round trip after it is handed (D468 §1), but one whose
- * page went away takes nothing; the page plays on here meanwhile, and gives up at 30 s (D752 §12),
- * well inside the core's own end of it (CastUnansweredAfter). A justified constant.
- */
-export const castTakenWithinMs = 30_000;
-
 /** Where a cast stood as it ended. */
 export type CastEnded = components["schemas"]["EndCastOutputBody"];
 
