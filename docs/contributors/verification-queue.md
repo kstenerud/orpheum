@@ -6233,3 +6233,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
      ← in the top row, and whether Up from the timeline reaches ←.
   (`web/apps/web/src/player-overlay.css`, `web/apps/web/src/tokens.css`,
   `web/apps/web/src/player-overlay.tsx`)
+- [ ] **VQ505** — A phone's player as the phone turns (R58): on its side the film fills the screen
+  without being asked, and turning it upright leaves the browser's full screen. Tests turn a desktop
+  browser's window, whose shape stands for the phone's turn; only a phone shows whether its browser
+  reports the turn and the window's size as they do. The owner, on staging, on the Android phone in
+  Chrome and then the iPhone in Safari:
+  1. Hold the phone upright, open a film: report whether it plays in the page, not filling it.
+  2. Turn the phone on its side: report whether the film fills the screen, the page's header gone.
+  3. Press full screen on its side, then turn the phone upright: report whether full screen is left
+     and the page shows again around the film.
+  4. Upright, press full screen: report whether it stays full screen, the phone not turned.
+  (`web/apps/web/src/phone-turned.ts`, `web/apps/web/src/phone-width.ts`,
+  `web/apps/web/src/phone-turned.browser.test.tsx`)

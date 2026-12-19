@@ -267,13 +267,15 @@ export const fullscreenAnswerWithinMs = 1000;
  * Has the stage fill the window only while the page is full screen, the top bar showing out of it
  * (D555 §9); a television's always (D418 §1): a Fire TV's Back leaves full screen unasked (D407 §7)
  * and must leave the film filling the window, hiding the controls, else leaving the film.
- * The Play page's, whoever plays: a person alone, a host, a guest (D555 §8).
+ * The Play page's, whoever plays: a person alone, a host, a guest (D555 §8). isAlwaysFilling: the
+ * device fills the window whatever the browser's full screen, a television or a phone on its side
+ * (R58), whose browser puts nothing full screen unasked by a press.
  */
 export function useStageFillingAsTheDeviceHasIt(
   video: HTMLVideoElement | null,
-  isTelevision: boolean,
+  isAlwaysFilling: boolean,
 ): void {
-  useEffect(() => fillStageAsTheDeviceHasIt(video, isTelevision), [video, isTelevision]);
+  useEffect(() => fillStageAsTheDeviceHasIt(video, isAlwaysFilling), [video, isAlwaysFilling]);
 }
 
 /** useStageFillingAsTheDeviceHasIt for a piece over the film, given the video's ref. */
@@ -290,11 +292,13 @@ export function useStageFillingFromTheVideo(
 /** Starts the video's stage filling as the device has it; answers how to stop. */
 function fillStageAsTheDeviceHasIt(
   video: HTMLVideoElement | null,
-  isTelevision: boolean,
+  isAlwaysFilling: boolean,
 ): (() => void) | undefined {
   const stage = video?.closest(".film-player__stage");
   if (!(stage instanceof HTMLElement)) {
     return undefined;
   }
-  return isTelevision ? keepFillingTheWindow(stage) : keepFillingWhileFullScreen(stage, document);
+  return isAlwaysFilling
+    ? keepFillingTheWindow(stage)
+    : keepFillingWhileFullScreen(stage, document);
 }

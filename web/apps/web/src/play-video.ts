@@ -18,6 +18,8 @@ import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-
 import { useFullScreenLeftAsBack } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { OriginalTriesContext } from "./original-waits.ts";
+import { useUprightLeavesFullScreen } from "./phone-turned.ts";
+import { usePhoneOnItsSide } from "./phone-width.ts";
 import type { DecideAgain, DecideAgainCause } from "./play-opened.ts";
 import { useNotesPlayingHere } from "./playing-here.ts";
 import { pausedAndLengthOf } from "./reopen.ts";
@@ -61,13 +63,16 @@ export function useMovedToLowerQuality(
 
 /**
  * The player's stage as the device has it: full screen as the browser is, filling the window, and
- * a television's leaving full screen a Back; a cast's receiver (isOwn false) fills the window itself
+ * a television's leaving full screen a Back; a phone's filling the window on its side and leaving
+ * full screen as it turns upright (R58); a cast's receiver (isOwn false) fills the window itself
  * (cast-receiver.tsx).
  */
 export function useStageAsTheDeviceHasIt(video: HTMLVideoElement | null, isOwn: boolean): void {
   useFullscreenAsTheBrowserIs(video);
-  useStageFillingAsTheDeviceHasIt(isOwn ? video : null, isOnTelevision());
+  const isOnItsSide = usePhoneOnItsSide();
+  useStageFillingAsTheDeviceHasIt(isOwn ? video : null, isOnTelevision() || isOnItsSide);
   useFullScreenLeftAsBack(isOwn && isOnTelevision());
+  useUprightLeavesFullScreen(isOwn);
 }
 
 /**

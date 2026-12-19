@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { matchesMedia, watchQuery } from "./input-mode.ts";
+import { matchesMedia, useIsTouchPointer, useIsUpright, watchQuery } from "./input-mode.ts";
 
 /**
  * A phone's width, under 600 pixels: what makes a device's form a phone's (device-on-root.ts, which
@@ -53,4 +53,15 @@ export function usePhoneWindow(): boolean {
   const isNarrow = usePhoneWidth();
   const isShort = useSyncExternalStore(onShortWindowChange, isShortWindow, isShortWindow);
   return isNarrow || isShort;
+}
+
+/**
+ * Whether this is a phone on its side: pressed by a finger, not held upright, and its window as
+ * short as a phone's on its side, so not a tablet's. Where its player is full screen (R58).
+ */
+export function usePhoneOnItsSide(): boolean {
+  const isTouch = useIsTouchPointer();
+  const isUpright = useIsUpright();
+  const isShort = useSyncExternalStore(onShortWindowChange, isShortWindow, isShortWindow);
+  return isTouch && !isUpright && isShort;
 }
