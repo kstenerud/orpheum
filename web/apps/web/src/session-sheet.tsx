@@ -3,14 +3,14 @@
 import "./session-sheet.css";
 import "./now-playing-words.ts";
 
-import { useEffect, useId, useRef, type JSX } from "react";
+import { useId, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PlayingOn } from "./cast-dialog.tsx";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import type { CastFilm } from "./cast.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import type { SessionSheetSection } from "./session-panel-open.ts";
+import { useFocusesTheSection } from "./session-sheet-focus.ts";
 import { WatchingWith, useTogetherInvite } from "./together-dialog.tsx";
 import { InviteDialogs } from "./together-invite.tsx";
 
@@ -30,18 +30,13 @@ export function SessionSheet(props: {
   const { t } = useTranslation();
   const playingOnId = useId();
   const watchingWithId = useId();
-  const playingOnRef = useRef<HTMLHeadingElement>(null);
-  const watchingWithRef = useRef<HTMLHeadingElement>(null);
   // The sheet opens at Watching with's section, never straight onto the invite as Watch Together's
   // dialog did with nothing on: Invite is one of the section's buttons.
   const inviteShown = useTogetherInvite(true);
-  const { section } = props;
-  useEffect(() => {
-    const heading = section === "playingOn" ? playingOnRef.current : watchingWithRef.current;
-    if (heading !== null) {
-      focusWithTheBrowsersRing(heading);
-    }
-  }, [section, inviteShown.isShown]);
+  const { playingOnRef, watchingWithRef } = useFocusesTheSection(
+    props.section,
+    inviteShown.isShown,
+  );
   if (inviteShown.isShown) {
     return <InviteDialogs onMaking={inviteShown.show} onClose={props.onClose} />;
   }
