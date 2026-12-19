@@ -18,6 +18,7 @@ const computer: OverlayDevice = {
   isTouch: false,
   isVolumeSettable: true,
   hasVoicesToMix: false,
+  isCasting: false,
   isReceiver: false,
 };
 
@@ -221,6 +222,11 @@ describe("the overlay's own buttons (D407 §2)", () => {
     expect(overlay(receiver)).toContain("sound");
     expect(overlay({ ...receiver, isTelevision: true })).not.toContain("sound");
     expect(overlay({ ...receiver, isTouch: true })).not.toContain("sound");
+  });
+
+  it("shows no full screen while this device casts, this screen being the remote (R55)", () => {
+    expect(overlay({ isCasting: true })).not.toContain("fullScreen");
+    expect(overlay({ isCasting: false })).toContain("fullScreen");
   });
 
   it("shows no way up and no menus on a cast's receiver (D407 §12)", () => {

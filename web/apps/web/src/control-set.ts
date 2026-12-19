@@ -45,6 +45,11 @@ export interface OverlayDevice {
   readonly hasVoicesToMix: boolean;
   /** Whether the page is a cast's receiver, which has no way up and no menus (D407 §12). */
   readonly isReceiver: boolean;
+  /**
+   * Whether this device's film plays on another screen, a cast a receiver has taken: this screen is
+   * then the remote, and has no full screen (R55).
+   */
+  readonly isCasting: boolean;
 }
 
 /** Where what plays stands: what it is, and whether its queue has one before it and one after. */
@@ -118,6 +123,7 @@ const computer: OverlayDevice = {
   isVolumeSettable: true,
   hasVoicesToMix: false,
   isReceiver: false,
+  isCasting: false,
 };
 
 /** Where what moves holds stands: an episode where it has moves, else a film; music plays nowhere yet. */
@@ -159,7 +165,10 @@ export function barControlsOf(shown: readonly Control[]): PlayerControl[] {
   return [...new Set(shown.flatMap((control) => drawn[control] ?? []))];
 }
 
-/** The overlay's own buttons on a device: its way up, the sound, the menus and full screen. */
+/**
+ * The overlay's own buttons on a device: its way up, the sound, the menus and full screen, which a
+ * device casting has not, being the remote (R55).
+ */
 function overlayExtras(device: OverlayDevice): Partial<Record<Control, boolean>> {
   return {
     up: !device.isReceiver,
@@ -172,7 +181,7 @@ function overlayExtras(device: OverlayDevice): Partial<Record<Control, boolean>>
     subtitles: !device.isReceiver,
     audio: !device.isReceiver,
     more: !device.isReceiver,
-    fullScreen: true,
+    fullScreen: !device.isCasting,
   };
 }
 

@@ -14,6 +14,7 @@ import { type Control, type ControlForm, controlSet, placeOf, rightsOf } from ".
 import { useIsVolumeSettable } from "./film-volume.ts";
 import { isThisHandheld } from "./handheld.ts";
 import type { PlayerSource } from "./playback-target.ts";
+import { useSessionOutput } from "./session-store.ts";
 
 /**
  * The controls a surface shows for source on this device (controlSet, R90): what is not given a
@@ -32,6 +33,7 @@ export function useControlSet(of: {
   const upward = use(PlayUpwardContext);
   const isVolumeSettable = useIsVolumeSettable();
   const voice = useSessionVoice();
+  const output = useSessionOutput();
   return controlSet({
     ...placeOf(of.moves),
     rights: rightsOf(of.source),
@@ -43,6 +45,8 @@ export function useControlSet(of: {
       isVolumeSettable,
       hasVoicesToMix: voice !== undefined && peopleOf(voice.snapshot).length > 0,
       isReceiver: upward === undefined,
+      // A cast a receiver has taken and still says it has; one handing over plays here meanwhile.
+      isCasting: output.where.kind === "another" && !output.where.isOver,
     },
   });
 }
