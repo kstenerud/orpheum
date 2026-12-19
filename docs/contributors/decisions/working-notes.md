@@ -31146,6 +31146,8 @@ they are, and the picture's timeline the node reads beside the loudness (D247 §
 
 ## D537 — A file has a sound offset for every person, an admin's, which a person's own overrides for them
 
+> **Amended by [D754](#d754--the-ui-revamps-sound-menus-and-quality-voices-against-the-film-two-menus-an-admins-file-timing-for-everyone-and-a-network-marked-limited-on-the-device-amending-d537)** (2026-12-19): a file's sound offset is an admin's alone, for everyone. §3, a person's own offset for a file, goes, and with it "Make it everyone's"; §2's offset for every person is set in ⚙ Settings › Sound, shown to an admin alone; §5's suggestion on a report is how a viewer asks.
+
 **Decided** (2026-11-22), by the project owner, of the lead's recommendations in the plan's "A
 video's own sound offset, and a number input, next batch"
 ([navigation-and-widgets-answers-2026-10-27.md](../design/plans/navigation-and-widgets-answers-2026-10-27.md)).
@@ -31164,11 +31166,11 @@ admin "This file needs this offset" so the admin can fix it for all users."
 2. **Every person's is an admin's,** kept in `file_sound_offset`, one row a file; a file with none
    plays in step, and setting 0 deletes the row. `PUT /files/{id}/sound-offset` sets it, the admin's
    alone ("Make it everyone's" in the player's gear, "Apply to everyone" on a report).
-3. **A person's own overrides every person's for them alone,** kept as a preference at the file's
+3. ~~**A person's own overrides every person's for them alone,** kept as a preference at the file's
    scope (`sound_offset_ms`); 0 is a choice of its own, the file in step for them. `PUT
    /files/{id}/preferences` sets it with `soundOffsetMs` and forgets it with
    `isSoundOffsetEveryones`, after which every person's holds for them again; one or the other.
-   Any person signed in who reaches the file sets their own.
+   Any person signed in who reaches the file sets their own.~~ Superseded by [D754](#d754--the-ui-revamps-sound-menus-and-quality-voices-against-the-film-two-menus-an-admins-file-timing-for-everyone-and-a-network-marked-limited-on-the-device-amending-d537) §3.
 4. **A playback's start says both** (`fileSoundOffset` in `POST /playback`'s answer): `everyonesMs`,
    `ownMs` (absent for none) and `soundOffsetMs`, the one the file plays with for the person, their
    own or else every person's. The device's stays `soundOffsetMs` at the answer's top.
@@ -31624,6 +31626,8 @@ time. **Replaces** the plan file's next-batch items 8 and 9 under "The cast remo
    the core places it. The remote's bar still moves on between reports by its own clock.
 
 ## D548 — The cast remote has its own layout: the picture in a card, a pad of round buttons, and the player's buttons row
+
+> **Amended by [D753](#d753--the-ui-revamps-player-and-full-screen-the-bar-expanded-one-way-out-the-pad-as-the-remote-and-controls-that-stay-while-paused-amending-d701-1-and-3-d548-and-d555-8)** (2026-12-19): the remote's controls are the Pad, drawn from the one control set; the picture card and the offers stand.
 
 **Decided** (2026-11-24), by the project owner: "agreed. continue.", answering the lead's reading of
 the design agent's cast remote spec (`cast-remote-spec.md` and `cast-remote-plan.md` in the design
@@ -32111,6 +32115,8 @@ Play page works the castee as it works the video (plans/playing-casting-together
 - 4: `web/apps/web/src/play-castee-reaching.test.tsx`, VQ404 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
 
 ## D555 — Playing, casting and Watch Together are one model: a member's playing device and its remote, one Play page, one end for every cast
+
+> **Amended by [D753](#d753--the-ui-revamps-player-and-full-screen-the-bar-expanded-one-way-out-the-pad-as-the-remote-and-controls-that-stay-while-paused-amending-d701-1-and-3-d548-and-d555-8)** (2026-12-19): §8's Play page draws the cast remote's controls as the Pad, from the one control set; the picture card and the offers stand.
 
 **Decided** (2026-11-25), by the project owner, after two casts in a day that showed a black
 screen and a week of rules laid on the cast remote's ends (D550 §3, D552, D553, D554): *"I'm
@@ -38516,6 +38522,8 @@ second guess the subtitles." Asked to confirm: "yes".
 
 ## D701 — A pause only pauses: it shows no overlay, the overlay hides when idle paused or playing, and nothing moves a subtitle for it, amending D411, D652, D655 and D657
 
+> **Superseded in part by [D753](#d753--the-ui-revamps-player-and-full-screen-the-bar-expanded-one-way-out-the-pad-as-the-remote-and-controls-that-stay-while-paused-amending-d701-1-and-3-d548-and-d555-8)** (2026-12-19): **paused, the controls stay.** §1 and §3 are struck; §2, §4 and §5 stand.
+
 **Decided** (2026-12-13), the owner's: "I'm also not sure I care for bringing up the overlay on
 pause. I think that we should bring up the overlay on select or direction arrow or mouse move or
 tap, and pause on pause, and not mix the two." Then, asked point by point: "yes, and also the
@@ -38524,14 +38532,15 @@ the subtitles would get darkened by the overlay, but since the overlay doesn't p
 anymore, there's no reason. And if they bring the overlay up, just wait for it to go away"; and
 "overlay disappears after a time, regardless of whether the video is playing or paused."
 
-1. **A pause shows no overlay**, however it was made: a remote's pause key, a keyboard's, a click
+1. ~~**A pause shows no overlay**, however it was made: a remote's pause key, a keyboard's, a click
    or a tap that pauses. The overlay is shown by select, a direction arrow, a mouse's move or a
-   tap, as before, and those pause nothing.
+   tap, as before, and those pause nothing.~~ Superseded by [D753](#d753--the-ui-revamps-player-and-full-screen-the-bar-expanded-one-way-out-the-pad-as-the-remote-and-controls-that-stay-while-paused-amending-d701-1-and-3-d548-and-d555-8) §1.
 2. **A pause is marked briefly:** a pause mark over the picture for a moment as a film pauses, the
    overlay showing or not, so a press is seen to have taken. Its look is the owner's to settle on a
    device.
-3. **The overlay hides when idle whether the film plays or is paused**, after the same time,
-   amending D411's "while playing" and D655's paused film holding its overlay.
+3. ~~**The overlay hides when idle whether the film plays or is paused**, after the same time,
+   amending D411's "while playing" and D655's paused film holding its overlay.~~ Superseded by
+   [D753](#d753--the-ui-revamps-player-and-full-screen-the-bar-expanded-one-way-out-the-pad-as-the-remote-and-controls-that-stay-while-paused-amending-d701-1-and-3-d548-and-d555-8) §1: it hides when idle while the film plays.
 4. **Nothing moves or shrinks a subtitle for the overlay:** the page's caption is not lifted above
    the controls, and the Full style's picture is not drawn smaller under them (D657). A subtitle
    under the overlay is darkened by it until it hides. The narrow reading was the page's caption
@@ -39479,6 +39488,8 @@ FFmpeg); `TestAgent_LooksAtAPicturesPixelsWhenAsked` (node/agent);
 
 ## D722 — The navigation is a rail at the left: each library is a place of its own, a person's favorites stand in it in their order, and one bar shows what plays elsewhere, amending D349, D280, D364, D462 and D692
 
+> **Amended by [D752](#d752--the-ui-revamps-session-bar-and-sheet-one-session-object-the-bar-on-every-page-one-sheet-behind-two-chips-a-guests-control-off-at-every-join-and-a-hand-over-that-keeps-playing-amending-d722-7-and-12-d740-1-and-3-and-d743-1) and [D755](#d755--the-ui-revamps-audience-and-navigation-viewers-see-films-admins-one-server-entry-and-the-rail-and-tabs-without-search-until-it-is-designed-amending-d722-6-8-9-and-10-and-the-rails-and-tabs-lists)** (2026-12-19): the bar shows on the Play page too, and one sheet holds the session (D752 §2, §4); the rail is Home, the favourites, Libraries, You and Server, and the phone's tabs Home, Libraries and You, Search waiting on its own design (D755 §1, §2); the admin's warning is Server's badge and Manage is under Server, the Account menu is You, and a title's page has one Play button (D755 §3).
+
 **Date:** 2026-12-14. **Status:** the owner's decision (2026-12-14), on a handoff the owner had
 made with another agent ("design A") and the lead's
 [plan](../design/plans/sidebar-navigation-2026-12-14.md), whose twenty-one questions the owner
@@ -39513,24 +39524,25 @@ or an earlier decision disagreed.
    screen reader. On a television a held Select moves it if the stick's browser tells a hold from a
    press; if not, Move stands in the row's menu there too.
 6. **A cast and Watch Together start where a film is. Amends D364 §12 and D280 §1:** the start
-   from any page goes with the tray. The player keeps both starts, and a title's page gains "Play
+   from any page goes with the tray. The player keeps both starts~~, and a title's page gains "Play
    on…" and "Watch together" beside Play. While a session is on, that page's Play reads what it
-   will do: "Watch together", "Play on X" or "Watch together on X" (the owner).
+   will do: "Watch together", "Play on X" or "Watch together on X" (the owner)~~. Superseded by
+   [D755](#d755--the-ui-revamps-audience-and-navigation-viewers-see-films-admins-one-server-entry-and-the-rail-and-tabs-without-search-until-it-is-designed-amending-d722-6-8-9-and-10-and-the-rails-and-tabs-lists) §3 and D752 §9: one Play button.
 7. **One bar for what plays elsewhere. Amends D364 §13–14 and D280:** the Cast and Watch Together
-   signs give way to a bar at the bottom, on every page but a Play page and never on a television.
+   signs give way to a bar at the bottom, on every page ~~but a Play page~~ (D752 §2) and never on a television.
    It stands while a session exists, and says so when nothing is playing on the device. It sends
    what the Play page's remote sends (D555) and allows what that page allows the person. Its
-   picture and title lead to the Play page, where every control is (the owner). One card, a sheet
-   on a phone, holds the cast's part and the session's part.
-8. **The admin's warning** is an item on the rail, amber, only while something needs attention,
+   picture and title lead to the Play page, where every control is (the owner). ~~One card, a sheet
+   on a phone,~~ One sheet (D752 §4) holds the cast's part and the session's part.
+8. ~~**The admin's warning** is an item on the rail~~ (Server's badge, [D755](#d755--the-ui-revamps-audience-and-navigation-viewers-see-films-admins-one-server-entry-and-the-rail-and-tabs-without-search-until-it-is-designed-amending-d722-6-8-9-and-10-and-the-rails-and-tabs-lists) §3), amber, only while something needs attention,
    its name saying how many things. **Amends D462 §8:** a waiting update is one of those things and
    is marked nowhere else in the navigation; the Manage list's Update row and the television's
    Update row keep their mark.
-9. **Manage is a page:** the list of the admin's pages beside the chosen one; on a phone the list,
+9. **Manage is a page,** under Server (D755 §3)**:** the list of the admin's pages beside the chosen one; on a phone the list,
    then the page under the trail that leads back (D418 §3). The admin's account at the discovery
    and, for the developer audience, the UI gallery end the list. A developer who does not
    administer finds the gallery in the Account menu.
-10. **The Account menu** on the rail holds the person's name and household, which is the realm,
+10. **The Account menu**, You since D755 §3, on the rail holds the person's name and household, which is the realm,
     then Account, This device, About, Report a problem (D524 §2), Switch household (D308 §8) and
     Sign out. It is the `DropDown` with a menu's roles, not a second pop-up. The realm also stands
     under the wordmark in the open panel; it is in view when either is open and not otherwise,
@@ -39540,8 +39552,9 @@ or an earlier decision disagreed.
     library) opens the panel on the current place; Back with it open asks "Leave Orpheum?"; Right
     closes it. No Manage page is listed; the Update row is a note naming the address, not a link.
 12. **Small things:** nothing slides or fades; the rail's and the tabs' names are 12 px, a new
-    token; the current tab carries a short bar as well as the accent colour; rail, tabs and bar are
-    absent on every Play page and on the page kept under it (D637).
+    token; the current tab carries a short bar as well as the accent colour; rail~~, tabs and bar are~~
+    and tabs are absent on every Play page and on the page kept under it (D637); the bar is not
+    (D752 §2).
 13. **Decided as the first slice was built (the owner, 2026-12-14):**
     - Home's "See all" beside its two Newest rows is removed: the rows gather from every library,
       and no page lists every library's films or series any more. Both rows stay on Home.
@@ -40284,6 +40297,8 @@ every time; with the look out of the idle class it passed.
 
 ## D740 — Playing here, casting and Watch Together are one set of parts, a guest's rights start at none and then at the host's last, and Host from here keeps the guests, amending D271, D471 and D442
 
+> **Amended by [D752](#d752--the-ui-revamps-session-bar-and-sheet-one-session-object-the-bar-on-every-page-one-sheet-behind-two-chips-a-guests-control-off-at-every-join-and-a-hand-over-that-keeps-playing-amending-d722-7-and-12-d740-1-and-3-and-d743-1)** (2026-12-19): §1's session panel is one sheet, at the side on a computer and at the bottom on a phone (D752 §4); §3 is struck: a guest's control starts off at every join and nothing is remembered between invites (D752 §7).
+
 **Date:** 2026-12-17. **Status:** the owner's decision (2026-12-17), on a design handoff the owner
 had made with another agent and the lead's
 [plan](../design/plans/playback-2026-12-17.md), whose first four questions the owner answered that
@@ -40305,14 +40320,15 @@ disagreed.
    for others, eight person colours in join order kept for the session. `color-irreversible-text`
    becomes `#ff5a5f`, `person-3` `#f08ad8`, `person-4` `#c79bff`; `person-7` and `person-8` are
    added.
-3. **A guest's rights start at none, then at the host's last. Amends D271 §4 and D471 §2's first
+3. ~~**A guest's rights start at none, then at the host's last. Amends D271 §4 and D471 §2's first
    link**, which gave every right. The owner: *"every time you invite someone, the rights you
    offered them become the default for the next time you invite someone. This would apply to
    rights explicitly given, not to rights that couldn't be given due to the device not being able
    to accept them. For anyone who hasn't invited someone, the initial state is all rights turned
    off."* What a host last gave is kept on the server for their account, not for one session or
-   one device; a right an invite could not offer leaves the remembered one as it was. D471 §1 and
-   the right to the next episode stand.
+   one device; a right an invite could not offer leaves the remembered one as it was.~~ Superseded
+   by [D752](#d752--the-ui-revamps-session-bar-and-sheet-one-session-object-the-bar-on-every-page-one-sheet-behind-two-chips-a-guests-control-off-at-every-join-and-a-hand-over-that-keeps-playing-amending-d722-7-and-12-d740-1-and-3-and-d743-1) §7: a guest's rights start at none at every join, and nothing is remembered between
+   invites. D471 §1 and the right to the next episode stand.
 4. **Host from here. Amends D442 §2:** Move it here is renamed Host from here; the guests stay and
    are told "‹host› moved to ‹device› · ‹position›", the position the film's; the device moved from
    stays usable and says "Now hosting on ‹device›" in place of going home. The device the session
@@ -40407,6 +40423,10 @@ person invited and not yet joined, and no device's name.
 **Status:** decided; all three points built, by the tests above, point 1's ring on devices to be seen in VQ502.
 
 ## D743 — The Play button's open questions: Open remote on the cast film alone, no remembered device, start and resume in a session as alone, and Next up always from the start, filling D740 §1 and §5
+
+> **Extended by [D752](#d752--the-ui-revamps-session-bar-and-sheet-one-session-object-the-bar-on-every-page-one-sheet-behind-two-chips-a-guests-control-off-at-every-join-and-a-hand-over-that-keeps-playing-amending-d722-7-and-12-d740-1-and-3-and-d743-1)** (2026-12-19): §1 reads, on the page of the film playing now, "Open remote" while it is cast and "Open player" while it plays here, with "From the start" beside it (D752 §9). §2, §3 and §4 stand.
+>
+> **Correction** (2026-12-19): the Status below says "not built", but "Open remote" on the cast film's page is in the code; the fit report for D752 found it. Which points are built is to be read against the code and set when D752's slices land.
 
 **Decided** (2026-12-17), by the owner, on the lead's four questions from D740's fourth slice. To
 the first: *"agreed"*. To the second: *"don't remember the device after the cast stops"*. To the
@@ -40628,3 +40648,147 @@ the page "finds the menu as before".
 - 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("draws the focus ring's white edge on the row of the page shown, over its lighter ground, as on any other row")
 
 **Status:** decided. §1 to §3 have code. Not yet seen by the owner.
+
+## D752 — The UI revamp's session, bar and sheet: one session object, the bar on every page, one sheet behind two chips, a guest's control off at every join, and a hand-over that keeps playing, amending D722 §7 and §12, D740 §1 and §3, and D743 §1
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19), on a design package the owner
+made with a design agent after an audit of the client on staging, and the lead's fit report on it,
+which the owner answered point by point that day. The package's rulings
+([rulings.md](../design/research/ui-revamp-2026-12-19/rulings.md), R1–R91) are the specification and
+are decided as written; this entry and D753–D755 hold what the owner decided where a ruling and the
+code, a platform or an earlier decision disagreed. The build is the
+[plan](../design/plans/ui-revamp-2026-12-19.md)'s. This entry covers R1–R5, R10–R15, R20–R26 and
+R30–R35.
+
+1. **One session object** (R1, [state-model.md](../design/research/ui-revamp-2026-12-19/state-model.md)):
+   what plays, where and with whom is one client store, which every view reads and the stores it
+   replaces give way to. It finishes the store D740 §1 asked for, whose people-only part exists.
+2. **The bar is on every page, the player included** (R2), its controls the player's. **Amends
+   D722 §7 and §12**, by which rail, tabs and bar were absent on every Play page; the rail and the
+   tabs stay off the player.
+3. **The chips light in status blue** (R13); D740 §2's colour roles stand, and the mockups' salmon
+   company chip is not copied. The phone's bar buttons are drawn 36 px and its chips 30 px, each
+   pressed over 44 px (ui.md rule 2).
+4. **One sheet. Amends D740 §1**, whose session panel was the desktop pop-up and the phone sheet: it
+   is a side sheet on a computer and a bottom sheet on a phone, opened by either chip at its own
+   section (R3, R20). One of each part, as D740 §1 says, stands.
+5. **Playing on lists Chromecast and AirPlay as one row each in a browser** (R21, R26), each opening
+   the platform's own picker: a page cannot see the devices one by one. The native apps may list
+   Chromecasts one by one through a Cast SDK binding for React Native (`react-native-google-cast`, a
+   dependency to propose when they are built); AirPlay is reached through the system's picker there
+   too.
+6. **A rename reaches every open list at once** (R22). The list goes stale today because
+   `cast-devices-open.ts` keeps the copy it fetched, and no rename reaches it over the live
+   connection; the session store's slice fixes the cause.
+7. **A guest's control starts off at every join** (R24). **Amends D740 §3:** nothing is remembered
+   between invites, and the server's store of the rights a host last gave
+   (`internal/core/preferences/link_rights.go`) goes. Play, pause and seek stay separate rights in
+   the API, which the one switch sets together. D471 §1 and the right to the next episode stand.
+8. **A guest's own screen plays as the guest** (R26), as it already does: a guest's Chromecast takes
+   the guest's rights by D684's guest receiver.
+9. **One Play button. Extends D743 §1** (R30): on the page of the film playing now it opens it, "Open
+   remote" while it is cast and "Open player" while it plays here, with "From the start" beside it.
+   D743 §4 and D188 stand.
+10. **A screen chosen before Play is remembered until Play** (R31). It agrees with D743 §2, which
+    forgets a device once its cast stops: one is a choice before a cast, the other after.
+11. **Watch Together shows from the first link** (R32). The server already opens the session before
+    any link (`Hub.Open`); only the interface changes.
+12. **A hand-over keeps playing here and ends at 30 s** (R33, R34): the sender counts down and gives
+    up at 30 s (65 s today, `castTakenWithinMs`). The server's own end of an unanswered cast after a
+    minute (`CastUnanswered`) stays as the backstop, unchanged.
+13. **Nothing drops the place to 0:00** (R35). Its known causes are fixed with the store: a Resume
+    cast sends no position, and the server's stop sets the position to 0.
+14. **The television takes the same revamp** through the same parts (D740 §9), changed only where
+    its form needs it (a remote and no pointer, no touch, no picture-in-picture); each such change
+    is put to the owner at its slice's plan.
+
+D740 §4 (Host from here), D740 §6 (notices of others' actions), D388 and D384 §2 (Stop casting
+brings the film back here at the receiver's place) stand and agree with the rulings.
+
+**Proven by:** nothing yet; each slice names its tests as it lands.
+
+**Status:** decided, not built.
+
+## D753 — The UI revamp's player and full screen: the bar expanded, one way out, the pad as the remote, and controls that stay while paused, amending D701 §1 and §3, D548 and D555 §8
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19), as D752 says; this entry covers
+R40–R45 and R50–R59 of [rulings.md](../design/research/ui-revamp-2026-12-19/rulings.md).
+
+1. **Paused, the controls stay** (R54). **Supersedes D701 §1 and §3**, by which a pause showed no
+   overlay and the overlay hid when idle while paused; D701 §2 (the pause mark), §4 (no subtitle
+   moves for the overlay) and §5 (a mouse shows it only over the frame), and D712, stand.
+2. **Picture-in-picture is best effort** (R41): it starts from the player's ← alone, which is a
+   press the browser accepts; a browser's or a phone's own Back (D367) stops the film with its
+   place kept, and so does a browser with no picture-in-picture, Firefox among them.
+3. **The pad is the remote. Amends D548 and D555 §8** (R43, R44): the remote's controls are the Pad
+   drawn from the one control set; D548's picture card and offers stand.
+4. **The television** takes these rulings as D752 §14 says, its overlay being the same parts as a
+   computer's full screen (D740 §9); the TCL TV and a Fire TV confirm it in a VQ item.
+5. **Readable over a white frame** (R59) is a VQ item: the repository has no screenshot tests.
+
+What is built already and stays: the controls hide 3 s after the last move and never while a menu
+is open or the timeline held (R54); offers show while the rest is hidden (R56); the Media Session's
+handlers exist (R90), and the control set is registered with them.
+
+**Proven by:** nothing yet; each slice names its tests as it lands.
+
+**Status:** decided, not built.
+
+## D754 — The UI revamp's sound, menus and quality: voices against the film, two menus, an admin's file timing for everyone, and a network marked limited on the device, amending D537
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19), as D752 says; this entry covers
+R60–R63 of [rulings.md](../design/research/ui-revamp-2026-12-19/rulings.md).
+
+1. **On an iPhone the Voices ↔ Film slider moves the voices alone, and the film does not dip**
+   (R60): Safari gives the film's sound to Web Audio as silence and lets no page set a video's
+   volume. Films are already evened out by loudness measured at scan time (D226 §4); the package's
+   out-of-scope list counts it as unbuilt.
+2. **Sound keeps D598's dynamic range choices** (R61), Full range, Light compression and Night mode,
+   in place of the package's "Even out loud scenes" switch; Clear voices is the dialogue boost's mix.
+   The owner: *"We keep the existing choices."* The Level loudness switch goes, as R61 says:
+   levelling between films is always on.
+3. **A file's sound timing is an admin's, for everyone. Amends D537:** §3, a person's own offset
+   for a file, goes, with "Make it everyone's"; §2's offset for every person stays and is set by an
+   admin alone, deep in ⚙ Settings › Sound under the file's timing, shown to no one else; §5's
+   suggestion on a problem report stays the way a viewer asks for it. The owner: *"Only admin can
+   set the offset. A user complains to the admin, and the admin fixes it. It's a rare enough thing
+   that this is fine despite the friction."* R62 had removed the file's offset; the owner keeps it,
+   being in use. The device's offset moves to device settings as Audio delay (R62).
+4. **Subtitle timing stays each person's own, per file** (R61): anyone may fetch subtitles, and
+   waiting on an admin to time them would be too much (the owner).
+5. **"This network is limited" is a switch kept on the device** where it cannot tell (R63), with no
+   memory by address, which on the home network would name a device rather than a network; Chrome
+   on Android tells mobile data apart already (D488). R63's server work goes.
+6. **⚙ appears wherever something in it can be used,** a guest's player included, whose Quality and
+   Sound are theirs; row F of the mockups is wrong to leave it out.
+7. **The More menu's rows find homes:** Start over goes (R62); Quality goes to ⚙; Report a problem
+   is ⚙'s last row and is in You, every person's; For testers, every person's too, is the row
+   above it; Play in a bare player goes to the Debug drawer (D755 §4).
+
+**Proven by:** nothing yet; each slice names its tests as it lands.
+
+**Status:** decided, not built.
+
+## D755 — The UI revamp's audience and navigation: viewers see films, admins one Server entry, and the rail and tabs without Search until it is designed, amending D722 §6, §8, §9 and §10, and the rail's and tabs' lists
+
+**Date:** 2026-12-19. **Status:** the owner's decision (2026-12-19), as D752 says; this entry covers
+R70–R72, R80–R82, R90 and R91 of [rulings.md](../design/research/ui-revamp-2026-12-19/rulings.md).
+
+1. **The rail and the tabs. Amends D722's lists** (R80, R81): the rail is Home, the favourite
+   libraries (five at most), Libraries, and at its foot You and, for an admin, Server; the phone's
+   tabs are Home, Libraries and You. D722's favourites, a library as a place and its 600 px rule
+   stand.
+2. **Search is a later batch, not this one** (R80, R81): it needs its own careful design (the owner,
+   2026-12-19), and the rail and tabs leave it out until then. D722 §2's search across libraries
+   stays that later enhancement; the server's grouped `GET /search` exists.
+3. **Server is the admin's one entry** (R71). **Amends D722 §8 and §9:** the warning's count is
+   Server's badge, and Manage's pages are under it. **Amends D722 §10:** the Account menu is You
+   (R82), only its place changing. **Amends D722 §6:** a title's page has one Play button (D752
+   §9), without "Play on…" and "Watch together" beside it.
+4. **Diagnostics are an admin's, per device** (R72), the debug switch under Server › Developer and
+   its tools in one Debug drawer. Report a problem and For testers stay every person's (D754 §7);
+   the owner: *"A bug report should be a user-level thing, not an admin-level thing."*
+
+**Proven by:** nothing yet; each slice names its tests as it lands.
+
+**Status:** decided, not built.
