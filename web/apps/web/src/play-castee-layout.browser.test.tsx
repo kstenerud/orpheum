@@ -212,6 +212,18 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expectMenusAtTheEnd(wide);
   });
 
+  // The bar of what plays is on every page (D752 §2), fixed along the window's foot: a page it
+  // covered had the menus' row behind it, Settings out of reach (make check, 2026-12-19).
+  it("ends above the bar of what plays, its menus' row clear of the room the bar takes", async () => {
+    document.documentElement.style.setProperty("--now-playing-room", "64px");
+    try {
+      const wide = await casteeAt(1280, 720);
+      expect(boxOf(wide, buttons).bottom).toBeLessThanOrEqual(720 - 64 + 0.5);
+    } finally {
+      document.documentElement.style.removeProperty("--now-playing-room");
+    }
+  });
+
   it("keeps the card a third or more of the width on a short phone on its side, as a browser's bars leave it", async () => {
     const short = await casteeAt(740, 300);
     expectSixteenByNine(short);
