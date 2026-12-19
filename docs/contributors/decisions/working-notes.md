@@ -40879,7 +40879,7 @@ the tab's notice on their page, outside the shell, and dismisses it with OK (D75
 
 ## D759 — A page holds one Watch Together connection per membership, its role what the page does
 
-**Date:** 2026-12-19. **Status:** proposed for the owner's review. One Watch Together page showed
+**Date:** 2026-12-19. **Decided by the owner** (2026-12-19: "go with your recommendations"). One Watch Together page showed
 several devices of its own in the roster: each part of the page that read the session (the bar, what
 plays, the dialog, the voice) opened its own socket, and the server counts each socket as a device.
 
@@ -40903,13 +40903,13 @@ plays, the dialog, the voice) opened its own socket, and the server counts each 
 `TestHub_ALeaderBecomingAPanelPassesTheLeadAsALeavingLeaderDoes`, `TestHub_AnUnknownRoleIsRefused`;
 `web/apps/web/src/session-connection.test.ts` (one socket, roles, spent and kept connections), the web
 lint's `no-restricted-imports` on `createTogetherConnection` outside it (one maker), and `play-group-shell.test.tsx` (one session socket on the page). A guest's page stays
-`video` until the owner says otherwise.
+`video` until D760 §6 is built.
 
-**Status:** proposed.
+**Status:** decided; its §2–§3 are amended by D760.
 
 ## D760 — A device holds a set of capabilities, not a role: video, hear, speak and control, no two of a person's devices sharing video, hear or speak, amending D120, D338 §4 and D759 §2–§3
 
-**Proposed** (2026-12-19), from the owner's model of four capabilities; the text is for the owner's review. Amends
+**Decided by the owner** (2026-12-19: "go with your recommendations"), from the owner's model of four capabilities. Amends
 [D120](#d120--a-participant-is-a-person-devices-attach-to-them-with-roles-and-the-cap-counts-people)'s
 roles, [D338](#d338--a-cast-goes-to-the-devices-tab-in-front-its-receiver-keeps-a-televisions-controls-and-leaves-by-back-or-a-double-ok-and-stop-casting-returns-it-to-the-page-it-was-on)
 §4's two roles and
@@ -40955,7 +40955,7 @@ name, and a message tells a device which capability it lost (§3).
 
 **Proven by:** none yet: built after the revamp's slices 2+4 land.
 
-**Status:** proposed.
+**Status:** decided.
 
 ## D761 — A slow link is diagnosable from one problem report: the player's recent history travels in it, the server logs each chunk's sending and making, and the slow-link notice offers the report, amending D506 §3 and D524
 
@@ -40989,6 +40989,8 @@ playback's lines are kept up to 40,000; the household's relay is told by its IP 
 answers from another address is logged as the paid relay; lines at debug still last 30 minutes, only a
 playback's info lines a week; core and node deploy together, the node protocol being at 97.
 
-**Proven by:** none yet: being built.
+**Proven by:** §1 `notice-note.test.tsx`; §2 `web/packages/player/src/history.test.ts`, `TestMake_KeepsThePlayersNewestHistoryAndAReportWithNoneHasNoSection`, `TestRender_ThePlayersHistoryIsPlainTextScrubbedAndThePlaybackSaysItsRoute`; §3 `TestChunks_ASlowChunkSentIsSaidInFullAtInfo`, `TestChunks_AQuickChunkSentIsSummedUpOnItsPlaybacksLines`; §4 `TestAgent_EachChunkMadeIsLoggedWithItsMakingTimeBesideItsLength`; §5 `TestStartOnLadder_NamesThePicturesOfferedAndWhyTheLowestIsTheLowest`; §6 `TestRouteFrom_SaysTheRouteAPlaybacksBytesTake`, `rtc-pairs.test.ts`, `path-moves.test.ts`; §7 `TestRecent_KeepsAPlaybacksOwnLinesAtInfoAWeek`; §8 `too-slow-at-lowest.test.tsx`.
+
+**The client's choices, taken on the lead's recommendation** (the owner, 2026-12-19: "go with your recommendations"; open to the owner's review): the player keeps its newest moments up to a count, not by age alone; a switch's link estimate is the player's own at the switch; a report's route is one of a closed set of words, an unknown one refused; the loader says the route from minor 10, an older one naming none.
 
 **Status:** decided.
