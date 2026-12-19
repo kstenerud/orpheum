@@ -4,14 +4,15 @@
 import "./i18n.ts";
 
 import type { LinkWaitWatch } from "@orpheum/player";
+import { recentFailures } from "@orpheum/sdk";
 import { act, useRef, type JSX } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Stage } from "./film-player.tsx";
 import type { LadderOffer } from "./moving-down.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { tooSlowAtLowestAfterMs } from "./too-slow-at-lowest.ts";
+import { tooSlowAtLowestAfterMs, tooSlowAtLowestCode } from "./too-slow-at-lowest.ts";
 import { spinnerAfterMs } from "./film-waiting.ts";
 
 /**
@@ -64,6 +65,7 @@ function FilmStage(props: { readonly isOwnFile?: boolean }): JSX.Element {
     cannotKeepUp: undefined,
     isAheadFull: () => false,
     isAtLowestRung: () => rung.isLowest,
+    loadingKbps: () => 1896,
     watchLinkWait: () => linkWaitWatch,
     sound: undefined,
     heardLevel: undefined,
@@ -72,7 +74,7 @@ function FilmStage(props: { readonly isOwnFile?: boolean }): JSX.Element {
   return (
     <Stage
       videoRef={videoRef}
-      readLinkKbps={() => undefined}
+      readLinkKbps={() => 640}
       failure={undefined}
       hasControls={false}
       isAutoPlay={false}
@@ -83,8 +85,14 @@ function FilmStage(props: { readonly isOwnFile?: boolean }): JSX.Element {
 
 let mounted: Mounted | undefined;
 
+beforeEach(() => {
+  // Each notice is reported (reportFailure), which writes it to the console as well.
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   mounted?.unmount();
   mounted = undefined;
   rung.isLowest = true;
@@ -138,6 +146,20 @@ describe("a film the lowest quality cannot carry (D506 §3)", () => {
     // Nothing stops: the film is still meant to play, its spinner over it.
     expect(video.paused).toBe(false);
     expect(mounted?.container.querySelector(".film-waits .spinner__ring")).not.toBeNull();
+  });
+
+  it("is kept among the page's recent problems, with its wait, its rung and the link's speed (D761 §1)", async () => {
+    await stalled();
+    server.isMaking = true; // the server's wait, 2 s of it, counted in all but not as the link's
+    await passMs(2000);
+    server.isMaking = false;
+    await passMs(tooSlowAtLowestAfterMs);
+    expect(currentNotice()?.text).toBe(told);
+    const kept = recentFailures().at(-1);
+    expect(kept?.code).toBe(tooSlowAtLowestCode);
+    expect(kept?.whatFailed).toBe(
+      "waited 10000 ms on the link (12000 ms in all) at the lowest rung, 1896 kb/s; the link 640 kb/s",
+    );
   });
 
   it("counts from nothing while a quality above the lowest loads, and while it plays", async () => {

@@ -3,6 +3,7 @@
 import "./play-words.ts";
 
 import type { LinkWaitWatch } from "@orpheum/player";
+import { reportFailure } from "@orpheum/sdk";
 import { useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,6 +26,8 @@ export interface TooSlowLadder {
   readonly offer: { readonly url: string };
   /** Whether it loads its lowest quality (isAtLowestRung, @orpheum/player). */
   readonly isAtLowestRung: () => boolean;
+  /** The peak rate, kbit/s, of the quality it loads; undefined while it cannot say. */
+  readonly loadingKbps: () => number | undefined;
   /** Watches a wait for data over its chunks (watchLinkWait, @orpheum/player); none before its player. */
   readonly watchLinkWait: () => LinkWaitWatch | undefined;
 }
@@ -39,15 +42,18 @@ export interface TooSlowLadder {
  * trying until its person leaves. While the server makes a chunk of it the count
  * pauses, and goes on from where it was once the wait is the link's again (the owner, 2026-11-17). A
  * wait that ends, or a quality above the lowest loading, counts again from nothing. A playback with no ladder (a film playing its
- * own file), or whose browser chooses its qualities itself, never at its lowest, tells none.
+ * own file), or whose browser chooses its qualities itself, never at its lowest, tells none. What
+ * it told is kept among the page's recent problems and sent to the core's log (toldTooSlow, D761 §1).
  */
 export function useTellsTooSlowAtLowest(
   videoRef: RefObject<HTMLVideoElement | null>,
   ladder: TooSlowLadder | undefined,
+  readLinkKbps: () => number | undefined,
 ): void {
   const { t } = useTranslation();
   const isWaiting = useIsWaitingShown(videoRef);
   const ladderRef = useLatest(ladder);
+  const readLinkKbpsRef = useLatest(readLinkKbps);
   const hasRungs = ladder !== undefined;
   const playbackUrl = ladder?.offer.url;
   const toldForRef = useRef<string | undefined>(undefined);
@@ -57,7 +63,9 @@ export function useTellsTooSlowAtLowest(
     }
     let watch = ladderRef.current?.watchLinkWait();
     let waitedMs = 0;
+    let lookedMs = 0;
     const look = setInterval(() => {
+      lookedMs += lookEveryMs;
       watch ??= ladderRef.current?.watchLinkWait();
       const isLinks = watch?.read() !== undefined;
       const isAtLowest = ladderRef.current?.isAtLowestRung() === true;
@@ -70,11 +78,52 @@ export function useTellsTooSlowAtLowest(
         clearInterval(look);
         toldForRef.current = playbackUrl;
         showNotice(t("play.tooSlowAtLowest"));
+        toldTooSlow({
+          waitedMs,
+          lookedMs,
+          loadingKbps: ladderRef.current?.loadingKbps(),
+          linkKbps: readLinkKbpsRef.current(),
+        });
       }
     }, lookEveryMs);
     return () => {
       clearInterval(look);
       watch?.stop();
     };
-  }, [isWaiting, hasRungs, playbackUrl, ladderRef, t]);
+  }, [isWaiting, hasRungs, playbackUrl, ladderRef, readLinkKbpsRef, t]);
+}
+
+/** What a film's wait was as its person was told the link is too slow (useTellsTooSlowAtLowest). */
+interface TooSlowWait {
+  /** How long it waited on the link at its lowest quality, in ms, the server's waits not counted. */
+  readonly waitedMs: number;
+  /** How long its spinner had shown, in ms, the server's waits counted. */
+  readonly lookedMs: number;
+  /** The peak rate, kbit/s, of the quality it loaded: its lowest. */
+  readonly loadingKbps: number | undefined;
+  /** The link's speed as the playback measured it, kbit/s. */
+  readonly linkKbps: number | undefined;
+}
+
+/** The code the slow-link notice is kept by among the page's recent problems (D761 §1). */
+export const tooSlowAtLowestCode = "tooSlowAtLowest";
+
+/**
+ * Keeps the slow-link notice among the page's recent problems, which a problem report carries, and
+ * sends it to the core's log (reportFailure): how long the film waited, at which quality and over
+ * what link as the player measured it (D761 §1), so a report says what the person was told and why.
+ */
+function toldTooSlow(wait: TooSlowWait): void {
+  const kbps = (value: number | undefined): string =>
+    value === undefined ? "not measured" : `${String(value)} kb/s`;
+  reportFailure(
+    new Error("told the person the link is too slow for even the lowest quality"),
+    "Orpheum: told the person the link is too slow",
+    {
+      code: tooSlowAtLowestCode,
+      whatFailed:
+        `waited ${String(wait.waitedMs)} ms on the link (${String(wait.lookedMs)} ms in all) ` +
+        `at the lowest rung, ${kbps(wait.loadingKbps)}; the link ${kbps(wait.linkKbps)}`,
+    },
+  );
 }

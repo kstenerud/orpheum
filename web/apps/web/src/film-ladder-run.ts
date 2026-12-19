@@ -90,16 +90,23 @@ export function useLadderPlayback(
 
 /**
  * What a film on its ladder reads of its playback in playbackRef as it plays, for the stage: whether
- * its buffer is full, whether it loads its lowest quality, and a watch of a wait for data; nothing
+ * its buffer is full, whether it loads its lowest quality and at what rate, and a watch of a wait for data; nothing
  * before its player is made.
  */
 export function usePlaybackReads(
   playbackRef: RefObject<ChunkedPlayback | undefined>,
-): Pick<NonNullable<FilmParts["ladder"]>, "isAheadFull" | "isAtLowestRung" | "watchLinkWait"> {
+): Pick<
+  NonNullable<FilmParts["ladder"]>,
+  "isAheadFull" | "isAtLowestRung" | "loadingKbps" | "watchLinkWait"
+> {
   return useMemo(
     () => ({
       isAheadFull: () => playbackRef.current?.isAheadFull() === true,
       isAtLowestRung: () => playbackRef.current?.isAtLowestRung() === true,
+      loadingKbps: () => {
+        const bps = playbackRef.current?.settledAtBps();
+        return bps === undefined ? undefined : Math.round(bps / 1000);
+      },
       watchLinkWait: () => playbackRef.current?.watchLinkWait(),
     }),
     [playbackRef],

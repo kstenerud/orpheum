@@ -143,6 +143,7 @@ function LadderStage(props: { readonly watching: FakeWatching }): JSX.Element {
         cannotKeepUp: undefined,
         isAheadFull: () => false,
         isAtLowestRung: () => false,
+        loadingKbps: () => 1896,
         watchLinkWait: props.watching.watchLinkWait,
         sound: undefined,
         heardLevel: undefined,

@@ -224,7 +224,7 @@ export function Stage(
   usePausedWhenHidden(videoRef);
   useWaitsStopWithTheVideo(videoRef, props.keptVideo);
   useStartsWithEnoughAhead(videoRef, props.isAutoPlay);
-  useTellsTooSlowAtLowest(videoRef, ladder);
+  useTellsTooSlowAtLowest(videoRef, ladder, readLinkKbps);
   const parts = { videoRef, readLinkKbps, failure, ladder };
   const drawn = (
     <>
