@@ -429,10 +429,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // due-cues.ts, D708); the player's own drawing of a line again.
 //
 // And 2026-12-14, the page that plays 687 to 688 kB: Down and Up between rows of posters landing in
-// the next row (focus-engine.ts's inNextRow, D719), part of the focus engine every page loads.
+// the next row (focus-containers.ts's inNextRow, D719), part of the focus engine every page loads.
 //
 // And 2026-12-14 again, every other page 356 to 357 kB: those arrows passing a control that stands
-// between two rows (focus-engine.ts's rowOfPostersPast, D720), the focus engine again; the System
+// between two rows (focus-containers.ts's rowOfPostersPast, D720), the focus engine again; the System
 // page, the heaviest of them, was the one over.
 //
 // And 2026-12-14 a third time, the entry 292 to 295 kB, every other page 357 to 361 kB and the page
@@ -454,7 +454,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // styles; D722 §11), meant: a form of the shell's navigation as a phone's tabs are, with the
 // banner's own code gone in the same change, and it pulls in no dependency. The entry then 298 to
 // 299 kB and the page that plays 695 to 696 kB: the focus engine's mark of what stands at a side
-// of the screen (focus-engine.ts's atTheSide), by which Left reaches that rail, a few lines that
+// of the screen (focus-containers.ts's atTheSide), by which Left reaches that rail, a few lines that
 // took each over a whole kB.
 // And 2026-12-14 a seventh time, the entry 299 to 301 kB, every other page 364 to 366 kB and the
 // page that plays 696 to 701 kB: the bar of what plays elsewhere and its session card (D722 §6, §7).

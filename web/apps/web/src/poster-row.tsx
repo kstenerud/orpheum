@@ -5,7 +5,8 @@ import "./poster-row.css";
 import { useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { posterRowAttribute, rowHeadingAttribute } from "./focus-engine.ts";
+import { posterRowAttribute } from "./focus-containers.ts";
+import { rowHeadingAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { IconButton } from "./icon-button.tsx";
 import { useInputMode } from "./input-mode.ts";

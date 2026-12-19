@@ -15,7 +15,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { PosterGrid } from "./browse.tsx";
-import { geometricFocus, nextInContainers } from "./focus-engine.ts";
+import { nextInContainers } from "./focus-containers.ts";
+import { geometricFocus } from "./focus-engine.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Entry } from "./items-pages.ts";

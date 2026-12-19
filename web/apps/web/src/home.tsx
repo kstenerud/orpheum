@@ -7,7 +7,7 @@ import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntryPoster, type BrowseKind } from "./browse.tsx";
-import { topLineAttribute } from "./focus-engine.ts";
+import { topLineAttribute } from "./focus-containers.ts";
 import { ContinueWatching } from "./continue-watching.tsx";
 import { useHomeRead, type HomeRows } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";

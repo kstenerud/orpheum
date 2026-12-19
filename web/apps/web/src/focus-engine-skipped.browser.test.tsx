@@ -11,7 +11,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { focusContainerAttribute, geometricFocus, nextInContainers } from "./focus-engine.ts";
+import { nextInContainers } from "./focus-containers.ts";
+import { focusContainerAttribute, geometricFocus } from "./focus-engine.ts";
 import { arrivalMark, focusAndShow, startIn } from "./focus-navigation.ts";
 import { measuredAtRest } from "./test-at-rest.ts";
 

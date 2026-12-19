@@ -8,6 +8,7 @@
  */
 
 import { alongsideWay, firstAlongside, noteCameAlongside } from "./focus-alongside.ts";
+import { nextInContainers } from "./focus-containers.ts";
 import {
   awayFrom,
   entryAttribute,
@@ -15,7 +16,6 @@ import {
   geometricFocus,
   growsAttribute,
   isFocusTarget,
-  nextInContainers,
   searchBoxOf,
   sideAttribute,
   type FocusEngine,

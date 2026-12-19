@@ -17,7 +17,7 @@ import {
 } from "./rail-letters.ts";
 import { listsKept, PosterGrid } from "./browse.tsx";
 import { EndOfList } from "./end-of-list.tsx";
-import { topLineAttribute } from "./focus-engine.ts";
+import { topLineAttribute } from "./focus-containers.ts";
 import { Loaded } from "./loaded.tsx";
 import { useListDrawsToFocusNoted } from "./input-told.ts";
 import { useItemsInView } from "./items-in-view.ts";
