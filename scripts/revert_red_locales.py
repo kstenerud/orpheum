@@ -293,3 +293,67 @@ def locale_runs(root: str, base: str, head: str, path: str) -> list[Attempt]:
             attempts.append(Attempt(vitest("related", *matches), ", found by the tests that render its "
                                     "changed keys"))
     return attempts
+
+
+# What removing keys may delete besides them: a key's line, a string continuing a long one, an
+# object's close, a blank or a comment line. Any other deleted line, or any added line, declines.
+REMOVABLE_LINE = re.compile(r'^\s*(?:$|//|/?\*|[A-Za-z_$][\w$]*\s*:|"[^"]*"\s*,?\s*$|\}\s*,?\s*$)')
+COMMENT_LINE = re.compile(r"^\s*(?://|/?\*)")
+WORD = re.compile(r"[A-Za-z_$][\w$-]*")
+
+
+def _folded(word: str) -> str:
+    """A word as a built key may spell it: `onlyTheirs`, `only_theirs` and `only-theirs` alike."""
+    return word.replace("_", "").replace("-", "").lower()
+
+
+@functools.cache
+def _source_words(root: str) -> frozenset[str]:
+    """Every word, folded, in the code and strings of the non-test, non-locale source under web/
+    (both apps and packages), its comment lines aside: what a key, literal or built, could be made of."""
+    words: set[str] = set()
+    for pattern in ("**/*.ts", "**/*.tsx"):
+        for file in (Path(root) / "web").glob(pattern):
+            rel = file.relative_to(Path(root) / "web")
+            if TEST_FILE.search(file.name) or "locales" in rel.parts or "node_modules" in rel.parts:
+                continue
+            try:
+                text = file.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            for line in text.splitlines():
+                if not COMMENT_LINE.match(line):
+                    words.update(_folded(word) for word in WORD.findall(line))
+    return frozenset(words)
+
+
+def unreachable_removal(root: str, base: str, head: str, path: str) -> list[str]:
+    """The removed keys, sorted, when the change to the locale file at `path` only removed keys no
+    source could ask for, so putting them back changes no screen; else []. It declines when either
+    version cannot be parsed, the diff adds a line or deletes one that is not a key's, a key was
+    added or reworded, or a removed key's last segment is a word, in any of the spellings `_folded`
+    joins, anywhere in the source's code or strings: a built key (`` t(`nav.${labelKey}`) ``) is
+    made of such words, so a leaf no source spells cannot be one."""
+    if not LOCALE_SOURCE.search(path):
+        return []
+    changed = changed_locale_keys(root, base, head, path)
+    if not changed:
+        return []
+    try:
+        if changed & _flatten(_parsed_tree(root, head, path)).keys():
+            return []  # a key added or reworded: a behaviour change to probe
+    except Unparseable:
+        return []
+    diff = subprocess.run(["git", "diff", "--unified=0", base, head, "--", path], cwd=root,
+                          capture_output=True, text=True, check=False)
+    if diff.returncode != 0:
+        return []
+    for line in diff.stdout.splitlines():
+        if line.startswith(("+++", "---")):
+            continue
+        if line.startswith("+") or (line.startswith("-") and not REMOVABLE_LINE.match(line[1:])):
+            return []
+    words = _source_words(root)
+    if any(_folded(key.rsplit(".", 1)[-1]) in words for key in changed):
+        return []
+    return sorted(changed)

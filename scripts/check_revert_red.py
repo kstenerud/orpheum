@@ -41,7 +41,8 @@ about itself: a noisy gate gets disabled.**
   file a feat/fix/perf commit changed is listed as UNCHECKED, by name and why, rather than
   passed — silence is what makes a green mean two things at once, and a `fix` that changed
   only a stylesheet once passed a gate that never looked at it (audit-2026-09-29 §6).
-* A Go file whose change only removed declarations nothing uses is reported UNREACHABLE, not
+* A Go file whose change only removed declarations nothing uses, or a locale file whose change only
+  removed keys no source spells, is reported UNREACHABLE, not
   probed: reverting it restores dead code (revert_red_unreachable.py).
 * A file whose part of a behaviour commit is a refactor can say so: a
   `Refactor-Only: <path> — <why>` trailer on any commit of the branch. Like `Verified-By:`,

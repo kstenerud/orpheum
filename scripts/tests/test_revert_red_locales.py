@@ -186,5 +186,59 @@ class Narrowed(unittest.TestCase):
         self.assertIn(rr.scope_for(LOCALE), self.attempts(head))
 
 
+class UnreachableRemoval(unittest.TestCase):
+    """A change that only removes keys no source could ask for is UNREACHABLE, not probed."""
+
+    def removed(self, after: str, extra: dict[str, str] | None = None) -> list[str]:
+        loc._source_words.cache_clear()
+        repo = Repo({**FILES, **(extra or {})})
+        base = repo.commit("base")
+        head = repo.commit("change", {LOCALE: after})
+        return loc.unreachable_removal(str(repo.root), base, head, LOCALE)
+
+    def test_a_removed_key_no_source_spells_is_unreachable(self):
+        self.assertEqual(self.removed(CATALOGUE.replace('  farewell: "Bye",\n', "")), ["farewell"])
+
+    def test_a_removed_key_a_built_key_could_spell_is_probed(self):
+        # `t(`x.${name}`)` with name "farewell" somewhere: the key is reachable though no literal asks.
+        extra = {f"{SRC}/names.ts": 'export const names = ["farewell"];\n'}
+        self.assertEqual(self.removed(CATALOGUE.replace('  farewell: "Bye",\n', ""), extra), [])
+
+    def test_a_leaf_spelled_another_way_still_counts_as_spelled(self):
+        after = CATALOGUE.replace('  farewell: "Bye",\n', '  farewell: "Bye",\n  onlyTheirs: "Theirs",\n')
+        extra = {f"{SRC}/names.ts": 'export const names = ["only_theirs"];\n'}
+        loc._source_words.cache_clear()
+        repo = Repo({**FILES, **extra, LOCALE: after})
+        base = repo.commit("base")
+        head = repo.commit("change", {LOCALE: CATALOGUE})
+        self.assertEqual(loc.unreachable_removal(str(repo.root), base, head, LOCALE), [])
+
+    def test_a_word_only_in_a_comment_does_not_count(self):
+        extra = {f"{SRC}/note.ts": "/**\n * Said farewell once.\n */\nexport const note = 1;\n"}
+        self.assertEqual(self.removed(CATALOGUE.replace('  farewell: "Bye",\n', ""), extra), ["farewell"])
+
+    def test_a_reworded_key_beside_the_removal_is_probed(self):
+        after = CATALOGUE.replace('  farewell: "Bye",\n', "").replace('"Hello"', '"Hi"')
+        self.assertEqual(self.removed(after), [])
+
+    def test_a_deleted_line_that_is_not_a_key_is_probed(self):
+        extra = {LOCALE: CATALOGUE + "export const helper = () => 1;\n"}
+        loc._source_words.cache_clear()
+        repo = Repo({**FILES, **extra})
+        base = repo.commit("base")
+        head = repo.commit("change", {LOCALE: CATALOGUE.replace('  farewell: "Bye",\n', "")})
+        self.assertEqual(loc.unreachable_removal(str(repo.root), base, head, LOCALE), [])
+
+    def test_the_probe_reports_it_unreachable(self):
+        loc._source_words.cache_clear()
+        repo = Repo(FILES)
+        base = repo.commit("chore: base")
+        repo.commit("feat(web): no farewell\n\nIt said bye.", {LOCALE: CATALOGUE.replace('  farewell: "Bye",\n', "")})
+        with repo.cwd():
+            outcome = rr.probe(str(repo.root), base, "HEAD", rr.Change(LOCALE, "M"), timeout=60)
+        self.assertEqual((outcome.verdict, outcome.detail),
+                         ("UNREACHABLE", "only removed farewell, which nothing uses"))
+
+
 if __name__ == "__main__":
     unittest.main()

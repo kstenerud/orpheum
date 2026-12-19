@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# ABOUTME: Whether a Go file's change only removed declarations nothing could reach, so reverting
-# ABOUTME: it restores dead code no test could notice (check_revert_red.py reports it UNREACHABLE).
+# ABOUTME: Whether a Go file's change only removed declarations, or a locale file's only keys, nothing
+# ABOUTME: could reach, so reverting restores what no test could notice (check_revert_red: UNREACHABLE).
 """Removed code nothing reached, which revert-red reports rather than probes.
 
 Deleting a function the last caller stopped using is the tidy end of most refactors. Reverting it
@@ -27,12 +27,21 @@ exception: re-adding one grows its type's method set, which can change what an i
 conversion or type assertion finds. An unexported method can only satisfy an interface of its own
 package, so a package that never says its name cannot be asking for it; an exported one may be
 wanted by an interface anywhere, the standard library's included, so it declines.
+
+A locale file's removed keys are the same case in the web client (2026-12-19: "feat(web): the
+revamp's parts and sizes, and a failed microphone said in a dialog" removed `voice.alone` and
+`playerControls.onlyTheirs`, and the gate listed them as uncovered): putting back text no screen
+asks for changes no screen. `revert_red_locales.unreachable_removal` decides it,
+beside the parser it reads the catalogue with.
 """
 
 from __future__ import annotations
 
 import re
 import subprocess
+
+from revert_red_locales import LOCALE_SOURCE
+from revert_red_locales import unreachable_removal as locale_unreachable_removal
 
 GO_SOURCE = re.compile(r"\.go$")
 DECL_START = re.compile(r"^(func|type|const|var|import)\b")
@@ -164,6 +173,8 @@ def _code_of(decl: str) -> str:
 
 def is_unreachable_removal(tree: str, base: str, head: str, path: str) -> list[str]:
     """The dropped names when the change to `path` only removed code nothing reaches, else []."""
+    if LOCALE_SOURCE.search(path):
+        return locale_unreachable_removal(tree, base, head, path)
     if not GO_SOURCE.search(path):
         return []
     before = _git("show", f"{base}:{path}", cwd=tree).stdout

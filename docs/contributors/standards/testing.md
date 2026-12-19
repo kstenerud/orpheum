@@ -29,7 +29,9 @@ headline fix has one" — the second change in a commit is the one that escapes.
   item in [verification-queue.md](../verification-queue.md) that exists and is ticked.
 - **Removing dead code needs nothing.** A Go file whose change only dropped declarations
   nothing reaches (funcs, types, consts, unexported methods its package never names) is reported
-  UNREACHABLE: reverting it restores code no test could run.
+  UNREACHABLE: reverting it restores code no test could run. So is a locale file whose change only
+  removed keys whose last segment no source spells in its code or strings, since a built key is
+  made of such words: putting the text back changes no screen.
 - **A refactor goes in a commit of its own.** When a file's part of a `fix` or `feat` commit
   already made is only a refactor, any later commit on the branch says so:
   `Refactor-Only: <path> — <why>`. Like `Verified-By:`, it is listed for review on the author's
