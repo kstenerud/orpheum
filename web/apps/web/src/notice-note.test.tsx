@@ -6,10 +6,20 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { currentNotice, dismissNotice, showNotice } from "./notice.ts";
+import { currentNotice, dismissNotice, showNotice, showNoticeOfferingReport } from "./notice.ts";
 import { NoticeNote } from "./notice-note.tsx";
 import { startAt } from "./router.ts";
-import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import {
+  bodyField,
+  buttonWithText,
+  click,
+  enter,
+  mount,
+  servedBy,
+  settleUntil,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -128,5 +138,51 @@ describe("NoticeNote", () => {
       await Promise.resolve();
     });
     expect(mounted.container.textContent).toBe("");
+  });
+
+  // D761 §8: the slow-link notice offers the report, made while the evidence is fresh.
+  it("offers Report a problem beside its OK, which sends the player's state as it was chosen and gives the notice back", async () => {
+    const heard: Heard[] = [];
+    const playback = {
+      fileId: 1504,
+      playbackId: 9,
+      positionMs: 61_000,
+      quality: "converted",
+      state: "stalled",
+    };
+    let reads = 0;
+    showNoticeOfferingReport("The link is too slow.", () => {
+      reads += 1;
+      return playback;
+    });
+    mounted = await mount(
+      withServices(<NoticeNote />, servedBy({ "POST /problem-reports": [201, { id: 7 }] }, heard)),
+    );
+    const notice = mounted.container.querySelector('dialog[role="alertdialog"]');
+    const buttons = [...(notice?.querySelectorAll("button") ?? [])].map((each) => each.textContent);
+    expect(buttons).toEqual(["Report a problem", "OK"]);
+    expect(reads).toBe(0);
+    await click(buttonWithText(mounted.container, "Report a problem"));
+    expect(reads).toBe(1);
+    const dialog = mounted.container.querySelector<HTMLElement>(
+      'dialog[aria-label="Report a problem"]',
+    );
+    expect(dialog).not.toBeNull();
+    await enter(dialog?.querySelector("textarea"), "it will not play");
+    await click(buttonWithText(dialog ?? mounted.container, "Send"));
+    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
+    expect(sent).toBeDefined();
+    expect(bodyField(sent!, "playback")).toEqual(playback);
+    await click(buttonWithText(mounted.container, "Done"));
+    expect(mounted.container.querySelector('dialog[aria-label="Report a problem"]')).toBeNull();
+    expect(mounted.container.querySelector('dialog[role="alertdialog"]')?.textContent).toContain(
+      "The link is too slow.",
+    );
+  });
+
+  it("offers no report where it was not given one", async () => {
+    showNotice("You left the Watch Together session.");
+    mounted = await mount(withServices(<NoticeNote />, testServices("token", "/")));
+    expect(buttonWithText(mounted.container, "Report a problem")).toBeUndefined();
   });
 });

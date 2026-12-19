@@ -8,7 +8,10 @@ import { useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useLatest } from "./latest.ts";
-import { showNotice } from "./notice.ts";
+import { showNoticeOfferingReport } from "./notice.ts";
+import { usePlaybackHere } from "./playback-here.ts";
+import type { FailedPlayback } from "./playback-failure.ts";
+import { playbackNow, type ReportedPlayback } from "./reported-playback.ts";
 import { useIsWaitingShown } from "./film-waiting.ts";
 
 /**
@@ -43,17 +46,20 @@ export interface TooSlowLadder {
  * pauses, and goes on from where it was once the wait is the link's again (the owner, 2026-11-17). A
  * wait that ends, or a quality above the lowest loading, counts again from nothing. A playback with no ladder (a film playing its
  * own file), or whose browser chooses its qualities itself, never at its lowest, tells none. What
- * it told is kept among the page's recent problems and sent to the core's log (toldTooSlow, D761 §1).
+ * it told is kept among the page's recent problems and sent to the core's log (toldTooSlow, D761 §1),
+ * and the notice offers Report a problem, the report carrying the player's state as it is chosen
+ * (D761 §8).
  */
 export function useTellsTooSlowAtLowest(
   videoRef: RefObject<HTMLVideoElement | null>,
   ladder: TooSlowLadder | undefined,
-  readLinkKbps: () => number | undefined,
+  reads: TooSlowReads,
 ): void {
   const { t } = useTranslation();
   const isWaiting = useIsWaitingShown(videoRef);
   const ladderRef = useLatest(ladder);
-  const readLinkKbpsRef = useLatest(readLinkKbps);
+  const readLinkKbpsRef = useLatest(reads.readLinkKbps);
+  const reportedRef = useLatest(useReportedOf(videoRef, ladder !== undefined, reads.asked));
   const hasRungs = ladder !== undefined;
   const playbackUrl = ladder?.offer.url;
   const toldForRef = useRef<string | undefined>(undefined);
@@ -77,7 +83,7 @@ export function useTellsTooSlowAtLowest(
       if (waitedMs >= tooSlowAtLowestAfterMs) {
         clearInterval(look);
         toldForRef.current = playbackUrl;
-        showNotice(t("play.tooSlowAtLowest"));
+        showNoticeOfferingReport(t("play.tooSlowAtLowest"), () => reportedRef.current());
         toldTooSlow({
           waitedMs,
           lookedMs,
@@ -90,7 +96,32 @@ export function useTellsTooSlowAtLowest(
       clearInterval(look);
       watch?.stop();
     };
-  }, [isWaiting, hasRungs, playbackUrl, ladderRef, readLinkKbpsRef, t]);
+  }, [isWaiting, hasRungs, playbackUrl, ladderRef, readLinkKbpsRef, reportedRef, t]);
+}
+
+/** What the notice reads of the film besides its ladder: the link's speed, and what it plays. */
+export interface TooSlowReads {
+  /** The link's speed as the playback measures it, undefined until it can say (D247 §1). */
+  readonly readLinkKbps: () => number | undefined;
+  /** The file and the playback a report of it is about; the file undefined where none is known. */
+  readonly asked: Partial<FailedPlayback>;
+}
+
+/**
+ * Reads the player's state for a report of the film in videoRef (playbackNow), converted where it
+ * plays on its ladder, as ⁝'s Report a problem reads it; undefined where its file is not known.
+ */
+function useReportedOf(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  isOnLadder: boolean,
+  asked: Partial<FailedPlayback>,
+): () => ReportedPlayback | undefined {
+  const playing = usePlaybackHere(videoRef, isOnLadder ? "converted" : "direct");
+  const { askAbout, playbackId } = asked;
+  return () =>
+    askAbout === undefined
+      ? undefined
+      : playbackNow({ fileId: askAbout, playbackId }, videoRef.current, playing);
 }
 
 /** What a film's wait was as its person was told the link is too slow (useTellsTooSlowAtLowest). */

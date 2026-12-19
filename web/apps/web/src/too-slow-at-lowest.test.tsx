@@ -75,6 +75,8 @@ function FilmStage(props: { readonly isOwnFile?: boolean }): JSX.Element {
     <Stage
       videoRef={videoRef}
       readLinkKbps={() => 640}
+      askAbout={1504}
+      playbackId={9}
       failure={undefined}
       hasControls={false}
       isAutoPlay={false}
@@ -160,6 +162,18 @@ describe("a film the lowest quality cannot carry (D506 §3)", () => {
     expect(kept?.whatFailed).toBe(
       "waited 10000 ms on the link (12000 ms in all) at the lowest rung, 1896 kb/s; the link 640 kb/s",
     );
+  });
+
+  it("offers Report a problem, the report carrying this film's playback as it stands (D761 §8)", async () => {
+    await stalled();
+    await passMs(tooSlowAtLowestAfterMs);
+    expect(currentNotice()?.report?.()).toEqual({
+      fileId: 1504,
+      playbackId: 9,
+      positionMs: 0,
+      quality: "converted",
+      state: expect.any(String) as unknown, // what happy-dom's video says of itself
+    });
   });
 
   it("counts from nothing while a quality above the lowest loads, and while it plays", async () => {

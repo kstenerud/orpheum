@@ -205,7 +205,8 @@ export function Stage(
     Pick<
       FilmComposition,
       "hasControls" | "isAutoPlay" | "over" | "under" | "around" | "keptVideo"
-    > & {
+    > &
+    Partial<Pick<FilmComposition, "askAbout" | "playbackId">> & {
       readonly src?: string;
       readonly onError?: (error: MediaError | null) => void;
     },
@@ -224,7 +225,10 @@ export function Stage(
   usePausedWhenHidden(videoRef);
   useWaitsStopWithTheVideo(videoRef, props.keptVideo);
   useStartsWithEnoughAhead(videoRef, props.isAutoPlay);
-  useTellsTooSlowAtLowest(videoRef, ladder, readLinkKbps);
+  useTellsTooSlowAtLowest(videoRef, ladder, {
+    readLinkKbps,
+    asked: { askAbout: props.askAbout, playbackId: props.playbackId },
+  });
   const parts = { videoRef, readLinkKbps, failure, ladder };
   const drawn = (
     <>

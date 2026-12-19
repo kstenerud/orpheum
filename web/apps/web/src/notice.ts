@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { Navigation } from "./navigation.ts";
+import type { ReportedPlayback } from "./reported-playback.ts";
 import type { EndedSession } from "./together-ended-session.ts";
 
 /**
@@ -20,6 +21,11 @@ export interface Notice {
    * own pop-up (together-ended.tsx's SessionEndedDialog), which says it by its host's name.
    */
   readonly ended?: EndedSession | undefined;
+  /**
+   * Reads the player's state as Report a problem is chosen, where the notice offers one beside its OK
+   * (D761 §8): undefined where the page holds no film's playback to say.
+   */
+  readonly report?: (() => ReportedPlayback | undefined) | undefined;
 }
 
 let shown: Notice | undefined;
@@ -34,6 +40,19 @@ function tellChanged(): void {
 /** Shows text as the notice, in place of any before it, of the session ended where it tells one. */
 export function showNotice(text: string, ended?: EndedSession): void {
   shown = ended === undefined ? { text } : { text, ended };
+  tellChanged();
+}
+
+/**
+ * Shows text as the notice, in place of any before it, offering Report a problem beside its OK, the
+ * report carrying the player's state report reads as it is chosen (D761 §8): what went wrong while
+ * the film played, said while the evidence is fresh.
+ */
+export function showNoticeOfferingReport(
+  text: string,
+  report: () => ReportedPlayback | undefined,
+): void {
+  shown = { text, report };
   tellChanged();
 }
 

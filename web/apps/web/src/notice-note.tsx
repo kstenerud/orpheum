@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { arrivalMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { dismissNotice, useNoticeOnItsScreen } from "./notice.ts";
+import { dismissNotice, useNoticeOnItsScreen, type Notice } from "./notice.ts";
+import { ProblemReportDialog } from "./problem-report.tsx";
+import type { ReportedPlayback } from "./reported-playback.ts";
 import { useRoute } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 
@@ -14,11 +17,14 @@ import { SessionEndedDialog } from "./together-ended-code.tsx";
  * modal dialog, its words and an OK a remote's arrows reach, closed too by a press outside it, Escape
  * and Back. It goes too once the screen it was first shown on changes. A notice of a session its host
  * ended is that session's own pop-up (SessionEndedDialog), told to a guest signed in, whom the shell
- * holds.
+ * holds. A notice that offers Report a problem (D761 §8) has it beside its OK, focus on the OK:
+ * chosen, the report's dialog replaces the notice, the player's state read as it opens, and closing
+ * it brings the notice back (D538 §5).
  */
 export function NoticeNote(): JSX.Element | null {
   const { t } = useTranslation();
   const notice = useNoticeOnItsScreen(JSON.stringify(useRoute()));
+  const [reporting, setReporting] = useState<Reporting | undefined>(undefined);
   if (notice === undefined) {
     return null;
   }
@@ -28,12 +34,37 @@ export function NoticeNote(): JSX.Element | null {
   if (notice.ended !== undefined) {
     return <SessionEndedDialog ended={notice.ended} isSignedIn onClose={close} />;
   }
+  const { report } = notice;
   return (
     <ModalDialog role="alertdialog" label={notice.text} onClose={close}>
       <p>{notice.text}</p>
-      <button type="button" onClick={close}>
+      {report === undefined ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            setReporting({ of: notice, playback: report() });
+          }}
+        >
+          {t("problemReport.open")}
+        </button>
+      )}
+      <button type="button" {...arrivalMark} onClick={close}>
         {t("notice.ok")}
       </button>
+      {reporting?.of === notice ? (
+        <ProblemReportDialog
+          playback={reporting.playback}
+          onClose={() => {
+            setReporting(undefined);
+          }}
+        />
+      ) : null}
     </ModalDialog>
   );
+}
+
+/** A report chosen from a notice: the notice, and the player's state as it was chosen. */
+interface Reporting {
+  readonly of: Notice;
+  readonly playback: ReportedPlayback | undefined;
 }
