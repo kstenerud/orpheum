@@ -287,6 +287,7 @@ export function VolumeMenu(props: {
       openerClassName="icon-button icon-button--over-video"
       openerNaming={{ "aria-label": t("playerControls.volume") }}
       isFromItsTop
+      isOpenedOnHover
       partOverOpener={`.${muteClass}`}
       oneControl={row.oneControl}
       onOpenChange={(isOpen) => {

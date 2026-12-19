@@ -6,7 +6,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { createRef, useMemo, useRef, useState, type JSX } from "react";
+import { act, createRef, useMemo, useRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -55,7 +55,10 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
         </div>,
       ),
     );
-    await userEvent.click(page.getByRole("button", { name: "Volume" }));
+    // Opened as the mouse that would press it comes to rest on it (R53); its mute is then laid over
+    // the button, so a click after would press the mute.
+    await userEvent.hover(page.getByRole("button", { name: "Volume" }));
+    await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
     const popUp = document.querySelector("dialog");
     const controls = popUp?.querySelector(".player-controls__sound") ?? null;
     const [slider, mute] = [
@@ -236,6 +239,88 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     } finally {
       input.stop();
     }
+  });
+});
+
+// R53: on a computer the speaker is a button whose slider opens as a mouse rests on it.
+describe("🔈 under a mouse (R53)", () => {
+  /** Draws 🔈 at the window's bottom right, and a place far from it a mouse can go to. */
+  async function speakerDrawn(): Promise<void> {
+    await page.viewport(1280, 800);
+    // The mouse taken far first, so a mouse left where 🔈 is drawn by an earlier case opens nothing.
+    const far = <p style={{ position: "fixed", left: "16px", top: "16px" }}>far</p>;
+    const before = await mount(withServices(far));
+    await userEvent.hover(page.getByText("far"));
+    before.unmount();
+    mounted = await mount(
+      withServices(
+        <>
+          {far}
+          <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
+            <PlayerMenus
+              videoRef={createRef()}
+              shown={["sound"]}
+              sound={sound}
+              onOpenChange={() => undefined}
+            />
+          </div>
+        </>,
+      ),
+    );
+  }
+
+  /** Whether 🔈's pop-up is open. */
+  function isOpen(): boolean {
+    return document.querySelector("dialog[open] .player-controls__sound") !== null;
+  }
+
+  /** A mouse moved to the window's top left corner, far from 🔈 and its pop-up. */
+  function mouseMovedAway(): void {
+    document.body.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 4,
+        clientY: 4,
+      }),
+    );
+  }
+
+  it("opens its slider as a mouse rests on it, and closes it as the mouse leaves", async () => {
+    await speakerDrawn();
+    await userEvent.hover(page.getByRole("button", { name: "Volume" }));
+    await expect.poll(isOpen).toBe(true);
+    mouseMovedAway();
+    await expect.poll(isOpen).toBe(false);
+  });
+
+  it("keeps its slider open once pressed, the mouse leaving", async () => {
+    await speakerDrawn();
+    await userEvent.hover(page.getByRole("button", { name: "Volume" }));
+    await expect.poll(isOpen).toBe(true);
+    // Dispatched on the button itself, as a press that lands before the pop-up is drawn over it, and
+    // drawn before the mouse moves, as a hand's press and move are apart.
+    act(() => {
+      page
+        .getByRole("button", { name: "Volume" })
+        .element()
+        .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    mouseMovedAway();
+    // eslint-disable-next-line no-restricted-syntax -- proves the slider stays open: a frame for a close to land in
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(isOpen()).toBe(true);
+  });
+
+  it("opens nothing at a finger's touch resting on it", async () => {
+    await speakerDrawn();
+    page
+      .getByRole("button", { name: "Volume" })
+      .element()
+      .dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "touch" }));
+    // eslint-disable-next-line no-restricted-syntax -- proves nothing opens: a frame for an open to land in
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(isOpen()).toBe(false);
   });
 });
 

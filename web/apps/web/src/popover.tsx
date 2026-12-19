@@ -24,7 +24,7 @@ import {
   useStuckArrowTold,
   type OneControl,
 } from "./popover-closing.ts";
-import { usePopUpOpen } from "./popover-open.ts";
+import { useHoverLeaveCloses, usePopUpOpen } from "./popover-open.ts";
 import {
   useGrownTabCloses,
   usePlacedAtOpener,
@@ -54,6 +54,8 @@ interface PopoverProps extends Omit<Placing, "isGrownFromOpener"> {
    * button shows. Undefined for none.
    */
   readonly tab?: ReactNode;
+  /** Whether a mouse resting on its button opened it, so it closes as the mouse leaves (R53). */
+  readonly isHoverOpened?: boolean | undefined;
   readonly children: ReactNode;
 }
 
@@ -144,6 +146,11 @@ export function Popover(props: PopoverProps): JSX.Element {
     isGrownFromOpener: isGrown,
   });
   useGrownTabCloses(ref, isGrown, onClose);
+  useHoverLeaveCloses(
+    { popUpRef: ref, openerRef: props.openerRef },
+    props.isHoverOpened === true,
+    onClose,
+  );
   useStuckArrowTold(contentRef, isClosingRef);
   const content = (
     <div ref={contentRef} className="popover__content">
@@ -169,7 +176,8 @@ export function Popover(props: PopoverProps): JSX.Element {
 
 /**
  * A button that opens a pop-up (Popover) of what it holds, and closes it when pressed again: the
- * player's 🔈, and every drop-down (drop-down.tsx). It says whether the pop-up is open
+ * player's 🔈, which a mouse resting on it opens too (isOpenedOnHover, R53), and every drop-down
+ * (drop-down.tsx). It says whether the pop-up is open
  * (aria-expanded), and tells onOpenChange each time it opens or closes, as the player's overlay holds
  * its time (D407 §6). It is a button by role (ButtonByRole), not a <button>: the banner's Libraries
  * and menu and a list's Sort and filter are on the page of a long list, where Silk on a Fire TV lays
@@ -190,10 +198,16 @@ export function PopoverButton(props: {
   readonly oneControl?: OneControl | undefined;
   /** Whether the pop-up grows out of the button, its tab showing what the button shows (Popover's tab). */
   readonly isGrownFromOpener?: boolean | undefined;
+  /**
+   * Whether a mouse resting on the button opens it, closing as the mouse leaves, and a press keeping
+   * it open: the speaker's slider on a computer (R53). A finger's touch and a remote press as ever.
+   */
+  readonly isOpenedOnHover?: boolean | undefined;
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
-  const { isOpen, setOpen, close } = usePopUpOpen(props.onOpenChange);
+  const { isOpen, isHoverOpened, close, press, hover } = usePopUpOpen(props.onOpenChange);
+  const isOpenedOnHover = props.isOpenedOnHover === true;
   const openerRef = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -203,9 +217,14 @@ export function PopoverButton(props: {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         {...props.openerNaming}
-        onClick={() => {
-          setOpen(!isOpen);
-        }}
+        onClick={press}
+        onPointerEnter={
+          isOpenedOnHover
+            ? (event) => {
+                hover(event.pointerType);
+              }
+            : undefined
+        }
       >
         {props.opener}
       </ButtonByRole>
@@ -217,6 +236,7 @@ export function PopoverButton(props: {
           partOverOpener={props.partOverOpener}
           oneControl={props.oneControl}
           tab={props.isGrownFromOpener === true ? props.opener : undefined}
+          isHoverOpened={isHoverOpened}
           onClose={close}
         >
           {props.children}
