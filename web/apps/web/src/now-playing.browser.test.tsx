@@ -15,6 +15,7 @@ import { page } from "vitest/browser";
 
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { LiveProvider } from "./live.tsx";
+import { shellClassOf } from "./navigation-places.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { cast, filmReads, sending, welcome } from "./test-castee.tsx";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -47,7 +48,7 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
     const sockets = liveAndSession();
     mounted = await mount(
       withServices(
-        <div className={`app-shell--${form}`}>
+        <div className={shellClassOf[form]}>
           <main className="app-shell__main">
             <ol className="alphabet-rail" />
           </main>
@@ -85,7 +86,7 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
     expect(box.bottom).toBe(800);
     const parts = [
       ...bar.querySelectorAll<HTMLElement>(
-        ".icon-button, progress, .now-playing__thumb, .now-playing__cast, .now-playing__main",
+        ".icon-button, progress, .now-playing__thumb, .now-playing__open, .session-chip",
       ),
     ];
     expect(parts.length).toBeGreaterThanOrEqual(6);
