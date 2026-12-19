@@ -57,13 +57,8 @@ import { useStageCommands, usePlayersControls } from "./player-commands.ts";
 import { useStageNow } from "./overlay-stage.ts";
 import type { Control } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
-import {
-  PadMenus,
-  PadTimeline,
-  RemotePad,
-  remoteSoundMovesOf,
-  type RemoteSoundMoves,
-} from "./remote-pad.tsx";
+import { PhonePlayer } from "./phone-player.tsx";
+import { remoteSoundMovesOf, type RemoteSoundMoves } from "./remote-pad.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { useMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
@@ -208,7 +203,8 @@ function casteeSoundMovesOf(
  * the pad set it; the timeline, the time under it; the pad (RemotePad), its volume the castee's
  * film's level; the menus' row at the end, with no ⤢: casting is never full screen (the owner,
  * 2026-11-26: "Never offer the fullscreen mode button when casting"), and a browser's own full screen
- * shows this same page. One column upright, two on its side or a computer's wide window
+ * shows this same page. The phone's player (PhonePlayer, R42), its pad's target the castee: one
+ * column upright, two on its side or a computer's wide window
  * (play-castee.css). The castee is the target (D555 §8); its session the one it is commanded in, the
  * hosted session's while this tab hosts Watch Together (D364 §11), its sound and choices the cast's.
  * While the castee is not heard, nothing takes a press (D555 §6); through the cast's start, from the
@@ -235,59 +231,69 @@ function CasteePlaying(props: {
   usePlayersControls(pageRef, stageRef);
   const volume = useVolumeShown();
   useShowsACasteesVolume(target.sound, volume.show);
+  const pad = useCasteePad(target, moves, volume.show);
   return (
     <CasteeContexts fileId={sent.fileId} upward={title.upward}>
-      <div ref={pageRef} className="castee-play__page" data-player-controls="">
-        <CasteeTop sign="cast.on" receiverName={sent.receiverName} leftMs={leftMsOf(target)} />
-        <CasteeStage
-          stageRef={stageRef}
-          sent={sent}
-          target={target}
-          upNext={around?.upNext}
-          art={title.art}
-          centre={
-            <CasteeCentre
+      <PhonePlayer
+        className="castee-play__page"
+        rootRef={pageRef}
+        isFocusContainer={false}
+        above={
+          <>
+            <CasteeTop sign="cast.on" receiverName={sent.receiverName} leftMs={leftMsOf(target)} />
+            <CasteeStage
+              stageRef={stageRef}
               sent={sent}
-              shown={start}
-              isServerLost={isServerLostIn([props.cast, hosted])}
-            >
-              <VolumeShown sound={target.sound} isShown={volume.isShown} />
-            </CasteeCentre>
-          }
-        />
-        <PadTimeline source={target} isDisabled={start.isDisabled} hasArrowsAsCommands={false} />
-        <RemotePad
-          source={target}
-          moves={moves}
-          shown={useCasteePadShown(target, moves)}
-          sound={casteeSoundMovesOf(target, volume.show)}
-          isDisabled={start.isDisabled}
-          {...start.pad}
-        />
-        <PadMenus
-          menus={
-            <RemoteButtons isDisabled={start.isDisabled}>
-              <TargetMenus target={target} />
-            </RemoteButtons>
-          }
-        />
-      </div>
+              target={target}
+              upNext={around?.upNext}
+              art={title.art}
+              centre={
+                <CasteeCentre
+                  sent={sent}
+                  shown={start}
+                  isServerLost={isServerLostIn([props.cast, hosted])}
+                >
+                  <VolumeShown sound={target.sound} isShown={volume.isShown} />
+                </CasteeCentre>
+              }
+            />
+          </>
+        }
+        target={target}
+        isDisabled={start.isDisabled}
+        hasArrowsAsCommands={false}
+        pad={{ ...pad, ...start.pad }}
+        chips={
+          <RemoteButtons isDisabled={start.isDisabled}>
+            <TargetMenus target={target} />
+          </RemoteButtons>
+        }
+      />
     </CasteeContexts>
   );
 }
 
-/** The castee's pad's controls (R43): its volume where the TV reports a level. */
-function useCasteePadShown(
+/**
+ * The castee's pad (R43): its controls, its volume where the TV reports a level, the volume shown
+ * a moment as the pad sets it (onShown).
+ */
+function useCasteePad(
   target: CasteeTarget,
   moves: SequenceMoves | undefined,
-): readonly Control[] {
-  return useControlSet({
+  onShown: () => void,
+): {
+  readonly moves: SequenceMoves | undefined;
+  readonly shown: readonly Control[];
+  readonly sound: RemoteSoundMoves | "awaited" | undefined;
+} {
+  const shown = useControlSet({
     source: target,
     isTv: isOnTelevision(),
     moves,
     form: "pad",
     hasLevel: target.sound !== undefined,
   });
+  return { moves, shown, sound: casteeSoundMovesOf(target, onShown) };
 }
 
 /**

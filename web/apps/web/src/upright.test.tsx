@@ -88,3 +88,34 @@ describe("a phone held upright, whose player's controls lie under the picture (D
     expect(mounted.container.textContent).toBe("under the picture");
   });
 });
+
+describe("a window as narrow as a phone's, pressed by a mouse (R42)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    vi.unstubAllGlobals();
+  });
+
+  /** A computer's window: a mouse's pointer, the window as narrow as a phone's where isNarrow. */
+  function computerWindow(isNarrow: boolean): void {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: isNarrow && query === "(max-width: 599px)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  }
+
+  it("has them under the picture, the phone's one layout, as a finger's phone held upright has", async () => {
+    computerWindow(true);
+    mounted = await mount(<ControlsPlace />);
+    expect(mounted.container.textContent).toBe("under the picture");
+  });
+
+  it("has them over the picture in a computer's wider window", async () => {
+    computerWindow(false);
+    mounted = await mount(<ControlsPlace />);
+    expect(mounted.container.textContent).toBe("over the picture");
+  });
+});

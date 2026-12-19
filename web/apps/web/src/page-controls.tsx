@@ -27,7 +27,7 @@ import { useVideoTarget } from "./video-target.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { useControlSet } from "./control-set-here.ts";
 import { SkippedPopUp, SkippedSign } from "./skipped-parts.tsx";
-import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
+import { PhonePlayer } from "./phone-player.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useSkippedStretches } from "./skipped-stretches.ts";
@@ -95,8 +95,9 @@ export function PageControls(props: FilmParts & ControlsGiven): JSX.Element | nu
 const noMenuHeld = (): void => undefined;
 
 /**
- * The controls under the film held upright (the owner, 2026-11-26: "the layout in portrait for local
- * playback" is the remote's 3×3 pad): the timeline with the time under it; the pad, its buttons those
+ * The controls under the film held upright or as narrow as a phone, the phone's player (PhonePlayer,
+ * R42; the owner, 2026-11-26: "the layout in portrait for local playback" is the remote's 3×3 pad):
+ * the timeline with the time under it; the pad, its buttons those
  * the device shows (useControlSet) and can press now, no volume's row, a phone's level its own
  * (D555 §10); the menus' row, end-aligned, its menus those the device shows and ⤢ last; then the
  * offers as ordinary buttons, Up next or Still watching (convenience-area.tsx), after a television's
@@ -129,26 +130,22 @@ function ControlsBar(props: {
   // it (PadMenus), as they do over the film.
   const hasTopBar = use(PageHasTopBarContext);
   return (
-    <div ref={barRef} className="page-controls" data-focus-container="" data-player-controls="">
-      <PadTimeline source={source} isDisabled={!source.isReady} hasArrowsAsCommands />
-      <RemotePad
-        source={source}
-        moves={moves}
-        shown={padShown}
-        sound={undefined}
-        isDisabled={!source.isReady}
-        isSoundDisabled={false}
-        playRef={playRef}
-      />
-      <PadMenus
-        menus={
-          <>
-            <TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />
-            {hasTopBar ? null : <TogetherSignOverTheFilm onOpenChange={noMenuHeld} />}
-          </>
-        }
-        fullScreenOf={shown.includes("fullScreen") ? videoRef : undefined}
-      />
+    <PhonePlayer
+      className="page-controls"
+      rootRef={barRef}
+      isFocusContainer
+      target={source}
+      isDisabled={!source.isReady}
+      hasArrowsAsCommands
+      pad={{ moves, shown: padShown, sound: undefined, isSoundDisabled: false, playRef }}
+      chips={
+        <>
+          <TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />
+          {hasTopBar ? null : <TogetherSignOverTheFilm onOpenChange={noMenuHeld} />}
+        </>
+      }
+      fullScreenOf={shown.includes("fullScreen") ? videoRef : undefined}
+    >
       <BarOffers
         film={film}
         offer={offer}
@@ -159,7 +156,7 @@ function ControlsBar(props: {
       {endsPlace === null
         ? null
         : createPortal(<EndsAt leftMs={leftMsOf(source)} isShown />, endsPlace)}
-    </div>
+    </PhonePlayer>
   );
 }
 

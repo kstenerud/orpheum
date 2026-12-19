@@ -145,9 +145,9 @@ describe("the Play page without the shell's navigation, and full screen (D555 §
     const stage = await playPageAt(...narrowWindow);
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
     expect(hasNavigation()).toBe(false);
-    // A computer's controls are the overlay, in the page too (D555 §8).
-    expect(stage.querySelector(".player-overlay")).not.toBeNull();
-    expect(document.querySelector(".page-controls")).toBeNull();
+    // A window as narrow as a phone's has the phone's player, with a mouse as with a finger (R42).
+    expect(stage.querySelector(".player-overlay")).toBeNull();
+    expect(document.querySelector(".page-controls")).not.toBeNull();
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     expect(fullScreen()).toBe(document.documentElement);
@@ -233,19 +233,20 @@ describe("the Play page upright and on its side (D555 §8)", () => {
 
   // The owner, 2026-11-28: "On the playback page we don't need the full path back to the top
   // library, nor do we need a second copy of the title."
-  it("heads the page with one link up to what plays on a phone held upright, no trail, no second name", async () => {
+  it("heads the page with its one ← up to what plays on a phone held upright, no trail, no second name (R41)", async () => {
     heldByAFinger();
     await playPageAt(390, 844);
     expect(document.querySelector(".up-trail")).toBeNull();
     const headings = [...document.querySelectorAll("h1")];
     expect(headings.map((heading) => heading.textContent)).toEqual(["Film 3"]);
-    expect(headings[0]?.querySelector("a")?.getAttribute("href")).toMatch(/\/103$/u);
+    expect(document.querySelector(".player-back")?.getAttribute("href")).toMatch(/\/103$/u);
     expect(document.body.textContent.split("Film 3").length - 1).toBe(1);
   });
 
-  it("keeps the trail and the film's name over the picture on a computer", async () => {
+  it("has the same ← and the film's name over the picture on a computer, no trail (R41)", async () => {
     await playPageAt(1280, 800);
-    expect(document.querySelector(".up-trail")).not.toBeNull();
+    expect(document.querySelector(".up-trail")).toBeNull();
+    expect(document.querySelector(".player-back")?.getAttribute("href")).toMatch(/\/103$/u);
     expect(document.querySelector("h1.play__title")?.querySelector("a")).toBeNull();
   });
 
@@ -305,6 +306,55 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     toggleFullScreen(stage, document);
     await expect.poll(() => stage.querySelector(".player-overlay")).not.toBeNull();
     expect(document.querySelector(".page-controls")).toBeNull();
+  });
+});
+
+/** The phone's player's parts in order down the page, each part's box: picture, timeline, pad, chips. */
+function phoneParts(): Record<"picture" | "timeline" | "pad" | "chips" | "play" | "skip", DOMRect> {
+  return {
+    picture: boxOf("video"),
+    timeline: boxOf(".phone-player .remote-pad__timeline"),
+    pad: boxOf(".phone-player .remote-pad"),
+    chips: boxOf(".phone-player .remote-pad__menus"),
+    play: boxOf('.phone-player .remote-pad [aria-label="Play"]'),
+    skip: boxOf('.phone-player .remote-pad [aria-label="Back 10 s"]'),
+  };
+}
+
+/** The phone's player at 360 px: its parts in R42's order, its pad R43's, nothing wider than the screen. */
+async function phonePlayerAt360(): Promise<ReturnType<typeof phoneParts>> {
+  await playPageAt(360, 780);
+  expect(document.querySelector(".player-overlay")).toBeNull();
+  const parts = phoneParts();
+  expect(parts.timeline.top + parts.timeline.height / 2).toBeGreaterThanOrEqual(
+    parts.picture.bottom,
+  );
+  expect(parts.pad.top).toBeGreaterThanOrEqual(parts.timeline.bottom - 0.5);
+  expect(parts.chips.top).toBeGreaterThanOrEqual(parts.pad.bottom - 0.5);
+  expect(parts.play.height).toBeCloseTo(60, 0);
+  expect(parts.skip.height).toBeCloseTo(48, 0);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+  return parts;
+}
+
+describe("the phone's player (R42)", () => {
+  it("one phone layout, the same under mouse and touch at 360 px", async () => {
+    const underAMouse = await phonePlayerAt360();
+    walking?.unmount();
+    walking = undefined;
+    heldByAFinger();
+    const underAFinger = await phonePlayerAt360();
+    // Each part's place under the timeline's top, and its size; the picture's own height is the
+    // page's to give way (play.css) to the notes under the controls, which come as the film fails.
+    const boxes = (parts: typeof underAMouse): string =>
+      Object.entries(parts)
+        .map(([part, box]) =>
+          part === "picture"
+            ? `${part} ${String(box.left)} ${String(box.width)}`
+            : `${part} ${String(box.top - parts.timeline.top)} ${String(box.left)} ${String(box.width)}x${String(box.height)}`,
+        )
+        .join("\n");
+    expect(boxes(underAFinger)).toBe(boxes(underAMouse));
   });
 });
 
@@ -402,10 +452,10 @@ async function expectEachSignOnce(): Promise<void> {
 describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)", () => {
   // D722 §12: no form of the navigation draws a bar on the Play page, so the page's own controls
   // hold the signs wherever it is drawn.
-  it("are the overlay's bottom row's in a computer's window as narrow as a phone's", async () => {
-    const stage = await playPageAt(...narrowWindow);
+  it("are the pad's menus' row's in a computer's window as narrow as a phone's, the phone's one layout (R42)", async () => {
+    await playPageAt(...narrowWindow);
     await expectEachSignOnce();
-    expect(stage.querySelector(".player-overlay__buttons [aria-label='Play on']")).not.toBeNull();
+    expect(document.querySelector(".remote-pad__menus [aria-label='Play on']")).not.toBeNull();
   });
 
   // D722 §12: the Play page beside the rail has no bar and no rail, so the overlay's are the only.
