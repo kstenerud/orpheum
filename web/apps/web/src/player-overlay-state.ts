@@ -12,7 +12,8 @@ import { seekStepMs } from "./seek-ahead.ts";
  * What of the overlay shows: nothing; the convenience area alone, an offer (Up next, Still watching)
  * in it; the scrub bar alone after a seek; or all three rows, the one whole overlay (D655: a pause
  * sign with the scrub bar alone was a second overlay, its controls gone; the owner, Fire TV,
- * 2026-12-09). A pause shows none of it (D701 §1): the picture marks it a moment (pause-mark.ts).
+ * 2026-12-09). A pause hides none of what shows (R54, D753 §1), and the picture marks it a moment
+ * (pause-mark.ts, D701 §2).
  */
 export type OverlayShown = "hidden" | "convenience" | "scrub" | "full";
 
@@ -29,7 +30,6 @@ export interface OverlayState {
 
 /** What the overlay knows as a press comes. */
 export interface PressContext {
-  readonly isPaused: boolean;
   /** Whether a remote drives this device: a television's (input-mode.ts). */
   readonly isTelevision: boolean;
   /** Whether focus is on the scrub bar. */
@@ -79,8 +79,8 @@ export interface OverlayAnswer {
 }
 
 /**
- * How long the whole overlay stays after the last press, the film playing or paused (D701 §3), in
- * ms: a TV player's usual few seconds (D407 §6). A justified constant.
+ * How long the whole overlay stays after the last press while the film plays, in ms: a TV player's
+ * usual few seconds (D407 §6, R54); paused, it stays (D753 §1). A justified constant.
  */
 export const fullShownForMs = 3000;
 
@@ -149,7 +149,7 @@ function answerWithNoMenu(
   context: PressContext,
 ): OverlayAnswer {
   if (playersKeys.has(command)) {
-    return answerOfPlayersKey(state, command, context);
+    return answerOfPlayersKey(state, command);
   }
   // The offer stays through a seek's scrub bar (Q3), and OK is still its own.
   const isOfferAlone = state.shown === "hidden" || state.shown === "scrub";
@@ -167,24 +167,15 @@ function answerWithNoMenu(
 
 /**
  * Play, pause and the seeking keys: the player's, never taken, a seeking key's seek told to the scrub
- * bar for its picture (isPlayersSeek). Play/pause that pauses only pauses, showing nothing more (D701
- * §1, amending D655 §1: it opened all of the overlay); one that plays hides what shows but all of it.
+ * bar for its picture (isPlayersSeek). Play/pause changes nothing of what shows: a pause hides
+ * nothing (R54, D753 §1, striking D701 §1's), the picture marking it (D701 §2).
  */
-function answerOfPlayersKey(
-  state: OverlayState,
-  command: Command,
-  context: PressContext,
-): OverlayAnswer {
+function answerOfPlayersKey(state: OverlayState, command: Command): OverlayAnswer {
   if (command !== "playPause") {
     const shown = state.shown === "full" ? state : { ...state, shown: "scrub" as const };
     return { state: shown, isTaken: false, isPlayersSeek: true };
   }
-  if (state.shown === "full") {
-    return { state, isTaken: false };
-  }
-  return context.isPaused
-    ? { state: { ...state, shown: "hidden" }, isTaken: false }
-    : { state, isTaken: false };
+  return { state, isTaken: false };
 }
 
 /** The whole overlay, from a press: focus to the scrub bar (D410). */
@@ -240,22 +231,17 @@ function answerWithAnOffer(
 }
 
 /**
- * The scrub bar's own presses while all of the overlay shows: Left and Right seek; OK plays, hiding
- * it, or pauses, all of it staying until it hides on its time (D410, D655 §2, D701 §3). Undefined for
- * any other.
+ * The scrub bar's own presses while all of the overlay shows: Left and Right seek; OK plays or
+ * pauses, all of it staying, to hide on its time while the film plays and to stay while it is paused
+ * (D410, D655 §2, R54, D753 §1). Undefined for any other.
  */
-function answerOnScrub(
-  state: OverlayState,
-  command: Command,
-  context: PressContext,
-): OverlayAnswer | undefined {
+function answerOnScrub(state: OverlayState, command: Command): OverlayAnswer | undefined {
   const seek = seekOfArrow(command);
   if (seek !== undefined) {
     return { state, isTaken: true, seekByMs: seek };
   }
   if (command === "select") {
-    const shown = context.isPaused ? "hidden" : "full";
-    return { state: { ...state, shown }, isTaken: true, isPlayPause: true };
+    return { state, isTaken: true, isPlayPause: true };
   }
   return undefined;
 }
@@ -275,7 +261,7 @@ function answerWhileFull(
   if (command === "back") {
     return { state: { ...state, shown: "hidden" }, isTaken: true };
   }
-  const onScrub = context.isOnScrub ? answerOnScrub(state, command, context) : undefined;
+  const onScrub = context.isOnScrub ? answerOnScrub(state, command) : undefined;
   if (onScrub !== undefined) {
     return onScrub;
   }
@@ -298,13 +284,15 @@ export interface HidingContext {
   readonly isMenuOpen: boolean;
   /** Whether a finger, a pen or a mouse is held down on the scrub bar (useHeldDown). */
   readonly isScrubHeld: boolean;
+  /** Whether the film is paused, which holds all of the overlay (R54, D753 §1). */
+  readonly isPaused: boolean;
 }
 
 /**
  * How long after the last press the overlay hides, in ms, or undefined where it stays (D407 §6;
- * plans/player-overlay.md §2.4): the whole overlay after fullShownForMs, the film playing or paused
- * (D701 §3, amending D411 and D655 §3, where a paused film held it), however it was shown and
- * wherever focus is (D411, amending D407 §6 and D409), and never while a menu is open; the scrub bar
+ * plans/player-overlay.md §2.4): the whole overlay after fullShownForMs while the film plays, however
+ * it was shown and wherever focus is (D411, amending D407 §6 and D409), and never while the film is
+ * paused (R54, D753 §1, striking D701 §3) or a menu is open; the scrub bar
  * alone after scrubShownForMs. Whatever shows the scrub bar never hides while it is held: a slow drag on a
  * phone lost the overlay from under the finger (the owner, 2026-11-15: "The hide timer should not be
  * running while I'm holding the scrubber bar").
@@ -320,7 +308,7 @@ function unheldHideAfter(state: OverlayState, context: HidingContext): number | 
     case "scrub":
       return scrubShownForMs;
     case "full":
-      return context.isMenuOpen ? undefined : fullShownForMs;
+      return context.isMenuOpen || context.isPaused ? undefined : fullShownForMs;
     case "hidden":
     case "convenience":
       return undefined;

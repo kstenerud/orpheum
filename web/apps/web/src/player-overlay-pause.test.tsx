@@ -13,7 +13,7 @@ import { movedTheMouse, playingVideo, press } from "./test-overlay.ts";
 import { withServices } from "./test-services.tsx";
 
 // D701 (the owner, 2026-12-13): a pause shows no overlay, a brief mark over the picture instead;
-// what shows the overlay pauses nothing; the overlay hides on its time, paused or playing; and a
+// what shows the overlay pauses nothing; the overlay hides on its time while playing, never paused (R54); and a
 // mouse shows it only over the frame it is drawn over.
 describe("the full-screen overlay and a pause (D701)", () => {
   let mounted: Mounted | undefined;
@@ -127,18 +127,24 @@ describe("the full-screen overlay and a pause (D701)", () => {
     expect(mark()).toBeNull();
   });
 
-  it("hides on its time while the film is paused, as while it plays (D701 §3)", async () => {
+  // R54 (D753 §1) strikes D701 §3, by which it hid on its time while the film was paused too.
+  it("stays while the film is paused, and hides on its time once it plays again (R54)", async () => {
     const video = playingVideo();
     await drawn(video);
     press("select");
     act(() => {
       video.pause();
     });
-    at(fullShownForMs - 100);
+    at(fullShownForMs * 3);
     expect(shown()).toBe("full");
-    at(fullShownForMs + 100);
-    expect(shown()).toBe("hidden");
     expect(video.paused).toBe(true);
+    act(() => {
+      void video.play();
+    });
+    at(fullShownForMs * 3 + fullShownForMs - 100);
+    expect(shown()).toBe("full");
+    at(fullShownForMs * 4 + 100);
+    expect(shown()).toBe("hidden");
   });
 
   // The owner, 2026-12-13: "The pause pill should show even with the overlay present".

@@ -77,7 +77,7 @@ export function useOverlayPresses({
         return;
       }
       const parts = overlayParts({ overlayRef, scrubRef, buttonsRef, convenienceRef }, hasOffer);
-      const context = { ...pressContext(parts, stage, isTv), isMenuOpen };
+      const context = { ...pressContext(parts, isTv), isMenuOpen };
       const answer = overlayAnswer(state, detail.command, context);
       setState(answer.state);
       notePress();
@@ -233,11 +233,10 @@ function overlayParts(
   };
 }
 
-/** What the overlay knows as a press comes: where focus is, and whether the film is paused. */
-function pressContext(parts: OverlayParts, stage: PlayerStage, isTv: boolean): PressContext {
+/** What the overlay knows as a press comes: where focus is. */
+function pressContext(parts: OverlayParts, isTv: boolean): PressContext {
   const focused = document.activeElement;
   return {
-    isPaused: stage.isPaused,
     isTelevision: isTv,
     isOnScrub: focused !== null && focused === parts.scrub,
     isOnButtons: parts.buttons?.contains(focused) === true,

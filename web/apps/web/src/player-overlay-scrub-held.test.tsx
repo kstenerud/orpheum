@@ -129,18 +129,29 @@ describe("the full-screen overlay while its scrub bar is held", () => {
     expect(shown()).toBe("hidden");
   });
 
-  it("counts a seek landing while the start gate holds the film paused, so it stays its time after", async () => {
-    const { video, setPaused } = playingVideo();
+  it("counts a seek landing as a press, so it stays its time after the film shows the new place", async () => {
+    const { video } = playingVideo();
     await shownOver(video);
-    setPaused(true); // the start gate's pause at a seek to where too little is loaded
-    at(2_000); // inside its time: a paused film's overlay hides on its time too (D701 §3)
+    at(2_000); // inside its time
     act(() => {
       video.dispatchEvent(new Event("seeked"));
     });
-    setPaused(false); // played on once enough is loaded
     at(2_000 + fullShownForMs - 100);
     expect(shown()).toBe("full");
     at(2_000 + fullShownForMs);
+    expect(shown()).toBe("hidden");
+  });
+
+  it("holds through the start gate's pause at a seek, and hides its time after the film plays on (R54)", async () => {
+    const { video, setPaused } = playingVideo();
+    await shownOver(video);
+    setPaused(true); // the start gate's pause at a seek to where too little is loaded
+    at(fullShownForMs * 3); // a paused film's overlay never hides (R54, D753 §1, striking D701 §3)
+    expect(shown()).toBe("full");
+    setPaused(false); // played on once enough is loaded
+    at(fullShownForMs * 4 - 100);
+    expect(shown()).toBe("full");
+    at(fullShownForMs * 4 + 300);
     expect(shown()).toBe("hidden");
   });
 });

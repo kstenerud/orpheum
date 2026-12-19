@@ -62,6 +62,7 @@ export function useOverlay(
     setState,
     isMenuOpen,
     isScrubHeld: useHeldDown(refs.scrubRef),
+    isPaused: source.isPaused,
     ...refs,
   });
   const stateRef = useLatest(state);
