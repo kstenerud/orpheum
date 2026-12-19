@@ -387,6 +387,8 @@ type LinkMade struct {
 	LinkID    int64
 	Secret    string
 	ExpiresAt time.Time
+	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
+	JoinOrder int
 }
 
 // LinkView is a link as its host sees it.

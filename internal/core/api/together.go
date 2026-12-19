@@ -111,6 +111,7 @@ type TogetherLinkOutput struct {
 		Secret    string `json:"secret"`
 		Link      string `doc:"The link to pass on, while a discovery has claimed the server" json:"link,omitempty"`
 		ExpiresAt int64  `doc:"Unix milliseconds after which it admits no one (D346)" json:"expiresAt"`
+		JoinOrder int    `doc:"The place in the session's join order whoever joins by it takes: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
 	}
 }
 
@@ -450,7 +451,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 		"mayPlayPause", rights.CanPlayPause, "maySeek", rights.CanSeek, "mayNext", rights.CanNext)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
-	output.Body.ExpiresAt = made.ExpiresAt.UnixMilli()
+	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
 	output.Body.Link = togetherLink(dependencies, made.Secret)
 	return output, nil
 }
@@ -469,7 +470,7 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 		"sessionId", input.SessionID, "memberId", input.MemberID, "linkId", made.LinkID)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
-	output.Body.ExpiresAt = made.ExpiresAt.UnixMilli()
+	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
 	output.Body.Link = togetherLink(dependencies, made.Secret)
 	return output, nil
 }

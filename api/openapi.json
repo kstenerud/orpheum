@@ -10756,6 +10756,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "joinOrder": {
+            "description": "The place in the session's join order whoever joins by it takes: their colour (D742 §2)",
+            "format": "int64",
+            "type": "integer"
+          },
           "link": {
             "description": "The link to pass on, while a discovery has claimed the server",
             "type": "string"
@@ -10771,7 +10776,8 @@
         "required": [
           "linkId",
           "secret",
-          "expiresAt"
+          "expiresAt",
+          "joinOrder"
         ],
         "type": "object"
       },

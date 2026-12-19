@@ -6883,6 +6883,11 @@ export interface components {
              * @description Unix milliseconds after which it admits no one (D346)
              */
             expiresAt: number;
+            /**
+             * Format: int64
+             * @description The place in the session's join order whoever joins by it takes: their colour (D742 §2)
+             */
+            joinOrder: number;
             /** @description The link to pass on, while a discovery has claimed the server */
             link?: string;
             /** Format: int64 */

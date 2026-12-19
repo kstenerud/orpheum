@@ -131,6 +131,35 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	}
 }
 
+// A link made says the join order whoever joins by it takes, as the details list it, so a host's
+// device shows the invited person in their colour at once (D742 §2, D752 §11); a guest's new link,
+// the place it keeps.
+func TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	session, host := stage.opened.SessionID, stage.owner.UserID
+	first, err := stage.hub.AddLink(t.Context(), session, host, "first", OfferingEveryRight(Rights{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := stage.hub.AddLink(t.Context(), session, host, "second", OfferingEveryRight(Rights{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined, err := stage.hub.Join(t.Context(), first.Secret, "first", nil, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joined.MemberID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []int{first.JoinOrder, second.JoinOrder, again.JoinOrder}
+	if want := []int{1, 2, 1}; !slices.Equal(got, want) {
+		t.Errorf("the links made say join orders %v; want %v", got, want)
+	}
+}
+
 // The roster names each member's device as the first of theirs that named itself in its hello said it,
 // the one they joined on, one line and capped; a device of theirs that attaches after does not rename
 // them, and one that names none leaves them unnamed (D742 §3).
