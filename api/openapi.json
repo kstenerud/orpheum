@@ -6810,7 +6810,7 @@
             "type": "string"
           },
           "linkKbps": {
-            "description": "The player's estimate of the link after a chunk, kbit/s",
+            "description": "The player's estimate of the link as it switched, kbit/s",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -6822,7 +6822,7 @@
             "type": "integer"
           },
           "rung": {
-            "description": "A chunk's quality, or the one a switch went to, the lowest 0",
+            "description": "A picture chunk's quality, or the one a switch went to, the lowest 0",
             "format": "int64",
             "maximum": 99,
             "minimum": 0,
