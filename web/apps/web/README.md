@@ -448,10 +448,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   2026-10-26). `src/sound.test.tsx`.
 - **The original chosen on a link remembered short of it starts on the ladder, and moves to it by
   itself** (the owner, 2026-11-15): the core starts it on the highest rung the link carries, by
-  the share a start on the ladder chooses by, and says so (`isOriginalWaitingForTheLink`); under
-  the film and in ⁝ the original's button gives way to word that the film plays its rung until the
-  link carries the original, and once moved up, ⁝ says it plays the original (D501 §3), debug tools
-  as the button is. Once the playback's link has carried at least `linkOverTheFileAtLeast` times
+  the share a start on the ladder chooses by, and says so (`isOriginalWaitingForTheLink`); in
+  the Debug drawer the original's button gives way to word that the film plays its rung until the
+  link carries the original, and once moved up, the Debug drawer says it plays the original (D501
+  §3), where the button is (R72). Once the playback's link has carried at least `linkOverTheFileAtLeast` times
   the file's rate at every look for `originalAfterLinkCarriesMs`, with the film's buffer full
   (`ChunkedPlayback.isAheadFull`, the forward buffer's own target) and the device's data cap
   letting the file play (D489), the page asks for the original from where the film stands
@@ -686,8 +686,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   casting, the one way to bring the film back, D388: the page has no Stop of its own); the timeline
   and the bar (`useRemoteSource`, `src/session-remote.tsx`), working the session the tab hosts while
   Watch Together is on too; Talk, Subtitles, Sound track and ⁝ over the receiver's, ⁝ with no
-  bare player and no Start over, and How it plays read-only (`src/how-it-plays.tsx`, which the
-  player's own ⁝ shows of this device's playback too). The Play page's keys work the castee as its
+  Start over, and in the Debug drawer How it plays read-only (`src/how-it-plays.tsx`, which shows
+  this device's own playback there too, R72). The Play page's keys work the castee as its
   buttons do, by the one handler the video's are (`useStageCommands`, its `PlayerStage` the castee's
   with its stage as the picture, the overlay's too): Space plays or pauses, Left and Right step
   10 s, + and − step the castee's level 10 % (D548 §6) and M mutes it where it says one, F does
@@ -1361,12 +1361,11 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   `src/player-menus.test.tsx`, `src/player-menus-input.browser.test.tsx`,
   `src/drop-down.test.tsx`, `src/drop-down.browser.test.tsx`; on devices, VQ338, VQ339.
 - **The player's ⁝ keeps no sound setting, in the menu spec's order** (D538 §8, §10, the
-  revamp's menu spec): Start over, Quality, the subtitles' timing,
-  the bare player, Report a problem, For testers, and How it plays last; every sound setting is in
-  the Sound menu (`src/sound-menu.tsx`). Quality is Automatic or one of the device's Data use
-  choices in GB per hour (`QualityChoices`, `src/data-cap-choices.tsx`; D488, D490, D493), each
-  doing what Data use did, and, last and for a person showing debug tools alone, Play the original
-  file, for one playback, keeping no cap. Both menus are worked alike by a mouse, a finger, the
+  revamp's menu spec): Start over, Quality, the subtitles' timing, Report a problem and For
+  testers; How it plays, the bare player and Play the original file are in the Debug drawer (R72).
+  Every sound setting is in the Sound menu (`src/sound-menu.tsx`). Quality is Automatic or one of
+  the device's Data use choices in GB per hour (`QualityChoices`, `src/data-cap-choices.tsx`; D488,
+  D490, D493), each doing what Data use did. Both menus are worked alike by a mouse, a finger, the
   keyboard and a remote at a phone's width upright and on its side, a computer's and a
   television's, focus always on a row and its ring shown. `src/player-menus.test.tsx`,
   `src/sound-menu.test.tsx`, `src/player-menus-input.browser.test.tsx`; on devices, VQ379.

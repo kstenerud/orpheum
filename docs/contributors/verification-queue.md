@@ -6248,3 +6248,26 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Upright, press full screen: report whether it stays full screen, the phone not turned.
   (`web/apps/web/src/phone-turned.ts`, `web/apps/web/src/phone-width.ts`,
   `web/apps/web/src/phone-turned.browser.test.tsx`)
+- [ ] **VQ510** — The Debug drawer on a TV (D755 §4, R72): debug tools are an admin's switch on
+  this device, drawn in one drawer opened from the window's bottom-right corner. Tests press keys in
+  a desktop browser; only a TV shows whether its d-pad reaches the corner and its Back closes the
+  drawer rather than leaving the page. The owner, on staging, signed in as an admin, on the TCL TV
+  in TV Bro and then a Fire TV in Silk:
+  1. Open Server › Developer and tick Show debug tools on this device: report whether a Debug opener
+     appears at the bottom-right, and whether it stays after a reload.
+  2. From a title's page, move by the d-pad to the opener: report whether it is reached, and from
+     which control.
+  3. Press OK: report whether the drawer opens with focus inside it and its readouts legible from the
+     couch.
+  4. Press Back: report whether the drawer closes, focus returns to the opener, and the page stays.
+  5. Sign in as a viewer on the same TV: report whether no opener shows.
+  (`web/apps/web/src/debug-tools.tsx`, `web/apps/web/src/debug-tools.css`,
+  `web/apps/web/src/developer.tsx`)
+- [ ] **VQ511** — A title's cast on a phone (R70): a film's page shows its cast's first eight, with
+  All cast and crew after them, and its files only to an admin. The owner, on staging, on the
+  Android phone in Chrome and then the iPhone in Safari, upright:
+  1. Open a film with a long cast: report whether eight people show, each name and role readable and
+     none cut off, and whether All cast and crew follows them.
+  2. Press All cast and crew: report whether everyone is listed.
+  3. As a viewer, report whether no File information shows; as an admin, whether it does.
+  (`web/apps/web/src/credits.tsx`, `web/apps/web/src/credits.css`, `web/apps/web/src/title.css`)
