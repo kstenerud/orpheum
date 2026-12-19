@@ -22,7 +22,7 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, type FakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const joined = {
@@ -63,7 +63,7 @@ function viewerServices(
   const place = fakePlace(address);
   return {
     services: {
-      ...servedBy(answers, heard, token),
+      ...servedBy({ ...iceOfSessionOne, ...answers }, heard, token),
       navigation: createNavigation(place),
       openTogetherSocket: server.openSocket,
     },
@@ -242,6 +242,8 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     await enter(mounted.container.querySelector("input"), "Gran");
     await submit(mounted.container.querySelector("form"));
     expect(heard).toEqual([
+      // The voice's relay servers, as the page's one connection was welcomed.
+      { methodAndPath: "GET /together/1/ice", body: undefined },
       { methodAndPath: "POST /together/join/check", body: { secret: "second-secret" } },
       { methodAndPath: "POST /together/join", body: { secret: "second-secret", name: "Gran" } },
     ]);

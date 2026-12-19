@@ -10,7 +10,7 @@ import { createNavigation } from "./navigation.ts";
 import { buttonWithText, click, mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { startNeededKey } from "./start-needed.ts";
 import { firstJoinLeadMs, startAheadOfPointMs } from "./together-start.ts";
 import { GuestsWayIn } from "./play-join.tsx";
@@ -41,6 +41,7 @@ async function startsAsTheGroup(state: "playing" | "paused"): Promise<Record<str
   const services = {
     ...servedBy(
       {
+        ...iceOfSessionOne,
         "POST /playback/t/report": [204, undefined],
         "POST /together/playback": [200, directDecision()],
       },

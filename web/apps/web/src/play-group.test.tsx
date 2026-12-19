@@ -16,6 +16,7 @@ import {
   fire,
   mount,
   servedBy,
+  settleUntil,
   submit,
   type Answers,
   type Heard,
@@ -24,7 +25,7 @@ import {
 import { directDecision } from "./test-fixtures.ts";
 import type { Services } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, type FakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { cornerNoteShownMs } from "./corner-note-shown.ts";
 import { GuestsWayIn } from "./play-join.tsx";
@@ -76,7 +77,7 @@ function viewerServices(
   const place = fakePlace(address);
   return {
     services: {
-      ...servedBy({ ...onThePlayback, ...answers }, heard, token),
+      ...servedBy({ ...iceOfSessionOne, ...onThePlayback, ...answers }, heard, token),
       navigation: createNavigation(place),
       openTogetherSocket: server.openSocket,
     },
@@ -309,6 +310,8 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       },
     });
     expect(heard).toEqual([
+      // The voice's relay servers, as the page's one connection is welcomed.
+      { methodAndPath: "GET /together/1/ice", body: undefined },
       {
         methodAndPath: "POST /together/playback",
         body: {
@@ -671,6 +674,10 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       mounted.container.querySelector('section[aria-label="The film"]');
     expect(film()).toBeNull();
     expect(sockets).toHaveLength(1);
+    /** Whether the voice has begun: it asks for its relay's servers as it does. */
+    const hasVoiceBegun = (): boolean =>
+      viewer.heard.some((each) => each.methodAndPath === "GET /together/1/ice");
+    expect(hasVoiceBegun()).toBe(false);
     const tappedVideos: HTMLMediaElement[] = [];
     const muting = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "muted");
     Object.defineProperty(HTMLMediaElement.prototype, "muted", {
@@ -687,7 +694,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     }
     expect(overlay()).toBeNull();
     expect(film()).not.toBeNull();
-    expect(sockets).toHaveLength(2);
+    // The voice begins on the page's one connection, opening none of its own.
+    await settleUntil(hasVoiceBegun);
+    expect(sockets).toHaveLength(1);
     await server.say({
       type: "group",
       seq: 2,
@@ -776,8 +785,11 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       group: { state: "paused", positionMs: 0, rate: 1, fileId: 5 },
     });
     await fire(mounted.container.querySelector("video"), new Event("error"));
-    // Nothing of the host's file.
-    expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /together/playback"]);
+    // Nothing of the host's file: only the voice's relay servers, as its connection is welcomed.
+    expect(heard.map((each) => each.methodAndPath)).toEqual([
+      "GET /together/1/ice",
+      "POST /together/playback",
+    ]);
     mounted.unmount();
   });
 });

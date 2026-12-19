@@ -194,6 +194,7 @@ export function FollowsTheGroupHere(props: { readonly credential: string }): JSX
   const { connection, snapshot } = useTogether({
     credential: props.credential,
     sessionToken: token,
+    role: "video", // it plays the group's film here
   });
   const kept = useKeptVideo();
   return (

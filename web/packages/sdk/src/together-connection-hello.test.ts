@@ -361,3 +361,67 @@ describe("a castee handed its cast again by a newer credential (the Chromecast o
     vi.useRealTimers();
   });
 });
+
+describe("a page's one connection, whose part is what the page does now", () => {
+  it("says a new role at once with whether it can set its rate, once per change, and in each hello after", () => {
+    vi.useFakeTimers();
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      role: "panel",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    expect(sockets.sent[0]).toMatchObject({ type: "hello", role: "panel" });
+    expect(sockets.sent[0]).not.toHaveProperty("canSetRate");
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const roles = (): unknown[] => sockets.sent.filter((each) => each["type"] === "role");
+    connection.setRole("video");
+    connection.setRole("video");
+    connection.setRole("panel");
+    expect(roles()).toEqual([
+      { type: "role", role: "video", canSetRate: true },
+      { type: "role", role: "panel" },
+    ]);
+    connection.setRole("both");
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    expect(sockets.sent.at(-1)).toMatchObject({ type: "hello", role: "both", canSetRate: true });
+    vi.useRealTimers();
+  });
+
+  it("says where it is at the interval set last", () => {
+    vi.useFakeTimers();
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      stateEveryMs: 60_000,
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.setPlayer(() => ({
+      fileId: 3,
+      positionMs: 1000,
+      isPlaying: false,
+      isBuffering: false,
+    }));
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    const states = (): number => sockets.sent.filter((each) => each["type"] === "state").length;
+    const atWelcome = states();
+    // Within the pings' silence limit, as nothing answers them here.
+    connection.setStateEveryMs(4000);
+    vi.advanceTimersByTime(4000);
+    expect(states()).toBe(atWelcome + 1);
+    connection.setStateEveryMs(8000);
+    vi.advanceTimersByTime(7000);
+    expect(states()).toBe(atWelcome + 1);
+    vi.advanceTimersByTime(1000);
+    expect(states()).toBe(atWelcome + 2);
+    vi.useRealTimers();
+  });
+});

@@ -10,7 +10,7 @@ import { createNavigation } from "./navigation.ts";
 import { buttonWithText, click, fire, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
@@ -49,7 +49,10 @@ async function playedFromOutside(rights: {
   const server = fakeTogetherServer();
   const services = {
     ...servedBy(
-      { "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })] },
+      {
+        ...iceOfSessionOne,
+        "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+      },
       [],
     ),
     navigation: createNavigation(fakePlace("/together")),

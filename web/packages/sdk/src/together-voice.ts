@@ -20,12 +20,11 @@ import {
   type VoiceMicrophone,
   type VoicePartner,
 } from "./together-voice-call.ts";
-import {
-  createTogetherConnection,
-  type RelaysVoiceSignals,
-  type TogetherConnection,
-  type TogetherConnectionOptions,
-  type VoiceCallStep,
+import type {
+  RelaysVoiceSignals,
+  TogetherConnection,
+  TogetherConnectionOptions,
+  VoiceCallStep,
 } from "./together-connection.ts";
 import {
   startingTuning,
@@ -113,19 +112,25 @@ export interface TogetherVoice {
  * What voice needs: what its second device of the membership, attached for voice (D120), connects
  * by, its page's showing again checking its socket at once; its relay's ICE servers; its devices.
  */
+/**
+ * The page's one connection of the membership, held for voice until released: voice rides it, as a
+ * page is one device to its session whatever it shows, and is no second device of its own.
+ */
+export interface HeldVoiceConnection {
+  readonly connection: TogetherConnection & RelaysVoiceSignals & TellsLink;
+  /** Lets the connection go: the page closes it once nothing else holds it. */
+  readonly release: () => void;
+}
+
 export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extends Pick<
   TogetherConnectionOptions,
-  | "credential"
-  | "clientScript"
-  | "name"
-  | "release"
-  | "deviceName"
-  | "sessionToken"
-  | "openSocket"
-  | "monotonicMs"
-  | "page"
-  | "leftPage"
+  "monotonicMs"
 > {
+  /**
+   * Holds the page's connection of the membership for voice, opened by whoever holds it; the
+   * holder makes the device one that takes calls (a "panel" or "both" role: the others call no other).
+   */
+  readonly holdConnection: () => HeldVoiceConnection;
   /** The relay's ICE servers for this membership (GET /together/{id}/ice). */
   readonly fetchIceServers: () => Promise<readonly IceServer[]>;
   readonly devices: VoiceDevices<Microphone>;
@@ -188,6 +193,8 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   #generation = 0;
   #microphone: Microphone | undefined;
   #connection: (TogetherConnection & RelaysVoiceSignals & TellsLink) | undefined;
+  /** Lets the held connection go (HeldVoiceConnection.release); undefined while none is held. */
+  #release: (() => void) | undefined;
   #unsubscribes: (() => void)[] = [];
   /** This device's id on the voice connection now: a new one on each welcome. */
   #ownDeviceId: number | undefined;
@@ -311,7 +318,8 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     clearInterval(this.#measuring);
     this.#measuring = undefined;
     this.#stopLookingAtLink?.();
-    this.#connection?.close();
+    this.#release?.();
+    this.#release = undefined;
     this.#connection = undefined;
     this.#ownDeviceId = undefined;
     this.#change({ ...offSnapshot, partnerGains: this.#snapshot.partnerGains });
@@ -368,22 +376,14 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     return [...this.#calls.values()].map((entry) => entry.partner());
   }
 
-  /** Attaches a second device of this membership, for voice alone (D120). */
+  /**
+   * Holds the page's connection of this membership for voice, and follows what it says from now:
+   * it may be connected already, as the page's other parts hold it too.
+   */
   #attach(): void {
-    const connection = createTogetherConnection({
-      credential: this.#options.credential,
-      clientScript: this.#options.clientScript,
-      name: this.#options.name,
-      release: this.#options.release,
-      deviceName: this.#options.deviceName,
-      sessionToken: this.#options.sessionToken,
-      role: "panel",
-      openSocket: this.#options.openSocket,
-      monotonicMs: this.#options.monotonicMs,
-      page: this.#options.page,
-      leftPage: this.#options.leftPage,
-    });
+    const { connection, release } = this.#options.holdConnection();
     this.#connection = connection;
+    this.#release = release;
     this.#unsubscribes = [
       connection.subscribe(() => {
         this.#follow(connection);
@@ -392,7 +392,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
         this.#hear(fromDeviceId, signal);
       }),
     ];
-    connection.open();
+    this.#follow(connection);
     this.#measuring = setInterval(() => {
       this.#reportCalls(connection);
     }, voiceStatsEveryMs);

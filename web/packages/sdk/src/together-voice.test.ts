@@ -22,6 +22,7 @@ import {
   partnerGainMost,
   type TogetherVoice,
 } from "./together-voice.ts";
+import { heldAlone } from "./test-held-connection.ts";
 import type {
   MicrophoneProcessing,
   VoiceCall,
@@ -225,10 +226,12 @@ function rig(
   const prepared: number[] = [];
   const processedAsked: MicrophoneProcessing[] = [];
   const voice = createTogetherVoice({
-    credential: "membership",
-    ...claims,
-    openSocket: server.open,
-    monotonicMs: () => rigNowMs,
+    ...heldAlone({
+      credential: "membership",
+      ...claims,
+      openSocket: server.open,
+      monotonicMs: () => rigNowMs,
+    }),
     fetchIceServers: () => {
       iceAsked.push(iceAsked.length);
       return Promise.resolve([relay]);

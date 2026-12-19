@@ -130,7 +130,11 @@ function GuestSessionOf(props: {
   readonly onSession: (session: GuestSession | undefined) => void;
 }): null {
   const { membership, onSession } = props;
-  const { connection, snapshot } = useTogether({ credential: membership.credential });
+  // The guest's player's connection too: the group's film page plays on it (play-group.tsx).
+  const { connection, snapshot } = useTogether({
+    credential: membership.credential,
+    role: "video",
+  });
   // Everyone in the session is heard from the start, once the page's own device is welcomed and the
   // page has had its tap; Talk only opens the microphone (D281 §1).
   const inUse = useVoice(membership, undefined, {

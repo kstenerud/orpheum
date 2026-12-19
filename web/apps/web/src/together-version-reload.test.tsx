@@ -15,7 +15,7 @@ import { forgetReloadFor, markReload, mayReloadFrom } from "./reload-mark.ts";
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { buttonWithText, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
@@ -113,7 +113,7 @@ async function guestAnswered(
   window.localStorage.setItem("orpheum.together.viewer", membership);
   const server = fakeTogetherServer();
   const services = {
-    ...servedBy({ "GET /me/together": [200, { sessions: [] }] }, [], undefined),
+    ...servedBy({ ...iceOfSessionOne, "GET /me/together": [200, { sessions: [] }] }, [], undefined),
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };

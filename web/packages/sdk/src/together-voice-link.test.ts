@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TogetherSocketListeners } from "./together.ts";
 import { linkLookEveryMs } from "./together-link.ts";
 import { createTogetherVoice, type TogetherVoice } from "./together-voice.ts";
+import { heldAlone } from "./test-held-connection.ts";
 import type { VoiceCall, VoiceCallSetup, VoiceMicrophone } from "./together-voice-call.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
 
@@ -70,18 +71,20 @@ async function hearing(): Promise<Hearing> {
   const sent: Record<string, unknown>[] = [];
   const calls: FakeCall[] = [];
   const voice = createTogetherVoice({
-    credential: "membership",
+    ...heldAlone({
+      credential: "membership",
+      openSocket: (listeners) => {
+        sockets.push(listeners);
+        return {
+          send: (text) => {
+            sent.push(JSON.parse(text) as Record<string, unknown>);
+          },
+          close: () => undefined,
+        };
+      },
+      monotonicMs: () => 1000,
+    }),
     relay: undefined,
-    openSocket: (listeners) => {
-      sockets.push(listeners);
-      return {
-        send: (text) => {
-          sent.push(JSON.parse(text) as Record<string, unknown>);
-        },
-        close: () => undefined,
-      };
-    },
-    monotonicMs: () => 1000,
     fetchIceServers: () => Promise.resolve([]),
     devices: {
       openMicrophone: () => Promise.reject(new Error("no microphone here")),

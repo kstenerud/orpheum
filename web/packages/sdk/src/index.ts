@@ -277,6 +277,7 @@ export { playerSoundRangeIn } from "./playback-sound.ts";
 export type {
   CarriesPictureChoices,
   CarriesSoundChoices,
+  ChangesItsPart,
   ConnectionStatus,
   GroupCommand,
   PlayerNote,

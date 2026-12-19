@@ -21,7 +21,7 @@ import {
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
@@ -97,6 +97,7 @@ async function playingTheGroupsFilm(
   const services = {
     ...servedBy(
       {
+        ...iceOfSessionOne,
         "POST /together/playback": [200, directDecision({})],
         "POST /playback/t/report": [204, undefined],
         // Its interest in the film's chunks, said by its playback session (§4 B6).
@@ -221,6 +222,7 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision()],
           "POST /playback/t/report": [200, { lowerQuality: offer }],
           "PUT /playback/t/wants": [204, null],

@@ -16,7 +16,7 @@ import { noteStartEntered, takeStartMarks } from "./start-marks.ts";
 import { buttonWithText, click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, type FakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { forgetMembership } from "./together-storage.ts";
 import { GroupFilmPage } from "./play-group.tsx";
@@ -72,7 +72,7 @@ describe("whose a Play page's film is (D384 §2)", () => {
     const server = fakeTogetherServer();
     mounted = await mount(
       withServices(<WhoseFilm fileId={fileId} own={<p>own film</p>} />, {
-        ...servedBy({}, [], "token"),
+        ...servedBy({ ...iceOfSessionOne }, [], "token"),
         navigation,
         openTogetherSocket: server.openSocket,
       }),
@@ -153,6 +153,7 @@ describe("the group's film on a guest's Play page (D384 §2)", () => {
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
           // The signed-in guest's own sound, sent with their ask (D598 §2).
           "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
@@ -191,7 +192,7 @@ describe("an old address of Watch Together's page (D384 §2)", () => {
       JSON.stringify({ sessionId: 1, credential: "host-credential" }),
     );
     const server = fakeTogetherServer();
-    const services = servedBy({}, [], "token");
+    const services = servedBy({ ...iceOfSessionOne }, [], "token");
     services.navigation.go({ screen: "watch-together" });
     const mounted = await mount(
       withServices(<TogetherLeft />, { ...services, openTogetherSocket: server.openSocket }),

@@ -11,7 +11,7 @@ import { createNavigation } from "./navigation.ts";
 import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
@@ -43,7 +43,10 @@ describe("a Watch Together guest by link's top bar (D555 §9)", () => {
     const server = fakeTogetherServer();
     const services = {
       ...servedBy(
-        { "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })] },
+        {
+          ...iceOfSessionOne,
+          "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+        },
         [],
       ),
       navigation: createNavigation(fakePlace("/together")),

@@ -23,7 +23,7 @@ import { directDecision, television } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { heldUpright } from "./test-castee.tsx";
 import { opened } from "./test-player-menus.tsx";
-import { liveAndSession } from "./test-together.ts";
+import { liveAndSession, iceOfSessionOne } from "./test-together.ts";
 import { GroupFilmPage } from "./play-group.tsx";
 
 /** The guest's membership of session 1, as their browser keeps it. */
@@ -85,6 +85,7 @@ async function groupFilm(
   const services = {
     ...servedBy(
       {
+        ...iceOfSessionOne,
         "POST /together/playback": [200, directDecision({})],
         "GET /me": [200, signedInOnDevice7],
         "GET /me/devices": [200, { devices }],

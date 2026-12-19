@@ -568,15 +568,20 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // added: the one control set (control-set.ts, R90), which the bar, the pad and the overlay
 // each draw from in place of their own rules, a guest's controls hidden, not greyed (R24, R45; the
 // UI revamp's slice 0, D756). Meant: one place decides which buttons a surface shows.
+// Then, 2026-12-19, the entry 314 to 315 kB and the page that joins a session 718 to 719 kB, each by
+// under 1 kB at its edge: the page's one Watch Together connection per membership, held by every
+// part that reads it and its voice (session-connection.ts), and the role it says anew as what the
+// page does changes (the SDK's setRole and setStateEveryMs). No dependency came with it. Meant: a
+// page shows as one device of its person's, not one per part.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 314,
+  "apps/web/src/client-main.tsx": 315,
   /** Every other page that plays nothing. */
   other: 386,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 718,
+  playing: 719,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

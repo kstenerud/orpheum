@@ -25,7 +25,7 @@ import {
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer, liveAndSession } from "./test-together.ts";
+import { fakeTogetherServer, liveAndSession, iceOfSessionOne } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
 import { isSessionPanelOpen } from "./session-panel-open.ts";
@@ -66,6 +66,7 @@ function signedInGuest(
     services: {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "GET /me": [200, { id: 4, name: "Gran", role: "user", isAdmin: false }],
           "GET /client-settings": [200, {}],
           "GET /me/together": [200, { sessions: [] }],
@@ -87,7 +88,10 @@ function signedInGuest(
   };
 }
 
-/** A socket a page opened: the role its hello said, and whether the page has closed it. */
+/**
+ * A socket a page opened: the role its hello said, or its last role message since, and whether the
+ * page has closed it.
+ */
 interface KeptSocket {
   role: string | undefined;
   isClosed: boolean;
@@ -111,7 +115,7 @@ function keptSockets(openSocket: OpenTogetherSocket): {
           if (
             typeof message === "object" &&
             message !== null &&
-            Reflect.get(message, "type") === "hello"
+            ["hello", "role"].includes(String(Reflect.get(message, "type")))
           ) {
             const role: unknown = Reflect.get(message, "role");
             kept.role = typeof role === "string" ? role : "video";
@@ -240,7 +244,9 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
     const { services, heard, sockets } = made;
     await click(mounted.container.querySelector(".now-playing .now-playing__session"));
-    await settleUntil(() => sockets.session.openedCount() > 1); // the panel's own
+    // The panel reads the page's one connection, the bar's: it opens none of its own.
+    await settleUntil(() => isSessionPanelOpen());
+    expect(sockets.session.openedCount()).toBe(1);
     await sockets.session.acceptEach();
     await sockets.session.say({
       ...welcome,
@@ -376,8 +382,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await click(buttonWithText(container, "Tap to continue"));
     await sockets.session.acceptEach();
     await sockets.session.say(playing);
-    // Heard from the start: the voice attaches its own device beside the page's (D281 §1).
-    await settleUntil(() => kept.opened.filter((socket) => !socket.isClosed).length === 3);
+    // Heard from the start: the voice takes calls on the page's own device, which plays and talks.
+    await settleUntil(() => kept.opened[1]?.role === "both");
     await sockets.session.acceptEach();
     return { services, sockets, opened: kept.opened, mounted };
   }
@@ -386,8 +392,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     const { services, sockets, opened, mounted } = await onTheGroupsFilm();
     const before = opened.length;
     const open = opened.filter((socket) => !socket.isClosed);
-    // The shell's live connection, the page's own device and the voice's.
-    expect(open.slice(1).map((socket) => socket.role)).toEqual(["video", "panel"]);
+    // The shell's live connection, and the page's one device, its player's and its voice's.
+    expect(open.slice(1).map((socket) => socket.role)).toEqual(["both"]);
     await sockets.session.say({
       type: "group",
       seq: 2,
@@ -459,12 +465,14 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await click(buttonWithText(container, "Tap to continue"));
     await sockets.session.acceptEach();
     await sockets.session.say(playing);
-    // Heard from the start: the voice attaches its own device beside the page's (D281 §1).
-    await settleUntil(() => kept.opened.filter((socket) => !socket.isClosed).length === 3);
+    // Heard from the start: the voice takes calls on the page's own device, which plays and talks.
+    await settleUntil(() => kept.opened.some((socket) => socket.role === "both"));
     await sockets.session.acceptEach();
     const sessions = kept.opened.slice(1);
     expect(sessions.filter((socket) => socket.isClosed)).toEqual([]);
-    expect(sessions.filter((socket) => socket.role === "video")).toHaveLength(1);
+    // One device of the page's, from the join to the film: never one per part (the bar, the player,
+    // the voice), which the others saw as several of this person's.
+    expect(sessions.map((socket) => socket.role)).toEqual(["both"]);
     mounted.unmount();
   });
 
@@ -475,7 +483,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     );
     const sockets = liveAndSession(1);
     const services = {
-      ...servedBy({ "POST /together/join/check": [204, undefined] }),
+      ...servedBy({ ...iceOfSessionOne, "POST /together/join/check": [204, undefined] }),
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: sockets.openSocket,
     };
@@ -500,7 +508,7 @@ describe("a guest by link alone on the Play page of the group's film (D740's sli
     const server = fakeTogetherServer(); // signed in to nothing: no live connection of the app's
     return {
       services: {
-        ...servedBy({ "POST /together/playback": [200, directDecision({})] }),
+        ...servedBy({ ...iceOfSessionOne, "POST /together/playback": [200, directDecision({})] }),
         navigation: createNavigation(fakePlace(address)),
         openTogetherSocket: server.openSocket,
       },

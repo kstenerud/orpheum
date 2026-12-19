@@ -547,10 +547,19 @@ The web client: the browser and phone interface, served embedded by the core. MP
   person's sessions again each time its live connection says their part changed (`src/live.tsx`),
   so what it offers follows a start, a move or an end on another device with no reload.
   `src/together-mine.test.ts`, `src/together-over-the-film.test.tsx`, `src/together-voice.test.tsx`.
+- **A page holds one Watch Together connection per membership** (`src/session-connection.ts`): the
+  server counts each socket as a device, so a page that opened one for its bar, one for what plays
+  and one for its voice showed as three of its person's devices. Every reader (`useTogether`) and the
+  voice (`useVoice`) holds the one connection, which opens as the first holds it and closes as the
+  last lets it go; its role is what the page does now, "video" while a player plays, "both" while its
+  voice talks too, else "panel", said anew over the same socket as it changes (the SDK's `setRole`),
+  and it says where it is as often as its most demanding reader asks. Only that module makes one; a
+  cast's receiver keeps its two credentials' two. `src/session-connection.test.ts`,
+  `src/play-group-shell.test.tsx`.
 - **What the tab knows of a Watch Together session is one store** (D740 §1;
   `src/session-store.ts`): its people in join order, who talks, who did what last, each one's
   rights, the host, where the film stands, and the session hosted on another device. The tab's
-  connections (`useTogether`) and its voice (`useVoice`) feed it, another's talk as this tab hears
+  connections (`useTogether`, `useVoice`) feed it, another's talk as this tab hears
   their voice, measured where it plays (D742 §1; `src/voice-talking.ts`); a reader reads it
   (`useSessionState`), as the now-playing bar does, and the places still reading a connection's
   roster move to it slice by slice (plans/playback-2026-12-17.md §4); what a person may do is

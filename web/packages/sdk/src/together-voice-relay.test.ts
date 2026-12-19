@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TogetherSocketListeners } from "./together.ts";
 import { callRetryWaitsMs, createTogetherVoice, type TogetherVoice } from "./together-voice.ts";
+import { heldAlone } from "./test-held-connection.ts";
 import type { VoiceCall, VoiceCallSetup, VoiceMicrophone } from "./together-voice-call.ts";
 import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 import { RelayCredentials } from "./rtc-relay-credentials.ts";
@@ -102,16 +103,18 @@ async function hearing(relay: VoiceRelay | undefined = page): Promise<Rig> {
   const sent: Record<string, unknown>[] = [];
   const calls: FakeCall[] = [];
   const voice = createTogetherVoice({
-    credential: "membership",
+    ...heldAlone({
+      credential: "membership",
+      openSocket: (listeners) => {
+        sockets.push(listeners);
+        return {
+          send: (text) => sent.push(JSON.parse(text) as Record<string, unknown>),
+          close: () => undefined,
+        };
+      },
+      monotonicMs: () => nowMs,
+    }),
     relay,
-    openSocket: (listeners) => {
-      sockets.push(listeners);
-      return {
-        send: (text) => sent.push(JSON.parse(text) as Record<string, unknown>),
-        close: () => undefined,
-      };
-    },
-    monotonicMs: () => nowMs,
     fetchIceServers: () => Promise.resolve([ownServer]),
     devices: {
       openMicrophone: () => Promise.reject(new Error("no microphone here")),

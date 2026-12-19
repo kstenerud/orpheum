@@ -27,7 +27,7 @@ function pageUnderALoader(): void {
 
 /** A device's connection to its session, as a guest's page has it. */
 function Device(): JSX.Element {
-  useTogether({ credential: "viewer-credential" });
+  useTogether({ credential: "viewer-credential", role: "video" });
   return <p>device</p>;
 }
 

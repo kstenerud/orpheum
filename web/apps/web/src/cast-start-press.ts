@@ -121,6 +121,8 @@ export function useEndsWithTheCast(cast: CastToReceive, onGone: () => void): voi
   const { connection, snapshot } = useTogether({
     credential: cast.membershipCredential,
     sessionToken: token,
+    // The cast's castee, which its sender hears only from a player (the core's cast heartbeat).
+    role: "video",
   });
   useCastStateTold(connection, "waitingForOK");
   const isEnded = snapshot?.status === "ended";

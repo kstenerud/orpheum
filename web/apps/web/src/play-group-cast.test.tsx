@@ -22,7 +22,7 @@ import {
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { liveAndSession } from "./test-together.ts";
+import { liveAndSession, iceOfSessionOne } from "./test-together.ts";
 import { GroupFilmPage } from "./play-group.tsx";
 
 /** The guest's membership of session 1, as their browser keeps it. */
@@ -53,6 +53,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
           "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
@@ -102,6 +103,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
   it("carries Watch Together on the cast's controls, its panel in the button's dialog with Leave and no volume, not on the page (D440 §5, §6, §8)", async () => {
     const services = servedBy(
       {
+        ...iceOfSessionOne,
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
         "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
         "GET /me/together": [200, { sessions: [] }],
@@ -184,6 +186,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
           "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
@@ -343,6 +346,7 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
           "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
           "GET /me/devices": [200, { devices }],
@@ -386,7 +390,7 @@ describe("a signed-in guest's leader debug view (the owner, 2026-10-29)", () => 
   it("marks the device leading and this one on the guest's page, by their own Show debug tools", async () => {
     for (const showsDebugTools of [false, true]) {
       const services = {
-        ...servedBy({}, [], "token"),
+        ...servedBy({ ...iceOfSessionOne }, [], "token"),
         navigation: createNavigation(fakePlace("/play/5")),
       };
       const sockets = liveAndSession(1); // the live connection opens first

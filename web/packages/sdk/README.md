@@ -298,8 +298,8 @@ events, streams and `WebSocket`.
   newest few. `src/together-connection-hello.test.ts`. **Its page shown again, it pings at once and drops
   the socket as dead, the one way its pings drop one, unless answered within `shownAnswerWithinMs`**,
   and one waiting to connect again connects then: an S23 unlocked sat 20 s on a socket that heard
-  nothing (the owner's VQ105, 2026-10-29). The video device's and the voice device's connections are
-  given the page, and so is the page's live connection (`src/live-connection.ts`).
+  nothing (the owner's VQ105, 2026-10-29). The page's session connection, which its voice rides too
+  (`HeldVoiceConnection`), is given the page, and so is its live connection (`src/live-connection.ts`).
   `src/together-connection.test.ts`. **Its page left** (`pagehide`: navigated away, perhaps into the
   back/forward cache, where its socket stayed open and the core counted it present, leading, until
   its silence limit), **it closes its socket at once**, as closing the tab does, so the lead passes,

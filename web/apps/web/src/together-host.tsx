@@ -85,6 +85,7 @@ function HostLeading(
   const { connection, snapshot } = useTogether({
     credential: props.membership.credential,
     sessionToken: token,
+    role: "video", // the host's player
   });
   const { fileId, video, startPositionMs, onOver, delivery } = props;
   const isWelcomed = snapshot?.status === "connected";

@@ -13,7 +13,7 @@ import { createNavigation } from "./navigation.ts";
 import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GroupFilmPage } from "./play-group.tsx";
 
 beforeEach(() => {
@@ -56,7 +56,7 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
           cannotKeepUp={undefined}
           hasNext={hasNext}
         />,
-        { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket },
+        { ...servedBy({ ...iceOfSessionOne }, [], "token"), openTogetherSocket: server.openSocket },
       ),
     );
     await server.accept();
@@ -93,6 +93,7 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
           "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
         },

@@ -10,17 +10,15 @@ import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
-import { builtScriptOf } from "./app-update.ts";
 import { connectionOf } from "./data-cap.ts";
 import { browserFamily } from "./path-choice.ts";
 import { useServices } from "./services.ts";
 import { useIceServersFetch } from "./together-ice.ts";
 import type { Membership } from "./together-storage.ts";
-import { monotonicMs } from "./use-together.ts";
-import { thisDeviceName } from "./device.ts";
-import { pageClaims } from "./page-build.ts";
+import { holdConnection, monotonicMs } from "./session-connection.ts";
 import { noteTalking } from "./session-store.ts";
 import { showNotice } from "./notice.ts";
+import { useConnectionOf } from "./use-together.ts";
 import { useOthersTalkingNoted } from "./voice-talking.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
@@ -54,19 +52,17 @@ export function useVoice(
   } = {},
 ): VoiceInUse {
   const { isReady = true, devices: pageDevices } = page;
-  const { openTogetherSocket, voiceDevices } = useServices();
+  const { voiceDevices } = useServices();
   const devices = useMemo(() => pageDevices ?? voiceDevices(), [pageDevices, voiceDevices]);
   const { sessionId, credential } = membership;
   const fetchIceServers = useIceServersFetch(sessionId, credential);
+  const of = useConnectionOf(credential, sessionToken);
   const voice = useMemo(
     () =>
       createTogetherVoice({
-        credential,
-        clientScript: builtScriptOf(document),
-        ...pageClaims(document),
-        deviceName: thisDeviceName(),
-        sessionToken,
-        openSocket: openTogetherSocket,
+        // The page's one connection of the membership, which takes calls while the voice holds it:
+        // voice is no device of its own (session-connection.ts).
+        holdConnection: () => holdConnection(of, { isPlayer: false, isVoice: true }),
         monotonicMs,
         fetchIceServers,
         devices,
@@ -76,11 +72,8 @@ export function useVoice(
           browser: browserFamily(navigator.userAgent),
           network: () => connectionOf(navigator),
         },
-        page: document,
-        // Left, its socket closes at once; back from the back/forward cache, it connects again.
-        leftPage: window,
       }),
-    [fetchIceServers, credential, sessionToken, openTogetherSocket, devices],
+    [fetchIceServers, of, devices],
   );
   useEffect(
     () => () => {

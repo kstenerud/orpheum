@@ -21,7 +21,7 @@ import {
 } from "./test-dom.tsx";
 import type { Services } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
 
@@ -66,7 +66,7 @@ async function endedFor(
   );
   const server = fakeTogetherServer();
   const services = {
-    ...servedBy({ "GET /me/together": [200, { sessions: [] }] }, [], token),
+    ...servedBy({ ...iceOfSessionOne, "GET /me/together": [200, { sessions: [] }] }, [], token),
     navigation: createNavigation(fakePlace(token === undefined ? "/together" : "/play/5")),
     openTogetherSocket: server.openSocket,
   };
@@ -96,7 +96,11 @@ describe("a Watch Together guest's page as their session ends", () => {
   it("takes a signed-in guest home whose session the server no longer has, as after its restart, not to a page saying the address has no invitation (the owner's Mac, staging, 2026-10-29)", async () => {
     const server = fakeTogetherServer();
     const services = {
-      ...servedBy({ "GET /me/together": [200, { sessions: [] }] }, [], "signed-in-token"),
+      ...servedBy(
+        { ...iceOfSessionOne, "GET /me/together": [200, { sessions: [] }] },
+        [],
+        "signed-in-token",
+      ),
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
@@ -114,6 +118,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "GET /me/together": [refusal(503, "unavailable"), [200, { sessions: [] }]],
         },
         [],
@@ -141,6 +146,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     const services = {
       ...servedBy(
         {
+          ...iceOfSessionOne,
           "GET /me/together": [200, { sessions: [] }],
           "POST /together/leave": refusal(404, "notFound"),
         },
@@ -176,7 +182,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     // The page loaded again, as an update reloads it: the membership is forgotten, the link spent.
     const again = await mount(
       withServices(<GuestsWayIn />, {
-        ...servedBy({}, [], undefined),
+        ...servedBy({ ...iceOfSessionOne }, [], undefined),
         navigation: createNavigation(fakePlace("/together")),
         openTogetherSocket: fakeTogetherServer().openSocket,
       }),
@@ -191,7 +197,11 @@ describe("a Watch Together guest's page as their session ends", () => {
     mounted.unmount();
     const again = await mount(
       withServices(<GuestsWayIn />, {
-        ...servedBy({ "POST /together/join/check": [204, undefined] }, [], undefined),
+        ...servedBy(
+          { ...iceOfSessionOne, "POST /together/join/check": [204, undefined] },
+          [],
+          undefined,
+        ),
         navigation: createNavigation(fakePlace("/together#another-secret")),
         openTogetherSocket: fakeTogetherServer().openSocket,
       }),

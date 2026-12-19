@@ -1,36 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  createTogetherConnection,
-  type CannotKeepUp,
-  type CarriesPictureChoices,
-  type CarriesSoundChoices,
-  type DeviceRole,
-  type Standing,
-  type TellsCannotKeepUp,
-  type TellsPlaybackAlone,
-  type TellsCastState,
-  type TellsStanding,
-  type TogetherConnection,
-  type TogetherEndReason,
-  type TogetherSnapshot,
+import type {
+  CannotKeepUp,
+  CarriesPictureChoices,
+  CarriesSoundChoices,
+  DeviceRole,
+  Standing,
+  TellsCannotKeepUp,
+  TellsPlaybackAlone,
+  TellsCastState,
+  TellsStanding,
+  TogetherConnection,
+  TogetherEndReason,
+  TogetherSnapshot,
 } from "@orpheum/sdk";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
-import { builtScriptOf } from "./app-update.ts";
 import { forgetRefusedHello, reloadsForRefusedHello } from "./newer-client.ts";
 import { useServices } from "./services.ts";
-import { thisDeviceName } from "./device.ts";
-import { pageClaims } from "./page-build.ts";
-import { feedSession } from "./session-store.ts";
+import {
+  connectionOf,
+  holdConnection,
+  type ConnectionHold,
+  type ConnectionOf,
+  type ConnectionPart,
+} from "./session-connection.ts";
 
-/**
- * The device's monotonic clock, in milliseconds: what a Watch Together player keeps time by, since
- * no clock is shared (D66), and a player measures its link by (D247 §1).
- */
-export function monotonicMs(): number {
-  return performance.now();
-}
+export { monotonicMs } from "./session-connection.ts";
 
 const subscribeToNothing = (): (() => void) => () => undefined;
 const noSnapshot = (): undefined => undefined;
@@ -41,15 +37,22 @@ export interface TogetherDevice {
   readonly credential: string | undefined;
   /** A signed-in host's session token, which goes in the hello too (D243 §2). */
   readonly sessionToken?: string | undefined;
-  /** What the device does for its member (D120): "video" when not given; a cast's remote plays nothing. */
-  readonly role?: DeviceRole | undefined;
-  /** How often it says where it is, in ms: the connection's own when not given (D555 §3). */
+  /**
+   * What this reader does for its member (D120): "video" for a player, "panel" for what plays
+   * nothing, a cast's remote too. The page's one connection takes the role of all its readers and
+   * its voice (session-connection.ts roleOf).
+   */
+  readonly role: DeviceRole;
+  /**
+   * How often it would have the device say where it is, in ms: the connection's own when not given
+   * (D555 §3). The page's connection says it as often as its most demanding reader asks.
+   */
   readonly stateEveryMs?: number | undefined;
 }
 
 /**
- * This device's connection to a Watch Together session as a playback device, by the membership's
- * credential, open while the component shows it, and what it knows now; both undefined without a
+ * The page's one connection to a Watch Together session by the membership's credential, held while
+ * the component shows it (session-connection.ts), and what it knows now; both undefined without a
  * credential.
  */
 export function useTogether(device: TogetherDevice): {
@@ -64,46 +67,14 @@ export function useTogether(device: TogetherDevice): {
     | undefined;
   readonly snapshot: TogetherSnapshot | undefined;
 } {
-  const { openTogetherSocket, onPathBack } = useServices();
-  const { credential, sessionToken, role, stateEveryMs } = device;
-  const connection = useMemo(
-    () =>
-      credential === undefined
-        ? undefined
-        : createTogetherConnection({
-            credential,
-            // The script the page runs, under a discovery's loader too, so the core's log ties what
-            // a device did to its build (a guest's AirPlay grant, VQ364, was logged with client="").
-            clientScript: builtScriptOf(document),
-            ...pageClaims(document),
-            deviceName: thisDeviceName(),
-            sessionToken,
-            role,
-            stateEveryMs,
-            openSocket: openTogetherSocket,
-            monotonicMs,
-            // Shown again, its socket is checked at once: an unlocked phone's may have died unseen.
-            page: document,
-            // The way to the core back, it connects again at once: its media plays on meanwhile.
-            pathBack: onPathBack,
-            // Left, perhaps for the back/forward cache, its socket closes at once and the lead passes,
-            // as closing the tab does; back from that cache, it connects again (the owner, 2026-10-29).
-            leftPage: window,
-          }),
-    [credential, sessionToken, role, stateEveryMs, openTogetherSocket, onPathBack],
+  const { role, stateEveryMs } = device;
+  const of = useConnectionOf(device.credential, device.sessionToken);
+  const connection = useMemo(() => (of === undefined ? undefined : connectionOf(of)), [of]);
+  const part = useMemo(
+    () => ({ isPlayer: role !== "panel", isVoice: role === "both", stateEveryMs }),
+    [role, stateEveryMs],
   );
-  useEffect(() => {
-    if (connection === undefined || credential === undefined) {
-      return undefined;
-    }
-    // What it hears of the session is the session's, in the one store of it (session-store.ts).
-    const detach = feedSession(credential, connection);
-    connection.open();
-    return () => {
-      connection.close(); // sending nothing: leaving stops no film for anyone (D364 §15)
-      detach();
-    };
-  }, [connection, credential]);
+  useHeld(of, part);
   const snapshot = useSyncExternalStore(
     connection?.subscribe ?? subscribeToNothing,
     connection?.snapshot ?? noSnapshot,
@@ -113,6 +84,50 @@ export function useTogether(device: TogetherDevice): {
     snapshot?.status === "ended" ? snapshot.endReason : undefined,
   );
   return { connection, snapshot };
+}
+
+/** Which of the page's connections a credential and token name, through the page's services. */
+export function useConnectionOf(credential: string, sessionToken: string | undefined): ConnectionOf;
+export function useConnectionOf(
+  credential: string | undefined,
+  sessionToken: string | undefined,
+): ConnectionOf | undefined;
+export function useConnectionOf(
+  credential: string | undefined,
+  sessionToken: string | undefined,
+): ConnectionOf | undefined {
+  const { openTogetherSocket, onPathBack } = useServices();
+  return useMemo(
+    () =>
+      credential === undefined
+        ? undefined
+        : { credential, sessionToken, openSocket: openTogetherSocket, pathBack: onPathBack },
+    [credential, sessionToken, openTogetherSocket, onPathBack],
+  );
+}
+
+/**
+ * Holds the page's connection of, while the component shows it, for part: a change of part changes
+ * what the hold says, and lets nothing go.
+ */
+function useHeld(of: ConnectionOf | undefined, part: ConnectionPart): void {
+  const hold = useRef<ConnectionHold | undefined>(undefined);
+  const partNow = useRef(part);
+  useEffect(() => {
+    partNow.current = part;
+    hold.current?.setPart(part);
+  }, [part]);
+  useEffect(() => {
+    if (of === undefined) {
+      return undefined;
+    }
+    const held = holdConnection(of, partNow.current);
+    hold.current = held;
+    return () => {
+      hold.current = undefined;
+      held.release();
+    };
+  }, [of]);
 }
 
 /**

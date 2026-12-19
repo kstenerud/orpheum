@@ -3,6 +3,8 @@
 import type { OpenTogetherSocket } from "@orpheum/sdk";
 import { act } from "react";
 
+import type { Answers } from "./test-dom.tsx";
+
 /**
  * A stand-in for the server's end of the Watch Together socket: what a screen's sockets said, and
  * the server's messages to the last one opened. Tests never touch the network.
@@ -28,6 +30,13 @@ export interface FakeTogetherServer {
   /** The network losing the last socket (1006), which the page reconnects from, and its renders. */
   readonly drop: () => Promise<void>;
 }
+
+/**
+ * A stand-in server's answer to the relay's ICE servers (GET /together/{id}/ice, D243 §8) of session
+ * 1, which a page's voice asks for as the page's one connection is welcomed: none, so every call is
+ * direct.
+ */
+export const iceOfSessionOne: Answers = { "GET /together/1/ice": [200, { iceServers: [] }] };
 
 /** A few turns of the event loop: what a message sets off, renders and all. */
 async function turns(): Promise<void> {

@@ -174,12 +174,13 @@ function useReceiversSessions(cast: CastToReceive): {
   const castSession = useTogether({
     credential: cast.membershipCredential,
     sessionToken: token,
-    role: isLeadingHosted ? "panel" : undefined,
+    role: isLeadingHosted ? "panel" : "video",
     stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)
   });
   const hosted = useTogether({
     credential: isOne ? undefined : cast.togetherCredential,
     sessionToken: token,
+    role: "video", // the hosted film it plays
   });
   const led = isLeadingHosted ? hosted : castSession;
   return {
