@@ -285,7 +285,7 @@ const changesCounted = {
 function isChangeCounted(
   message: LiveMessage,
 ): message is Extract<LiveMessage, { readonly type: keyof typeof changesCounted }> {
-  return Object.hasOwn(changesCounted, message.type);
+  return message.type === "together" || message.type === "devicesChanged"; // not hasOwn, which the cast receiver's Chromium 90 lacks
 }
 
 export type LiveMessage =
