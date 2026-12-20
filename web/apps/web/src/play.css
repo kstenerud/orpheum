@@ -109,17 +109,19 @@
    it, and a 4:3 film on a phone put the menus' row under the screen's foot. The page's foot is a
    step, not the room a page that scrolls ends on. Where the screen is too short even with the box
    at its least, the page scrolls, and arrives at its foot (page-controls.tsx). */
-.app-shell:has(.play > .film-player__stage + .page-controls) {
+.app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls) {
   display: flex;
   flex-direction: column;
   height: 100dvh;
 }
 
-.app-shell:has(.play > .film-player__stage + .page-controls) > * {
+.app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls)
+  > * {
   flex: none;
 }
 
-.app-shell:has(.play > .film-player__stage + .page-controls) > .app-shell__main {
+.app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls)
+  > .app-shell__main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -127,13 +129,15 @@
   padding-block-end: var(--space-3);
 }
 
-.app-shell__main > :not(.play) {
+.app-shell__main > :not(.play),
+.app-shell__main > .kept-player > :not(.play) {
   flex: none;
 }
 
-/* Through its playback's place (.play-layer, display: contents), which leaves .play the flex item. */
-.app-shell__main > .play:has(> .film-player__stage + .page-controls),
-.app-shell__main > .play-layer > .play:has(> .film-player__stage + .page-controls) {
+/* Through its place (.kept-player, kept-page.css) and its playback's (.play-layer), both display:
+   contents, which leave .play the flex item. */
+.app-shell__main > .kept-player > .play:has(> .film-player__stage + .page-controls),
+.app-shell__main > .kept-player > .play-layer > .play:has(> .film-player__stage + .page-controls) {
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
@@ -146,8 +150,12 @@
    scrolling to it. Before, it took its height first, the box of the film and its controls was
    shrunk under what they need, and the panel was drawn over the controls, none of them reached by a
    tap (the owner, 2026-12-15). */
-.app-shell__main > .play:has(> .film-player__stage + .page-controls) ~ *,
-.app-shell__main > .play-layer > .play:has(> .film-player__stage + .page-controls) ~ * {
+.app-shell__main > .kept-player > .play:has(> .film-player__stage + .page-controls) ~ *,
+.app-shell__main
+  > .kept-player
+  > .play-layer
+  > .play:has(> .film-player__stage + .page-controls)
+  ~ * {
   flex: 0 0 0;
   min-height: 0;
 }

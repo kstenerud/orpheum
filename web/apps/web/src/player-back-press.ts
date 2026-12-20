@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /*
- * What the player's ← does when pressed (R41, D753 §2), for BackArrow (player-back.tsx) to draw: a
- * film playing alone here goes into picture-in-picture where the browser has it; otherwise, and where
- * the browser refuses, the player is left for the page above, as the browser's own Back does (D367).
+ * What the player's ← does when pressed (R41, D753 §2), for BackArrow (player-back.tsx) to draw: the
+ * player is left for the page above, as the browser's own Back does (D367), and a film playing alone
+ * here goes into picture-in-picture first where the browser has it, playing on there, its Play page
+ * kept hidden under the page above (picture-in-picture-kept.ts); where the browser has none, or
+ * refuses, the film stops with the player, its place kept for Resume.
  */
 
 import type { MouseEvent, RefObject } from "react";
 
 import { isOnTelevision } from "./input-mode.ts";
 import { useBackTarget } from "./input-told.ts";
+import { keepInPictureInPicture } from "./picture-in-picture-kept.ts";
 import type { Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { useSessionOutput } from "./session-store.ts";
@@ -29,9 +32,10 @@ function hasPictureInPicture(video: HTMLVideoElement | null): video is HTMLVideo
 }
 
 /**
- * The ←'s target, parent's page (home where none is known), and its press: a plain click puts the
- * video videoOf reads then in picture-in-picture, full screen left first, where it plays alone here and the browser has it, else leaves the player; a
- * click with a modifier is left to the browser, the link opening where it asks.
+ * The ←'s target, parent's page (home where none is known), and its press: a plain click leaves the
+ * player, the video videoOf reads then put in picture-in-picture first, full screen left, where it
+ * plays alone here and the browser has it, and kept playing there (keepInPictureInPicture); a click
+ * with a modifier is left to the browser, the link opening where it asks.
  */
 export function useBackPress(
   parent: Crumb | undefined,
@@ -63,7 +67,14 @@ export function useBackPress(
       void document.exitFullscreen().catch(() => undefined);
     }
     // Asked in the press, as the browser wants; refused, the film is left as where there is none.
-    video.requestPictureInPicture().catch(leave);
+    // Kept before the player is left, so its Play page stays, under the page above, as it goes.
+    const at = navigation.route();
+    video.requestPictureInPicture().then(() => {
+      if (at.screen === "play") {
+        keepInPictureInPicture(at, video);
+      }
+      leave();
+    }, leave);
   };
   return { to, press };
 }

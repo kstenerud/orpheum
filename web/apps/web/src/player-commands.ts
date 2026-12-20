@@ -11,8 +11,13 @@
  * hears it.
  */
 
-import { keepMediaActionsOf, watchMediaSession, type MediaSessionAction } from "@orpheum/player";
-import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
+import {
+  heardVolumeOf,
+  keepMediaActionsOf,
+  setHeardVolume,
+  watchMediaSession,
+  type MediaSessionAction,
+} from "@orpheum/player/without-hls";
 import { personsMovesOf, startGateOf, isMeantToPlay, isPausedAsAsked } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 
@@ -509,14 +514,25 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
 }
 
 /**
+ * The stage, where the page shows it: none for one whose picture is in an inert part of the page, a
+ * Play page kept under the page its ← went to while its film plays in picture-in-picture (R41,
+ * kept-page.tsx), whose keys are that page's.
+ */
+function shownOnly(stage: PlayerStage | undefined): PlayerStage | undefined {
+  return stage?.picture.closest("[inert]") === null ? stage : undefined;
+}
+
+/**
  * Answers the commands and the player's own keys (usePlayersKeys) for the stage stageNow reads as
  * each comes (PlayerStage), the video here or a castee (D555 §8): one answer whatever the target, as
- * the overlay's presses are (useStageNow, overlay-stage.ts); none while there is no stage.
+ * the overlay's presses are (useStageNow, overlay-stage.ts); none while there is no stage, nor while
+ * the page does not show it (shownOnly).
  */
 export function useStageCommands(stageNow: () => PlayerStage | undefined): void {
-  usePlayersKeys(stageNow);
+  const shownStageNow = useCallback(() => shownOnly(stageNow()), [stageNow]);
+  usePlayersKeys(shownStageNow);
   useCommands("document", (detail, event) => {
-    const stage = stageNow();
+    const stage = shownStageNow();
     if (stage !== undefined && answers[detail.command]?.(stage, detail) === true) {
       event.preventDefault();
     }

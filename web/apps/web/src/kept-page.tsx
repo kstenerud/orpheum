@@ -6,11 +6,15 @@
  * Activity, the page runs none of its effects while Play shows, and runs them again, its reads
  * among them, as it shows again.
  */
+import "./kept-page.css";
+
 import { Activity, memo, useState, type JSX, type ReactNode } from "react";
 
 import { useKeepsTheScroll } from "./kept-scroll.ts";
+import { usePlayerKept } from "./picture-in-picture-kept.ts";
 import type { Route } from "./router.ts";
 import { LaterScreen, ScreenCodeCatch } from "./screen-load.tsx";
+import { ServicesContext } from "./services.ts";
 
 /**
  * The screens kept under Play. A series' page is not: it opens on the season of the episode last
@@ -78,7 +82,9 @@ const KeptScreen = memo(
  * to the tree, Play showed its loading at once and the page went before it came, and a signed-in
  * guest's session connection with it, opened again by Play (GuestSessionHolder). Play's code that
  * did not load says so in Play's slot alone (ScreenCodeCatch): in the shared LaterScreen's place the
- * note unmounted the kept page, and Back drew it from nothing.
+ * note unmounted the kept page, and Back drew it from nothing. A film its ← put in picture-in-picture
+ * keeps its Play page in that slot, hidden, inert and unseen but rendered, under the page the ← went
+ * to (usePlayerKept, R41), so the film plays on in its window and its player shows again as it was.
  */
 export function WithKeptPage(props: {
   readonly route: Route;
@@ -86,12 +92,21 @@ export function WithKeptPage(props: {
 }): JSX.Element {
   const { route, screenOf } = props;
   const page = useKeptPage(route);
+  const { player, isAway, playersServices } = usePlayerKept(route);
   const isPlaying = route.screen === "play";
   return (
     <LaterScreen resetKey={keyOf(route)}>
-      {isPlaying ? (
-        <ScreenCodeCatch resetKey={keyOf(route)}>{screenOf(route)}</ScreenCodeCatch>
-      ) : null}
+      {player === undefined ? null : (
+        <div
+          className={isAway ? "kept-player kept-player--away" : "kept-player"}
+          inert={isAway}
+          aria-hidden={isAway ? true : undefined}
+        >
+          <ServicesContext value={playersServices}>
+            <ScreenCodeCatch resetKey={keyOf(player)}>{screenOf(player)}</ScreenCodeCatch>
+          </ServicesContext>
+        </div>
+      )}
       {page === undefined ? null : (
         <Activity mode={isPlaying ? "hidden" : "visible"}>
           <LaterScreen resetKey={keyOf(page)}>

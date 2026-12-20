@@ -325,14 +325,15 @@
    a weak stick (the efficiency audit's finding 3). Hidden, not removed, so the page keeps its state
    and shows again as it was when the stage closes. What lies over the film outside its stage stays:
    a dialog; the receiver's lines are drawn in the stage (together-over-the-film.tsx's
-   OnTheFilmsStage). */
-body:has(.film-player__stage--fills-window) {
+   OnTheFilmsStage). A stage whose film plays on in picture-in-picture under the page its ← went to
+   (kept-page.css) hides nothing of that page. */
+body:has(.film-player__stage--fills-window:not(.kept-player--away *)) {
   visibility: hidden;
 }
 
 /* Nor does the hidden page scroll under it: the Play page's film fills the window in full screen
    (play.tsx's useWholeWindow), and a page taller than the window would scroll under the picture. */
-html:has(.film-player__stage--fills-window) {
+html:has(.film-player__stage--fills-window:not(.kept-player--away *)) {
   overflow: hidden;
 }
 

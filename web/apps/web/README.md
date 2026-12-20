@@ -13,6 +13,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   tab's answer showing meanwhile, and an unchanged answer draws nothing again (`useResource`). A
   series' page is not kept (D367 §9), nor any account, Watch Together, cast or administrator's
   page. `kept-page.test.tsx`, `kept-page.browser.test.tsx`.
+- **A film its ← sent to picture-in-picture plays on in its own Play page, kept** (R41,
+  `src/picture-in-picture-kept.ts`): the Play page stays mounted, hidden and inert, under the page
+  the ← went to, so returning, by the bar or the window's way back to the tab, shows the same video,
+  never loaded again; a move the hidden page makes itself stops the film instead of moving the
+  person, and its keys and commands are the shown page's. `picture-in-picture-kept.test.tsx`.
 - **Every dangerous action asks first, in the one confirm** (`src/confirm-button.tsx`, ui.md rule 8,
   D538 §4, D278 §4): `ConfirmButton`, outlined in the irreversible red, sends nothing and opens
   `ConfirmDialog`, which says what will happen, its foot "Cancel", first and focused (the owner,

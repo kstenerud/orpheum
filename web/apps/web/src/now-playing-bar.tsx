@@ -28,9 +28,14 @@ import {
   useCastPlaying,
   useGuestPlaying,
   useHostPlaying,
+  usePictureInPicturePlaying,
   type Playing,
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
+import {
+  useKeptInPictureInPicture,
+  type KeptInPictureInPicture,
+} from "./picture-in-picture-kept.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
@@ -47,14 +52,16 @@ interface BarPlace {
 
 /**
  * What plays, for the frame: the cast's bar while a receiver has taken one, else the bar of the
- * session this tab hosts, else of the one its person joined as a guest.
+ * session this tab hosts, else of the one its person joined as a guest, else of the film playing
+ * alone here in picture-in-picture (R41).
  */
 export function NowPlaying(props: BarPlace): JSX.Element {
   const { sending } = useLive();
   const cast = sending?.isAccepted === true ? sending : undefined;
   const hosting = useMembership(tabStorage, "host");
   const viewing = useMembership(browserStorage, "viewer");
-  return barOf({ cast, hosting, viewing, place: props });
+  const inPictureInPicture = useKeptInPictureInPicture();
+  return barOf({ cast, hosting, viewing, inPictureInPicture, place: props });
 }
 
 /** The bar of what is on, the cast's first: its remote works the session too (D364 §11). */
@@ -62,9 +69,10 @@ function barOf(on: {
   readonly cast: CastSending | undefined;
   readonly hosting: Membership | undefined;
   readonly viewing: Membership | undefined;
+  readonly inPictureInPicture: KeptInPictureInPicture | undefined;
   readonly place: BarPlace;
 }): JSX.Element {
-  const { cast, hosting, viewing, place } = on;
+  const { cast, hosting, viewing, inPictureInPicture, place } = on;
   if (cast !== undefined) {
     return (
       <CastBar key={cast.castId} sent={cast} hosting={hosting} viewing={viewing} place={place} />
@@ -73,10 +81,13 @@ function barOf(on: {
   if (hosting !== undefined) {
     return <HostBar membership={hosting} place={place} />;
   }
-  return viewing === undefined ? (
+  if (viewing !== undefined) {
+    return <GuestBar membership={viewing} place={place} />;
+  }
+  return inPictureInPicture === undefined ? (
     <IdleBar {...place} />
   ) : (
-    <GuestBar membership={viewing} place={place} />
+    <PictureInPictureBar kept={inPictureInPicture} place={place} />
   );
 }
 
@@ -103,6 +114,13 @@ function GuestBar(props: {
   readonly place: BarPlace;
 }): JSX.Element {
   return <Bar playing={useGuestPlaying(props.membership)} place={props.place} />;
+}
+
+function PictureInPictureBar(props: {
+  readonly kept: KeptInPictureInPicture;
+  readonly place: BarPlace;
+}): JSX.Element {
+  return <Bar playing={usePictureInPicturePlaying(props.kept)} place={props.place} />;
 }
 
 /**
@@ -195,12 +213,13 @@ function Progress(props: { readonly playing: Playing }): JSX.Element | null {
 
 /**
  * The film row's press: the picture, the title and, in the status blue, where and with whom it plays
- * and how far; a link to its player, or its remote while cast (D752 §9's Open player and Open remote).
+ * and how far; a link to its player, or its remote while cast (D752 §9's Open player and Open remote),
+ * its own Play page's address where it has one (Playing's returnTo).
  */
 function Opener(props: { readonly playing: Playing }): JSX.Element {
   const { t, i18n } = useTranslation();
   const { playing } = props;
-  const to: Route = { screen: "play", fileId: playing.fileId, start: resumes };
+  const to: Route = playing.returnTo ?? { screen: "play", fileId: playing.fileId, start: resumes };
   return (
     <Link
       to={to}

@@ -6364,3 +6364,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Open Switch user or sign out from You's list: report whether Switch household is focused at once.
   (`web/apps/web/src/navigation-place-items.tsx`, `web/apps/web/src/navigation-rail.css`,
   `web/apps/web/src/navigation-places.ts`)
+- [ ] **VQ522** — The player's ← with picture-in-picture (R41, D753 §2): a film playing alone on a
+  computer goes to its picture-in-picture window as ← leaves the player for the page above it, its
+  Play page kept hidden so the film plays on. Tests stand in a browser's window in happy-dom; only a
+  real browser shows the order its window's events come in and whether a hidden page's video plays
+  on in it. The owner, on staging, on the Mac in Chrome and then in Safari:
+  1. Play a film alone and press ←: report whether the film plays on in its window, without a
+     restart, the page above the player showing and the bar naming the film.
+  2. Press the bar's film row: report whether the player shows again with the film where it stood,
+     not loaded again, and the window gone.
+  3. Press ← again, then the window's own way back to the tab: report the same.
+  4. Press ← again and close the window: report whether the film stops, the bar goes, and Resume
+     on the film's page starts where it stopped.
+  5. Pause the film in the window, then take its way back to the tab: report what happens (it is
+     taken as the window closed: the film stops, its place kept).
+  (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/kept-page.tsx`,
+  `web/apps/web/src/player-back-press.ts`)

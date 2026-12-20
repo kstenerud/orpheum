@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The Play page's place (kept-page.tsx's WithKeptPage): no box of its own while the page shows. */
+.kept-player {
+  display: contents;
+}
+
+/* A Play page whose film plays on in picture-in-picture under the page its ← went to (R41): laid
+   out and painted, so the window keeps its picture, but unseen, reached by no pointer (and inert),
+   out of the page's flow; as a readied playback is (play.css's .play-layer--readied), and for its
+   reasons: under display: none or visibility: hidden a browser may stop rendering the video. */
+.kept-player--away {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}

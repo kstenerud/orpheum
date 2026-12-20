@@ -599,13 +599,19 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // §4), which a joined guest opens from the bar's chips, with a guest's control given live (R24,
 // together-guest-controls.tsx), landing beside the Debug drawer's opener (debug-tools.tsx, R72). No
 // dependency came with it. Meant: one sheet holds what plays where and who watches.
+// Then, 2026-12-20, every other page 388 to 389 kB, by under 1 kB at its edge (System the one over):
+// the film the player's ← sent to picture-in-picture plays on in its own Play page, kept under the
+// page (picture-in-picture-kept.ts, kept-page.tsx and .css), and the bar works it (R41). Looked into
+// first: hls.js had come with the bar through the player's commands, now kept out through
+// @orpheum/player/without-hls (media-session.ts, seek-to.ts). No dependency came with it. Meant: ←
+// leaves the player and the film plays on.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 317,
   /** Every other page that plays nothing. */
-  other: 388,
+  other: 389,
   /** A page that plays: it carries hls.js and the player. */
   playing: 727,
 } as const;

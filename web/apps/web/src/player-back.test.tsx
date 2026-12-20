@@ -3,10 +3,16 @@
 
 import "./i18n.ts";
 
+import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { browserStorage } from "./browser-storage.ts";
 import { createNavigation } from "./navigation.ts";
+import {
+  letPictureInPictureGo,
+  useKeptInPictureInPicture,
+  type KeptInPictureInPicture,
+} from "./picture-in-picture-kept.ts";
 import { BackArrow } from "./player-back.tsx";
 import { click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
@@ -19,6 +25,8 @@ afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
   forgetMembership(browserStorage(), "viewer");
+  letPictureInPictureGo();
+  keptAsDrawn = undefined;
   Reflect.deleteProperty(document, "pictureInPictureEnabled");
   vi.restoreAllMocks();
 });
@@ -41,6 +49,17 @@ function video0(): HTMLElement {
   return document.createElement("div");
 }
 
+/** The film kept in picture-in-picture as a page reads it, as last drawn. */
+let keptAsDrawn: KeptInPictureInPicture | undefined;
+
+function KeptReader(): null {
+  const kept = useKeptInPictureInPicture();
+  useEffect(() => {
+    keptAsDrawn = kept;
+  }, [kept]);
+  return null;
+}
+
 /** The ← of a film on the page /play/5, its title's page 42 above it; the addresses it shows. */
 async function arrowOf(video: HTMLVideoElement): Promise<{
   readonly arrow: Element;
@@ -51,10 +70,13 @@ async function arrowOf(video: HTMLVideoElement): Promise<{
   const navigation = createNavigation(place, false, false);
   navigation.go({ screen: "play", fileId: 5, start: { kind: "resume" } });
   mounted = await mount(
-    withServices(<BackArrow parent={titleCrumb(42, "Episode 42")} videoOf={() => video} />, {
-      ...servedBy({}),
-      navigation,
-    }),
+    withServices(
+      <>
+        <BackArrow parent={titleCrumb(42, "Episode 42")} videoOf={() => video} />
+        <KeptReader />
+      </>,
+      { ...servedBy({}), navigation },
+    ),
   );
   const arrow = mounted.container.querySelector(".player-back");
   if (arrow === null) {
@@ -64,15 +86,29 @@ async function arrowOf(video: HTMLVideoElement): Promise<{
 }
 
 describe("the player's ← (R41, D753 §2)", () => {
-  it("from a film playing alone, asks for picture-in-picture and stays with it", async () => {
+  // The owner, 2026-12-20: the film went to its window and the ← stayed on the player, no way off it.
+  it("from a film playing alone, puts it in picture-in-picture, keeps it playing there and leaves the player", async () => {
     browserHasPictureInPicture(true);
     const { video, asked } = videoInAWindow();
-    const { arrow, addresses, shown } = await arrowOf(video);
-    const before = addresses.length;
+    const { arrow, shown } = await arrowOf(video);
     await click(arrow);
     expect(asked()).toBe(1);
-    expect([addresses.length, shown()]).toEqual([before, "/play/5"]);
+    expect(shown()).toBe("/titles/42");
+    const route = { screen: "play", fileId: 5, start: { kind: "resume" } };
+    expect(keptAsDrawn).toEqual({ route, video });
     expect(arrow.getAttribute("aria-label")).toBe("Back to Episode 42");
+  });
+
+  it("where the browser refuses picture-in-picture, leaves the player and keeps no film", async () => {
+    browserHasPictureInPicture(true);
+    const video = document.createElement("video");
+    Object.defineProperty(video, "requestPictureInPicture", {
+      value: async () => await Promise.reject(new DOMException("refused", "NotAllowedError")),
+    });
+    const { arrow, shown } = await arrowOf(video);
+    await click(arrow);
+    expect(shown()).toBe("/titles/42");
+    expect(keptAsDrawn).toBeUndefined();
   });
 
   // R51: ← leaves the player, not just full screen; full screen would stay over the page.
