@@ -574,7 +574,7 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     })),
   });
 
-  it("names its Play Resume with the point its own read carries, its warm-up unanswered, and offers Start over beside it", async () => {
+  it("names its Play Resume with the point its own read carries, its warm-up unanswered, and offers From the start beside it", async () => {
     const services = servedBy({
       "GET /items/10": [200, resumingAt(754_000)],
       // The warm-up readies the start; the label waits on none of it (D477 §3).
@@ -586,16 +586,16 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     const page = mounted.container;
     const play = (): Element | null => page.querySelector("a.title__play");
     await settleUntil(() => play()?.textContent === "Resume at 12:34");
-    // Resume plays where the server says it left off, as Play always has; Start over, from 0.
+    // Resume plays where the server says it left off, as Play always has; From the start, from 0.
     expect(play()?.getAttribute("href")).toBe("/play/1?item=10");
-    const startOver = [...page.querySelectorAll(".title-head__actions a")].find(
-      (link) => link.textContent === "Start over",
+    const fromTheStart = [...page.querySelectorAll(".title-head__actions a")].find(
+      (link) => link.textContent === "From the start",
     );
-    expect(startOver?.getAttribute("href")).toBe("/play/1?item=10&at=0");
+    expect(fromTheStart?.getAttribute("href")).toBe("/play/1?item=10&at=0");
     mounted.unmount();
   });
 
-  it("names its Play Play, and offers no Start over, where nothing was watched", async () => {
+  it("names its Play Play, and offers no From the start, where nothing was watched", async () => {
     const services = servedBy({
       "GET /items/10": [200, metropolis],
       "POST /playback": played(0),
@@ -606,7 +606,7 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     const page = mounted.container;
     await settleUntil(() => page.querySelector("a.title__play") !== null);
     expect(page.querySelector("a.title__play")?.textContent).toBe("Play");
-    expect(page.textContent).not.toContain("Start over");
+    expect(page.textContent).not.toContain("From the start");
     mounted.unmount();
   });
 

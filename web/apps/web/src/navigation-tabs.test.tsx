@@ -168,7 +168,8 @@ describe("a phone's Attention (D722 §8)", () => {
   it("leaves You unmarked while nothing needs the admin, and for anyone else", async () => {
     const quiet = await mount(shellAt("/browse?library=1", three, { isAdmin: true }).tree);
     expect(tab(quiet, "You").querySelector(".navigation__badge")).toBeNull();
-    expect(tab(quiet, "You").hasAttribute("aria-label")).toBe(false);
+    // Named by its word alone, not by the circle's initial beside it, and no count of issues.
+    expect(tab(quiet, "You").getAttribute("aria-label")).toBe("You");
     quiet.unmount();
     const viewer = await mount(
       shellAt("/browse?library=1", three, { isAdmin: false, attentionCount: twoThings }).tree,

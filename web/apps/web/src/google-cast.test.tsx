@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { apiPrefix, createApi } from "@orpheum/sdk";
-import { act } from "react";
+import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sessionAirPlayGrants } from "./airplay.ts";
@@ -39,7 +39,6 @@ import { TitleStarts } from "./title-starts.tsx";
 import {
   debugPanelIf,
   bodyField,
-  buttonNamed,
   buttonWithText,
   click,
   failOnUnexpectedRequests,
@@ -201,20 +200,21 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     const senderScripts = (): number =>
       appended.filter((node) => node instanceof HTMLScriptElement && node.src === castSenderScript)
         .length;
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
+    const live = (tree: JSX.Element): JSX.Element =>
+      withServices(<LiveProvider>{tree}</LiveProvider>, services);
+    const page = await mount(
+      live(
+        <>
           <CastsKeptOnEveryPage />
           <TitleStarts fileId={4} itemId={2} resumeMs={0} />
-        </LiveProvider>,
-        services,
+        </>,
       ),
     );
     await server.accept();
     await server.say({ type: "sending" });
     expect(senderScripts()).toBe(0);
-    // The menu is opened from a title's page, by its Play button's where (D740 §1).
-    await click(buttonNamed(mounted.container, "Play on this device. Change"));
+    page.unmount();
+    mounted = await mount(live(<CastTargets film={() => undefined} />));
     await settleUntil(() => senderScripts() === 1);
     expect(senderScripts()).toBe(1);
   });
