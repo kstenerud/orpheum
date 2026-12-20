@@ -156,6 +156,23 @@ const noInlineExpressionText = {
   message: "User-visible text goes through the translation layer (D51), never inline in JSX.",
 };
 
+// What the web page's sources may not import, beyond what every app's may not (the blocks below).
+const webPaths = [
+  ...alternativeLibraries,
+  {
+    name: "@orpheum/sdk/playback-report",
+    importNames: ["sendReport"],
+    message:
+      "A page's playback session reports (openPlaybackSession, @orpheum/player); an app posts no play report of its own.",
+  },
+  {
+    name: "@orpheum/sdk/together-connection",
+    importNames: ["createTogetherConnection"],
+    message:
+      "Hold the page's one connection of the membership through session-connection.ts (D759); a connection made here shows as one more device.",
+  },
+];
+
 export default tseslint.config(
   {
     // Generated code (the OpenAPI client, later) is regenerated, never edited, so never linted.
@@ -347,22 +364,26 @@ export default tseslint.config(
     files: ["apps/web/src/**/*.{ts,tsx}"],
     ignores: [...testFiles, "apps/web/src/session-connection.ts"],
     rules: {
+      "no-restricted-imports": ["error", { paths: webPaths, patterns: bannedImportPatterns }],
+    },
+  },
+
+  // A test renders under the real input layer only through withInputLayer, so that a change to the
+  // layer reaches the tests of input and focus and not every test that renders a screen
+  // (dependency-graph-audit-2026-12-20.md, step 5). The rules above, repeated.
+  {
+    files: ["apps/web/src/test-*.{ts,tsx}"],
+    ignores: [...testFiles, "apps/web/src/test-input-layer.tsx"],
+    rules: {
       "no-restricted-imports": [
         "error",
         {
           paths: [
-            ...alternativeLibraries,
+            ...webPaths,
             {
-              name: "@orpheum/sdk/playback-report",
-              importNames: ["sendReport"],
+              name: "./input-layer.tsx",
               message:
-                "A page's playback session reports (openPlaybackSession, @orpheum/player); an app posts no play report of its own.",
-            },
-            {
-              name: "@orpheum/sdk/together-connection",
-              importNames: ["createTogetherConnection"],
-              message:
-                "Hold the page's one connection of the membership through session-connection.ts (D759); a connection made here shows as one more device.",
+                "A test helper renders under the input layer through withInputLayer (test-input-layer.tsx) alone, so a change to the layer reaches only the tests that ask for it.",
             },
           ],
           patterns: bannedImportPatterns,
