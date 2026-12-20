@@ -7,16 +7,13 @@
  * being refused.
  */
 
-import {
-  coreKeyFollowing,
-  noteStep,
-  readLinkFragment,
-  type FetchRequest,
-  type KeptCore,
-  type KeyFollowing,
-  refusedClientVersions,
-  reportFailure,
-} from "@orpheum/sdk";
+import { refusedClientVersions } from "@orpheum/sdk/client-floor";
+import type { KeptCore } from "@orpheum/sdk/core-target";
+import { readLinkFragment, type KeyFollowing } from "@orpheum/sdk/discovery";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
+import { noteStep } from "@orpheum/sdk/steps";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { PageNotControlled } from "@orpheum/sdk-web";
 import { useRef, type JSX } from "react";
 import {

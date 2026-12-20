@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { artUrl, type ArtSize } from "@orpheum/sdk";
+import { artUrl, type ArtSize } from "@orpheum/sdk/client";
 import { useEffect, useRef, useState } from "react";
 
 import { askedAgainQuery } from "./kept-images.ts";

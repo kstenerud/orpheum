@@ -9,17 +9,17 @@
  * cannot tell, lets it go on as before.
  */
 
+import { apiPrefix } from "@orpheum/sdk/client";
 import {
-  apiPrefix,
   askCompat,
   type CompatAnswered,
   type CompatQuestion,
   type CompatResult,
   type CompatRole,
   type CompatSpeaks,
-  coreProtocolVersion,
-  type FetchRequest,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/compat";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import { coreProtocolVersion } from "@orpheum/sdk/together";
 
 import { loaderMajor } from "./loader-interface.ts";
 import { buildOfPage } from "./page-build.ts";

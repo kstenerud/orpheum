@@ -5,7 +5,7 @@
  * click, however often it is sent (D244 §4).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";

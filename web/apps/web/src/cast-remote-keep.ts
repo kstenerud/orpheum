@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Api } from "@orpheum/sdk/client";
+import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { PictureChoice } from "@orpheum/sdk/playback-picture";
+import type { PlayerSoundRange, SoundChoice } from "@orpheum/sdk/playback-sound";
 import type {
-  Api,
   CarriesPictureChoices,
   CarriesSoundChoices,
-  CastSending,
-  PictureChoice,
-  PlayerSoundRange,
-  SoundChoice,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-abilities";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 

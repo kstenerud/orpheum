@@ -5,7 +5,7 @@
  * send (what-happened.tsx draws it, to copy and to read).
  */
 
-import { stepsSoFar } from "@orpheum/sdk";
+import { stepsSoFar } from "@orpheum/sdk/steps";
 
 /**
  * What happened when a device could not reach its server, for a tester to send whoever runs it

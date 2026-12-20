@@ -77,8 +77,13 @@ events, streams and `WebSocket`.
   a word this build does not know is refused by name with the words a person is shown; its
   fingerprint is the SHA-256 of its encoding, and a signature is checked only under a key so read.
   It reads Go's vectors, `discovery/proof/testdata/key-encoding.json`. `src/key-encoding.test.ts`.
-- **One public entry.** `exports` in `package.json` exposes only `src/index.ts`;
-  `not-into-another-package-by-path` and `no-barrel-files` stop other routes in.
+- **A module is imported by its own path, and there is no barrel.** `exports` in `package.json`
+  maps `@orpheum/sdk/<module>` to `src/<module>.ts` (the API's generated types are
+  `@orpheum/sdk/gen/api`), and nothing else: a bare `@orpheum/sdk` does not resolve, and a test
+  file or a `test-*` helper is not exported. An importer so loads only the modules it uses, and a
+  change to one module reaches only the tests of what imports it (the dependency graph's audit of
+  2026-12-20, step 4). `not-into-another-package-by-path` and `no-barrel-files` stop other routes
+  in.
 - **Watch Together keeps no shared clock** (D66): a playing group's expected position is its
   position plus the local monotonic time since what placed it was sent, the time since it arrived
   and half a round trip, times its rate: that of the pong that is off by least now, half its round trip
@@ -573,7 +578,8 @@ for Watch Together:
 
 ## Where to change
 
-- The public surface: `src/index.ts`.
+- The public surface: every module of `src/` but tests and `test-*` helpers, each by its own
+  path (`exports` in `package.json`).
 - The API types and client: regenerate; never edit `src/gen/`. The client's setup:
   `src/client.ts`.
 - What this browser can play: `src/playable-formats.ts`.

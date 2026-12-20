@@ -14,7 +14,8 @@
  * sending message). Every read after it reads as it did.
  */
 
-import { readFirstRead, reportFailure, type FirstRead, type FirstScreen } from "@orpheum/sdk";
+import { readFirstRead, type FirstRead, type FirstScreen } from "@orpheum/sdk/first-read";
+import { reportFailure } from "@orpheum/sdk/problem";
 
 import { seriesKey, titleKey } from "./item-detail.ts";
 import type { Route } from "./router.ts";

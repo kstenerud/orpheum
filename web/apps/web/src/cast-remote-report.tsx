@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { expectedGroupPositionMs, type PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
+import { expectedGroupPositionMs } from "@orpheum/sdk/together-connection-snapshot";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

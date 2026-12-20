@@ -10,16 +10,12 @@
  * (D723 §2).
  */
 
-import {
-  createApi,
-  fromBase64,
-  noteStep,
-  verifyClientManifest,
-  type CompatAnswered,
-  type CompatResult,
-  type FetchRequest,
-  type KeyFollowing,
-} from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import { verifyClientManifest } from "@orpheum/sdk/client-manifest";
+import type { CompatAnswered, CompatResult } from "@orpheum/sdk/compat";
+import { fromBase64, type KeyFollowing } from "@orpheum/sdk/discovery";
+import { noteStep } from "@orpheum/sdk/steps";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import {
   manifestOf,

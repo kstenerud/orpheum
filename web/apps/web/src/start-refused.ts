@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noteForTheLog } from "@orpheum/sdk";
+import { noteForTheLog } from "@orpheum/sdk/problem";
 import { useEffect, useState, type RefObject } from "react";
 
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";

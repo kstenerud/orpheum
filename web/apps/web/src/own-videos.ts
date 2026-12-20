@@ -5,7 +5,7 @@
  * all again (POST /system/videos/rebuild), the list read again after.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";

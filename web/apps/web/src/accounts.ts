@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import {
-  allPages,
-  type Api,
-  type components,
-  pageLimitMax,
-  type PlayerSoundRange,
-  readLinkFragment,
-} from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import { readLinkFragment } from "@orpheum/sdk/discovery";
+import type { components } from "@orpheum/sdk/gen/api";
+import { allPages, pageLimitMax } from "@orpheum/sdk/pages";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
 
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { thisDevice, type NewDevice } from "./device.ts";

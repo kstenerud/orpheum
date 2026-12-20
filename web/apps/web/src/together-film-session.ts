@@ -7,12 +7,10 @@ import {
   type PlaybackState,
   PlayerSeen,
 } from "@orpheum/player";
-import {
-  tellsNoFilmHere,
-  type LadderOffer,
-  type SoundChoice,
-  type TogetherConnection,
-} from "@orpheum/sdk";
+import type { LadderOffer } from "@orpheum/sdk/moving-down";
+import type { SoundChoice } from "@orpheum/sdk/playback-sound";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import { tellsNoFilmHere } from "@orpheum/sdk/together-follow-group";
 import { use, useCallback, useEffect, useState } from "react";
 
 import { noteDecisionTimes } from "./decision-times.ts";

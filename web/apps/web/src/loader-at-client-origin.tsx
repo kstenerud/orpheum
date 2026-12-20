@@ -6,7 +6,8 @@
  * core's own client, checked. It refuses any start that names another core.
  */
 
-import { reportFailure, type KeptCore } from "@orpheum/sdk";
+import type { KeptCore } from "@orpheum/sdk/core-target";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { useState, type JSX } from "react";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";

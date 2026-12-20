@@ -2,10 +2,10 @@
 
 import {
   createTogetherVoice,
-  heldRelayCredentials,
   type TogetherVoice,
   type VoiceSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-voice";
+import { heldRelayCredentials } from "@orpheum/sdk/together-voice-relay";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";

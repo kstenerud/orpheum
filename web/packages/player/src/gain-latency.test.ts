@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { playerMovedSoundEvent, type SoundMoved } from "@orpheum/sdk";
+import { playerMovedSoundEvent, type SoundMoved } from "@orpheum/sdk/together-player-events";
 import { describe, expect, it } from "vitest";
 
 import { SoundShift } from "./audio-shift.ts";

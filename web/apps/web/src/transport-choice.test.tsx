@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { SwitchableFetch } from "@orpheum/sdk";
+import { SwitchableFetch } from "@orpheum/sdk/switchable-fetch";
 import { act } from "react";
 import { describe, expect, it } from "vitest";
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ApiProblem, createApi, noteForTheLog, reportFailure } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import { ApiProblem, noteForTheLog, reportFailure } from "@orpheum/sdk/problem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sendFailuresToConnect, sendFailuresToCore } from "./failure-reports.ts";

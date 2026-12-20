@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { fellBehindEvent, isAskedToPlay } from "@orpheum/sdk";
+import { isAskedToPlay } from "@orpheum/sdk/start-gate";
+import { fellBehindEvent } from "@orpheum/sdk/together-player-events";
 
 /**
  * How long a player must wait for data before it counts as a stall: a wait shorter than this is the

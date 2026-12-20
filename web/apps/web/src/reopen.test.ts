@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk";
+import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk/rtc-request";
 import { describe, expect, it } from "vitest";
 
 import { ApiProblem } from "./problem.ts";

@@ -16,7 +16,7 @@
  * choices, and a choice changes both.
  */
 
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { latestWrite, type LatestWrite } from "./latest-write.ts";

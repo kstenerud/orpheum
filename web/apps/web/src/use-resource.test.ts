@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { ChannelClosedError } from "@orpheum/sdk";
+import { ChannelClosedError } from "@orpheum/sdk/rtc-request";
 import { act, createElement, Fragment, useState, type JSX } from "react";
 import { describe, expect, it, vi } from "vitest";
 

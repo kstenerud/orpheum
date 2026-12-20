@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { OfferChoice } from "@orpheum/sdk";
+import type { OfferChoice } from "@orpheum/sdk/up-next-offer";
 import { useEffect, useState, type RefObject } from "react";
 
 import { useCommands } from "./input-told.ts";

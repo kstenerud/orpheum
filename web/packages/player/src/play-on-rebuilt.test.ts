@@ -12,7 +12,7 @@ import Hls, {
   type ErrorData,
 } from "hls.js";
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { lookAtChunkEveryMs } from "./abr.ts";
 import { orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";

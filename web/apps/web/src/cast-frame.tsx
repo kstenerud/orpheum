@@ -6,7 +6,7 @@ import { useState, type CSSProperties, type JSX, type ReactNode } from "react";
 
 import { useSheetWidth } from "./cast-frame-sheets.ts";
 import { scrubCellAt, type ScrubCell } from "./scrub-pictures.tsx";
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 
 /** What a cast's remote shows where the video would be. */
 export interface CastFrameProps {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { linkShareForQuality } from "@orpheum/sdk";
+import { linkShareForQuality } from "@orpheum/sdk/moving-down";
 import { describe, expect, it } from "vitest";
 
 import {

@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { CastToReceive } from "@orpheum/sdk";
+import type { CastToReceive } from "@orpheum/sdk/live-connection";
 import { act, createRef, Profiler, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fromTheStart } from "./router.ts";

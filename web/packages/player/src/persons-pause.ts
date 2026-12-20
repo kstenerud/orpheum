@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { OwnAskCause, ReopenAt } from "@orpheum/sdk";
+import type { ReopenAt } from "@orpheum/sdk/playback-reopen";
+import type { OwnAskCause } from "@orpheum/sdk/playback-request";
 
 import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
 import { ownSoundGivenUpOf, playerOwnSoundGivenUpEvent } from "./skip-unmade.ts";

@@ -2,7 +2,7 @@
 
 import "./i18n.ts";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";

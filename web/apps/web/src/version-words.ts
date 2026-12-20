@@ -8,7 +8,7 @@
  * the page says only that the versions differ.
  */
 
-import type { CompatResult } from "@orpheum/sdk";
+import type { CompatResult } from "@orpheum/sdk/compat";
 import type { TFunction } from "i18next";
 
 import { refusingAnswer } from "./compat-asked.ts";

@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { everyRight, startingTuning, type RosterDevice, type TogetherSnapshot } from "@orpheum/sdk";
+import { everyRight, startingTuning, type RosterDevice } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { describe, expect, it } from "vitest";
 
 import { DebugToolsContext } from "./debug-tools.tsx";

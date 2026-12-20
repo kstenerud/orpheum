@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import { useState, type RefObject } from "react";
 
 import type { OpenMenu } from "./player-menu-open.ts";

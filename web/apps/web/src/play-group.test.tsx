@@ -3,7 +3,9 @@
 
 import "./i18n.ts";
 
-import { playedMutedEvent, soloStartWindow, noRight, startingTuning } from "@orpheum/sdk";
+import { soloStartWindow } from "@orpheum/sdk/start-window";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
+import { playedMutedEvent } from "@orpheum/sdk/together-sound";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 
 import { deadEndReasonOf, deadEndReasonWith } from "./dead-end-reason.ts";
-import { RtcUnconnected, type Target } from "@orpheum/sdk";
+import type { Target } from "@orpheum/sdk/core-target";
+import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
 
 const lan = "https://lan.k7xq2.zone.example";
 const v6 = "https://v6.k7xq2.zone.example";

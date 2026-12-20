@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { GroupEvent, GroupView, RosterMember } from "@orpheum/sdk";
+import type { GroupEvent, GroupView, RosterMember } from "@orpheum/sdk/together";
 import type { TFunction } from "i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written

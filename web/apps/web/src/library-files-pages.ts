@@ -5,8 +5,8 @@
  * (files.tsx): read from GET /files a page at a time, and again as the server's state changes.
  */
 
-import type { components } from "@orpheum/sdk";
-import type { paths } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { paths } from "@orpheum/sdk/gen/api";
 import { useCallback } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";

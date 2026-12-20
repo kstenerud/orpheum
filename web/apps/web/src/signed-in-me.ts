@@ -7,7 +7,8 @@
  * ask here too.
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 import { createContext, use, type Context } from "react";
 
 import { dataOrThrow } from "./problem.ts";

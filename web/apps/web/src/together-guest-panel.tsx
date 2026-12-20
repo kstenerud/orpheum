@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PlaybackRights } from "@orpheum/sdk";
+import type { PlaybackRights } from "@orpheum/sdk/together";
 import type { TFunction } from "i18next";
 import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";

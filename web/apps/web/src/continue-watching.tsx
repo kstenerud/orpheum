@@ -5,7 +5,8 @@ import { useServices } from "./services.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import "./continue-watching.css";
 
-import type { components, OrderingPlace } from "@orpheum/sdk";
+import type { OrderingPlace } from "@orpheum/sdk/episode-place";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

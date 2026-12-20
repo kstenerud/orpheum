@@ -7,7 +7,7 @@
  * a view of it; nothing else decides which buttons show.
  */
 
-import type { PlaybackRights } from "@orpheum/sdk";
+import type { PlaybackRights } from "@orpheum/sdk/together";
 
 import type { PlayerControl, SequenceMoves } from "./player-control.ts";
 import type { PlayerSource } from "./playback-target.ts";

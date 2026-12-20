@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { everyRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk";
+import { everyRight, startingTuning } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { describe, expect, it } from "vitest";
 
 import { createHiddenNeed } from "./hidden-need.ts";

@@ -2,20 +2,18 @@
 
 import type { ChunkedPlayback, playChunked } from "@orpheum/player";
 import { askStartAhead, isWebAudioLate } from "@orpheum/player/without-hls";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
+import { ownMediaLoadsSender } from "@orpheum/sdk/media-credentials";
+import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
 import {
-  NextWarmUp,
-  ownMediaLoadsSender,
   leavePlayback,
   ownPlaybackAsked,
-  playOnWarmUp,
   requestPlayback as requestPlaybackOfTheCore,
-  type Api,
-  type components,
   type OwnAskAdded,
-  type PlayableFormats,
-  type StartCause,
-  type WarmUp,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/playback-request";
+import type { StartCause } from "@orpheum/sdk/start-window";
+import { NextWarmUp, playOnWarmUp, type WarmUp } from "@orpheum/sdk/warm-up";
 
 import { browserStorage } from "./browser-storage.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
@@ -33,7 +31,7 @@ export function playsOwnFile(decision: PlaybackDecision): boolean {
   return decision.delivery === "direct" && decision.onLadder === undefined;
 }
 
-export type { StartCause } from "@orpheum/sdk";
+export type { StartCause } from "@orpheum/sdk/start-window";
 
 /**
  * Why a page asks for a playback, and, where it knows the place, where it starts it in place of the
@@ -119,7 +117,7 @@ function isWarmUpCause(cause: StartCause): boolean {
 
 // How long a film page's decision may wait for its Play page before a new one is asked for: the
 // SDK's, which a Google Cast receiver's warmed next episode keeps to as well.
-export { warmUpKeptMs } from "@orpheum/sdk";
+export { warmUpKeptMs } from "@orpheum/sdk/warm-up";
 
 /** A hidden player filling a film's first buffer on its page (D260 §3). */
 export interface Preload {

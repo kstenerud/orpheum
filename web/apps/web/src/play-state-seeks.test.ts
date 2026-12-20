@@ -4,7 +4,10 @@
 import "./i18n.ts";
 
 import { standsStillReportAfterMs } from "@orpheum/player";
-import { playerLoadedChunkEvent, playerMovedItselfEvent } from "@orpheum/sdk";
+import {
+  playerLoadedChunkEvent,
+  playerMovedItselfEvent,
+} from "@orpheum/sdk/together-player-events";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

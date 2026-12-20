@@ -7,7 +7,7 @@
  * sets them alike (D555 §3); the web receiver's hook is a thin wrapper (cast-receiver-sound.ts).
  */
 
-import type { SoundChannel } from "@orpheum/sdk";
+import type { SoundChannel } from "@orpheum/sdk/playback-sound";
 
 import { heardVolumeOf, setHeardVolume } from "./heard-volume.ts";
 

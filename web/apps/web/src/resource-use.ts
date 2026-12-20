@@ -6,7 +6,7 @@
  * where it holds it.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";

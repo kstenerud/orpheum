@@ -8,7 +8,7 @@ import type { ErrorData } from "hls.js";
 import { lookAtChunkEveryMs, lookForStepUpEveryMs } from "./abr.ts";
 import { commonStartForMs } from "./abr-choice.ts";
 import { isBeingMade, isRecovered, loadAgainFrom, orpheumAbr } from "./abr-controller.ts";
-import type { QualitySwitched } from "@orpheum/sdk";
+import type { QualitySwitched } from "@orpheum/sdk/together-player-events";
 
 import { tellChunkedLoading } from "./chunked.ts";
 import { failOnFatal, type LoadingHls } from "./hls.ts";

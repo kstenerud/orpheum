@@ -6,7 +6,7 @@
  * already running.
  */
 
-import type { paths } from "@orpheum/sdk";
+import type { paths } from "@orpheum/sdk/gen/api";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";

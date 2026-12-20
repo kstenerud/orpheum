@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  soundOnAtTap,
-  type CannotKeepUp,
-  type PlaybackReport,
-  type TogetherConnection,
-  type TogetherEndReason,
-} from "@orpheum/sdk";
+import type { CannotKeepUp, PlaybackReport, TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import { soundOnAtTap } from "@orpheum/sdk/together-sound";
 import { useCallback, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

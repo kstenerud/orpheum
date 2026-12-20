@@ -6,7 +6,8 @@
  * Watch Together guest's sound (together-sound.ts). What follows a write is each purpose's own.
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { throwIfRefused } from "./problem.ts";
 

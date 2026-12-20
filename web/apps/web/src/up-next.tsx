@@ -16,7 +16,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { isNearItsEnd, isPlayableNext, type Ending, creditsStartOf } from "@orpheum/sdk";
+import { isNearItsEnd, type Ending, creditsStartOf } from "@orpheum/sdk/up-next-lead";
+import { isPlayableNext } from "@orpheum/sdk/up-next-offer";
 
 import { fromTheStart } from "./router.ts";
 import { CasteeUpNext } from "./castee-up-next.tsx";

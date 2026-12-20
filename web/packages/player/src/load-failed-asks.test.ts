@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { mediaBackAfterFailureMs, reopenAtMostEveryMs, type ReopenAt } from "@orpheum/sdk";
+import {
+  mediaBackAfterFailureMs,
+  reopenAtMostEveryMs,
+  type ReopenAt,
+} from "@orpheum/sdk/playback-reopen";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LoadFailedAsks, loadFailedAsksAtMost } from "./load-failed-asks.ts";

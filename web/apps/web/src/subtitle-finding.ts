@@ -6,7 +6,8 @@
  * (POST /files/{id}/subtitles), one request at a time.
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";

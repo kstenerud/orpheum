@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { PosterGrid } from "./browse.tsx";

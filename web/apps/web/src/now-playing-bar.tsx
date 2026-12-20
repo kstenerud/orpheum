@@ -11,7 +11,7 @@
 import "./now-playing-words.ts";
 import "./now-playing.css";
 
-import type { CastSending } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk/live-connection";
 import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";

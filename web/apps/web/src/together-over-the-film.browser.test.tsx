@@ -10,7 +10,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";

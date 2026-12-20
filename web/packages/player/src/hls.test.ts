@@ -8,7 +8,7 @@ import {
   playerLoadedChunkEvent,
   playerMovedItselfEvent,
   playerSwitchedQualityEvent,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-player-events";
 import Hls, { type AudioTrackSwitchingData } from "hls.js";
 
 import {

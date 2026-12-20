@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";

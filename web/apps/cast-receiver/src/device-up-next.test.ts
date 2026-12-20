@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import { createApi, upNextLeadMs, type OpenTogetherSocket } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
+import { upNextLeadMs } from "@orpheum/sdk/up-next-lead";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CastDevice } from "./device.ts";

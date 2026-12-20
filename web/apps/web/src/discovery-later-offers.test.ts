@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  sessionOfferKey,
-  type DiscoveryClient,
-  signallerOf,
-  type HeldSession,
-  type Target,
-} from "@orpheum/sdk";
+import { signallerOf, type HeldSession, type Target } from "@orpheum/sdk/core-target";
+import { sessionOfferKey, type DiscoveryClient } from "@orpheum/sdk/discovery";
 import { describe, expect, it } from "vitest";
 
 import type { StringStorage } from "./browser-storage.ts";

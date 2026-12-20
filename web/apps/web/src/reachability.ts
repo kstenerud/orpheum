@@ -5,7 +5,7 @@
  * (POST /system/reachability), how it is going, and the report it answers.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";

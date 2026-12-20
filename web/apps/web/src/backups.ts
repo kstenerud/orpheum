@@ -6,7 +6,7 @@
  * it, and asking for one now (POST /backups), a job.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";

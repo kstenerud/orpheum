@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { RtcTransport } from "@orpheum/sdk";
+import { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { askWhileUnanswered } from "./reopen.ts";

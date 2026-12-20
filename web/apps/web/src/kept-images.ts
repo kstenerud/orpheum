@@ -12,7 +12,7 @@
  * as the tab's answers are (D478).
  */
 
-import { artPathPrefix } from "@orpheum/sdk";
+import { artPathPrefix } from "@orpheum/sdk/client";
 import { isAnsweredUnredirected } from "@orpheum/sdk-web";
 
 /** The cache the core's images are kept in, by their address's path. */

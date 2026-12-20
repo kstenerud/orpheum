@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { fellBehindEvent } from "@orpheum/sdk";
+import { fellBehindEvent } from "@orpheum/sdk/together-player-events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {

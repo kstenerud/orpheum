@@ -3,7 +3,7 @@
 import { useSessionVoice } from "./session-voice.ts";
 import "./play-words.ts";
 
-import type { PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import { createContext, use, useState, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

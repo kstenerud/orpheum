@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { personsMovesOf } from "@orpheum/sdk";
+import { personsMovesOf } from "@orpheum/sdk/together-own-moves";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

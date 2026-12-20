@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherVoice } from "@orpheum/sdk";
+import type { TogetherVoice } from "@orpheum/sdk/together-voice";
 import { useEffect, type RefObject } from "react";
 
 // Talk's behaviour (D281 §7): its button's ring following the voice going out, and whether this

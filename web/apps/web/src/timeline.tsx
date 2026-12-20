@@ -10,7 +10,7 @@ import { fractionAlong, useTouchAnywhere } from "./range-touch.ts";
 import { useShownPlace, type Place } from "./timeline-shown-place.ts";
 import { useSteppedElsewhere } from "./timeline-stepped.ts";
 import { ScrubPicture, scrubCellAt, shownPictureWidthPx } from "./scrub-pictures.tsx";
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 
 /** How finely a drag along a timeline moves the film: a second. */
 const dragStepMs = 1000;

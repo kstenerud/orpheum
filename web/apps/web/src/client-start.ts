@@ -3,18 +3,15 @@
 // The client's start (client-main.tsx draws its elements): the page, the window, the service worker
 // and the server it reaches as it starts.
 
-import {
-  answerUnknownKeysBy,
-  browserFetch,
-  browserTogetherSocket,
-  canFollowAGroup,
-  createApi,
-  keepPageAudio,
-  reportFailure,
-  reportUncaught,
-  SwitchableFetch,
-  type Api,
-} from "@orpheum/sdk";
+import { createApi, type Api } from "@orpheum/sdk/client";
+import { canFollowAGroup } from "@orpheum/sdk/follow-support";
+import { keepPageAudio } from "@orpheum/sdk/page-audio";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { browserFetch } from "@orpheum/sdk/ready";
+import { SwitchableFetch } from "@orpheum/sdk/switchable-fetch";
+import { browserTogetherSocket } from "@orpheum/sdk/together";
+import { answerUnknownKeysBy } from "@orpheum/sdk/together-unknown-key";
+import { reportUncaught } from "@orpheum/sdk/uncaught";
 import { browserPlayableFormats } from "@orpheum/sdk-web";
 import { browserVoiceDevices, reportPathNotes, sayMediaGoesOverHttp } from "@orpheum/sdk-web";
 import type { JSX } from "react";

@@ -6,7 +6,7 @@
  * always agree. Each item's words are attention-lines.ts's, loaded with the pages that list them.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import type { Route } from "./router.ts";
 

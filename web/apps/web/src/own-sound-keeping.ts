@@ -5,7 +5,8 @@
  * boost and levelling for every file they play, and the range this device plays sound at.
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { putMyPreferences } from "./my-preferences.ts";
 import { useServices } from "./services.ts";

@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { KeyRefused, proofRefusal, RtcTransport } from "@orpheum/sdk";
+import { KeyRefused, proofRefusal } from "@orpheum/sdk/discovery";
+import { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

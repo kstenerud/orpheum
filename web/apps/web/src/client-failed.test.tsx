@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { ApiProblem, sendFailuresTo } from "@orpheum/sdk";
+import { ApiProblem, sendFailuresTo } from "@orpheum/sdk/problem";
 import { useSyncExternalStore, type JSX } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 

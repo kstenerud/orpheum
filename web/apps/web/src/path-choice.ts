@@ -9,14 +9,12 @@
  * (local-path-2026-10-27.md §4 items 1, 2).
  */
 
-import {
-  createApi,
-  type CandidatePairSeen,
-  type components,
-  type DirectOutcome,
-  type FetchRequest,
-  waitMs,
-} from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import type { DirectOutcome } from "@orpheum/sdk/direct-path";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { CandidatePairSeen } from "@orpheum/sdk/rtc-pairs";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 
 import { usesLanName, type LocalNetworkState } from "./local-network.ts";
 

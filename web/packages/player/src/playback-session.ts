@@ -1,22 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { type LadderOffer, MovingDown } from "@orpheum/sdk/moving-down";
+import { sayInterestOf, sendInterest } from "@orpheum/sdk/playback-interest";
 import {
   askUntilAnswered,
   isPlaybackGone,
-  leavePlayback,
   reopenAtMostEveryMs,
-  sayInterestOf,
-  sendInterest,
-  sendReport,
-  type LeftFor,
-  type PlaybackDecision,
-  type PlayerSoundRange,
-  type FetchRequest,
-  type LadderOffer,
   type ReopenAt,
-  type SoundChoice,
-  MovingDown,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/playback-reopen";
+import { sendReport } from "@orpheum/sdk/playback-report";
+import { leavePlayback, type LeftFor, type PlaybackDecision } from "@orpheum/sdk/playback-request";
+import type { PlayerSoundRange, SoundChoice } from "@orpheum/sdk/playback-sound";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { playChunked, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";

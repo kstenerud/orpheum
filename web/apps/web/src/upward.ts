@@ -10,7 +10,7 @@
 
 import "./libraries-words.ts";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 
 import { groupName, placeCode } from "./episode-place.ts";

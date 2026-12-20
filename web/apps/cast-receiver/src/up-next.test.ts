@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import { createApi, upNextLeadMs } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import { upNextLeadMs } from "@orpheum/sdk/up-next-lead";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UpNextCard, upNextLines } from "./up-next.ts";

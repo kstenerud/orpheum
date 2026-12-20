@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  type HeardLevel,
-  levelOf as levelOfSamples,
-  loudestSinceTaken,
-  refusedPlaybackOf,
-  type VoicePlayback,
-} from "@orpheum/sdk";
+import type { HeardLevel } from "@orpheum/sdk/together-voice-call";
+import { levelOf as levelOfSamples, loudestSinceTaken } from "@orpheum/sdk/together-voice-level";
+import { refusedPlaybackOf, type VoicePlayback } from "@orpheum/sdk/together-voice-stats";
 
 import { receivedLevelOf } from "./rtc-loopback.ts";
 import { mixToMono } from "./voice-web-audio.ts";

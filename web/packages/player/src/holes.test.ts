@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { playerMovedItselfEvent } from "@orpheum/sdk";
+import { playerMovedItselfEvent } from "@orpheum/sdk/together-player-events";
 
 import { holeEndAt, stepOverHoles, type HoleMedia } from "./holes.ts";
 

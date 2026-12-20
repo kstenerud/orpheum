@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { browserPage, newBrowserPeer } from "@orpheum/sdk-web";
-import {
-  browserTogetherSocket,
-  connectThrough,
-  directFetch,
-  failureText,
-  firstDirectPath,
-  opensItsAPIToThisPage,
-  rtcTogetherSocket,
-  type DiscoveryClient,
-  type FetchRequest,
-  type OpenTogetherSocket,
-  type Target,
-} from "@orpheum/sdk";
+import { connectThrough, type Target } from "@orpheum/sdk/core-target";
+import { directFetch, firstDirectPath, opensItsAPIToThisPage } from "@orpheum/sdk/direct-path";
+import type { DiscoveryClient } from "@orpheum/sdk/discovery";
+import { failureText } from "@orpheum/sdk/problem";
+import { rtcTogetherSocket } from "@orpheum/sdk/rtc-together";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import { browserTogetherSocket, type OpenTogetherSocket } from "@orpheum/sdk/together";
 
 /**
  * How the receiver reaches its sender's core when it is away from it (the 11-05 batch's item 10,

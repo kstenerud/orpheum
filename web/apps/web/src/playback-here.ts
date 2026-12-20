@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { PlaybackTold, playerSwitchedQualityEvent, type PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
+import { PlaybackTold } from "@orpheum/sdk/together-leader";
+import { playerSwitchedQualityEvent } from "@orpheum/sdk/together-player-events";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 
 /**

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** An API whose posts are counted, each answered at once. */
@@ -26,7 +26,7 @@ describe("the receiver's failures", () => {
   it("met between casts are held, at most heldLinesMost, and sent by the next cast's session", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.resetModules();
-    const sdk = await import("@orpheum/sdk");
+    const sdk = await import("@orpheum/sdk/problem");
     const reports = await import("./failure-reports.ts");
     const first = countingApi();
     const stop = reports.reportFailuresThrough(first.api);

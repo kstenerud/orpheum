@@ -11,7 +11,7 @@
  * working.
  */
 
-import { noteForTheLog } from "@orpheum/sdk";
+import { noteForTheLog } from "@orpheum/sdk/problem";
 
 import type { CastChannel } from "./cast-sdk.ts";
 import { i18n } from "./i18n.ts";

@@ -6,7 +6,7 @@
  * the restart that takes them (POST /system/restart).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";

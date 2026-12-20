@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherConnection, TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

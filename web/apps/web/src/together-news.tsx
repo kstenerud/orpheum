@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { RosterMember, TogetherSnapshot } from "@orpheum/sdk";
+import type { RosterMember } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import type { TFunction } from "i18next";
 import { Fragment, type JSX } from "react";
 import { useTranslation } from "react-i18next";

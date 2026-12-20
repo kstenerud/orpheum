@@ -11,7 +11,7 @@ import { cancelHandOver, playHereFrom, startHandOver } from "./session-store.ts"
 import { i18n } from "./i18n.ts";
 import { playbackFailureText } from "./film-player.tsx";
 import { ladderSoundLevel } from "./ladder-sound.ts";
-import type { PlaybackDecision } from "@orpheum/sdk";
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 import { Play } from "./play.tsx";
 import { positionToMoveFrom } from "./play-video.ts";
 import { resumes } from "./router.ts";

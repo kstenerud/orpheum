@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { VoiceBitrateFollower, voiceLossReportOf } from "@orpheum/sdk";
+import { VoiceBitrateFollower, voiceLossReportOf } from "@orpheum/sdk/together-voice-codec";
 
 /**
  * Marks voice's packets high priority, and, where the browser can (Chrome, Safari), as expedited

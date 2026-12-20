@@ -1,13 +1,10 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  compatPath,
-  forgetSteps,
-  stepsSoFar,
-  type FetchRequest,
-  type KeyFollowing,
-} from "@orpheum/sdk";
+import { compatPath } from "@orpheum/sdk/compat";
+import type { KeyFollowing } from "@orpheum/sdk/discovery";
+import { forgetSteps, stepsSoFar } from "@orpheum/sdk/steps";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { describe, expect, it } from "vitest";
 
 import type { ClientFilesMessage } from "./client-files.ts";

@@ -5,7 +5,9 @@
  * over the castee (play-castee.tsx): what its Reaching state and its giving the receiver up key on.
  */
 
-import { leaderOf, type CastSending, type TogetherSnapshot } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
+import { leaderOf } from "@orpheum/sdk/together-roster";
 import { useEffect, useState } from "react";
 
 import { tellCastSessionLinked, useCastSessionLost } from "./cast-session-lost.ts";

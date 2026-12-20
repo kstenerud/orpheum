@@ -6,7 +6,7 @@
  * title and art (castee-session.tsx).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { readTitle, titleKey } from "./item-detail.ts";
 import type { Resource } from "./resource.ts";

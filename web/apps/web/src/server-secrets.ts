@@ -6,7 +6,7 @@
  * "Saved" kept beside it.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 

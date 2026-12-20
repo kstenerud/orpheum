@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 import { describe, expect, it } from "vitest";
 
 import { playerFoundUnplayableEvent } from "./chunked.ts";

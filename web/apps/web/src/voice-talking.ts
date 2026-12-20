@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherVoice } from "@orpheum/sdk";
+import type { TogetherVoice } from "@orpheum/sdk/together-voice";
 import { useEffect } from "react";
 
 import { noteOthersTalking } from "./session-store.ts";

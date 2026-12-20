@@ -12,14 +12,10 @@
  * refused for its key or its version asks nothing of the server (D675 §12).
  */
 
-import {
-  reportFailure,
-  reportUnknownKey,
-  type Api,
-  type CompatAnswered,
-  type CompatResult,
-  type UnknownKeyChannel,
-} from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { CompatAnswered, CompatResult } from "@orpheum/sdk/compat";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { reportUnknownKey, type UnknownKeyChannel } from "@orpheum/sdk/together-unknown-key";
 
 import { clientScriptHeader, pageUpdateWatch, type UpdateWatch } from "./app-update.ts";
 import { tabStorage, type StringStorage } from "./browser-storage.ts";

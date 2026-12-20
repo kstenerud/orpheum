@@ -13,7 +13,8 @@
  * Nothing here reads hls.js: the page asks as its answer arrives, before the player's code runs.
  */
 
-import { browserFetch, type FetchRequest } from "@orpheum/sdk";
+import { browserFetch } from "@orpheum/sdk/ready";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { bodyOf } from "./response-body.ts";
 

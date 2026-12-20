@@ -12,25 +12,24 @@ import { browserLocalNetwork, type LocalNetwork, type LocalNetworkState } from "
 import { pathChoiceOf, type PathChoice } from "./path-choice.ts";
 import {
   connectThrough,
-  firstDirectPath,
-  handOffOfferKey,
-  holdRelayCredentials,
-  locate,
-  offerKey,
-  pathsOf,
-  probeIpv6,
-  realmName,
   relayCredentialsOf,
-  realmSignIn,
-  type DirectOutcome,
   type HeldSession,
   type KeptCore,
   type Target,
+} from "@orpheum/sdk/core-target";
+import { firstDirectPath, type DirectOutcome } from "@orpheum/sdk/direct-path";
+import {
+  handOffOfferKey,
+  locate,
+  offerKey,
+  pathsOf,
   type DiscoveryClient,
   type LinkFragment,
-  type RealmTyped,
-  type RtcTransport,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/discovery";
+import { probeIpv6 } from "@orpheum/sdk/ipv6-probe";
+import { realmName, realmSignIn, type RealmTyped } from "@orpheum/sdk/realm";
+import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
+import { holdRelayCredentials } from "@orpheum/sdk/together-voice-relay";
 
 import { storageThatNeverThrows, type StringStorage } from "./browser-storage.ts";
 import type { Membership } from "./together-storage.ts";

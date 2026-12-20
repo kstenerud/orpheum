@@ -7,7 +7,8 @@
  * sent to are listed, straight to the one when there is one. It keeps no core's session (§3).
  */
 
-import { readLinkFragment, type KeptCore } from "@orpheum/sdk";
+import type { KeptCore } from "@orpheum/sdk/core-target";
+import { readLinkFragment } from "@orpheum/sdk/discovery";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

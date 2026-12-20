@@ -9,7 +9,9 @@
   },
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    "./*": "./src/*.ts",
+    "./*.test": null,
+    "./test-*": null
   },
   "dependencies": {
     "@noble/ed25519": "3.2.0",

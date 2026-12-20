@@ -5,16 +5,15 @@
  * console, and a playback that started over by itself left nothing to say why (staging, 2026-10-14).
  */
 
+import type { Api } from "@orpheum/sdk/client";
 import {
   clientProblemOf,
-  reportUncaught,
   sendFailuresTo,
   strangerProblemOf,
-  type Api,
   type ClientBuild,
   type ClientProblem,
-  type UncaughtTarget,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/problem";
+import { reportUncaught, type UncaughtTarget } from "@orpheum/sdk/uncaught";
 
 import { builtScriptOf } from "./app-update.ts";
 import { browserStorage } from "./browser-storage.ts";

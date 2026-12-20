@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "@orpheum/sdk";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import type { CastToReceive } from "@orpheum/sdk";
+import type { CastToReceive } from "@orpheum/sdk/live-connection";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 

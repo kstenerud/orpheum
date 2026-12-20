@@ -7,7 +7,8 @@
  * reading of the release record at once (POST /system/update/check).
  */
 
-import { reportFailure, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { useRef } from "react";
 
 import { idempotent } from "./idempotent.ts";

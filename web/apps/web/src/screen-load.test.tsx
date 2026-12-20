@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
 import type { JSX } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 

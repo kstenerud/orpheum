@@ -11,7 +11,7 @@ import {
   playerSwitchedQualityEvent,
   type ChunkLoaded,
   type QualitySwitched,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-player-events";
 import Hls, { PlaylistLevelType, type AudioTrackSwitchingData, type ErrorData } from "hls.js";
 
 import { isRecovered } from "./abr-controller.ts";

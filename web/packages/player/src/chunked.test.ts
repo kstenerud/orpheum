@@ -9,12 +9,9 @@ import Hls, {
   type RetryConfig,
 } from "hls.js";
 
-import {
-  catchUpSeekEvent,
-  playerMovedItselfEvent,
-  waitAheadAtMostMs,
-  type CannotKeepUp,
-} from "@orpheum/sdk";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
+import { waitAheadAtMostMs } from "@orpheum/sdk/together-load-speed";
+import { catchUpSeekEvent, playerMovedItselfEvent } from "@orpheum/sdk/together-player-events";
 
 import {
   beyondTheLink,

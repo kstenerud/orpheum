@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "@orpheum/sdk";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import { resumes } from "./router.ts";
 
 import { act, Profiler, useState, type JSX } from "react";

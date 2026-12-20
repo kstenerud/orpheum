@@ -7,7 +7,7 @@
 
 import "./cast-words.ts";
 
-import type { TogetherEndReason } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";

@@ -8,7 +8,7 @@ import { useSeekAhead } from "./seek-ahead.ts";
 import { enter, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { clockText } from "./date-time-text.ts";
 import { Timeline } from "./timeline.tsx";
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 
 /**
  * A 10-minute film's pictures every 10 s, 60 of them, 4 × 5 to a sheet of 160 × 90 px pictures:

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { keepScreenAwake, pauseWhenHidden } from "@orpheum/player";
-import { healPageAudio, startGateOf } from "@orpheum/sdk";
+import { healPageAudio } from "@orpheum/sdk/page-audio";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 
 import { placedInItsSlot, takenFromItsSlot } from "./film-window.ts";

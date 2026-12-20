@@ -11,7 +11,10 @@
  * sender's cast may hold it now.
  */
 
-import { attachLogDetail, waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import { attachLogDetail } from "@orpheum/sdk/problem";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 import { useEffect, useMemo } from "react";
 
 import { endCastRetrying, startCast, type Cast, type CastFilm } from "./cast.ts";

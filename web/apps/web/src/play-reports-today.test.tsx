@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import { ReportRefused, stallAfterMs } from "@orpheum/player";
-import { sendReport } from "@orpheum/sdk";
+import { sendReport } from "@orpheum/sdk/playback-report";
 import { act, useLayoutEffect, useRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

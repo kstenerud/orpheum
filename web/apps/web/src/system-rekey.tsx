@@ -2,7 +2,7 @@
 
 import "./system-words.ts";
 
-import { ApiProblem } from "@orpheum/sdk";
+import { ApiProblem } from "@orpheum/sdk/problem";
 import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";

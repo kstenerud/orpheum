@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { startGateOf, noRight, startingTuning } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";

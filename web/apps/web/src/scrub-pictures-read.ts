@@ -7,7 +7,8 @@
  * timeline draws of them, and the loading of their sheets once the film plays is useScrubPictures's, here.
  */
 
-import { readScrubPictures, reportFailure, type ScrubPictures } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { readScrubPictures, type ScrubPictures } from "@orpheum/sdk/trickplay";
 import { useEffect, useMemo } from "react";
 
 import { pollerUntil, shownAndEveryPoller, type Poller } from "./polling.ts";

@@ -5,7 +5,7 @@
  * shell's Sign out (app.tsx) and the client's boundary (client-main.tsx).
  */
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 import { useCallback } from "react";
 
 import { ApiProblem, throwIfRefused } from "./problem.ts";

@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { browserPage, newBrowserPeer } from "@orpheum/sdk-web";
-import {
-  tellMediaCarriers,
-  connectRtc,
-  dataOrThrow,
-  reaching,
-  rtcTogetherSocket,
-  type Api,
-  type OpenTogetherSocket,
-  type RtcTransport,
-  type Signaller,
-  type SwitchableFetch,
-} from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import { tellMediaCarriers } from "@orpheum/sdk/media-carrier";
+import { dataOrThrow } from "@orpheum/sdk/problem";
+import { connectRtc, type Signaller } from "@orpheum/sdk/rtc-connect";
+import { reaching } from "@orpheum/sdk/rtc-reopen";
+import { rtcTogetherSocket } from "@orpheum/sdk/rtc-together";
+import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
+import type { SwitchableFetch } from "@orpheum/sdk/switchable-fetch";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { carryMediaOver } from "@orpheum/sdk-web";
 
 import { buildOfPage } from "./page-build.ts";

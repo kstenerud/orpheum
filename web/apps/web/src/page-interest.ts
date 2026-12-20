@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { shownWithin } from "@orpheum/sdk";
+import { shownWithin } from "@orpheum/sdk/shown-page";
 import {
   createContext,
   useContext,

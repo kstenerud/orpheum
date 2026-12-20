@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noteForTheLog } from "@orpheum/sdk";
+import { noteForTheLog } from "@orpheum/sdk/problem";
 
 import type { SenderSeen } from "./caf.ts";
 import type { GuestAnswer } from "./guest.ts";

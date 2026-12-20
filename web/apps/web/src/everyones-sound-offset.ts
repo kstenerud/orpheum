@@ -5,7 +5,7 @@
  * in a module that reaches no player, so the System page sets it without loading hls.js.
  */
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 import { useMemo } from "react";
 
 import { throwIfRefused } from "./problem.ts";

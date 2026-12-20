@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { targetOfSession, type KeptCore, type Target } from "@orpheum/sdk/core-target";
 import {
   KeyRefused,
   NotFound,
   proofRefusal,
   type DeadEndCause,
   type LinkFragment,
-  targetOfSession,
-  type KeptCore,
-  type Target,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/discovery";
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

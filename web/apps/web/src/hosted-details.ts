@@ -4,7 +4,8 @@
 // elsewhere holds the details at hand on every screen (now-playing.tsx, D722 §7), as the tray's sign
 // did, and loads no player for it (the audit of 2026-10-25, W1).
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect } from "react";
 
 import { tabStorage } from "./browser-storage.ts";

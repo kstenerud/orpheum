@@ -6,7 +6,8 @@
  * alone sets (D537 §2, D754 §3).
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";

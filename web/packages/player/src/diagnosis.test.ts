@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import Hls from "hls.js";
 
-import { playerBufferedFirstEvent } from "@orpheum/sdk";
+import { playerBufferedFirstEvent } from "@orpheum/sdk/together-player-events";
 
 import {
   codecsOf,

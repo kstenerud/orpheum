@@ -11,7 +11,8 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { everyRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk";
+import { everyRight, startingTuning } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";

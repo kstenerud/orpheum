@@ -5,7 +5,8 @@
  * for its OK (cast-start.tsx), and running once taken and put on (cast-receiver.tsx).
  */
 
-import type { CastState, TellsCastState } from "@orpheum/sdk";
+import type { CastState } from "@orpheum/sdk/cast-state";
+import type { TellsCastState } from "@orpheum/sdk/together-connection-abilities";
 import { useEffect } from "react";
 
 /** Tells the cast's session how its receiver stands, which its remote shows (D555 §4). */

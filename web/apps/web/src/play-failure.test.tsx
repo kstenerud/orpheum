@@ -8,9 +8,9 @@ import {
   reportFailure,
   reportsSentMost,
   sendFailuresTo,
-  startGateOf,
   type FailureFacts,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/problem";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

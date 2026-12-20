@@ -2,7 +2,7 @@
 
 import { gainAfterVolume, newAudioContext, ownFileGainAfterVolume } from "@orpheum/player";
 import { isWebAudioLate } from "@orpheum/player/without-hls";
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect, useState, type RefObject } from "react";
 
 import { useFileWaits } from "./file-waits.ts";

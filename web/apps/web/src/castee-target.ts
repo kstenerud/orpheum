@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  leaderOf,
-  type PlaybackPicture,
-  type PlaybackReport,
-  type PlayerSoundRange,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlaybackReport } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
+import { leaderOf } from "@orpheum/sdk/together-roster";
 
 import type { CasteeChoices, PlaybackTarget } from "./playback-target.ts";
 import type { useTogether } from "./use-together.ts";

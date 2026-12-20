@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { reportFailure, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { reportFailure } from "@orpheum/sdk/problem";
 import type { TFunction } from "i18next";
 import { useContext, useMemo, useRef } from "react";
 

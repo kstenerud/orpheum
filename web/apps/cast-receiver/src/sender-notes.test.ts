@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { sendFailuresTo, type SentLevel } from "@orpheum/sdk";
+import { sendFailuresTo, type SentLevel } from "@orpheum/sdk/problem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SenderSeen } from "./caf.ts";

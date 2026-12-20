@@ -9,17 +9,15 @@
  * reader reads it, by useSyncExternalStore, rather than a copy of its own.
  */
 
+import type { CastSending, CastToReceive, LiveSnapshot } from "@orpheum/sdk/live-connection";
 import {
   everyRight,
-  type CastSending,
-  type CastToReceive,
   type GroupEvent,
   type GroupState,
-  type LiveSnapshot,
   type PlaybackRights,
   type RosterMember,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import type { TFunction } from "i18next";
 import { useEffect, useSyncExternalStore } from "react";
 

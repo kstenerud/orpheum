@@ -6,7 +6,8 @@
  * of a media folder (library-offer.tsx).
  */
 
-import { allPages, type Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import { allPages } from "@orpheum/sdk/pages";
 
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";

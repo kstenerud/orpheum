@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { discoveryWaitMs } from "@orpheum/sdk";
+import { discoveryWaitMs } from "@orpheum/sdk/client-floor";
 import { isPathNoteMessage, workerProbeAnswer, workerProbePath } from "@orpheum/sdk-web";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

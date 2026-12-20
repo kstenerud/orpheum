@@ -2,7 +2,8 @@
 
 import "./play-words.ts";
 
-import { languageName, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { languageName } from "@orpheum/sdk/subtitle-track";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

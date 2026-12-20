@@ -9,7 +9,7 @@
  * the person's own and gave the gate's wait up.
  */
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 

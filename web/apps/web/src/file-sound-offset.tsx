@@ -3,7 +3,7 @@
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { use, useState, useSyncExternalStore, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

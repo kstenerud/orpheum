@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { tabStorage, type StringStorage } from "./browser-storage.ts";

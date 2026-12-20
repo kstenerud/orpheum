@@ -8,22 +8,17 @@
  * of it (D308).
  */
 
-import {
-  apiPrefix,
-  browserTogetherSocket,
-  mediaCarrierOf,
-  tellMediaCarriers,
-  directFetch,
-  namingFailures,
-  reportFailure,
-  rtcTogetherSocket,
-  PathKeeper,
-  type CarrierSeen,
-  type FetchRequest,
-  type MediaCredentials,
-  type OpenTogetherSocket,
-  type RtcTransport,
-} from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import { directFetch } from "@orpheum/sdk/direct-path";
+import { mediaCarrierOf, tellMediaCarriers } from "@orpheum/sdk/media-carrier";
+import type { MediaCredentials } from "@orpheum/sdk/media-credentials";
+import { namingFailures, PathKeeper } from "@orpheum/sdk/path-keeper";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { rtcTogetherSocket } from "@orpheum/sdk/rtc-together";
+import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
+import type { CarrierSeen } from "@orpheum/sdk/rtc-transport-link";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import { browserTogetherSocket, type OpenTogetherSocket } from "@orpheum/sdk/together";
 import { carryMediaOver, type MediaPath } from "@orpheum/sdk-web";
 
 import type { Reached, Reaching } from "./discovery-start.ts";

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning, type RosterMember, type TogetherSnapshot } from "@orpheum/sdk";
+import { noRight, startingTuning, type RosterMember } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { feedSession, readSessionState } from "./session-store.ts";

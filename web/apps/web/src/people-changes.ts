@@ -5,7 +5,7 @@
  * setting an account up in full, and withdrawing an invitation still waiting.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import {

@@ -131,7 +131,8 @@ describe("what the shell's entry and the update's check load (the architecture a
   it("is no discovery's start and no SDK: a discovery's page's meta is read by discovery-page.ts alone", () => {
     const reached = ["./main.tsx", "./app-update.ts", "./client-reaches.ts"].flatMap((entry) => {
       const loadedBy = loadedAtStart(entry);
-      return ["./discovery-start.ts", ...(entry === "./client-reaches.ts" ? [] : ["@orpheum/sdk"])]
+      const sdkModules = [...loadedBy.keys()].filter((path) => path.startsWith("@orpheum/sdk/"));
+      return ["./discovery-start.ts", ...(entry === "./client-reaches.ts" ? [] : sdkModules)]
         .filter((path) => loadedBy.has(path))
         .map((path) => chainTo(loadedBy, path));
     });
@@ -219,7 +220,11 @@ describe("what a film's and a series' page load before they draw", () => {
     const asksImports = asksSources.flatMap((source) =>
       [...source.matchAll(/^import\s[^;]*from\s+"([^"]+)";/gmsu)].map((each) => each[1]),
     );
-    expect(asksImports.toSorted()).toEqual(["./response-body.ts", "@orpheum/sdk"]);
+    expect(asksImports.toSorted()).toEqual([
+      "./response-body.ts",
+      "@orpheum/sdk/ready",
+      "@orpheum/sdk/switchable-fetch",
+    ]);
     const early = [heardVolumeSource, ...asksSources].join("\n");
     // Each page's walk reaches what it reads at load, so a walk that stopped short cannot pass: a
     // film's page warms its film (film-warm-up.ts, watching.ts); a series' page reads its series.

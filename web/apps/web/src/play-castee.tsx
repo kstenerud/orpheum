@@ -6,7 +6,7 @@ import "./cast.css";
 import "./play-castee.css";
 import "./cast-words.ts";
 
-import type { CastSending } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk/live-connection";
 import { useRef, type ContextType, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

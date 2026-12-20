@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { firstCharacters, lastCharacters } from "@orpheum/sdk";
+import { firstCharacters, lastCharacters } from "@orpheum/sdk/characters";
 
 import { diagnosisOf, rangesText } from "./diagnosis.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { ForeseenStepDown } from "@orpheum/sdk";
+import type { ForeseenStepDown } from "@orpheum/sdk/step-down-foresight";
 import type { HlsProgressivePerformanceTiming, LoaderStats } from "hls.js";
 
 import type { ChoiceLevel, FirstPiece } from "./abr-choice.ts";

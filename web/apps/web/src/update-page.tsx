@@ -2,7 +2,7 @@
 
 import "./settings-words.ts";
 
-import { ApiProblem } from "@orpheum/sdk";
+import { ApiProblem } from "@orpheum/sdk/problem";
 import { useState, type JSX } from "react";
 import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { expectedPositionMs } from "@orpheum/sdk";
+import { expectedPositionMs } from "@orpheum/sdk/together-drift";
 
 import type { SessionState } from "./session-store.ts";
 

@@ -6,7 +6,7 @@
  * server orders them (GET /items, page after page), read together.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";

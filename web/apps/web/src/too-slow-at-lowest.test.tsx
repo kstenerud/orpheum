@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import type { LinkWaitWatch } from "@orpheum/player";
-import { recentFailures } from "@orpheum/sdk";
+import { recentFailures } from "@orpheum/sdk/problem";
 import { act, useRef, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

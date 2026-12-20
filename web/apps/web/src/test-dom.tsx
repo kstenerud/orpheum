@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { apiPrefix } from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
 import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 

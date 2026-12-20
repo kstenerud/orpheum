@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isPausedAsAsked, startGateWaitChangedEvent } from "@orpheum/sdk";
+import { isPausedAsAsked } from "@orpheum/sdk/playback-interest";
+import { startGateWaitChangedEvent } from "@orpheum/sdk/start-gate";
 import { useState, type RefObject } from "react";
 
 import { useVideoStanding, type StandingTaken } from "./video-standing.ts";

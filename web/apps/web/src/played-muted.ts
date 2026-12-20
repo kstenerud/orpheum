@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playedMutedEvent } from "@orpheum/sdk";
+import { playedMutedEvent } from "@orpheum/sdk/together-sound";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 // Whether the browser plays a film's video muted, having refused its sound (playedMutedEvent): what

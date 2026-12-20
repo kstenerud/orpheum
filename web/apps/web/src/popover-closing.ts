@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 
 import { focusTargetsIn, rowAttribute } from "./focus-engine.ts";
 import { caretOf } from "./focus-own-arrows.ts";

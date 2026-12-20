@@ -7,7 +7,8 @@
  * nothing after under a membership spent (FilmUnderTheMembership).
  */
 
-import type { Api, TogetherEndReason } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { use } from "react";
 
 import { idempotent } from "./idempotent.ts";

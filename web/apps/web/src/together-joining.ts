@@ -6,7 +6,7 @@
  * membership.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect, useMemo, useState } from "react";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";

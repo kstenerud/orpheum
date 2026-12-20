@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { voiceLevelLookEveryMs } from "@orpheum/sdk";
+import { voiceLevelLookEveryMs } from "@orpheum/sdk/together-voice-level";
 import { describe, expect, it, vi } from "vitest";
 
 import { appliedProcessingOf, levelMicrophone, mixToMono } from "./voice-web-audio.ts";

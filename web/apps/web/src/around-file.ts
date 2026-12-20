@@ -8,7 +8,7 @@
  * own answer carrying it (D477 §2).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { createContext, use, useMemo, useState, type Context } from "react";
 
 import { firstPlayableFile } from "./first-playable.ts";

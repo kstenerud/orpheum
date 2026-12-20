@@ -8,7 +8,9 @@ import "./poster.css";
 
 import "./gallery-words.ts";
 
-import { startingTuning, type TogetherVoice, type VoicePartner } from "@orpheum/sdk";
+import { startingTuning } from "@orpheum/sdk/together";
+import type { TogetherVoice } from "@orpheum/sdk/together-voice";
+import type { VoicePartner } from "@orpheum/sdk/together-voice-call";
 import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

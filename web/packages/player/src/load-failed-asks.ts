@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { mediaBackAfterFailureMs, reopenAtMostEveryMs, type ReopenAt } from "@orpheum/sdk";
+import {
+  mediaBackAfterFailureMs,
+  reopenAtMostEveryMs,
+  type ReopenAt,
+} from "@orpheum/sdk/playback-reopen";
 
 /**
  * How many times a film's opening asks its playback again after a load of it failed for good while

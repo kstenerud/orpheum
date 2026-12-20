@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { CastFrame } from "./cast-frame.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 
 /** A sheet of 2 × 1 pictures of 4 × 2 pixels, drawn here so that no test reads the network. */
 function sheetUrl(): string {

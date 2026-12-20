@@ -3,13 +3,9 @@
 import { linkNotesKept } from "./link-estimate.ts";
 import { diagnosisOf } from "./diagnosis.ts";
 import { framesBetween, type FramesShown } from "./frames.ts";
-import {
-  firstCharacters,
-  lastCharacters,
-  ReportRefused,
-  type components,
-  type PlayReport,
-} from "@orpheum/sdk";
+import { firstCharacters, lastCharacters } from "@orpheum/sdk/characters";
+import type { components } from "@orpheum/sdk/gen/api";
+import { ReportRefused, type PlayReport } from "@orpheum/sdk/playback-report";
 
 // The report's shapes are the API's, generated into the SDK, so a field the server renames is
 // renamed here by the compiler rather than copied by hand. Only the types and the refusal are taken:
@@ -34,7 +30,7 @@ export type PlaySpan = Readonly<Schemas["SpanBody"]>;
  * What the player tells the server (cut-a §5): the body of POST /playback/{token}/report, the SDK's,
  * which sends it (sendReport).
  */
-export type { PlayReport } from "@orpheum/sdk";
+export type { PlayReport } from "@orpheum/sdk/playback-report";
 
 /** A stall of the player, where it was (D247 §2): about its link, not what was watched. */
 export type PlayStall = Readonly<Schemas["StallBody"]>;
@@ -64,7 +60,7 @@ export const pictureFreezesSentAtMost = 5;
 export const reportEveryMs = 10_000;
 
 // What send rejects with when a report failed for good, the SDK's, whose sender throws it.
-export { ReportRefused } from "@orpheum/sdk";
+export { ReportRefused } from "@orpheum/sdk/playback-report";
 
 /**
  * Keeps one playback's play state and reports it: the changes, the spans of watching they close,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 

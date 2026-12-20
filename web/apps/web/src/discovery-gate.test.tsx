@@ -3,20 +3,11 @@
 
 import "./i18n.ts";
 
-import {
-  fromBase64,
-  locateHash,
-  realmAsk,
-  realmKey,
-  realmPerson,
-  realmTag,
-  RtcUnconnected,
-  sessionOfferKey,
-  stepsSoFar,
-  type HeldSession,
-  type KeptCore,
-  type Target,
-} from "@orpheum/sdk";
+import type { HeldSession, KeptCore, Target } from "@orpheum/sdk/core-target";
+import { fromBase64, locateHash, sessionOfferKey } from "@orpheum/sdk/discovery";
+import { realmAsk, realmKey, realmPerson, realmTag } from "@orpheum/sdk/realm";
+import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
+import { stepsSoFar } from "@orpheum/sdk/steps";
 import { NoServiceWorker } from "@orpheum/sdk-web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

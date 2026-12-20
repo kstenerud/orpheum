@@ -6,7 +6,7 @@
  * library's is that inner library's alone, and the Libraries page says so of both.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 type Root = components["schemas"]["RootBody"];
 

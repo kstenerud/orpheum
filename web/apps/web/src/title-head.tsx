@@ -2,7 +2,7 @@
 
 import "./title-head.css";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { Fragment, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

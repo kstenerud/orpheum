@@ -6,7 +6,7 @@
  * leaves the film, and what counts as a measurement of the link. abr.ts asks them.
  */
 
-import { linkShareForQuality } from "@orpheum/sdk";
+import { linkShareForQuality } from "@orpheum/sdk/moving-down";
 
 import type { LinkSample } from "./link-estimate.ts";
 import { haveFutureData } from "./stalls.ts";

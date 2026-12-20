@@ -1,25 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { Api } from "@orpheum/sdk/client";
+import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
 import {
   leavePlayback,
   ownPlaybackAsked,
-  playOnWarmUp,
   requestPlayback,
   requestTogetherPlayback,
-  type Api,
   type AskedAgain,
-  type NextWarmUp,
   type OwnAsk,
-  type PlayableFormats,
   type PlaybackDecision,
-  type PlayerSoundRange,
   type ViewersStartAsked,
-  type WarmUp,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/playback-request";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import { playOnWarmUp, type NextWarmUp, type WarmUp } from "@orpheum/sdk/warm-up";
 
 // An own ask's cause, what it is asked again with, and what its device adds to it are the SDK's, which
 // the web's page asks by too before its player's code has loaded.
-export type { AskedAgain, OwnAskAdded, OwnAskCause, OwnAskExtras } from "@orpheum/sdk";
+export type {
+  AskedAgain,
+  OwnAskAdded,
+  OwnAskCause,
+  OwnAskExtras,
+} from "@orpheum/sdk/playback-request";
 
 /**
  * How a playback session asks the core for its file (playback-assembled-once.md §2): a person's own

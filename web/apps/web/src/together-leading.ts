@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  everyRight,
-  followGroup,
-  isPausedAsAsked,
-  putOnCommands,
-  type PlaybackReport,
-  type PlaybackPicture,
-  type PlaybackSound,
-  type TogetherConnection,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+import { isPausedAsAsked } from "@orpheum/sdk/playback-interest";
+import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
+import type { PlaybackSound } from "@orpheum/sdk/playback-sound";
+import { everyRight, type PlaybackReport } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
+import { followGroup } from "@orpheum/sdk/together-follow-group";
+import { putOnCommands } from "@orpheum/sdk/together-put-on";
 import { use, useEffect, useRef } from "react";
 
 import { resumes } from "./router.ts";

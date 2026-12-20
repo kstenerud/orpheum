@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noOfferChoice, offerState, type Ending, type OfferChoice } from "@orpheum/sdk";
+import type { Ending } from "@orpheum/sdk/up-next-lead";
+import { noOfferChoice, offerState, type OfferChoice } from "@orpheum/sdk/up-next-offer";
 import { useState } from "react";
 
 import { useTellsOffered, type OfferPlace } from "./offer-place.ts";

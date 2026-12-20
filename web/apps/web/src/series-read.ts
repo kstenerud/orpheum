@@ -5,7 +5,7 @@
  * its key (seriesKey) so the series' page and a press that reads it ahead share one read (D477 §1).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { readSeries, seriesKey } from "./item-detail.ts";
 import type { Resource } from "./resource.ts";

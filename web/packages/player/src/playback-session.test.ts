@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import {
-  apiPrefix,
-  createApi,
-  NextWarmUp,
-  requestPlayback,
-  type PlaybackDecision,
-} from "@orpheum/sdk";
+import { apiPrefix, createApi } from "@orpheum/sdk/client";
+import { requestPlayback, type PlaybackDecision } from "@orpheum/sdk/playback-request";
+import { NextWarmUp } from "@orpheum/sdk/warm-up";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { playerFoundUnplayableEvent, type ChunkedPlayback } from "./chunked.ts";

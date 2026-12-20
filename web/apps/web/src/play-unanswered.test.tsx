@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { sendFailuresTo, SilentRequestError } from "@orpheum/sdk";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
+import { SilentRequestError } from "@orpheum/sdk/rtc-request";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";

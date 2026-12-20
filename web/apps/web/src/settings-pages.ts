@@ -6,7 +6,7 @@
  * so the router reads it.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 /** The part of Settings a setting is listed in. */
 export type SettingsSection = components["schemas"]["SettingBody"]["section"];

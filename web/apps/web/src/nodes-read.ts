@@ -7,7 +7,7 @@
  * under three keys, so the create-library page, which holds the form and the offer, asked twice.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";

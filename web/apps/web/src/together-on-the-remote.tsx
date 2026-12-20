@@ -4,14 +4,14 @@ import { useSessionVoice } from "./session-voice.ts";
 import "./together-on-the-remote.css";
 import "./cast-words.ts";
 
+import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type {
   CarriesPictureChoices,
-  CastSending,
   CarriesSoundChoices,
-  PlayerSoundRange,
-  TogetherConnection,
-  TogetherSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-abilities";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

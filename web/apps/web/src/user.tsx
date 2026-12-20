@@ -2,7 +2,7 @@
 
 import "./people-words.ts";
 
-import { realmName } from "@orpheum/sdk";
+import { realmName } from "@orpheum/sdk/realm";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

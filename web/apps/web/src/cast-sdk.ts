@@ -8,7 +8,7 @@
  * it. Chromium only; HTTPS or localhost only.
  */
 
-import { noteForTheLog } from "@orpheum/sdk";
+import { noteForTheLog } from "@orpheum/sdk/problem";
 
 import { castSessionMark, noteCastEvent } from "./cast-attempt-events.ts";
 

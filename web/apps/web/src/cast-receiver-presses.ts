@@ -6,7 +6,9 @@
  * page (ControlledMode), and a mouse's click on the video, which pauses or plays it (D338 §5).
  */
 
-import { soundOnAtTap, type Press, type TogetherConnection } from "@orpheum/sdk";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { Press } from "@orpheum/sdk/together-notes";
+import { soundOnAtTap } from "@orpheum/sdk/together-sound";
 import { useCallback, useEffect, type RefObject } from "react";
 
 import { pressOf } from "./cast-start-press.ts";

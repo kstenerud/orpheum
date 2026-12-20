@@ -6,8 +6,8 @@
  * library's (library-browse.tsx). The first page, asked for them, names the chips' genres (D480 §1).
  */
 
-import type { components } from "@orpheum/sdk";
-import type { paths } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { paths } from "@orpheum/sdk/gen/api";
 import { useCallback } from "react";
 
 import type { Genre } from "./list-filters.ts";

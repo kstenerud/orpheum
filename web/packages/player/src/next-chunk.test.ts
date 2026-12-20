@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  heavyChunkLoadKbps,
-  loadedAheadMsOf,
-  readyAheadOf,
-  refillAfterStallOf,
-} from "@orpheum/sdk";
+import { heavyChunkLoadKbps, readyAheadOf, refillAfterStallOf } from "@orpheum/sdk/ready-ahead";
+import { loadedAheadMsOf } from "@orpheum/sdk/start-gate";
 import { describe, expect, it } from "vitest";
 
 import {

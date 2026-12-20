@@ -834,6 +834,9 @@ The first reading (2026-10-20) found each claim waiting about 10 s on the core's
   counted: before, it ran the tests importing a changed file by a relative path, so a test importing
   `@orpheum/sdk` never ran for an SDK change. A change to `createApi` runs the 7 test files that call
   it (9 s; by relative paths, 2), `realmName` 3 (1).
+- **Since** (2026-12-20): the barrel is gone. Each module of the SDK is imported by its own path,
+  `@orpheum/sdk/<module>`, and a bare `@orpheum/sdk` does not resolve
+  (dependency-graph-audit-2026-12-20.md, step 4; the SDK's README).
 - **Warning sign:** "only the tests the changes since the nearest pass reach" followed by a run of
   hundreds of files for a change inside one function; or a module that runs code at its top level
   which hands a function to another module, which makes each of its importers' tests reached.

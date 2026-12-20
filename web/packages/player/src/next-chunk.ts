@@ -15,7 +15,7 @@
  * and the player waits refillAheadMs.
  */
 
-import { tellNextChunkLoadMs, type NextChunkLoad } from "@orpheum/sdk";
+import { tellNextChunkLoadMs, type NextChunkLoad } from "@orpheum/sdk/ready-ahead";
 
 import {
   nextChunkOf,

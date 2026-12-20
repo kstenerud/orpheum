@@ -3,7 +3,7 @@
 import Hls from "hls.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { playChunked } from "./chunked.ts";
 import { isStartedByItsPlayback } from "./starts-itself.ts";

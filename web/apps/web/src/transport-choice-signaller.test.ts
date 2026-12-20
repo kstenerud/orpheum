@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  createApi,
-  isUnreached,
-  RtcTransport,
-  unreachedRetryMs,
-  type Description,
-} from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import type { Description } from "@orpheum/sdk/rtc-connect";
+import { isUnreached, unreachedRetryMs } from "@orpheum/sdk/rtc-reopen";
+import { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { directSignaller } from "./transport-choice.ts";

@@ -2,7 +2,7 @@
 
 import "./i18n.ts";
 
-import { readTogetherMessage, type GroupEvent, type GroupView } from "@orpheum/sdk";
+import { readTogetherMessage, type GroupEvent, type GroupView } from "@orpheum/sdk/together";
 import { describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";

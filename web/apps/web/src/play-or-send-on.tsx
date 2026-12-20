@@ -2,7 +2,7 @@
 
 import "./cast-words.ts";
 
-import type { CastSending } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk/live-connection";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

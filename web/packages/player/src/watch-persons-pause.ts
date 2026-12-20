@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { hasMedia } from "./play-video-events.ts";
 

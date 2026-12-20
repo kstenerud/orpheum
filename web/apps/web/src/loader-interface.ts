@@ -9,7 +9,10 @@
  * says so, rather than failing obscurely.
  */
 
-import type { FetchRequest, MediaCredentials, OpenTogetherSocket, RouteSeen } from "@orpheum/sdk";
+import type { MediaCredentials } from "@orpheum/sdk/media-credentials";
+import type { RouteSeen } from "@orpheum/sdk/rtc-pairs";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 
 import type { Session } from "./session.ts";
 

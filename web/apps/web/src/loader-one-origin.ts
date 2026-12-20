@@ -6,7 +6,7 @@
  * kept. Apart from loader-config.ts, which the shell's entry loads and which reads no link.
  */
 
-import { readLinkFragment } from "@orpheum/sdk";
+import { readLinkFragment } from "@orpheum/sdk/discovery";
 
 import {
   removeUnownedKeys,

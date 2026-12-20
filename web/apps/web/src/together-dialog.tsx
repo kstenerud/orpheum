@@ -3,7 +3,7 @@
 import { useSessionVoice } from "./session-voice.ts";
 import "./watch-together.css";
 
-import type { TogetherEndReason } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { useCallback, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

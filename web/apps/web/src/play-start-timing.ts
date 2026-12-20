@@ -11,14 +11,11 @@
  * outcome, and what carries the request now.
  */
 
-import {
-  apiPrefix,
-  mediaCarrierOf,
-  reportFailure,
-  startPlaceOf,
-  windowAskedFor,
-  type PlayableFormats,
-} from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import { mediaCarrierOf } from "@orpheum/sdk/media-carrier";
+import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { startPlaceOf, windowAskedFor } from "@orpheum/sdk/start-window";
 
 import { askUntilAnswered, askWhileUnanswered, type AskAttempt, type ReopenAt } from "./reopen.ts";
 import type { PlaybackDecision, StartCause, Watching } from "./watching.ts";

@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { ChannelClosedError } from "@orpheum/sdk";
+import { ChannelClosedError } from "@orpheum/sdk/rtc-request";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

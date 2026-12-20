@@ -6,7 +6,8 @@
  * draws the slider).
  */
 
-import type { CarriesSoundChoices, SoundChannel } from "@orpheum/sdk";
+import type { SoundChannel } from "@orpheum/sdk/playback-sound";
+import type { CarriesSoundChoices } from "@orpheum/sdk/together-connection-abilities";
 import { useEffect, useRef, useState } from "react";
 import type { PlayerSound } from "./playback-target.ts";
 

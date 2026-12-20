@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ApiProblem, type Api, type components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
+import { ApiProblem } from "@orpheum/sdk/problem";
 
 import { dataOrThrow } from "./problem.ts";
 

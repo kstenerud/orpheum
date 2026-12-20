@@ -5,7 +5,7 @@
  * own media element and MediaSource (the SDK's MediaProbe).
  */
 
-import { playableFormatsFrom, type PlayableFormats } from "@orpheum/sdk";
+import { playableFormatsFrom, type PlayableFormats } from "@orpheum/sdk/playable-formats";
 
 /** The formats the browser this runs in can play. */
 export function browserPlayableFormats(): PlayableFormats {

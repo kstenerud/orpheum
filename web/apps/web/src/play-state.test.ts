@@ -9,7 +9,8 @@ import {
   steadinessNoter,
   tellUnplayable,
 } from "@orpheum/player";
-import { sendReport, startGateOf } from "@orpheum/sdk";
+import { sendReport } from "@orpheum/sdk/playback-report";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

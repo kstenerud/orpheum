@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { setPageAudio } from "@orpheum/sdk/page-audio";
+import type {
+  HeardLevel,
+  MicrophoneProcessing,
+  VoiceCall,
+  VoiceCallSetup,
+  VoiceCallState,
+  VoiceDevices,
+} from "@orpheum/sdk/together-voice-call";
+import { voiceCodecOrder, withOpusSettings } from "@orpheum/sdk/together-voice-codec";
+import { type VoiceCallReading, voiceCallDiagnosisOf } from "@orpheum/sdk/together-voice-diagnosis";
+import type { MicrophoneMeasured } from "@orpheum/sdk/together-voice-level";
 import {
-  type HeardLevel,
-  type MicrophoneMeasured,
-  type MicrophoneProcessing,
-  setPageAudio,
-  type VoiceCall,
-  type VoiceCallReading,
-  voiceCallDiagnosisOf,
-  type VoiceCallSetup,
-  type VoiceCallState,
   type VoiceCallStats,
   voiceCallStatsOf,
-  voiceCodecOrder,
-  type VoiceDevices,
   type VoicePlayback,
-  withOpusSettings,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-voice-stats";
 
 import { followLoss, markHighPriority } from "./voice-sender.ts";
 import {

@@ -6,7 +6,9 @@
  * receives, moving one on to the next episode, and ending one.
  */
 
-import { castPlaysNothing, type Api, type components } from "@orpheum/sdk";
+import { castPlaysNothing } from "@orpheum/sdk/cast-plays-nothing";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";

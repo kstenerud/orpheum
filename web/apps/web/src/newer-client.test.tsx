@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { sendFailuresTo, type CompatAnswered } from "@orpheum/sdk";
+import type { CompatAnswered } from "@orpheum/sdk/compat";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 

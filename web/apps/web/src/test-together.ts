@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { OpenTogetherSocket } from "@orpheum/sdk";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { act } from "react";
 
 import type { Answers } from "./test-dom.tsx";

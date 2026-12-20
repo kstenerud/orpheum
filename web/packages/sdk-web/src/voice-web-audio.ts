@@ -12,7 +12,7 @@ import {
   voiceGainHighestLooks,
   voiceLevelLookEveryMs,
   voiceLevellingAtStart,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-voice-level";
 
 /** What the browser applied of its own processing to microphone's track, where it says. */
 export function appliedProcessingOf(

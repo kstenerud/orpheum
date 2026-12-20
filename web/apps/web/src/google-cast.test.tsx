@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { apiPrefix, createApi } from "@orpheum/sdk";
+import { apiPrefix, createApi } from "@orpheum/sdk/client";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

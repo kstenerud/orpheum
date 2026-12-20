@@ -6,7 +6,8 @@ import { BusyGroup } from "./busy-group.tsx";
 import { useFileRetiring } from "./file-retire.ts";
 import "./title.css";
 
-import { languageName, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { languageName } from "@orpheum/sdk/subtitle-track";
 import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";

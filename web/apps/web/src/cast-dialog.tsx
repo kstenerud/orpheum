@@ -3,7 +3,7 @@
 import "./cast.css";
 import "./cast-words.ts";
 
-import type { CastSending } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk/live-connection";
 import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

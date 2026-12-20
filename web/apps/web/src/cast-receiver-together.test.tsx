@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { castReportEveryMs, startingTuning } from "@orpheum/sdk";
+import { startingTuning } from "@orpheum/sdk/together";
+import { castReportEveryMs } from "@orpheum/sdk/together-connection";
 import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

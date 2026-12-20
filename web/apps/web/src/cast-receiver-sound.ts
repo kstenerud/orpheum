@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  toldTheCastHowItPlays,
-  workedByTheRemote,
-  type CarriesSoundChoices,
-  type PlaybackReport,
-  type TellsPlaybackAlone,
-  type TogetherConnection,
-} from "@orpheum/sdk";
+import { toldTheCastHowItPlays, workedByTheRemote } from "@orpheum/sdk/receiver-panels";
+import type { PlaybackReport } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type {
+  CarriesSoundChoices,
+  TellsPlaybackAlone,
+} from "@orpheum/sdk/together-connection-abilities";
 import { chooseFilmChannel, hearFilmChannel, type FilmChannel } from "@orpheum/player/without-hls";
 import { use, useEffect, useState } from "react";
 

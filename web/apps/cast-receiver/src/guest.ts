@@ -1,17 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  createApi,
-  dataOrThrow,
-  failureText,
-  playerSoundRangeIn,
-  reportFailure,
-  targetOfGuestGrant,
-  type Api,
-  type HeldSession,
-  type PlayerSoundRange,
-  waitMs,
-} from "@orpheum/sdk";
+import { createApi, type Api } from "@orpheum/sdk/client";
+import { targetOfGuestGrant, type HeldSession } from "@orpheum/sdk/core-target";
+import { playerSoundRangeIn, type PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import { dataOrThrow, failureText, reportFailure } from "@orpheum/sdk/problem";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 
 import { CastDevice } from "./device.ts";
 import { reportFailuresThrough } from "./failure-reports.ts";

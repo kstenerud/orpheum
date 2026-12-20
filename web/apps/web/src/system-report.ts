@@ -7,7 +7,7 @@
  * node retired (POST /nodes/{name}/retire).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import { idempotent } from "./idempotent.ts";

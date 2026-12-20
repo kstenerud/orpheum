@@ -6,7 +6,7 @@
  * robust to a sample that is not the link's, and how far to trust it.
  */
 
-import { firstCharacters } from "@orpheum/sdk";
+import { firstCharacters } from "@orpheum/sdk/characters";
 
 /**
  * How many chunks that measured the link the estimate rests on: RobustMPC's window, a quarter of

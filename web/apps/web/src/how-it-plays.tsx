@@ -3,7 +3,7 @@
 import "./cast-words.ts";
 import "./how-it-plays.css";
 
-import type { PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 

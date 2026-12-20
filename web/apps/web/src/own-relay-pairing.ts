@@ -6,7 +6,7 @@
  * code (POST) and unpaired (DELETE), each once a click (D244 §4).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow, throwIfRefused } from "./problem.ts";

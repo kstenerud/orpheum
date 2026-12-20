@@ -7,7 +7,7 @@
  * and the folders the offer is made of (GET /nodes/{name}/folders, node-folders.ts).
  */
 
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 

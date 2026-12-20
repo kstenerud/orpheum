@@ -13,7 +13,9 @@ import {
   type PlaybackState,
   type SessionAsk,
 } from "@orpheum/player";
-import { reportFailure, type Api, type PlayableFormats } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { use, useCallback, useEffect, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";

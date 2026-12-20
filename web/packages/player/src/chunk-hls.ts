@@ -11,7 +11,7 @@ import Hls, { type HlsConfig } from "hls.js";
 
 import { shiftingFragmentLoader, type SoundShift } from "./audio-shift.ts";
 import { shapedLoader, type LoaderClass } from "./link-shaping.ts";
-import type { FetchRequest } from "@orpheum/sdk";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { madeWaitBy, madeWaitingControllers } from "./chunk-made-wait.ts";
 import type { RequestSetup } from "./fetch-loader.ts";

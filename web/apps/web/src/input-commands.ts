@@ -11,7 +11,7 @@
  * here, the controllers' in input-pad-poll.ts. Pages hear commands and releases, never keys.
  */
 
-import { noteForTheLog } from "@orpheum/sdk";
+import { noteForTheLog } from "@orpheum/sdk/problem";
 
 import { isFocusTarget } from "./focus-engine.ts";
 import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";

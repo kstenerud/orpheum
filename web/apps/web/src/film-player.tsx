@@ -9,7 +9,7 @@ import {
   type PlayedLevel,
   type PlayingSound,
 } from "@orpheum/player";
-import type { PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import type { TFunction } from "i18next";
 import {
   useCallback,

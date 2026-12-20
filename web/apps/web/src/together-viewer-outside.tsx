@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { overReason, type TogetherEndReason } from "@orpheum/sdk";
+import { overReason, type TogetherEndReason } from "@orpheum/sdk/together";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

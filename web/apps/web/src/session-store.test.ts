@@ -7,8 +7,8 @@ import {
   type GroupView,
   type PlaybackRights,
   type RosterMember,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";

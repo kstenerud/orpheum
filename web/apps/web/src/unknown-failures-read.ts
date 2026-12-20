@@ -5,7 +5,7 @@
  * attention pages read it: for an admin alone, nothing asked for anyone else (D511 §7).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { use } from "react";
 
 import { dataOrThrow } from "./problem.ts";

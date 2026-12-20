@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { components } from "@orpheum/sdk/gen/api";
+import type { PictureChoice, PlaybackPicture, SubtitleOption } from "@orpheum/sdk/playback-picture";
+import { failureText } from "@orpheum/sdk/problem";
+import { textWhenReady } from "@orpheum/sdk/ready";
+import type { RemotesPanel } from "@orpheum/sdk/receiver-panels";
 import {
   englishSubtitleTrackWords,
-  failureText,
   startingSubtitleKey,
   subtitleTrackKey,
   subtitleTrackLabel,
-  textWhenReady,
-  type components,
-  type FetchRequest,
-  type PictureChoice,
-  type PlaybackPicture,
-  type RemotesPanel,
-  type SubtitleOption,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/subtitle-track";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { drawPageCaption, simpleLinesOf, type PageCaption } from "@orpheum/player";
 

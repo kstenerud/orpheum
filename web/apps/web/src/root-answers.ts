@@ -6,7 +6,7 @@
  * (…/mount-gone), or the folder itself is, and is retired (…/retire).
  */
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { reportFailure, sendFailuresTo } from "@orpheum/sdk";
+import { reportFailure, sendFailuresTo } from "@orpheum/sdk/problem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { guestCastOf, openGuestReceiverBy, type GuestCastWays } from "./google-cast.ts";

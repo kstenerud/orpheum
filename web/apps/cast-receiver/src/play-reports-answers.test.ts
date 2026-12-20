@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 import { openPlaybackSession, type ChunkedPlayback, type PlaybackSession } from "@orpheum/player";
-import { apiPrefix, createApi } from "@orpheum/sdk";
+import { apiPrefix, createApi } from "@orpheum/sdk/client";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { castRules, receiverFormats } from "./device.ts";

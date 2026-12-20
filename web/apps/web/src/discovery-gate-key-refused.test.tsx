@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { KeyRefused, type HeldSession, type KeptCore } from "@orpheum/sdk";
+import type { HeldSession, KeptCore } from "@orpheum/sdk/core-target";
+import { KeyRefused } from "@orpheum/sdk/discovery";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";

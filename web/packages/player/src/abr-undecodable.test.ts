@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Hls, { ErrorDetails, ErrorTypes, Events, type ErrorData } from "hls.js";
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { isRecovered, orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";
 import { failOrLoadOn, sendUnplayable } from "./chunked.ts";

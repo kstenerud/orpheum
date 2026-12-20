@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { RtcTransport } from "@orpheum/sdk";
+import { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

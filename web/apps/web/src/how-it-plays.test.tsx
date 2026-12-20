@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { playerSwitchedQualityEvent, type PlaybackReport } from "@orpheum/sdk";
+import type { PlaybackReport } from "@orpheum/sdk/together";
+import { playerSwitchedQualityEvent } from "@orpheum/sdk/together-player-events";
 import { act, useRef, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 

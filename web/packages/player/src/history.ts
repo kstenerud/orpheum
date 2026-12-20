@@ -8,12 +8,9 @@
  * person was told and nothing of what the player had met, and the log alone could not say it.
  */
 
-import {
-  firstCharacters,
-  oneLine,
-  playerSwitchedQualityEvent,
-  qualitySwitchedOf,
-} from "@orpheum/sdk";
+import { firstCharacters } from "@orpheum/sdk/characters";
+import { oneLine } from "@orpheum/sdk/problem";
+import { playerSwitchedQualityEvent, qualitySwitchedOf } from "@orpheum/sdk/together-player-events";
 import Hls from "hls.js";
 
 import { tooEarlyStatus } from "./failure.ts";

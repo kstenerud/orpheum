@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createTogetherConnection, type DeviceRole, type OpenTogetherSocket } from "@orpheum/sdk";
+import type { DeviceRole, OpenTogetherSocket } from "@orpheum/sdk/together";
+import { createTogetherConnection } from "@orpheum/sdk/together-connection";
 
 import { builtScriptOf } from "./app-update.ts";
 import { monotonicMs } from "./monotonic-clock.ts";

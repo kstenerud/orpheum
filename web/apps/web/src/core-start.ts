@@ -11,15 +11,11 @@
  * asks as before.
  */
 
-import {
-  apiPrefix,
-  compatAnswerOf,
-  compatQueryOf,
-  fromBase64,
-  type CompatAnswered,
-  type components,
-  type FetchRequest,
-} from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import { compatAnswerOf, compatQueryOf, type CompatAnswered } from "@orpheum/sdk/compat";
+import { fromBase64 } from "@orpheum/sdk/discovery";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { questionOf, type CompatAsker } from "./compat-asked.ts";
 import { parseRoute, routeHref, type Route } from "./router.ts";

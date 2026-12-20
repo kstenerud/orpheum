@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./i18n.ts";
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { act, useState, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 

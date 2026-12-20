@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useCallback, useEffect, useRef } from "react";
 
 import { useLinkGuest } from "./play-guest.ts";

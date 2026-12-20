@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Hls, { ErrorDetails, ErrorTypes, Events, Fragment, PlaylistLevelType } from "hls.js";
 import type { ErrorData } from "hls.js";
 
-import type { ChunkMade } from "@orpheum/sdk";
+import type { ChunkMade } from "@orpheum/sdk/chunk-made";
 
 import {
   ChunkErrorController,

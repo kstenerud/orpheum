@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api, SoundChoice } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { SoundChoice } from "@orpheum/sdk/playback-sound";
 import { useMemo } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";

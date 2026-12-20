@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { StringStorage } from "@orpheum/sdk";
+import type { StringStorage } from "@orpheum/sdk/steps";
 
 /** The part of a browser storage the client uses, so a test can stand in: the SDK's (steps.ts). */
 export type { StringStorage };

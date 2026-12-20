@@ -2,7 +2,11 @@
 
 import "./together-voice.css";
 
-import { partnerGainMost, type TogetherVoice, type VoiceSnapshot } from "@orpheum/sdk";
+import {
+  partnerGainMost,
+  type TogetherVoice,
+  type VoiceSnapshot,
+} from "@orpheum/sdk/together-voice";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import type { TFunction } from "i18next";
 import {

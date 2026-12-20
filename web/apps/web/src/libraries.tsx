@@ -4,7 +4,7 @@ import "./libraries-words.ts";
 
 import "./libraries.css";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 import { useState, type JSX, type ReactNode } from "react";
 import { Page } from "./page.tsx";

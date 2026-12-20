@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { Target } from "@orpheum/sdk";
+import type { Target } from "@orpheum/sdk/core-target";
 import { reachCore } from "./discovery-start.ts";
 import {
   browserFamily,

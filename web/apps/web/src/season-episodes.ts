@@ -6,7 +6,7 @@
  * the series in leaves out (GET /items/{id}/not-in-order, episode-orderings.md §7 Q4).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useCallback } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";

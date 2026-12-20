@@ -8,14 +8,10 @@
  * in (navigation-and-widgets-answers-2026-10-27.md, "Reaching production from outside" item 2).
  */
 
-import {
-  endingOf,
-  isSecureUnfinished,
-  type DeadEndReason,
-  type DirectOutcome,
-  type HasIpv6,
-  type Target,
-} from "@orpheum/sdk";
+import type { Target } from "@orpheum/sdk/core-target";
+import { endingOf, type DirectOutcome } from "@orpheum/sdk/direct-path";
+import type { DeadEndReason, HasIpv6 } from "@orpheum/sdk/discovery";
+import { isSecureUnfinished } from "@orpheum/sdk/rtc-connect";
 
 /** One way tried at a dead end: its kind, and how it ended. */
 type Tried = DeadEndReason["tried"][number];

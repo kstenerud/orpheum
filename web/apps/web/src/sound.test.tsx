@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";

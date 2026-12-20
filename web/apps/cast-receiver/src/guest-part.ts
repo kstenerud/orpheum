@@ -8,25 +8,23 @@ import {
   type PlaybackState,
   type playChunked,
 } from "@orpheum/player";
+import type { Api } from "@orpheum/sdk/client";
+import type { PlaybackSound, PlayerSoundRange, SoundChoice } from "@orpheum/sdk/playback-sound";
+import { failureText, reportFailure } from "@orpheum/sdk/problem";
+import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
 import {
   castReportEveryMs,
   createTogetherConnection,
-  expectedGroupPositionMs,
-  failureText,
-  followGroup,
-  reportFailure,
-  tellsNoFilmHere,
-  workedByTheRemote,
-  type Api,
-  type CarriesPictureChoices,
-  type PlaybackSound,
-  type PlayerSoundRange,
-  type SoundChoice,
-  type TellsCastState,
-  type TellsPlaybackAlone,
   type TogetherConnection,
-  type TogetherEndReason,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection";
+import type {
+  CarriesPictureChoices,
+  TellsCastState,
+  TellsPlaybackAlone,
+} from "@orpheum/sdk/together-connection-abilities";
+import { expectedGroupPositionMs } from "@orpheum/sdk/together-connection-snapshot";
+import { followGroup, tellsNoFilmHere } from "@orpheum/sdk/together-follow-group";
 
 import { receiverFormats } from "./device.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";

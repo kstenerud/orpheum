@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ApiProblem } from "@orpheum/sdk";
+import { ApiProblem } from "@orpheum/sdk/problem";
 
 import { CodeSignIn } from "./code-sign-in.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";

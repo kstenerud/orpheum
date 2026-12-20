@@ -8,7 +8,7 @@
  * 2026-10-29).
  */
 
-import { stepsSoFar } from "@orpheum/sdk";
+import { stepsSoFar } from "@orpheum/sdk/steps";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 

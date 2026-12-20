@@ -12,7 +12,7 @@
  * cost an afternoon (agent-failures A51).
  */
 
-import type { OpenTogetherSocket } from "@orpheum/sdk";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 /** Where the tab keeps its cap, kbit/s, in its session storage. */

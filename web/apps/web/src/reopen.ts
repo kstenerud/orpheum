@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  ChannelClosedError,
-  SilentRequestError,
-  timedAsk,
-  type AskTiming,
-  type ReopenAt,
-} from "@orpheum/sdk";
+import { timedAsk, type AskTiming, type ReopenAt } from "@orpheum/sdk/playback-reopen";
+import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk/rtc-request";
 
 /** Whether video is paused, and the film's length where it knows it, for a ReopenAt from it. */
 export function pausedAndLengthOf(
@@ -20,7 +15,7 @@ export function pausedAndLengthOf(
 }
 
 // Whether a failure may pass is the SDK's one rule, a report's refusal for good judged by it too.
-export { mayPass } from "@orpheum/sdk";
+export { mayPass } from "@orpheum/sdk/playback-report";
 // A lost playback, and its asking for again until the core answers, are the SDK's, which the
 // player's playback session uses too (playback-assembled-once.md phase 3a).
 export {
@@ -30,7 +25,7 @@ export {
   type AskAttempt,
   type AskTiming,
   type ReopenAt,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/playback-reopen";
 
 /** The names a SilentRequestError and a ChannelClosedError of any copy of the SDK carry. */
 const unansweredNames: ReadonlySet<string> = new Set([

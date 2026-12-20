@@ -3,15 +3,11 @@
 import "./cast.css";
 import "./cast-words.ts";
 
-import {
-  castReportEveryMs,
-  type CannotKeepUp,
-  type CarriesSoundChoices,
-  type CastToReceive,
-  type PlaybackReport,
-  type TogetherConnection,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { CannotKeepUp, PlaybackReport } from "@orpheum/sdk/together";
+import { castReportEveryMs, type TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { CarriesSoundChoices } from "@orpheum/sdk/together-connection-abilities";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { use, useMemo, type JSX } from "react";
 
 import { SoundOnPill } from "./sound-on-pill.tsx";

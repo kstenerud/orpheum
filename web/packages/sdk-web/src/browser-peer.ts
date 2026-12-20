@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { NewPeer, ShownPage } from "@orpheum/sdk";
+import type { NewPeer } from "@orpheum/sdk/rtc-types";
+import type { ShownPage } from "@orpheum/sdk/shown-page";
 
 /** The browser's peer connections, the NewPeer a page gives connectRtc. */
 export const newBrowserPeer: NewPeer = (config) => new RTCPeerConnection(config);

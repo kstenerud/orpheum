@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { createContext, use, useEffect, type Context } from "react";
 
 import type { Membership } from "./together-storage.ts";

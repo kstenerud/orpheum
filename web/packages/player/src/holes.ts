@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playerMovedItselfEvent } from "@orpheum/sdk";
+import { playerMovedItselfEvent } from "@orpheum/sdk/together-player-events";
 
 import { seekTo } from "./seek-to.ts";
 

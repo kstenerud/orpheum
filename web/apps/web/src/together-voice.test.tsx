@@ -4,18 +4,20 @@
 import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
+import { relayCredentialsOf } from "@orpheum/sdk/core-target";
 import {
   coreProtocolVersion,
-  holdRelayCredentials,
-  relayCredentialsOf,
   startingTuning,
-  type MicrophoneProcessing,
   type SyncTuning,
-  type VoiceCall,
-  type VoiceCallSetup,
-  type VoiceMicrophone,
   noRight,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together";
+import type {
+  MicrophoneProcessing,
+  VoiceCall,
+  VoiceCallSetup,
+  VoiceMicrophone,
+} from "@orpheum/sdk/together-voice-call";
+import { holdRelayCredentials } from "@orpheum/sdk/together-voice-relay";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { createUpdateWatch } from "./app-update.ts";
 import { thisDeviceName } from "./device.ts";

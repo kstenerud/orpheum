@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { directFetch, noteForTheLog, waitMs } from "@orpheum/sdk";
+import { directFetch } from "@orpheum/sdk/direct-path";
+import { noteForTheLog } from "@orpheum/sdk/problem";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 import type { JSX } from "react";
 import { createRoot, type Root } from "react-dom/client";
 

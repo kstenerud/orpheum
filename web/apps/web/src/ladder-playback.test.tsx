@@ -7,7 +7,7 @@ import {
   type PlaybackFailed,
   type playChunked,
 } from "@orpheum/player";
-import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk";
+import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk/media-credentials";
 import { act, useEffect, useRef, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

@@ -9,7 +9,7 @@
  * how far ahead to load so it fits beside what is held (roomAheadS).
  */
 
-import type { ForeseenStepDown } from "@orpheum/sdk";
+import type { ForeseenStepDown } from "@orpheum/sdk/step-down-foresight";
 import { ownPictureLevel, type ChoiceLevel } from "./abr-choice.ts";
 import type { ChoiceWhy } from "./abr-options.ts";
 import {

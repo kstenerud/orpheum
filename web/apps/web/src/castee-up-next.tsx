@@ -2,7 +2,7 @@
 
 import "./cast-words.ts";
 
-import { isPlayableNext, offerState } from "@orpheum/sdk";
+import { isPlayableNext, offerState } from "@orpheum/sdk/up-next-offer";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 

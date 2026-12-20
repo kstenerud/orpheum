@@ -4,7 +4,7 @@ import "./people-words.ts";
 
 import "./users.css";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useState, type JSX } from "react";
 import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";

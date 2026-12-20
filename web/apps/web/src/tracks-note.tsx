@@ -3,7 +3,7 @@
 import "./play-words.ts";
 
 import type { PlayingSound } from "@orpheum/player";
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";

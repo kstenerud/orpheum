@@ -11,7 +11,12 @@
  * (the owner, VQ116's run).
  */
 
-import type { PlaybackSound, PlayerSoundRange, SoundChoice, SoundTrack } from "@orpheum/sdk";
+import type {
+  PlaybackSound,
+  PlayerSoundRange,
+  SoundChoice,
+  SoundTrack,
+} from "@orpheum/sdk/playback-sound";
 import { createContext, use, useEffect, type Context } from "react";
 import { useLatest } from "./latest.ts";
 

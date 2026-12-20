@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useCallback, useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -18,7 +18,9 @@ import {
   watchMediaSession,
   type MediaSessionAction,
 } from "@orpheum/player/without-hls";
-import { personsMovesOf, startGateOf, isMeantToPlay, isPausedAsAsked } from "@orpheum/sdk";
+import { isMeantToPlay, isPausedAsAsked } from "@orpheum/sdk/playback-interest";
+import { startGateOf } from "@orpheum/sdk/start-gate";
+import { personsMovesOf } from "@orpheum/sdk/together-own-moves";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 
 import { leaveFullScreenAsked, toggleFullScreen } from "./film-fullscreen.ts";

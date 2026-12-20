@@ -12,7 +12,7 @@ import { SegmentsContext, SkipOffer, SkipsCommercials } from "./segments.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { PlayersOffers, UpNextContext, type UpNextOffered } from "./up-next.tsx";
-import { creditsStartOf } from "@orpheum/sdk";
+import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import { skipShownAloneMs, type MediaSegment } from "./segments-skip.ts";
 
 /** A video whose place a test sets (stand) and a seek moves, told by its events. */

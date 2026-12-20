@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "@orpheum/sdk";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
 import { beforeEach, describe, expect, it } from "vitest";

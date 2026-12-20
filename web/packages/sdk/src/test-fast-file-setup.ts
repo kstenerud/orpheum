@@ -8,7 +8,7 @@
  * left, in an order that comes from Vitest's kept results, so three tests failed on a fresh
  * checkout alone (polling.test.ts, failure-reports.test.ts, data-cap.test.ts; CI, 2026-11-27).
  * Each file now starts with nothing held, nothing counted and a sink that drops. Not exported by
- * the package (index.ts).
+ * the package (`exports` in package.json).
  */
 
 import { sendFailuresTo } from "./problem.ts";

@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { CannotKeepUp, DeviceRole, Standing, TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type {
-  CannotKeepUp,
   CarriesPictureChoices,
   CarriesSoundChoices,
-  DeviceRole,
-  Standing,
   TellsCannotKeepUp,
   TellsPlaybackAlone,
   TellsCastState,
   TellsStanding,
-  TogetherConnection,
-  TogetherEndReason,
-  TogetherSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-abilities";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { forgetRefusedHello, reloadsForRefusedHello } from "./newer-client.ts";

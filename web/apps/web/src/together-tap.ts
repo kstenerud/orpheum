@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { readyForSoundAtTap, type TogetherConnection } from "@orpheum/sdk";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import { readyForSoundAtTap } from "@orpheum/sdk/together-sound";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useCallback, useEffect, useMemo, useState } from "react";
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { base64url, clientManifestMessage, type FetchRequest } from "@orpheum/sdk";
+import { clientManifestMessage } from "@orpheum/sdk/client-manifest";
+import { base64url } from "@orpheum/sdk/discovery";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { sha256Of } from "./client-files.ts";
 

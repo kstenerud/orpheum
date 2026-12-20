@@ -5,7 +5,8 @@ import "./i18n.ts";
 
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ApiProblem, sendFailuresTo, subtitleTrackLabel, type FailureFacts } from "@orpheum/sdk";
+import { ApiProblem, sendFailuresTo, type FailureFacts } from "@orpheum/sdk/problem";
+import { subtitleTrackLabel } from "@orpheum/sdk/subtitle-track";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";

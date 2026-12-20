@@ -4,15 +4,14 @@ import type { SequenceMoves } from "./player-control.ts";
 import "./play-words.ts";
 import "./cast-words.ts";
 
+import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
+import type { PlaybackSound, PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import type {
   CarriesPictureChoices,
   CarriesSoundChoices,
-  CastSending,
-  PlaybackPicture,
-  PlaybackReport,
-  PlaybackSound,
-  PlayerSoundRange,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-abilities";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

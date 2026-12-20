@@ -23,7 +23,7 @@
  * browser with neither requestVideoFrameCallback nor the count is watched for none.
  */
 
-import { firstCharacters } from "@orpheum/sdk";
+import { firstCharacters } from "@orpheum/sdk/characters";
 import { isPageHidden, longTasksOf } from "@orpheum/sdk-web";
 import Hls from "hls.js";
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { startGateWaitChangedEvent, isPausedAsAsked } from "@orpheum/sdk";
+import { isPausedAsAsked } from "@orpheum/sdk/playback-interest";
+import { startGateWaitChangedEvent } from "@orpheum/sdk/start-gate";
 import { createContext, use, type Context, type RefObject } from "react";
 
 import { isChromecastConnecting, useChromecastConnecting } from "./google-cast-connecting.ts";

@@ -3,7 +3,7 @@
 // First, before anything that calls what it fills.
 import "./old-engine.ts";
 
-import { reportUncaught } from "@orpheum/sdk";
+import { reportUncaught } from "@orpheum/sdk/uncaught";
 
 import { startReceiver } from "./caf.ts";
 import { castNamespace } from "./guest.ts";

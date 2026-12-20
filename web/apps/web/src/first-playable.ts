@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 /** A title's detail, as the server sends it (title.tsx's TitleDetail). */
 type TitleDetail = components["schemas"]["ItemBody"];

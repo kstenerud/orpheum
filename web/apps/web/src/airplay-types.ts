@@ -5,7 +5,7 @@
  * airplay.ts so that airplay-here.ts, which the home page loads, names them without importing it.
  */
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 
 /** A line for the page's log. */
 export type Log = (line: string) => void;

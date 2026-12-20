@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import Hls from "hls.js";
 
-import { playerSwitchedQualityEvent, type QualitySwitched } from "@orpheum/sdk";
+import {
+  playerSwitchedQualityEvent,
+  type QualitySwitched,
+} from "@orpheum/sdk/together-player-events";
 
 import { diagnose, type DiagnosedHls } from "./diagnosis.ts";
 import {

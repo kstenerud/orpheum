@@ -5,7 +5,7 @@
  * the start was answered with (preloadOptionsOf).
  */
 
-import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk";
+import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk/media-credentials";
 import { describe, expect, it } from "vitest";
 
 import { startOn, type LadderOffer } from "./moving-down.ts";

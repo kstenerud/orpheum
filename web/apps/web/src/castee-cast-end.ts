@@ -5,12 +5,12 @@
  * joined and how it ended, where its receiver last stood, and the film swapped back here at its end.
  */
 
+import { pingEveryMs } from "@orpheum/sdk/together-connection";
 import {
   expectedGroupPositionMs,
-  leaderOf,
-  pingEveryMs,
   type TogetherSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-snapshot";
+import { leaderOf } from "@orpheum/sdk/together-roster";
 import { useEffect, useRef, type RefObject } from "react";
 
 import { tellsOfCoreVersionStop } from "./cast-version-stop.ts";

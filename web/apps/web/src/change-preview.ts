@@ -11,7 +11,7 @@
 
 import "./libraries-words.ts";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 
 /** What a change would do, as the server's preview answers it. */

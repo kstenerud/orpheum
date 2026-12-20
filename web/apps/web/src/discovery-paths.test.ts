@@ -2,7 +2,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { heldRelayCredentials, holdRelayCredentials, type Target } from "@orpheum/sdk";
+import type { Target } from "@orpheum/sdk/core-target";
+import { heldRelayCredentials, holdRelayCredentials } from "@orpheum/sdk/together-voice-relay";
 import { reachCore, webrtcAfterMs, type Reached, type Reaching } from "./discovery-start.ts";
 
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";

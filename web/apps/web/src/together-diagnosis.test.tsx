@@ -4,7 +4,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { playerBufferedFirstEvent, playerMovedItselfEvent, type PlayerNote } from "@orpheum/sdk";
+import type { PlayerNote } from "@orpheum/sdk/together-notes";
+import {
+  playerBufferedFirstEvent,
+  playerMovedItselfEvent,
+} from "@orpheum/sdk/together-player-events";
 import { useRef, type JSX } from "react";
 import { describe, expect, it } from "vitest";
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { problemFromAnswer, type Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import { problemFromAnswer } from "@orpheum/sdk/problem";
 
 import type { Navigation } from "./navigation.ts";
 import { sessionEndReason } from "./problem.ts";

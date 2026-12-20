@@ -5,7 +5,7 @@
  * (audio-tracks.tsx draws the choice among them).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import type { PlaybackDecision } from "./watching.ts";
 

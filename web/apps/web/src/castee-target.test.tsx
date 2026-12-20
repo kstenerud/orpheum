@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { everyRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk";
+import { everyRight, startingTuning } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

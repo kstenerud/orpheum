@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  noRight,
-  soloStartWindow,
-  startingTuning,
-  type GroupView,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+import { soloStartWindow } from "@orpheum/sdk/start-window";
+import { noRight, startingTuning, type GroupView } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { describe, expect, it } from "vitest";
 
 import {

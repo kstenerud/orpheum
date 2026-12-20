@@ -2,7 +2,7 @@
 
 import Hls from "hls.js";
 
-import { startGateOf } from "@orpheum/sdk";
+import { startGateOf } from "@orpheum/sdk/start-gate";
 
 import { watchPersonsPause } from "./watch-persons-pause.ts";
 

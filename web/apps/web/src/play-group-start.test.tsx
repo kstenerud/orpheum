@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { soloStartWindow, noRight, startingTuning } from "@orpheum/sdk";
+import { soloStartWindow } from "@orpheum/sdk/start-window";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";

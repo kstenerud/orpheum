@@ -9,7 +9,7 @@
  */
 
 import { longestSoundOffsetMs } from "@orpheum/player/without-hls";
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { useState, useSyncExternalStore } from "react";
 
 import { setMyDeviceSoundOffset } from "./accounts.ts";

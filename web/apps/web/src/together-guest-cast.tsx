@@ -3,7 +3,7 @@
 import "./cast.css";
 import "./cast-words.ts";
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useCallback, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

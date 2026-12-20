@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { stallAfterMs } from "@orpheum/player";
-import { apiPrefix, startingTuning } from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import { startingTuning } from "@orpheum/sdk/together";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

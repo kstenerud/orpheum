@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clientScriptHeader, createUpdateWatch, type UpdateWatch } from "./app-update.ts";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
 import { describe, expect, it } from "vitest";
 
 import {

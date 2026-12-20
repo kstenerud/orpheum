@@ -6,13 +6,9 @@
  */
 
 import type { PlayReporter } from "@orpheum/player";
-import {
-  chunkLoadedOf,
-  loadedAheadMsOf,
-  playerLoadedChunkEvent,
-  startGateOf,
-  type components,
-} from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { loadedAheadMsOf, startGateOf } from "@orpheum/sdk/start-gate";
+import { chunkLoadedOf, playerLoadedChunkEvent } from "@orpheum/sdk/together-player-events";
 
 import { stepsOf } from "./steps-of.ts";
 

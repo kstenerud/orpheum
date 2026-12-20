@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api, MediaCredentials } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { MediaCredentials } from "@orpheum/sdk/media-credentials";
 
 import type { AroundFile } from "./around-file.ts";
 import { dataOrThrow } from "./problem.ts";

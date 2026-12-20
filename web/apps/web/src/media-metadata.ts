@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { artUrl } from "@orpheum/sdk";
+import { artUrl } from "@orpheum/sdk/client";
 import { useEffect } from "react";
 
 import { useTitleReadIfAny } from "./title-read.ts";

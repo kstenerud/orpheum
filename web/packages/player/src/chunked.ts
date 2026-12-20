@@ -2,17 +2,16 @@
 
 import type Hls from "hls.js";
 import type { HlsConfig } from "hls.js";
-import { stepDownForeseer, type FetchRequest } from "@orpheum/sdk";
+import { stepDownForeseer } from "@orpheum/sdk/step-down-foresight";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { SoundShift } from "./audio-shift.ts";
 
-import {
-  groupJumpedEvent,
-  isFollowingAGroup,
-  isVoiceLive,
-  mediaCarrierOf,
-  type CannotKeepUp,
-} from "@orpheum/sdk";
+import { isFollowingAGroup } from "@orpheum/sdk/following-a-group";
+import { mediaCarrierOf } from "@orpheum/sdk/media-carrier";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
+import { groupJumpedEvent } from "@orpheum/sdk/together-player-events";
+import { isVoiceLive } from "@orpheum/sdk/voice-live";
 
 import { fromCacheBy } from "./cache-hit.ts";
 import { FirstPieces } from "./first-piece.ts";

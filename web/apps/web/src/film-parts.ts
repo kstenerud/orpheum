@@ -6,7 +6,7 @@
  */
 
 import type { PlayedLevel, LinkWaitWatch, PlayingSound, SoundChoiceCause } from "@orpheum/player";
-import type { CannotKeepUp } from "@orpheum/sdk";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
 import type { RefObject } from "react";
 import type { LadderOffer } from "./moving-down.ts";
 import type { SoundLevel } from "./level-gain.ts";

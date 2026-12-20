@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { RtcTransport } from "@orpheum/sdk";
+import { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Reached, Reaching } from "./discovery-start.ts";

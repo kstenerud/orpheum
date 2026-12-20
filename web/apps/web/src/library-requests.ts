@@ -10,7 +10,8 @@
  * or giving a folder and deleting it would do, before it is done (each …/preview, D671 §6).
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import type { ChangePreview } from "./change-preview.ts";

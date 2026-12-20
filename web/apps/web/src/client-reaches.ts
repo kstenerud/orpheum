@@ -5,12 +5,9 @@
  * (D308), the loader's, whose every part the app takes from it here.
  */
 
-import {
-  readMediaCarrierFrom,
-  sendOwnMediaLoadsBy,
-  type MediaCredentials,
-  type OpenTogetherSocket,
-} from "@orpheum/sdk";
+import { readMediaCarrierFrom } from "@orpheum/sdk/media-carrier";
+import { sendOwnMediaLoadsBy, type MediaCredentials } from "@orpheum/sdk/media-credentials";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 
 import { builtScriptOf } from "./app-update.ts";
 import { castReceiverAppIdOf, discoveryClientApiOf } from "./discovery-page.ts";

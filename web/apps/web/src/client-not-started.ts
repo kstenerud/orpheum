@@ -6,7 +6,7 @@
  * refused before it ran, and the plain page written where React has not drawn.
  */
 
-import { ApiProblem, reportFailure } from "@orpheum/sdk";
+import { ApiProblem, reportFailure } from "@orpheum/sdk/problem";
 import { builtScriptOf } from "./app-update.ts";
 import { i18n } from "./i18n.ts";
 import {

@@ -12,7 +12,7 @@ import {
   type PlayingSound,
   type SoundChoiceCause,
 } from "@orpheum/player";
-import type { SoundChoice } from "@orpheum/sdk";
+import type { SoundChoice } from "@orpheum/sdk/playback-sound";
 import { describe, expect, it } from "vitest";
 
 import type { PlaybackDecision } from "./watching.ts";

@@ -5,7 +5,11 @@
  * the core for, and the session the client origin takes by that code, at most once a page.
  */
 
-import { createApi, directFetch, noteStep, type FetchRequest, type Held } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import { directFetch } from "@orpheum/sdk/direct-path";
+import type { Held } from "@orpheum/sdk/discovery";
+import { noteStep } from "@orpheum/sdk/steps";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { thisDevice } from "./device.ts";
 import type { Reached } from "./discovery-start.ts";

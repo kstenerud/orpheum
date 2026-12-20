@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 import { useState, type PointerEvent, type RefObject } from "react";
 
 import { fractionAlong } from "./range-touch.ts";

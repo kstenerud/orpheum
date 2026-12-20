@@ -8,7 +8,9 @@
  * and subtitles: the bar, drawn on every page, loads no player (home-imports.test.ts).
  */
 
-import type { components, CastSending, TogetherSnapshot } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { CastSending } from "@orpheum/sdk/live-connection";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 
 import { tabStorage } from "./browser-storage.ts";
 import type { Cast } from "./cast.ts";

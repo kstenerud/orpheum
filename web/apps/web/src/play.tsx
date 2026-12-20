@@ -4,7 +4,7 @@ import "./play.css";
 import "./play-words.ts";
 
 import type { PlaybackSession } from "@orpheum/player";
-import type { CannotKeepUp } from "@orpheum/sdk";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
 import {
   createContext,
   use,

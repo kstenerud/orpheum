@@ -6,7 +6,7 @@
  * removing them (S40).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import {

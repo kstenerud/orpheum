@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 import type { SwitchesSound } from "@orpheum/player";
-import type { PlaybackSound } from "@orpheum/sdk";
+import type { PlaybackSound } from "@orpheum/sdk/playback-sound";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReceiverSoundPanel, type SoundDecision } from "./sound-panel.ts";

@@ -2,7 +2,8 @@
 // @vitest-environment happy-dom
 
 import type { ChunkedPlayback } from "@orpheum/player";
-import { createApi, type OpenTogetherSocket } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CastDevice } from "./device.ts";

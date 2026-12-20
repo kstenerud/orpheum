@@ -5,7 +5,7 @@
  * a person's voice connects through.
  */
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 import { useCallback } from "react";
 
 import { dataOrThrow } from "./problem.ts";

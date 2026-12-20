@@ -5,8 +5,9 @@
  * state changes, and the cancel of one (POST /jobs/{id}/cancel), after which they are read again.
  */
 
-import type { components } from "@orpheum/sdk";
-import { allPages, type Api } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { Api } from "@orpheum/sdk/client";
+import { allPages } from "@orpheum/sdk/pages";
 
 import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";

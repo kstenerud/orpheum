@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ApiProblem } from "@orpheum/sdk";
+import { ApiProblem } from "@orpheum/sdk/problem";
 import { describe, expect, it } from "vitest";
 
 import { seriesOrThrow, titleOrThrow, type ItemDetail } from "./item-detail.ts";

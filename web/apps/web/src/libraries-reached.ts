@@ -9,7 +9,7 @@
  * library's folders, files and titles, in a reading of their own (useLibrariesManagedRead, D723 §5).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { createContext, use, useCallback, useMemo, type Context } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";

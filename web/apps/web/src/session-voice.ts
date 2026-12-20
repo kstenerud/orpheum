@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { VoiceSnapshot } from "@orpheum/sdk";
+import type { VoiceSnapshot } from "@orpheum/sdk/together-voice";
 import { createContext, use, type Context } from "react";
 
 import type { VoiceInUse } from "./use-voice.ts";

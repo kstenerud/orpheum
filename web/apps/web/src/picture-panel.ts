@@ -9,7 +9,7 @@
  * so its subtitles could only be changed after taking control back.
  */
 
-import type { PictureChoice, PlaybackPicture, SubtitleOption } from "@orpheum/sdk";
+import type { PictureChoice, PlaybackPicture, SubtitleOption } from "@orpheum/sdk/playback-picture";
 import { createContext, use, useEffect, type Context } from "react";
 
 import { useLatest } from "./latest.ts";

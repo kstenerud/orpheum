@@ -20,7 +20,7 @@ import type {
   LoaderStats,
   RetryConfig,
 } from "hls.js";
-import type { FetchRequest } from "@orpheum/sdk";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import type { ProgressingRequest } from "./first-piece.ts";
 import { bodyOf } from "./response-body.ts";

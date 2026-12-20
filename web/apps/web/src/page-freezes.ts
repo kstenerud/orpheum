@@ -8,7 +8,7 @@
  * staging, 2026-10-30; digging means missing logs).
  */
 
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import {
   type Freeze,
   howFrozen,

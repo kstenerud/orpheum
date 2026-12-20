@@ -2,7 +2,10 @@
 
 import "./together-over-the-film.css";
 
-import { expectedGroupPositionMs, type TogetherSnapshot } from "@orpheum/sdk";
+import {
+  expectedGroupPositionMs,
+  type TogetherSnapshot,
+} from "@orpheum/sdk/together-connection-snapshot";
 import type { TFunction } from "i18next";
 import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";

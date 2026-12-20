@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./i18n.ts";
-import type { GroupView, TogetherSnapshot } from "@orpheum/sdk";
+import type { GroupView } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Target } from "@orpheum/sdk";
+import type { Target } from "@orpheum/sdk/core-target";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { coreReachOf, reachThrough, type CoreReach } from "./reach.ts";

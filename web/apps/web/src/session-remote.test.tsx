@@ -2,7 +2,8 @@
 
 import "./i18n.ts";
 
-import { everyRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk";
+import { everyRight, startingTuning } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 

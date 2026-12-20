@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import type { CompatResult } from "@orpheum/sdk";
+import type { CompatResult } from "@orpheum/sdk/compat";
 import "./i18n.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

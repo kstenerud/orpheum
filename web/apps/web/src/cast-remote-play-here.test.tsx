@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { tellNextChunkLoadMs } from "@orpheum/sdk";
+import { tellNextChunkLoadMs } from "@orpheum/sdk/ready-ahead";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 

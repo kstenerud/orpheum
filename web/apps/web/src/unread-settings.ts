@@ -5,7 +5,7 @@
  * them, and an admin's deleting of one (DELETE /config/unused/{key}), which reads them again.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useTranslation } from "react-i18next";
 
 import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";

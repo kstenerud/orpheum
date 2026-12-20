@@ -4,14 +4,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import {
-  apiPrefix,
-  reportFailure,
-  type HeldSession,
-  type OpenTogetherSocket,
-  noRight,
-  startingTuning,
-} from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import type { HeldSession } from "@orpheum/sdk/core-target";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { type OpenTogetherSocket, noRight, startingTuning } from "@orpheum/sdk/together";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { receiverFormats } from "./device.ts";

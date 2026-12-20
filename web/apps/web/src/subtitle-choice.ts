@@ -9,14 +9,14 @@ import {
   type SubtitleLayer,
   type SubtitleStyle,
 } from "@orpheum/player";
+import type { components } from "@orpheum/sdk/gen/api";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { textWhenReady } from "@orpheum/sdk/ready";
 import {
-  reportFailure,
   startingSubtitleKey,
   subtitleTrackKey,
   subtitleTrackLabel,
-  textWhenReady,
-  type components,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/subtitle-track";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

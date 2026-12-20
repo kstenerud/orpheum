@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playerMovedSoundEvent, type SoundMoved } from "@orpheum/sdk";
+import { playerMovedSoundEvent, type SoundMoved } from "@orpheum/sdk/together-player-events";
 import Hls, { PlaylistLevelType } from "hls.js";
 import type {
   FragmentLoaderConstructor,

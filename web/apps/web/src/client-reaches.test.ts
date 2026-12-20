@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // @vitest-environment happy-dom
-import { mediaCarrierOf, ownMediaLoadsSender } from "@orpheum/sdk";
+import { mediaCarrierOf } from "@orpheum/sdk/media-carrier";
+import { ownMediaLoadsSender } from "@orpheum/sdk/media-credentials";
 import { describe, expect, it } from "vitest";
 
 import {

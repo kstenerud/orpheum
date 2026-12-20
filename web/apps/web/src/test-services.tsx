@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createApi } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
 import type { JSX, ReactNode } from "react";
 
 import { InputLayer } from "./input-layer.tsx";

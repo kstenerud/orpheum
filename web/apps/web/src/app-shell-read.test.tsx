@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";

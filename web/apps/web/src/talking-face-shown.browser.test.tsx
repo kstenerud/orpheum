@@ -11,7 +11,7 @@ import "./base.css";
 import "./film-player.css";
 import "./i18n.ts";
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";

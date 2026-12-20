@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { everyRight, noRight, type PlaybackRights } from "@orpheum/sdk";
+import { everyRight, noRight, type PlaybackRights } from "@orpheum/sdk/together";
 import { describe, expect, it } from "vitest";
 
 import {

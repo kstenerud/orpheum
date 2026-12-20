@@ -11,7 +11,7 @@
  * whose sheet is not made yet, shows the time alone, as before.
  */
 
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 import { createContext, type Context, type CSSProperties, type JSX } from "react";
 
 /**

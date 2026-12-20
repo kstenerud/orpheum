@@ -8,7 +8,7 @@ import { heldUpright } from "./test-castee.tsx";
 
 import { openPlaybackSession, tellOfferedRungs } from "@orpheum/player";
 import { act } from "react";
-import type { PlaybackDecision } from "@orpheum/sdk";
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 
 import { dataCapsKey } from "./data-cap.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";

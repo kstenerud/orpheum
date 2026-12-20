@@ -6,7 +6,7 @@ import {
   switchOwnTrack,
   type PlayingSound,
 } from "@orpheum/player";
-import { sendInterest } from "@orpheum/sdk";
+import { sendInterest } from "@orpheum/sdk/playback-interest";
 import { useState, type RefObject } from "react";
 
 import { soundLevelOf, type SoundLevel } from "./level-gain.ts";

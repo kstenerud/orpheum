@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { diagnosisOf, watchStalls, type PlaybackDiagnosis } from "@orpheum/player";
+import { firstCharacters, lastCharacters } from "@orpheum/sdk/characters";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import {
-  firstCharacters,
-  lastCharacters,
   playerBufferedFirstEvent,
   playerMovedItselfEvent,
-  type TogetherConnection,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-player-events";
 import { useEffect, type RefObject } from "react";
 
 /** The page's clock, in ms. */

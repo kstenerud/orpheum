@@ -3,7 +3,9 @@
 import type { SequenceMoves } from "./player-control.ts";
 import "./cast-words.ts";
 
-import type { GroupState, TogetherConnection, TogetherSnapshot } from "@orpheum/sdk";
+import type { GroupState } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";

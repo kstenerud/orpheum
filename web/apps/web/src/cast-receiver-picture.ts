@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  workedByTheRemote,
-  type CarriesPictureChoices,
-  type TellsPlaybackAlone,
-  type TogetherConnection,
-} from "@orpheum/sdk";
+import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type {
+  CarriesPictureChoices,
+  TellsPlaybackAlone,
+} from "@orpheum/sdk/together-connection-abilities";
 import { use, useEffect } from "react";
 
 import { PicturePanelContext, type PicturePanel } from "./picture-panel.ts";

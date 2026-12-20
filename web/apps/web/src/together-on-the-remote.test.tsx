@@ -4,7 +4,7 @@
 import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
-import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk";
+import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk/together-voice";
 import { act, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 

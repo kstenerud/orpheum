@@ -3,7 +3,10 @@
 
 import "./i18n.ts";
 
-import { compatPath, discoveryAnswerMs, type FetchRequest, type KeptCore } from "@orpheum/sdk";
+import { compatPath } from "@orpheum/sdk/compat";
+import type { KeptCore } from "@orpheum/sdk/core-target";
+import { discoveryAnswerMs } from "@orpheum/sdk/discovery";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { PageNotControlled } from "@orpheum/sdk-web";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -6,7 +6,7 @@ import {
   placeCode as sdkPlaceCode,
   type OrderingPlace,
   type PlaceWords,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/episode-place";
 
 /** The catalogue's words for an episode's place, in t's language. */
 function placeWordsOf(t: TFunction): PlaceWords {

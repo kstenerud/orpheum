@@ -13,7 +13,7 @@ import {
   type GuestReady,
   type LiveConnection,
   type LiveSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/live-connection";
 import {
   createContext,
   use,

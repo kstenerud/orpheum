@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { PlaybackFailure } from "@orpheum/player";
-import { mediaBackAfterFailureMs, reportFailure, type Api, type components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
+import { mediaBackAfterFailureMs } from "@orpheum/sdk/playback-reopen";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { use, useCallback, useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

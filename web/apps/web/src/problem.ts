@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ApiProblem } from "@orpheum/sdk";
+import { ApiProblem } from "@orpheum/sdk/problem";
 import type { TFunction } from "i18next";
 
 import { camelKey } from "./catalogue-key.ts";
@@ -9,7 +9,7 @@ import { i18n } from "./i18n.ts";
 import { isUnanswered } from "./reopen.ts";
 
 // A refusal and its reading are the SDK's (cut-a §5.2); the app puts it in the viewer's words.
-export { ApiProblem, dataOrThrow, throwIfRefused } from "@orpheum/sdk";
+export { ApiProblem, dataOrThrow, throwIfRefused } from "@orpheum/sdk/problem";
 
 /** Whether the server refused what was entered at location ("body.password"). */
 export function isRefusedAt(cause: unknown, location: string): boolean {

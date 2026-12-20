@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { apiPrefix } from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { storageThatNeverThrows, tabStorage, type StringStorage } from "./browser-storage.ts";

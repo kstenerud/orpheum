@@ -7,22 +7,24 @@
  */
 
 import {
-  coreKeyFollowing,
-  isCoreOffline,
-  isKeyRefused,
-  isTurnedAway,
-  NotFound,
-  noteStep,
-  reportDeadEnd,
-  type DeadEndCause,
-  type DiscoveryClient,
-  type Proving,
   provingOf,
   targetOfSession,
   type HeldSession,
   type KeptCore,
   type Target,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/core-target";
+import {
+  isCoreOffline,
+  isKeyRefused,
+  NotFound,
+  reportDeadEnd,
+  type DeadEndCause,
+  type DiscoveryClient,
+  type Proving,
+} from "@orpheum/sdk/discovery";
+import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
+import { isTurnedAway } from "@orpheum/sdk/rtc-connect";
+import { noteStep } from "@orpheum/sdk/steps";
 import { NoServiceWorker } from "@orpheum/sdk-web";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

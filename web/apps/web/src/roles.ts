@@ -9,7 +9,8 @@
 
 import "./people-words.ts";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
 

@@ -13,9 +13,9 @@ import {
   type DeviceCode,
   type DeviceCodeState,
   type DeviceKey,
-  type DiscoveryClient,
-  waitMs,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/device-code";
+import type { DiscoveryClient } from "@orpheum/sdk/discovery";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 import { useEffect, useState } from "react";
 
 import { thisDevice } from "./device.ts";

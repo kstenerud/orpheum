@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { newIdempotencyKey } from "./idempotent.ts";
-import { ApiProblem, reportFailure } from "@orpheum/sdk";
+import { ApiProblem, reportFailure } from "@orpheum/sdk/problem";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**

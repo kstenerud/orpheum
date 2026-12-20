@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "@orpheum/sdk";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import type { OpenTogetherSocket, RosterMember, TogetherSnapshot } from "@orpheum/sdk";
+import type { OpenTogetherSocket, RosterMember } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

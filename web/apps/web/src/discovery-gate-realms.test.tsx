@@ -3,15 +3,10 @@
 
 import "./i18n.ts";
 
-import {
-  fromBase64,
-  CoreOffline,
-  TurnedAway,
-  realmKey,
-  realmTag,
-  type HeldSession,
-  type KeptCore,
-} from "@orpheum/sdk";
+import type { HeldSession, KeptCore } from "@orpheum/sdk/core-target";
+import { fromBase64, CoreOffline } from "@orpheum/sdk/discovery";
+import { realmKey, realmTag } from "@orpheum/sdk/realm";
+import { TurnedAway } from "@orpheum/sdk/rtc-connect";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";

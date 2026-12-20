@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { orderingAired, type components } from "@orpheum/sdk";
+import { orderingAired } from "@orpheum/sdk/episode-place";
+import type { components } from "@orpheum/sdk/gen/api";
 import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";

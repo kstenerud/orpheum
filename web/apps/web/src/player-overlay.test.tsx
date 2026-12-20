@@ -21,7 +21,7 @@ import { mount, type Mounted } from "./test-dom.tsx";
 import { playingVideo, press } from "./test-overlay.ts";
 import { withServices } from "./test-services.tsx";
 import type { OfferPlace } from "./offer-place.ts";
-import type { ScrubPictures } from "@orpheum/sdk";
+import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 import { ForTestersContext } from "./for-testers.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 

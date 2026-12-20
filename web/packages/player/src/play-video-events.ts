@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playerMovedItselfEvent, startGateOf, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { startGateOf } from "@orpheum/sdk/start-gate";
+import { playerMovedItselfEvent } from "@orpheum/sdk/together-player-events";
 
 import { startStepsOf } from "./diagnosis.ts";
 import { eventContextOf, skippedByOf, type SkippedBy } from "./event-context.ts";

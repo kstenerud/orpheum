@@ -7,7 +7,7 @@
  * clock; this file says only what each change makes of it.
  */
 
-import type { CastSending } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk/live-connection";
 
 /**
  * How long a hand-over waits for its screen to take the cast before it gives up, in milliseconds,

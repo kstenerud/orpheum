@@ -6,7 +6,7 @@
  * unwatched, and the marks put back as they stood before, its Undo (PUT /me/watched).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import { dataOrThrow, throwIfRefused } from "./problem.ts";

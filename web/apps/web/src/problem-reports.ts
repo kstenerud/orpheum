@@ -6,7 +6,7 @@
  * /problem-reports/{id}); and one deleted (DELETE /problem-reports/{id}).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";

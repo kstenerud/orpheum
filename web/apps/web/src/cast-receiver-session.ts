@@ -8,7 +8,9 @@
 
 import "./cast-words.ts";
 
-import { pageActivation, type TogetherConnection, type TogetherEndReason } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import { pageActivation } from "@orpheum/sdk/together-sound";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -6,13 +6,10 @@
  * remote).
  */
 
-import {
-  isGroupToPlay,
-  scrubPauseWindowMs,
-  type GroupCommand,
-  type TogetherConnection,
-  type TogetherSnapshot,
-} from "@orpheum/sdk";
+import type { GroupCommand, TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
+import { scrubPauseWindowMs } from "@orpheum/sdk/together-lead";
+import { isGroupToPlay } from "@orpheum/sdk/together-roster";
 import type { PlayerSource } from "./playback-target.ts";
 import { useSeekAhead, type ChosenSeek } from "./seek-ahead.ts";
 import { usePositionNow } from "./session-position.ts";

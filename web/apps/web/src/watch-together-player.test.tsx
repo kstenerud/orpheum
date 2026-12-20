@@ -5,7 +5,8 @@ import "./i18n.ts";
 
 import { act, useState, type JSX } from "react";
 import { stallAfterMs } from "@orpheum/player";
-import { playedMutedEvent, noRight, startingTuning } from "@orpheum/sdk";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
+import { playedMutedEvent } from "@orpheum/sdk/together-sound";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";

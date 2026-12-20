@@ -5,7 +5,8 @@
  * draws it): read again at each of the video's events that can change it.
  */
 
-import { isMeantToPlay, startGateWaitChangedEvent } from "@orpheum/sdk";
+import { isMeantToPlay } from "@orpheum/sdk/playback-interest";
+import { startGateWaitChangedEvent } from "@orpheum/sdk/start-gate";
 import { useEffect, useState, type RefObject } from "react";
 
 /**

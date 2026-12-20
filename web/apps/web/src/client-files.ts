@@ -5,7 +5,7 @@
  * path and SHA-256 from the manifest the core signed, which the worker holds every file it answers to.
  */
 
-import { base64url } from "@orpheum/sdk";
+import { base64url } from "@orpheum/sdk/discovery";
 
 /** One file of the core's client, as its manifest names it (webclient.ManifestFile). */
 interface ClientFile {

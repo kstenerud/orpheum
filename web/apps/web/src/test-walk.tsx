@@ -7,7 +7,9 @@
  * every background read is answered at once and none reaches the network (AGENTS.md rule 16).
  */
 
-import { apiPrefix, waitMs, type components } from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 import { act } from "react";
 import type { expect as vitestExpect } from "vitest";
 import { createRoot } from "react-dom/client";

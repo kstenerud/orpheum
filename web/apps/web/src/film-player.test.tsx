@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { isWaitingToPlay, startGateOf } from "@orpheum/sdk";
+import { isWaitingToPlay, startGateOf } from "@orpheum/sdk/start-gate";
 import { useRef, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

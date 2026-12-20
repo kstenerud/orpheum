@@ -4,7 +4,8 @@ import { SessionVoiceContext } from "./session-voice.ts";
 import "./together-viewer.css";
 import "./cast-words.ts";
 
-import type { Standing, TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
+import type { Standing, TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useCallback, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

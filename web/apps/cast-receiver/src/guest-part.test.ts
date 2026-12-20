@@ -2,17 +2,16 @@
 // @vitest-environment happy-dom
 
 import type { ChunkedPlayback, PlaybackFailed } from "@orpheum/player";
+import { apiPrefix, createApi } from "@orpheum/sdk/client";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
 import {
-  apiPrefix,
-  castReportEveryMs,
-  createApi,
-  sendFailuresTo,
   type OpenTogetherSocket,
-  type PlayerSoundRange,
   type TogetherEndReason,
   noRight,
   startingTuning,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together";
+import { castReportEveryMs } from "@orpheum/sdk/together-connection";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { receiverFormats } from "./device.ts";

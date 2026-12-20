@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { apiPrefix, startingTuning } from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import { startingTuning } from "@orpheum/sdk/together";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";

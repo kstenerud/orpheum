@@ -3,7 +3,7 @@
 import "./play-words.ts";
 
 import type { LinkWaitWatch } from "@orpheum/player";
-import { reportFailure } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
 import { useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 

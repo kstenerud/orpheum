@@ -2,7 +2,7 @@
 
 import "./unknown-failures.css";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

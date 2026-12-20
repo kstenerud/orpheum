@@ -8,7 +8,7 @@
  * or ejecting them (POST .../eject).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useMemo } from "react";
 
 import { idempotent } from "./idempotent.ts";

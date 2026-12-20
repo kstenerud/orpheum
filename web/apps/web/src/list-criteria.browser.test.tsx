@@ -15,7 +15,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import { sendFailuresTo } from "@orpheum/sdk/problem";
 
 import { focusTargetsIn } from "./focus-engine.ts";
 import { createNavigation } from "./navigation.ts";

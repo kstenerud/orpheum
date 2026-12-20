@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { isOnWirelessTarget } from "@orpheum/player/without-hls";
-import {
-  followGroup,
-  playedMutedEvent,
-  soundOnAtTap,
-  type TellsCannotKeepUp,
-  type TogetherConnection,
-} from "@orpheum/sdk";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abilities";
+import { followGroup } from "@orpheum/sdk/together-follow-group";
+import { playedMutedEvent, soundOnAtTap } from "@orpheum/sdk/together-sound";
 import { useCallback, useEffect, useState, type RefObject } from "react";
 
 import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";

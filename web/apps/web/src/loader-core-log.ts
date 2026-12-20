@@ -5,7 +5,8 @@
  * over the path it reached the core by, before the core's own client runs.
  */
 
-import { createApi, type FetchRequest } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import type { Session } from "./session.ts";
 

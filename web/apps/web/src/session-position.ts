@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { expectedGroupPositionMs, type TogetherSnapshot } from "@orpheum/sdk";
+import {
+  expectedGroupPositionMs,
+  type TogetherSnapshot,
+} from "@orpheum/sdk/together-connection-snapshot";
 import { useEffect, useState } from "react";
 
 import { monotonicMs } from "./use-together.ts";

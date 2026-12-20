@@ -10,37 +10,33 @@ import {
   type StartingOptions,
   type playChunked,
 } from "@orpheum/player";
+import { castPlaysNothing } from "@orpheum/sdk/cast-plays-nothing";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
+import { createLiveConnection, type CastToReceive } from "@orpheum/sdk/live-connection";
+import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
+import { leavePlayback, type LeftFor } from "@orpheum/sdk/playback-request";
+import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import { dataOrThrow, reportFailure, failureText } from "@orpheum/sdk/problem";
+import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
+import { everyRight, type GroupView } from "@orpheum/sdk/together";
 import {
-  castPlaysNothing,
   castReportEveryMs,
-  createLiveConnection,
   createTogetherConnection,
-  dataOrThrow,
-  everyRight,
-  followGroup,
-  putOnCommands,
-  reportFailure,
-  expectedGroupPositionMs,
-  failureText,
-  leavePlayback,
-  NextWarmUp,
-  tellsNoFilmHere,
-  waitMs,
-  workedByTheRemote,
-  type Api,
-  type CarriesPictureChoices,
-  type CarriesSoundChoices,
-  type components,
-  type CastToReceive,
   type GroupCommand,
-  type GroupView,
-  type LeftFor,
-  type PlayableFormats,
-  type PlayerSoundRange,
-  type TellsCastState,
-  type TellsPlaybackAlone,
   type TogetherConnection,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection";
+import type {
+  CarriesPictureChoices,
+  CarriesSoundChoices,
+  TellsCastState,
+  TellsPlaybackAlone,
+} from "@orpheum/sdk/together-connection-abilities";
+import { expectedGroupPositionMs } from "@orpheum/sdk/together-connection-snapshot";
+import { followGroup, tellsNoFilmHere } from "@orpheum/sdk/together-follow-group";
+import { putOnCommands } from "@orpheum/sdk/together-put-on";
+import { waitMs } from "@orpheum/sdk/wait-ms";
+import { NextWarmUp } from "@orpheum/sdk/warm-up";
 import { browserPlayableFormats } from "@orpheum/sdk-web";
 
 import { systemVolumeOf } from "./caf.ts";

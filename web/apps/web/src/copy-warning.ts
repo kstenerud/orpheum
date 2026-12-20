@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 
 /**
  * Whether a copy of this server was refused, or this one was (D437 §4), or a copy of an old key

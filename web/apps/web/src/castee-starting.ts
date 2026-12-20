@@ -6,7 +6,7 @@
  * page's controls wait through it (castee-start.tsx draws what it says).
  */
 
-import type { TogetherSnapshot } from "@orpheum/sdk";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { casteeStandingIn, holdsNoFilmIn, isCasteeWaitingForOKIn } from "./castee-target.ts";

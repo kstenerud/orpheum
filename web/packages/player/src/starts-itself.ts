@@ -8,7 +8,7 @@
  * hole: 1.2 s of a start at a chunk's start, whose picture's first frame is one frame after it (the
  * lead's Fire TV Stick, 2026-12-06, D626).
  */
-import { startGateOf, type GatedMedia } from "@orpheum/sdk";
+import { startGateOf, type GatedMedia } from "@orpheum/sdk/start-gate";
 
 const startedByHls = new WeakSet<object>();
 

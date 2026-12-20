@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { PlaybackFailure } from "@orpheum/player";
+import type { Api } from "@orpheum/sdk/client";
 import {
   clientProblemOf,
   reportFailure,
   sendFailuresTo,
-  type Api,
   type ClientProblem,
   type FailureSend,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/problem";
 
 /** The guest session's way to the core the receiver's failures go by now, while a cast has one. */
 let reportsTo: Api | undefined;

@@ -7,7 +7,7 @@
  */
 
 import type { SubtitleStyle } from "@orpheum/player";
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 
 import { putFilePreferences } from "./file-preferences.ts";
 import { useServices } from "./services.ts";

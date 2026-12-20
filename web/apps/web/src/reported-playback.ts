@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { playerHistoryOf } from "@orpheum/player";
-import type { components, PlaybackReport } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { PlaybackReport } from "@orpheum/sdk/together";
 
 // The player's state as a problem report carries it (D524 §2), read from the video as ⁝'s Report a
 // problem opens (problem-report.tsx draws the report).

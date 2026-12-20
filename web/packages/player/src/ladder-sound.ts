@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { PlaybackDecision } from "@orpheum/sdk";
+import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 
 import type { ChunkedPlayback } from "./chunked.ts";
 import type { SoundChoiceCause } from "./hls.ts";

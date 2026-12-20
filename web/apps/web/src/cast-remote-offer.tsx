@@ -9,7 +9,9 @@ import "./cast.css";
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import { type components, type CastSending, creditsStartOf } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { CastSending } from "@orpheum/sdk/live-connection";
+import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import { use, type JSX } from "react";
 
 import type { UpNext } from "./around-file.ts";

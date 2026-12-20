@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components, paths } from "@orpheum/sdk";
+import type { components, paths } from "@orpheum/sdk/gen/api";
 import type { TFunction } from "i18next";
 
 import type { ListFilters } from "./router.ts";

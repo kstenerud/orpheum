@@ -12,7 +12,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { apiPrefix } from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 

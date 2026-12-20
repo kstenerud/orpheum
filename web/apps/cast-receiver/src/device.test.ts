@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
+import { createApi } from "@orpheum/sdk/client";
 import {
-  castReportEveryMs,
-  createApi,
-  putOnCommands,
   type GroupView,
   type OpenTogetherSocket,
   noRight,
   startingTuning,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together";
+import { castReportEveryMs } from "@orpheum/sdk/together-connection";
+import { putOnCommands } from "@orpheum/sdk/together-put-on";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CastDevice, filmToFollow, groupToFollow, handedWhat } from "./device.ts";

@@ -8,7 +8,7 @@
  * where no one reads the console, before the policy is enforced (the 11-22 batch's item 6).
  */
 
-import { noteForTheLog } from "@orpheum/sdk";
+import { noteForTheLog } from "@orpheum/sdk/problem";
 
 /**
  * The most places noted in one page's life: a sink in a loop says itself once, and a page that

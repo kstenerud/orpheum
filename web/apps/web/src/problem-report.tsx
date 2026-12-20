@@ -2,7 +2,8 @@
 
 import "./problem-report.css";
 
-import { recentFailures, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { recentFailures } from "@orpheum/sdk/problem";
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

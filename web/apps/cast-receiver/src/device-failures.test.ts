@@ -2,7 +2,9 @@
 // @vitest-environment happy-dom
 
 import type { ChunkedPlayback, PlaybackFailed } from "@orpheum/player";
-import { ApiProblem, createApi, sendFailuresTo, type OpenTogetherSocket } from "@orpheum/sdk";
+import { createApi } from "@orpheum/sdk/client";
+import { ApiProblem, sendFailuresTo } from "@orpheum/sdk/problem";
+import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CastDevice } from "./device.ts";

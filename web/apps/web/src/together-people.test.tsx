@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { RosterMember } from "@orpheum/sdk";
+import type { RosterMember } from "@orpheum/sdk/together";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { SessionDetails } from "./hosted-details.ts";

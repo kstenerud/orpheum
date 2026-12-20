@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning, type TogetherSnapshot } from "@orpheum/sdk";
+import { noRight, startingTuning } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { useEffect } from "react";
 
 import { feedSession } from "./session-store.ts";

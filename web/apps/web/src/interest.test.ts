@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
-  leavePlayback,
-  playerForesawStepDownEvent,
   sayInterestOf as sayPlayersInterestOf,
   sendInterest,
-  startGateOf,
   type SaidInterest,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/playback-interest";
+import { leavePlayback } from "@orpheum/sdk/playback-request";
+import { startGateOf } from "@orpheum/sdk/start-gate";
+import { playerForesawStepDownEvent } from "@orpheum/sdk/step-down-foresight";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isPressKeepersPause, keepThePressForTheStart } from "./start-refused.ts";

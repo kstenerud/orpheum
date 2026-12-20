@@ -1,13 +1,10 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  apiPrefix,
-  compatPath,
-  coreProtocolVersion,
-  type CompatResult,
-  type FetchRequest,
-} from "@orpheum/sdk";
+import { apiPrefix } from "@orpheum/sdk/client";
+import { compatPath, type CompatResult } from "@orpheum/sdk/compat";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import { coreProtocolVersion } from "@orpheum/sdk/together";
 import { describe, expect, it } from "vitest";
 
 import {

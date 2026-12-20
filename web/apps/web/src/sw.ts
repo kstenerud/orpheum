@@ -16,7 +16,8 @@
  * kept-images.ts).
  */
 
-import { discoveryWaitMs, waitMs } from "@orpheum/sdk";
+import { discoveryWaitMs } from "@orpheum/sdk/client-floor";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 import {
   askPathOf,
   isClaimMessage,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TFunction } from "i18next";
-import { ApiProblem } from "@orpheum/sdk";
+import { ApiProblem } from "@orpheum/sdk/problem";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

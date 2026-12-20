@@ -3,12 +3,10 @@
 import { PlayUpwardContext } from "./play-upward.ts";
 import "./together-viewer.css";
 
-import {
-  type CannotKeepUp,
-  type TellsCannotKeepUp,
-  type TogetherConnection,
-  creditsStartOf,
-} from "@orpheum/sdk";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
+import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abilities";
+import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import type { PlayerSeen } from "@orpheum/player";
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 

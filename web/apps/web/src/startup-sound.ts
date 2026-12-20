@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { codecsOf, diagnosisOf, soundEarlierMsOf, soundRouteOf } from "@orpheum/player";
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { SoundRoute } from "@orpheum/player";
 
 /**

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { use, useMemo, type JSX, type ReactNode, type RefObject } from "react";
 
 import { useTitleOpenedFrom } from "./around-file.ts";

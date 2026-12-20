@@ -8,7 +8,7 @@
  * by the decision of the start they lead to (decision-times.ts).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useState } from "react";
 
 /** The start's fields these marks give its report. */

@@ -6,7 +6,7 @@
  * read again, so its line of files that failed goes.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useCallback, useEffect } from "react";
 
 import { useNeedsAttention } from "./needs-attention-read.ts";

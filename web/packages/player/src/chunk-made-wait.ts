@@ -21,7 +21,8 @@
 import Hls, { AudioStreamController, ErrorDetails } from "hls.js";
 import type { ErrorData, Fragment, HlsConfig, PlaylistLevelType } from "hls.js";
 
-import { chunkMade, type ChunkMade, type FetchRequest } from "@orpheum/sdk";
+import { chunkMade, type ChunkMade } from "@orpheum/sdk/chunk-made";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import {
   beingMadeRetry,

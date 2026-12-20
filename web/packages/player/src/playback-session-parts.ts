@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type {
-  Api,
-  AskedAgain,
-  FetchRequest,
-  LadderOffer,
-  NextWarmUp,
-  PlayableFormats,
-  PlaybackDecision,
-} from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { LadderOffer } from "@orpheum/sdk/moving-down";
+import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
+import type { AskedAgain, PlaybackDecision } from "@orpheum/sdk/playback-request";
+import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
+import type { NextWarmUp } from "@orpheum/sdk/warm-up";
 
 import type { ChunkedPlayback, playChunked } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";

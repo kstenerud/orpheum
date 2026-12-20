@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { firstCharacters, lastCharacters, playerBufferedFirstEvent } from "@orpheum/sdk";
+import { firstCharacters, lastCharacters } from "@orpheum/sdk/characters";
+import { playerBufferedFirstEvent } from "@orpheum/sdk/together-player-events";
 import type { Events } from "hls.js";
 import Hls, { type BufferCodecsData, type ErrorData } from "hls.js";
 

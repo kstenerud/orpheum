@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { RosterMember, TogetherConnection } from "@orpheum/sdk";
+import type { RosterMember } from "@orpheum/sdk/together";
+import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import { use, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

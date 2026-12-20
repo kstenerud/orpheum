@@ -7,7 +7,8 @@
  * opened (GET /filing-reports/{name}).
  */
 
-import { allPages, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { allPages } from "@orpheum/sdk/pages";
 import { useState } from "react";
 
 import { idempotent } from "./idempotent.ts";

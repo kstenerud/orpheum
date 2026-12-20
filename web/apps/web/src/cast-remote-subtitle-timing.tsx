@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { CarriesPictureChoices } from "@orpheum/sdk";
+import type { CarriesPictureChoices } from "@orpheum/sdk/together-connection-abilities";
 import type { JSX } from "react";
 
 import { useAsPressed } from "./as-pressed.ts";

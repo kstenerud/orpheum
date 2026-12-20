@@ -14,14 +14,14 @@ import {
   type SoundOffset,
   type SwitchesSound,
 } from "@orpheum/player";
+import type { components } from "@orpheum/sdk/gen/api";
 import type {
-  components,
   PlaybackSound,
   PlayerSoundRange,
-  RemotesPanel,
   SoundChoice,
   SoundTrack,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/playback-sound";
+import type { RemotesPanel } from "@orpheum/sdk/receiver-panels";
 
 import type { SystemVolume } from "./caf.ts";
 

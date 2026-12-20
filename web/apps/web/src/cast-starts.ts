@@ -9,7 +9,7 @@
 
 import "./cast-words.ts";
 
-import type { Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 

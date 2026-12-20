@@ -5,7 +5,8 @@
  * where the shell carried them (D476), for the shell (app.tsx).
  */
 
-import { setReadyAheadPercent, type components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import { setReadyAheadPercent } from "@orpheum/sdk/ready-ahead";
 import { useEffect, useState } from "react";
 
 import { backgroundChangeWaits, changingWaitsPoller, clientWaits, type Poller } from "./polling.ts";

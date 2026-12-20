@@ -2,7 +2,7 @@
 
 import "./poster.css";
 
-import type { ArtSize } from "@orpheum/sdk";
+import type { ArtSize } from "@orpheum/sdk/client";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 

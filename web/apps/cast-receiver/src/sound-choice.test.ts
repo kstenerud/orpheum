@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { SwitchesSound } from "@orpheum/player";
-import type { SoundChoice } from "@orpheum/sdk";
+import type { SoundChoice } from "@orpheum/sdk/playback-sound";
 import { describe, expect, it } from "vitest";
 
 import { ReceiverSoundPanel, type SoundDecision } from "./sound-panel.ts";

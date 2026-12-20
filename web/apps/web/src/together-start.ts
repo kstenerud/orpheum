@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { ViewersStartAsked } from "@orpheum/sdk/playback-request";
+import { soloStartWindow } from "@orpheum/sdk/start-window";
 import {
   expectedGroupPositionMs,
-  soloStartWindow,
   type TogetherSnapshot,
-  type ViewersStartAsked,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-snapshot";
 
 /**
  * How far ahead of its playing group a viewer's start asks to begin on a device that has measured no

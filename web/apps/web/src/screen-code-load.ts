@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { reportFailure, waitMs } from "@orpheum/sdk";
+import { reportFailure } from "@orpheum/sdk/problem";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 
 import { clientAssetsPrefix } from "./client-files.ts";
 import { loaderOf } from "./loader-interface.ts";

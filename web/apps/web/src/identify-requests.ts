@@ -8,7 +8,7 @@
  * /items/{id}/match, /items/{id}/match-by-link), one request at a time.
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { useCallback, useEffect, useState } from "react";
 
 import { idempotent } from "./idempotent.ts";

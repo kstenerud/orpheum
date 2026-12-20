@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherEndReason } from "@orpheum/sdk";
+import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { createContext, useContext, type Context } from "react";
 
 import type { KeptVideo } from "./together-tap.ts";

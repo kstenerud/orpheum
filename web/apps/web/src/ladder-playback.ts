@@ -14,12 +14,10 @@ import {
   type PlaybackFailed,
   type PlayedLevel,
 } from "@orpheum/player";
-import {
-  ownMediaLoadsSender,
-  playerSwitchedQualityEvent,
-  startGateOf,
-  type CannotKeepUp,
-} from "@orpheum/sdk";
+import { ownMediaLoadsSender } from "@orpheum/sdk/media-credentials";
+import { startGateOf } from "@orpheum/sdk/start-gate";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
+import { playerSwitchedQualityEvent } from "@orpheum/sdk/together-player-events";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useOffersAirPlay, type AirPlayHandOff } from "./airplay.ts";

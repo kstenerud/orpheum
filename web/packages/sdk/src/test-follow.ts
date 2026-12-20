@@ -2,7 +2,7 @@
 
 /**
  * Stand-ins for following a group in tests: a video element and a session's connection, as a test
- * sets and reads them. Not exported by the package (index.ts).
+ * sets and reads them. Not exported by the package (`exports` in package.json).
  */
 
 import type { MediaRanges } from "./media-element.ts";

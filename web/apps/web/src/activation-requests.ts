@@ -8,7 +8,8 @@
 
 import { useEffect, useMemo, useRef } from "react";
 
-import { waitMs, type Api } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import { waitMs } from "@orpheum/sdk/wait-ms";
 
 import { activateDevice, answerActivation, castToActivation, type Activation } from "./accounts.ts";
 import { startCast } from "./cast.ts";

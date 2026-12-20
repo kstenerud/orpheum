@@ -3,7 +3,7 @@
 import "./subtitles.css";
 import "./play-words.ts";
 
-import { subtitleTrackKey } from "@orpheum/sdk";
+import { subtitleTrackKey } from "@orpheum/sdk/subtitle-track";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 

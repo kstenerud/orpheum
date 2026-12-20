@@ -7,7 +7,8 @@
  * none of the page's code.
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import type { components } from "@orpheum/sdk/gen/api";
 
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";

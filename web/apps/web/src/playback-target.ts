@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { PlaybackReport } from "@orpheum/sdk/together";
 import type {
   CarriesPictureChoices,
   CarriesSoundChoices,
-  PlaybackReport,
-  TogetherSnapshot,
-} from "@orpheum/sdk";
+} from "@orpheum/sdk/together-connection-abilities";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import type { RefObject } from "react";
 
 /**

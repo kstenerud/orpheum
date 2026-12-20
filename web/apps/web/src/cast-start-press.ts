@@ -6,7 +6,8 @@
  * words, the focus held on it, and the cast's end while it waits (cast-start.tsx draws the press).
  */
 
-import type { CastToReceive, Press } from "@orpheum/sdk";
+import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { Press } from "@orpheum/sdk/together-notes";
 import { useEffect, type RefObject } from "react";
 
 import { useCastStateTold } from "./cast-state-told.ts";

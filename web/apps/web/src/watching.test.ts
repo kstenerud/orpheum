@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk";
+import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk/media-credentials";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";

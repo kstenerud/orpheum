@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LibraryConfigure } from "./library-configure.tsx";

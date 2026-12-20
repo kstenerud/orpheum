@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  creditsStartOf,
-  dataOrThrow,
-  englishPlaceWords,
-  failureText,
-  isNearItsEnd,
-  isPlayableNext,
-  placeCode,
-  type Api,
-  type components,
-} from "@orpheum/sdk";
+import type { Api } from "@orpheum/sdk/client";
+import { englishPlaceWords, placeCode } from "@orpheum/sdk/episode-place";
+import type { components } from "@orpheum/sdk/gen/api";
+import { dataOrThrow, failureText } from "@orpheum/sdk/problem";
+import { creditsStartOf, isNearItsEnd } from "@orpheum/sdk/up-next-lead";
+import { isPlayableNext } from "@orpheum/sdk/up-next-offer";
 
 /**
  * A Chromecast's Up next (D471, the cells' table: a Google Cast device without a remote): near the

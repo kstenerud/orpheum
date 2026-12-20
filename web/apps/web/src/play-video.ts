@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { watchPersonsPause, type Attachment, type PlaybackSession } from "@orpheum/player";
-import type { CannotKeepUp } from "@orpheum/sdk";
+import type { CannotKeepUp } from "@orpheum/sdk/together";
 import {
   use,
   useCallback,

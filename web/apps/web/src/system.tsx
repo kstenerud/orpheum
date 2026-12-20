@@ -3,7 +3,7 @@
 import "./system-words.ts";
 
 import type { TFunction } from "i18next";
-import type { components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
 import type { JSX } from "react";
 import { Page } from "./page.tsx";
 import { useTranslation } from "react-i18next";

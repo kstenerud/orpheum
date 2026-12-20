@@ -7,8 +7,8 @@
  * (continue-watching.tsx), Home read again after either.
  */
 
-import type { components } from "@orpheum/sdk";
-import type { Api } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk/gen/api";
+import type { Api } from "@orpheum/sdk/client";
 import { useCallback } from "react";
 
 import { idempotent } from "./idempotent.ts";

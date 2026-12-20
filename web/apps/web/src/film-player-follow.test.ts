@@ -2,7 +2,7 @@
 
 // @vitest-environment happy-dom
 import type { PlayedLevel } from "@orpheum/player";
-import { playerSwitchedQualityEvent } from "@orpheum/sdk";
+import { playerSwitchedQualityEvent } from "@orpheum/sdk/together-player-events";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { followChunkedPlayback } from "./ladder-playback.ts";

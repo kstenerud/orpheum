@@ -6,15 +6,10 @@ import "./i18n.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import {
-  answerMessage,
-  base64url,
-  connectThrough,
-  fromBase64,
-  type KeptCore,
-  type RtcTransport,
-  type Signaller,
-} from "@orpheum/sdk";
+import { connectThrough, type KeptCore } from "@orpheum/sdk/core-target";
+import { answerMessage, base64url, fromBase64 } from "@orpheum/sdk/discovery";
+import type { Signaller } from "@orpheum/sdk/rtc-connect";
+import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
