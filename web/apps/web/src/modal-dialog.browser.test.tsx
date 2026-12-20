@@ -246,6 +246,37 @@ describe("a modal dialog closed", () => {
 
   // The Cast and Watch Together dialogs, taller than the window, stopped Tab on their body: a box
   // that scrolls is a Tab stop of its own in Chromium and Firefox (idiosyncrasies.md).
+  // A Fire TV's 960 × 480, 2026-12-20: Down from the invite's name went to the foot's Done, its
+  // Cancel scrolled out under the foot.
+  it("takes Down to a control of its body scrolled out of sight before its foot's Done", async () => {
+    const mounted = await mount(
+      withServices(
+        <ModalDialog
+          label="Long"
+          onClose={() => undefined}
+          footer={<button type="button">Done</button>}
+        >
+          <button type="button">first</button>
+          <div style={{ height: "1000px" }} />
+          <button type="button">last</button>
+        </ModalDialog>,
+      ),
+    );
+    const { innerWidth, innerHeight } = window;
+    await page.viewport(960, 480);
+    try {
+      const first = [...document.querySelectorAll<HTMLElement>("dialog[open] button")].find(
+        (button) => button.textContent === "first",
+      );
+      first?.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(document.activeElement?.textContent).toBe("last");
+    } finally {
+      await page.viewport(innerWidth, innerHeight);
+      mounted.unmount();
+    }
+  });
+
   it("stops Tab only on its controls, never on its own body, however long it is", async () => {
     const mounted = await mount(
       withServices(

@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { ActionRowFrame } from "./action-row.tsx";
 import { confirmArrivalIn, useReplacesTheOneUnder } from "./dialog-replacing.ts";
+import { focusContainerAttribute } from "./focus-engine.ts";
 import { useLatest } from "./latest.ts";
 import { useModalLayer } from "./modal-layer.ts";
 import { useGrownOutOf } from "./popover-placing.ts";
@@ -165,7 +166,15 @@ function DialogParts(props: {
           <h2>{props.heading}</h2>
         </header>
       )}
-      <div id={props.bodyId} className="modal-dialog__body" tabIndex={-1}>
+      {/* A focus container: an arrow looks among the body's controls before the foot's, so Down
+          reaches one scrolled out under the foot, not the foot's Done drawn nearer (a Fire TV's
+          960 × 480, the invite's Cancel, 2026-12-20). */}
+      <div
+        id={props.bodyId}
+        className="modal-dialog__body"
+        tabIndex={-1}
+        {...{ [focusContainerAttribute]: "" }}
+      >
         {props.children}
       </div>
       {props.footer === undefined ? null : (
