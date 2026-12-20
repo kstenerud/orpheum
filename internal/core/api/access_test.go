@@ -51,6 +51,9 @@ var callerChecks = map[string]callerCheck{
 	"mediaHolder": {"media", []string{schemeSession, schemeMedia, schemeMembership}},
 	// A playback's reporter: the person signed in, or a viewer by their membership.
 	"reporterOf": {"member", []string{schemeSession, schemeMembership}},
+	// An image's reader: the person signed in by the header or the media cookie, to what they reach,
+	// or a viewer by their membership, to the poster of what their session plays (D762 §2).
+	"artReached": {"media", []string{schemeSession, schemeMedia, schemeMembership}},
 	// A page's failure's reporter: the person or guest receiver signed in, or a Watch Together member
 	// by their membership (D590 §3).
 	"pageReporterOf": {"member", []string{schemeSession, schemeMembership}},

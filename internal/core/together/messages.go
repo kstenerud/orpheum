@@ -566,6 +566,9 @@ type Inbound struct {
 	// the group's as it is applied, or the move is refused as stale (moveAlong): the hub finds the
 	// film before it is held (Handle); never on the wire.
 	movedFrom int64
+	// named is what a changeItem's, a next's or a previous's film is called (findFilmName): the hub
+	// finds it before it is held (Handle); never on the wire.
+	named FilmName
 	// isNothingNext is, for a leader's state IsAtTheEnd of the group's film, that nothing plays
 	// after it in the host's ordering: the hub finds it before it is held (Handle); never on the wire.
 	isNothingNext bool
@@ -663,6 +666,11 @@ type GroupView struct {
 	FileID     int64      `json:"fileId"`
 	// ItemID is the title FileID plays as (Played), 0 for the one it is filed as first.
 	ItemID int64 `json:"itemId,omitempty"`
+	// FilmName, PosterSha256 and DurationMs are what FileID is called, its poster and its length, for
+	// a guest by link alone, who cannot read its title (D762); absent where unknown.
+	FilmName     string `json:"filmName,omitempty"`
+	PosterSha256 string `json:"posterSha256,omitempty"`
+	DurationMs   int64  `json:"durationMs,omitempty"`
 	// Event is what changed, by the member ByMemberID; a client words it (D188).
 	Event      EventKind `json:"event,omitempty"`
 	ByMemberID int64     `json:"byMemberId,omitempty"`

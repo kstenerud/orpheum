@@ -17,6 +17,23 @@ func (hub *Hub) MovesAlongBy(neighbour Neighbour) {
 	hub.neighbour = neighbour
 }
 
+// NamesFilmsBy has a film put on named by namesFilm, for a guest who cannot read its title (D762).
+func (hub *Hub) NamesFilmsBy(namesFilm NamesFilm) {
+	hub.namesFilm = namesFilm
+}
+
+// findFilmName finds, for a film a changeItem, a next or a previous puts on, what it is called in its
+// host's libraries.
+func (hub *Hub) findFilmName(ctx context.Context, attachment Attachment, message *Inbound) {
+	isPutOn := message.Command == CommandChangeItem || message.Command == CommandNext ||
+		message.Command == CommandPrevious
+	if message.Type != MessageCommand || message.FileID == 0 || !isPutOn {
+		return
+	}
+	message.named = hub.namesFilm(ctx, hub.hostOf(attachment.SessionID),
+		Played{FileID: message.FileID, ItemID: message.ItemID})
+}
+
 // findKeyframe finds, for a seek, the keyframe at or before where it asks, when the hub snaps seeks.
 func (hub *Hub) findKeyframe(ctx context.Context, attachment Attachment, message *Inbound) {
 	if message.Type != MessageCommand || message.Command != CommandSeek {

@@ -73,7 +73,21 @@ type Neighbour func(ctx context.Context, userID int64, from Played, isNext bool)
 type Played struct {
 	FileID int64
 	ItemID int64
+	// named is what FileID is called, as the hub found it for a film put on (NamesFilmsBy).
+	named FilmName
 }
+
+// FilmName is what a film put on is called, for a member who cannot read its title: a guest by link
+// alone, whose bar names it and shows its poster (D762). Each is "" or 0 where it is unknown.
+type FilmName struct {
+	Name         string
+	PosterSha256 string
+	DurationMs   int64
+}
+
+// NamesFilm is what the film on is called, in the libraries of userID, the host; the zero FilmName
+// where it cannot be read now.
+type NamesFilm func(ctx context.Context, userID int64, on Played) FilmName
 
 // Hub holds the live sessions, in memory: they end with the process (D119).
 type Hub struct {
@@ -84,6 +98,8 @@ type Hub struct {
 	keyframeAtOrBefore KeyframeAtOrBefore
 	// neighbour finds the film a next or a previous puts on (MovesAlongBy); unset, findNoNeighbour.
 	neighbour Neighbour
+	// namesFilm finds what a film put on is called (NamesFilmsBy); unset, nameNoFilm.
+	namesFilm NamesFilm
 	// logger hears every change of each session's group (the owner, 2026-10-06).
 	logger *slog.Logger
 	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); unset,
@@ -130,7 +146,7 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 	return &Hub{
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
 		casts: map[int64]*casting{}, lifetimes: startingLifetimes(),
-		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour,
+		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, namesFilm: nameNoFilm,
 		onLinksChanged: tellNoLinksChanged,
 		onCastMoved:    tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
 		onPartChanged: tellNoPartChanged,
@@ -189,7 +205,9 @@ type group struct {
 	fileID   int64
 	// itemID is the title fileID plays as, the one the host opened it from (Played); 0 for the one
 	// it is filed as first.
-	itemID   int64
+	itemID int64
+	// named is what fileID is called, for a guest who cannot read its title (D762).
+	named    FilmName
 	event    EventKind
 	byMember int64
 	// seekedFrom is where the last event, a seek, jumped from.
@@ -571,6 +589,9 @@ type Viewer struct {
 	// as (Played).
 	FileID int64
 	ItemID int64
+	// PosterSha256 is the poster of what the session plays, the one image of the host's libraries the
+	// viewer may see (D762); "" for none.
+	PosterSha256 string
 	// Rights are what the viewer may do to playback, their link's (D271 §4).
 	Rights Rights
 	// PersonUserID is the member's person, once any of their devices joined signed in, whose
@@ -594,7 +615,7 @@ func (hub *Hub) viewerByCredential(credential string) (Viewer, bool) {
 	}
 	viewer := Viewer{
 		SessionID: viewed.id, MemberID: viewing.id, HostUserID: viewed.hostUserID, FileID: viewed.group.fileID,
-		ItemID: viewed.group.itemID, Rights: viewing.rightsHeld(),
+		ItemID: viewed.group.itemID, PosterSha256: viewed.group.named.PosterSha256, Rights: viewing.rightsHeld(),
 	}
 	if viewing.person != nil {
 		viewer.PersonUserID = viewing.person.UserID

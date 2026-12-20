@@ -131,10 +131,13 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     return placed;
   }
 
+  /** What the session's group plays: film 4, named by the group for every member (D762). */
+  const namedFilm = { ...welcome.group, filmName: "Metropolis", durationMs: 600_000 };
+
   /** The bar once its code has loaded, this tab hosting session 7, its panel welcomed with roster. */
   async function hosting(
     roster: typeof welcome.roster | typeof withAGuest = welcome.roster,
-    group: typeof welcome.group = welcome.group,
+    group: Partial<typeof namedFilm> & typeof welcome.group = namedFilm,
     form: Exclude<NavigationForm, "television"> = "rail",
   ): Promise<Awaited<ReturnType<typeof place>>> {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
@@ -269,7 +272,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(within().querySelector("progress")).toBeNull();
   });
 
-  it("shows a hosted session's bar: its film by the session's name for it, with whom, the company chip with the others, the output chip here; idle once it ends", async () => {
+  it("shows a hosted session's bar: its film by the group's name for it, with whom, the company chip with the others, the output chip here; idle once it ends", async () => {
     await hosting(withAGuest);
     await settleUntil(() => opener()?.tagName === "A");
     const left = opener() ?? document.body;
@@ -358,6 +361,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     };
     await sockets.session.say(guestsWelcome);
     await settleUntil(() => opener() !== null);
+    // A group that names no film, as a server's that cannot read it.
     expect(within().querySelector(".now-playing__title")?.textContent).toBe("A film");
     expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: With owner");
     const panel = await opened(companyChip());
@@ -368,6 +372,27 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(buttonWithText(panel, "Invite someone")).toBeUndefined();
     expect(buttonWithText(panel, "Leave")).toBeDefined();
     expect(isSessionPanelOpen()).toBe(true);
+  });
+
+  // The revamp's final measurement (2026-12-20): a guest by link, who reads no title, saw "A film"
+  // and no poster.
+  it("names a guest's film and shows its poster as the group names them, reading no title (D762)", async () => {
+    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
+    const poster = "a1".repeat(32);
+    const { sockets, heard } = await place();
+    await sockets.session.accept();
+    await sockets.session.say({
+      ...welcome,
+      sessionId: 8,
+      memberId: 3,
+      isHost: false,
+      roster: withAGuest,
+      group: { ...namedFilm, itemId: 2, posterSha256: poster },
+    });
+    await settleUntil(() => opener() !== null);
+    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
+    expect(within().querySelector("img")?.getAttribute("src")).toContain(poster);
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /items/2");
   });
 
   it("sends the bar's Play to the receiver, over the cast's session", async () => {

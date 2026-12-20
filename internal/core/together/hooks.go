@@ -19,6 +19,9 @@ func snapToNoKeyframe(context.Context, int64, int64) (int64, bool) { return 0, f
 // findNoNeighbour finds no film after or before: a next or a previous is refused (MovesAlongBy).
 func findNoNeighbour(context.Context, int64, Played, bool) (Played, bool) { return Played{}, false }
 
+// nameNoFilm names no film: a guest's bar calls it a film (NamesFilmsBy).
+func nameNoFilm(context.Context, int64, Played) FilmName { return FilmName{} }
+
 // tellNoLinksChanged tells no one a link or a locator was made (OnLinksChanged).
 func tellNoLinksChanged() {}
 
@@ -42,6 +45,7 @@ func (hub *Hub) Unwired() []string {
 	}{
 		{"SnapSeeksBy", isNoOp(hub.keyframeAtOrBefore, snapToNoKeyframe)},
 		{"MovesAlongBy", isNoOp(hub.neighbour, findNoNeighbour)},
+		{"NamesFilmsBy", isNoOp(hub.namesFilm, nameNoFilm)},
 		{"OnCastMoved", isNoOp(hub.onCastMoved, tellNoCastMoved)},
 		{"OnCastMovedAlong", isNoOp(hub.onCastMovedAlong, tellNoCastMovedAlong)},
 		{"OnPartChanged", isNoOp(hub.onPartChanged, tellNoPartChanged)},

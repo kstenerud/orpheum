@@ -520,6 +520,30 @@ func neighbourFor(dependencies *api.Dependencies) together.Neighbour {
 	}
 }
 
+// filmNameFor names a film a session puts on as its host's libraries call it, with its title's poster,
+// for a guest who cannot read the title (D762).
+func filmNameFor(dependencies *api.Dependencies) together.NamesFilm {
+	return func(ctx context.Context, userID int64, on together.Played) together.FilmName {
+		reach, err := dependencies.Auth.ReachOfUser(ctx, userID)
+		if err != nil {
+			return together.FilmName{}
+		}
+		work, err := dependencies.Browser.WorkOfFile(ctx, reach, library.Opened{FileID: on.FileID, TitleID: on.ItemID})
+		if err != nil {
+			return together.FilmName{}
+		}
+		named := together.FilmName{Name: work.Name, DurationMs: work.DurationMs}
+		if work.TitleID == 0 {
+			return named
+		}
+		// A poster not read now leaves the bar its name alone.
+		if poster, err := dependencies.Browser.PosterOf(ctx, work.TitleID); err == nil {
+			named.PosterSha256 = poster
+		}
+		return named
+	}
+}
+
 // openJobs builds the outbound client, the job queue, the outside hosts' provider services, the
 // identification pass and its matcher, and the subtitler, and returns the jobs a crash left running
 // to the queue.
@@ -639,6 +663,7 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies := &services.API
 	dependencies.Together.SnapSeeksBy(dependencies.Chunks.KeyframeAtOrBefore)
 	dependencies.Together.MovesAlongBy(neighbourFor(dependencies))
+	dependencies.Together.NamesFilmsBy(filmNameFor(dependencies))
 	// Which of each person's devices are open now, and the casts between them (D337).
 	// A cast's receiver keeps its credential while its cast stays in its session, and plays the Watch
 	// Together session its person is in, if any (D364 §11, D555 §7).

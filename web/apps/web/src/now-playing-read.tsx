@@ -9,19 +9,17 @@
 import "./now-playing-words.ts";
 import "./cast-words.ts";
 
-import type { components, CastSending } from "@orpheum/sdk";
+import type { CastSending } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { useReceiverHeard } from "./cast-remote-heard.ts";
 import { useCastSession } from "./castee-cast-end.ts";
 import { filmOn, useHostedPanel, useRemoteTitle, type CastOn } from "./castee-film.tsx";
-import { useHostedDetailsRead, useReadAgainWhenNamedElse } from "./hosted-details.ts";
 import { useLive } from "./page-live.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { useRemoteSource } from "./remote-source.ts";
 import { useToken } from "./services.ts";
-import { useTitleReadIfAny } from "./title-read.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import {
@@ -33,9 +31,6 @@ import {
 } from "./session-store.ts";
 import type { Membership } from "./together-storage.ts";
 import { useTogether } from "./use-together.ts";
-
-type TitleBody = components["schemas"]["ItemBody"];
-type TogetherDetails = components["schemas"]["TogetherDetailsOutputBody"];
 
 /** The Watch Together session's part of what plays: whose it is and who is in it. */
 interface TogetherPart {
@@ -161,73 +156,23 @@ type SessionFilm = Pick<Playing, "title" | "fileId" | "posterSha256"> & {
   readonly durationMs: number;
 };
 
-/** What a session's film is known by: its name and length as given, and its poster where it names its title. */
-function useSessionFilm(
-  session: SessionState | undefined,
-  named: { readonly name?: string | undefined; readonly durationMs?: number | undefined },
-): SessionFilm {
+/**
+ * What a session's film is known by, as its group names it for every member, a guest by link alone
+ * who reads no title among them (D762): its name, else "A film", its poster and its length.
+ */
+function useSessionFilm(session: SessionState | undefined): SessionFilm {
   const { t } = useTranslation();
   const position = session?.position;
   const fileId = position?.fileId ?? 0;
-  const read = useTitleReadIfAny(fileId === 0 ? undefined : position?.itemId);
-  if (fileId === 0) {
+  if (position === undefined || fileId === 0) {
     return { title: t("nowPlaying.nothing"), fileId, posterSha256: undefined, durationMs: 0 };
   }
-  return sessionFilmOf(fileId, read.state === "loaded" ? read.value : undefined, {
-    name: named.name ?? t("cast.aFilm"),
-    durationMs: named.durationMs,
-  });
-}
-
-/** The film fileId as its title read says it, where there is one, else as named. */
-function sessionFilmOf(
-  fileId: number,
-  title: TitleBody | undefined,
-  named: { readonly name: string; readonly durationMs: number | undefined },
-): SessionFilm {
-  if (title === undefined) {
-    return {
-      title: named.name,
-      fileId,
-      posterSha256: undefined,
-      durationMs: named.durationMs ?? 0,
-    };
-  }
   return {
-    title: title.name,
+    title: position.filmName ?? t("cast.aFilm"),
     fileId,
-    posterSha256: title.art.posterSha256 ?? undefined,
-    durationMs: named.durationMs ?? title.runtimeMs ?? 0,
+    posterSha256: position.posterSha256,
+    durationMs: position.durationMs ?? 0,
   };
-}
-
-/** The session's film as its details name it, while they name the film the group plays; else nothing. */
-function namedBy(
-  details: TogetherDetails | undefined,
-  fileId: number,
-): { readonly name?: string | undefined; readonly durationMs?: number | undefined } | undefined {
-  if (details === undefined || (details.fileId ?? 0) !== fileId) {
-    return undefined;
-  }
-  return { name: details.titleName, durationMs: details.durationMs };
-}
-
-/**
- * The film fileId as the details of the session this tab hosts name it, read again while they name
- * another: as the session's own dialog does (together-plays.tsx), only for a film playing.
- */
-function useNamedByItsDetails(
-  sessionId: number,
-  fileId: number,
-): { readonly name?: string | undefined; readonly durationMs?: number | undefined } {
-  const [read, readAgain] = useHostedDetailsRead(sessionId);
-  const details = read.state === "loaded" ? read.value : undefined;
-  const named = namedBy(details, fileId);
-  useReadAgainWhenNamedElse(
-    fileId !== 0 && details !== undefined && named === undefined,
-    readAgain,
-  );
-  return named ?? {};
 }
 
 /**
@@ -239,10 +184,7 @@ export function useHostPlaying(membership: Membership): Playing {
   const { t } = useTranslation();
   const hosted = useHostedPanel();
   const session = useSessionState(membership.credential);
-  const film = useSessionFilm(
-    session,
-    useNamedByItsDetails(membership.sessionId, session?.position?.fileId ?? 0),
-  );
+  const film = useSessionFilm(session);
   const source = useRemoteSource({
     snapshot: hosted?.snapshot,
     connection: hosted?.connection,
@@ -276,7 +218,7 @@ export function useGuestPlaying(membership: Membership): Playing {
   // forgot the membership first, and their Play page, a guest's no more, asked for the sign-in.
   useOverWhenEnded(token === undefined ? undefined : snapshot, over.end, "gone");
   const session = useSessionState(membership.credential);
-  const film = useSessionFilm(session, {});
+  const film = useSessionFilm(session);
   const source = useRemoteSource({ snapshot, connection, durationMs: film.durationMs });
   return {
     ...film,

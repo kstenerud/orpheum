@@ -83,6 +83,15 @@ func shownImages(ctx context.Context, queries *sqlcgen.Queries, kind string, ite
 	return shownByItemID, nil
 }
 
+// PosterOf is the poster title shows, by its source SHA-256 in hex; "" for none.
+func (browser *Browser) PosterOf(ctx context.Context, titleID int64) (string, error) {
+	sourceSha256ByItemID, err := browser.shownArtSourceSha256s(ctx, ArtPoster, []int64{titleID})
+	if err != nil {
+		return "", err
+	}
+	return sourceSha256ByItemID[titleID], nil
+}
+
 // itemArt is one item's images.
 func (browser *Browser) itemArt(ctx context.Context, itemID int64) (Art, error) {
 	var art Art

@@ -32,8 +32,8 @@ func (current *session) command(now time.Time, sender *member, from *device, mes
 			refuse(codeNotFound) // one the host may not play was given as 0 (Handle)
 			return
 		}
-		current.changeItem(now, sender, from, Played{FileID: message.FileID, ItemID: message.ItemID},
-			time.Duration(message.PositionMs)*time.Millisecond)
+		put := Played{FileID: message.FileID, ItemID: message.ItemID, named: message.named}
+		current.changeItem(now, sender, from, put, time.Duration(message.PositionMs)*time.Millisecond)
 	case CommandNext, CommandPrevious:
 		current.moveAlong(now, sender, from, message, refuse)
 	case CommandStop:
@@ -62,6 +62,7 @@ func (current *session) takeOff(now time.Time) {
 		current.group.stoppedFileID, current.group.stoppedPosition = current.group.fileID, current.positionAt(now)
 	}
 	current.group.fileID, current.group.itemID, current.group.position = 0, 0, 0
+	current.group.named = FilmName{}
 	current.filmChanged(now)
 }
 
@@ -141,7 +142,8 @@ func (current *session) moveAlong(
 	case message.FileID == 0:
 		refuse(codeNotFound)
 	default:
-		current.changeItem(now, sender, from, Played{FileID: message.FileID, ItemID: message.ItemID}, 0)
+		current.changeItem(now, sender, from,
+			Played{FileID: message.FileID, ItemID: message.ItemID, named: message.named}, 0)
 	}
 }
 
@@ -163,7 +165,7 @@ func (current *session) playingState() GroupState {
 // plays, and no one else is waited for (D371 §2). A leader that does not play the new film hands
 // the lead on (filmChanged).
 func (current *session) changeItem(now time.Time, sender *member, from *device, on Played, position time.Duration) {
-	current.group.fileID, current.group.itemID = on.FileID, on.ItemID
+	current.group.fileID, current.group.itemID, current.group.named = on.FileID, on.ItemID, on.named
 	current.group.position, current.group.at, current.group.rate = position, now, 1
 	if sender.isHost && from.role.plays() {
 		from.playerFileID = on.FileID
@@ -395,7 +397,8 @@ func (current *session) positionAt(now time.Time) time.Duration {
 func (current *session) groupView(now time.Time) *GroupView {
 	return &GroupView{
 		State: current.group.state, PositionMs: current.positionAt(now).Milliseconds(), Rate: current.group.rate,
-		FileID: current.group.fileID, ItemID: current.group.itemID,
+		FileID: current.group.fileID, ItemID: current.group.itemID, FilmName: current.group.named.Name,
+		PosterSha256: current.group.named.PosterSha256, DurationMs: current.group.named.DurationMs,
 		Event: current.group.event, ByMemberID: current.group.byMember,
 		SeekedFromMs: current.group.seekedFrom.Milliseconds(), IsHeldPlaying: current.group.isHeldPlaying,
 	}

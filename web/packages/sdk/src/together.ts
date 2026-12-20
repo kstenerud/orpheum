@@ -114,6 +114,15 @@ export interface GroupView {
    * is paused: nothing plays and its clock stands still.
    */
   readonly isHeldPlaying: boolean;
+  /**
+   * What fileId is called in the host's libraries, for a member who reads no title of them, a guest
+   * by link alone (D762); undefined where nothing plays or it is unknown.
+   */
+  readonly filmName?: string | undefined;
+  /** The poster of what plays, the one image of the host's a viewer may fetch (D762); undefined for none. */
+  readonly posterSha256?: string | undefined;
+  /** How long what plays runs; undefined where unknown. */
+  readonly durationMs?: number | undefined;
 }
 
 /**
@@ -479,7 +488,8 @@ const groupStates: readonly GroupState[] = ["idle", "waiting", "paused", "playin
 
 /**
  * The group, as the server's GroupView sends it: state, positionMs, rate and fileId always; itemId,
- * event, byMemberId, seekedFromMs and isHeldPlaying omitted where zero, empty or false (omitempty).
+ * event, byMemberId, seekedFromMs, isHeldPlaying, filmName, posterSha256 and durationMs omitted where
+ * zero, empty or false (omitempty).
  */
 const groupSchema: GenericSchema<unknown, GroupView> = object({
   state: picklist(groupStates),
@@ -491,6 +501,9 @@ const groupSchema: GenericSchema<unknown, GroupView> = object({
   seekedFromMs: optional(number(), 0),
   byMemberId: optional(number()),
   isHeldPlaying: optional(boolean(), false),
+  filmName: optional(string()),
+  posterSha256: optional(string()),
+  durationMs: optional(number()),
 });
 
 /**

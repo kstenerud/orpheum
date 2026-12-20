@@ -103,6 +103,10 @@ interface SessionPosition {
   /** What plays; 0 while nothing does. */
   readonly fileId: number;
   readonly itemId: number | undefined;
+  /** What it is called, its poster and its length, as the group names it (D762). */
+  readonly filmName: string | undefined;
+  readonly posterSha256: string | undefined;
+  readonly durationMs: number | undefined;
   /** When it was said, on the device's monotonic clock. */
   readonly receivedAtMs: number;
 }
@@ -511,6 +515,9 @@ function sessionStateOf(
             rate: group.rate,
             fileId: group.fileId,
             itemId: group.itemId,
+            filmName: group.filmName,
+            posterSha256: group.posterSha256,
+            durationMs: group.durationMs,
             receivedAtMs: snapshot.groupReceivedAtMs,
           },
   };

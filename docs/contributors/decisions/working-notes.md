@@ -40994,3 +40994,25 @@ playback's info lines a week; core and node deploy together, the node protocol b
 **The client's choices, taken on the lead's recommendation** (the owner, 2026-12-19: "go with your recommendations"; open to the owner's review): the player keeps its newest moments up to a count, not by age alone; a switch's link estimate is the player's own at the switch; a report's route is one of a closed set of words, an unknown one refused; the loader says the route from minor 10, an older one naming none.
 
 **Status:** decided.
+
+## D762 — A guest names the session's film by its group: the name, poster and length travel in the group view, and the art route serves its viewer that poster alone
+
+**Decided by the owner** (2026-12-20: "yes go ahead. Remember that breaking the API is not a concern
+during beta"), from the Stage F walk: a guest by link alone, who has no sign-in and reads no title,
+saw "A film" and no poster on the bar of what plays. Amends D243 §4, whose guest's cookie covered one
+film's bytes: it now covers that film's poster too.
+
+1. **The group names its film.** As the host puts a film on (a change, a next or a previous), the
+   server reads, in the host's libraries, what it is called, its poster and its length, and the group
+   view every member is told carries them; a stop clears them. Every member's bar names the session's
+   film from the group, the host's too: there is one way to name it, not a title read beside it.
+2. **The poster is the viewer's.** The art route serves, besides what a signed-in person reaches, the
+   poster of the film a viewer's session plays to that viewer, by their membership as a cookie, a
+   header or a bearer: no other image, and none once the film is stopped.
+
+**Proven by:** §1 `TestHub_TheGroupNamesTheFilmPutOnForAGuestWhoCannotReadIt`, `now-playing.test.tsx`; §2 `TestTogether_AGuestByLinkIsToldTheFilmsNameAndSeesItsPosterAlone`.
+
+A guest on another origin (the discovery page) sends no cookie with an image, so their bar names the
+film but shows no poster.
+
+**Status:** decided.
