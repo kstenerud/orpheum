@@ -155,6 +155,24 @@ class WebReads(unittest.TestCase):
             weakened = repo.commit("weaken", {f"{src}/a.test.ts": 'import { a } from "./a.ts";\n'})
             self.assertIsNone(known.known(root, weakened, key))
 
+    def test_a_web_red_vitest_printed_in_colour_is_kept_by_its_tests_modules_too(self):
+        # vitest's own line in colour, its project between spaces rather than bars: read raw, 212 of a
+        # check-pr's 221 stale lookups were web reds kept by the whole client (2026-12-20).
+        src = "web/apps/web/src"
+        repo = Repo({f"{src}/a.ts": "export const a = 1;\n", f"{src}/a.test.ts": 'import { a } from "./a.ts";\na;\n',
+                     f"{src}/b.ts": "export const b = 1;\n"})
+        base = repo.commit("base")
+        head = repo.commit("change a", {f"{src}/a.ts": "export const a = 2;\n"})
+        root = str(repo.root)
+        key = known.revert_key(root, base, head, [f"{src}/a.ts"])
+        coloured = ("\x1b[41m\x1b[1m FAIL \x1b[22m\x1b[49m \x1b[30m\x1b[43m fast \x1b[49m\x1b[39m "
+                    "apps/web/src/a.test.ts\x1b[2m > \x1b[22mis two\n")
+        with repo.cwd():
+            known.remember(root, head, key, known.commands.vitest("run", "apps/web/src/a.test.ts"), "RED_TEST",
+                           "a test fails", output=coloured)
+            elsewhere = repo.commit("change b", {f"{src}/b.ts": "export const b = 2;\n"})
+            self.assertEqual(known.known(root, elsewhere, key)["verdict"], "RED_TEST")
+
     def test_a_web_red_whose_output_names_no_test_keeps_the_whole_client(self):
         src = "web/apps/web/src"
         repo = Repo({f"{src}/a.ts": "export const a = 1;\n", f"{src}/b.ts": "export const b = 1;\n"})
@@ -195,6 +213,11 @@ class CaughtBefore(unittest.TestCase):
         runs = known.runs_of(failed)
         self.assertEqual(len(runs), 1)
         self.assertIn("vitest.browser.config.ts", runs[0].command)
+
+    def test_a_project_printed_in_colour_between_spaces_is_no_file(self):
+        output = "\x1b[41m\x1b[1m FAIL \x1b[22m\x1b[49m \x1b[30m\x1b[42m default \x1b[49m\x1b[39m apps/web/src/play.test.tsx\x1b[2m > \x1b[22mgoes\n"
+        self.assertEqual(known.failed_tests(output, "github.com/kstenerud/orpheum"),
+                         {"vitest": ["apps/web/src/play.test.tsx"]})
 
     def test_a_runs_failures_are_its_own_runners_alone(self):
         # A gate script's tests print vitest's and Go's failures as fixtures (check-pr, 2026-10-30).

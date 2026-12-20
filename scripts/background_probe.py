@@ -206,10 +206,26 @@ def probe_until_stopped(here: Path, command: list[str]) -> int:
 
 
 def base() -> str | None:
-    """The batch's base, as check-pr resolves it when given none, or None when there is none."""
+    """The batch's base, as check-pr resolves it when given none; where it refuses one (a batch past
+    branch_base.MAX_IMPLICIT_COMMITS), the base check-pr last ran from, if HEAD descends from it; else
+    None. Either refusal is said in the log: refused in silence, the probe stood off for a night's batch
+    of 208 commits, and check-pr found 120 files unprobed (2026-12-20)."""
     done = subprocess.run([sys.executable, str(SCRIPTS / "branch_base.py")], capture_output=True, text=True,
                           check=False)
-    return done.stdout.strip() or None if done.returncode == 0 else None
+    if done.returncode == 0 and done.stdout.strip():
+        return done.stdout.strip()
+    refused = (done.stderr.strip() or done.stdout.strip() or f"exit {done.returncode}").splitlines()[-1]
+    import last_run  # noqa: PLC0415 (only a refused base needs it)
+
+    last = (last_run.read("check-pr", "last-results") or {}).get("base")
+    if isinstance(last, str) and last and subprocess.run(
+            ["git", "merge-base", "--is-ancestor", last, "HEAD"], capture_output=True, check=False).returncode == 0:
+        print(f"background probe: from check-pr's last base {last[:12]}, as branch_base.py refused: {refused}",
+              flush=True)
+        return last
+    print(f"background probe: not started at {clock_text()} UTC, as branch_base.py refused and check-pr "
+          f"has no last base HEAD descends from: {refused}", flush=True)
+    return None
 
 
 def run() -> int:

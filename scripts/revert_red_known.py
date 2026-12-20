@@ -138,7 +138,10 @@ def web_modules_read(root: str, command: list[str], output: str) -> list[str] | 
     vitest's, its output names no failed test, or what those read cannot be known."""
     if not command or command[0] not in ("npx", "npm") or not output:
         return None
-    failed = sorted({match.group(1) for match in VITEST_FAILED.finditer(output)})
+    # Read as a hint is (failed_tests), its colour taken out: read raw, a run vitest printed in colour
+    # named no test, and its red was kept by the whole client, stale at the next web commit (212 of
+    # 221 stale lookups, check-pr of 2026-12-20).
+    failed = failed_tests(output, "", command).get("vitest") or []
     return revert_red_web.modules_read(root, failed) if failed else None
 
 
@@ -224,11 +227,11 @@ LOOKED_UP: dict[str, dict[str, Any]] = {}
 # A failed Go test's line, and the line ending its package's output.
 GO_FAILED_TEST = re.compile(r"^\s*--- FAIL: (Test\w+)", re.MULTILINE)
 GO_FAILED_PACKAGE = re.compile(r"^FAIL\s+(\S+)", re.MULTILINE)
-# A failed vitest file, with its project where the suite has several, or its browser in browser mode
-# (" FAIL   chromium  apps/…browser.test.tsx"): named, a browser-mode red's confirming run is its failed
-# files alone, seconds, not every browser-mode test that imports the file (the test-regime audit of
-# 2026-10-31, R5: 224 s for one file).
-VITEST_FAILED = re.compile(r"FAIL\s+(?:\|[\w-]+\|\s+|(?:chromium|firefox|webkit)\s+)?(\S+\.test\.tsx?)")
+# A failed vitest file, with its project where the suite has several ("|fast|", or " fast " where it
+# prints in colour), or its browser in browser mode (" FAIL   chromium  apps/…browser.test.tsx"):
+# named, a browser-mode red's confirming run is its failed files alone, seconds, not every
+# browser-mode test that imports the file (the test-regime audit of 2026-10-31, R5: 224 s for one file).
+VITEST_FAILED = re.compile(r"FAIL\s+(?:\|[\w-]+\|\s+|[\w-]+\s+)?(\S+\.test\.tsx?)")
 # A terminal colour, which vitest may print about a project's or browser's name.
 COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 # A failed module of the gate scripts' tests, as py_tests.py names it.

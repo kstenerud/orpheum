@@ -3,6 +3,7 @@
 # ABOUTME: never while switched off or while check-pr runs, and gives the trees up to the gate's own.
 import contextlib
 import fcntl
+import json
 import os
 import signal
 import subprocess
@@ -84,6 +85,38 @@ class BackgroundProbe(unittest.TestCase):
             fcntl.flock(asking, fcntl.LOCK_SH)
             (self.here / bp.STOP).touch()
             yield
+
+    def refused_base(self, last: dict | None) -> tuple[str | None, str]:
+        """base() where branch_base.py refuses, check-pr's last record being `last`; and its log."""
+        if last is not None:
+            folder = Path(self.repo.root) / ".git" / "check-pr"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "last-results").write_text(json.dumps(last))
+        refusal = subprocess.CompletedProcess([], 1, "", "branch_base: the implicit base is 208 commits behind HEAD\n")
+        real = subprocess.run
+
+        def refusing(command, **kwargs):
+            return refusal if "branch_base.py" in str(command[-1]) else real(command, **kwargs)
+
+        with self.repo.cwd() as out, mock.patch.object(bp.subprocess, "run", side_effect=refusing):
+            found = bp.base()
+        return found, out.getvalue()
+
+    def test_a_batch_branch_base_refuses_is_probed_from_check_prs_last_base_and_says_so(self):
+        """2026-12-20: refused in silence past 150 commits, the probe stood off all night."""
+        start = self.repo.git("rev-parse", "HEAD")
+        self.repo.commit("chore: two", {"a.go": "package a // two\n"})
+        found, log = self.refused_base({"base": start, "results": {}})
+        self.assertEqual(found, start)
+        self.assertIn("208 commits behind HEAD", log)
+
+    def test_with_no_last_base_head_descends_from_it_says_why_it_did_not_start(self):
+        for last in (None, {"base": "0" * 40, "results": {}}):
+            with self.subTest(last=last):
+                found, log = self.refused_base(last)
+                self.assertIsNone(found)
+                self.assertIn("not started", log)
+                self.assertIn("208 commits behind HEAD", log)
 
     def test_a_run_probes_the_code_part_niced_on_two_trees_recording_no_failures(self):
         made = self.probes()
