@@ -131,9 +131,11 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
       await page.viewport(width, 800);
       button("Invite someone").focus();
       await userEvent.keyboard("{Enter}");
-      const box = document
-        .querySelector("dialog[open]:not([data-replaced])")
-        ?.getBoundingClientRect();
+      const dialog = document.querySelector("dialog[open]:not([data-replaced])");
+      // Measured once it has risen: mid-rise, a fractional translate leaves the button's box a
+      // float's error short of its height (43.99994 px under load), as admin-dialogs' invite met.
+      await Promise.all(dialog?.getAnimations().map((animation) => animation.finished) ?? []);
+      const box = dialog?.getBoundingClientRect();
       expect(box?.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box?.right, `${String(width)} px`).toBeLessThanOrEqual(width);
       expect(button("Make link").getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
