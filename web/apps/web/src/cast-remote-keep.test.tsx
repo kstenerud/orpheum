@@ -55,7 +55,6 @@ function Sends(props: {
   const kept = useKeptByTheSender(props.connection, props.sending).connection;
   useEffect(() => {
     kept?.chooseSound({ kind: "boost", isOn: true });
-    kept?.chooseSound({ kind: "levelling", isOn: false });
     kept?.chooseSound({ kind: "audioTrack", streamId: 3 });
     kept?.chooseSound({ kind: "soundOffset", ms: 100 });
     kept?.choosePicture({ kind: "subtitles", key: "s4" });
@@ -92,20 +91,18 @@ describe("a cast's remote keeping the person's choices (D465 §2)", () => {
 
     expect(choices).toEqual([
       "sound boost",
-      "sound levelling",
       "sound audioTrack",
       "sound soundOffset",
       "picture subtitles",
       "picture subtitleOffset",
     ]);
-    await settleUntil(() => heard.length === 5);
+    await settleUntil(() => heard.length === 4);
     // Each keeps on its own, so they may be heard in any order.
     const kept = heard.map((each) => [each.methodAndPath, each.body]);
-    expect(kept).toHaveLength(5);
+    expect(kept).toHaveLength(4);
     expect(kept).toEqual(
       expect.arrayContaining([
         ["PUT /me/preferences", { isDialogueBoostOn: true }],
-        ["PUT /me/preferences", { isLevellingOn: false }],
         ["PUT /files/7/preferences", { audioChoice: { streamId: 3 } }],
         ["PUT /files/7/preferences", { subtitleChoice: { streamId: 4 } }],
         ["PUT /files/7/preferences", { subtitleOffsetMs: -1500 }],
@@ -116,7 +113,7 @@ describe("a cast's remote keeping the person's choices (D465 §2)", () => {
   it("keeps none of a receiver signed in as the person, which keeps its own", async () => {
     const { sent: choices, heard } = await sent(sendingTo(false));
 
-    expect(choices).toHaveLength(6);
+    expect(choices).toHaveLength(5);
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });

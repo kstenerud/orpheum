@@ -33,7 +33,6 @@ afterEach(() => {
 /** The person's own choices, as GET /me carries them (D480 §2). */
 const preferences = {
   isDialogueBoostOn: false,
-  isLevellingOn: true,
   isAutoplayOn: true,
   soundRange: "full" as const,
   leftOutOfHomeLibraryIds: [],

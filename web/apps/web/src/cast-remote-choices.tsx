@@ -220,7 +220,7 @@ export function ReceiverSubtitles(props: {
 
 /**
  * 🎧 over the receiver's sound, as the player's Sound menu is (sound-menu.tsx): its sound track
- * where its file has more than one, Level loudness, the dialogue boost where its film has a boosted
+ * where its file has more than one, the dialogue boost where its film has a boosted
  * mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That
  * device's timing where it says one. Not the file's own timing (D537): the owner removed it from the
  * remote, 2026-12-08.
@@ -247,15 +247,6 @@ function ReceiverSound(props: {
   return (
     <SoundMenuOf onOpenChange={noOverlay}>
       <ChoicesSubmenu name={t("play.audio.menu")} choices={tracks} />
-      <ListEntry>
-        <RemoteSwitch
-          label={t("play.level.switch")}
-          isOn={sound.isLevellingOn}
-          onSwitched={(isOn) => {
-            connection.chooseSound({ kind: "levelling", isOn });
-          }}
-        />
-      </ListEntry>
       {sound.isBoostOn === undefined ? null : (
         <ListEntry>
           <RemoteSwitch

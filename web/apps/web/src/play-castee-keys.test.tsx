@@ -54,7 +54,6 @@ describe("the Play page's keys over the castee, as over the video (D555 §8)", (
     await receiverSays(server, {
       delivery: "direct",
       sound: {
-        isLevellingOn: false,
         audioTracks: [],
         channels: [{ channel: "film", level: 0.6 }],
       },
@@ -111,7 +110,6 @@ describe("the Play page's keys over the castee, as over the video (D555 §8)", (
     await receiverSays(server, {
       delivery: "direct",
       sound: {
-        isLevellingOn: false,
         audioTracks: [],
         channels: [{ channel: "film", level: 0.6 }],
       },

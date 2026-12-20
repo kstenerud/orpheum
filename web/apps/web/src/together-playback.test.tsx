@@ -157,7 +157,7 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     const preferences = { soundRange: "light", isDialogueBoostOn: true };
     const services = servedBy(
       {
-        "GET /me/preferences": [[200, { ...preferences, isLevellingOn: false }]],
+        "GET /me/preferences": [[200, { ...preferences }]],
         "PUT /me/preferences": [[204, undefined]],
         "POST /together/playback": [[200, directDecision({ mediaToken: "played" })]],
       },

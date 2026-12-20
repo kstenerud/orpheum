@@ -5000,10 +5000,6 @@
             "description": "Whether they play with the dialogue boost (D83)",
             "type": "boolean"
           },
-          "isLevellingOn": {
-            "description": "Whether they play with loudness levelled (D226 §5)",
-            "type": "boolean"
-          },
           "leftOutOfHomeLibraryIds": {
             "description": "The libraries left out of Home, whose rows draw on every other library the person reaches",
             "items": {
@@ -5039,7 +5035,6 @@
         },
         "required": [
           "isDialogueBoostOn",
-          "isLevellingOn",
           "isAutoplayOn",
           "soundRange",
           "leftOutOfHomeLibraryIds",
@@ -6214,9 +6209,6 @@
           "isDialogueBoostOn": {
             "type": "boolean"
           },
-          "isLevellingOn": {
-            "type": "boolean"
-          },
           "soundRange": {
             "description": "The range the device plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
@@ -6247,7 +6239,6 @@
         "required": [
           "subtitleOffsetMs",
           "isDialogueBoostOn",
-          "isLevellingOn",
           "isAutoplayOn",
           "soundRange"
         ],
@@ -8979,9 +8970,6 @@
             "type": "boolean"
           },
           "isDialogueBoostOn": {
-            "type": "boolean"
-          },
-          "isLevellingOn": {
             "type": "boolean"
           },
           "leftOutOfHomeLibraryIds": {
@@ -18384,7 +18372,7 @@
             "session": []
           }
         ],
-        "summary": "Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; whether their pages show debug tools; the libraries left out of Home; and their order of libraries",
+        "summary": "Keep a person's own choices, which hold in every file they play: the boost and autoplay; the sound range and subtitle style of the device asking; the libraries left out of Home; and their order of libraries",
         "tags": [
           "Playback"
         ],

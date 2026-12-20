@@ -192,7 +192,6 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       preferences: {
         subtitleOffsetMs: 0,
         isDialogueBoostOn: true,
-        isLevellingOn: true,
         isAutoplayOn: true,
         soundRange: "full",
       },
@@ -263,7 +262,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       ),
     );
     await soundMenu();
-    expect(mounted.container.textContent).toContain("Level loudness");
+    expect(mounted.container.textContent).toContain("Sound timing");
     expect(boostBox()).toBeUndefined();
   });
 });
@@ -417,7 +416,7 @@ describe("the dialogue boost on a film's ladder", () => {
       ),
     );
     await soundMenu();
-    expect(mounted.container.textContent).toContain("Level loudness");
+    expect(mounted.container.textContent).toContain("Sound timing");
     expect(mounted.container.textContent).not.toContain("Dialogue boost");
   });
 });

@@ -47,7 +47,6 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
     hasNoLibrary: false,
     preferences: {
       isDialogueBoostOn: false,
-      isLevellingOn: true,
       isAutoplayOn: true,
       soundRange: "full",
       leftOutOfHomeLibraryIds: [],

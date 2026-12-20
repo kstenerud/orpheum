@@ -137,7 +137,6 @@ const (
 	axisSubtitleStyle = "subtitle_style"
 	// A person's own.
 	axisDialogueBoost = "dialogue_boost"
-	axisLevelling     = "levelling"
 	axisAutoplay      = "autoplay"
 	// A switch's value is JSON, as value_json keeps it.
 	valueTrue  = "true"
@@ -219,8 +218,6 @@ type Switches struct {
 	// IsDialogueBoostOn is whether they play with the dialogue boost, off until they turn it on (D83,
 	// D222).
 	IsDialogueBoostOn bool
-	// IsLevellingOn is whether they play with loudness levelled, on until they turn it off (D226 §5).
-	IsLevellingOn bool
 	// IsAutoplayOn is whether the next episode plays by itself after a countdown as one ends, on until
 	// they turn it off (plans/up-next.md).
 	IsAutoplayOn bool
@@ -234,7 +231,7 @@ func (service *Service) Switches(ctx context.Context, userID int64) (Switches, e
 // personalSwitches are userID's own switches, read through queries: each at its starting value
 // until the person set it.
 func personalSwitches(ctx context.Context, queries *sqlcgen.Queries, userID int64) (Switches, error) {
-	switches := Switches{IsLevellingOn: true, IsAutoplayOn: true}
+	switches := Switches{IsAutoplayOn: true}
 	personal, err := queries.ListPreferencesAtScope(ctx, sqlcgen.ListPreferencesAtScopeParams{
 		UserID: userID, Scope: scopeUser, ScopeID: 0,
 	})
@@ -245,8 +242,6 @@ func personalSwitches(ctx context.Context, queries *sqlcgen.Queries, userID int6
 		switch preference.Axis {
 		case axisDialogueBoost:
 			switches.IsDialogueBoostOn = preference.ValueJSON == valueTrue
-		case axisLevelling:
-			switches.IsLevellingOn = preference.ValueJSON != valueFalse
 		case axisAutoplay:
 			switches.IsAutoplayOn = preference.ValueJSON != valueFalse
 		}

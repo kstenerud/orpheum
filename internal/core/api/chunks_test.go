@@ -128,13 +128,11 @@ func TestChunks_ASoundOfferedBeforeItsLoudnessIsUnlevelledAndAPlaybackKeepsIt(t 
 	}
 }
 
-// A person who plays without levelling is offered the film's sound carrying no levelling, though its
-// loudness is measured: nothing for the player to take back out through Web Audio, whose latency
-// plays the sound later on an Android TV (the owner's TCL TV, 2026-10-24). A player that cannot play
-// the film's own sound is offered its mix unlevelled; one that plays it copied at the top, its mix as
-// loud as it, levelling or not, which its player then levels as it levels the copy, by the decision's
-// levelling, or not at all (D368 §1).
-func TestChunks_APersonWithoutLevellingIsOfferedTheSoundUnlevelled(t *testing.T) {
+// Levelling is always on, no person's switch (D754 §2): the switch's field is refused, and a person
+// whose levelling was kept off before is offered the film's sound levelled. A player that cannot
+// play the film's own sound, which gave its own picture up, starts at its twin, which plays the
+// levelled mix, not the unlevelled one a person without levelling was once offered.
+func TestLoudness_LevellingIsAlwaysOnWhateverWasKept(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
@@ -142,24 +140,22 @@ func TestChunks_APersonWithoutLevellingIsOfferedTheSoundUnlevelled(t *testing.T)
 	harness.shelveAudioStreams(t)
 	harness.keepFilmOnesTimeline(t)
 	harness.measureFilmOnesLoudness(t)
-	master := func(started decision) byteAnswer {
-		path := api.Prefix + "/bytes/media/chunks/" + started.MediaToken + "/master.m3u8"
-		return harness.getBytePath(t, path, user, true, "")
-	}
-	copied := master(harness.play(t, user, chrome(1)))
-	checkFilmOnesMaster(t, copied, "sound0-96k-ownlevel")
-	checkStartingSound(t, copied, "sound0-own")
 	answer := harness.do(t, http.MethodPut, "/me/preferences", user, map[string]any{"isLevellingOn": false})
-	if answer.status != http.StatusNoContent && answer.status != http.StatusOK {
-		t.Fatalf("PUT /me/preferences: %d %s", answer.status, answer.body)
+	if answer.status < 400 || answer.status >= 500 {
+		t.Errorf("PUT isLevellingOn: %d %s; want refused as a field it does not know", answer.status, answer.body)
 	}
-	unlevelled := master(harness.play(t, user, chrome(1)))
-	checkFilmOnesMaster(t, unlevelled, "sound0-96k-ownlevel")
-	checkStartingSound(t, unlevelled, "sound0-own")
-	// A player that gave the film's own picture up starts at its twin, which plays the mix, unlevelled.
+	if err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
+			UserID: 1, Scope: "user", ScopeID: 0, Axis: "levelling", ValueJSON: "false", SetAt: 1,
+		})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	twin := chrome(1)
 	twin["hasGivenUpOwnPicture"] = true
-	checkStartingSound(t, master(harness.play(t, user, twin)), "sound0-96k-raw")
+	started := harness.play(t, user, twin)
+	path := api.Prefix + "/bytes/media/chunks/" + started.MediaToken + "/master.m3u8"
+	checkStartingSound(t, harness.getBytePath(t, path, user, true, ""), "sound0-96k")
 }
 
 // checkStartingSound fails the test unless a master playlist starts its top on sound's stream.

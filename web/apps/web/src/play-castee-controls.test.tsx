@@ -239,7 +239,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const labelled = (text: string): HTMLElement | undefined => switchNamed(page, text);
     const sound = {
       isBoostOn: false,
-      isLevellingOn: true,
       audioStreamId: 1,
       audioTracks: [
         { streamId: 1, language: "en", kind: "plain" },
@@ -249,13 +248,11 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     await receiverSays(server, { delivery: "converted", sound });
     await openedMenu(page, "Settings");
     expect(labelled("Dialogue boost")).toBeUndefined(); // ⁝ holds no sound setting (D538 §8)
-    expect(labelled("Level loudness")).toBeUndefined();
     await openedMenu(page, "Settings"); // closes ⁝ again
     await openedMenu(page, "Sound");
     expect(isSwitchOn(labelled("Dialogue boost"))).toBe(false);
-    expect(isSwitchOn(labelled("Level loudness"))).toBe(true);
+    expect(labelled("Level loudness")).toBeUndefined(); // always on (D754 §2)
     await click(labelled("Dialogue boost"));
-    await click(labelled("Level loudness"));
     const shown = (): HTMLElement[] =>
       [...page.querySelectorAll<HTMLElement>('dialog .list-box [role="button"]')].filter(
         (each) => each.closest("[hidden]") === null,
@@ -270,20 +267,18 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     await click(tracks[1]);
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
       { type: "sound", sound: { kind: "boost", isOn: true } },
-      { type: "sound", sound: { kind: "levelling", isOn: false } },
       { type: "sound", sound: { kind: "audioTrack", streamId: 2 } },
     ]);
 
     // The receiver says how it sounds after; a film with no boosted mix offers no boost.
     await receiverSays(server, {
       delivery: "converted",
-      sound: { ...sound, isBoostOn: undefined, isLevellingOn: false, audioStreamId: 2 },
+      sound: { ...sound, isBoostOn: undefined, audioStreamId: 2 },
     });
     if (page.querySelector("dialog") === null) {
       await openedMenu(page, "Sound");
     }
     expect(labelled("Dialogue boost")).toBeUndefined();
-    expect(isSwitchOn(labelled("Level loudness"))).toBe(false);
   });
 
   // A Chromecast, a guest receiver, is refused the person's routes (D465 §2): its sender keeps what
@@ -301,7 +296,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       delivery: "converted",
       sound: {
         isBoostOn: false,
-        isLevellingOn: true,
         audioStreamId: 1,
         audioTracks: [
           { streamId: 1, language: "en", kind: "plain" },
@@ -311,17 +305,13 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     });
     await openedMenu(page, "Sound");
     await click(switchNamed(page, "Dialogue boost"));
-    await click(switchNamed(page, "Level loudness"));
 
     const kept = (): unknown[] =>
       heard
         .filter((each) => each.methodAndPath.startsWith("PUT "))
         .map((each) => [each.methodAndPath, each.body]);
-    await settleUntil(() => kept().length === 2);
-    expect(kept()).toEqual([
-      ["PUT /me/preferences", { isDialogueBoostOn: true }],
-      ["PUT /me/preferences", { isLevellingOn: false }],
-    ]);
+    await settleUntil(() => kept().length === 1);
+    expect(kept()).toEqual([["PUT /me/preferences", { isDialogueBoostOn: true }]]);
   });
 
   it("shows the receiver's sound timing as That device under the Sound menu's Sound timing, not in ⁝, and moves it a step from there for a TV that plays its sound late (the owner, 2026-11-06)", async () => {
@@ -332,7 +322,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const said = (soundOffsetMs?: number): Promise<void> =>
       receiverSays(server, {
         delivery: "direct",
-        sound: { isLevellingOn: false, audioTracks: [], soundOffsetMs },
+        sound: { audioTracks: [], soundOffsetMs },
       });
     await said();
     await openedMenu(page, "Sound");
@@ -365,7 +355,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const server = sockets.session;
     await receiverSays(server, {
       delivery: "direct",
-      sound: { isLevellingOn: false, audioTracks: [], soundOffsetMs: -200 },
+      sound: { audioTracks: [], soundOffsetMs: -200 },
     });
     await openedMenu(page, "Sound");
     await click(buttonNamed(page, "That device earlier"));
@@ -386,7 +376,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       receiverSays(server, {
         delivery: "direct",
         sound: {
-          isLevellingOn: false,
           audioTracks: [],
           channels: film === undefined ? undefined : [{ channel: "film", ...film }],
         },
@@ -427,7 +416,6 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       receiverSays(sockets.session, {
         delivery: "direct",
         sound: {
-          isLevellingOn: false,
           audioTracks: [],
           channels: [{ channel: "film", level, isMuted }],
         },
@@ -454,7 +442,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     const says = (level: number): Promise<void> =>
       receiverSays(sockets.session, {
         delivery: "direct",
-        sound: { isLevellingOn: false, audioTracks: [], channels: [{ channel: "film", level }] },
+        sound: { audioTracks: [], channels: [{ channel: "film", level }] },
       });
     await says(0.4);
     const number = (): string | undefined =>
@@ -692,7 +680,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
               role: "panel",
               playback: {
                 delivery: "converted",
-                sound: { isLevellingOn: false, audioTracks: [], soundOffsetMs: -400 },
+                sound: { audioTracks: [], soundOffsetMs: -400 },
               },
             },
           ],

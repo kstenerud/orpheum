@@ -74,7 +74,6 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
     expect(mounted.container.querySelector("select, input")).toBeNull();
     expect(panel.read()).toEqual({
       isBoostOn: false,
-      isLevellingOn: true,
       soundOffsetMs: 0,
       audioStreamId: 1,
       audioTracks: [
@@ -87,7 +86,6 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
     for (const choice of [
       { kind: "boost", isOn: true },
       { kind: "audioTrack", streamId: 2 },
-      { kind: "levelling", isOn: false },
     ] as const) {
       await act(async () => {
         panel.choose(choice);
@@ -102,14 +100,10 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
       body: { isDialogueBoostOn: true },
     });
     expect(heard).toContainEqual({
-      methodAndPath: "PUT /me/preferences",
-      body: { isLevellingOn: false },
-    });
-    expect(heard).toContainEqual({
       methodAndPath: "PUT /files/4/preferences",
       body: { audioChoice: { streamId: 2 } },
     });
-    expect(panel.read()).toMatchObject({ isBoostOn: true, isLevellingOn: false, audioStreamId: 2 });
+    expect(panel.read()).toMatchObject({ isBoostOn: true, audioStreamId: 2 });
     // A piece over the film sees the choice the remote made.
     expect(mounted.container.querySelector("output")?.textContent).toBe("2");
   });

@@ -716,9 +716,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
       failure: undefined,
     },
     audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },
-    levelling: { isOn: false, switchTo: () => undefined, problem: undefined },
     level: { levelling: { isMeasured: true, gainDb: 0 }, carriedGainDb: 0 },
-    measuring: undefined,
     boost: undefined,
   };
 
@@ -753,7 +751,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     return mounted;
   }
 
-  it("draws Subtitles, the Sound menu and ⁝ before full screen, for one audio track too", async () => {
+  it("draws Subtitles and ⁝ before full screen, no Sound menu where it holds nothing, for one audio track", async () => {
     const on = await drawnWithMoreOpen();
     const names = [
       ...on.container.querySelectorAll(
@@ -762,7 +760,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     ]
       .filter((button) => button.closest("dialog") === null)
       .map((button) => button.getAttribute("aria-label"));
-    expect(names).toEqual(["Subtitles", "Sound", "Settings", "Full screen"]);
+    expect(names).toEqual(["Subtitles", "Settings", "Full screen"]);
   });
 
   it("leaves Back to the open menu, which closes, the overlay staying", async () => {

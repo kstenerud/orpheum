@@ -205,7 +205,7 @@ describe("a guest receiver's page (D469 §4)", () => {
     await sockets.session.say({
       type: "sound",
       fromDeviceId: 2,
-      sound: { kind: "levelling", isOn: false },
+      sound: { kind: "boost", isOn: false },
     });
     // Its remote chooses another audio track and subtitles, which the guest keeps for no one.
     await sockets.session.say({

@@ -19,7 +19,6 @@ import { mount, type Mounted } from "./test-dom.tsx";
 const playback = {
   delivery: "converted",
   sound: {
-    isLevellingOn: true,
     audioTracks: [],
     channels: [{ channel: "film", level: 0.5, isMuted: false }],
   },

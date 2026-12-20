@@ -489,7 +489,7 @@ func (server *Server) logPlaybackStarted(
 		"profile", string(started.Decision.Profile), "notDirectReasons", reasons),
 		append(ladderStart(started),
 			"resumePositionMs", started.ResumePositionMs, "isDialogueBoostOn", started.Preferences.IsDialogueBoostOn,
-			"isLevellingOn", started.Preferences.IsLevellingOn, "soundOffsetMs", started.SoundOffsetMs,
+			"soundOffsetMs", started.SoundOffsetMs,
 			"dataCapKbps", started.DataCapKbps,
 			"startsOnLadderKbps", startsOnLadderKbps(started), "startsAtSteadiness", started.Steadiness,
 			"rememberedLinkKbps", started.RememberedLink.Kbps,

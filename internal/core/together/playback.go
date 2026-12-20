@@ -32,7 +32,7 @@ type Playback struct {
 
 // PlaybackSound is how a player's film sounds and what its person may choose of it, as its page
 // offers: the dialogue boost, on or off, nil where the film has no boosted mix to switch to (D222,
-// D336); levelling (D226); and the audio track playing among the file's own (D230 §5). A Fire TV's
+// D336); and the audio track playing among the file's own (D230 §5). A Fire TV's
 // own controls are hidden while it is controlled, so its sound could only be changed after taking
 // control back (the owner, VQ116's run). SoundOffsetMs is how far the device moves its sound from
 // its picture, later when positive, which a remote moves for a TV that plays one of them late (the
@@ -41,7 +41,6 @@ type Playback struct {
 // own volume (D440 §2): the film's alone so far.
 type PlaybackSound struct {
 	IsBoostOn     *bool          `json:"isBoostOn,omitempty"`
-	IsLevellingOn bool           `json:"isLevellingOn,omitempty"`
 	AudioStreamID int64          `json:"audioStreamId,omitempty"`
 	AudioTracks   []SoundTrack   `json:"audioTracks,omitempty"`
 	SoundOffsetMs *int64         `json:"soundOffsetMs,omitempty"`
@@ -165,8 +164,6 @@ type SoundChoiceKind string
 const (
 	// SoundBoost turns the dialogue boost on or off (IsOn).
 	SoundBoost SoundChoiceKind = "boost"
-	// SoundLevelling turns levelling on or off (IsOn).
-	SoundLevelling SoundChoiceKind = "levelling"
 	// SoundAudioTrack plays another of the file's audio tracks (StreamID).
 	SoundAudioTrack SoundChoiceKind = "audioTrack"
 	// SoundOffset moves the device's sound from its picture (Ms).
@@ -199,7 +196,7 @@ func (choice *SoundChoice) isKnown() bool {
 		return false
 	}
 	switch choice.Kind {
-	case SoundBoost, SoundLevelling:
+	case SoundBoost:
 		return true
 	case SoundRangeChoice:
 		return isSoundRange(choice.Range)

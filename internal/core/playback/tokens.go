@@ -105,9 +105,8 @@ type tokenPlayback struct {
 	// isOnKeyframesAlone is whether its film's chunks were first offered to it cut on its keyframes
 	// alone, its picture's bytes in each second not read yet: it keeps that grid to its end.
 	isOnKeyframesAlone bool
-	// isSoundUnlevelled is whether its film's sounds are offered to it unlevelled: its person plays
-	// without levelling, or its film's loudness was not measured when they were first offered. It
-	// keeps them so to its end.
+	// isSoundUnlevelled is whether its film's sounds are offered to it unlevelled, its film's loudness
+	// not measured when they were first offered. It keeps them so to its end.
 	isSoundUnlevelled bool
 	// isSoundUnmeasured is whether its film's sounds were first offered to it before its loudness was
 	// measured: none is made as loud as its track's own sound, to its end (chunks.Playback).

@@ -27,8 +27,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const off = { isOn: false, switchTo: () => undefined, problem: undefined };
-
 /** A film's tracks with one audio track and no subtitles. */
 const tracks: PlayerTracks = {
   subtitles: {
@@ -47,9 +45,7 @@ const tracks: PlayerTracks = {
     choose: () => undefined,
     problem: undefined,
   },
-  levelling: off,
   level: { levelling: { isMeasured: true, gainDb: 3 }, carriedGainDb: 0 },
-  measuring: undefined,
   boost: undefined,
 };
 

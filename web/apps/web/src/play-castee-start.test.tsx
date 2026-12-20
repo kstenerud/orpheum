@@ -55,7 +55,6 @@ const castee = (status: string, castState?: string): Readonly<Record<string, unk
             rate: 1,
             fileId: 4,
             sound: {
-              isLevellingOn: false,
               audioTracks: [],
               channels: [{ channel: "film", level: 0.5 }],
             },
@@ -221,7 +220,6 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
               rate: 1,
               fileId: 0,
               sound: {
-                isLevellingOn: false,
                 audioTracks: [],
                 channels: [{ channel: "film", level: 0.5 }],
               },

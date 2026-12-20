@@ -1,5 +1,5 @@
 {
   "about": "The protocol's wire (D675 §2) as last recorded: the digest of api/openapi.json without its words and of the sockets' message types, and the api.ProtocolVersion it was recorded in. TestProtocol_TheWireChangesOnlyWithTheVersion fails when the wire is not this one; raise the version, unless no release carries it yet, and record it again with: make record-protocol",
   "version": 9,
-  "digest": "654ffe42eb363df60f415fd22de756d3e22d4d5fba733f6e487a05f6afff9e82"
+  "digest": "543242b3eeb1d4a2b1019bac16629ba4d7259276bc900b4bafa00187ca3c8dc6"
 }

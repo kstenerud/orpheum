@@ -357,7 +357,7 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     vi.advanceTimersByTime(castReportEveryMs);
     await expect
       .poll(() => guest.sent.join("\n"))
-      .toContain('"sound":{"isLevellingOn":false,"audioTracks":[],"soundRange":"night"}');
+      .toContain('"sound":{"audioTracks":[],"soundRange":"night"}');
   });
 
   it("asks for the group's film again at a range chosen on the remote, and not for the range it plays at", async () => {

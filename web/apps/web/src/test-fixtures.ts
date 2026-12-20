@@ -31,7 +31,6 @@ export function directDecision(changes: Partial<PlaybackDecision> = {}): Playbac
     preferences: {
       subtitleOffsetMs: 0,
       isDialogueBoostOn: false,
-      isLevellingOn: true,
       isAutoplayOn: true,
       soundRange: "full",
     },

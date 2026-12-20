@@ -103,15 +103,6 @@ export const enPlay = {
       light: "Light compression",
       night: "Night mode",
     },
-    level: {
-      switch: "Level loudness",
-      added: "{{db}} dB",
-      measuring: "Its loudness is being measured, {{wait}}; until then it plays as it is.",
-      waitingToMeasure:
-        "Its loudness is waiting to be measured, {{wait}}; until then it plays as it is.",
-      deviceVolume:
-        "This device sets its own volume, so only a sound converted after measuring is levelled here.",
-    },
     startOver: "Start over",
     playOriginal: "Play the original file",
     originalWaitsForTheLink: "Plays {{height}}p until the link carries the original file",

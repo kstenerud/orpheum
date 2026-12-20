@@ -431,7 +431,6 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 	_, guestBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
 	for _, choice := range []SoundChoice{
 		{Kind: SoundBoost, IsOn: true},
-		{Kind: SoundLevelling},
 		{Kind: SoundAudioTrack, StreamID: 3},
 		{Kind: SoundOffset, Ms: -200}, // the owner, 2026-11-06: "Put a control in ... cast"
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 0.4},
@@ -460,6 +459,7 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 		{Kind: SoundChannelLevel, Channel: "voices", Level: 0.5},
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 1.5},
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: -0.1},
+		{Kind: "levelling", IsOn: false},   // levelling is no choice, always on (D754 §2)
 		{Kind: "fileSoundOffset", Ms: 300}, // a file's offset is the person's own page's, not a remote's
 		{Kind: SoundRangeChoice},
 		{Kind: SoundRangeChoice, Range: "louder"},
@@ -467,8 +467,8 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 	for _, refused := range refusedChoices {
 		stage.hub.Handle(t.Context(), remote, Inbound{Type: MessageSound, Sound: refused})
 	}
-	if count := playerBox.count(MessageSound); count != 7 {
-		t.Errorf("the player was told %d sound choices; want the 7 a remote may make", count)
+	if count := playerBox.count(MessageSound); count != 6 {
+		t.Errorf("the player was told %d sound choices; want the 6 a remote may make", count)
 	}
 	if count := remoteBox.count(MessageError); count != len(refusedChoices) {
 		t.Errorf("the remote's unknown choices were refused %d times; want %d", count, len(refusedChoices))
@@ -534,7 +534,7 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 	isOn := true
 	earlier, pastTheBound := int64(-200), int64(2050)
 	sound := PlaybackSound{
-		IsBoostOn: &isOn, IsLevellingOn: true, AudioStreamID: 2, SoundOffsetMs: &earlier,
+		IsBoostOn: &isOn, AudioStreamID: 2, SoundOffsetMs: &earlier,
 		AudioTracks: []SoundTrack{
 			{StreamID: 1, Language: "en", Kind: "plain"},
 			{StreamID: 2, Language: "de", ContainerTitle: "Director", Kind: "commentary"},

@@ -12,7 +12,6 @@ import { click, type Mounted } from "./test-dom.tsx";
 /** The receiver's sound as it says it: levelling off, no boosted mix, at range. */
 function soundAt(soundRange: string | undefined): Readonly<Record<string, unknown>> {
   return {
-    isLevellingOn: false,
     audioTracks: [],
     ...(soundRange === undefined ? {} : { soundRange }),
   };

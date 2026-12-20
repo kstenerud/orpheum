@@ -4,7 +4,6 @@ package api_test
 
 import (
 	"log/slog"
-	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -107,23 +106,6 @@ func TestLoudness_AConvertedFilmIsLevelledAsItsStereoMixAndItsChunksCarryTheGain
 	if decided.Delivery != "hls" || decided.OnLadder == nil || decided.OnLadder.SoundCarriedGainDB != 5.0 {
 		t.Fatalf("converted: %+v; want it on its ladder, its sound's chunks carrying the stereo mix's gain, "+
 			"capped by its peak", decided)
-	}
-}
-
-func TestLoudness_LevellingIsOnUntilThePersonTurnsItOff(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	user := harness.createAdminAndSignIn(t)
-	harness.shelveFilms(t)
-	if first := harness.play(t, user, chrome(1)); !first.Preferences.IsLevellingOn {
-		t.Errorf("a person who never chose: levelling %t, want on (D226 §5)", first.Preferences.IsLevellingOn)
-	}
-	answer := harness.do(t, http.MethodPut, "/me/preferences", user, map[string]any{"isLevellingOn": false})
-	if answer.status != http.StatusNoContent {
-		t.Fatalf("PUT /me/preferences = %d %s", answer.status, answer.body)
-	}
-	if off := harness.play(t, user, chrome(2)); off.Preferences.IsLevellingOn {
-		t.Error("after turning it off: levelling on, want off in every file")
 	}
 }
 

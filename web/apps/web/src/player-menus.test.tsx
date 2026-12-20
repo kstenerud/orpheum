@@ -111,7 +111,7 @@ describe("the overlay's menus (D407 §8)", () => {
     expect(chosen.audio).toEqual([81]);
   });
 
-  it("holds the sound in the Sound menu: its track, levelling with the gain it adds, the boost and the timing (D538 §8)", async () => {
+  it("holds the sound in the Sound menu: its track, the boost and the timing, no levelling, always on (D538 §8, D754 §2)", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
     const boost = { isOn: false, switchTo: () => undefined, problem: undefined };
     const on = await drawn({ ...tracks, boost });
@@ -119,20 +119,8 @@ describe("the overlay's menus (D407 §8)", () => {
     const shown = places(on);
     expect(shown[0]).toContain("Sound track");
     expect(shown[0]).toContain("English");
-    expect(shown.slice(1, 4)).toEqual([
-      "Level loudness (-2.0 dB)",
-      "Dialogue boost",
-      "Sound timing",
-    ]);
-    expect(shown[4]).toContain("This device");
-  });
-
-  it("says nothing in Level loudness's brackets while the sound is unmeasured", async () => {
-    const tracks = tracksNoting({ subtitles: [], audio: [] });
-    const level = { levelling: { isMeasured: false, gainDb: 0 }, carriedGainDb: 0 };
-    const on = await drawn({ ...tracks, level });
-    await opened(on, "Sound");
-    expect(places(on)).toContain("Level loudness");
+    expect(shown.slice(1, 3)).toEqual(["Dialogue boost", "Sound timing"]);
+    expect(shown[3]).toContain("This device");
   });
 
   // The owner, 2026-11-23: the subtitles' timing moved from ⁝ to Subtitles.

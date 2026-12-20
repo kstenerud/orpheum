@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The film's tracks and sound as the person chooses them: the subtitles, the audio track, levelling
- * and the dialogue boost, held around the player's stage (FilmComposition's around) for every piece
+ * The film's tracks and sound as the person chooses them: the subtitles, the audio track and the
+ * dialogue boost, with levelling always on (D754 §2), held around the player's stage (FilmComposition's around) for every piece
  * over or under the film to read and work through PlayerTracksContext. The choices live here, not in
  * the menus and switches that show them: the subtitles stay drawn, levelling's gain and the sound's
  * timing applied, and a cast's remote reads and works the sound (sound-panel.ts) whether or not any
@@ -11,12 +11,16 @@
  */
 
 import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
-import { useMemo, useState, type JSX, type ReactNode, type RefObject } from "react";
+import { useMemo, type JSX, type ReactNode, type RefObject } from "react";
 
 import { useAudioChoice } from "./audio-tracks.tsx";
 import { hasACentre, ladderSoundLevel, useOwnTrackChoice } from "./ladder-sound.ts";
-import { useLevelGain, useRaiseLeftToTheLadder, type SoundLevel } from "./level-gain.ts";
-import { useMeasuredLevel } from "./levelling.tsx";
+import {
+  useLevelGain,
+  useMeasuredLevel,
+  useRaiseLeftToTheLadder,
+  type SoundLevel,
+} from "./level-gain.ts";
 import { useOwnChoice, useSoundRangeChoice, type OwnChoiceWays } from "./sound.tsx";
 import { usePlayedSoundTiming } from "./sound-delay.tsx";
 import { useSoundPart } from "./sound-panel.ts";
@@ -54,7 +58,7 @@ export interface FilmTracks {
 /**
  * Holds the film's track choices, starting as the person left them, for children to read through
  * PlayerTracksContext: the chosen subtitles drawn over the video, levelling's gain applied, and the
- * audio track, levelling and the boost, while offered, shown to and worked by a cast's remote.
+ * audio track and the boost, while offered, shown to and worked by a cast's remote.
  */
 export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
   const { fileId, decision, videoRef } = props;
@@ -72,21 +76,11 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
       props.onAudioChosen(track, boost.isOn);
     },
   });
-  // Levelling as the server keeps it, which a playback asked for again is decided by.
-  const [isLevellingKept, setIsLevellingKept] = useState(decision.preferences.isLevellingOn);
-  const levelling = useOwnChoice("isLevellingOn", {
-    isInitiallyOn: decision.preferences.isLevellingOn,
-    onSwitched: () => undefined,
-    onKept: setIsLevellingKept,
-  });
   const playing = audio.tracks.find((track) => track.streamId === audio.chosenStreamId);
-  const { level, measuring } = useMeasuredLevel(fileId, props.level, playing?.audioTrackIndex);
-  useLevelGain(level, levelling.isOn, { videoRef, isOwnFile: playsOwnFile(decision) });
+  const level = useMeasuredLevel(fileId, props.level, playing?.audioTrackIndex);
+  useLevelGain(level, { videoRef, isOwnFile: playsOwnFile(decision) });
   usePlayedSoundTiming(videoRef, { fileId, offsets: decision });
-  useRaiseLeftToTheLadder(fileId, level, {
-    isLevellingKept,
-    askAgain: props.onRaiseLeftToTheLadder,
-  });
+  useRaiseLeftToTheLadder(fileId, level, props.onRaiseLeftToTheLadder);
   const { onSoundRangeKept } = props;
   const range = useSoundRangeChoice(decision.preferences.soundRange, () => onSoundRangeKept?.());
   const soundRange = onSoundRangeKept === undefined ? undefined : range;
@@ -107,13 +101,11 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
     () => ({
       subtitles,
       audio,
-      levelling,
       level,
-      measuring,
       boost: isOffered ? boost : undefined,
       soundRange,
     }),
-    [subtitles, audio, levelling, level, measuring, boost, isOffered, soundRange],
+    [subtitles, audio, level, boost, isOffered, soundRange],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
 }

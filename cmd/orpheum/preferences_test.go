@@ -15,7 +15,7 @@ func TestServe_KeepsAPersonsOwnPreferences(t *testing.T) {
 	server := startServing(t, config, newCapturedLog("ready"), "ready", nil)
 	token := signedInOwner(t, server, configPath)
 	kept := requestAPI(t, http.MethodPut, server.baseURL+"/me/preferences", token,
-		map[string]any{"isLevellingOn": false, "isDialogueBoostOn": true})
+		map[string]any{"isAutoplayOn": false, "isDialogueBoostOn": true})
 	if kept.status != http.StatusNoContent {
 		t.Errorf("PUT /me/preferences = %d %s, want 204", kept.status, kept.body)
 	}

@@ -16,8 +16,8 @@ import (
 
 // PlaybackPreferencesBody are the choices a person's playback of one file starts with: the file's
 // subtitle offset, the subtitle and audio tracks worked out from what was last used in it or the
-// person's last choice in its work (D230), and the person's dialogue boost and levelling (cut-a §5,
-// D223 §10).
+// person's last choice in its work (D230), and the person's dialogue boost (cut-a §5, D223 §10).
+// Levelling is no switch: it is always on (D754 §2).
 type PlaybackPreferencesBody struct {
 	SubtitleOffsetMs int64 `doc:"Shows the subtitles this much later, or earlier when negative" json:"subtitleOffsetMs"`
 	// SubtitleChoice is the subtitle track to start with, absent to start without (D223 §3, D230).
@@ -29,8 +29,6 @@ type PlaybackPreferencesBody struct {
 	SubtitleStyle string `doc:"The style chosen for the file's film or series, else the device's default; absent when neither is chosen, so the client's own holds. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 	// IsDialogueBoostOn is whether the person plays with the dialogue boost, in every file (D83).
 	IsDialogueBoostOn bool `json:"isDialogueBoostOn"`
-	// IsLevellingOn is whether the person plays with loudness levelled, in every file (D226 §5).
-	IsLevellingOn bool `json:"isLevellingOn"`
 	// IsAutoplayOn is whether the next episode plays by itself after a countdown as this one ends
 	// (plans/up-next.md).
 	IsAutoplayOn bool `json:"isAutoplayOn"`
@@ -42,7 +40,6 @@ type PlaybackPreferencesBody struct {
 // MyPreferencesBody are a person's own choices, which hold in every file they play.
 type MyPreferencesBody struct {
 	IsDialogueBoostOn bool `doc:"Whether they play with the dialogue boost (D83)" json:"isDialogueBoostOn"`
-	IsLevellingOn     bool `doc:"Whether they play with loudness levelled (D226 §5)" json:"isLevellingOn"`
 	IsAutoplayOn      bool `doc:"Whether the next episode plays by itself after a countdown" json:"isAutoplayOn"`
 	// SoundRange is the range the device asking plays sound at, kept for that device (D336 §2, §5).
 	SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
@@ -129,9 +126,9 @@ func (server *Server) registerPreferences() {
 	}, server.setFileSoundOffset)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setMyPreferences", Method: http.MethodPut, Path: "/me/preferences",
-		Summary: "Keep a person's own choices, which hold in every file they play: the boost, levelling, " +
-			"autoplay; the sound range and subtitle style of the device asking; whether their pages " +
-			"show debug tools; the libraries left out of Home; and their order of libraries",
+		Summary: "Keep a person's own choices, which hold in every file they play: the boost and " +
+			"autoplay; the sound range and subtitle style of the device asking; the libraries left " +
+			"out of Home; and their order of libraries",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.setMyPreferences)
@@ -182,8 +179,8 @@ func (server *Server) myPreferencesBody(
 		return MyPreferencesBody{}, err
 	}
 	return MyPreferencesBody{
-		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsLevellingOn: switches.IsLevellingOn,
-		IsAutoplayOn: switches.IsAutoplayOn, SoundRange: string(soundRange),
+		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsAutoplayOn: switches.IsAutoplayOn,
+		SoundRange:              string(soundRange),
 		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
 		LibraryOrder: libraryOrder,
 	}, nil
@@ -231,8 +228,7 @@ func (server *Server) setLibraryOrder(
 func playbackPreferencesBody(prefs preferences.Preferences) PlaybackPreferencesBody {
 	body := PlaybackPreferencesBody{
 		SubtitleOffsetMs: prefs.SubtitleOffsetMs, IsDialogueBoostOn: prefs.IsDialogueBoostOn,
-		IsLevellingOn: prefs.IsLevellingOn, IsAutoplayOn: prefs.IsAutoplayOn,
-		SubtitleStyle: string(prefs.SubtitleStyle),
+		IsAutoplayOn: prefs.IsAutoplayOn, SubtitleStyle: string(prefs.SubtitleStyle),
 	}
 	if track := prefs.Subtitle; track != nil {
 		body.SubtitleChoice = &SubtitleChoiceBody{StreamID: track.StreamID, FetchedSubtitleID: track.FetchedSubtitleID}
@@ -249,8 +245,6 @@ type SetMyPreferencesInput struct {
 	Body struct {
 		// IsDialogueBoostOn, when given, is whether the person plays with the dialogue boost (D222 §3).
 		IsDialogueBoostOn *bool `json:"isDialogueBoostOn,omitempty" required:"false"`
-		// IsLevellingOn, when given, is whether the person plays with loudness levelled (D226 §5).
-		IsLevellingOn *bool `json:"isLevellingOn,omitempty" required:"false"`
 		// IsAutoplayOn, when given, is whether the next episode plays by itself (plans/up-next.md).
 		IsAutoplayOn *bool `json:"isAutoplayOn,omitempty" required:"false"`
 		// SoundRange, when given, is the range the device asking plays sound at, for every film it
@@ -281,17 +275,6 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 			slogx.EventKey, "dialogueBoostSwitched",
 			"userId", principal.UserID,
 			"deviceId", principal.DeviceID, "isDialogueBoostOn", *isOn)
-	}
-	if isOn := input.Body.IsLevellingOn; isOn != nil {
-		if err := dependencies.Preferences.SetLevelling(ctx, principal.UserID, *isOn); err != nil {
-			return nil, server.playbackError(ctx, "keep whether a person's loudness is levelled", err)
-		}
-		// A switch made during a film changes its sound's route (D226 §4), and the playback's own line
-		// said only how it started (the owner's TCL TV, 2026-11-06).
-		server.logger.InfoContext(ctx, "a person's levelling was switched",
-			slogx.EventKey, "levellingSwitched",
-			"userId", principal.UserID,
-			"deviceId", principal.DeviceID, "isLevellingOn", *isOn)
 	}
 	if err := server.setDeviceChoices(ctx, dependencies, principal, input.Body.SoundRange,
 		input.Body.SubtitleStyle); err != nil {

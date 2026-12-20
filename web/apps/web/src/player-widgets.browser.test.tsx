@@ -524,7 +524,6 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
       },
       audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },
       level: { levelling: { isMeasured: true, gainDb: 0 }, carriedGainDb: 0 },
-      measuring: undefined,
       boost: undefined,
     };
     try {

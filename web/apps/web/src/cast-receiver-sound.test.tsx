@@ -108,7 +108,6 @@ describe("the receiver's sound, worked by its remote (sound-panel.ts)", () => {
       )?.sound;
     expect(lastSound()).toEqual({
       isBoostOn: false,
-      isLevellingOn: false,
       audioStreamId: 1,
       audioTracks: [
         { streamId: 1, language: "en", kind: "plain" },

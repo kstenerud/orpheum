@@ -114,7 +114,7 @@ func TestSwitches_AShowDebugToolsStoredOnTheAccountIsHarmless(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Switches{IsLevellingOn: true, IsAutoplayOn: true}); switches != want {
+	if want := (Switches{IsAutoplayOn: true}); switches != want {
 		t.Errorf("switches %+v, want the starting %+v", switches, want)
 	}
 }
@@ -156,7 +156,7 @@ func TestPreferences_AWithdrawnLibrarySortStoredIsHarmless(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Switches{IsLevellingOn: true, IsAutoplayOn: true}); switches != want {
+	if want := (Switches{IsAutoplayOn: true}); switches != want {
 		t.Errorf("switches %+v, want the starting %+v", switches, want)
 	}
 	if leftOut, err := service.LeftOutOfHome(t.Context(), userID); err != nil || len(leftOut) != 0 {

@@ -71,7 +71,6 @@ describe("subtitles", () => {
           preferences={{
             subtitleOffsetMs: -1500,
             isDialogueBoostOn: false,
-            isLevellingOn: true,
             isAutoplayOn: true,
             soundRange: "full",
             subtitleChoice: { streamId: 7 },
@@ -111,7 +110,6 @@ describe("subtitles", () => {
           preferences={{
             subtitleOffsetMs: 0,
             isDialogueBoostOn: false,
-            isLevellingOn: true,
             isAutoplayOn: true,
             soundRange: "full",
           }}

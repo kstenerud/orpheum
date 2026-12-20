@@ -306,10 +306,6 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 		isOwnPictureUnplayable: isOwnPictureUnplayable, playbackID: service.tokens.nextPlaybackID(),
 		ownSoundTracks: ownSoundTracksAt(probe, request.PlayableFormats, started.SoundRange),
 		soundRange:     nodeSoundRange(started.SoundRange), isDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
-		// A person who plays without levelling hears the film's sound unlevelled, carrying no gain
-		// for the player to take back out through Web Audio, whose latency, half a second on an
-		// Android TV, plays the sound that much later (the owner's TCL TV, 2026-10-24).
-		isSoundUnlevelled: !started.Preferences.IsLevellingOn,
 	}
 	playback.used, playback.startingAudio = used, started.StartingAudio
 	if ladderErr := service.startOnLadderInto(ctx, holder, request, playback, &started); ladderErr != nil {
@@ -550,8 +546,7 @@ func decisionFor(request Request, probe nodeproto.Probe, started Started) decide
 		PreferredDelivery: request.PreferredDelivery,
 		IsDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
 		SoundRange:        nodeSoundRange(started.SoundRange),
-		IsRaiseTheServers: request.IsWebAudioLate && started.Preferences.IsLevellingOn &&
-			started.Levelling.IsMeasured && started.Levelling.GainDB > 0,
+		IsRaiseTheServers: request.IsWebAudioLate && started.Levelling.IsMeasured && started.Levelling.GainDB > 0,
 	}
 	if started.StartingAudio != nil {
 		input.AudioStreamIndex = new(int(started.StartingAudio.StreamIndex))

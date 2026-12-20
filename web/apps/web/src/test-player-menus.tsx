@@ -54,7 +54,6 @@ export interface Chosen {
 
 /** A film's tracks as a test holds them: what is chosen, noted in chosen. */
 export function tracksNoting(chosen: Chosen): PlayerTracks {
-  const off = { isOn: false, switchTo: () => undefined, problem: undefined };
   return {
     subtitles: {
       tracks: [subtitleTrack({}), subtitleTrack({ streamId: 7, language: "fr" })],
@@ -76,9 +75,7 @@ export function tracksNoting(chosen: Chosen): PlayerTracks {
       },
       problem: undefined,
     },
-    levelling: off,
     level: { levelling: { isMeasured: true, gainDb: -2 }, carriedGainDb: 0 },
-    measuring: undefined,
     boost: undefined,
   };
 }

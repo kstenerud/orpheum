@@ -6,7 +6,6 @@
  */
 
 import { createContext, type Context } from "react";
-import type { FileWait } from "./file-waits.ts";
 import type { SoundLevel } from "./level-gain.ts";
 import type { SubtitleChoice } from "./subtitle-choice.ts";
 import type { AudioChoice } from "./audio-track.ts";
@@ -16,12 +15,8 @@ import type { OwnChoiceState, SoundRangeState } from "./own-sound-keeping.ts";
 export interface PlayerTracks {
   readonly subtitles: SubtitleChoice;
   readonly audio: AudioChoice;
-  /** Levelling, undefined where it is no one's own choice to keep: a Watch Together guest's (D471). */
-  readonly levelling?: OwnChoiceState | undefined;
   /** The sound playing now, which levelling levels, taken up once it is measured as it plays. */
   readonly level: SoundLevel;
-  /** How long measuring the sound playing will take, while it is not measured. */
-  readonly measuring: FileWait | undefined;
   /** The dialogue boost, undefined where the sound playing has no boost to offer. */
   readonly boost: OwnChoiceState | undefined;
   /**

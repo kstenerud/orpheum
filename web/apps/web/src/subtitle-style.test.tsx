@@ -90,7 +90,6 @@ function preferencesWith(
   return {
     subtitleOffsetMs: 0,
     isDialogueBoostOn: false,
-    isLevellingOn: true,
     isAutoplayOn: true,
     soundRange: "full",
     ...(subtitleChoice === undefined ? {} : { subtitleChoice }),

@@ -234,8 +234,7 @@ func TestPlayback_ADevicesSoundOffsetIsKeptAndComesWithItsPlaybacks(t *testing.T
 		// there (the owner, 2026-11-06)
 		harness.logs.AwaitEvent(t, "soundOffsetSet",
 			`"soundOffsetMs":`+strconv.FormatInt(kept, 10))
-		harness.logs.AwaitEvent(t, "playbackStarted", `"isLevellingOn":`,
-			`"soundOffsetMs":`+strconv.FormatInt(kept, 10))
+		harness.logs.AwaitEvent(t, "playbackStarted", `"soundOffsetMs":`+strconv.FormatInt(kept, 10))
 	}
 	for _, refused := range []int64{-2050, 2050} {
 		if status := setOffset(refused); status < 400 || status >= 500 {

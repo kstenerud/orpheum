@@ -79,7 +79,7 @@ describe("a playback sent within the server's bounds", () => {
       const tracks = Array.from({ length: soundTracksMost + 1 }, (_, index) =>
         trackPast(index, letter),
       );
-      const sent = wireSound({ isLevellingOn: false, audioTracks: tracks });
+      const sent = wireSound({ audioTracks: tracks });
       expect(
         sent.audioTracks.map((each) => each.streamId),
         letter,

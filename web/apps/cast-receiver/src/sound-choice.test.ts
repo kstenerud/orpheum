@@ -56,7 +56,7 @@ function decisionPlaying(playing: Playing): SoundDecision {
   return {
     audioTracks: shared.audioTracks.map((track) => ({ ...track, language: "en", kind: "plain" })),
     startingAudioStreamId: starting?.streamId,
-    preferences: { isDialogueBoostOn: playing.isBoosted, isLevellingOn: false },
+    preferences: { isDialogueBoostOn: playing.isBoosted },
     tracks: {
       sounds: shared.sounds.map((sound) => ({
         ...sound,

@@ -349,9 +349,9 @@ describe("the phone's player (R42)", () => {
   });
 });
 
-/** Whether the page shows any of the film's choices the menus hold (Level loudness is the Sound menu's). */
+/** Whether the page shows any of the film's choices the menus hold (Sound timing is the Sound menu's). */
 function isAChoiceShown(): boolean {
-  return document.body.textContent.includes("Level loudness");
+  return document.body.textContent.includes("Sound timing");
 }
 
 // The owner, 2026-11-26: the overlay's menus hold the film's choices, so under the film they showed

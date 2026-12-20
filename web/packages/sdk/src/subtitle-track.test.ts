@@ -43,7 +43,6 @@ describe("the subtitle track a playback starts showing", () => {
         {
           subtitleOffsetMs: 0,
           isDialogueBoostOn: false,
-          isLevellingOn: true,
           isAutoplayOn: true,
           soundRange: "full",
           subtitleChoice: { streamId: 7 },
@@ -56,7 +55,6 @@ describe("the subtitle track a playback starts showing", () => {
         {
           subtitleOffsetMs: 0,
           isDialogueBoostOn: false,
-          isLevellingOn: true,
           isAutoplayOn: true,
           soundRange: "full",
           subtitleChoice: { fetchedSubtitleId: 3 },
@@ -69,7 +67,6 @@ describe("the subtitle track a playback starts showing", () => {
         {
           subtitleOffsetMs: 0,
           isDialogueBoostOn: false,
-          isLevellingOn: true,
           isAutoplayOn: true,
           soundRange: "full",
           subtitleChoice: { isOff: true },
@@ -82,7 +79,6 @@ describe("the subtitle track a playback starts showing", () => {
         {
           subtitleOffsetMs: 0,
           isDialogueBoostOn: false,
-          isLevellingOn: true,
           isAutoplayOn: true,
           soundRange: "full",
           subtitleChoice: { streamId: 99 },
@@ -95,7 +91,6 @@ describe("the subtitle track a playback starts showing", () => {
         {
           subtitleOffsetMs: 0,
           isDialogueBoostOn: false,
-          isLevellingOn: true,
           isAutoplayOn: true,
           soundRange: "full",
         },

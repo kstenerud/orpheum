@@ -29,12 +29,9 @@ function ladderSound(fields: {
 
 /**
  * A film of two audio tracks, English (stream 2) and German (stream 3); its ladder: the original's
- * sound, English, English boosted, German; the person's boost and levelling as given.
+ * sound, English, English boosted, German; the person's boost as given.
  */
-function twoTracks(preferences: {
-  isDialogueBoostOn: boolean;
-  isLevellingOn: boolean;
-}): SoundDecision {
+function twoTracks(preferences: { isDialogueBoostOn: boolean }): SoundDecision {
   return {
     audioTracks: [
       { audioTrackIndex: 0, streamId: 2, language: "en", kind: "plain" },
@@ -77,14 +74,11 @@ function panelOn(decision: SoundDecision) {
 }
 
 describe("a Chromecast's sound, as its cast's remote works it", () => {
-  it("offers the file's tracks its ladder has, the boost and levelling, as the Play page's menu", () => {
-    const { panel, playback } = panelOn(
-      twoTracks({ isDialogueBoostOn: false, isLevellingOn: true }),
-    );
+  it("offers the file's tracks its ladder has and the boost, as the Play page's menu", () => {
+    const { panel, playback } = panelOn(twoTracks({ isDialogueBoostOn: false }));
     panel.plays(playback);
     expect(panel.read()).toEqual<PlaybackSound>({
       isBoostOn: false,
-      isLevellingOn: true,
       audioStreamId: 2,
       audioTracks: [
         { streamId: 2, language: "en", kind: "plain" },
@@ -95,24 +89,21 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
   });
 
   it("starts with the boosted mix where the person's boost is on", () => {
-    const boosted = panelOn(twoTracks({ isDialogueBoostOn: true, isLevellingOn: false }));
+    const boosted = panelOn(twoTracks({ isDialogueBoostOn: true }));
     expect(boosted.panel.startingSound()).toEqual({ startAudioRenditionIndex: 2 });
-    const plain = panelOn(twoTracks({ isDialogueBoostOn: false, isLevellingOn: false }));
+    const plain = panelOn(twoTracks({ isDialogueBoostOn: false }));
     expect(plain.panel.startingSound()).toEqual({});
   });
 
   it("switches track and boost in place, offers no boost a track lacks, and keeps nothing itself", async () => {
     const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
-    const { panel, playback, switched } = panelOn(
-      twoTracks({ isDialogueBoostOn: false, isLevellingOn: false }),
-    );
+    const { panel, playback, switched } = panelOn(twoTracks({ isDialogueBoostOn: false }));
     panel.plays(playback);
     panel.choose({ kind: "boost", isOn: true });
     panel.choose({ kind: "audioTrack", streamId: 3 });
     expect(switched).toEqual(["2 boostOn", "3 trackChosen"]);
     expect(panel.read()?.audioStreamId).toBe(3);
     expect(panel.read()?.isBoostOn).toBeUndefined();
-    panel.choose({ kind: "levelling", isOn: true });
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });
@@ -122,23 +113,17 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
   });
 
   it("levels the sound by a gain after the volume, less what its mix carries, made only once needed", () => {
-    const { panel, playback, gains } = panelOn(
-      twoTracks({ isDialogueBoostOn: false, isLevellingOn: false }),
-    );
+    const { panel, playback, gains } = panelOn(twoTracks({ isDialogueBoostOn: false }));
     panel.plays(playback);
-    expect(gains).toEqual([]);
-    panel.choose({ kind: "levelling", isOn: true });
+    // Levelling is always on (D754 §2): the plain mix is raised by its 6 dB as it starts.
     expect(gains).toEqual([6]);
-    // The boosted mix carries its 6 dB: levelling on adds nothing more, off takes it back out.
+    // The boosted mix carries its 6 dB: levelling adds nothing more.
     panel.choose({ kind: "boost", isOn: true });
-    panel.choose({ kind: "levelling", isOn: false });
-    expect(gains).toEqual([6, 0, -6]);
+    expect(gains).toEqual([6, 0]);
   });
 
   it("moves its sound from the picture as the remote's timing says, told to the remote", () => {
-    const { panel, playback, offsets } = panelOn(
-      twoTracks({ isDialogueBoostOn: false, isLevellingOn: false }),
-    );
+    const { panel, playback, offsets } = panelOn(twoTracks({ isDialogueBoostOn: false }));
     panel.plays(playback);
     let told = 0;
     panel.subscribe(() => {
@@ -158,7 +143,7 @@ describe("a Chromecast's sound, as its cast's remote works it", () => {
 describe("a Chromecast's dynamic range, as its cast's remote works it (D598 §3)", () => {
   /** A panel on the film at the range the core plays it at here, asking again by askAgainAtRange. */
   function atRange(askAgainAtRange: (() => void) | undefined): ReceiverSoundPanel {
-    const plain = twoTracks({ isDialogueBoostOn: false, isLevellingOn: false });
+    const plain = twoTracks({ isDialogueBoostOn: false });
     const decision = {
       ...plain,
       preferences: { ...plain.preferences, soundRange: "light" },

@@ -120,7 +120,7 @@
 //     TestHub_LogsEachChangeOfTheGroupAndWhoLeadsIt.
 //   - Each player's state may say how it plays the film, its delivery, quality and link, which the
 //     roster shows everyone, a cast's remote among them (D371 §4), and how its film sounds, the
-//     dialogue boost, levelling, the audio track among the file's own, each channel's level and
+//     dialogue boost, the audio track among the file's own, each channel's level and
 //     mute, the film's alone so far (D440 §2), and the range its device plays sound at, one of the
 //     preferences package's (D598 §3). Enforced by
 //     TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm and TestHub_TheRosterSaysHowEachPlayersFilmSounds.

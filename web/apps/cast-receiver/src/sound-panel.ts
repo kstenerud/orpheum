@@ -87,7 +87,7 @@ export interface SoundAudio {
  * The Chromecast's sound as its cast's remote works it (D434, D555 §3), as a browser receiver's Sound
  * menu is worked (the web app's sound-panel.ts): its audio track among the file's own where the
  * ladder has a mix of each, switched in place; the dialogue boost where the track has a boosted mix
- * (D222, D336); levelling (D226 §4), by a gain after the volume only once the sound needs one, so a
+ * (D222, D336); levelling (D226 §4), always on (D754 §2), by a gain after the volume only once the sound needs one, so a
  * film played as the core levelled it goes through no Web Audio; and how far the device moves its
  * sound from its picture, for this film alone, as the receiver keeps nothing (its README). Each
  * choice of the person's is kept for them by the sender, as the Play page keeps it, this guest receiver refused the person's routes (D465 §2). Its film's
@@ -104,7 +104,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   private readonly tracks: readonly SoundTrack[];
   /** The ladder sound playing, or to start on: its track and whether boosted. */
   private playing: PlayingSound;
-  private isLevellingOn: boolean;
   private soundOffsetMs = 0;
   private playback: SwitchesSound | undefined;
   private gain: Gain | undefined;
@@ -126,7 +125,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       preferences?.isDialogueBoostOn === true &&
       this.renditionOf(audioTrackIndex, true) !== undefined;
     this.playing = { audioTrackIndex, isBoosted };
-    this.isLevellingOn = preferences?.isLevellingOn ?? false;
   }
 
   /** How the player starts the film's sound: on the boosted mix where the boost is on, else its default. */
@@ -172,7 +170,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       ...(range === undefined || this.ways.askAgainAtRange === undefined
         ? {}
         : { soundRange: range }),
-      isLevellingOn: this.isLevellingOn,
       ...(track === undefined ? {} : { audioStreamId: track.streamId }),
       audioTracks: this.tracks,
       soundOffsetMs: this.soundOffsetMs,
@@ -189,9 +186,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
         return;
       case "boost":
         this.chooseBoost(choice.isOn);
-        return;
-      case "levelling":
-        this.chooseLevelling(choice.isOn);
         return;
       case "soundOffset":
         this.chooseOffset(choice.ms);
@@ -227,12 +221,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     if (isMuted !== now.isMuted) {
       volume.setMuted(isMuted);
     }
-  }
-
-  private chooseLevelling(isOn: boolean): void {
-    this.isLevellingOn = isOn;
-    this.level();
-    this.told();
   }
 
   private chooseOffset(ms: number): void {
@@ -295,8 +283,8 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   }
 
   /**
-   * Sets the gain the sound playing needs (D226 §4), as the Play page's levelling.tsx does: the
-   * sound's levelling where it is on, less what its chunks carry already; a gain made only once one
+   * Sets the gain the sound playing needs (D226 §4), as the Play page's level-gain.ts does: the
+   * sound's levelling where it is measured, less what its chunks carry already; a gain made only once one
    * is needed.
    */
   private level(): void {
@@ -305,7 +293,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       return;
     }
     const { levelling, carriedGainDb } = sound;
-    const wantedDb = this.isLevellingOn && levelling.isMeasured ? levelling.gainDb : 0;
+    const wantedDb = levelling.isMeasured ? levelling.gainDb : 0;
     const db = wantedDb - carriedGainDb;
     if (db === 0 && this.gain === undefined) {
       return;

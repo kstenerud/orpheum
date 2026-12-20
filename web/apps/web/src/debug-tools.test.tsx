@@ -49,10 +49,7 @@ async function appAt(path: string, isAdmin: boolean): Promise<Mounted> {
           "GET /needs-attention": [200, { pages: {} }],
           "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
           "GET /me/own-link": [404, {}],
-          "GET /me/preferences": [
-            200,
-            { isDialogueBoostOn: false, isLevellingOn: true, isAutoplayOn: true },
-          ],
+          "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
         },
         [],
         "token",

@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 
 import { useAudioChoices } from "./audio-tracks.tsx";
 import { FileSoundOffsetEntries } from "./file-sound-offset.tsx";
-import { LevelLoudnessEntry } from "./levelling.tsx";
 import { ListEntry, ListNote } from "./list-box.tsx";
 import { ChoicesSubmenu, KeptOpen, SoundMenuOf } from "./over-video-menu.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -27,16 +26,15 @@ export interface SoundMenuTiming {
 
 /**
  * Sound (🎧, D538 §8): everything about the film's sound in one menu, in this order: Sound track,
- * the audio track playing, a submenu of the film's tracks where it has more than one; Level
- * loudness, the gain it adds in brackets; Dialogue boost, where the sound offers it; Dynamic range,
+ * the audio track playing, a submenu of the film's tracks where it has more than one; Dialogue boost, where the sound offers it; Dynamic range,
  * a submenu of the device's ranges where the page makes its sound again at another (D336 §5); and, under the
  * Timing heading, This device, the device's timing, and This file, every person's for the file, an
  * admin's alone to set (D754 §3, file-sound-offset.tsx). The two timings are
  * shown apart, never as a total; the sound plays with both (D537 §1). The timing's steppers keep it
  * open; its other choices close it. Where the page gives no timing (timing undefined, a cast's
  * receiver), it holds the tracks and switches alone. Each is drawn only where it has a use (the
- * owner, 2026-11-26: "visible only when it makes sense"): a Watch Together guest's has no Level
- * loudness, a person's own choice the server keeps (D471), and its timing This device alone; a menu
+ * owner, 2026-11-26: "visible only when it makes sense"): a Watch Together guest's timing is This
+ * device alone (D471); a menu
  * with nothing in it is not drawn.
  */
 export function SoundMenu(props: {
@@ -47,11 +45,10 @@ export function SoundMenu(props: {
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { tracks, timing, videoRef } = props;
-  const { levelling, boost, soundRange } = tracks;
+  const { boost, soundRange } = tracks;
   const trackChoices = useAudioChoices(tracks.audio);
   if (
     trackChoices.length < 2 &&
-    levelling === undefined &&
     boost === undefined &&
     soundRange === undefined &&
     timing === undefined
@@ -61,11 +58,6 @@ export function SoundMenu(props: {
   return (
     <SoundMenuOf onOpenChange={props.onOpenChange}>
       <ChoicesSubmenu name={t("play.audio.menu")} choices={trackChoices} />
-      {levelling === undefined ? null : (
-        <ListEntry>
-          <LevelLoudnessEntry level={tracks.level} measuring={tracks.measuring} state={levelling} />
-        </ListEntry>
-      )}
       {boost === undefined ? null : (
         <ListEntry>
           <BoostBox state={boost} />

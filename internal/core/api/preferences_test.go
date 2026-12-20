@@ -78,21 +78,20 @@ func TestPreferences_ShowDebugToolsIsNotTheAccounts(t *testing.T) {
 	}
 }
 
-// Switching Level loudness or the dialogue boost is logged with the device that switched it, as a
-// switch made during a film changes its sound's route and the playback's own line says only how it
-// started (the owner's TCL TV, 2026-11-06).
-func TestPreferences_SwitchingTheSoundsLevellingIsLogged(t *testing.T) {
+// Switching the dialogue boost is logged with the device that switched it, as a switch made during
+// a film changes its sound's route and the playback's own line says only how it started (the owner's
+// TCL TV, 2026-11-06). Level loudness is no switch any more (D754 §2).
+func TestPreferences_SwitchingTheDialogueBoostIsLogged(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	owner := harness.createAdminAndSignIn(t)
 	answer := harness.do(t, http.MethodPut, "/me/preferences", owner,
-		map[string]bool{"isLevellingOn": true, "isDialogueBoostOn": false})
+		map[string]bool{"isDialogueBoostOn": false})
 	if answer.status != http.StatusNoContent {
 		t.Fatalf("PUT the sound's switches: %d %s", answer.status, answer.body)
 	}
 	logged := harness.logs.String()
 	for _, want := range []string{
-		testutil.EventInJSON("levellingSwitched"), `"isLevellingOn":true`,
 		testutil.EventInJSON("dialogueBoostSwitched"), `"isDialogueBoostOn":false`, `"deviceId":`,
 	} {
 		if !strings.Contains(logged, want) {

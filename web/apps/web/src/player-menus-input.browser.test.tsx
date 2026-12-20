@@ -31,10 +31,10 @@ const screens = [
   { width: 1920, height: 1080 },
 ] as const;
 
-/** What the menus' presses asked of the film: the audio tracks chosen, levelling's switch. */
+/** What the menus' presses asked of the film: the audio tracks chosen, the boost's switch. */
 interface Noted {
   readonly audio: number[];
-  readonly levelling: boolean[];
+  readonly boost: boolean[];
 }
 
 /** The page's ways: a file whose timing is in step, so This file sits below This device, an admin's. */
@@ -78,16 +78,14 @@ function tracksNoting(noted: Noted): PlayerTracks {
       },
       problem: undefined,
     },
-    levelling: {
+    level: { levelling: { isMeasured: true, gainDb: -2 }, carriedGainDb: 0 },
+    boost: {
       isOn: false,
       switchTo: (isOn) => {
-        noted.levelling.push(isOn);
+        noted.boost.push(isOn);
       },
       problem: undefined,
     },
-    level: { levelling: { isMeasured: true, gainDb: -2 }, carriedGainDb: 0 },
-    measuring: undefined,
-    boost: undefined,
   };
 }
 
@@ -109,7 +107,7 @@ function videoOnTheLadder(): RefObject<HTMLVideoElement | null> {
 async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
   await page.viewport(screen.width, screen.height);
   forgetSoundOffsetSetInThisTab();
-  const noted: Noted = { audio: [], levelling: [] };
+  const noted: Noted = { audio: [], boost: [] };
   mounted = await mount(
     withServices(
       <div style={{ position: "fixed", right: "16px", bottom: "16px", display: "flex" }}>
@@ -219,7 +217,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       }
     });
 
-    it(`chooses a Quality and switches levelling by touch at ${at}`, async () => {
+    it(`chooses a Quality and switches the boost by touch at ${at}`, async () => {
       const noted = await drawnOn(screen);
       tapOn(opener("Settings"));
       await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
@@ -231,9 +229,9 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       tapOn(opener("Sound"));
       await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
       expect(isMenuOnScreen()).toBe(true);
-      const levelling = page.getByRole("switch", { name: /^Level loudness/u }).element();
-      tapOn(levelling);
-      expect(noted.levelling).toEqual([true]);
+      const boost = page.getByRole("switch", { name: /^Dialogue boost/u }).element();
+      tapOn(boost);
+      expect(noted.boost).toEqual([true]);
     });
 
     it(`walks ⁝'s Quality by the keyboard's Tab, Space, Enter and Escape at ${at}`, async () => {
@@ -308,7 +306,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
         expect(document.activeElement?.getAttribute("role")).toBe("switch");
         expect(isRingShown()).toBe(true);
         await userEvent.keyboard("{Enter}");
-        expect(noted.levelling).toEqual([true]);
+        expect(noted.boost).toEqual([true]);
         // Down into This device's row, then out of it to This file's, the row below it.
         await userEvent.keyboard("{ArrowDown}");
         const device = document.activeElement?.closest("li");

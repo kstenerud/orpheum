@@ -295,8 +295,8 @@
 //     the core is younger than nodeSilentAfterSeconds, so a play asked for at a core's restart plays
 //     once its node is back. TestPlaceAwaitingItsNode_WaitsForANodesFirstHelloAfterTheCoresStartAlone.
 //
-//   - Levelling is the person's, in every file, on until they turn it off (D226 §5). Enforced by
-//     TestLoudness_LevellingIsOnUntilThePersonTurnsItOff.
+//   - Levelling is always on, no person's switch, and a levelling switch kept off before D754 §2 is
+//     ignored. Enforced by TestLoudness_LevellingIsAlwaysOnWhateverWasKept (internal/core/api).
 //
 //   - A playback's levelling is its starting track's as it is, never the main track's, and each sound
 //     its tracks name says what levels it, its own track's levelling and the gain its chunks carry,

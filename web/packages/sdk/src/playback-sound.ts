@@ -59,8 +59,7 @@ export interface SoundChannel {
 
 /**
  * How a player's film sounds and what of it its person may choose, as its page offers: the dialogue
- * boost, undefined where the film has no boosted mix to switch to (D222, D336); levelling (D226);
- * the audio track playing, among the file's own (D230 §5); how far the device moves its sound from
+ * boost, undefined where the film has no boosted mix to switch to (D222, D336); the audio track playing, among the file's own (D230 §5); how far the device moves its sound from
  * its picture, later when positive, undefined where its page offers no such move (the owner,
  * 2026-11-06: "Put a control in watch together and cast"); the levels of the sounds it mixes
  * (channels), none where its page does not say them; and the range its device plays sound at (D336 §2,
@@ -68,7 +67,6 @@ export interface SoundChannel {
  */
 export interface PlaybackSound {
   readonly isBoostOn?: boolean | undefined;
-  readonly isLevellingOn: boolean;
   readonly audioStreamId?: number | undefined;
   readonly audioTracks: readonly SoundTrack[];
   readonly soundOffsetMs?: number | undefined;
@@ -113,12 +111,11 @@ const soundTrackSchema: GenericSchema<unknown, SoundTrack> = object({
 
 /**
  * A roster device's sound, as the server's PlaybackSound sends it: isBoostOn a pointer, absent for no
- * boost to switch, and soundOffsetMs one, absent for no move offered; isLevellingOn, audioStreamId,
- * audioTracks, channels and soundRange omitted where false, zero or empty (omitempty).
+ * boost to switch, and soundOffsetMs one, absent for no move offered; audioStreamId, audioTracks,
+ * channels and soundRange omitted where zero or empty (omitempty).
  */
 export const playbackSoundSchema: GenericSchema<unknown, PlaybackSound> = object({
   isBoostOn: optional(boolean()),
-  isLevellingOn: optional(boolean(), false),
   audioStreamId: optional(number()),
   audioTracks: optional(array(soundTrackSchema), () => []),
   soundOffsetMs: optional(number()),
@@ -133,7 +130,6 @@ export const playbackSoundSchema: GenericSchema<unknown, PlaybackSound> = object
  */
 export const soundChoiceSchema: GenericSchema<unknown, SoundChoice> = variant("kind", [
   object({ kind: literal("boost"), isOn: optional(boolean(), false) }),
-  object({ kind: literal("levelling"), isOn: optional(boolean(), false) }),
   object({ kind: literal("audioTrack"), streamId: pipe(number(), minValue(1)) }),
   object({ kind: literal("soundOffset"), ms: optional(number(), 0) }),
   object({ kind: literal("soundRange"), range: picklist(playerSoundRanges) }),
@@ -143,7 +139,6 @@ export const soundChoiceSchema: GenericSchema<unknown, SoundChoice> = variant("k
 /** One choice of how a film sounds, made on a remote for its person's player to carry out. */
 export type SoundChoice =
   | { readonly kind: "boost"; readonly isOn: boolean }
-  | { readonly kind: "levelling"; readonly isOn: boolean }
   | { readonly kind: "audioTrack"; readonly streamId: number }
   | { readonly kind: "soundOffset"; readonly ms: number }
   /** The range the device plays sound at, kept as its own; its film is asked for again (D598 §3). */
@@ -168,7 +163,6 @@ function wireTrack(track: SoundTrack): SoundTrack {
 export function wireSound(sound: PlaybackSound): PlaybackSound {
   return {
     ...(sound.isBoostOn === undefined ? {} : { isBoostOn: sound.isBoostOn }),
-    isLevellingOn: sound.isLevellingOn,
     ...(sound.audioStreamId === undefined ? {} : { audioStreamId: sound.audioStreamId }),
     audioTracks: sound.audioTracks.slice(0, soundTracksMost).map(wireTrack),
     ...(sound.soundOffsetMs === undefined ? {} : { soundOffsetMs: sound.soundOffsetMs }),

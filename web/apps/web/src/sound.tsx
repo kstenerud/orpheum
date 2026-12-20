@@ -59,12 +59,11 @@ export function useOwnChoice(
       },
     );
   };
-  const kind = choice === "isDialogueBoostOn" ? "boost" : "levelling";
   // A guest is refused the person's preferences it would keep (D469 §4, D471), so its remote is
   // offered no choice: a Watch Together guest's own is worked on their page alone (D598 §2).
   const isGuest = useIsGuest();
   const isOffered = ways.isOffered !== false && !isGuest;
-  useSoundPart(isOffered ? { kind, isOn } : undefined, (chosen) => {
+  useSoundPart(isOffered ? { kind: "boost", isOn } : undefined, (chosen) => {
     if ("isOn" in chosen && chosen.isOn !== isOn) {
       switchTo(chosen.isOn);
     }

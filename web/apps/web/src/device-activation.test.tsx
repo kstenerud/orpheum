@@ -52,10 +52,7 @@ async function accountWithCodeEntered(answers: Answers, heard: Heard[]): Promise
           "GET /me/devices": [200, { devices: [] }],
           "GET /me": [200, { ...owner, canManageAccount: true }],
           "GET /me/own-link": refusal(404, "notFound"),
-          "GET /me/preferences": [
-            200,
-            { isDialogueBoostOn: false, isLevellingOn: true, isAutoplayOn: true },
-          ],
+          "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
           "GET /libraries": [200, { libraries: [] }],
           "POST /pairings/code": [
             200,
@@ -237,10 +234,7 @@ describe("activating a device whose QR code was scanned (D321)", () => {
         "GET /me/devices": [200, { devices: [] }],
         "GET /me": [200, { ...owner, canManageAccount: true }],
         "GET /me/own-link": refusal(404, "notFound"),
-        "GET /me/preferences": [
-          200,
-          { isDialogueBoostOn: false, isLevellingOn: true, isAutoplayOn: true },
-        ],
+        "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
         "GET /libraries": [200, { libraries: [] }],
         "POST /pairings/code": [
           200,
@@ -285,10 +279,7 @@ describe("casting to a device whose QR code was scanned instead of claiming it (
         "GET /me/devices": [200, { devices: [] }],
         "GET /me": [200, { ...owner, canManageAccount: true }],
         "GET /me/own-link": refusal(404, "notFound"),
-        "GET /me/preferences": [
-          200,
-          { isDialogueBoostOn: false, isLevellingOn: true, isAutoplayOn: true },
-        ],
+        "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
         "GET /libraries": [200, { libraries: [] }],
         "POST /pairings/code": [
           200,

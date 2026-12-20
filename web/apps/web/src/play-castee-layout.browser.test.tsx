@@ -42,7 +42,6 @@ async function casteeAt(width: number, height: number): Promise<HTMLElement> {
   await receiverSays(drawn.sockets.session, {
     delivery: "direct",
     sound: {
-      isLevellingOn: false,
       audioTracks: [],
       channels: [{ channel: "film", level: 0.5, isMuted: true }],
     },

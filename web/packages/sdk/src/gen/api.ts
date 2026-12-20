@@ -1635,7 +1635,7 @@ export interface paths {
         };
         /** A person's own choices, which hold in every file they play, as their settings show them */
         get: operations["getMyPreferences"];
-        /** Keep a person's own choices, which hold in every file they play: the boost, levelling, autoplay; the sound range and subtitle style of the device asking; whether their pages show debug tools; the libraries left out of Home; and their order of libraries */
+        /** Keep a person's own choices, which hold in every file they play: the boost and autoplay; the sound range and subtitle style of the device asking; the libraries left out of Home; and their order of libraries */
         put: operations["setMyPreferences"];
         post?: never;
         delete?: never;
@@ -4904,8 +4904,6 @@ export interface components {
             isAutoplayOn: boolean;
             /** @description Whether they play with the dialogue boost (D83) */
             isDialogueBoostOn: boolean;
-            /** @description Whether they play with loudness levelled (D226 §5) */
-            isLevellingOn: boolean;
             /** @description The libraries left out of Home, whose rows draw on every other library the person reaches */
             leftOutOfHomeLibraryIds: number[] | null;
             libraryOrder: components["schemas"]["LibraryOrderBody"];
@@ -5345,7 +5343,6 @@ export interface components {
             audioChoice?: components["schemas"]["AudioChoiceBody"];
             isAutoplayOn: boolean;
             isDialogueBoostOn: boolean;
-            isLevellingOn: boolean;
             /**
              * @description The range the device plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
@@ -6296,7 +6293,6 @@ export interface components {
         SetMyPreferencesInputBody: {
             isAutoplayOn?: boolean;
             isDialogueBoostOn?: boolean;
-            isLevellingOn?: boolean;
             leftOutOfHomeLibraryIds?: number[] | null;
             libraryOrder?: components["schemas"]["LibraryOrderBody"];
             /**

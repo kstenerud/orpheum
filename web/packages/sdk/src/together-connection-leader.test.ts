@@ -190,7 +190,6 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
 describe("a film's sound between a player and its remote", () => {
   const sound: PlaybackSound = {
     isBoostOn: false,
-    isLevellingOn: true,
     audioStreamId: 2,
     audioTracks: [
       { streamId: 1, language: "en", kind: "plain" },
@@ -224,7 +223,6 @@ describe("a film's sound between a player and its remote", () => {
     expect(leaderOf(connection.snapshot())?.playback?.sound).toEqual(sound);
     expect(connection.snapshot().roster[0]?.devices[1]?.playback?.sound).toEqual({
       isBoostOn: undefined,
-      isLevellingOn: false,
       audioStreamId: undefined,
       audioTracks: [{ streamId: 4, language: "", kind: "plain" }],
       channels: [{ channel: "film", level: 0, isMuted: false }],
@@ -254,7 +252,6 @@ describe("a film's sound between a player and its remote", () => {
     connection.reportState();
     const told = socket.sent.at(-1)?.["playback"] as { sound?: Record<string, unknown> };
     expect(told.sound).toEqual({
-      isLevellingOn: true,
       audioStreamId: 2,
       audioTracks: sound.audioTracks,
       channels: sound.channels,
@@ -283,7 +280,7 @@ describe("a film's sound between a player and its remote", () => {
     const hear = (sent: unknown): void => {
       socket.listeners().onMessage(JSON.stringify({ type: "sound", fromDeviceId: 3, sound: sent }));
     };
-    hear({ kind: "levelling" });
+    hear({ kind: "boost" }); // the server omits a false
     hear({ kind: "audioTrack", streamId: 5 });
     hear({ kind: "louder" });
     hear({ kind: "audioTrack" });
@@ -294,7 +291,7 @@ describe("a film's sound between a player and its remote", () => {
     hear({ kind: "channel", channel: "voices", level: 0.5 });
     hear({ kind: "channel", channel: "film", level: 2 });
     expect(heard).toEqual([
-      { kind: "levelling", isOn: false },
+      { kind: "boost", isOn: false },
       { kind: "audioTrack", streamId: 5 },
       { kind: "soundOffset", ms: -250 },
       { kind: "soundOffset", ms: 0 },
@@ -305,7 +302,7 @@ describe("a film's sound between a player and its remote", () => {
     // Each choice that does not fit is refused and reported, where it was dropped unsaid.
     expect(reported.mock.calls.map((call) => String(call[1]))).toEqual(
       [
-        'sound.kind: expected ("boost" | "levelling" | "audioTrack" | "soundOffset" | "soundRange" | "channel")',
+        'sound.kind: expected ("boost" | "audioTrack" | "soundOffset" | "soundRange" | "channel")',
         "sound.streamId: missing",
         'sound.channel: expected "film"',
         "sound.level: expected <=1",
@@ -378,7 +375,7 @@ describe("a film's sound between a player and its remote", () => {
     connection.setPlayback(() => ({
       delivery: "converted",
       qualityKbps: 4000.4,
-      sound: { isLevellingOn: true, audioTracks: [], soundOffsetMs: offsetMs },
+      sound: { audioTracks: [], soundOffsetMs: offsetMs },
     }));
     offsetMs = -450;
     connection.reportPlayback();
@@ -389,7 +386,7 @@ describe("a film's sound between a player and its remote", () => {
         playback: {
           delivery: "converted",
           qualityKbps: 4000,
-          sound: { isLevellingOn: true, audioTracks: [], soundOffsetMs: -400 },
+          sound: { audioTracks: [], soundOffsetMs: -400 },
         },
       },
       {
@@ -397,7 +394,7 @@ describe("a film's sound between a player and its remote", () => {
         playback: {
           delivery: "converted",
           qualityKbps: 4000,
-          sound: { isLevellingOn: true, audioTracks: [], soundOffsetMs: -450 },
+          sound: { audioTracks: [], soundOffsetMs: -450 },
         },
       },
     ]);

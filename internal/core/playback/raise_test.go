@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/decide"
-	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
@@ -33,32 +32,27 @@ func ownPlayableFilm() (nodeproto.Probe, decide.PlayableFormats) {
 	return probe, formats
 }
 
-// A playback whose person levels, of a sound levelling raises, leaves its own file for its ladder
-// where the device's sound through Web Audio lags past D436's bound; a lowering, levelling off, a
+// A playback of a sound levelling raises, levelling being always on (D754 §2), leaves its own file
+// for its ladder where the device's sound through Web Audio lags past D436's bound; a lowering, a
 // sound not measured, or a device that raises itself, each play the film as it is (D436).
 func TestDecisionFor_ARaiseIsTheServersWhereWebAudioIsLate(t *testing.T) {
 	t.Parallel()
 	probe, formats := ownPlayableFilm()
 	raised := decide.Levelling{IsMeasured: true, GainDB: 4.5}
 	cases := []struct {
-		name       string
-		isLate     bool
-		isLevelled bool
-		levelling  decide.Levelling
-		want       decide.Delivery
+		name      string
+		isLate    bool
+		levelling decide.Levelling
+		want      decide.Delivery
 	}{
-		{"a raise, Web Audio late", true, true, raised, decide.HLS},
-		{"a raise, Web Audio on time", false, true, raised, decide.Direct},
-		{"a lowering, Web Audio late", true, true, decide.Levelling{IsMeasured: true, GainDB: -11.6}, decide.Direct},
-		{"a raise, levelling off", true, false, raised, decide.Direct},
-		{"not measured, Web Audio late", true, true, decide.Levelling{}, decide.Direct},
+		{"a raise, Web Audio late", true, raised, decide.HLS},
+		{"a raise, Web Audio on time", false, raised, decide.Direct},
+		{"a lowering, Web Audio late", true, decide.Levelling{IsMeasured: true, GainDB: -11.6}, decide.Direct},
+		{"not measured, Web Audio late", true, decide.Levelling{}, decide.Direct},
 	}
 	for _, each := range cases {
 		request := Request{PlayableFormats: formats, IsWebAudioLate: each.isLate}
-		started := Started{
-			Preferences: preferences.Preferences{Switches: preferences.Switches{IsLevellingOn: each.isLevelled}},
-			Levelling:   each.levelling,
-		}
+		started := Started{Levelling: each.levelling}
 		if got := decisionFor(request, probe, started); got.Delivery != each.want {
 			t.Errorf("%s: %+v, want %s", each.name, got, each.want)
 		}

@@ -18,7 +18,6 @@ import { useLatest } from "./latest.ts";
 /** One control's part of the sound, as it stands. */
 type SoundPart =
   | { readonly kind: "boost"; readonly isOn: boolean }
-  | { readonly kind: "levelling"; readonly isOn: boolean }
   | {
       readonly kind: "audioTrack";
       readonly streamId: number | undefined;
@@ -63,12 +62,10 @@ export function newSoundPanel(): SoundPanel & SoundPanelControls {
         return undefined;
       }
       const boost = parts.get("boost");
-      const levelling = parts.get("levelling");
       const offset = parts.get("soundOffset");
       const film = parts.get("channel");
       return {
         isBoostOn: boost?.kind === "boost" ? boost.isOn : undefined,
-        isLevellingOn: levelling?.kind === "levelling" && levelling.isOn,
         ...audioOf(parts.get("audioTrack")),
         soundOffsetMs: offset?.kind === "soundOffset" ? offset.ms : undefined,
         ...(film?.kind === "channel"
@@ -167,7 +164,6 @@ function fieldsOf(part: SoundPart | undefined): PartFields {
     case undefined:
       return noFields;
     case "boost":
-    case "levelling":
       return { ...noFields, isOn: part.isOn };
     case "audioTrack":
       return { ...noFields, streamId: part.streamId, tracks: part.tracks };
@@ -190,7 +186,6 @@ function partOf(kind: SoundPart["kind"], fields: PartFields): SoundPart {
     case "soundOffset":
       return { kind, ms: fields.ms ?? 0 };
     case "boost":
-    case "levelling":
       return { kind, isOn: fields.isOn === true };
   }
 }

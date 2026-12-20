@@ -19,7 +19,7 @@ export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"
  */
 export type OwnChoice = keyof components["schemas"]["SetMyPreferencesInputBody"];
 
-/** Keeps one of the person's own choices: the dialogue boost (D83, D222), levelling (D226). */
+/** Keeps one of the person's own choices: the dialogue boost (D83, D222). */
 export async function keepOwnChoice(api: Api, choice: OwnChoice, isOn: boolean): Promise<void> {
   await putMyPreferences(api, { [choice]: isOn });
 }

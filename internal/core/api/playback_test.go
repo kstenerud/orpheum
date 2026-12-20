@@ -180,8 +180,7 @@ type decision struct {
 	FileBitRateKbps  int64           `json:"fileBitRateKbps"`
 	Subtitles        []subtitleTrack `json:"subtitles"`
 	Preferences      struct {
-		SubtitleOffsetMs int  `json:"subtitleOffsetMs"`
-		IsLevellingOn    bool `json:"isLevellingOn"`
+		SubtitleOffsetMs int `json:"subtitleOffsetMs"`
 	} `json:"preferences"`
 	ResumePositionMs int64                   `json:"resumePositionMs"`
 	MediaToken       string                  `json:"mediaToken"`

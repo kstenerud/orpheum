@@ -30,7 +30,7 @@ describe("the pad's volume over a Chromecast (D557 §5, D563)", () => {
     const says = (level: number): Promise<void> =>
       receiverSays(server, {
         delivery: "direct",
-        sound: { isLevellingOn: false, audioTracks: [], channels: [{ channel: "film", level }] },
+        sound: { audioTracks: [], channels: [{ channel: "film", level }] },
       });
     await says(0.5);
     const number = (): string | undefined =>
@@ -58,7 +58,7 @@ describe("the pad's volume over a Chromecast (D557 §5, D563)", () => {
     const says = (level: number): Promise<void> =>
       receiverSays(drawn.sockets.session, {
         delivery: "direct",
-        sound: { isLevellingOn: false, audioTracks: [], channels: [{ channel: "film", level }] },
+        sound: { audioTracks: [], channels: [{ channel: "film", level }] },
       });
     const number = (): string | undefined =>
       page.querySelector(".player-overlay-volume .pill")?.textContent ?? undefined;

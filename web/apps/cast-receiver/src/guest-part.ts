@@ -104,12 +104,10 @@ const leadsNothing = { canPlayPause: false, canSeek: false, canNext: false } as 
 
 /**
  * The sound a guest's Chromecast says (D598 §3): the range its film was made at, alone, where the
- * core said one; no track, no levelling, nothing else its remote could choose.
+ * core said one; no track, nothing else its remote could choose.
  */
 function rangeAlone(soundRange: PlayerSoundRange | undefined): PlaybackSound | undefined {
-  return soundRange === undefined
-    ? undefined
-    : { isLevellingOn: false, audioTracks: [], soundRange };
+  return soundRange === undefined ? undefined : { audioTracks: [], soundRange };
 }
 
 /** Where the group is in its film now, as its session last told it, in milliseconds. */

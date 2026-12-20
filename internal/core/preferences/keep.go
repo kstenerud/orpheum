@@ -103,11 +103,6 @@ func (service *Service) SetDialogueBoost(ctx context.Context, userID int64, isOn
 	return service.setPersonalSwitch(ctx, userID, axisDialogueBoost, isOn)
 }
 
-// SetLevelling keeps whether the person plays with loudness levelled, for every file (D226 §5).
-func (service *Service) SetLevelling(ctx context.Context, userID int64, isOn bool) error {
-	return service.setPersonalSwitch(ctx, userID, axisLevelling, isOn)
-}
-
 // SetAutoplay keeps whether the next episode plays by itself as one ends, for the person
 // (plans/up-next.md).
 func (service *Service) SetAutoplay(ctx context.Context, userID int64, isOn bool) error {

@@ -111,8 +111,6 @@ function keptSound(api: Api, fileId: number, choice: SoundChoice): Promise<void>
   switch (choice.kind) {
     case "boost":
       return keepOwnChoice(api, "isDialogueBoostOn", choice.isOn);
-    case "levelling":
-      return keepOwnChoice(api, "isLevellingOn", choice.isOn);
     case "audioTrack":
       return keepAudioChoice(api, fileId, choice.streamId);
     case "soundOffset":

@@ -212,7 +212,6 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     await sockets.session.acceptEach();
     const { soundRange, picture } = said;
     const sound = {
-      isLevellingOn: false,
       audioTracks: [],
       ...(soundRange === undefined ? {} : { soundRange }),
     };

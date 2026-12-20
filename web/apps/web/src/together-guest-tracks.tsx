@@ -84,7 +84,6 @@ export function GuestTracksProvider(
       subtitles,
       audio: canSwitch ? audio : { ...audio, tracks: [] },
       level: own.level,
-      measuring: undefined,
       boost,
       soundRange,
       deviceTimingMs,
