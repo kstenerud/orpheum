@@ -87,10 +87,12 @@ class Known(unittest.TestCase):
                            "GREEN", "green", rr.BROWSER_INLINE)
             self.assertIsNone(known.known(self.root, self.head, self.key, rr.BROWSER_INLINE))
 
-    def test_a_gate_runs_lookups_are_logged_kept_stale_or_unprobed_and_the_background_probes_are_not(self):
+    def test_each_runs_lookups_are_journaled_with_why_each_file_was_tested_the_background_probes_marked(self):
+        # The owner, 2026-12-20: what triggered each test, and was it justified? And
         # revert-red-cost-2026-12-19.md: does check-pr probe what the background had not reached, or
         # what changed after it probed?
         import revert_red_timings as timings
+        known.LOOKED_UP.clear()  # what another test in the process looked up and no run's end logged
         with self.repo.cwd():
             with mock.patch.dict("os.environ", {rr.background_probe.IN_BACKGROUND: "1"}):
                 self.remember()
@@ -98,22 +100,31 @@ class Known(unittest.TestCase):
             known.known(self.root, self.head, "another revert", path="internal/b/b.go")
             spent = timings.Timings()
             spent.note_probe("internal/b/b.go", 12.0)
-            timings.keep(spent, self.base, self.head, 20.0, 6)  # a run's end
+            spent.runs["internal/b/b.go"] = [timings.Run("go test", 11.0, 0.0, False)]
+            timings.keep(spent, self.base, self.head, 20.0, 6, {"internal/b/b.go": "RED_TEST"})  # a run's end
             later = self.repo.commit("weaken", {"internal/a/a_test.go": "package a\n\n// nothing\n"})
             known.known(self.root, later, self.key, path="internal/a/a.go")
             with mock.patch.dict("os.environ", {rr.background_probe.IN_BACKGROUND: "1"}):
                 timings.log_lookups(timings.Timings(), self.base, later, 1.0, 2)
-            known.known(self.root, later, self.key, path="internal/a/a.go")
-            timings.log_lookups(timings.Timings(), self.base, later, 30.0, 6)
+            again = self.repo.commit("again", {"internal/a/a.go": "package a\n\nvar x = 2\n"})
+            known.known(self.root, again, known.revert_key(self.root, self.base, again, ["internal/a/a.go"]),
+                        path="internal/a/a.go")
+            timings.log_lookups(timings.Timings(), self.base, again, 30.0, 6, {"internal/a/a.go": "GREEN"})
             log = known.last_run.record_path(known.GATE, timings.LOOKUPS_LOG).read_text().splitlines()
         runs = [json.loads(line) for line in log]
-        self.assertEqual(len(runs), 2, "a background probe's lookups are not logged")
+        self.assertEqual([run.get("background", False) for run in runs], [False, True, False])
         self.assertEqual(runs[0]["files"], [
             {"path": "internal/a/a.go", "found": "kept", "at": self.head, "byBackground": True, "seconds": 0.0},
-            {"path": "internal/b/b.go", "found": "unprobed", "seconds": 12.0}])
+            {"path": "internal/b/b.go", "found": "unprobed", "why": "never probed", "seconds": 12.0,
+             "verdict": "RED_TEST", "changedBy": [], "runs": [{"kind": "go test", "seconds": 11.0, "passed": False}]}])
         self.assertEqual(runs[1]["files"], [
-            {"path": "internal/a/a.go", "found": "stale", "at": self.head, "byBackground": True, "seconds": 0.0}])
-        self.assertEqual((runs[1]["head"], runs[1]["jobs"]), (later, 6))
+            {"path": "internal/a/a.go", "found": "stale", "at": self.head, "byBackground": True, "was": "RED_TEST",
+             "changed": ["internal/a/a_test.go"], "seconds": 0.0, "changedBy": ["change a"], "runs": []}])
+        self.assertEqual(runs[2]["files"], [
+            {"path": "internal/a/a.go", "found": "unprobed", "why": "its own change has no verdict yet",
+             "lastAt": self.head, "lastWas": "RED_TEST", "seconds": 0.0, "verdict": "GREEN",
+             "changedBy": ["again", "change a"], "runs": []}])
+        self.assertEqual((runs[2]["head"], runs[2]["jobs"]), (again, 6))
 
 
 class GoReads(unittest.TestCase):

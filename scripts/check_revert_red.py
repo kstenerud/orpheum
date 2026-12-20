@@ -786,7 +786,7 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
         print(f"Reverted {len(owed)} of the {len(wanted)} file(s) named.")
     print(report(outcomes))
     wall_seconds = time.monotonic() - started
-    keep_timings(TIMINGS, base, head, wall_seconds, len(trees))
+    keep_timings(TIMINGS, base, head, wall_seconds, len(trees), {o.path: o.verdict for o in outcomes})
     print(timings_summary(TIMINGS, wall_seconds, len(trees)))
 
     failures = [o for o in outcomes if o.is_failure]

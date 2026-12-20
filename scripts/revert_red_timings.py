@@ -199,7 +199,8 @@ def summary(timings: Timings, wall_seconds: float, jobs: int) -> str:
     return "\n".join(lines)
 
 
-def keep(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int) -> None:
+def keep(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int,
+         verdicts: dict[str, str] | None = None) -> None:
     """Keeps the run's timings, replacing the last run's, for reading after it."""
     def record(_old: dict[str, Any] | None) -> dict[str, Any]:
         files = timings.file_seconds()
@@ -219,25 +220,47 @@ def keep(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int)
     def lengths(old: dict[str, Any] | None) -> dict[str, Any]:
         return {**(old or {}), **{path: round(seconds, 1) for path, seconds in timings.probe_seconds.items()}}
     last_run.update(GATE, SECONDS_NAME, lengths)
-    log_lookups(timings, base, head, wall_seconds, jobs)
+    log_lookups(timings, base, head, wall_seconds, jobs, verdicts)
 
 
-# Each gate run's lookups in the record, a line a run, appended: the background probe's own are not
-# logged, as what is measured is what it left a gate run to probe (revert_red_known.LOOKED_UP).
+# The journal of what revert-red tested and why, outside the tree (the owner, 2026-12-20: to audit
+# what triggered each test, and whether it was justified): a line a run, appended, the background
+# probe's marked "background". Each file's line says what its lookup found (revert_red_known.LOOKED_UP):
+# its verdict kept, so nothing ran; stale, with what changed since it was kept ("changed"); or unprobed,
+# with whether it had ever been probed. A file probed says too the commits of the batch that changed it
+# ("changedBy"), the runs its probe made and its verdict.
 LOOKUPS_LOG = "lookups.jsonl"
 
 
-def log_lookups(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int) -> None:
-    """Appends the run's lookups, each file's with its seconds, and forgets them."""
+def commits_changing(base: str, head: str, path: str) -> list[str]:
+    """The subjects of the commits in base..head that changed path, the newest first."""
+    return subprocess.run(["git", "log", "--format=%s", f"{base}..{head}", "--", path], capture_output=True,
+                          text=True, check=False).stdout.splitlines()
+
+
+def log_lookups(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int,
+                verdicts: dict[str, str] | None = None) -> None:
+    """Appends the run's lookups to the journal, each file's with its seconds, and forgets them."""
     looked_up = dict(known_red.LOOKED_UP)
     known_red.LOOKED_UP.clear()
-    if not looked_up or os.environ.get(background_probe.IN_BACKGROUND) == "1":
+    if not looked_up:
         return
     files = timings.file_seconds()
+    verdicts = verdicts or {}
+
+    def entry(path: str, found: dict[str, Any]) -> dict[str, Any]:
+        line = {"path": path, **found, "seconds": round(files.get(path, 0.0), 1)}
+        if path in verdicts:
+            line["verdict"] = verdicts[path]
+        if found["found"] != "kept":
+            line["changedBy"] = commits_changing(base, head, path)
+            line["runs"] = [{"kind": run.kind, "seconds": round(run.seconds, 1), "passed": run.passed}
+                            for run in timings.runs.get(path, [])]
+        return line
     line = {"at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"), "base": base, "head": head,
             "wallSeconds": round(wall_seconds, 1), "jobs": jobs,
-            "files": [{"path": path, **found, "seconds": round(files.get(path, 0.0), 1)}
-                      for path, found in sorted(looked_up.items())]}
+            **({"background": True} if os.environ.get(background_probe.IN_BACKGROUND) == "1" else {}),
+            "files": [entry(path, found) for path, found in sorted(looked_up.items())]}
     path = last_run.record_path(GATE, LOOKUPS_LOG)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as log:

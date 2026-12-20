@@ -211,9 +211,48 @@ def known(root: str, head: str, key: str, part: str = "", path: str = "") -> dic
             return entry
         stale = stale or entry
     if path:
-        LOOKED_UP[path] = ({"found": "stale", "at": stale["head"], "byBackground": stale.get("byBackground")}
-                           if stale else {"found": "unprobed"})
+        LOOKED_UP[path] = ({"found": "stale", "at": stale["head"], "byBackground": stale.get("byBackground"),
+                            "was": stale["verdict"], "changed": changed_since(root, head, stale)}
+                           if stale else {"found": "unprobed", **earlier_probe(reverts, key)})
     return None
+
+
+# How many of the paths that made a verdict stale a journal line names; the rest are counted.
+CHANGED_NAMED = 20
+
+
+def changed_since(root: str, head: str, entry: dict[str, Any]) -> list[str]:
+    """What its runs read that changed since a verdict was kept, which made it stale: the paths in each
+    directory whose tree differs, and the files read whose content differs; the first CHANGED_NAMED of
+    them, and a count of the rest."""
+    changed: list[str] = []
+    for directory, was in entry["trees"].items():
+        now = tree(root, head, directory)
+        if now == was:
+            continue
+        listed = subprocess.run(["git", "diff", "--name-only", was, now], cwd=root, capture_output=True,
+                                text=True, check=False) if was and now else None
+        prefix = directory.removeprefix("./").rstrip("/")
+        changed += ([f"{prefix}/{name}" if prefix not in ("", ".") else name for name in listed.stdout.split()]
+                    if listed and listed.returncode == 0 else [f"{prefix}/ (the whole directory)"])
+    if "files" in entry and files_digest(root, head, entry["files"]["paths"]) != entry["files"]["digest"]:
+        listed = subprocess.run(["git", "diff", "--name-only", entry["head"], head, "--", *entry["files"]["paths"]],
+                                cwd=root, capture_output=True, text=True, check=False)
+        changed += (listed.stdout.split() if listed.returncode == 0
+                    else [f"(one of the {len(entry['files']['paths'])} files its tests read)"])
+    shown = sorted(set(changed))
+    return shown[:CHANGED_NAMED] + ([f"... and {len(shown) - CHANGED_NAMED} more"] if len(shown) > CHANGED_NAMED else [])
+
+
+def earlier_probe(reverts: dict[str, Any], key: str) -> dict[str, Any]:
+    """For a file with no verdict for this revert, the latest verdict kept for another revert of it,
+    as `lastAt` and `lastWas`: probed at other versions, it changed since; with none, never probed."""
+    own = key.split(">", 1)[0].rsplit(":", 1)[0] + ":"
+    others = [entry for stored, entry in reverts.items() if stored.startswith(own)]
+    if not others:
+        return {"why": "never probed"}
+    last = others[-1]
+    return {"why": "its own change has no verdict yet", "lastAt": last["head"], "lastWas": last["verdict"]}
 
 
 # What each file's lookup in the record found this run, by path (known): "kept", its verdict taken;
