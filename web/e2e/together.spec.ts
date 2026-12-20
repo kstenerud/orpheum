@@ -223,7 +223,11 @@ test(
       await expect(sessionSheet(host)).toBeVisible();
       await expect(host.locator("video")).toHaveCount(0);
       expect(new URL(host.url()).pathname).toBe("/");
-      await expect(host.getByRole("link", { name: "Back to the film" })).toBeVisible();
+      // The way back to the film is the bar's, under the sheet, which says who watches (R10, R20).
+      await expect(host.getByRole("link", { name: "Back to the video" })).toHaveCount(1);
+      await expect(sessionSheet(host).getByRole("link", { name: "Back to the film" })).toHaveCount(
+        0,
+      );
       // Leaving stops nothing: the guest's film goes on (D246 §5's stop on leaving withdrawn).
       const before = await playedTo(guest);
       await expect.poll(() => playedTo(guest), { timeout: 10_000 }).toBeGreaterThan(before + 1);
