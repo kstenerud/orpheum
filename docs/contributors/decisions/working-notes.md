@@ -41016,3 +41016,24 @@ A guest on another origin (the discovery page) sends no cookie with an image, so
 film but shows no poster.
 
 **Status:** decided.
+
+## D763 — The bar, while nothing plays, shows the last thing played at any place, which Home's answer carries and leaving a film reads again
+
+**Decided by the owner** (2026-12-20, choosing "Last thing played" of the choices put), from their
+report: the bar showed the film it opened with however much else was played, because it showed
+Continue Watching's first, which leaves out a film barely started or finished. Settles what D722 §7
+and D752 left to the build: what the bar shows while nothing plays.
+
+1. **The last thing played.** The work the person most recently played, just started, partway or
+   finished, with its place; its Play starts where the title page's Play would. A work hidden since
+   its last watching is passed over (D188), and a position from before a mark by hand counts as a
+   fresh start (D370 §4). Nothing played, or none of its files readable now, shows none.
+2. **Home's answer carries it** (`lastPlayed`), so the bar still reads nothing of its own.
+3. **Leaving a film reads Home again** once its last report is answered, so the bar shows that film
+   where it was left.
+
+**Proven by:** §1 `TestHome_LastPlayedIsTheLatestWorkPlayedAtAnyPlace`,
+`TestHome_LastPlayedPassesOverAWorkHiddenSince`, `now-playing.test.tsx`; §3 `play-home-again.test.tsx`,
+`playback-session.test.ts`.
+
+**Status:** decided.

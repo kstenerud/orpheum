@@ -58,6 +58,9 @@ type HomeOutputBody struct {
 	// each, as GET /items?sort=added lists them.
 	NewestFilms  []ItemEntryBody `maxItems:"18" json:"newestFilms"`
 	NewestSeries []ItemEntryBody `maxItems:"18" json:"newestSeries"`
+	// LastPlayed is the work the person most recently played, at any place, which the bar shows
+	// while nothing plays: library.Browser.LastPlayed (D763). Absent where they played none.
+	LastPlayed *InProgressBody `json:"lastPlayed,omitempty"`
 }
 
 // HideInput hides a work from Continue Watching or Next Up, or undoes that.
@@ -120,10 +123,17 @@ func (server *Server) homeBody(
 	if err != nil {
 		return HomeOutputBody{}, server.libraryError(ctx, "list Next Up", err)
 	}
+	lastPlayed, err := dependencies.Browser.LastPlayed(ctx, principal.UserID, reach)
+	if err != nil {
+		return HomeOutputBody{}, server.libraryError(ctx, "read the last thing played", err)
+	}
 	body := HomeOutputBody{}
 	nodeName := server.nodeNamer(ctx, dependencies)
 	body.ContinueWatching = inProgressBodies(rows, nodeName)
 	body.NextUp = inProgressBodies(nextUp, nodeName)
+	if lastPlayed != nil {
+		body.LastPlayed = &inProgressBodies([]library.InProgress{*lastPlayed}, nodeName)[0]
+	}
 	body.NewestFilms, err = server.homeNewest(ctx, dependencies, principal, reach, library.ListFilms)
 	if err != nil {
 		return HomeOutputBody{}, err

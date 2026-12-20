@@ -3463,6 +3463,9 @@
               "null"
             ]
           },
+          "lastPlayed": {
+            "$ref": "#/components/schemas/InProgressBody"
+          },
           "newestFilms": {
             "items": {
               "discriminator": {

@@ -51,7 +51,7 @@ function sessionOf(
   ask: PlaybackAsk,
   options: {
     readonly rules?: PlaybackRules;
-    readonly report?: () => Response;
+    readonly report?: () => Response | Promise<Response>;
     readonly more?: Partial<PlaybackSessionOptions>;
     readonly isOffItsLadder?: boolean;
     readonly video?: HTMLVideoElement;
@@ -90,7 +90,7 @@ function sessionOf(
         });
       }
       if (url.pathname.endsWith("/report")) {
-        return (options.report ?? (() => Response.json({})))();
+        return await (options.report ?? (() => Response.json({})))();
       }
       return new Response(null, { status: 204 });
     },
@@ -366,6 +366,41 @@ describe("a playback session of a page that attaches its own player (playback-as
     expect(session.state).toMatchObject({ phase: "playing", playback: undefined });
     session.reportNow();
     expect(isRead).toBe(false); // read only as a stall would be reported
+  });
+
+  it("answers the view's release once the video's last report is answered, where it was left being at the core (D763)", async () => {
+    let reports = 0;
+    let answerTheLast: () => void = () => undefined;
+    const { asked, session } = sessionOf(own, {
+      isPlayedByItsView: true,
+      report: async () => {
+        reports += 1;
+        if (reports > 1) {
+          await new Promise<void>((resolve) => {
+            answerTheLast = resolve;
+          });
+        }
+        return Response.json({});
+      },
+    });
+    await session.started;
+    const video = playingVideo();
+    const attached = session.attach(video, {
+      mediaToken: "media-1",
+      player: { readLinkKbps: () => undefined, hasFailed: () => false },
+    });
+    video.dispatchEvent(new Event("playing")); // its start is reported at once
+    await expect.poll(() => reports).toBe(1);
+    let isReleased = false;
+    void attached.release().then(() => {
+      isReleased = true;
+    });
+    await expect.poll(() => reports).toBe(2); // where it was left
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isReleased).toBe(false);
+    answerTheLast();
+    await expect.poll(() => isReleased).toBe(true);
+    expect(whats(asked).filter((what) => what.endsWith("/report"))).toHaveLength(2);
   });
 
   it("asks a session's film again for a range chosen, starting where the view says", async () => {

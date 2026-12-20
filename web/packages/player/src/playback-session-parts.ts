@@ -131,8 +131,12 @@ export interface ViewsPlayback {
 
 /** A video attached to its session's playbacks, as its view holds it (PlaybackSession.attach). */
 export interface Attachment {
-  /** Takes the playbacks off the video, letting go of them for "left" where the rules say. */
-  readonly release: () => void;
+  /**
+   * Takes the playbacks off the video, letting go of them for "left" where the rules say; answers
+   * once their last reports are answered, taken or not, where the video was left being at the core
+   * then.
+   */
+  readonly release: () => Promise<void>;
   /** Sends a report now, of where the video last held media. */
   readonly reportNow: () => void;
 }

@@ -4391,6 +4391,7 @@ export interface components {
         };
         HomeOutputBody: {
             continueWatching: components["schemas"]["InProgressBody"][] | null;
+            lastPlayed?: components["schemas"]["InProgressBody"];
             newestFilms: (components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"])[] | null;
             newestSeries: (components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"])[] | null;
             nextUp: components["schemas"]["InProgressBody"][] | null;

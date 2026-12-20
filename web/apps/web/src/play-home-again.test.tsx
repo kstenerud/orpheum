@@ -1,0 +1,66 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import { act } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
+import { mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
+import { directDecision } from "./test-fixtures.ts";
+import { playingVideo } from "./test-hidden.ts";
+import { withServices } from "./test-services.tsx";
+import { forgetEveryAnswer, handAnswer } from "./use-resource.ts";
+
+const home = { continueWatching: [], nextUp: [], newestFilms: [], newestSeries: [] };
+
+afterEach(forgetEveryAnswer);
+
+describe("leaving a film's Play page", () => {
+  it("reads Home again once the report of where the film was left is answered, for the bar's last thing played (D763)", async () => {
+    const heard: Heard[] = [];
+    const mounted = await mount(
+      withServices(
+        <Play fileId={2} start={resumes} />,
+        servedBy(
+          {
+            "POST /playback": [200, directDecision()],
+            "GET /files/2/waits": [200, {}],
+            "GET /files/2/up-next": [200, {}],
+            "GET /files/2/trickplay": [404, {}],
+            "GET /files/2/availability": [200, {}],
+            "PUT /playback/t/wants": [204, null],
+            "POST /playback/t/report": [200, {}],
+            "DELETE /playback/t": [204, null],
+            "GET /home": [200, home],
+          },
+          heard,
+        ),
+      ),
+    );
+    handAnswer("home", home); // as a page that read Home before the film left it
+    const asked = (): string[] => heard.map((each) => each.methodAndPath);
+    await settleUntil(() => mounted.container.querySelector("video") !== null);
+    const video = mounted.container.querySelector("video");
+    if (video === null) {
+      throw new Error("no video");
+    }
+    playingVideo(video, 60);
+    await act(async () => {
+      video.dispatchEvent(new Event("playing"));
+      await Promise.resolve();
+    });
+    await settleUntil(() => asked().includes("POST /playback/t/report"));
+    const reportsBefore = asked().filter((what) => what === "POST /playback/t/report").length;
+    expect(asked()).not.toContain("GET /home");
+    mounted.unmount();
+    await settleUntil(() => asked().includes("GET /home"));
+    const reports = asked().filter((what) => what === "POST /playback/t/report").length;
+    expect(reports).toBeGreaterThan(reportsBefore); // where it was left
+    expect(asked().lastIndexOf("POST /playback/t/report")).toBeLessThan(
+      asked().indexOf("GET /home"),
+    );
+  });
+});

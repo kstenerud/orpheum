@@ -179,20 +179,25 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(sockets.session.openedCount()).toBe(0);
   });
 
-  /** Home's answer, as the tab holds it once a page has read Home: one film part watched. */
-  async function homeHeld(): Promise<void> {
+  /**
+   * Home's answer, as the tab holds it once a page has read Home: one film part watched, in Continue
+   * Watching, and another, finished, played last (D763).
+   */
+  async function homeHeld(last: { readonly unavailable?: object } = {}): Promise<void> {
     await act(async () => {
       handAnswer("home", {
         continueWatching: [
-          {
-            id: 10,
-            kind: "movie",
-            name: "Metropolis",
-            fileId: 3,
-            positionMs: 500_000,
-            durationMs: 1_000_000,
-          },
+          { id: 11, kind: "movie", name: "Nosferatu", fileId: 5, positionMs: 1, durationMs: 2 },
         ],
+        lastPlayed: {
+          id: 10,
+          kind: "movie",
+          name: "Metropolis",
+          fileId: 3,
+          positionMs: 500_000,
+          durationMs: 1_000_000,
+          ...last,
+        },
       });
       await Promise.resolve();
     });
@@ -215,6 +220,14 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     });
     await settleUntil(() => playOfIdle()?.textContent === "Play on Fire TV");
     expect(isIdle()).toBe(true);
+  });
+
+  it("shows nothing on the idle bar where the last thing played cannot be read now, not Continue Watching's first", async () => {
+    await place({}, "rail", { hasLastPlayed: true });
+    await homeHeld({ unavailable: { nodeName: "nas", reason: "nodeAway" } });
+    await settleUntil(() => heldAnswer("home") !== undefined);
+    expect(playOfIdle()).toBeNull();
+    expect(within().querySelector(".now-playing__title")).toBeNull();
   });
 
   it("says Play for everyone on the idle bar's last thing played while this tab hosts a session that plays nothing", async () => {

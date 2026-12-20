@@ -9,12 +9,13 @@
 
 import type { components } from "@orpheum/sdk";
 import type { Api } from "@orpheum/sdk";
+import { useCallback } from "react";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
-import { useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
+import { readAgain, useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
 
 /** Home's rows, as the server sends them, every one in one answer (D476, principles §30). */
 export type HomeRows = components["schemas"]["HomeOutputBody"];
@@ -28,6 +29,17 @@ async function loadHome(api: Api, signal?: AbortSignal): Promise<HomeRows> {
 export function useHomeRead(options?: ResourceOptions<HomeRows>): [Resource<HomeRows>, () => void] {
   const { api } = useServices();
   return useResource("home", (signal) => loadHome(api, signal), options);
+}
+
+/**
+ * How to read Home again for the tab, where it holds Home or shows it (use-resource.ts's readAgain):
+ * after a film's last report landed, so the bar's last thing played is that film, where it was left.
+ */
+export function useReadHomeAgain(): () => void {
+  const { api } = useServices();
+  return useCallback(() => {
+    readAgain("home", () => loadHome(api));
+  }, [api]);
 }
 
 /** Hides a work from Continue Watching or Next Up when isHidden, or brings it back (D188). */

@@ -79,17 +79,18 @@ export function IdleBar(props: {
 }
 
 /**
- * The film last played, Continue Watching's first that plays, from Home's read as the tab holds it
- * (useHeldAnswer: the bar reads nothing of its own on any page), its poster, name and where its
- * person stopped, a press to its Play page; and Play (PlayWords). Nothing before a page has read Home,
- * nor with the row empty: the chips stand alone.
+ * The film last played, at any place (D763: just started, partway or finished), from Home's read as
+ * the tab holds it (useHeldAnswer: the bar reads nothing of its own on any page; leaving a film reads
+ * Home again, play-video.ts), its poster, name and where its person stopped, a press to its Play page;
+ * and Play (PlayWords), which starts where the title page's would. Nothing before a page has read
+ * Home, nor with nothing played or the film unreadable now: the chips stand alone.
  */
 function LastPlayed(): JSX.Element | null {
   const { t, i18n } = useTranslation();
   const home = useHeldAnswer<HomeRows>("home");
   const nameOf = useRowNamer();
-  const row = home?.continueWatching?.find((each) => each.unavailable === undefined);
-  if (row === undefined) {
+  const row = home?.lastPlayed;
+  if (row === undefined || row.unavailable !== undefined) {
     return null;
   }
   const to = playRouteOf(row);

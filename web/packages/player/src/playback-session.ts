@@ -144,7 +144,7 @@ function countFromOne(): () => number {
 }
 
 /** An attachment of nothing: a video attached to a playback no longer the session's. */
-const noAttachment: Attachment = { release: () => undefined, reportNow: () => undefined };
+const noAttachment: Attachment = { release: () => Promise.resolve(), reportNow: () => undefined };
 
 /** One played file's session (playback-assembled-once.md §2). */
 export class PlaybackSession {
@@ -237,12 +237,12 @@ export class PlaybackSession {
   /** The attachment of what attachedOf reads as it is released, or reported now. */
   private attachmentOf(attachedOf: () => readonly Attached[]): Attachment {
     return {
-      release: () => {
-        for (const attached of attachedOf()) {
-          if (this.attachments.has(attached)) {
-            this.detachOne(attached, this.leftAtEnd("left"));
-          }
+      release: async () => {
+        const released = attachedOf().filter((attached) => this.attachments.has(attached));
+        for (const attached of released) {
+          this.detachOne(attached, this.leftAtEnd("left"));
         }
+        await Promise.all(released.map(({ reports }) => reports.reporter.settled()));
       },
       reportNow: () => {
         for (const { reports } of attachedOf()) {

@@ -109,7 +109,9 @@ describe("the page under Play (D637)", () => {
     await settleUntil(() => card?.querySelector("progress")?.getAttribute("value") === "60");
     // The very card, at the film's new place: read again as it shows, not drawn anew.
     expect(theCard(container)).toBe(card);
-    expect(readsOfHome()).toBe(2);
+    // Read again as it shows, and once more as the film's last report lands (D763 §3).
+    await settleUntil(() => readsOfHome() === 3);
+    expect(readsOfHome()).toBe(3);
     expect(polls).toBe(1);
   });
 });

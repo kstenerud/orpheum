@@ -14,6 +14,7 @@ import {
 
 import { fillTheScreen, useStageFillingAsTheDeviceHasIt } from "./film-fullscreen.ts";
 import type { MovedDown } from "./film-parts.ts";
+import { useReadHomeAgain } from "./home-read.ts";
 import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-mode.ts";
 import { useFullScreenLeftAsBack } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
@@ -178,7 +179,8 @@ export function decideAgainFor(
  * session while it shows the playback, from where it starts, the session reporting on it, saying its
  * interest and watching it with the link and failure of the page's player (ViewsPlayback); and a
  * report sent at once as the player fails, so a playback the server lost before the video played,
- * which sends no report, is learned of.
+ * which sends no report, is learned of. As the video goes, Home is read again once its last report
+ * has landed, for the bar's last thing played (D763).
  */
 export function useAttachedToItsSession(props: {
   readonly session: PlaybackSession;
@@ -194,6 +196,7 @@ export function useAttachedToItsSession(props: {
   const linkReader = useLatest(props.readLinkKbps);
   const failureOf = useLatest(failure);
   const attachmentRef = useRef<Attachment | undefined>(undefined);
+  const readHomeAgain = useReadHomeAgain();
   useEffect(() => {
     const video = videoRef.current;
     if (video === null) {
@@ -210,9 +213,13 @@ export function useAttachedToItsSession(props: {
     attachmentRef.current = attached;
     return () => {
       attachmentRef.current = undefined;
-      attached.release();
+      // Home is read again once the video's last report has landed: the bar's last thing played
+      // is then this film, where it was left (D763).
+      void attached.release().then(() => {
+        readHomeAgain();
+      });
     };
-  }, [session, videoRef, mediaToken, resumePositionMs, linkReader, failureOf]);
+  }, [session, videoRef, mediaToken, resumePositionMs, linkReader, failureOf, readHomeAgain]);
   useEffect(() => {
     if (failure !== undefined) {
       attachmentRef.current?.reportNow();

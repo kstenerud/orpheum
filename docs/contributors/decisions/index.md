@@ -768,6 +768,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D760](working-notes.md#d760--a-device-holds-a-set-of-capabilities-not-a-role-video-hear-speak-and-control-no-two-of-a-persons-devices-sharing-video-hear-or-speak-amending-d120-d338-4-and-d759-23) A device holds a set of capabilities, not a role: video, hear, speak and control, no two of a person's devices sharing video, hear or speak, amending D120, D338 §4 and D759 §2–§3
 - [D761](working-notes.md#d761--a-slow-link-is-diagnosable-from-one-problem-report-the-players-recent-history-travels-in-it-the-server-logs-each-chunks-sending-and-making-and-the-slow-link-notice-offers-the-report-amending-d506-3-and-d524) A slow link is diagnosable from one problem report: the player's recent history travels in it, the server logs each chunk's sending and making, and the slow-link notice offers the report, amending D506 §3 and D524
 - [D762](working-notes.md#d762--a-guest-names-the-sessions-film-by-its-group-the-name-poster-and-length-travel-in-the-group-view-and-the-art-route-serves-its-viewer-that-poster-alone) A guest names the session's film by its group: the name, poster and length travel in the group view, and the art route serves its viewer that poster alone
+- [D763](working-notes.md#d763--the-bar-while-nothing-plays-shows-the-last-thing-played-at-any-place-which-homes-answer-carries-and-leaving-a-film-reads-again) The bar, while nothing plays, shows the last thing played at any place, which Home's answer carries and leaving a film reads again
 
 ## Archived
 
