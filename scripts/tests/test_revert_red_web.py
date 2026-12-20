@@ -54,7 +54,7 @@ class ChangedFileOrder(unittest.TestCase):
                                     rr.scope_for(path)][:3])
         self.assertEqual(runs.count(rr.TYPECHECK), 1, "the type check once, early")
 
-    def test_the_tests_its_batch_wrote_that_reach_it_run_before_all_others_browser_mode_after(self):
+    def test_the_tests_its_commits_wrote_that_reach_it_run_first_browser_mode_after_the_type_check(self):
         # revert-red-cost-2026-12-19.md, proposal 2: `vitest related` was 69% of a run's probing.
         repo = Repo(FILES)
         base = repo.commit("chore: base")
@@ -70,13 +70,37 @@ class ChangedFileOrder(unittest.TestCase):
                                                                    base, "HEAD")]
             unrelated = [attempt.command for attempt in rr.attempts_for(rr.Change(f"{SRC}/list.tsx", "M"),
                                                                         rr.scope_for(f"{SRC}/list.tsx"), base, "HEAD")]
-        self.assertEqual(runs[:2], [[*web.PROBE_RUN, "apps/web/src/sign-more.test.tsx"],
-                                    [*web.BROWSER_PROBE_RUN, "apps/web/src/sign.browser.test.tsx"]])
-        self.assertLess(runs.index(rr.TYPECHECK), runs.index(rr.scope_for(path)), "related still after")
+        browser = [*web.BROWSER_PROBE_RUN, "apps/web/src/sign.browser.test.tsx"]
+        self.assertEqual(runs[0], [*web.PROBE_RUN, "apps/web/src/sign-more.test.tsx"])
+        # A browser-mode run costs minutes, the type check 30 s (dependency-graph-audit-2026-12-20.md).
+        self.assertEqual(runs[runs.index(rr.TYPECHECK) + 1], browser, "browser mode right after the type check")
+        self.assertLess(runs.index(browser), runs.index(rr.scope_for(path)), "related still after")
         self.assertFalse(any("apps/web/src/other.test.tsx" in run for run in runs),
                          "a test of the batch that does not reach it is not its")
         # list.tsx reaches none of the batch's tests' imports: its runs begin as before.
         self.assertEqual(unrelated[0], [*web.PROBE_RUN, "apps/web/src/list.test.tsx"])
+
+
+class CommitsOwnTests(unittest.TestCase):
+    def test_a_test_another_commit_of_the_batch_wrote_is_not_run_first(self):
+        # dependency-graph-audit-2026-12-20.md: the whole batch's tests were 141 of a file's first run.
+        repo = Repo(FILES)
+        # A base of its own: the batch's tests are cached by base and head, and a base another test made
+        # alike would hand it that test's.
+        base = repo.commit("chore: the base of a batch of two commits")
+        path = f"{SRC}/sign.tsx"
+        repo.commit("feat(web): a sign that says more\n\nIt said nothing.", {
+            path: "export function Sign() { return 'more'; }\n",
+            f"{SRC}/sign-more.test.tsx": 'import { Row } from "./row.tsx";\nRow;\n',
+        })
+        repo.commit("test(web): a row of signs", {
+            f"{SRC}/sign-row.test.tsx": 'import { Sign } from "./sign.tsx";\nSign;\n',
+        })
+        with repo.cwd():
+            runs = [attempt.command for attempt in rr.attempts_for(rr.Change(path, "M"), rr.scope_for(path),
+                                                                   base, "HEAD")]
+        # sign-row.test.tsx imports it, so it runs with the tests importing it, not before them.
+        self.assertEqual(runs[0], [*web.PROBE_RUN, "apps/web/src/sign-more.test.tsx"])
 
 
 class ShippedSourceReaders(unittest.TestCase):

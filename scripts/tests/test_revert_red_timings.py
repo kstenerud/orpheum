@@ -25,7 +25,7 @@ class Kinds(unittest.TestCase):
             (rr.WEB_SUITE, None, "vitest whole suite"),
             (rr.WEB_BUILD, None, "web build"),
             (["npx", "--prefix", "web", "vitest", "run", "--root", "web", "a.test.ts"], None,
-             "vitest, an added file's importers"),
+             "vitest, the test files listed"),
             (["npm", "--prefix", "web", "run", "typecheck"], None, "web type check"),
             (["go", "test", "./internal/core/auth/..."], None, "go test, package"),
             (["go", "test", "./..."], None, "go test, whole suite"),
@@ -39,6 +39,14 @@ class Kinds(unittest.TestCase):
         ]
         for command, env, kind in cases:
             self.assertEqual(timings.kind_of(command, "", env), kind, command)
+
+    def test_a_vitest_run_of_listed_files_is_named_by_what_found_them(self):
+        # dependency-graph-audit-2026-12-20.md: one name for every list hid which run spent the time.
+        command = ["npx", "--prefix", "web", "vitest", "run", "--root", "web", "a.test.ts"]
+        self.assertEqual(timings.kind_of(command, ", found by the tests its commits wrote", None),
+                         "vitest, the tests its commits wrote")
+        self.assertEqual(timings.kind_of(command, ", found by the tests that import it", None),
+                         "vitest, the tests that import it")
 
     def test_the_summary_names_the_files_whose_own_probe_set_the_runs_length(self):
         kept = timings.Timings()

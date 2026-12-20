@@ -60,7 +60,7 @@ TS_TEST = re.compile(r"(\.test\.tsx?|(^|/)test-[^/]*\.tsx?)$")
 # A shell script is run by the Python tests that name it, as the install script and build.sh are;
 # with no such kind, a fix to one alone was a blind spot (01827a66, 2026-10-18).
 SHELL_SOURCE = re.compile(r"\.sh$")
-# A vitest test file, browser-mode or not: what a batch's own tests are (changed_web_tests).
+# A vitest test file, browser-mode or not: what the tests a file's own commits wrote are (web_tests_beside).
 WEB_TEST_FILE = re.compile(r"\.test\.tsx?$")
 
 
@@ -125,12 +125,19 @@ def changed_sources(base: str, head: str) -> list[Change]:
 
 
 @functools.cache
-def changed_web_tests(base: str, head: str) -> tuple[str, ...]:
-    """The web test files base..head added or changed, relative to web/: the tests the batch wrote
-    for what it changed (revert_red_web.direct_then_types)."""
-    out = _git("diff", "--name-only", "--diff-filter=AM", f"{base}...{head}", "--", "web/").stdout
-    return tuple(path.removeprefix("web/") for path in out.splitlines()
-                 if TS_SOURCE.search(path) and WEB_TEST_FILE.search(path))
+def web_tests_beside(base: str, head: str, path: str) -> tuple[str, ...]:
+    """The web test files added or changed, relative to web/, in the commits of base..head that
+    changed path: the tests written for it (revert_red_web.direct_then_types). The whole batch's
+    were 215 tests on a branch of 214 commits, and a file's first run took 141 of them, 154 s, and
+    40 browser-mode ones, 314 s, before a type check settled it (dependency-graph-audit-2026-12-20.md)."""
+    commits = _git("log", "--format=%H", f"{base}..{head}", "--", path).stdout.split()
+    tests: dict[str, None] = {}
+    for commit in commits:
+        out = _git("diff-tree", "--no-commit-id", "--name-only", "-r", "--diff-filter=AM", commit,
+                   "--", "web/").stdout
+        tests.update((name.removeprefix("web/"), None) for name in out.splitlines()
+                     if TS_SOURCE.search(name) and WEB_TEST_FILE.search(name))
+    return tuple(sorted(tests))
 
 
 def is_test_file(path: str) -> bool:

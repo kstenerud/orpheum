@@ -162,26 +162,29 @@ def added_file_scope(tree: str, path: str) -> list[str] | None:
 BROWSER_PROBE_RUN = vitest("run", browser=True)
 
 
-def batch_tests_first(tree: str, path: str, batch_tests: tuple[str, ...]) -> list[Attempt]:
-    """A changed web file's first runs: the tests its batch added or changed (`batch_tests`, relative
-    to web/) that reach it by imports, outside browser mode, then in it. They are the likeliest to
-    notice its revert, and a red there spares `vitest related`, 739 s of one run's 1,071 s of probing
-    (revert-red-cost-2026-12-19.md, proposal 2; the owner's go the same day). Empty when none does."""
+def batch_tests_first(tree: str, path: str, batch_tests: tuple[str, ...]) -> tuple[list[Attempt], list[Attempt]]:
+    """A changed web file's runs of the tests its own commits added or changed (`batch_tests`,
+    relative to web/, revert_red_changes.web_tests_beside) that reach it by imports: those outside
+    browser mode, to run first, and those in it, to run after the type check. They are the likeliest
+    to notice its revert, and a red there spares `vitest related`, 739 s of one run's 1,071 s of
+    probing (revert-red-cost-2026-12-19.md, proposal 2; the owner's go the same day). A browser-mode
+    run costs minutes where the type check costs 30 s, so it waits on it (dependency-graph-audit-2026-12-20.md)."""
     reaching = set(importing_tests(tree, path))
     own = [test for test in batch_tests if test in reaching]
     unit = [test for test in own if ".browser.test." not in test]
     browser = [test for test in own if ".browser.test." in test]
-    return [*([Attempt([*PROBE_RUN, *unit], ", found by the tests its batch wrote")] if unit else []),
-            *([Attempt([*BROWSER_PROBE_RUN, *browser], ", found by the browser-mode tests its batch wrote")]
-              if browser else [])]
+    return ([Attempt([*PROBE_RUN, *unit], ", found by the tests its commits wrote")] if unit else [],
+            [Attempt([*BROWSER_PROBE_RUN, *browser], ", found by the browser-mode tests its commits wrote")]
+            if browser else [])
 
 
 def direct_then_types(tree: str, path: str, batch_tests: tuple[str, ...] = ()) -> list[Attempt]:
-    """A changed web file's first runs: the tests its batch wrote that reach it (batch_tests_first),
+    """A changed web file's first runs: the tests its commits wrote that reach it (batch_tests_first),
     then the tests importing it itself (browser-mode files left to their own runs), then the type
-    check, as other_builds makes it, before every test that reaches it."""
-    own = batch_tests_first(tree, path, batch_tests)
+    check, as other_builds makes it, then its commits' browser-mode tests, before every test that
+    reaches it."""
+    own, own_browser = batch_tests_first(tree, path, batch_tests)
     direct = [test for test in importing_tests(tree, path, depth=1) if ".browser.test." not in test]
     first = [Attempt([*PROBE_RUN, *direct], ", found by the tests that import it")] if direct else []
     return [*own, *(attempt for attempt in first if attempt not in own),
-            Attempt(TYPECHECK, ", found by the type check", None, True)]
+            Attempt(TYPECHECK, ", found by the type check", None, True), *own_browser]

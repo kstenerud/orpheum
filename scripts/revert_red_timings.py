@@ -126,7 +126,8 @@ def timed(timings: Timings, path: str, kind: str, lock: threading.Lock | None,
 
 def kind_of(command: list[str], label: str, env: dict[str, str] | None) -> str:
     """A run's kind, as the report sums them: the browser tier, the store's integration tier, a Go
-    package or the whole Go suite, vitest's related tests or its whole suite, the type check, a
+    package or the whole Go suite, vitest's related tests, a list of its test files by what its
+    label says found them, or its whole suite, the type check, a
     compile for another system, or the Python tests."""
     text = " ".join(command)
     if "browser-tier" in text:
@@ -139,7 +140,10 @@ def kind_of(command: list[str], label: str, env: dict[str, str] | None) -> str:
     if "vitest" in text and CATALOGUE_TEST in text:
         return "vitest, the catalogue's own test"
     if "vitest" in text:
-        return "vitest, an added file's importers"
+        # By the run's label, which says which list it was: named once for every list, "an added
+        # file's importers", it sent the dependency-graph audit (2026-12-20) after the wrong code.
+        found = label.removeprefix(", found by ")
+        return f"vitest, {found}" if found != label and found else "vitest, the test files listed"
     if command[-2:] == ["run", "build"]:
         return "web build"
     if command[:3] == ["npm", "--prefix", "web"]:

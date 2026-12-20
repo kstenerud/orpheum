@@ -96,7 +96,7 @@ from revert_red_claims import VQ_FILE, refactor_only, unticked_items, verificati
 from emitted_js import emits_the_same_between
 from revert_red_cosmetic import GO_SOURCE, PY_SOURCE, is_cosmetic, is_package_clause_only
 from revert_red_changes import (GO_GENERATED_QUERIES, GO_TEST_SUPPORT, SHELL_SOURCE, STORE_SCHEMA,  # noqa: F401 (tests reach them here)
-                                Change, changed_sources, changed_web_tests, claims_behavior_change, commit_type, is_probed_kind,
+                                Change, changed_sources, web_tests_beside, claims_behavior_change, commit_type, is_probed_kind,
                                 is_python, is_test_file, types_touching)
 from revert_red_dependents import (GO_SHIPPED_SOURCE_READERS, git_run as _git, go_dependents, go_module,  # noqa: F401 (tests reach rev_exists here)
                                    python_tests_naming, python_tests_reaching, rev_exists, toplevel,
@@ -260,8 +260,8 @@ def attempts_for(change: Change, first: list[str], base: str = "", head: str = "
         # The tests importing it directly, then the type check, seconds each, before every test that
         # reaches it: eight changed files' related runs, 110-140 s green each, came before a type check
         # red in 30 s (the test-regime audit of 2026-10-31, R3). An added file's first run is already
-        # the tests importing it (added_file_scope). Before all, the tests its batch wrote that reach it.
-        own = changed_web_tests(base, head) if base and head else ()
+        # the tests importing it (added_file_scope). Before all, the tests its own commits wrote that reach it.
+        own = web_tests_beside(base, head, change.path) if base and head else ()
         attempts = [*direct_then_types(toplevel(), change.path, own), *attempts]
     if TS_SOURCE.search(change.path) or SHELL_SOURCE.search(change.path):
         # The Go tests that read every shipped source as text, a few seconds, before the wide run.
