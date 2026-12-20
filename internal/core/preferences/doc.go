@@ -23,12 +23,12 @@
 //     rule sql-only-in-store and TestArch_OnlyStoreImportsDatabaseSQL.
 //   - It is the only package that writes the preference and file_sound_offset tables. Enforced by
 //     TestArch_EachTableHasOneWritingPackage.
-//   - A file's sound offset is every person's, an admin's, until a person sets their own, which
-//     holds for them alone until they forget it; 0 for every person's leaves no row. A copy's fold
-//     gives the file kept every person's where it has none (D537). Enforced by
-//     TestSoundOffset_APersonsOwnOverridesEveryonesForThemUntilForgotten,
+//   - A file's sound offset is an admin's alone, every person's; a person keeps none of their own,
+//     and an old row of one is read by nothing; 0 leaves no row. A copy's fold gives the file kept
+//     every person's where it has none (D537, D754 §3). Enforced by
+//     TestSoundOffset_EveryonesHoldsForEveryPersonAndAnOldOwnIsReadByNothing,
 //     TestMoveChoicesToCopysFile_MovesEveryonesSoundOffsetWhereTheFileHasNone and
-//     TestFileSoundOffset_EveryonesIsAnAdminsAndAPersonsOwnOverridesItUntilForgotten
+//     TestFileSoundOffset_AnAdminsIsEveryPersonsAndAPersonKeepsNoneOfTheirOwn
 //     (internal/core/api).
 //   - An admin's look at the files that failed is their own: the time of it, and the rows seen that
 //     keep no time (D583 §3). Enforced by
