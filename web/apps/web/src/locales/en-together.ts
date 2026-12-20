@@ -28,6 +28,8 @@ export const enTogether = {
       "This browser cannot keep in step with the others. On an iPhone or iPad, update to iOS 17.1 or later, then open the link again.",
     name: "Your name",
     join: "Join",
+    // Under Join: not joining, which leaves for the product's site (the owner, 2026-12-20).
+    decline: "Decline",
     leaveOtherToJoin: "Leave {{host}}'s session to join this one?",
     leaveOwnToJoin: "Leave your own session to join this one? It ends for everyone in it.",
     leaveAndJoin: "Leave and join",

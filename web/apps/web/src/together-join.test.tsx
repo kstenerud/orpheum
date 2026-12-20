@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { createNavigation } from "./navigation.ts";
 import { MeContext } from "./signed-in-me.ts";
 import { JoinForm } from "./together-join.tsx";
 import {
@@ -18,9 +19,49 @@ import {
   submit,
   type Heard,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { fakePlace, withServices } from "./test-services.tsx";
 
 describe("joining by a link", () => {
+  // The owner, 2026-12-20: "The watch together invite page should have a decline button as well. We
+  // can just make it go to [the project's site]." Only the server's suggestion names it (D391 §7).
+  it("declines by its Decline, which leaves for the site the server names and joins nothing", async () => {
+    const services = servedBy(
+      { "POST /together/join/check": [200, { website: "https://project.example" }] },
+      [],
+    );
+    const place = fakePlace("/together");
+    let submitted = 0;
+    const mounted = await mount(
+      withServices(
+        <JoinForm
+          secret="a-secret"
+          onSubmitted={() => {
+            submitted += 1;
+          }}
+          onJoined={() => undefined}
+        />,
+        { ...services, navigation: createNavigation(place) },
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Decline"));
+    expect(place.left).toEqual(["https://project.example"]);
+    expect(submitted).toBe(0);
+    mounted.unmount();
+  });
+
+  it("offers no Decline where the server names no site, as a build that suggests none", async () => {
+    const services = servedBy({ "POST /together/join/check": [200, {}] }, []);
+    const mounted = await mount(
+      withServices(
+        <JoinForm secret="a-secret" onSubmitted={() => undefined} onJoined={() => undefined} />,
+        services,
+      ),
+    );
+    expect(buttonWithText(mounted.container, "Join")).toBeDefined();
+    expect(buttonWithText(mounted.container, "Decline")).toBeUndefined();
+    mounted.unmount();
+  });
+
   it("tells a guest whose link no longer works that invitations are short-lived and to ask for another (D346)", async () => {
     const services = servedBy(
       {

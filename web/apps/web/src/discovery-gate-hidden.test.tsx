@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import type { Start } from "./discovery-start.ts";
-import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import type { GateParts } from "./discovery-reach.ts";
 
 let mounted: Mounted | undefined;
@@ -52,7 +52,6 @@ describe("a discovery's gate reaching its core over WebRTC (D482 §3)", () => {
       reachWays: { isNeededHidden, connect },
     };
     mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     await settleUntil(() => handed.length > 0);
     expect(handed[0]).toEqual({ newPeer: newBrowserPeer, page: document, isNeededHidden });
   });

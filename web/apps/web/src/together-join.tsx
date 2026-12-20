@@ -46,7 +46,8 @@ function otherSessionOf(cause: unknown): OtherSession | undefined {
 }
 
 /**
- * Joining by a link: the name the others will see, and Join (watch-together.md: one Join). Someone
+ * Joining by a link: the name the others will see, and Join (watch-together.md: one Join), or Decline,
+ * which leaves for the project's site, as the server names it (the owner, 2026-12-20). Someone
  * signed in here is asked no name: the line says they join as their account's, which the join sends,
  * and Join waits, busy, while who they are is still being read (the owner, 2026-12-04: a field filled
  * in from the account came empty when the account loaded late).
@@ -66,11 +67,11 @@ export function JoinForm(props: {
   const canFollow = useServices().canFollowAGroup();
   const joinAs = useJoinAs();
   const [typedName, setTypedName] = useState("");
-  const linkState = useLinkState(props.secret, canFollow);
+  const link = useLinkState(props.secret, canFollow);
   const join = useJoin(props);
   const fields = useFormFields(join.failure, failedFields(join.failure, joinWords(t)));
-  if (!canFollow || linkState !== "admits") {
-    return <NoFormYet canFollow={canFollow} linkState={linkState} />;
+  if (!canFollow || link.state !== "admits") {
+    return <NoFormYet canFollow={canFollow} linkState={link.state} />;
   }
   const { other, isBusy, problem } = join;
   return (
@@ -90,27 +91,76 @@ export function JoinForm(props: {
         }
       }}
     >
-      {joinAs.kind === "asked" ? (
-        <>
-          <p>{t("together.joinExplain")}</p>
-          <JoinNameField name={typedName} setTypedName={setTypedName} fields={fields} />
-        </>
-      ) : (
-        <p>
-          {joinAs.kind === "known"
-            ? t("together.joinAsExplain", { name: joinAs.name })
-            : t("together.joinWaitingExplain")}
-        </p>
-      )}
+      <JoinExplain joinAs={joinAs} name={typedName} setTypedName={setTypedName} fields={fields} />
       {problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
       )}
       {other === undefined ? (
-        <SubmitButton label={t("together.join")} isBusy={isBusy || joinAs.kind === "waiting"} />
+        <JoinOrDecline
+          isBusy={isBusy}
+          isJoinBusy={isBusy || joinAs.kind === "waiting"}
+          declinedTo={link.declinedTo}
+        />
       ) : (
         <LeaveOtherToJoin other={other} isBusy={isBusy} onStay={join.stay} />
       )}
     </CredentialsForm>
+  );
+}
+
+/** What the form says of who joins: asked a name, told the account's, or waiting on it. */
+function JoinExplain(props: {
+  readonly joinAs: JoinAs;
+  readonly name: string;
+  readonly setTypedName: (name: string) => void;
+  readonly fields: FormFields;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { joinAs } = props;
+  if (joinAs.kind === "asked") {
+    return (
+      <>
+        <p>{t("together.joinExplain")}</p>
+        <JoinNameField name={props.name} setTypedName={props.setTypedName} fields={props.fields} />
+      </>
+    );
+  }
+  return (
+    <p>
+      {joinAs.kind === "known"
+        ? t("together.joinAsExplain", { name: joinAs.name })
+        : t("together.joinWaitingExplain")}
+    </p>
+  );
+}
+
+/**
+ * Join, busy while isJoinBusy, and Decline under it, which leaves for declinedTo, the project's site;
+ * no Decline where the server names none.
+ */
+function JoinOrDecline(props: {
+  readonly isBusy: boolean;
+  readonly isJoinBusy: boolean;
+  readonly declinedTo: string | undefined;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const { declinedTo } = props;
+  return (
+    <>
+      <SubmitButton label={t("together.join")} isBusy={props.isJoinBusy} />
+      {declinedTo === undefined ? null : (
+        <button
+          type="button"
+          disabled={props.isBusy}
+          onClick={() => {
+            navigation.leave(declinedTo);
+          }}
+        >
+          {t("together.decline")}
+        </button>
+      )}
+    </>
   );
 }
 

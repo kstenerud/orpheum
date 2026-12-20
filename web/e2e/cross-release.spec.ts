@@ -102,6 +102,18 @@ async function neverBlack(page: Page, steps: () => Promise<void>): Promise<void>
   expect(await shown(), "the page is black: it shows nothing").not.toBe("");
 }
 
+/**
+ * Presses Connect where a release's loader asks for it: a link opened on that page before D767, and
+ * opens on what it is for since, so a later release's loader asks nothing.
+ */
+async function pressesConnectIfAsked(page: Page): Promise<void> {
+  const connect = page.getByRole("button", { name: "Connect" });
+  await expect(connect.or(page.getByLabel("Your name"))).toBeVisible({ timeout: 30_000 });
+  if (await connect.isVisible()) {
+    await connect.click();
+  }
+}
+
 /** Registers name, opens Films, and loads the Update page by its address. */
 async function reachesUpdate(page: Page, name: string, link: string): Promise<void> {
   // Signed in once registered; the shell's Films is pressed.
@@ -151,7 +163,9 @@ for (const tag of releasedTags()) {
         const link = await invitationThrough(api, token, discovery);
         await neverBlack(page, async () => {
           await page.goto(link);
-          await page.getByRole("button", { name: "Connect" }).click();
+          if (pairing.loader(tag) !== undefined) {
+            await pressesConnectIfAsked(page);
+          }
           await (pairing.isRefusedByTheCore(tag)
             ? saysItIsTooOld(page, `admin-${project}`)
             : reachesUpdate(page, `admin-${project}`, link));

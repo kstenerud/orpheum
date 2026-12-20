@@ -7,11 +7,6 @@
  */
 export const enDiscovery = {
   discovery: {
-    link: {
-      heading: "Your server's link",
-      text: "This link leads to a server someone runs for you. Connect to it to sign in or join.",
-      connect: "Connect",
-    },
     connecting: "Connecting to the server…",
     plainHttp: {
       note: "This page is open over plain http, so your browser turns off voice in Watch Together, copying links and installing the app. They work at the server's https address, which it has once it's paired with an Orpheum account.",

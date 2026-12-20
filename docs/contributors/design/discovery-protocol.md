@@ -735,9 +735,11 @@ and fingerprint (built 2026-10-14 for registration and Watch Together links).
   full set; C3; built 2026-10-13 for registration links, invitations and own links, and 2026-10-14
   for Watch Together's links, each unused one sent with a life to the end of the next day and sent
   again daily, since a session has no end the core knows of in advance [I]). The page sends `H`, and the secret goes to the core over the direct
-  path. `/locate` is spent by a click on the page, never by its loading, so a mail scanner opening
-  the link spends nothing [I, S11, U10]. "Open in Safari", where an in-app browser is detected,
-  shows before that click (U2-1) [I].
+  path. The page reaches the core as it loads, with
+  no click of its own (D767, amending the click this once asked): no core registers a number of
+  uses, so a mail scanner opening the link spends nothing, the link spent only by the form or the
+  Join on the core's page [I, S11, U10]. "Open in Safari", where an in-app browser is detected,
+  shows where the reach fails for want of a service worker (U2-1) [I].
 - **The core is the only issuer of locators** (C3, S11). `/locate` returns the paths and a
   **bootstrap token**: issued by `/locate`, usable for `/paths` and offers for a few minutes, never
   renewed (X10). The device registers or signs in over the direct path; the core then hands it a

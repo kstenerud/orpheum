@@ -95,7 +95,7 @@ export function GateMessage(props: {
   if (props.phase === "noWorker") {
     return <OpenInBrowser after={props.after} />;
   }
-  if (props.phase === "connecting" || props.phase === "waiting") {
+  if (props.phase === "connecting") {
     return (
       <CredentialsForm heading={t("discovery.connecting")} onSubmit={() => undefined}>
         {null}

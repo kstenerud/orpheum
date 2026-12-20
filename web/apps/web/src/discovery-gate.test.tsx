@@ -104,13 +104,14 @@ describe("where a page served by a discovery starts", () => {
 });
 
 describe("the gate a discovery's page opens on", () => {
-  it("spends a link only on its click, never on the page's loading (the protocol's §3.1)", async () => {
+  // The owner, 2026-12-20: "the invite link brought me to this other page where the only option is
+  // to connect. I'm not sure what the point of it is". No visit spends a link (D767).
+  it("reaches a link's core as the page loads, no click asked", async () => {
     const heard: string[] = [];
-    const start = linkStart;
-    mounted = await mount(<DiscoveryGate start={start} parts={partsOf(discovery({}, heard))} />);
-    expect(mounted.container.textContent).toContain("Your server's link");
-    expect(heard).toEqual([]);
-    await click(buttonWithText(mounted.container, "Connect"));
+    mounted = await mount(
+      <DiscoveryGate start={linkStart} parts={partsOf(discovery({}, heard))} />,
+    );
+    expect(buttonWithText(mounted.container, "Connect")).toBeUndefined();
     const page = mounted.container;
     await settleUntil(() => page.textContent.includes("This link no longer finds its server"));
     expect(heard).toEqual([`/locate {"hash":"${await locateHash("a-links-secret")}"}`]);
@@ -131,7 +132,6 @@ describe("the gate a discovery's page opens on", () => {
     expect(gone).toBe(1);
     mounted.unmount();
     mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     const page = mounted.container;
     await settleUntil(() => page.textContent.includes("This link no longer finds its server"));
     expect(gone).toBe(1);
@@ -147,7 +147,6 @@ describe("the gate a discovery's page opens on", () => {
     // No RTCPeerConnection here: the connection fails as one through no path would.
     const fetched = discovery({ "/locate": [200, located], "/dead-end": [204, {}] }, heard);
     mounted = await mount(<DiscoveryGate start={linkStart} parts={partsOf(fetched)} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     const page = mounted.container;
     await settleUntil(() => heard.at(-1)?.startsWith("/dead-end") === true);
     expect(page.textContent).toContain("Can't reach the server from this network");
@@ -166,7 +165,6 @@ describe("the gate a discovery's page opens on", () => {
     const fetched = discovery({ "/locate": [200, located], "/dead-end": [204, {}] }, heard);
     try {
       mounted = await mount(<DiscoveryGate start={linkStart} parts={partsOf(fetched)} />);
-      await click(buttonWithText(mounted.container, "Connect"));
       const page = mounted.container;
       await settleUntil(() => heard.at(-1)?.startsWith("/dead-end") === true);
       expect(page.textContent).toContain("This browser couldn't finish connecting to the server");
@@ -233,7 +231,6 @@ describe("the gate a discovery's page opens on", () => {
     const heard: string[] = [];
     const failed = unreachedCore(v6Only, { probe: { url: probe, isAnswering: false } }, heard);
     const shown = await mount(<DiscoveryGate start={linkStart} parts={partsOf(failed)} />);
-    await click(buttonWithText(shown.container, "Connect"));
     await settleUntil(() => heard.at(-1)?.startsWith("/dead-end") === true);
     expect(shown.container.textContent).toContain("This network seems to have no IPv6");
     expect(heard.at(-1)).toContain(`"ipv6":"no"`);
@@ -247,7 +244,6 @@ describe("the gate a discovery's page opens on", () => {
       heardAnswered,
     );
     mounted = await mount(<DiscoveryGate start={linkStart} parts={partsOf(answered)} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     await settleUntil(() => heardAnswered.at(-1)?.startsWith("/dead-end") === true);
     expect(mounted.container.textContent).not.toContain("no IPv6");
     expect(heardAnswered.at(-1)).toContain(`"ipv6":"yes"`);
@@ -259,7 +255,6 @@ describe("the gate a discovery's page opens on", () => {
     const v6Only = [{ kind: "ipv6", url: "https://v6.k7xq2.zone.example" }];
     const fetched = unreachedCore(v6Only, "203.0.113.0/24", heard);
     mounted = await mount(<DiscoveryGate start={linkStart} parts={partsOf(fetched)} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     await settleUntil(() => heard.at(-1)?.startsWith("/dead-end") === true);
     expect(mounted.container.textContent).toContain(
       "This network seems to have no IPv6, and your server has no IPv4 way in yet",
@@ -286,7 +281,6 @@ describe("the gate a discovery's page opens on", () => {
           parts={partsOf(unreachedCore(paths, clientPrefix, heard))}
         />,
       );
-      await click(buttonWithText(shown.container, "Connect"));
       await settleUntil(() => heard.at(-1)?.startsWith("/dead-end") === true);
       expect(shown.container.textContent).toContain(
         "Try your phone's mobile data, or another Wi-Fi",
@@ -326,7 +320,6 @@ describe("the gate a discovery's page opens on", () => {
       },
     };
     mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     await settleUntil(() => reached.length > 0);
     expect(reached).toEqual(["https://v4.k7xq2.zone.example"]);
     expect(connected).toEqual([{ coreId: "k7xq2", fingerprint }]);
@@ -378,7 +371,6 @@ describe("the gate a discovery's page opens on", () => {
     const connected: KeptCore[] = [];
     const parts: GateParts = { ...partsOf(fetched, connected), sessionOf: () => held };
     mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     await settleUntil(() => connected.length > 0);
     expect(heard).toEqual([
       `/locate {"hash":"${await locateHash("a-links-secret")}"}`,
@@ -720,7 +712,6 @@ async function reachedWithNoWorker(): Promise<{
     },
   };
   mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
-  await click(buttonWithText(mounted.container, "Connect"));
   return { container: mounted.container, heard, isTried: () => isTried };
 }
 

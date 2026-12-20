@@ -13,7 +13,7 @@ import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
-import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import type { GateParts } from "./discovery-reach.ts";
 
 /** Go's chains of key changes (discovery/proof's rekey_vectors_test.go), as far as this test reads. */
@@ -108,7 +108,6 @@ describe("a discovery's gate reaching a core whose key changed since its link (D
       fingerprint: keyOf(0).fingerprint,
     };
     mounted = await mount(<DiscoveryGate start={{ kind: "link", link }} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     await settleUntil(() => connected.length > 0);
     expect(connected).toEqual([{ coreId: vectors.coreId, fingerprint: keyOf(2).fingerprint }]);
   });

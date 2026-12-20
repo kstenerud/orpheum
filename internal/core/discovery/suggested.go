@@ -15,6 +15,9 @@ import "github.com/kstenerud/orpheum/discovery/trust"
 type Suggestion struct {
 	Issuer  string
 	Genesis trust.Signed
+	// Website is the project's site, where a guest who declines a Watch Together link is sent (the
+	// owner, 2026-12-20); empty for a build that suggests none.
+	Website string
 }
 
 // Suggested is the paid service's suggestion (D390 §1, D391 §7).
@@ -23,7 +26,8 @@ type Suggestion struct {
 // statement and its signature files, verbatim.
 func Suggested() Suggestion {
 	return Suggestion{
-		Issuer: "https://orpheum.cc",
+		Issuer:  "https://orpheum.cc",
+		Website: "https://www.orpheum-app.com",
 		//nolint:lll // a signed statement, verbatim: its key lines cannot be wrapped
 		Genesis: trust.Signed{
 			Payload: `orpheum-signed root 1

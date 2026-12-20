@@ -88,7 +88,6 @@ test("a browser registers and plays through a discovery, over WebRTC, its core's
     message.text().includes("requests now go over WebRTC"),
   );
   await page.goto(link);
-  await page.getByRole("button", { name: "Connect" }).click();
   await movedToWebrtc;
   // A name of each browser's own: the browsers share one core.
   await registerAndOpenFilms(page, `guest-${test.info().project.name}`);
@@ -240,7 +239,6 @@ test("a page on the discovery's origin plays from its core's own name, its poste
   const mediaToCore = page.waitForEvent("console", (message) =>
     message.text().includes("media now goes over the core's name"),
   );
-  await page.getByRole("button", { name: "Connect" }).click();
   await movedToCore;
   await mediaToCore;
   await registerAndOpenFilms(page, `direct-${test.info().project.name}`);
@@ -290,7 +288,6 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
     // core over WebRTC through the discovery, the path no test routing carries: the film's bytes
     // through Playwright's routing held up both pages' calls for minutes.
     await guest.goto(await invitationThrough(api, token, discovery));
-    await guest.getByRole("button", { name: "Connect" }).click();
     const guestName = `viewer-${test.info().project.name}`;
     await registerAndOpenFilms(guest, guestName);
     await signIn(host);
@@ -300,7 +297,6 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
     const fragment = link.slice(link.indexOf("#") + 1).split(".");
     await awaitLocatable(api, discovery.address, fragment[1] ?? "");
     await guest.goto(link);
-    await guest.getByRole("button", { name: "Connect" }).click();
     await joinSignedIn(guest, link);
     await hostPlays(host, warmUpFilm);
     // The film goes on for the guest too, its loads carrying their membership.
@@ -390,7 +386,6 @@ test("a guest not signed in keeps reaching the core through the discovery after 
     const fragment = link.slice(link.indexOf("#") + 1).split(".");
     await awaitLocatable(api, discovery.address, fragment[1] ?? "");
     await guest.goto(link);
-    await guest.getByRole("button", { name: "Connect" }).click();
     await join(guest, link);
     // Its transport grows past the connection the link's offer opened, as joining's requests crowd
     // it; to four only under more (rtc-transport.ts's growWhenEachCarries).

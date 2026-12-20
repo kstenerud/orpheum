@@ -157,7 +157,6 @@ describe("the loader's page while its path is lost (§28)", () => {
       run({ major: 1 } as unknown as OrpheumLoader);
     });
     mounted = await mount(<DiscoveryGate start={linkTo(served.fingerprint)} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     const page = mounted.container;
     await settleUntil(() => page.textContent.includes(waitingWords));
     expect(page.textContent).not.toContain("Can't reach the server from this network");
@@ -191,7 +190,6 @@ describe("the loader's page while its path is lost (§28)", () => {
       });
     });
     mounted = await mount(<DiscoveryGate start={linkTo(anotherFingerprint)} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     const page = mounted.container;
     await settleUntil(() => page.textContent.includes("Can't reach the server from this network"));
     await vi.advanceTimersByTimeAsync(2 * pathLostRetryMostMs);
@@ -224,8 +222,9 @@ describe("the loader's page while its path is lost (§28)", () => {
       client: { clientApi: "https://discovery.example/client/v1", fetch: holdingTheFirst },
     };
     mounted = await mount(<DiscoveryGate start={linkTo(anotherFingerprint)} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     const page = mounted.container;
+    // The page asks on its own, no Connect pressed (D767): the clock moves once the ask is out.
+    await settleUntil(() => locates === 1);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(discoveryAnswerMs);
     });
@@ -299,7 +298,6 @@ describe("the loader's page while its path is lost (§28)", () => {
       return Promise.reject(channelClosed());
     }, heard);
     mounted = await mount(<DiscoveryGate start={linkTo(anotherFingerprint)} parts={parts} />);
-    await click(buttonWithText(mounted.container, "Connect"));
     const page = mounted.container;
     await settleUntil(() => page.textContent.includes(waitingWords));
     expect(page.textContent).toContain(

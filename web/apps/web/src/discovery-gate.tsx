@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { targetOfSession, type KeptCore, type Target } from "@orpheum/sdk/core-target";
-import {
-  KeyRefused,
-  NotFound,
-  proofRefusal,
-  type DeadEndCause,
-  type LinkFragment,
-} from "@orpheum/sdk/discovery";
+import { KeyRefused, proofRefusal, type DeadEndCause } from "@orpheum/sdk/discovery";
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -19,7 +12,7 @@ import { RealmSignIn, type RealmProblem } from "./realm-sign-in.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { copyToClipboard } from "./clipboard.ts";
 import { dateTimeText } from "./date-time-text.ts";
-import { rememberedRealm, rememberRealm, targetOfLink, type Start } from "./discovery-start.ts";
+import { rememberedRealm, rememberRealm, type Start } from "./discovery-start.ts";
 import { i18n } from "./i18n.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
@@ -72,14 +65,12 @@ const phasesTellingWhatHappened: ReadonlySet<Phase> = new Set<Phase>([
 ]);
 
 /**
- * The phase a start opens in: a link waits for its click; a remembered core is reached at once; with
- * neither, the realm sign-in where the discovery has realms.
+ * The phase a start opens in: a link's core, a hand-off's or a remembered one is reached at once
+ * (D767); with none, the realm sign-in where the discovery has realms.
  */
 function firstPhase(start: Start, parts: GateParts): Phase {
-  if (start.kind === "link") {
-    return "waiting";
-  }
   if (
+    start.kind === "link" ||
     start.kind === "handoff" ||
     (start.kind === "remembered" && parts.sessionOf(start.core) !== undefined)
   ) {
@@ -99,9 +90,9 @@ function happenedAtStart(start: Start): string | undefined {
 }
 
 /**
- * The page a discovery's origin opens on, until the core is reached (webrtc-transport.md W4c): a link
- * is spent by a click, never by loading the page (the protocol's §3.1); a remembered core is reached at
- * once; with neither, the page says how to get in. When nothing reaches the core, it says so for
+ * The page a discovery's origin opens on, until the core is reached (webrtc-transport.md W4c): a
+ * link's core or a remembered one is reached at once, a link spent by nothing done here (D767); with
+ * neither, the page says how to get in. When nothing reaches the core, it says so for
  * whoever reads it and tells the discovery (§3.6).
  */
 export function DiscoveryGate(props: {
@@ -134,18 +125,6 @@ export function DiscoveryGate(props: {
         onSending={setIsRealmSending}
         onEnded={setPhase}
         after={after}
-      />
-    );
-  }
-  if (start.kind === "link" && phase === "waiting") {
-    const { link } = start;
-    return (
-      <LinkPage
-        onConnect={() => {
-          setPhase("connecting");
-          const core = { coreId: link.coreId, fingerprint: link.fingerprint };
-          reachThen(core, () => targetOfLinkOrHeld(parts, core, link));
-        }}
       />
     );
   }
@@ -267,37 +246,6 @@ function ServerChanged(props: {
       <button type="button" className="quiet" disabled={props.isSending} onClick={props.onCancel}>
         {t("discovery.changed.cancel")}
       </button>
-    </CredentialsForm>
-  );
-}
-
-/**
- * The target a link finds; or, once the link is spent, what this browser gained by it: the same link
- * opened again after its guest joined found no server, and the page said so (the owner, 2026-10-15).
- */
-async function targetOfLinkOrHeld(
-  parts: GateParts,
-  core: KeptCore,
-  link: LinkFragment,
-): Promise<Target> {
-  try {
-    return await targetOfLink(parts.client, link);
-  } catch (problem: unknown) {
-    const held = parts.sessionOf(core);
-    if (problem instanceof NotFound && held !== undefined) {
-      return await targetOfSession(parts.client, held);
-    }
-    throw problem;
-  }
-}
-
-/** A link's page: what it is, and the click that spends it. */
-function LinkPage(props: { readonly onConnect: () => void }): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <CredentialsForm heading={t("discovery.link.heading")} onSubmit={props.onConnect}>
-      <p>{t("discovery.link.text")}</p>
-      <button type="submit">{t("discovery.link.connect")}</button>
     </CredentialsForm>
   );
 }

@@ -115,18 +115,16 @@ test("a discovery's page with no link and no server reached before says how to g
   await stopRouting(page);
 });
 
-test("a discovery's page spends a link only on its click, and says when it finds nothing", async ({
+test("a discovery's page reaches a link's core as it loads, no click asked, and says when it finds nothing (D767)", async ({
   page,
 }) => {
   const asked = await asADiscoverysPage(page);
   // A link leads to its core's own client origin (D308).
   await page.goto(`${clientOriginOf("k7xq2")}/register#k7xq2.a-links-secret.${fingerprint}`);
-  await expect(page.getByRole("heading", { name: "Your server's link" })).toBeVisible();
-  expect(asked).toEqual([]);
-  await page.getByRole("button", { name: "Connect" }).click();
   await expect(
     page.getByRole("heading", { name: "This link no longer finds its server" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect" })).toBeHidden();
   expect(asked).toEqual(["/client/v1/locate"]);
   await stopRouting(page);
 });

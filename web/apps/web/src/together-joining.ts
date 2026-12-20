@@ -23,9 +23,9 @@ type Joined = components["schemas"]["JoinTogetherOutputBody"];
 export interface JoinRequests {
   /**
    * Whether the link of secret would admit its holder now: false where the server has no such link
-   * (404), true otherwise, a failed asking too.
+   * (404), true otherwise, a failed asking too; and where the server sends a guest who declines.
    */
-  readonly isLinkAdmitting: (secret: string) => Promise<boolean>;
+  readonly checkLink: (secret: string) => Promise<LinkAnswer>;
   /** Joins as asked, with the click's idempotency key; fails with why it was refused. */
   readonly join: (asked: JoinAsked, idempotencyKey: string) => Promise<Joined>;
 }
@@ -35,16 +35,16 @@ export function useJoinRequests(): JoinRequests {
   const { api } = useServices();
   return useMemo(
     () => ({
-      isLinkAdmitting: async (secret) => {
+      checkLink: async (secret) => {
         try {
           // Keyed as every POST is (D244 §4), though asking twice changes nothing.
-          const { response } = await api.POST("/together/join/check", {
+          const { data, response } = await api.POST("/together/join/check", {
             body: { secret },
             ...idempotent(newIdempotencyKey()),
           });
-          return response.status !== 404;
+          return { isAdmitted: response.status !== 404, website: data?.website };
         } catch {
-          return true;
+          return { isAdmitted: true };
         }
       },
       join: async (asked, idempotencyKey) =>
@@ -56,8 +56,20 @@ export function useJoinRequests(): JoinRequests {
   );
 }
 
+/** The server's answer of a link: whether it admits, and the project's site where it names one. */
+interface LinkAnswer {
+  readonly isAdmitted: boolean;
+  readonly website?: string | undefined;
+}
+
 /** What the server says of a link before its form shows: whether it admits, or "asking" meanwhile. */
 export type LinkState = "asking" | "admits" | "refused";
+
+/** A link's state, and where Decline sends its guest: undefined where the server names no site. */
+export interface LinkRead {
+  readonly state: LinkState;
+  readonly declinedTo: string | undefined;
+}
 
 /**
  * Whether the link of secret would admit its holder now, asked before its form shows where it may
@@ -67,30 +79,34 @@ export type LinkState = "asking" | "admits" | "refused";
  * what is wrong. Its answer also tells a page older than the server's client so as the form shows, and
  * it reloads before its person types (ReloadWhenOutdated), not after the Join, whose tap the reload
  * loses: an iPhone that opened a new link in a tab of the last build joined, loaded again and asked
- * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false).
+ * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false). The same
+ * answer names where Decline sends its guest: the project's site, which only the server's suggestion
+ * names (D391 §7), so a build that suggests none has no Decline.
  */
-export function useLinkState(secret: string, isJoinShown: boolean): LinkState {
-  const { isLinkAdmitting } = useJoinRequests();
-  const [state, setState] = useState<{ readonly secret: string; readonly state: LinkState }>({
+export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
+  const { checkLink } = useJoinRequests();
+  const [read, setRead] = useState<{ readonly secret: string } & LinkRead>({
     secret,
     state: "asking",
+    declinedTo: undefined,
   });
   useEffect(() => {
     if (!isJoinShown) {
       return undefined;
     }
     let isCurrent = true;
-    const tell = (told: LinkState): void => {
+    void checkLink(secret).then((answer) => {
       if (isCurrent) {
-        setState({ secret, state: told });
+        setRead({
+          secret,
+          state: answer.isAdmitted ? "admits" : "refused",
+          declinedTo: answer.website,
+        });
       }
-    };
-    void isLinkAdmitting(secret).then((isAdmitted) => {
-      tell(isAdmitted ? "admits" : "refused");
     });
     return () => {
       isCurrent = false;
     };
-  }, [isLinkAdmitting, secret, isJoinShown]);
-  return state.secret === secret ? state.state : "asking";
+  }, [checkLink, secret, isJoinShown]);
+  return read.secret === secret ? read : { state: "asking", declinedTo: undefined };
 }

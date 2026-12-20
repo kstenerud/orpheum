@@ -20,6 +20,7 @@ import {
   reportDeadEnd,
   type DeadEndCause,
   type DiscoveryClient,
+  type LinkFragment,
   type Proving,
 } from "@orpheum/sdk/discovery";
 import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
@@ -37,6 +38,7 @@ import type { StringStorage } from "./browser-storage.ts";
 import {
   reachCore,
   targetOfHandOff,
+  targetOfLink,
   type ReachWays,
   type Reaching,
   type Start,
@@ -48,7 +50,6 @@ import { whatHappened } from "./what-happened-text.ts";
 
 /** Where the gate stands: what it shows. */
 export type Phase =
-  | "waiting"
   | "connecting"
   | "notFound"
   | "deadEnd"
@@ -456,8 +457,9 @@ export function useGoneOnceNotFound(phase: Phase, start: Start, parts: GateParts
 }
 
 /**
- * Once, as the page opens: a hand-off's core, or a remembered one this device holds a session with,
- * is reached at once.
+ * Once, as the page opens: a link's core, a hand-off's, or a remembered one this device holds a
+ * session with, is reached at once. A link's with no click first: no visit spends one, what spends it
+ * being the form or the Join on the core's page (D767).
  */
 export function useReachingAtOnce(
   start: Start,
@@ -465,6 +467,12 @@ export function useReachingAtOnce(
   reachThen: (core: KeptCore, find: () => Promise<Target>) => void,
 ): void {
   useEffect(() => {
+    if (start.kind === "link") {
+      const { link } = start;
+      const core = { coreId: link.coreId, fingerprint: link.fingerprint };
+      reachThen(core, () => targetOfLinkOrHeld(parts, core, link));
+      return;
+    }
     if (start.kind === "handoff") {
       reachThen(start.core, () => targetOfHandOff(parts.client, start.core, start.handOff));
       return;
@@ -475,6 +483,26 @@ export function useReachingAtOnce(
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the start and the parts never change
   }, []);
+}
+
+/**
+ * The target a link finds; or, once the link is spent, what this browser gained by it: the same link
+ * opened again after its guest joined found no server, and the page said so (the owner, 2026-10-15).
+ */
+async function targetOfLinkOrHeld(
+  parts: GateParts,
+  core: KeptCore,
+  link: LinkFragment,
+): Promise<Target> {
+  try {
+    return await targetOfLink(parts.client, link);
+  } catch (problem: unknown) {
+    const held = parts.sessionOf(core);
+    if (problem instanceof NotFound && held !== undefined) {
+      return await targetOfSession(parts.client, held);
+    }
+    throw problem;
+  }
 }
 
 /**

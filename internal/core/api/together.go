@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
@@ -139,6 +140,14 @@ type JoinTogetherInput struct {
 type CheckTogetherLinkInput struct {
 	Body struct {
 		Secret string `json:"secret" maxLength:"100" minLength:"1"`
+	}
+}
+
+// CheckTogetherLinkOutput is what the join's page needs of the server beyond its link's admitting:
+// where Decline sends its guest.
+type CheckTogetherLinkOutput struct {
+	Body struct {
+		Website string `doc:"The project's site, where a guest who declines is sent; absent where this build suggests none" json:"website,omitempty"` //nolint:lll // one struct tag
 	}
 }
 
@@ -302,7 +311,6 @@ func (server *Server) registerTogetherMembers(tags []string) {
 	}, server.joinTogether)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "checkTogetherLink", Method: http.MethodPost, Path: "/together/join/check", Tags: tags,
-		DefaultStatus: http.StatusNoContent,
 		Summary: "Whether your link would admit you now, asked before its join's form; refused as the join " +
 			"would be, and saying nothing of its session (VQ172)",
 		Extensions: callableBy(capabilityNone),
@@ -562,7 +570,9 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 // would, 404 notFound: a guest opening a link used already in another browser was shown the join's
 // form, and told only once they had filled it in (the owner, 2026-10-30, VQ172(3)). It tells the
 // link's holder no more than the join's refusal does, and anyone without the link nothing.
-func (server *Server) checkTogetherLink(ctx context.Context, input *CheckTogetherLinkInput) (*struct{}, error) {
+func (server *Server) checkTogetherLink(
+	ctx context.Context, input *CheckTogetherLinkInput,
+) (*CheckTogetherLinkOutput, error) {
 	dependencies, err := server.readyDependencies()
 	if err != nil {
 		return nil, err
@@ -572,7 +582,9 @@ func (server *Server) checkTogetherLink(ctx context.Context, input *CheckTogethe
 			slogx.EventKey, "togetherLinkAdmitsNone")
 		return nil, server.togetherError(ctx, "check a link", together.ErrNoSession)
 	}
-	return &struct{}{}, nil
+	output := &CheckTogetherLinkOutput{}
+	output.Body.Website = discovery.Suggested().Website
+	return output, nil
 }
 
 // playTogether starts a viewer's playback of the session's film, in the host's libraries: a viewer

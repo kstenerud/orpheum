@@ -1,16 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { secretFromHash } from "./accounts.ts";
 import { resumes } from "./router.ts";
 import { browserStorage } from "./browser-storage.ts";
-import { useServices } from "./services.ts";
+import { useRoute, useServices } from "./services.ts";
 import { forgetMembership, readMembership, type Membership } from "./together-storage.ts";
 
 // A Watch Together viewer's page and its address, whose link the guest joins by: a link pasted into
 // the tab, the link already joined by leaving the address, and a signed-in guest's way to the
 // group's film.
+
+/**
+ * Whether the page asks its guest to answer their link, a link's secret after # on their page
+ * (/together): the page is the join's alone, no navigation and no bar of what plays around it, the
+ * join the one thing to answer (the owner, 2026-12-20: "They should only have the option to answer
+ * the join request"). Once joined, the secret leaves the address, and the page has them again.
+ */
+export function useIsTheJoinAsked(): boolean {
+  const { navigation } = useServices();
+  const route = useRoute();
+  const fragment = useSyncExternalStore(
+    navigation.subscribe,
+    navigation.fragment,
+    navigation.fragment,
+  );
+  return route.screen === "together" && secretFromHash(fragment) !== undefined;
+}
 
 /**
  * A link pasted into a tab already here changes only what follows #, and the page does not load
