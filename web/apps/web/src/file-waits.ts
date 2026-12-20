@@ -13,9 +13,6 @@ import { useResource } from "./use-resource.ts";
 /** The work a file's viewer waits on, as the server says it (D324 §6). */
 export type FileWaits = components["schemas"]["FileWaitsOutputBody"];
 
-/** One piece of that work. */
-export type FileWait = components["schemas"]["WaitBody"];
-
 /**
  * The work a file's viewer waits on and about how long each will take, asked for while isWanted, at
  * once and again every interestSaidEverySeconds while the page shows, through shownAndEveryPoller:

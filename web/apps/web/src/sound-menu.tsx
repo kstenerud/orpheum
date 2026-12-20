@@ -97,7 +97,7 @@ export function SoundSubmenu(props: {
  * What ⚙'s Sound row says of it: the range playing, then the boost where it is on; with neither,
  * that the boost is off where it is offered, else its timing, all it then holds.
  */
-export function soundValueText(
+function soundValueText(
   t: TFunction,
   sound: { readonly isBoostOn: boolean | undefined; readonly range: SoundRange | undefined },
 ): string {

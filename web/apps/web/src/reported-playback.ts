@@ -9,9 +9,6 @@ import type { components, PlaybackReport } from "@orpheum/sdk";
 /** The player's state as a report from ⁝ carries it (D524 §2). */
 export type ReportedPlayback = components["schemas"]["ProblemReportPlaybackBody"];
 
-/** A file's sound offset a report suggests for every person (D537 §5). */
-export type SuggestedSoundOffset = components["schemas"]["ProblemReportSoundOffsetBody"];
-
 /**
  * The player's state for a report from ⁝ (D524 §2): its file and its playback (by the number the
  * core's log lines name it by, when the page holds it), where the film stands, how it plays (its own

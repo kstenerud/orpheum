@@ -75,7 +75,7 @@ export function useOwnChoice(
  * The switch of one of the person's own choices (switch.tsx: it applies at once), whoever holds the
  * choice, and what failed.
  */
-export function OwnChoiceBox(props: {
+function OwnChoiceBox(props: {
   readonly label: string;
   /** What the switch says in brackets after its label: the Sound menu's levelling, the gain it adds. */
   readonly status?: string | undefined;
