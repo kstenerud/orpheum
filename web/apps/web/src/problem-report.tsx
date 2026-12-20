@@ -49,7 +49,10 @@ const wordsLimit = 2000;
 export function ProblemReportDialog(props: {
   /** The player's state, taken as ⁝'s Report a problem was chosen; undefined from anywhere else. */
   readonly playback?: ReportedPlayback | undefined;
-  /** The file's sound offset it suggests, from the Sound menu's Tell the admin; undefined for none. */
+  /**
+   * The file's sound offset it suggests (D537 §5); undefined for none. The player's Tell the admin,
+   * which gave it, went with a person's own offset (D754 §3).
+   */
   readonly soundOffset?: SuggestedSoundOffset | undefined;
   readonly onClose: () => void;
 }): JSX.Element {

@@ -12,9 +12,10 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// D537: a person's own sound offset for a file overrides every person's for them alone, and once
-// forgotten every person's holds again; every person's at 0 puts the file back in step.
-func TestSoundOffset_APersonsOwnOverridesEveryonesForThemUntilForgotten(t *testing.T) {
+// D537, D754 §3: a file plays with every person's sound offset, an admin's, for everyone; a row of a
+// person's own left from before D754, axis sound_offset_ms, is read by nothing. Every person's at 0
+// puts the file back in step.
+func TestSoundOffset_EveryonesHoldsForEveryPersonAndAnOldOwnIsReadByNothing(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
 	service := NewService(database, clocktest.NewFake(time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)))
@@ -22,49 +23,30 @@ func TestSoundOffset_APersonsOwnOverridesEveryonesForThemUntilForgotten(t *testi
 	bob := storetest.InsertUser(t, database, "bob", "user")
 	const fileID = 6
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO file (id) VALUES (6)`)
+	storetest.ExecRaw(t, database.Path(), `INSERT INTO preference (user_id, scope, scope_id, axis, value_json,
+		set_at) VALUES (2, 'file', 6, 'sound_offset_ms', '-900', 0)`)
 	write := func(change func(queries *sqlcgen.Queries) error) {
 		t.Helper()
 		if err := database.Write(t.Context(), change); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// expectOffset checks what a person plays the file with: every person's, their own (nil for
-	// none), and so the one it plays with, their own over every person's.
-	expectOffset := func(userID, wantEveryones int64, wantOwn *int64, why string) {
+	expectOffset := func(userID, want int64, why string) {
 		t.Helper()
 		prefs, err := service.ForFile(t.Context(), database.Read(), userID, 0, fileID, Tracks{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := prefs.SoundOffset
-		wantMs := wantEveryones
-		if wantOwn != nil {
-			wantMs = *wantOwn
-		}
-		isOwnRight := (got.OwnMs == nil) == (wantOwn == nil) && (wantOwn == nil || *got.OwnMs == *wantOwn)
-		if got.EveryonesMs != wantEveryones || !isOwnRight || got.Ms() != wantMs {
-			t.Errorf("%s: plays with %+v; want every person's %d, own %v, playing %d", why, got, wantEveryones,
-				wantOwn, wantMs)
+		if got := prefs.SoundOffset.EveryonesMs; got != want {
+			t.Errorf("%s: plays with %d; want %d", why, got, want)
 		}
 	}
-	own := func(ms int64) *int64 { return &ms }
-	expectOffset(alice, 0, nil, "a file no one set")
+	expectOffset(bob, 0, "a file no one set, bob's old own row ignored")
 	write(func(queries *sqlcgen.Queries) error {
 		return service.KeepEveryonesSoundOffset(t.Context(), queries, fileID, -1200)
 	})
-	write(func(queries *sqlcgen.Queries) error {
-		return service.KeepSoundOffset(t.Context(), queries, bob, fileID, -900)
-	})
-	expectOffset(alice, -1200, nil, "alice, with none of her own")
-	expectOffset(bob, -1200, own(-900), "bob, his own over every person's")
-	write(func(queries *sqlcgen.Queries) error {
-		return service.ForgetSoundOffset(t.Context(), queries, bob, fileID)
-	})
-	expectOffset(bob, -1200, nil, "bob, his own forgotten")
-	write(func(queries *sqlcgen.Queries) error {
-		return service.KeepSoundOffset(t.Context(), queries, bob, fileID, 0)
-	})
-	expectOffset(bob, -1200, own(0), "bob, his own set to 0, a choice of his own")
+	expectOffset(alice, -1200, "alice")
+	expectOffset(bob, -1200, "bob, his old own row ignored")
 	write(func(queries *sqlcgen.Queries) error {
 		return service.KeepEveryonesSoundOffset(t.Context(), queries, fileID, 0)
 	})

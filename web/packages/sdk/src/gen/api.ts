@@ -459,7 +459,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set, for every person, how far a file's sound is moved from its picture, which a person's own for the file overrides (D537), and forget the admin's own for it, so it is theirs too (D666) */
+        /** Set, for every person, how far a file's sound is moved from its picture: an admin's alone (D537, D754 §3) */
         put: operations["setFileSoundOffset"];
         post?: never;
         delete?: never;
@@ -4182,17 +4182,7 @@ export interface components {
         FileSoundOffsetBody: {
             /**
              * Format: int64
-             * @description Every person's, an admin's; 0 for in step
-             */
-            everyonesMs: number;
-            /**
-             * Format: int64
-             * @description The person's own, which overrides every person's for them; absent for none
-             */
-            ownMs?: number;
-            /**
-             * Format: int64
-             * @description The offset the file plays with for the person: their own, or else every person's
+             * @description The offset the file plays with, every person's, an admin's; 0 for in step
              */
             soundOffsetMs: number;
         };
@@ -6284,13 +6274,6 @@ export interface components {
         };
         SetFilePreferencesInputBody: {
             audioChoice?: components["schemas"]["AudioChoiceBody"];
-            /** @description Forget the person's own sound offset for the file, which then plays with every person's */
-            isSoundOffsetEveryones?: boolean;
-            /**
-             * Format: int64
-             * @description The person's own sound offset for the file, in ms: later when positive, earlier when negative; it overrides every person's for them
-             */
-            soundOffsetMs?: number;
             subtitleChoice?: components["schemas"]["SubtitleChoiceBody"];
             /** Format: int64 */
             subtitleOffsetMs?: number;

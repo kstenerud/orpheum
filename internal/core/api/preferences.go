@@ -92,11 +92,6 @@ type SetFilePreferencesInput struct {
 		AudioChoice *AudioChoiceBody `json:"audioChoice,omitempty" required:"false"`
 		// SubtitleStyle, when given, is kept for the file's film, or its whole series (D658 §1).
 		SubtitleStyle string `doc:"The subtitle style to keep for the file's film, or for its whole series. how a subtitle track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
-		// SoundOffsetMs, when given, is the person's own sound offset for the file, which overrides
-		// every person's for them (D537); IsSoundOffsetEveryones forgets it, so every person's holds
-		// for them again. One or the other.
-		SoundOffsetMs          *int64 `doc:"The person's own sound offset for the file, in ms: later when positive, earlier when negative; it overrides every person's for them" json:"soundOffsetMs,omitempty" maximum:"2000" minimum:"-2000" required:"false"` //nolint:lll // one struct tag
-		IsSoundOffsetEveryones bool   `doc:"Forget the person's own sound offset for the file, which then plays with every person's" json:"isSoundOffsetEveryones,omitempty" required:"false"`                                                                   //nolint:lll // one struct tag
 	}
 }
 
@@ -127,8 +122,8 @@ func (server *Server) registerPreferences() {
 	}, server.setSeriesFilesOrdering)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setFileSoundOffset", Method: http.MethodPut, Path: "/files/{id}/sound-offset",
-		Summary: "Set, for every person, how far a file's sound is moved from its picture, which a person's " +
-			"own for the file overrides (D537), and forget the admin's own for it, so it is theirs too (D666)",
+		Summary: "Set, for every person, how far a file's sound is moved from its picture: an admin's alone " +
+			"(D537, D754 §3)",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilityAdmin),
 	}, server.setFileSoundOffset)
@@ -380,15 +375,8 @@ func (server *Server) setFilePreferences(ctx context.Context, input *SetFilePref
 		return nil, err
 	}
 	body := &input.Body
-	if body.SoundOffsetMs != nil && body.IsSoundOffsetEveryones {
-		return nil, invalidRequestAt(http.StatusBadRequest, "body.isSoundOffsetEveryones",
-			"a sound offset is the person's own or every person's, not both")
-	}
 	if offset := body.SubtitleOffsetMs; offset != nil {
 		err = dependencies.Playback.SetSubtitleOffset(ctx, principal.UserID, input.FileID, *offset)
-	}
-	if err == nil && (body.SoundOffsetMs != nil || body.IsSoundOffsetEveryones) {
-		err = dependencies.Playback.SetSoundOffset(ctx, principal.UserID, input.FileID, body.SoundOffsetMs)
 	}
 	if style := body.SubtitleStyle; err == nil && style != "" {
 		err = dependencies.Playback.ChooseSubtitleStyle(ctx, principal.UserID, input.FileID,
@@ -512,18 +500,15 @@ func (server *Server) setSeriesFilesOrdering(
 	return &struct{}{}, nil
 }
 
-// FileSoundOffsetBody is a file's sound offset for the person playing it (D537), in milliseconds,
-// later when positive and earlier when negative, as the device's is: the player moves the sound by
-// the device's and SoundOffsetMs added.
+// FileSoundOffsetBody is a file's sound offset (D537), every person's, an admin's (D754 §3), in
+// milliseconds, later when positive and earlier when negative, as the device's is: the player moves
+// the sound by the device's and SoundOffsetMs added.
 type FileSoundOffsetBody struct {
-	SoundOffsetMs int64  `doc:"The offset the file plays with for the person: their own, or else every person's" json:"soundOffsetMs" maximum:"2000" minimum:"-2000"` //nolint:lll // one struct tag
-	EveryonesMs   int64  `doc:"Every person's, an admin's; 0 for in step" json:"everyonesMs" maximum:"2000" minimum:"-2000"`                                          //nolint:lll // one struct tag
-	OwnMs         *int64 `doc:"The person's own, which overrides every person's for them; absent for none" json:"ownMs,omitempty" maximum:"2000" minimum:"-2000"`     //nolint:lll // one struct tag
+	SoundOffsetMs int64 `doc:"The offset the file plays with, every person's, an admin's; 0 for in step" json:"soundOffsetMs" maximum:"2000" minimum:"-2000"` //nolint:lll // one struct tag
 }
 
-// SetFileSoundOffsetInput sets a file's sound offset for every person, an admin's (D537), and forgets
-// the admin's own for the file, so every person's is theirs too (D666): from the player's gear
-// ("Make it everyone's") or from a problem report that suggests it ("Apply to everyone") alike.
+// SetFileSoundOffsetInput sets a file's sound offset for every person, an admin's (D537, D754 §3):
+// from ⚙ › Sound or from a problem report that suggests it ("Apply to everyone") alike.
 type SetFileSoundOffsetInput struct {
 	AuthorizationHeader
 	FileID int64 `minimum:"1" path:"id"`
@@ -541,7 +526,7 @@ func (server *Server) setFileSoundOffset(ctx context.Context, input *SetFileSoun
 		return nil, server.playbackError(ctx, "reach a file", err)
 	}
 	offsetMs := input.Body.SoundOffsetMs
-	err = dependencies.Playback.SetEveryonesSoundOffset(ctx, principal.UserID, input.FileID, offsetMs)
+	err = dependencies.Playback.SetEveryonesSoundOffset(ctx, input.FileID, offsetMs)
 	if err != nil {
 		return nil, server.playbackError(ctx, "keep a file's sound offset for every person", err)
 	}

@@ -23,7 +23,7 @@ import { muteClass } from "./player-controls.tsx";
 import { MutedIcon, SoundIcon } from "./player-icons.tsx";
 import type { Control } from "./control-set.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
-import type { ReportedPlayback, SuggestedSoundOffset } from "./reported-playback.ts";
+import type { ReportedPlayback } from "./reported-playback.ts";
 import { startOver, useReportOpeners } from "./player-menu-actions.ts";
 import type { FileSoundOffset } from "./sound-delay.tsx";
 import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
@@ -109,7 +109,7 @@ export function PlayerMenus(props: {
   const opens = (menu: OpenMenu) => (): void => {
     setOpen(menu);
   };
-  const { reportProblem, tellTheAdmin } = useReportOpeners(ways, props.videoRef, setOpen);
+  const reportProblem = useReportOpeners(ways, props.videoRef, setOpen);
   return (
     <>
       <SessionTalk isOverVideo />
@@ -125,7 +125,6 @@ export function PlayerMenus(props: {
           toldOf={toldOf}
           onFind={ways === undefined ? undefined : opens("find")}
           onReport={reportProblem.open}
-          onTellTheAdmin={tellTheAdmin}
           onTesters={hasTesters ? opens("testers") : undefined}
         />
       )}
@@ -133,7 +132,6 @@ export function PlayerMenus(props: {
         open={open}
         ways={ways}
         reported={reportProblem.reported}
-        suggested={reportProblem.suggested}
         onClose={() => {
           // Report a problem's close ends it too, not full screen's alone (endFinding): left open
           // here, it was closed on screen only, and choosing it again changed nothing.
@@ -151,8 +149,6 @@ function MenuDialog(props: {
   readonly ways: PlayerMenusWays | undefined;
   /** The player's state as Report a problem was chosen. */
   readonly reported: ReportedPlayback | undefined;
-  /** The file's sound offset the report suggests, from the Sound menu's Tell the admin. */
-  readonly suggested: SuggestedSoundOffset | undefined;
   readonly onClose: () => void;
 }): JSX.Element | null {
   const { open, ways, onClose } = props;
@@ -169,11 +165,7 @@ function MenuDialog(props: {
     return <ForTestersDialog onClose={onClose} />;
   }
   return open === "report" ? (
-    <ProblemReportDialog
-      playback={props.reported}
-      soundOffset={props.suggested}
-      onClose={onClose}
-    />
+    <ProblemReportDialog playback={props.reported} onClose={onClose} />
   ) : null;
 }
 
@@ -187,12 +179,10 @@ function TrackMenus(props: {
   readonly onFind: (() => void) | undefined;
   /** Opens ⁝'s Report a problem, where the page plays a film of its own (D524 §2). */
   readonly onReport: (() => void) | undefined;
-  /** Opens Report a problem suggesting a file's sound offset, from the Sound menu (D537 §5). */
-  readonly onTellTheAdmin: ((suggested: SuggestedSoundOffset) => void) | undefined;
   /** Opens ⁝'s For testers, where the player gives the panel (ForTestersContext). */
   readonly onTesters: (() => void) | undefined;
 }): JSX.Element {
-  const { tracks, shown, toldOf, ways, onTellTheAdmin } = props;
+  const { tracks, shown, toldOf, ways } = props;
   // A guest's ⁝ would hold Start over alone, which is the group's to do, not one viewer's (D471).
   const isGuest = useIsGuest();
   return (
@@ -207,7 +197,7 @@ function TrackMenus(props: {
       {shown.includes("audio") ? (
         <SoundMenu
           tracks={tracks}
-          timing={soundMenuTiming(ways, onTellTheAdmin, tracks.deviceTimingMs)}
+          timing={soundMenuTiming(ways, tracks.deviceTimingMs)}
           videoRef={props.videoRef}
           onOpenChange={toldOf("audio")}
         />
@@ -227,32 +217,25 @@ function TrackMenus(props: {
 
 /**
  * The Sound menu's timing: the page's, where it plays a film of its own, This device and This file
- * from its ways; a Watch Together guest's, This device alone, from deviceTimingMs, which has no file
- * offset to tell the admin of; none on a cast's receiver.
+ * from its ways; a Watch Together guest's, This device alone, from deviceTimingMs; none on a cast's
+ * receiver.
  */
 function soundMenuTiming(
   ways: PlayerMenusWays | undefined,
-  onTellTheAdmin: ((suggested: SuggestedSoundOffset) => void) | undefined,
   deviceTimingMs: number | undefined,
 ): SoundMenuTiming | undefined {
-  if (ways !== undefined && onTellTheAdmin !== undefined) {
+  if (ways !== undefined) {
     return {
       deviceInitialMs: ways.soundOffsetMs,
       file:
         ways.fileSoundOffset === undefined
           ? undefined
           : { fileId: ways.fileId, initial: ways.fileSoundOffset },
-      onTellTheAdmin,
     };
   }
   return deviceTimingMs === undefined
     ? undefined
-    : { deviceInitialMs: deviceTimingMs, file: undefined, onTellTheAdmin: noFileToTell };
-}
-
-/** Tell the admin where there is no file's offset to tell, which the Sound menu never offers. */
-function noFileToTell(): void {
-  // Tell the admin is drawn only beside a file's offset (FileSoundOffsetEntries).
+    : { deviceInitialMs: deviceTimingMs, file: undefined };
 }
 
 /**

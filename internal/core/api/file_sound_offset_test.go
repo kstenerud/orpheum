@@ -4,27 +4,24 @@ package api_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
-	"strconv"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 )
 
-// D537: an admin alone sets a file's sound offset for every person; a person's own overrides it for
-// them alone, and once they forget it, every person's holds for them again. The playback's start
-// says both, and the one the file plays with.
-func TestFileSoundOffset_EveryonesIsAnAdminsAndAPersonsOwnOverridesItUntilForgotten(t *testing.T) {
+// D537, D754 §3: an admin alone sets a file's sound offset, and it is every person's: the playback's
+// start says it to anyone. A person's own is gone: PUT /files/{id}/preferences refuses one.
+func TestFileSoundOffset_AnAdminsIsEveryPersonsAndAPersonKeepsNoneOfTheirOwn(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	partner := signInPartner(t, harness)
 	harness.shelveFilms(t)
-	expectOffset := func(token string, want api.FileSoundOffsetBody, why string) {
+	expectOffset := func(token string, want int64, why string) {
 		t.Helper()
-		if got := harness.play(t, token, chrome(2)).FileSoundOffset; !sameSoundOffset(got, want) {
-			t.Errorf("%s: %s, want %s", why, soundOffsetText(got), soundOffsetText(want))
+		if got := harness.play(t, token, chrome(2)).FileSoundOffset.SoundOffsetMs; got != want {
+			t.Errorf("%s: plays %d, want %d", why, got, want)
 		}
 	}
 	expectStatus := func(got, want int, why string) {
@@ -37,83 +34,26 @@ func TestFileSoundOffset_EveryonesIsAnAdminsAndAPersonsOwnOverridesItUntilForgot
 		return harness.do(t, http.MethodPut, "/files/2/sound-offset", token,
 			map[string]int{"soundOffsetMs": offset}).status
 	}
-	own := func(body map[string]any) int {
-		return harness.do(t, http.MethodPut, "/files/2/preferences", partner, body).status
-	}
-	ownMs := int64(-900)
-	everyonesOnly := api.FileSoundOffsetBody{SoundOffsetMs: -1200, EveryonesMs: -1200}
 
-	expectOffset(partner, api.FileSoundOffsetBody{}, "a file no one set")
-	expectStatus(everyones(partner, -1200), http.StatusForbidden, "a person who is not an admin sets every person's")
-	expectStatus(everyones(admin, -1200), http.StatusNoContent, "the admin sets every person's")
+	expectOffset(partner, 0, "a file no one set")
+	expectStatus(everyones(partner, -1200), http.StatusForbidden, "a person who is not an admin sets it")
+	expectStatus(everyones(admin, -1200), http.StatusNoContent, "the admin sets it")
 	if status := everyones(admin, 2500); status < 400 || status >= 500 {
-		t.Errorf("every person's past two seconds: %d, want refused", status)
+		t.Errorf("an offset past two seconds: %d, want refused", status)
 	}
-	expectOffset(partner, everyonesOnly, "the partner, with none of their own")
-	expectStatus(own(map[string]any{"soundOffsetMs": ownMs}), http.StatusNoContent, "the partner sets their own")
-	expectOffset(partner, api.FileSoundOffsetBody{SoundOffsetMs: ownMs, EveryonesMs: -1200, OwnMs: &ownMs},
-		"the partner, their own set over every person's")
-	expectOffset(admin, everyonesOnly, "the admin, after the partner's own")
-	expectStatus(own(map[string]any{"soundOffsetMs": 100, "isSoundOffsetEveryones": true}),
-		http.StatusBadRequest, "their own and every person's at once")
-	expectStatus(own(map[string]any{"isSoundOffsetEveryones": true}), http.StatusNoContent,
-		"the partner forgets their own")
-	expectOffset(partner, everyonesOnly, "the partner, their own forgotten")
+	expectOffset(partner, -1200, "the partner")
+	expectOffset(admin, -1200, "the admin")
+	for _, body := range []map[string]any{{"soundOffsetMs": -900}, {"isSoundOffsetEveryones": true}} {
+		if status := harness.do(t, http.MethodPut, "/files/2/preferences", partner, body).status; status < 400 ||
+			status >= 500 {
+			t.Errorf("a person's own offset %v: %d, want refused", body, status)
+		}
+	}
+	expectOffset(partner, -1200, "the partner, after asking to keep their own")
 	expectStatus(everyones(admin, 0), http.StatusNoContent, "the admin puts the file back in step")
-	expectOffset(partner, api.FileSoundOffsetBody{}, "after every person's 0")
+	expectOffset(partner, 0, "after 0")
 	expectStatus(harness.do(t, http.MethodPut, "/files/3/sound-offset", admin,
 		map[string]int{"soundOffsetMs": 300}).status, http.StatusNotFound, "a file that is not played")
-}
-
-// D666: an admin setting every person's offset for a file makes it theirs too, in the one request,
-// whichever page asks (the Sound menu's Make it everyone's, a report's Apply to everyone): their own
-// for the file is forgotten, and another person's own stays theirs.
-func TestFileSoundOffset_SettingEveryonesForgetsTheAdminsOwnAlone(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	partner := signInPartner(t, harness)
-	harness.shelveFilms(t)
-	ownMs, partnersMs := int64(400), int64(-300)
-	for token, ms := range map[string]int64{admin: ownMs, partner: partnersMs} {
-		if got := harness.do(t, http.MethodPut, "/files/2/preferences", token,
-			map[string]int64{"soundOffsetMs": ms}); got.status != http.StatusNoContent {
-			t.Fatalf("a person's own %d: %d %s, want 204", ms, got.status, got.body)
-		}
-	}
-	if got := harness.do(t, http.MethodPut, "/files/2/sound-offset", admin,
-		map[string]int{"soundOffsetMs": -1200}); got.status != http.StatusNoContent {
-		t.Fatalf("the admin sets every person's: %d %s, want 204", got.status, got.body)
-	}
-	want := map[string]api.FileSoundOffsetBody{
-		admin:   {SoundOffsetMs: -1200, EveryonesMs: -1200},
-		partner: {SoundOffsetMs: partnersMs, EveryonesMs: -1200, OwnMs: &partnersMs},
-	}
-	for token, wanted := range want {
-		if got := harness.play(t, token, chrome(2)).FileSoundOffset; !sameSoundOffset(got, wanted) {
-			t.Errorf("after every person's set: %s, want %s", soundOffsetText(got), soundOffsetText(wanted))
-		}
-	}
-}
-
-// sameSoundOffset reports whether two playbacks' file sound offsets say the same, their own by value.
-func sameSoundOffset(got, want api.FileSoundOffsetBody) bool {
-	if got.SoundOffsetMs != want.SoundOffsetMs || got.EveryonesMs != want.EveryonesMs {
-		return false
-	}
-	if got.OwnMs == nil || want.OwnMs == nil {
-		return got.OwnMs == nil && want.OwnMs == nil
-	}
-	return *got.OwnMs == *want.OwnMs
-}
-
-// soundOffsetText says a file sound offset, its own by value, for a failure's message.
-func soundOffsetText(offset api.FileSoundOffsetBody) string {
-	own := "none"
-	if offset.OwnMs != nil {
-		own = strconv.FormatInt(*offset.OwnMs, 10)
-	}
-	return fmt.Sprintf("plays %d, every person's %d, own %s", offset.SoundOffsetMs, offset.EveryonesMs, own)
 }
 
 // D537: a report may say a file needs a sound offset and suggest one; the admin's list says the

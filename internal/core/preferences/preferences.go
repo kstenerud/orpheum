@@ -107,7 +107,7 @@ type Language struct {
 type Preferences struct {
 	// SubtitleOffsetMs shows the subtitles this many milliseconds later, or earlier when negative.
 	SubtitleOffsetMs int64
-	// SoundOffset is the file's sound offset for the person: every person's and their own (D537).
+	// SoundOffset is the file's sound offset, every person's, an admin's (D537, D754 §3).
 	SoundOffset FileSoundOffset
 	// Subtitle is the subtitle track to start with; nil plays without subtitles.
 	Subtitle *TrackRef
@@ -180,15 +180,10 @@ func (service *Service) ForFile(
 		return Preferences{}, fmt.Errorf("read the preferences for file %d: %w", fileID, err)
 	}
 	var subtitleUsed, audioUsed *Used
-	var ownSoundOffset *int64
 	for _, preference := range own {
 		switch preference.Axis {
 		case axisSubtitleOffsetMs:
 			prefs.SubtitleOffsetMs, err = strconv.ParseInt(preference.ValueJSON, 10, 64)
-		case axisSoundOffsetMs:
-			var offsetMs int64
-			offsetMs, err = strconv.ParseInt(preference.ValueJSON, 10, 64)
-			ownSoundOffset = &offsetMs
 		case axisSubtitleUsed:
 			subtitleUsed, err = decode[Used](preference.ValueJSON)
 		case axisAudioUsed:
@@ -198,7 +193,7 @@ func (service *Service) ForFile(
 			return Preferences{}, fmt.Errorf("read the %s of file %d: %w", preference.Axis, fileID, err)
 		}
 	}
-	if prefs.SoundOffset, err = fileSoundOffset(ctx, queries, fileID, ownSoundOffset); err != nil {
+	if prefs.SoundOffset, err = fileSoundOffset(ctx, queries, fileID); err != nil {
 		return Preferences{}, err
 	}
 	work, err := service.workChoices(ctx, queries, userID, fileID)

@@ -95,14 +95,10 @@ export interface FileOffsetOf {
   readonly initial: FileSoundOffset;
 }
 
-/**
- * A file's sound offset as it stands for the person (D537): every person's, an admin's, and their own,
- * undefined while they keep none, which overrides it for them.
- */
-export interface FileOffsetNow {
+/** A file's sound offset as it stands (D537): every person's, an admin's (D754 §3). */
+interface FileOffsetNow {
   readonly fileId: number;
-  readonly everyonesMs: number;
-  readonly ownMs: number | undefined;
+  readonly ms: number;
 }
 
 /** The file's offset this tab last set, for the file it was set for; undefined until it sets one. */
@@ -119,22 +115,17 @@ function forgetFileSoundOffsetSetInThisTab(): void {
 }
 
 /**
- * The file's sound offset as it stands now (FileOffsetNow), as this tab last set it for the file or
- * else as its playback started, and ms, the one it plays with: the person's own, else every
- * person's; 0 for no file.
+ * The file's sound offset as it stands now, as this tab last set it for the file or else as its
+ * playback started; 0 for no file.
  */
-export function useFileSoundOffset(
-  file: FileOffsetOf | undefined,
-): FileOffsetNow & { readonly ms: number } {
+export function useFileSoundOffset(file: FileOffsetOf | undefined): FileOffsetNow {
   const set = useSyncExternalStore(fileInThisTab.hear, fileInThisTab.get, fileInThisTab.get);
   if (file === undefined) {
-    return { fileId: 0, everyonesMs: 0, ownMs: undefined, ms: 0 };
+    return { fileId: 0, ms: 0 };
   }
-  const now: FileOffsetNow =
-    set?.fileId === file.fileId
-      ? set
-      : { fileId: file.fileId, everyonesMs: file.initial.everyonesMs, ownMs: file.initial.ownMs };
-  return { ...now, ms: now.ownMs ?? now.everyonesMs };
+  return set?.fileId === file.fileId
+    ? set
+    : { fileId: file.fileId, ms: file.initial.soundOffsetMs };
 }
 
 /**
@@ -153,7 +144,7 @@ export function useFileSoundOffset(
 export function SoundOffsetControl(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly initialMs: number;
-  /** The file playing and its own offset as its playback started (D537), which plays with this. */
+  /** The file playing and its offset as its playback started (D537), which plays with this. */
   readonly file?: FileOffsetOf | undefined;
   readonly isInAList?: boolean;
 }): JSX.Element | null {

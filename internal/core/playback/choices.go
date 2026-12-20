@@ -74,38 +74,15 @@ func (service *Service) keepSubtitleOffset(
 	return service.preferences.KeepSubtitleOffset(ctx, queries, userID, fileID, offsetMs)
 }
 
-// SetSoundOffset keeps a person's own sound offset for a file they may play, which overrides every
-// person's for them, or with nil forgets it, so every person's holds for them again (D537). A file a
-// rescan removed meanwhile gets none.
-func (service *Service) SetSoundOffset(ctx context.Context, userID, fileID int64, offsetMs *int64) error {
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		if _, err := library.PlayableFile(ctx, queries, fileID); err != nil {
-			return err
-		}
-		if offsetMs == nil {
-			return service.preferences.ForgetSoundOffset(ctx, queries, userID, fileID)
-		}
-		return service.preferences.KeepSoundOffset(ctx, queries, userID, fileID, *offsetMs)
-	})
-	if err != nil {
-		return fmt.Errorf("keep a person's sound offset for file %d: %w", fileID, err)
-	}
-	return nil
-}
-
-// SetEveryonesSoundOffset keeps a file's sound offset for every person, an admin's (D537); 0 puts it
-// back in step. In the same write it forgets the acting admin's own, adminID's, so every person's is
-// theirs too (D666): from the Sound menu and a problem report alike. A file a rescan removed
+// SetEveryonesSoundOffset keeps a file's sound offset for every person, an admin's (D537, D754 §3);
+// 0 puts it back in step: from ⚙ › Sound and a problem report alike. A file a rescan removed
 // meanwhile gets none.
-func (service *Service) SetEveryonesSoundOffset(ctx context.Context, adminID, fileID, offsetMs int64) error {
+func (service *Service) SetEveryonesSoundOffset(ctx context.Context, fileID, offsetMs int64) error {
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, err := library.PlayableFile(ctx, queries, fileID); err != nil {
 			return err
 		}
-		if err := service.preferences.KeepEveryonesSoundOffset(ctx, queries, fileID, offsetMs); err != nil {
-			return err
-		}
-		return service.preferences.ForgetSoundOffset(ctx, queries, adminID, fileID)
+		return service.preferences.KeepEveryonesSoundOffset(ctx, queries, fileID, offsetMs)
 	})
 	if err != nil {
 		return fmt.Errorf("keep every person's sound offset for file %d: %w", fileID, err)

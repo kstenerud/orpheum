@@ -53,16 +53,12 @@ const tracks: PlayerTracks = {
   boost: undefined,
 };
 
-/** The ways of a playback of file 3, its own offset everyone's 0 and the person's ownMs. */
-function waysOwning(ownMs: number | undefined): PlayerMenusWays {
+/** The ways of a playback of file 3, its offset everyone's 0. */
+function waysOfFile3(): PlayerMenusWays {
   return {
     fileId: 3,
     soundOffsetMs: 0,
-    fileSoundOffset: {
-      everyonesMs: 0,
-      soundOffsetMs: ownMs ?? 0,
-      ...(ownMs === undefined ? {} : { ownMs }),
-    },
+    fileSoundOffset: { soundOffsetMs: 0 },
     onSubtitleFetched: () => undefined,
   };
 }
@@ -111,15 +107,14 @@ function choiceNamed(on: Mounted, text: string): HTMLElement | undefined {
   );
 }
 
-describe("the Sound menu's timing (D537, D538 §8)", () => {
-  it("shows This device and This file apart, and keeps a step of This file as the person's own", async () => {
+describe("the Sound menu's timing (D537, D754 §3)", () => {
+  it("shows an admin This device and This file apart, and keeps a step of This file as everyone's", async () => {
     const heard: Heard[] = [];
-    const on = await soundMenuOpen(waysOwning(undefined), false, {
-      routes: { "PUT /files/3/preferences": [204, undefined] },
+    const on = await soundMenuOpen(waysOfFile3(), true, {
+      routes: { "PUT /files/3/sound-offset": [204, undefined] },
       heard,
     });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    // Its heading names what it times (the owner, 2026-11-23), over This device and This file.
     expect(on.container.querySelector(".sound-menu__heading")?.textContent).toBe("Sound timing");
     press(on, "This file later");
     press(on, "This file later");
@@ -129,44 +124,15 @@ describe("the Sound menu's timing (D537, D538 §8)", () => {
       await vi.advanceTimersByTimeAsync(soundOffsetKeptAfterMs);
     });
     expect(heard).toEqual([
-      { methodAndPath: "PUT /files/3/preferences", body: { soundOffsetMs: 100 } },
+      { methodAndPath: "PUT /files/3/sound-offset", body: { soundOffsetMs: 100 } },
     ]);
   });
 
-  it("offers anyone but an admin Tell the admin, a report suggesting their own, where it is not everyone's", async () => {
-    const on = await soundMenuOpen(waysOwning(-150), false, { routes: {}, heard: [] });
-    expect(choiceNamed(on, "Make it everyone's")).toBeUndefined();
-    await fire(choiceNamed(on, "Tell the admin"), new MouseEvent("click", { bubbles: true }));
-    expect(on.container.textContent).toContain(
-      "It suggests this file's sound play 150 ms earlier for everyone.",
-    );
-  });
-
-  it("offers an admin Make it everyone's, which sets every person's to theirs and forgets their own", async () => {
-    const heard: Heard[] = [];
-    const on = await soundMenuOpen(waysOwning(200), true, {
-      routes: {
-        "PUT /files/3/sound-offset": [204, undefined],
-        "PUT /files/3/preferences": [204, undefined],
-      },
-      heard,
-    });
+  it("shows anyone but an admin no file timing, nor a way to keep their own", async () => {
+    const on = await soundMenuOpen(waysOfFile3(), false, { routes: {}, heard: [] });
+    expect(buttonNamed(on.container, "This file later")).toBeUndefined();
     expect(choiceNamed(on, "Tell the admin")).toBeUndefined();
-    await fire(choiceNamed(on, "Make it everyone's"), new MouseEvent("click", { bubbles: true }));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    // The server forgets the admin's own in the same request, the one a report's Apply to everyone
-    // makes (D666): no second write of the person's preferences.
-    expect(heard).toEqual([
-      { methodAndPath: "PUT /files/3/sound-offset", body: { soundOffsetMs: 200 } },
-    ]);
-  });
-
-  it("offers neither where the person's own is every person's", async () => {
-    const on = await soundMenuOpen(waysOwning(undefined), true, { routes: {}, heard: [] });
     expect(choiceNamed(on, "Make it everyone's")).toBeUndefined();
-    expect(choiceNamed(on, "Tell the admin")).toBeUndefined();
   });
 });
 
@@ -191,7 +157,7 @@ async function rangeMenuOpen(
         boost={{ isInitiallyOn: false, onSwitched: () => undefined, isOffered: false }}
         onSoundRangeKept={onSoundRangeKept}
       >
-        <PlayerMenusContext value={waysOwning(undefined)}>
+        <PlayerMenusContext value={waysOfFile3()}>
           <PlayerMenus videoRef={createRef()} shown={["audio"]} onOpenChange={() => undefined} />
         </PlayerMenusContext>
       </PlayerTracksProvider>,

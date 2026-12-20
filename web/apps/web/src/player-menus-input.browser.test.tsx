@@ -21,6 +21,7 @@ import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** The screens the menus are driven on: a phone upright and on its side, a computer's, a television's. */
 const screens = [
@@ -36,11 +37,11 @@ interface Noted {
   readonly levelling: boolean[];
 }
 
-/** The page's ways: a file whose own timing is in step, so This file sits below This device. */
+/** The page's ways: a file whose timing is in step, so This file sits below This device, an admin's. */
 const ways: PlayerMenusWays = {
   fileId: 3,
   soundOffsetMs: 0,
-  fileSoundOffset: { everyonesMs: 0, soundOffsetMs: 0 },
+  fileSoundOffset: { soundOffsetMs: 0 },
   onSubtitleFetched: () => undefined,
 };
 
@@ -112,15 +113,17 @@ async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
   mounted = await mount(
     withServices(
       <div style={{ position: "fixed", right: "16px", bottom: "16px", display: "flex" }}>
-        <PlayerTracksContext value={tracksNoting(noted)}>
-          <PlayerMenusContext value={ways}>
-            <PlayerMenus
-              videoRef={videoOnTheLadder()}
-              shown={["audio", "more"]}
-              onOpenChange={() => undefined}
-            />
-          </PlayerMenusContext>
-        </PlayerTracksContext>
+        <IsAdminContext value>
+          <PlayerTracksContext value={tracksNoting(noted)}>
+            <PlayerMenusContext value={ways}>
+              <PlayerMenus
+                videoRef={videoOnTheLadder()}
+                shown={["audio", "more"]}
+                onOpenChange={() => undefined}
+              />
+            </PlayerMenusContext>
+          </PlayerTracksContext>
+        </IsAdminContext>
       </div>,
     ),
   );

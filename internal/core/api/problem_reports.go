@@ -28,8 +28,8 @@ type MakeProblemReportBody struct {
 	Page     string                     `doc:"The page's path when the report was made" json:"page" maxLength:"200"`                                    //nolint:lll // one struct tag
 	Device   []ProblemReportFactBody    `doc:"What the device says of itself, in its order: its browser, screen, network" json:"device" maxItems:"30"`  //nolint:lll // one struct tag
 	Playback *ProblemReportPlaybackBody `doc:"The player's state, when the report was made from the player" json:"playback,omitempty" required:"false"` //nolint:lll // one struct tag
-	// SoundOffset is the person's word that a file needs a sound offset, the one they set for
-	// themselves ("Tell the admin", D537), which the admin may make every person's.
+	// SoundOffset is the person's word that a file needs a sound offset, and the one they suggest
+	// (D537 §5, kept by D754 §3), which the admin may make every person's.
 	SoundOffset *ProblemReportSoundOffsetBody `doc:"The file the person says needs a sound offset, and the one they suggest" json:"soundOffset,omitempty" required:"false"` //nolint:lll // one struct tag
 	// ClientFailures are the failures the page met in its load before the report, which it keeps
 	// whether or not it could send each to the core's log, signed out among them (D590 §2).

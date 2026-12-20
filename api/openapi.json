@@ -2794,22 +2794,8 @@
       },
       "FileSoundOffsetBody": {
         "properties": {
-          "everyonesMs": {
-            "description": "Every person's, an admin's; 0 for in step",
-            "format": "int64",
-            "maximum": 2000,
-            "minimum": -2000,
-            "type": "integer"
-          },
-          "ownMs": {
-            "description": "The person's own, which overrides every person's for them; absent for none",
-            "format": "int64",
-            "maximum": 2000,
-            "minimum": -2000,
-            "type": "integer"
-          },
           "soundOffsetMs": {
-            "description": "The offset the file plays with for the person: their own, or else every person's",
+            "description": "The offset the file plays with, every person's, an admin's; 0 for in step",
             "format": "int64",
             "maximum": 2000,
             "minimum": -2000,
@@ -2817,8 +2803,7 @@
           }
         },
         "required": [
-          "soundOffsetMs",
-          "everyonesMs"
+          "soundOffsetMs"
         ],
         "type": "object"
       },
@@ -8940,17 +8925,6 @@
           "audioChoice": {
             "$ref": "#/components/schemas/AudioChoiceBody"
           },
-          "isSoundOffsetEveryones": {
-            "description": "Forget the person's own sound offset for the file, which then plays with every person's",
-            "type": "boolean"
-          },
-          "soundOffsetMs": {
-            "description": "The person's own sound offset for the file, in ms: later when positive, earlier when negative; it overrides every person's for them",
-            "format": "int64",
-            "maximum": 2000,
-            "minimum": -2000,
-            "type": "integer"
-          },
           "subtitleChoice": {
             "$ref": "#/components/schemas/SubtitleChoiceBody"
           },
@@ -14123,7 +14097,7 @@
             "session": []
           }
         ],
-        "summary": "Set, for every person, how far a file's sound is moved from its picture, which a person's own for the file overrides (D537), and forget the admin's own for it, so it is theirs too (D666)",
+        "summary": "Set, for every person, how far a file's sound is moved from its picture: an admin's alone (D537, D754 §3)",
         "tags": [
           "Playback"
         ],

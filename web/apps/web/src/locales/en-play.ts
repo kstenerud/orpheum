@@ -152,10 +152,7 @@ export const enPlay = {
       thisFileLater: "This file later",
       fileLater: "Sound plays {{ms}} ms later in this file",
       fileEarlier: "Sound plays {{ms}} ms earlier in this file",
-      fileNotKept: "Your timing for this file was not kept: {{problem}}",
-      makeEveryones: "Make it everyone's",
-      everyonesNotKept: "It was not made everyone's: {{problem}}",
-      tellTheAdmin: "Tell the admin",
+      fileNotKept: "This file's timing was not kept: {{problem}}",
     },
     forTesters: {
       open: "For testers",

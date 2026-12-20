@@ -39,7 +39,7 @@ export function directDecision(changes: Partial<PlaybackDecision> = {}): Playbac
     mediaToken: "t",
     playbackId: 7,
     soundOffsetMs: 0,
-    fileSoundOffset: { soundOffsetMs: 0, everyonesMs: 0 },
+    fileSoundOffset: { soundOffsetMs: 0 },
     levelling: unlevelled.levelling,
     fileBitRateKbps: 2400,
     durationMs: 0,

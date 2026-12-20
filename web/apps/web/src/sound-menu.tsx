@@ -11,7 +11,6 @@ import { FileSoundOffsetEntries } from "./file-sound-offset.tsx";
 import { LevelLoudnessEntry } from "./levelling.tsx";
 import { ListEntry, ListNote } from "./list-box.tsx";
 import { ChoicesSubmenu, KeptOpen, SoundMenuOf } from "./over-video-menu.tsx";
-import type { SuggestedSoundOffset } from "./reported-playback.ts";
 import { StatusNote } from "./status-note.tsx";
 import { BoostBox } from "./sound.tsx";
 import { SoundOffsetControl, type FileOffsetOf } from "./sound-delay.tsx";
@@ -22,10 +21,8 @@ import type { PlayerTracks } from "./player-tracks-context.ts";
 export interface SoundMenuTiming {
   /** The device's offset the playback started with. */
   readonly deviceInitialMs: number;
-  /** The file playing and its own offset as the playback started; undefined where not given. */
+  /** The file playing and its offset as the playback started; undefined where not given. */
   readonly file: FileOffsetOf | undefined;
-  /** Opens Report a problem suggesting the person's own offset for the file (D537 §5). */
-  readonly onTellTheAdmin: (suggested: SuggestedSoundOffset) => void;
 }
 
 /**
@@ -33,8 +30,8 @@ export interface SoundMenuTiming {
  * the audio track playing, a submenu of the film's tracks where it has more than one; Level
  * loudness, the gain it adds in brackets; Dialogue boost, where the sound offers it; Dynamic range,
  * a submenu of the device's ranges where the page makes its sound again at another (D336 §5); and, under the
- * Timing heading, This device, the device's timing, and This file, the person's own for the file,
- * with Make it everyone's or Tell the admin beneath it (file-sound-offset.tsx). The two timings are
+ * Timing heading, This device, the device's timing, and This file, every person's for the file, an
+ * admin's alone to set (D754 §3, file-sound-offset.tsx). The two timings are
  * shown apart, never as a total; the sound plays with both (D537 §1). The timing's steppers keep it
  * open; its other choices close it. Where the page gives no timing (timing undefined, a cast's
  * receiver), it holds the tracks and switches alone. Each is drawn only where it has a use (the
@@ -140,7 +137,6 @@ function TimingEntries(props: {
           videoRef={videoRef}
           file={timing.file}
           deviceInitialMs={timing.deviceInitialMs}
-          onTellTheAdmin={timing.onTellTheAdmin}
         />
       )}
     </>

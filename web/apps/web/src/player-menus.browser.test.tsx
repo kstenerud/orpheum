@@ -197,7 +197,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     const input = startInput({ goBack: () => false });
     try {
       // The file's own row sits below, so Down has a row to go to (D537 §4).
-      await openSound({ ...ways, fileSoundOffset: { everyonesMs: 0, soundOffsetMs: 0 } });
+      await openSound({ ...ways, fileSoundOffset: { soundOffsetMs: 0 } });
       forgetSoundOffsetSetInThisTab();
       let field = soundField();
       const focusAtEnd = (): void => {

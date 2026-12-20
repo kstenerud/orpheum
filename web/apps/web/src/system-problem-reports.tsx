@@ -117,9 +117,9 @@ function ReportEntry(props: {
 }
 
 /**
- * The file's sound offset a report suggests, from the Sound menu's Tell the admin (D537 §5): what it
- * suggests, and Apply to everyone, which makes it the file's offset for every person (D537 §2)
- * through the one call the Sound menu's Make it everyone's makes (setEveryonesSoundOffset). It
+ * The file's sound offset a report suggests (D537 §5, kept by D754 §3): what it suggests, and Apply to
+ * everyone, which makes it the file's offset for every person (D537 §2) through the one call ⚙ ›
+ * Sound's file timing makes (setEveryonesSoundOffset). It
  * replaces the file's offset for everyone, with nothing to undo it by, so it asks first, a plain
  * confirm as for what is disruptive but harmless, its focus on Cancel (ui.md rule 8); once applied
  * it says so in its place.

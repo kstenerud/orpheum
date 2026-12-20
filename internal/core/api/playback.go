@@ -561,7 +561,7 @@ func startedOutput(started playback.Started) *StartPlaybackOutput {
 	output.Body.SoundOffsetMs = started.SoundOffsetMs
 	fileOffset := started.Preferences.SoundOffset
 	output.Body.FileSoundOffset = FileSoundOffsetBody{
-		SoundOffsetMs: fileOffset.Ms(), EveryonesMs: fileOffset.EveryonesMs, OwnMs: fileOffset.OwnMs,
+		SoundOffsetMs: fileOffset.EveryonesMs,
 	}
 	output.Body.Levelling = levellingBody(started.Levelling)
 	output.Body.Tracks = tracksBody(started.Tracks)
