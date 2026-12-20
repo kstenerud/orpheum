@@ -182,9 +182,10 @@ ON CONFLICT (user_id, work_id) DO UPDATE SET trakt_item_id = excluded.trakt_item
 WHERE (trakt_work.trakt_item_id, trakt_work.line, trakt_work.sent_trakt_at, trakt_work.is_refused)
   IS NOT (excluded.trakt_item_id, excluded.line, excluded.sent_trakt_at, excluded.is_refused);
 
--- name: KeepTraktPauseSent :exec
--- Trakt's time of a pause Orpheum sent of a title, as Trakt's saved pauses said it when read back
--- once after sending (D622 section 11 and its settled list), the rest of what is kept unchanged.
+-- name: KeepTraktPauseSettled :exec
+-- Trakt's time of the latest pause of a title Orpheum has settled, the rest of what is kept
+-- unchanged: one it sent, as Trakt's saved pauses said it when read back once after sending, or one
+-- it took as a resume point, which is not taken again (D622 section 11 and its settled list).
 INSERT INTO trakt_work (user_id, work_id, sent_trakt_at)
 VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.arg(sent_trakt_at))
 ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at = excluded.sent_trakt_at

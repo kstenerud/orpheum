@@ -160,14 +160,16 @@
 //     pass, inside the one pacing, and Trakt's time of it kept: it is this server's own, never
 //     taken. Taken, it moves the position at its percentage of the length of a file known in
 //     length, of one part and one title, the latest pause of the title, watched as of its taking;
-//     never sent back; what it moved stays on unlink (the owner, 2026-12-04).
+//     never sent back; what it moved stays on unlink (the owner, 2026-12-04). A pause taken is
+//     settled, Trakt's time of it kept as a sent one's is, and read again takes nothing (the owner,
+//     2026-12-20: each read took it anew, and the bar's last thing played became it).
 //     TestResume_APauseAtTraktIsTakenWhereThereIsNoPositionHereAtItsShareOfTheLength,
 //     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves,
 //     TestResume_APositionHereAfterThePauseInAnotherFileOfTheTitleKeepsItFromTakingIt,
 //     TestResume_AWatchedTitleTakesOnlyAPauseAfterItsLastWatchHere,
 //     TestResume_APauseAtTraktNewerThanOursMovesTheResumePoint, TestResume_OurOwnPauseReadBackChangesNothing,
 //     TestResume_AnOlderPauseAtTraktChangesNothing, TestResume_OrpheumsClockBeingWrongChangesNoOutcome,
-//     TestResume_ASentPauseIsReadBackOnce.
+//     TestResume_ASentPauseIsReadBackOnce, TestResume_APauseAtTraktIsTakenOnce.
 //   - The Date of each answer of Trakt's, read in the client's one request path, is measured against
 //     this server's clock: more than clockApartWarned (two minutes, D622 settled list) apart is
 //     Links.ClockApart, the admin's traktClockApart problem on System, logged once as it begins

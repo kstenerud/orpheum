@@ -337,24 +337,25 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 	return id, err
 }
 
-const keepTraktPauseSent = `-- name: KeepTraktPauseSent :exec
+const keepTraktPauseSettled = `-- name: KeepTraktPauseSettled :exec
 INSERT INTO trakt_work (user_id, work_id, sent_trakt_at)
 VALUES (?1, ?2, ?3)
 ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at = excluded.sent_trakt_at
 WHERE trakt_work.sent_trakt_at IS NOT excluded.sent_trakt_at
 `
 
-type KeepTraktPauseSentParams struct {
+type KeepTraktPauseSettledParams struct {
 	UserID      int64
 	WorkID      int64
 	SentTraktAt *int64
 }
 
-// Trakt's time of a pause Orpheum sent of a title, as Trakt's saved pauses said it when read back
-// once after sending (D622 section 11 and its settled list), the rest of what is kept unchanged.
+// Trakt's time of the latest pause of a title Orpheum has settled, the rest of what is kept
+// unchanged: one it sent, as Trakt's saved pauses said it when read back once after sending, or one
+// it took as a resume point, which is not taken again (D622 section 11 and its settled list).
 // Only when it changes something (D303, DL9).
-func (q *Queries) KeepTraktPauseSent(ctx context.Context, arg KeepTraktPauseSentParams) error {
-	_, err := q.db.ExecContext(ctx, keepTraktPauseSent, arg.UserID, arg.WorkID, arg.SentTraktAt)
+func (q *Queries) KeepTraktPauseSettled(ctx context.Context, arg KeepTraktPauseSettledParams) error {
+	_, err := q.db.ExecContext(ctx, keepTraktPauseSettled, arg.UserID, arg.WorkID, arg.SentTraktAt)
 	return err
 }
 

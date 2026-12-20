@@ -94,7 +94,8 @@ func matchTitles(ctx context.Context, queries *sqlcgen.Queries, named []Named) (
 // takeResumePoints takes the resume points read from userID's Trakt into the titles they match, as
 // of now, and answers how many it took (D622 §11): where to resume is Orpheum's for playing here,
 // and a title takes Trakt's pause only when it is newer, by Trakt's time, than Trakt's time for the
-// last pause or play Orpheum sent of it, or when Orpheum sent none. Both values are Trakt's: no time
+// last pause or play Orpheum sent of it or pause it took, or when there is none: a pause is taken
+// once. Both values are Trakt's: no time
 // of Orpheum's is compared with them (§10), so a clock here hours off changes nothing. A title of
 // sentPauses had its pause sent since its pauses were last read: its pause read now is that one, and
 // Trakt's time of it is kept, not taken (the settled list). A title takes its latest pause, at its
@@ -115,7 +116,7 @@ func takeResumePoints(
 			continue
 		}
 		sentAt := pause.PausedAt.UnixMilli()
-		if keepErr := queries.KeepTraktPauseSent(ctx, sqlcgen.KeepTraktPauseSentParams{
+		if keepErr := queries.KeepTraktPauseSettled(ctx, sqlcgen.KeepTraktPauseSettledParams{
 			UserID: userID, WorkID: title, SentTraktAt: &sentAt,
 		}); keepErr != nil {
 			return 0, fmt.Errorf("keep Trakt's time of the pause sent of title %d: %w", title, keepErr)
@@ -141,8 +142,18 @@ func takeResumePoints(
 	}
 	var points []playback.TraktResume
 	for _, title := range titles {
-		if point, isTaken := resumePoint(filesOf[title], latest[title]); isTaken {
-			points = append(points, point)
+		point, isTaken := resumePoint(filesOf[title], latest[title])
+		if !isTaken {
+			continue
+		}
+		points = append(points, point)
+		// Settled once taken: the next read of the same pause takes nothing, so it neither moves a
+		// position played here since nor is watched again as of that read.
+		takenAt := latest[title].PausedAt.UnixMilli()
+		if keepErr := queries.KeepTraktPauseSettled(ctx, sqlcgen.KeepTraktPauseSettledParams{
+			UserID: userID, WorkID: title, SentTraktAt: &takenAt,
+		}); keepErr != nil {
+			return 0, fmt.Errorf("keep Trakt's time of the pause taken of title %d: %w", title, keepErr)
 		}
 	}
 	if err := playback.KeepResumeFromTrakt(ctx, queries, userID, points, now); err != nil {

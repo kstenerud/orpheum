@@ -180,6 +180,24 @@ func TestResume_AWatchedTitleTakesOnlyAPauseAfterItsLastWatchHere(t *testing.T) 
 	}
 }
 
+// A pause at Trakt is taken once: read again, unchanged, it neither moves a position played here
+// since nor is watched again as of that read. Each read took it anew, as of the read, and the bar's
+// last thing played became it (the owner, 2026-12-20).
+func TestResume_APauseAtTraktIsTakenOnce(t *testing.T) {
+	t.Parallel()
+	fixture := newImportFixture(t)
+	fixture.fake.paused(filmPause(1, fixture.clock.Now().Add(-time.Hour).Truncate(time.Second), 101, 40))
+	fixture.ticks(t, 8)
+	taken := fixture.positionIn(t, filmFile)
+	if position, _, _ := strings.Cut(taken, " at "); position != "400000" {
+		t.Fatalf("paused at 40%% at Trakt, the film took %s; want 400000", taken)
+	}
+	fixture.recheck(t)
+	if got := fixture.positionIn(t, filmFile); got != taken {
+		t.Errorf("read again, the same pause left the film at %s; want %s, as first taken", got, taken)
+	}
+}
+
 // A pause sent of one file of a title is the title's pause at Trakt, read back as this server's
 // own: the pause Trakt held of it before is gone, and none of the title's files takes anything.
 func TestResume_APositionHereAfterThePauseInAnotherFileOfTheTitleKeepsItFromTakingIt(t *testing.T) {

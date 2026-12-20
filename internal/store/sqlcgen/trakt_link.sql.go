@@ -326,8 +326,8 @@ type ListTraktResumeFilesRow struct {
 // The files of some titles a resume point from the person's Trakt may be taken into: each live file
 // of a title's live versions, with its length where its probe knows it, how many titles it is filed
 // as and how many files its version has, when the person's position in it was watched (0 for none),
-// and Trakt's time of the last pause or play Orpheum sent of the title (0 for none): the pause's as
-// Trakt said it when read back, a play's as the entry Trakt holds it by (D622 section 11). Trakt's
+// and Trakt's time of the last pause or play Orpheum sent or pause it took of the title (0 for none):
+// a pause's as Trakt said it, a play's as the entry Trakt holds it by (D622 section 11). Trakt's
 // times alone: none of Orpheum's is compared with them (section 10).
 func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeFilesParams) ([]ListTraktResumeFilesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTraktResumeFiles, arg.UserID, arg.WorkIdsJSON)
