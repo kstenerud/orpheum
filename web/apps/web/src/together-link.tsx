@@ -3,6 +3,7 @@
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Cluster } from "./layout.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { timeText } from "./date-time-text.ts";
 import { useDeviceForm } from "./device-on-root.ts";
@@ -105,14 +106,14 @@ export function IssuedLink(props: {
           </p>
         </div>
       </div>
-      <div className="watch-together__invite-foot">
+      <Cluster space="2" justify="end">
         <button type="button" onClick={props.onInviteAnother}>
           {t("watchTogether.inviteAnother")}
         </button>
         <button type="button" onClick={props.onDone}>
           {t("dialog.done")}
         </button>
-      </div>
+      </Cluster>
     </section>
   );
 }

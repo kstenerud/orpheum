@@ -88,7 +88,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "Invite someone to watch with you",
     );
     // Under the buttons it speaks of, as the boards' FlowInvite places it.
-    expect(document.querySelector(".watch-together__invite-foot + p")?.textContent).toBe(
+    expect(document.querySelector(".watch-together__invite > .cluster + p")?.textContent).toBe(
       "Your session starts when you make the link. Cancel leaves Watch together off.",
     );
     // Nothing is started by opening it: Cancel leaves Watch Together off.

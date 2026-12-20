@@ -5,6 +5,7 @@ import type { TFunction } from "i18next";
 import { useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Cluster } from "./layout.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { TextField } from "./field.tsx";
 import { missingText, useFormFields } from "./form-fields.ts";
@@ -86,12 +87,12 @@ export function MakeLinkInline(props: {
       {props.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: props.problem }} />
       )}
-      <div className="watch-together__invite-foot">
+      <Cluster space="2" justify="end">
         <button type="button" onClick={props.onCancel}>
           {t("dialog.cancel")}
         </button>
         <SubmitButton label={t("watchTogether.makeLink")} isBusy={props.isBusy} form={formId} />
-      </div>
+      </Cluster>
       {props.willStartSession ? (
         // Under the buttons it speaks of, as the boards' FlowInvite places it.
         <p className="watch-together__aside">{t("watchTogether.startsTheSession")}</p>

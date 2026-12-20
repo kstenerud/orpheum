@@ -131,7 +131,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
     const footOf = (): string[] =>
-      [...document.querySelectorAll(".watch-together__invite-foot button")].map(
+      [...document.querySelectorAll(".watch-together__invite > .cluster button")].map(
         (each) => each.textContent,
       );
     const invite = (): Element | null => document.querySelector(".watch-together__invite");

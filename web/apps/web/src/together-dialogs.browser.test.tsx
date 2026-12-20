@@ -200,7 +200,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     expect(isOnScreen(button("Copy link")), "Copy").toBe(true);
     expect(isOnScreen(button("Invite someone else")), "Invite someone else").toBe(true);
     const foot = document.querySelector(
-      "dialog[open]:not([data-replaced]) .watch-together__invite-foot",
+      "dialog[open]:not([data-replaced]) .watch-together__invite > .cluster",
     );
     expect(isOnScreen(foot), "its foot, Done").toBe(true);
   });
