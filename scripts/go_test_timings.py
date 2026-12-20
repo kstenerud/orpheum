@@ -5,7 +5,7 @@
 """Keeps a Go test run's timings, always: tests grow heavier over time, and a run found slow is
 explained from what it already wrote (the owner, 2026-10-20).
 
-    go test -json ./... | python3 scripts/go_test_timings.py SUITE
+    go test -json ./... | python3 scripts/go_test_timings.py SUITE [--since REV]
 
 `-json` runs the tests verbosely, so the text printed is what go test prints without it: a test's
 output only when it fails, without its === RUN, PAUSE and CONT lines, held until it ends; a
@@ -13,15 +13,25 @@ package's own lines but its bare PASS; a test still running when its package fai
 timeout) printed then; and a line that is not an event (go vet's, a build's) as it is. The exit
 status is go test's, through the shell's pipefail: a record it cannot write is said, never failed. The record goes to `.dev/test-timings/SUITE/`, the newest
 KEPT_PASSES kept, in the shape scripts/test_timings.py reads.
+
+A package taking slow_tests.SLOW_SECONDS or more that Go's cache did not hold goes in the slow-test
+journal (slow_tests.py), with the files changed since REV, or else since the tree the suite last passed
+on, among what it builds from.
 """
 
 from __future__ import annotations
 
 import datetime
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import IO
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import last_run  # noqa: E402
+import slow_tests  # noqa: E402
+from check_stamp import working_tree_id  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TIMINGS_ROOT = ROOT / ".dev" / "test-timings"
@@ -72,6 +82,7 @@ def record_of(lines: IO[str], echo: IO[str], suite: str, started: datetime.datet
     files: list[dict] = []
     held = Held(echo)
     failed = False
+    cached: set[str] = set()  # the packages whose result Go's test cache held: "ok  <package>  (cached)"
     for line in lines:
         try:
             event = json.loads(line)
@@ -86,6 +97,8 @@ def record_of(lines: IO[str], echo: IO[str], suite: str, started: datetime.datet
         if output is not None and test:
             held.add(package, test, output)
         elif output is not None and output.strip() != "PASS":
+            if output.startswith("ok ") and output.rstrip().endswith("(cached)"):
+                cached.add(package)
             if output.startswith(f"FAIL\t{package}"):
                 held.end_package(package, True)  # a panic's or timeout's test goes before its package's FAIL
             echo.write(output)
@@ -103,7 +116,8 @@ def record_of(lines: IO[str], echo: IO[str], suite: str, started: datetime.datet
             tests.append({"test": test, "project": suite, "file": package, "line": 0,
                           "status": action, "ms": elapsed, "worker": 0, "steps": []})
         else:
-            files.append({"file": package, "project": suite, "ms": elapsed})
+            files.append({"file": package, "project": suite, "ms": elapsed,
+                          **({"cached": True} if package in cached else {})})
     ended = datetime.datetime.now(datetime.timezone.utc)
     return {"suite": suite, "pass": "run", "startedAt": started.isoformat().replace("+00:00", "Z"),
             "status": "failed" if failed else "passed", "ms": round((ended - started).total_seconds() * 1000),
@@ -121,9 +135,28 @@ def write(record: dict, root: Path = TIMINGS_ROOT) -> None:
         old.unlink()
 
 
+def passed_stamp(suite: str) -> Path:
+    """Where the tree the suite last passed on is kept, for the slow-test journal's why."""
+    return last_run.record_path("gate-logs", f"go-passed-{suite}")
+
+
+def journal(record: dict, since: str | None, stamp: Path) -> None:
+    """Journals the run's slow packages (slow_tests.py), measured from since, or else from the tree the
+    suite last passed on, and keeps this tree as that when the run passed and gave no since."""
+    tree = working_tree_id()
+    if since is None:
+        kept = stamp.read_text().strip() if stamp.exists() else ""
+        slow_tests.go(record, kept or None, tree)
+        if record["status"] == "passed":
+            stamp.parent.mkdir(parents=True, exist_ok=True)
+            stamp.write_text(tree + "\n")
+    else:
+        slow_tests.go(record, since, tree)
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        print("usage: go test -json ... | go_test_timings.py SUITE", file=sys.stderr)
+    if len(argv) not in (1, 3) or (len(argv) == 3 and argv[1] != "--since"):
+        print("usage: go test -json ... | go_test_timings.py SUITE [--since REV]", file=sys.stderr)
         return 2
     started = datetime.datetime.now(datetime.timezone.utc)
     record = record_of(sys.stdin, sys.stdout, argv[0], started)
@@ -131,6 +164,10 @@ def main(argv: list[str]) -> int:
         write(record)
     except OSError as failed:
         print(f"go_test_timings: could not keep this run's timings: {failed}", file=sys.stderr)
+    try:
+        journal(record, argv[2] if len(argv) == 3 else None, passed_stamp(argv[0]))
+    except (OSError, subprocess.SubprocessError) as failed:
+        print(f"go_test_timings: could not journal this run's slow packages: {failed}", file=sys.stderr)
     return 0
 
 

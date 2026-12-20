@@ -23,6 +23,7 @@ passes, side by side and timed, and records no map.
 from __future__ import annotations
 
 import fnmatch
+from dataclasses import asdict
 import json
 import os
 import subprocess
@@ -33,7 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import impact  # noqa: E402
 from area_stamp import stamp_path  # noqa: E402
 from check_stamp import working_tree_id  # noqa: E402
-from web_tests import passed_trees, record_pass  # noqa: E402
+import slow_tests  # noqa: E402
+from web_tests import Why, passed_trees, record_pass  # noqa: E402
 
 STEP = "test-e2e-reached"
 # Under web/, what the browser tier neither builds nor runs: tests of other suites, documents, and M4's
@@ -67,13 +69,17 @@ def nearest_pass(trees: list[str], tree: str) -> tuple[str, list[str]] | None:
     return nearest
 
 
-def scope(tree: str, trees: list[str], scope_of=impact.browser_scope) -> tuple[list[str] | None, str]:
-    """The tests to run: [] for none, None for the whole tier, else by name or by spec file; and why."""
+def scope(tree: str, trees: list[str], scope_of=impact.browser_scope,
+          seen: Why | None = None) -> tuple[list[str] | None, str]:
+    """The tests to run: [] for none, None for the whole tier, else by name or by spec file; and why.
+    Given seen, it keeps the passed tree measured from and the changes since, for the slow-test journal."""
     nearest = nearest_pass(trees, tree)
     if nearest is None:
         tests, why = scope_of()  # before any pass: every change since the map's commit
         return tests, why
     since, changes = nearest
+    if seen is not None:
+        seen.since, seen.changed = since, changes
     if not changes:
         return [], f"nothing the browser tier builds or runs changed since it last passed ({since[:12]})"
     return scope_of(paths=changes, since=since)
@@ -95,7 +101,8 @@ def run(tests: list[str] | None) -> int:
 def main(scope_of=impact.browser_scope, run_tests=run) -> int:
     tree = working_tree_id()
     stamp = stamp_path(STEP)
-    tests, why = scope(tree, passed_trees(stamp), scope_of)
+    seen = Why()
+    tests, why = scope(tree, passed_trees(stamp), scope_of, seen)
     if tests == []:
         print(f"{STEP}: {why or 'no end-to-end test reaches what changed'}; none run")
         record_pass(stamp, tree)
@@ -104,7 +111,10 @@ def main(scope_of=impact.browser_scope, run_tests=run) -> int:
         print(f"{STEP}: every end-to-end test, both passes: {why}", flush=True)
     else:
         print(f"{STEP}: {len(tests)} end-to-end test(s) or spec(s), both passes: {why}", flush=True)
+    began = slow_tests.now()
     status = run_tests(tests)
+    seen.run, seen.reason = ("whole" if tests is None else "reached"), why
+    slow_tests.web("make check", "browser", began, asdict(seen), tree)
     if status == 0:
         record_pass(stamp, tree)
     return status

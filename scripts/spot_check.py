@@ -56,13 +56,15 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
 import gate_runs
+import slow_tests
+from check_stamp import working_tree_id
 from revert_red_dependents import python_tests_reaching_any
-from web_tests import UNIT, command_for, reached_tests
+from web_tests import TIMINGS_SUITE, UNIT, Why, command_for, reached_tests
 
 BUDGET_S = gate_runs.BUDGET_S["spot"]
 # How many of its runs go at once, by default: two, so a spot check beside staging or another
@@ -273,13 +275,15 @@ class Run:
     command: list[str]
     # Where it runs, when not the repository's root: eslint finds its configuration from there.
     cwd: str | None = None
+    # Why a web test run runs what it does, for the slow-test journal (slow_tests.py).
+    why: Why | None = None
 
 
 def runs(spot: Plan, module: str, base: str = "HEAD") -> list[Run]:
     out = []
     if spot.go_packages:
         relative = [relative_package(p, module) for p in spot.go_packages]
-        out.append(Run(f"go test, {len(relative)} package(s)", go_test_as_make_check(relative)))
+        out.append(Run(f"go test, {len(relative)} package(s)", go_test_as_make_check(relative, base)))
     if spot.go_checked:
         checked = [relative_package(p, module) for p in spot.go_checked]
         out.append(Run(f"go vet, {len(checked)} importing package(s)", go_vet_as_make_check(checked)))
@@ -330,14 +334,16 @@ def go_vet_as_make_check(packages: list[str]) -> list[str]:
     return ["go", "vet", *packages]
 
 
-def go_test_as_make_check(packages: list[str]) -> list[str]:
+def go_test_as_make_check(packages: list[str], base: str = "HEAD") -> list[str]:
     """Go's tests of packages run as make check's go-test runs them, `-json` through its timings, so
     each serves the other from Go's test cache: the flags are part of a result's key, and a plain
     `go test` here left make check to run again every package it had just passed (the caching
-    audit's finding 4, 2026-10-28). The timings go to a suite of their own, apart from make check's."""
+    audit's finding 4, 2026-10-28). The timings go to a suite of their own, apart from make check's, and
+    a slow package's line in the slow-test journal names the files changed since base it builds from."""
     listed = " ".join(shlex.quote(package) for package in packages)
     return ["bash", "-o", "pipefail", "-c",
-            f"go test -json {listed} | {shlex.quote(sys.executable)} scripts/go_test_timings.py go-spot"]
+            f"go test -json {listed} | {shlex.quote(sys.executable)} scripts/go_test_timings.py go-spot "
+            f"--since {shlex.quote(base)}"]
 
 
 # What the spot check says when the change calls for make check's whole web suite.
@@ -349,15 +355,27 @@ def web_test_run(paths: list[str], base: str = "HEAD", reach=reached_tests) -> R
     command_for), every failure listed rather than the first alone: None when they call for none, and
     WHOLE_WEB_SUITE when they call for the whole suite, make check's to run."""
     changes = [("M" if Path(path).exists() else "D", path) for path in paths]
+    why = Why(since=base)
     # The root absolute: the reach reads TypeScript from under it, run in web/.
-    command = command_for(changes, str(Path.cwd()), UNIT, base, reach) if changes else None
+    command = command_for(changes, str(Path.cwd()), UNIT, base, reach, why) if changes else None
     if command == UNIT.whole:
         return WHOLE_WEB_SUITE
     if not command:
         return None
     if command[:len(UNIT.named)] == UNIT.named:
-        return Run(f"vitest, {len(command) - len(UNIT.named)} test file(s)", command)
-    return Run(f"vitest related, {len(command) - len(UNIT.related)} file(s)", command)
+        return Run(f"vitest, {len(command) - len(UNIT.named)} test file(s)", command, why=why)
+    return Run(f"vitest related, {len(command) - len(UNIT.related)} file(s)", command, why=why)
+
+
+def journal_web_run(planned: list[Run], started: str) -> None:
+    """Journals the slow test files of the planned web test run, which ran from started (slow_tests.py)."""
+    for run in planned:
+        if run.why is not None:
+            try:
+                tree = working_tree_id()
+            except subprocess.SubprocessError:
+                return
+            slow_tests.web("make spot", TIMINGS_SUITE[UNIT.step], started, asdict(run.why), tree)
 
 
 def is_browser_test(path: str) -> bool:
@@ -396,8 +414,10 @@ def main() -> int:
     module, importers = go_importers() if any(p.endswith(".go") for p in paths) else (go_module(), {})
     spot = plan(without_removed_packages(paths), module, importers, readers=go_test_readers(module, go_tests()))
     planned = runs(spot, module, args.base)
+    tested_from = slow_tests.now()
     with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(planned)))) as pool:
         results = list(pool.map(execute, planned))
+    journal_web_run(planned, tested_from)
     failed = False
     for run, status, seconds, output in results:
         print(f"spot: {run.label}: {'passed' if status == 0 else 'FAILED'} in {seconds:.0f} s")

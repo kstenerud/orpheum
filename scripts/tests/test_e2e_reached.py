@@ -28,6 +28,7 @@ class E2EReached(unittest.TestCase):
         self.repo.commit("chore: base")
         self.asked: list[dict] = []
         self.ran: list[list[str] | None] = []
+        self.journalled: list[tuple] = []
 
     def gate(self, reached: list[str] | None = None, status: int = 0) -> int:
         def scope_of(**given):  # type: ignore[no-untyped-def]
@@ -37,7 +38,9 @@ class E2EReached(unittest.TestCase):
         def run_tests(tests):  # type: ignore[no-untyped-def]
             self.ran.append(tests)
             return status
-        with self.repo.cwd(), mock.patch("builtins.print"):
+        def journal(*given):  # type: ignore[no-untyped-def]
+            self.journalled.append(given)
+        with self.repo.cwd(), mock.patch("builtins.print"), mock.patch.object(e2e_reached.slow_tests, "web", journal):
             return e2e_reached.main(scope_of=scope_of, run_tests=run_tests)
 
     def test_before_any_pass_it_asks_from_the_maps_commit_and_a_pass_is_recorded_a_failure_not(self) -> None:
@@ -74,6 +77,22 @@ class E2EReached(unittest.TestCase):
         self.assertEqual(len(self.ran), 1)
         self.assertEqual(self.gate(), 0)
         self.assertEqual(len(self.asked), 2, "recorded as passed")
+
+    def test_a_run_tells_the_slow_test_journal_why_and_the_changes_since_the_pass(self) -> None:
+        with self.repo.cwd():
+            passed = check_stamp.working_tree_id()
+        self.gate()
+        self.assertEqual(self.journalled[0][:2], ("make check", "browser"))
+        self.assertEqual(self.journalled[0][3]["run"], "whole", "no pass yet: every spec")
+        self.repo.write({CLIENT: "export const a = 2;\n"})
+        self.gate(reached=["shell.spec.ts"])
+        _, _, _, why, _ = self.journalled[1]
+        self.assertEqual((why["run"], why["reason"], why["since"], why["changed"]),
+                         ("reached", "by the map", passed, [CLIENT]))
+        self.gate()
+        self.repo.write({CLIENT: "export const a = 3;\n"})
+        self.gate(reached=[])
+        self.assertEqual(len(self.journalled), 2, "a run of nothing has nothing slow to journal")
 
     def test_the_run_is_the_browser_tiers_both_passes_narrowed_to_the_reached_tests(self) -> None:
         ran = []

@@ -316,6 +316,22 @@ class ReachTest(unittest.TestCase):
         self.assertEqual(self.reach(self.edited(f"{SRC}/registry.ts", "kept.push(f)", "kept.unshift(f)")),
                          ["loads.test.ts"], "without the setup file, only what loads registry.ts")
 
+    def test_the_journal_s_attribution_names_the_changes_reaching_each_test(self) -> None:
+        # The slow-test journal says why a test ran: which of the changes reached it (slow_tests.py).
+        a = self.edited(f"{SRC}/a.ts", "return 2;", "return 3;")
+        b = self.edited(f"{SRC}/b.ts", "=> 3;", "=> 4;")
+        self.repo.write({**a, **b})
+        by: dict[str, list[str]] = {}
+        with self.repo.cwd():
+            tests, _ = web_tests.reached_tests(self.base, [path.removeprefix("web/") for path in {**a, **b}],
+                                               web_tests.UNIT, TYPESCRIPT, by=by)
+        self.assertEqual(sorted(path.removeprefix("apps/web/src/") for path in tests or []),
+                         ["made.test.ts", "other.test.ts", "two.test.ts"])
+        self.assertEqual({test.removeprefix("apps/web/src/"): changes for test, changes in by.items()},
+                         {"made.test.ts": ["apps/web/src/a.ts"], "two.test.ts": ["apps/web/src/a.ts"],
+                          "other.test.ts": ["apps/web/src/b.ts"]},
+                         "made uses b.ts's made, which b.ts's change left alone; a.ts's two reaches it")
+
     def test_what_the_reach_cannot_read_falls_back(self) -> None:
         self.assertIsNone(self.reach({f"{SRC}/poster.css": "a { color: red; }\n"}))
 
@@ -339,7 +355,7 @@ class ReachedRunTest(unittest.TestCase):
 
     def command(self, tests: list[str] | None, suite: web_tests.Suite = web_tests.UNIT) -> list[str] | None:
         return web_tests.command_for(self.changes, str(self.repo.root), suite, "base",
-                                     lambda base, changed, suite, typescript: (tests, "" if tests else "why"))
+                                     lambda base, changed, suite, typescript, by: (tests, "" if tests else "why"))
 
     def test_each_suite_runs_its_own_reached_tests_by_name_and_the_source_readers(self) -> None:
         reached = ["apps/web/src/b.test.ts", "apps/web/src/b.browser.test.tsx"]
@@ -352,6 +368,23 @@ class ReachedRunTest(unittest.TestCase):
         self.assertEqual(self.command([], web_tests.BROWSER), [], "vitest given no file runs every test")
         self.assertEqual(self.command(["*"]), web_tests.UNIT.whole)
         self.assertEqual(self.command(None)[:len(web_tests.RELATED)], web_tests.RELATED)
+
+    def test_the_run_says_why_for_the_slow_test_journal(self) -> None:
+        why = web_tests.Why()
+        web_tests.command_for(self.changes, str(self.repo.root), web_tests.UNIT, "base",
+                              lambda base, changed, suite, typescript, by: (
+                                  by.update({"apps/web/src/b.test.ts": ["apps/web/src/a.ts"]})
+                                  or (["apps/web/src/b.test.ts"], "")), why)
+        self.assertEqual((why.run, why.changed), ("reached", ["web/apps/web/src/a.ts"]))
+        self.assertEqual(why.by, {"apps/web/src/b.test.ts": ["apps/web/src/a.ts"],
+                                  "apps/web/src/reads.test.ts": ["(reads sources by path)"]})
+        why = web_tests.Why()
+        web_tests.command_for([("D", "web/apps/web/src/a.ts")], str(self.repo.root), web_tests.UNIT, "base", None, why)
+        self.assertEqual((why.run, why.reason), ("whole", "web/apps/web/src/a.ts was deleted"))
+        why = web_tests.Why()
+        web_tests.command_for(self.changes, str(self.repo.root), web_tests.UNIT, "base",
+                              lambda base, changed, suite, typescript, by: (None, "a.css is not a source"), why)
+        self.assertEqual((why.run, why.reason), ("related", "a.css is not a source"))
 
     def test_a_run_of_none_records_the_pass(self) -> None:
         ran: list[list[str]] = []

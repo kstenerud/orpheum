@@ -2,9 +2,10 @@
 // ABOUTME: The web files a change since a base can alter the running of: each changed file, and what
 // ABOUTME: uses its exports, followed by name through re-exports, or loads it when its loading changed.
 "use strict";
-// Run in web/ by web_tests.py. Reads {typescript, base, changed, universe, roots} from stdin (the
-// web_reach_common.cjs input, and the files every test loads first, its setup files); writes
-// {reached: [...]}, the files whose running may differ, tests among them, or {wide: why}.
+// Run in web/ by web_tests.py. Reads {typescript, base, changed, universe, roots, depth?, attribute?}
+// from stdin (the web_reach_common.cjs input, and the files every test loads first, its setup files);
+// writes {reached: [...]}, the files whose running may differ, tests among them, or {wide: why}; with
+// attribute, also {by: {test: [changed...]}}, the changes that reach each test.
 //
 // vitest related follows files: every test importing @orpheum/sdk imports its index.ts, which
 // re-exports every module, so a change to almost any module ran 400 of 540 tests (2026-11-21). This
@@ -33,6 +34,7 @@ const { input, ts, universe, headText, baseTexts, resolve, parse, stringOf, sour
   require("./web_reach_common.cjs").setUp();
 const changed = input.changed.filter((rel) => universe.has(rel));
 const roots = (input.roots ?? []).filter((rel) => universe.has(rel));
+const TEST_FILE = /\.test\.tsx?$/;
 
 // vitest's calls that load a module whole: its mocks (a factory's importOriginal included) and its
 // actual imports.
@@ -400,97 +402,110 @@ function main() {
   }
   for (const rel of changed) if (setUpLoads.has(rel)) return { wide: `${rel} is loaded before every test` };
 
-  // How far each reached file is from a change: a changed file is 0, a file using or loading one at
-  // distance d is d + 1, a barrel passing it on d. The work runs nearest first, so each file is first
-  // reached at its least distance, and `depth`, when given, keeps only the files within it.
-  const hops = new Map();
-  const reach = (file, hop) => {
-    if (!hops.has(file) || hops.get(file) > hop) hops.set(file, hop);
-  };
-  const queue = []; // queue[hop]: the work found at that distance, [kind, file, name]
-  const push = (hop, item) => (queue[hop] ??= []).push(item);
-  const loadChanged = new Set();
-  const loadChange = (rel, hop) => {
-    if (loadChanged.has(rel)) return;
-    loadChanged.add(rel);
-    push(hop, ["load", rel]);
-  };
-  const propagated = new Map(); // file → the exports whose change has been passed on
-  const change = (file, name, hop) => {
-    if (!propagated.has(file)) propagated.set(file, new Set());
-    if (propagated.get(file).has(name)) return;
-    propagated.get(file).add(name);
-    push(hop, ["name", file, name]);
-  };
-  const changeAll = (file, hop) => {
-    for (const name of exportNames(file)) change(file, name, hop);
-  };
-  const next = (user, hop) => (edges(user).barrel ? hop : hop + 1);
-  const tainted = new Map(); // file → its top-level names whose behaviour may have changed
-  /** Taints locals in file, and passes on what that changes: its exports, and its loading. */
-  const taintIn = (file, locals, hop) => {
-    if (!tainted.has(file)) tainted.set(file, new Set());
-    const taint = tainted.get(file);
-    const size = taint.size;
-    for (const local of locals) taint.add(local);
-    if (taint.size === size) return;
-    const l = loading(file);
-    growTaint(l, taint);
-    for (const [name, local] of l.exports) if (taint.has(local)) change(file, name, hop);
-    if (loadsTainted(l, taint)) loadChange(file, hop);
-  };
-
   const before = baseTexts(changed);
-  for (const rel of changed) {
-    reach(rel, 0);
-    const is = loading(rel);
-    if (!before.has(rel)) {
-      changeAll(rel, 0);
-      if (is.runNodes.length > 0) loadChange(rel, 0);
-      continue;
-    }
-    const was = loadingOf(rel, before.get(rel));
-    const differs = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((k) => JSON.stringify(a.get(k)) !== JSON.stringify(b.get(k)));
-    const texts = (decls) => new Map([...decls].map(([name, d]) => [name, d.text]));
-    const locals = [...differs(texts(was.decls), texts(is.decls)), ...differs(was.imports, is.imports)];
-    for (const name of [...differs(was.exports, is.exports), ...differs(was.from, is.from)]) change(rel, name, 0);
-    if (JSON.stringify(was.stars) !== JSON.stringify(is.stars)) changeAll(rel, 0);
-    // What it newly loads runs as it loads.
-    const newlyLoaded = [...is.loads].some((target) => !was.loads.has(target) && loading(target).runNodes.length > 0);
-    if (was.shape !== is.shape || newlyLoaded) loadChange(rel, 0);
-    taintIn(rel, locals, 0);
-  }
-
-  for (let hop = 0; hop < queue.length; hop++) {
-    const items = queue[hop] ?? [];
-    while (items.length > 0) step(hop, ...items.pop());
-  }
-  function step(hop, kind, file, name) {
-    if (kind === "load") {
-      reach(file, hop);
-      for (const { user, edge } of users.get(file) ?? []) if (edge.loads) loadChange(user, next(user, hop));
-      return;
-    }
-    for (const { user, edge } of users.get(file) ?? []) {
-      const starred = edge.star && name !== "default";
-      if (!edge.all && !edge.names.has(name) && !starred) continue;
-      const at = next(user, hop);
-      reach(user, at);
-      if (starred) change(user, name, at);
-      for (const r of edge.reexports) if (r.imported === name || r.imported === "*") change(user, r.exported, at);
-      if (edges(user).barrel) continue;
-      const l = loading(user);
-      const locals = [...l.imports].filter(([, i]) => i.target === file && (i.imported === name || i.imported === "*"))
-        .map(([local]) => local);
-      // An `import()` or a vitest mock takes the module whole: the declarations holding one change, and
-      // what loads the user, when its top level holds one.
-      const holders = l.whole.get(file) ?? new Set();
-      if (holders.has(LOAD)) loadChange(user, at);
-      taintIn(user, [...locals, ...[...holders].filter((name) => name !== LOAD)], at);
-    }
-  }
   const depth = input.depth ?? Infinity;
-  return { reached: [...hops].filter(([, hop]) => hop <= depth).map(([file]) => file).sort() };
+  const within = (hops) => [...hops].filter(([, hop]) => hop <= depth).map(([file]) => file);
+  const reached = within(reachFrom(changed)).sort();
+  if (!input.attribute) return { reached };
+  // Which changes reach each test, for the slow-test journal (slow_tests.py): each change followed
+  // alone. The parses are memoized, so each further walk is the graph's alone.
+  const by = {};
+  for (const rel of changed) {
+    for (const file of within(reachFrom([rel]))) if (TEST_FILE.test(file)) (by[file] ??= []).push(rel);
+  }
+  return { reached, by };
+
+  /** How far each file starts reach is from them: a start is 0, a file using or loading one at
+   * distance d is d + 1, a barrel passing it on d. The work runs nearest first, so each file is first
+   * reached at its least distance, and `depth`, when given, keeps only the files within it. */
+  function reachFrom(starts) {
+    const hops = new Map();
+    const reach = (file, hop) => {
+      if (!hops.has(file) || hops.get(file) > hop) hops.set(file, hop);
+    };
+    const queue = []; // queue[hop]: the work found at that distance, [kind, file, name]
+    const push = (hop, item) => (queue[hop] ??= []).push(item);
+    const loadChanged = new Set();
+    const loadChange = (rel, hop) => {
+      if (loadChanged.has(rel)) return;
+      loadChanged.add(rel);
+      push(hop, ["load", rel]);
+    };
+    const propagated = new Map(); // file → the exports whose change has been passed on
+    const change = (file, name, hop) => {
+      if (!propagated.has(file)) propagated.set(file, new Set());
+      if (propagated.get(file).has(name)) return;
+      propagated.get(file).add(name);
+      push(hop, ["name", file, name]);
+    };
+    const changeAll = (file, hop) => {
+      for (const name of exportNames(file)) change(file, name, hop);
+    };
+    const next = (user, hop) => (edges(user).barrel ? hop : hop + 1);
+    const tainted = new Map(); // file → its top-level names whose behaviour may have changed
+    /** Taints locals in file, and passes on what that changes: its exports, and its loading. */
+    const taintIn = (file, locals, hop) => {
+      if (!tainted.has(file)) tainted.set(file, new Set());
+      const taint = tainted.get(file);
+      const size = taint.size;
+      for (const local of locals) taint.add(local);
+      if (taint.size === size) return;
+      const l = loading(file);
+      growTaint(l, taint);
+      for (const [name, local] of l.exports) if (taint.has(local)) change(file, name, hop);
+      if (loadsTainted(l, taint)) loadChange(file, hop);
+    };
+
+    for (const rel of starts) {
+      reach(rel, 0);
+      const is = loading(rel);
+      if (!before.has(rel)) {
+        changeAll(rel, 0);
+        if (is.runNodes.length > 0) loadChange(rel, 0);
+        continue;
+      }
+      const was = loadingOf(rel, before.get(rel));
+      const differs = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((k) => JSON.stringify(a.get(k)) !== JSON.stringify(b.get(k)));
+      const texts = (decls) => new Map([...decls].map(([name, d]) => [name, d.text]));
+      const locals = [...differs(texts(was.decls), texts(is.decls)), ...differs(was.imports, is.imports)];
+      for (const name of [...differs(was.exports, is.exports), ...differs(was.from, is.from)]) change(rel, name, 0);
+      if (JSON.stringify(was.stars) !== JSON.stringify(is.stars)) changeAll(rel, 0);
+      // What it newly loads runs as it loads.
+      const newlyLoaded = [...is.loads].some((target) => !was.loads.has(target) && loading(target).runNodes.length > 0);
+      if (was.shape !== is.shape || newlyLoaded) loadChange(rel, 0);
+      taintIn(rel, locals, 0);
+    }
+
+    for (let hop = 0; hop < queue.length; hop++) {
+      const items = queue[hop] ?? [];
+      while (items.length > 0) step(hop, ...items.pop());
+    }
+    function step(hop, kind, file, name) {
+      if (kind === "load") {
+        reach(file, hop);
+        for (const { user, edge } of users.get(file) ?? []) if (edge.loads) loadChange(user, next(user, hop));
+        return;
+      }
+      for (const { user, edge } of users.get(file) ?? []) {
+        const starred = edge.star && name !== "default";
+        if (!edge.all && !edge.names.has(name) && !starred) continue;
+        const at = next(user, hop);
+        reach(user, at);
+        if (starred) change(user, name, at);
+        for (const r of edge.reexports) if (r.imported === name || r.imported === "*") change(user, r.exported, at);
+        if (edges(user).barrel) continue;
+        const l = loading(user);
+        const locals = [...l.imports].filter(([, i]) => i.target === file && (i.imported === name || i.imported === "*"))
+          .map(([local]) => local);
+        // An `import()` or a vitest mock takes the module whole: the declarations holding one change, and
+        // what loads the user, when its top level holds one.
+        const holders = l.whole.get(file) ?? new Set();
+        if (holders.has(LOAD)) loadChange(user, at);
+        taintIn(user, [...locals, ...[...holders].filter((name) => name !== LOAD)], at);
+      }
+    }
+    return hops;
+  }
 }
 
 process.stdout.write(JSON.stringify(main()));

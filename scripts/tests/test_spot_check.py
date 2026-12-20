@@ -117,7 +117,8 @@ class Planning(unittest.TestCase):
         # As make check's go-test runs them, so Go's test cache serves one from the other.
         self.assertEqual(commands[0][:4], ["bash", "-o", "pipefail", "-c"])
         self.assertRegex(commands[0][4], r"^go test -json ./internal/a \| .*"
-                                         r"scripts/go_test_timings.py go-spot$")
+                                         r"scripts/go_test_timings.py go-spot --since HEAD$",
+                         "the slow-test journal names the changes since spot's base a slow package builds from")
         # As make check's first go-vet line runs it, so Go's build cache serves one from the other.
         self.assertEqual(commands[1], ["go", "vet", "./cmd/c", "./internal/b"])
         # a.tsx is not here: a deleted file calls for the whole web suite, make check's, and has nothing to lint.
@@ -230,7 +231,7 @@ class WebTests(unittest.TestCase):
         import tempfile
         asked: list[tuple] = []
 
-        def reach(base, changed, suite, typescript, depth=None):  # type: ignore[no-untyped-def]
+        def reach(base, changed, suite, typescript, depth=None, by=None):  # type: ignore[no-untyped-def]
             asked.append((base, changed, suite.step, depth))
             return answers[-1], ""
         scratch = tempfile.TemporaryDirectory()

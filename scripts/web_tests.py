@@ -56,7 +56,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -64,6 +64,8 @@ from area_stamp import stamp_path  # noqa: E402
 from check_stamp import working_tree_id  # noqa: E402
 from impact import WEB_SOURCE, web_sources  # noqa: E402
 from revert_red_dependents import web_source_readers  # noqa: E402
+
+import slow_tests  # noqa: E402
 
 WEB = "web"
 # How long a browser-mode run may hold the lock before a run waiting for it gives up: a whole run takes
@@ -106,6 +108,21 @@ WEB_TEST_REACH = Path(__file__).resolve().parent / "web_test_reach.cjs"
 TEST_FILE = (".test.ts", ".test.tsx")
 # Kept for the tests and callers that name the unit suite's.
 STEP, WHOLE_SUITE = UNIT.step, UNIT.whole
+# The suite each one's timings go to (web/e2e/vitest-timings.ts).
+TIMINGS_SUITE = {UNIT.step: "vitest", BROWSER.step: "vitest-browser"}
+
+
+@dataclass
+class Why:
+    """Why a run runs what it does, for the slow-test journal (slow_tests.py): the whole suite, the
+    tests the changes reach, or `vitest related`; the reason; the passed tree it was measured from; the
+    paths changed since; and the changes that reach each test."""
+
+    run: str = ""
+    reason: str = ""
+    since: str = ""
+    changed: list[str] = field(default_factory=list)
+    by: dict[str, list[str]] = field(default_factory=dict)
 
 
 def changes_since(passed_tree: str, tree: str) -> list[tuple[str, str]]:
@@ -120,11 +137,12 @@ def changes_since(passed_tree: str, tree: str) -> list[tuple[str, str]]:
 
 
 def reached_tests(base: str, changed: list[str], suite: Suite, typescript: Path,
-                  depth: int | None = None) -> tuple[list[str] | None, str]:
+                  depth: int | None = None, by: dict[str, list[str]] | None = None) -> tuple[list[str] | None, str]:
     """The test files, relative to web/, that changed (relative to web/) since base reach
     (web_test_reach.cjs); None, and why, when it cannot tell, and ["*"] when every test is reached.
     `depth` keeps the tests within that many uses or loads of a change, a barrel passing it on not
-    counted (spot_check.py's 1: the tests using a changed name themselves)."""
+    counted (spot_check.py's 1: the tests using a changed name themselves). Given by, it is filled
+    with the changes that reach each test."""
     unread = [path for path in changed if not WEB_SOURCE.match(f"{WEB}/{path}") or path.endswith(".d.ts")]
     if unread:
         return None, f"{unread[0]} is not a source the reach reads"
@@ -132,7 +150,8 @@ def reached_tests(base: str, changed: list[str], suite: Suite, typescript: Path,
         done = subprocess.run(["node", str(WEB_TEST_REACH)], cwd=WEB, capture_output=True, text=True, check=False,
                               input=json.dumps({"typescript": str(typescript), "base": base, "changed": changed,
                                                 "universe": web_sources(), "roots": list(suite.setup),
-                                                **({} if depth is None else {"depth": depth})}),
+                                                **({} if depth is None else {"depth": depth}),
+                                                **({} if by is None else {"attribute": True})}),
                               timeout=300)
     except (OSError, subprocess.TimeoutExpired) as failed:
         return None, f"{WEB_TEST_REACH.name} did not run: {failed}"
@@ -141,33 +160,44 @@ def reached_tests(base: str, changed: list[str], suite: Suite, typescript: Path,
     answer = json.loads(done.stdout)
     if "wide" in answer:
         return ["*"], answer["wide"]
+    if by is not None:
+        by.update(answer.get("by", {}))
     return [path for path in answer["reached"] if path.endswith(TEST_FILE)], ""
 
 
 def command_for(changes: list[tuple[str, str]], root: str, suite: Suite = UNIT, base: str = "",
-                reach_of=None) -> list[str] | None:
+                reach_of=None, why: Why | None = None) -> list[str] | None:
     """The run the changes since base call for: None for none, the whole suite, the tests they reach
     ([] when they reach none of the suite's: nothing runs, and the pass is recorded), or their related
-    tests when the reach cannot tell (or node_modules holds no TypeScript to read with)."""
+    tests when the reach cannot tell (or node_modules holds no TypeScript to read with). Given why, it
+    says which and why, and the changes that reach each test."""
+    why = why if why is not None else Why()
     if not changes:
         return None
+    why.changed = [path for _, path in changes]
     for status, path in changes:
         if status == "D" or Path(path).name.startswith(EVERY_TEST_READS):
+            why.run, why.reason = "whole", f"{path} was deleted" if status == "D" else f"every test reads {path}"
             return suite.whole
     within = [path.removeprefix(WEB + "/") for _, path in changes]
     readers = list(web_source_readers(root))
     typescript = Path(root, WEB, "node_modules", "typescript")
-    tests = None
+    tests, cannot = None, "no base to follow the changes from" if not base else "node_modules holds no TypeScript"
     if base and typescript.is_dir():
-        tests, why = (reach_of or reached_tests)(base, within, suite, typescript)
-        if why:
-            print(f"{suite.step}: {why}")
+        tests, cannot = (reach_of or reached_tests)(base, within, suite, typescript, by=why.by)
+        if cannot:
+            print(f"{suite.step}: {cannot}")
     if tests is None:
+        why.run, why.reason = "related", cannot
         return [*suite.related, *within, *readers]
     if tests == ["*"]:
+        why.run, why.reason = "whole", cannot
         return suite.whole
     # vitest runs every test when given no file to filter by, so a run of none is no run.
     named = sorted(test for test in set(tests) | set(readers) if suite.holds(test))
+    why.run, why.reason = "reached", "the tests the changes reach, and the tests that read sources by path"
+    for reader in readers:
+        why.by.setdefault(reader, ["(reads sources by path)"])
     return [*suite.named, *named] if named else []
 
 
@@ -189,11 +219,12 @@ def passed_trees(stamp: Path) -> list[str]:
     return [line.strip() for line in stamp.read_text().splitlines() if line.strip()] if stamp.exists() else []
 
 
-def nearest_command(trees: list[str], tree: str, root: str, suite: Suite) -> list[str] | None:
+def nearest_command(trees: list[str], tree: str, root: str, suite: Suite, why: Why | None = None) -> list[str] | None:
     """The run the passed tree nearest tree calls for, the one fewest files under web/ differ from (the
     newest of those): None when one holds what tree holds, the whole suite when none is usable (a tree
     git has since pruned is passed over). Only the nearest is followed: following a change takes
     seconds, and every passed tree's would take each make check that many times."""
+    why = why if why is not None else Why()
     nearest = None
     for passed in trees:
         try:
@@ -205,8 +236,10 @@ def nearest_command(trees: list[str], tree: str, root: str, suite: Suite) -> lis
         if nearest is None or len(changes) < len(nearest[1]):
             nearest = (passed, changes)
     if nearest is None:
+        why.run, why.reason = "whole", "git holds none of the trees it passed on"
         return suite.whole
-    return command_for(nearest[1], root, suite, nearest[0])
+    why.since = nearest[0]
+    return command_for(nearest[1], root, suite, nearest[0], why=why)
 
 
 def record_pass(stamp: Path, tree: str) -> None:
@@ -275,13 +308,14 @@ def main(argv: list[str] | None = None) -> int:
                           check=True).stdout.strip()
     tree = working_tree_id()
     stamp = stamp_path(suite.step)
+    why = Why()
     if stamp.exists():
-        command = nearest_command(passed_trees(stamp), tree, root, suite)
+        command = nearest_command(passed_trees(stamp), tree, root, suite, why)
         if command is None:
             print(f"{suite.step}: nothing it reads changed since it last passed; not run again")
             return 1 if arguments.due else 0
     else:
-        command = suite.whole
+        command, why.run, why.reason = suite.whole, "whole", "no record of a pass"
     if arguments.due:
         return 0
     if command == []:
@@ -293,10 +327,14 @@ def main(argv: list[str] | None = None) -> int:
     with browser_lock(arguments.lock) if arguments.lock else contextlib.nullcontext(True) as held:
         if not held:
             return 1
-        for each in runs_of(command, suite):
-            done = subprocess.run(each, check=False)
-            if done.returncode != 0:
-                return done.returncode
+        began = slow_tests.now()
+        try:
+            for each in runs_of(command, suite):
+                done = subprocess.run(each, check=False)
+                if done.returncode != 0:
+                    return done.returncode
+        finally:
+            slow_tests.web("make check", TIMINGS_SUITE[suite.step], began, asdict(why), tree)
     record_pass(stamp, tree)
     return 0
 

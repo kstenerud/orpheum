@@ -44,6 +44,14 @@ RUN = events(
     {"Action": "fail", "Package": "probe", "Elapsed": 1.512},
 )
 
+# A package whose result Go's test cache held, as test2json writes it: its time is the cached run's.
+CACHED = events(
+    {"Action": "output", "Package": "held", "Output": "ok  \theld\t(cached)\n"},
+    {"Action": "pass", "Package": "held", "Elapsed": 30},
+    {"Action": "output", "Package": "ran", "Output": "ok  \tran\t30.000s\n"},
+    {"Action": "pass", "Package": "ran", "Elapsed": 30},
+)
+
 # go test's own text for the same run, without -json.
 PLAIN = """--- FAIL: TestFails (0.00s)
     p_test.go:8: shown when failing
@@ -89,6 +97,12 @@ class Filter(unittest.TestCase):
         kept = sorted(path.name for path in (root / "go").glob("*.json"))
         self.assertEqual(len(kept), go_test_timings.KEPT_PASSES)
         self.assertEqual(kept[0], "2026-10-20T21-02-00Z-run.json")
+
+    def test_a_package_go_s_cache_held_is_marked_so_the_slow_test_journal_passes_it_over(self):
+        started = datetime.datetime(2026, 12, 20, 12, 0, tzinfo=datetime.timezone.utc)
+        record = go_test_timings.record_of(CACHED, io.StringIO(), "go", started)
+        self.assertEqual(record["files"], [{"file": "held", "project": "go", "ms": 30000, "cached": True},
+                                           {"file": "ran", "project": "go", "ms": 30000}])
 
 
 if __name__ == "__main__":
