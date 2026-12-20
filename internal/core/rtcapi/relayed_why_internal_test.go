@@ -91,6 +91,25 @@ func TestTriedOf_TakesTheReasonThatSaysMostAgainstTheRelay(t *testing.T) {
 	}
 }
 
+// A connection that connects through a relay has its requests say so, for their playback's route
+// (D761 §6); one that connects again without it, no longer.
+func TestRecordSelectedPath_KeepsTheRelayItsRequestsGoThrough(t *testing.T) {
+	t.Parallel()
+	server := watchedServer(t, &testutil.Log{}, clocktest.NewFake(time.Unix(1_800_000_000, 0)))
+	held := newHeldConnection(5, time.Unix(0, 0))
+	server.recordSelectedPath(held, pairOf(webrtc.ICECandidateTypeRelay, "203.0.113.5:40001",
+		webrtc.ICECandidateTypeSrflx, "198.51.100.4:5000"), time.Second, nil)
+	relay, isRelayed := RelayedVia(withHeld(t.Context(), held))
+	if !isRelayed || relay.String() != "203.0.113.5" {
+		t.Errorf("relayed via %v (%t); want 203.0.113.5", relay, isRelayed)
+	}
+	server.recordSelectedPath(held, pairOf(webrtc.ICECandidateTypeSrflx, "203.0.113.9:40001",
+		webrtc.ICECandidateTypeSrflx, "198.51.100.4:5000"), time.Second, nil)
+	if relay, isRelayed = RelayedVia(withHeld(t.Context(), held)); isRelayed {
+		t.Errorf("relayed via %v after connecting without a relay; want none", relay)
+	}
+}
+
 // A connection without a relay says what the client offered and nothing of a relay.
 func TestRecordPath_SaysWhatTheClientOfferedOfAnyConnection(t *testing.T) {
 	t.Parallel()
