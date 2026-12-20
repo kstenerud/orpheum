@@ -13,7 +13,7 @@ import "./base.css";
 import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { CasteePlay } from "./play-castee.tsx";
 import { castingRemote, receiverSays, welcome } from "./test-castee.tsx";
@@ -55,6 +55,12 @@ async function casteeAt(width: number, height: number): Promise<HTMLElement> {
         ?.getAttribute("aria-pressed"),
     )
     .toBe("true");
+  // The pointer a test before left where this window's timeline now is rests off it: when the film
+  // ends shows under it on a mouse's hover (R52), which this page's layout is not read with.
+  const slider = drawn.mounted.container.querySelector(`${timeline} input[type="range"]`);
+  if (slider !== null) {
+    await userEvent.unhover(slider);
+  }
   return drawn.mounted.container;
 }
 
