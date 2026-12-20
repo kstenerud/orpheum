@@ -212,6 +212,12 @@ widened.
    leaving it a stable file. Optionally, a test loads only the catalogues of its area; that needs
    `i18n` to accept a partial set, a design choice for the owner.
 
+   **Dropped (2026-12-20), measured before it was built.** A changed string in `en.ts`'s own part,
+   in `en-find.ts` or in `en-status.ts` reaches 2 tests by name (`web_tests.reached_tests`), not
+   441. The 441 counts file imports, which `make check` and `make spot` do not use, and revert-red
+   already narrows a catalogue's probe by its changed keys. Moving the strings would move the churn
+   from one file to another that tests reach the same way, and save nothing.
+
 7. **Split the screens by feature.** `play.tsx` would compose the together, cast, overlay and
    up-next features it is handed, or loads lazily, rather than importing each one. This is the
    biggest code change and the least urgent; take it screen by screen when one is next reworked.
