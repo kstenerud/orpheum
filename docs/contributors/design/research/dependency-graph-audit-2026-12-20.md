@@ -208,6 +208,31 @@ widened.
    graph, not 470. A lint can hold it: a `test-*.ts(x)` helper may import only helpers, the SDK's
    types and a short allowlist.
 
+   **Done in part (2026-12-20).** `withServices` no longer wraps `InputLayer`. A test that needs the
+   real layer renders under `withInputLayer` (`test-input-layer.tsx`); 49 test files and two helpers
+   do. `no-restricted-imports` refuses `./input-layer.tsx` in every other `test-*` helper. The tests
+   each module reaches, by file:
+
+   | Module | Before | After |
+   | --- | --- | --- |
+   | `input-layer.tsx` | 458 | 119 |
+   | `focus-navigation.ts` | 480 | 416 |
+   | `input-commands.ts` | 473 | 367 |
+   | `input-told.ts` | 467 | 341 |
+
+   `input-mode`, `navigation` and `session` are unchanged. The "about 100" holds for the layer alone.
+   Faking navigation and session by default would cut `navigation.ts` from 461 to 44 and
+   `session.ts` from 471 to 23. **Decided against (the owner, 2026-12-20).** Both are fast and
+   deterministic, and run over `fakePlace`, which already fakes the browser at its boundary. A fake
+   Navigation would reimplement its 17 or more methods for the 41 test files that assert on
+   `fakePlace`'s addresses, need tests of its own against the real one, and could drift from it
+   while the screens' tests stayed green. Software Engineering at Google (ch. 13, "Prefer Realism
+   Over Isolation") prefers the real implementation in exactly that case, and puts a fake only at
+   the root of what a test cannot run. If navigation's reach grows costly, split the module
+   (step 7's kind of work) rather than fake it. Splitting
+   `test-dom.tsx`'s mount would gain little (`input-mode` from 492 to 418), so it is not done. The
+   broad allowlist lint is not built either: the one import it would hold today is the layer's.
+
 6. **Move `en.ts`'s own strings into the area catalogues.** `en.ts` would then only join them,
    leaving it a stable file. Optionally, a test loads only the catalogues of its area; that needs
    `i18n` to accept a partial set, a design choice for the owner.
