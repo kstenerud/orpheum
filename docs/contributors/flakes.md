@@ -61,3 +61,20 @@ then find what the overlay waits on that a loaded machine delays.
 
 **Next step:** find what the test waits on that a loaded machine delays (a poster's measure, a
 scroll's end), and whether the code under test or the test guesses at it.
+
+### F4 — `together.spec.ts`, "the group plays on from one episode into the next together" (D339), in Chromium
+
+**Seen as:** `plays on from one episode into the next together`
+
+The guest plays the second episode but never comes within 200 ms of the host in the poll's 30 s
+(290.5 ms at the end): the in-step assertion at the test's end.
+
+**Occurrences:**
+- 2026-12-20 ~22:00 UTC, `make inventory`'s whole browser tier, with ten other Watch Together, cast
+  and discovery tests failing beside it (a `toBeVisible`, not the in-step check).
+- 2026-12-20 ~23:15 UTC, `make check-pr`'s whole browser tier after the D766 batch; passed alone four
+  times of four on the same commit.
+
+**Next step:** at the next failure note the load beside it and whether the offset was shrinking when
+the poll ended (a slow catch-up) or held steady (a correction never sent); that says whether the
+player or the test's 30 s guesses wrong.

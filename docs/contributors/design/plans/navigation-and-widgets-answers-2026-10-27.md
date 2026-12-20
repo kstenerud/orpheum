@@ -9068,3 +9068,19 @@ commit. Each passed alone and beside the heaviest test files, and in `make check
   on the next (D551)": this was fixed, its cause found. D767 had the page ask with no Connect click,
   so the 15 s advance of the clock could come before the ask was out; the test now waits until the
   ask is out.
+
+### Next batch: with no sound output, the player's sound routing throws (found 2026-12-20)
+
+On staging, B7 was checked in the sandbox's WebKit, which has no sound device. There, pressing the
+bar's ▶ threw an uncaught `IndexSizeError: Channel count exceeds maximum limit`, three times. The
+Play page then opened and played. Loading the same Play page directly, with no press, threw nothing.
+The cause is in `web/packages/player/src/gain.ts`'s `route`: it sets `destination.channelCount` to
+`Math.max(maxChannelCount, channelCount)`. That is 2 when `maxChannelCount` is 0, so the setter
+throws. The gain is then never routed. A computer with no sound output at all is the only case
+known to reach this. The fix to propose is to raise the count only when `maxChannelCount` is above
+it, with a test that fails without the fix.
+
+The same walk found that Playwright's Firefox 155 has Document picture-in-picture on a secure origin.
+The bar's ▶ there opened the film's window, as in Chromium, and not the Play page. D766 §2 keys on
+the capability, not the browser, so this is correct. The plan's "Firefox opens the Play page" holds
+only for a Firefox without it.
