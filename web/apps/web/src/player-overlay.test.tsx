@@ -22,6 +22,7 @@ import { playingVideo, press } from "./test-overlay.ts";
 import { withServices } from "./test-services.tsx";
 import type { OfferPlace } from "./offer-place.ts";
 import type { ScrubPictures } from "@orpheum/sdk";
+import { ForTestersContext } from "./for-testers.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** The full-screen button, found by its name as a viewer finds it (it takes no class of its own). */
@@ -721,7 +722,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     boost: undefined,
   };
 
-  /** Draws the overlay over a playing video on a Play page, with ⁝ open. */
+  /** Draws the overlay over a playing video on a Play page of one's own film, with ⚙ open. */
   async function drawnWithMoreOpen(): Promise<Mounted> {
     const video = playingVideo();
     const videoRef = createRef<HTMLVideoElement>();
@@ -729,15 +730,17 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     mounted = await mount(
       withServices(
         <PlayUpwardContext value={{ crumbs: [], here: "Film" }}>
-          <PlayerTracksContext value={tracks}>
-            <div className="film-player__stage">
-              <PlayerOverlay
-                videoRef={videoRef}
-                readLinkKbps={() => undefined}
-                failure={undefined}
-              />
-            </div>
-          </PlayerTracksContext>
+          <ForTestersContext value={document.createElement("div")}>
+            <PlayerTracksContext value={tracks}>
+              <div className="film-player__stage">
+                <PlayerOverlay
+                  videoRef={videoRef}
+                  readLinkKbps={() => undefined}
+                  failure={undefined}
+                />
+              </div>
+            </PlayerTracksContext>
+          </ForTestersContext>
         </PlayUpwardContext>,
       ),
     );

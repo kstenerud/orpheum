@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { PlayerSound } from "./playback-target.ts";
 import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
+import { ForTestersContext } from "./for-testers.tsx";
+import { IsGuestContext } from "./play-guest.ts";
 import {
   debugPanelIf,
   bodyField,
@@ -134,15 +136,51 @@ describe("the overlay's menus (D407 §8)", () => {
   });
 
   // The owner, 2026-11-23: the subtitles' timing moved from ⁝ to Subtitles.
-  it("holds the rest under ⁝: Start over, and no sound setting nor the subtitles' timing (D538 §8)", async () => {
-    const on = await drawn(tracksNoting({ subtitles: [], audio: [] }));
+  it("holds the rest under ⚙: For testers, then Report a problem last, no Start over nor any sound or subtitle setting (D754 §7)", async () => {
+    mounted = await mount(
+      withServices(
+        <ForTestersContext value={document.createElement("div")}>
+          <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+            <PlayerMenusContext value={ways}>
+              <PlayerMenus
+                videoRef={createRef()}
+                shown={everyMenu}
+                onOpenChange={() => undefined}
+              />
+            </PlayerMenusContext>
+          </PlayerTracksContext>
+        </ForTestersContext>,
+      ),
+    );
+    const on = mounted;
     await opened(on, "Settings");
+    expect(places(on)).toEqual(["For testers", "Report a problem"]);
     const shown = places(on).join(" | ");
-    expect(shown).toContain("Start over");
+    expect(shown).not.toContain("Start over");
     expect(shown).not.toContain("Subtitle timing");
     expect(on.container.querySelector("dialog .stepper")).toBeNull();
     expect(shown).not.toContain("Level");
     expect(shown).not.toContain("This device");
+  });
+
+  it("shows a guest ⚙ too (D754 §6)", async () => {
+    mounted = await mount(
+      withServices(
+        <IsGuestContext value>
+          <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+            <PlayerMenusContext value={ways}>
+              <PlayerMenus
+                videoRef={createRef()}
+                shown={everyMenu}
+                onOpenChange={() => undefined}
+              />
+            </PlayerMenusContext>
+          </PlayerTracksContext>
+        </IsGuestContext>,
+      ),
+    );
+    await opened(mounted, "Settings");
+    expect(places(mounted).at(-1)).toBe("Report a problem");
   });
 
   it("says in the Debug drawer, not ⁝, how the film plays here, read-only: as it is or converted, quality and link (D444, R72)", async () => {

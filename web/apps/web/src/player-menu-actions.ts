@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { seekTo } from "@orpheum/player";
 import type { PlaybackReport } from "@orpheum/sdk";
 import { useState, type RefObject } from "react";
 
@@ -8,7 +7,7 @@ import type { OpenMenu } from "./player-menu-open.ts";
 import { playbackNow, type ReportedPlayback } from "./reported-playback.ts";
 
 // What the overlay's menus (player-menus.tsx) do to the video: Report a problem's openers, which read
-// the player's state as they open, and ⁝'s Start over.
+// the player's state as they open.
 
 /** What Report a problem reads of the page's ways for the menus (PlayerMenusWays): the file and its playback. */
 export interface ReportedWays {
@@ -40,12 +39,4 @@ export function useReportOpeners(
     },
     reported,
   };
-}
-
-/** Plays the film from its start. */
-export function startOver(videoRef: RefObject<HTMLVideoElement | null>): void {
-  const video = videoRef.current;
-  if (video !== null) {
-    seekTo(video, 0);
-  }
 }

@@ -98,6 +98,8 @@ import { FormParts } from "./ui-gallery-forms.tsx";
 import { useGallerySession } from "./ui-gallery-session.ts";
 import type { Upward } from "./upward.ts";
 import type { VoiceInUse } from "./use-voice.ts";
+import { ForTestersContext } from "./for-testers.tsx";
+import { usePanel } from "./for-testers-panel.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
 /** The poster tones the cues are shown over: a pale poster, a mid one, a dark one and a busy one. */
@@ -611,7 +613,7 @@ const galleryUpward: Upward = {
 /**
  * The player's full-screen overlay's three rows (D407 §1), the real ones (OverlayRows), all shown,
  * over a film's ground, as a computer draws them: its Up, the end time, the scrub bar and the buttons
- * with 🔈, Subtitles, Sound track and ⁝, each opening its own pop-up. The overlay's showing, hiding
+ * with 🔈, Subtitles, Sound track and ⚙, each opening its own pop-up. The overlay's showing, hiding
  * and presses are PlayerOverlay's, not drawn here.
  */
 /** The others in the gallery's Watch Together session, two of whose names start alike (D440 §2). */
@@ -668,36 +670,40 @@ function GalleryOverlayRows(): JSX.Element {
   const scrubRef = useRef<HTMLInputElement | null>(null);
   const buttonsRef = useRef<HTMLDivElement | null>(null);
   const areaRef = useRef<HTMLDivElement | null>(null);
+  // A film of one's own offers For testers in ⚙, as the Play page does, so ⚙ is drawn (D754 §7).
+  const testers = usePanel("for-testers");
   return (
     <SessionVoiceContext value={voice}>
-      <PlayUpwardContext value={galleryUpward}>
-        <PlayerTracksContext value={galleryTracks}>
-          <div className="ui-gallery__film">
-            <div className="player-overlay" data-shown="full">
-              <OverlayRows
-                source={{
-                  ...galleryFilm,
-                  kind: "here",
-                  reportedAtMs: galleryFilm.atMs,
-                  choices: { kind: "here", videoRef },
-                }}
-                isTv={false}
-                refs={{ playRef, scrubRef, buttonsRef, videoRef }}
-                convenience={{
-                  film: { videoRef, readLinkKbps: () => undefined, failure: undefined },
-                  offer: undefined,
-                  hasOffer: false,
-                  isOverlayFull: true,
-                  onOffered: () => undefined,
-                  areaRef,
-                }}
-                moves={undefined}
-                onMenuOpenChange={() => undefined}
-              />
+      <ForTestersContext value={testers}>
+        <PlayUpwardContext value={galleryUpward}>
+          <PlayerTracksContext value={galleryTracks}>
+            <div className="ui-gallery__film">
+              <div className="player-overlay" data-shown="full">
+                <OverlayRows
+                  source={{
+                    ...galleryFilm,
+                    kind: "here",
+                    reportedAtMs: galleryFilm.atMs,
+                    choices: { kind: "here", videoRef },
+                  }}
+                  isTv={false}
+                  refs={{ playRef, scrubRef, buttonsRef, videoRef }}
+                  convenience={{
+                    film: { videoRef, readLinkKbps: () => undefined, failure: undefined },
+                    offer: undefined,
+                    hasOffer: false,
+                    isOverlayFull: true,
+                    onOffered: () => undefined,
+                    areaRef,
+                  }}
+                  moves={undefined}
+                  onMenuOpenChange={() => undefined}
+                />
+              </div>
             </div>
-          </div>
-        </PlayerTracksContext>
-      </PlayUpwardContext>
+          </PlayerTracksContext>
+        </PlayUpwardContext>
+      </ForTestersContext>
     </SessionVoiceContext>
   );
 }

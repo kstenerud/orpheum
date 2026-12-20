@@ -54,7 +54,7 @@ afterEach(() => {
   window.localStorage.removeItem(dataCapsKey);
 });
 
-/** A film of two audio tracks and no subtitles, so ⁝ holds Start over, Quality and Report a problem. */
+/** A film of two audio tracks and no subtitles, so ⚙ holds Quality and Report a problem. */
 function tracksNoting(noted: Noted): PlayerTracks {
   return {
     subtitles: {
@@ -243,10 +243,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       expect(document.activeElement).toBe(opener("Settings"));
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard("{Enter}");
-      await expect.poll(() => focusedName()).toBe("Start over");
-      expect(isRingShown()).toBe(true);
-      await userEvent.tab();
-      expect(focusedName()).toBe("Quality: Automatic›");
+      await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard(" ");
       await expect.poll(() => focusedName()).toBe("Automatic");
@@ -258,7 +255,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       expect(capsKept()).toEqual([6096]);
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard("{Enter}");
-      await expect.poll(() => focusedName()).toBe("Start over");
+      await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
       await userEvent.keyboard("{Escape}");
       await closedOnto("Settings");
       expect(isRingShown()).toBe(true);
@@ -270,9 +267,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       try {
         opener("Settings").focus();
         await userEvent.keyboard("{Enter}");
-        await expect.poll(() => focusedName()).toBe("Start over");
-        await userEvent.keyboard("{ArrowDown}");
-        expect(focusedName()).toBe("Quality: Automatic›");
+        await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
         expect(isRingShown()).toBe(true);
         // Report a problem sits below, so Down has a row to leave Quality's for.
         await userEvent.keyboard("{ArrowDown}");

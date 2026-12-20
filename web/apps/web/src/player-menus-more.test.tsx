@@ -124,7 +124,7 @@ describe("⁝'s data use (D488)", () => {
     expect(window.localStorage.getItem(dataCapsKey)).toBeNull();
   });
 
-  it("orders ⁝ as the spec does: Start over, Quality, then Report a problem, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72)", async () => {
+  it("orders ⚙ as the spec does: Quality, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)", async () => {
     const panel = debugPanelIf(true);
     mounted = await mount(
       withServices(
@@ -147,10 +147,10 @@ describe("⁝'s data use (D488)", () => {
     await opened(mounted, "Settings");
     const shown = places(mounted);
     const at = (start: string): number => shown.findIndex((place) => place.startsWith(start));
-    expect(at("Start over")).toBe(0);
-    expect(at("Quality")).toBe(1);
+    expect(at("Start over")).toBe(-1);
+    expect(at("Quality")).toBe(0);
     expect(at("Subtitle timing")).toBe(-1);
-    expect(at("Report a problem")).toBe(2);
+    expect(at("Report a problem")).toBe(1);
     expect(at("Playing:")).toBe(-1);
     expect(panel?.textContent).toContain("Playing: Converted 4.2 Mb/s");
   });
@@ -244,18 +244,18 @@ describe("⁝'s submenus (D490)", () => {
   it("names Quality and its value on one entry, its list taking ⁝'s place at a click, the back row first, on its choice", async () => {
     const on = await drawnLadder();
     await opened(on, "Settings");
-    expect(places(on)).toEqual(expect.arrayContaining(["Start over", "Quality: Automatic›"]));
+    expect(places(on)).toEqual(expect.arrayContaining(["Quality: Automatic›", "Report a problem"]));
     expect(places(on)).not.toContain("Automatic");
     await choosing(on, "Quality: Automatic›");
     expect(places(on)[0]).toBe("‹Quality");
-    expect(places(on)).not.toContain("Start over");
+    expect(places(on)).not.toContain("Report a problem");
     expect(focusedText()).toBe("Automatic");
     expect(on.container.querySelector(".list-box__submenu-back")?.getAttribute("aria-label")).toBe(
       "Back to Quality",
     );
     await choosing(on, "‹Quality");
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(places(on)).toEqual(expect.arrayContaining(["Start over", "Quality: Automatic›"]));
+    expect(places(on)).toEqual(expect.arrayContaining(["Quality: Automatic›", "Report a problem"]));
     expect(places(on)).not.toContain("‹Quality");
     expect(focusedText()).toBe("Quality: Automatic›");
   });
@@ -271,13 +271,13 @@ describe("⁝'s submenus (D490)", () => {
     expect(places(on)[0]).toBe("‹Quality");
     expect(focusedText()).toBe("Automatic");
     expect(offered(document.activeElement, "left")).toBe(true);
-    expect(places(on)).toContain("Start over");
+    expect(places(on)).toContain("Report a problem");
     expect(document.activeElement).toBe(entry);
     expect(offered(entry, "right")).toBe(true);
     expect(focusedText()).toBe("Automatic");
     expect(offered(document.activeElement, "back")).toBe(true);
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(places(on)).toContain("Start over");
+    expect(places(on)).toContain("Report a problem");
     expect(document.activeElement).toBe(entry);
   });
 
@@ -300,7 +300,7 @@ describe("⁝'s submenus (D490)", () => {
       holds[1]?.();
     });
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(places(on)).toContain("Start over");
+    expect(places(on)).toContain("Report a problem");
     expect(focusedText()).toBe("Quality: Automatic›");
   });
 });

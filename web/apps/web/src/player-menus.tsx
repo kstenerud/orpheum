@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { ForTestersContext, ForTestersShown } from "./for-testers.tsx";
 import { QualityChoices, useIsWithinCap } from "./data-cap-choices.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
-import { useIsGuest } from "./play-guest.ts";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
@@ -24,7 +23,7 @@ import { MutedIcon, SoundIcon } from "./player-icons.tsx";
 import type { Control } from "./control-set.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
-import { startOver, useReportOpeners } from "./player-menu-actions.ts";
+import { useReportOpeners } from "./player-menu-actions.ts";
 import type { FileSoundOffset } from "./sound-delay.tsx";
 import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
@@ -183,8 +182,6 @@ function TrackMenus(props: {
   readonly onTesters: (() => void) | undefined;
 }): JSX.Element {
   const { tracks, shown, toldOf, ways } = props;
-  // A guest's ⁝ would hold Start over alone, which is the group's to do, not one viewer's (D471).
-  const isGuest = useIsGuest();
   return (
     <>
       {shown.includes("subtitles") ? (
@@ -202,7 +199,7 @@ function TrackMenus(props: {
           onOpenChange={toldOf("audio")}
         />
       ) : null}
-      {shown.includes("more") && !isGuest ? (
+      {shown.includes("more") ? (
         <MoreMenu
           ways={props.ways}
           videoRef={props.videoRef}
@@ -336,13 +333,13 @@ function SubtitlesMenu(props: {
 }
 
 /**
- * ⁝ (D407 §8, Q8), in the order of the revamp's menu spec (D538): Start over, then
- * Quality, a submenu of Automatic and the device's data use where the film plays on its ladder;
- * then Report a problem and For testers where the player gives it (item 9 of
- * ui-audit-2026-11-04.md), every person's (D755 §4). How it plays, the original file and the bare
- * player are debug tools, in the Debug drawer (PlayerDebugTools, R70, R72; D754 §7). It keeps no
- * sound or subtitle setting: those are the Sound and Subtitles menus' (D538 §8). Its buttons close
- * it, as a choice does.
+ * ⚙ (D407 §8, Q8; D754 §7): Quality, a submenu of Automatic and the device's data use where the film
+ * plays on its ladder; For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
+ * every person's (D755 §4); and Report a problem, its last row. A guest's too (D754 §6), with what
+ * of it their page gives; no Start over, which the timeline does (D754 §7). How it plays, the
+ * original file and the bare player are debug tools, in the Debug drawer (PlayerDebugTools, R70,
+ * R72; D754 §7). It keeps no sound or subtitle setting: those are the Sound and Subtitles menus'
+ * (D538 §8). Its buttons close it, as a choice does; with no row, it is not drawn.
  */
 function MoreMenu(props: {
   readonly ways: PlayerMenusWays | undefined;
@@ -350,24 +347,20 @@ function MoreMenu(props: {
   readonly onReport: (() => void) | undefined;
   readonly onTesters: (() => void) | undefined;
   readonly onOpenChange: (isOpen: boolean) => void;
-}): JSX.Element {
+}): JSX.Element | null {
   const { t } = useTranslation();
-  const { ways, videoRef } = props;
+  const { ways, videoRef, onReport, onTesters } = props;
+  if (ways === undefined && onReport === undefined && onTesters === undefined) {
+    return null;
+  }
   return (
     <MoreMenuOf onOpenChange={props.onOpenChange}>
-      <ListOption
-        onChoose={() => {
-          startOver(videoRef);
-        }}
-      >
-        {t("play.startOver")}
-      </ListOption>
       {ways === undefined ? null : <QualityChoices videoRef={videoRef} />}
-      {props.onReport === undefined ? null : (
-        <ListOption onChoose={props.onReport}>{t("problemReport.open")}</ListOption>
+      {onTesters === undefined ? null : (
+        <ListOption onChoose={onTesters}>{t("play.forTesters.open")}</ListOption>
       )}
-      {props.onTesters === undefined ? null : (
-        <ListOption onChoose={props.onTesters}>{t("play.forTesters.open")}</ListOption>
+      {onReport === undefined ? null : (
+        <ListOption onChoose={onReport}>{t("problemReport.open")}</ListOption>
       )}
     </MoreMenuOf>
   );
