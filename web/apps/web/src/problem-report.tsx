@@ -2,7 +2,6 @@
 
 import "./problem-report.css";
 
-import type { TFunction } from "i18next";
 import { recentFailures, type components } from "@orpheum/sdk";
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,7 +13,7 @@ import { Field } from "./field.tsx";
 import { useFormFields, type FormFields } from "./form-fields.ts";
 import { problemText } from "./problem.ts";
 import { useProblemReportSending } from "./problem-report-send.ts";
-import type { ReportedPlayback, SuggestedSoundOffset } from "./reported-playback.ts";
+import type { ReportedPlayback } from "./reported-playback.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -49,11 +48,6 @@ const wordsLimit = 2000;
 export function ProblemReportDialog(props: {
   /** The player's state, taken as ⁝'s Report a problem was chosen; undefined from anywhere else. */
   readonly playback?: ReportedPlayback | undefined;
-  /**
-   * The file's sound offset it suggests (D537 §5); undefined for none. The player's Tell the admin,
-   * which gave it, went with a person's own offset (D754 §3).
-   */
-  readonly soundOffset?: SuggestedSoundOffset | undefined;
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -74,7 +68,6 @@ export function ProblemReportDialog(props: {
   return (
     <ReportForm
       playback={props.playback}
-      soundOffset={props.soundOffset}
       onSent={() => {
         setIsSent(true);
       }}
@@ -90,7 +83,6 @@ export function ProblemReportDialog(props: {
  */
 function ReportForm(props: {
   readonly playback: ReportedPlayback | undefined;
-  readonly soundOffset: SuggestedSoundOffset | undefined;
   readonly onSent: () => void;
   readonly onCancel: () => void;
 }): JSX.Element {
@@ -116,7 +108,6 @@ function ReportForm(props: {
         page: routeHref(navigation.route()),
         device: deviceFacts(),
         ...(props.playback === undefined ? {} : { playback: props.playback }),
-        ...(props.soundOffset === undefined ? {} : { soundOffset: props.soundOffset }),
         ...pageFailuresAndClock(),
       }),
       props.onSent,
@@ -138,9 +129,6 @@ function ReportForm(props: {
     >
       <form id={formId} className="problem-report" noValidate onSubmit={send}>
         <p>{t("problemReport.what")}</p>
-        {props.soundOffset === undefined ? null : (
-          <p>{suggestionText(t, props.soundOffset.soundOffsetMs)}</p>
-        )}
         <ReportWords fields={fields} words={words} onChange={setWords} />
         {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
       </form>
@@ -171,14 +159,4 @@ function ReportWords(props: {
       )}
     </Field>
   );
-}
-
-/** What a report says it suggests: the file's sound, so much later or earlier, for every person. */
-function suggestionText(t: TFunction, soundOffsetMs: number): string {
-  if (soundOffsetMs === 0) {
-    return t("problemReport.suggestsInStep");
-  }
-  return soundOffsetMs > 0
-    ? t("problemReport.suggestsLater", { ms: soundOffsetMs })
-    : t("problemReport.suggestsEarlier", { ms: -soundOffsetMs });
 }
