@@ -27,7 +27,7 @@ import {
   type Walking,
 } from "./test-walk.tsx";
 
-const { press, pressUntil, drawn, unreachedInMain, unreachedIn } = remoteWalk({
+const { press, pressUntil, drawn, unreachedInMain } = remoteWalk({
   expect,
   keyboard: async (keys) => {
     await userEvent.keyboard(keys);
@@ -131,7 +131,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(document.activeElement?.getAttribute("type")).toBe("password");
   });
 
-  it("starts Watch Together by OK in its dialog, opened from a title's page, reaches every control of its session, and Back from its invite closes it (D384 §2, D722 §7)", async () => {
+  it("starts Watch Together by OK in the session sheet, opened from a title's page by the bar's company chip, makes a link in it, and Done closes it (D384 §2, D752 §4, D755 §3)", async () => {
     window.sessionStorage.clear();
     await page.viewport(width, height);
     const server = fakeTogetherServer();
@@ -157,23 +157,23 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       openTogetherSocket: server.openSocket,
     });
     // The live connection opens once the page knows who is signed in (D469 §4), and says what
-    // this device casts: nothing, so the Play button's picker lists its choices.
+    // this device casts: nothing.
     await expect.poll(() => server.openedCount()).toBeGreaterThan(0);
     await server.accept();
     await server.say({ type: "sending" });
-    // Watch together is the Play button's picker's last choice (D740 §1).
-    const where = (): HTMLElement | null => document.querySelector(".play-button__where");
-    await expect.poll(() => where() !== null).toBe(true);
-    where()?.focus();
+    // Watch Together starts in the session sheet the bar's company chip opens, Play having no picker
+    // (D752 §4, D755 §3).
+    const companyChip = (): HTMLElement | null =>
+      document.querySelectorAll<HTMLElement>(".now-playing__chips .session-chip")[1] ?? null;
+    await expect.poll(() => companyChip() !== null).toBe(true);
+    companyChip()?.focus();
     await press("{Enter}");
-    await drawn('dialog[aria-label="Play on"][open]');
-    expect(await pressUntil("{ArrowDown}", () => focusedName().startsWith("Watch together"))).toBe(
-      true,
-    );
+    const sheet = 'dialog[aria-label="Playing on and watching with"][open]';
+    await drawn(sheet);
+    expect(await pressUntil("{ArrowDown}", () => focusedName() === "Invite someone")).toBe(true);
     await press("{Enter}");
-    // Its code loads as the dialog is first shown (later-screens.tsx). With no session on, it opens
-    // on the invite, whose Make link starts the session (D740's slice 5).
-    await drawn("dialog[open] .watch-together__make-link");
+    // The invite is drawn in Watching with's place, its Make link starting the session (D752 §4).
+    await drawn(`${sheet} .watch-together__make-link`);
     const title = { screen: "title", itemId: 103 };
     expect(walking.services.navigation.route()).toMatchObject(title);
     try {
@@ -183,41 +183,10 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       await press("{ArrowRight}");
       expect(focusedName()).toBe("Make link");
       await press("{Enter}");
-      await drawn("dialog[open] .watch-together__link");
-      expect(await pressUntil("{ArrowDown}", () => focusedName() === "Invite someone else")).toBe(
-        true,
-      );
-      await press("{ArrowRight}");
-      expect(focusedName()).toBe("Done");
+      await drawn(`${sheet} .watch-together__link`);
+      expect(await pressUntil("{ArrowDown}", () => focusedName() === "Done")).toBe(true);
       await press("{Enter}");
-      // Done closes Watch Together, the host back on the title's page, the session left on (the
-      // owner, 2026-12-17); opened again, it is the session's own dialog.
-      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(0);
-      expect(walking.services.navigation.route()).toMatchObject(title);
-      where()?.focus();
-      await press("{Enter}");
-      await drawn('dialog[aria-label="Play on"][open]');
-      expect(
-        await pressUntil("{ArrowDown}", () => focusedName().startsWith("Watch together")),
-      ).toBe(true);
-      await press("{Enter}");
-      await drawn('dialog[aria-label="Watch Together"][open]');
-      await expect.poll(() => document.body.textContent).toContain("Grandma");
-      await press("{ArrowDown}");
-      expect(await unreachedIn('dialog[aria-label="Watch Together"]')).toEqual([]);
-      const invite = [
-        ...document.querySelectorAll<HTMLElement>('dialog[aria-label="Watch Together"] button'),
-      ].find((button) => button.textContent === "Invite someone");
-      invite?.focus();
-      await press("{Enter}");
-      // Drawn in the place of the session's controls, inside the dialog (D752 §4).
-      await drawn('dialog[aria-label="Watch Together"][open] .watch-together__make-link');
-      expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
-      // Down from its field reaches its foot: a link asks only who it is for (R24, D752 §7).
-      await press("{ArrowDown}");
-      expect(focusedName()).toBe("Cancel");
-      // Back closes Watch Together, the invite drawn in it, the page staying.
-      await press("{Escape}");
+      // Done closes the sheet, the session left on and the page staying.
       await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(0);
       expect(walking.services.navigation.route()).toMatchObject(title);
     } finally {

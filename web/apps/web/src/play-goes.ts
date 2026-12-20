@@ -1,65 +1,44 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Where the one Play button's Play goes (D740 §1, play-button.tsx): read from what is on now, and the
- * words its right part says it by.
+ * What is on now, as the one Play link reads it (D755 §3, play-button.tsx): a cast this device sends
+ * and the film of a session this tab is in.
  */
 
-import "./play-words.ts";
+import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { useSessionOutput, useSessionState } from "./session-store.ts";
+import { useMembership } from "./together-membership.ts";
 
-import type { TFunction } from "i18next";
-import { useTranslation } from "react-i18next";
-
-import { isOnTelevision } from "./input-mode.ts";
-import { othersShown, useSessionOutput } from "./session-store.ts";
-import { useCompany } from "./together-membership.ts";
-
-/**
- * Where a Play goes and what its left part does, from what is on now: a cast this device sends
- * (castTo), a Watch Together session this tab hosts, both, or neither.
- */
+/** What is on now: a cast this device sends (castTo), and the film a session this tab is in plays. */
 export interface PlayGoes {
   /** The device a cast this device sends plays on, its receiver having taken it; undefined for none. */
   readonly castTo: string | undefined;
   /** The film that cast plays, 0 while its receiver is ready with none. */
   readonly castFileId: number;
-  readonly isHosting: boolean;
-  /**
-   * Who watches with this tab's person in the session it hosts, each by shownName (D740 §7); none
-   * until someone has joined, or while none is hosted.
-   */
-  readonly withNames: readonly string[];
+  /** The film the Watch Together session this tab hosts or is a guest in plays; 0 for none. */
+  readonly sessionFileId: number;
 }
 
-/** Where a Play goes now (PlayGoes): the session store's output and company. */
+/** Whether the film fileId is on now: cast from this device, or the session's this tab is in. */
+export function isFilmOn(goes: PlayGoes, fileId: number): boolean {
+  return (goes.castTo !== undefined && goes.castFileId === fileId) || goes.sessionFileId === fileId;
+}
+
+/** What is on now (PlayGoes): the session store's output, and the session this tab is in. */
 export function usePlayGoes(): PlayGoes {
-  const { t } = useTranslation();
   const { where } = useSessionOutput();
-  const company = useCompany();
   const taken = where.kind === "another" && !where.isOver ? where.cast : undefined;
   return {
     castTo: taken?.receiverName,
     castFileId: taken?.fileId ?? 0,
-    isHosting: company.kind === "hosting",
-    withNames: company.kind === "hosting" ? othersShown(t, company.people) : [],
+    sessionFileId: useSessionFileId(),
   };
 }
 
-/**
- * The right part's words, where every Play goes (the handoff's board 1): "on this device", on a
- * television "on this TV" (D740's board 41), or "on"
- * the cast's device; while this tab hosts a session, " · with" who watches with its person, or
- * " · together" until someone has joined.
- */
-export function destinationText(t: TFunction, goes: PlayGoes): string {
-  const where =
-    goes.castTo === undefined
-      ? t(isOnTelevision() ? "playButton.onThisTelevision" : "playButton.onThisDevice")
-      : t("playButton.onDevice", { name: goes.castTo });
-  if (!goes.isHosting) {
-    return where;
-  }
-  return goes.withNames.length === 0
-    ? t("playButton.together", { where })
-    : t("playButton.with", { where, names: goes.withNames });
+/** The film the session this tab hosts, or else is a guest in, plays; 0 for none. */
+function useSessionFileId(): number {
+  const hosting = useMembership(tabStorage, "host");
+  const viewing = useMembership(browserStorage, "viewer");
+  const session = useSessionState((hosting ?? viewing)?.credential);
+  return session?.position?.fileId ?? 0;
 }

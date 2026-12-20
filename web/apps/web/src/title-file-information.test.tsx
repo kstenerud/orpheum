@@ -146,9 +146,9 @@ describe("a title's File information", () => {
     expect(details).not.toContain("ttf");
     expect(details).not.toContain("Play");
     // Play is the actions row's first, above the synopsis, not a file's below the cast (R8): the
-    // left part of its Play button (D740 §1).
+    // one Play, a link (D755 §3).
     expect(markup).toMatch(
-      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><div class="play-button"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
+      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
     );
     expect(markup.match(/class="title__play"/gu)).toHaveLength(1);
   });

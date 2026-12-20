@@ -19,7 +19,6 @@ import { page, userEvent } from "vitest/browser";
 import { createSession } from "./session.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { computedAs } from "./test-parts.ts";
-import { fakeTogetherServer } from "./test-together.ts";
 import {
   filmDetail,
   films,
@@ -130,41 +129,6 @@ describe("a page's arrival", () => {
     walking = undefined;
   });
 
-  // Opened from a title's page, by its Play button's where (D740 §1): the picker's first choice,
-  // this device, the current one while nothing is cast.
-  it("is the Play button's picker's first choice, once its devices are read, not its Close", async () => {
-    await page.viewport(1280, 800);
-    const server = fakeTogetherServer();
-    walking = await mountApp({
-      ...walkServices(
-        {
-          ...signedIn,
-          "GET /items/103": filmDetail(103, "Film 3"),
-          "GET /me/devices": {
-            devices: [device(1, "Laptop", true), device(2, "Fire TV"), device(3, "Pixel")],
-          },
-        },
-        "/titles/103",
-      ),
-      openTogetherSocket: server.openSocket,
-    });
-    // The live connection opens once the page knows who is signed in (D469 §4).
-    await expect.poll(() => server.openedCount()).toBeGreaterThan(0);
-    await server.accept();
-    await server.say({ type: "devices", deviceIds: [1, 2, 3], inFrontDeviceIds: [1, 2, 3] });
-    const playOn = (): HTMLElement | undefined =>
-      document.querySelector<HTMLElement>("button.play-button__where") ?? undefined;
-    await expect.poll(() => playOn() !== undefined).toBe(true);
-    playOn()?.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect.poll(() => isDrawn("dialog")).toBe(true);
-    // The devices are listed once the live connection says what this device casts: nothing.
-    await server.say({ type: "sending" });
-    await expect.poll(() => isDrawn("dialog .cast-to__devices button")).toBe(true);
-    await expect.poll(() => isFocusOnFirst("dialog .cast-picker__choice")).toBe(true);
-    expect(focusedName()).toContain("This device");
-  });
-
   it("is a list's first poster", async () => {
     await page.viewport(1280, 800);
     walking = await mountAfterTheOpening(walkServices(signedIn, "/browse?library=1"));
@@ -252,8 +216,8 @@ describe("a page's arrival", () => {
       ),
     );
     await arrivesIn(".title-head__actions");
-    // Past the Play button's where, which stands after Play (D740 §1).
-    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    // Next to Play, one link with no picker after it (D755 §3).
+    await userEvent.keyboard("{ArrowRight}");
     expect(focusedName()).toBe("Next episode");
     await userEvent.keyboard("{Enter}");
     await expect

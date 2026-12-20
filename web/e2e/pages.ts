@@ -91,17 +91,17 @@ export async function openFilmsFromTheNavigation(page: Page): Promise<void> {
 }
 
 /**
- * The film page's link that plays the film from its start: Play, or Start over beside Resume where
+ * The film page's link that plays the film from its start: Play, or From the start beside Resume where
  * the film was played before. The tests share one server and its films, so a film another test
- * played shows Resume and Start over in Play's place (check-pr, 2026-11-04). While a session or a
- * cast is on Play says so in its own words (D722 §8; "Play on ‹screen›", R31), Start over still after
- * it where there is one: so the last of them in the page's main, never the bar's own Play.
+ * played shows Resume and From the start in Play's place (check-pr, 2026-11-04). While a session or a
+ * cast has it on Play says so in its own words (D755 §3; "Play on ‹screen›", R31), From the start
+ * still after it: so the last of them in the page's main, never the bar's own Play.
  */
 export function playFromTheStart(page: Page): Locator {
   return page
     .locator("main")
     .getByRole("link", {
-      name: /^(Play|Play on .+|Start over|Resume at .+|Open remote|Play for everyone|Start over for everyone)$/u,
+      name: /^(Play|Play on .+|From the start|Resume at .+|Open remote|Open player)$/u,
     })
     .last();
 }

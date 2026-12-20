@@ -232,10 +232,8 @@ test(
           const third = await thirdContext.newPage();
           await signIn(third);
           await openFilm(third, minuteFilm);
-          await third.locator(".play-button__where").click();
-          const listed = third
-            .getByRole("dialog", { name: "Play on" })
-            .locator(".cast-to__devices li");
+          await castSign(third).click();
+          const listed = sessionSheet(third).locator(".cast-to__devices li");
           await expect(listed).toHaveCount(1, { timeout: 10_000 });
           await expect(listed.getByRole("button")).toBeEnabled();
 

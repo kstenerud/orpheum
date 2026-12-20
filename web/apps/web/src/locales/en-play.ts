@@ -234,18 +234,13 @@ export const enPlay = {
   // The one Play button (D740 §1, §5; the handoff's boards 1, 2, 4 and 7).
   playButton: {
     resumeAt: "Resume at {{at}}",
-    startOverForEveryone: "Start over for everyone",
+    // Beside Play where Play would not start at the beginning (D755 §3).
+    fromTheStart: "From the start",
+    // This film cast from this device: its play page is the remote (D755 §3).
     openRemote: "Open remote",
-    playForEveryone: "Play for everyone",
+    // This film the session this tab is in plays (D755 §3).
+    openPlayer: "Open player",
     // A screen picked and nothing sent to it yet, remembered until Play (R31).
     playOn: "Play on {{screen}}",
-    onThisDevice: "on this device",
-    // On a television (D740's boards 41 and 44).
-    onThisTelevision: "on this TV",
-    onDevice: "on {{name}}",
-    together: "{{where}} · together",
-    // While this tab hosts a session someone has joined: who watches with its person (D740 §1, board 1).
-    with: "{{where}} · with {{names, list}}",
-    change: "Play {{where}}. Change",
   },
 };

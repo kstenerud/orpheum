@@ -68,19 +68,20 @@ export function inviteDialog(page: Page): ReturnType<Page["locator"]> {
 }
 
 /**
- * Opens Watch Together over a film's page by its Play button's picker, whose last choice is Watch
- * together whether or not this tab hosts a session (D740 §1): its dialog, which holds the session
- * where one is on and the invite where none is (D752 §4).
+ * Opens the session sheet over a film's page by the bar's company chip, Play having no picker (D752
+ * §3, §4, D755 §3): its Watching with holds the session where one is on, and where none is, its
+ * Invite someone, pressed here, draws the invite in its place.
  */
-async function openTogetherHere(host: Page): Promise<void> {
-  const where = host.locator(".play-button__where");
-  await expect(where).toBeVisible({ timeout: 30_000 });
-  await where.click();
-  await host
-    .getByRole("dialog", { name: "Play on" })
-    .getByRole("button", { name: /^Watch together/u })
-    .click();
-  await expect(host.getByRole("dialog", { name: "Watch Together" })).toBeVisible();
+export async function openTogetherHere(host: Page): Promise<void> {
+  await expect(sessionButton(host)).toBeVisible({ timeout: 30_000 });
+  await sessionButton(host).click();
+  const sheet = sessionSheet(host);
+  const end = sheet.getByRole("button", { name: "End session for everyone" });
+  const invite = sheet.getByRole("button", { name: "Invite someone", exact: true });
+  await expect(invite.or(end).first()).toBeVisible();
+  if (!(await end.isVisible())) {
+    await invite.click();
+  }
 }
 
 /** Makes Anna's link in the invite, open over the host's page, and reads it from the link shown. */
@@ -101,7 +102,7 @@ export async function makeAnnasLink(host: Page): Promise<string> {
 async function endFromTheDialog(host: Page): Promise<void> {
   await host.getByRole("button", { name: "End session for everyone" }).click();
   await host.getByRole("button", { name: "End it" }).click();
-  await expect(host.getByRole("dialog", { name: "Watch Together" })).toHaveCount(0);
+  await expect(sessionSheet(host)).toHaveCount(0);
   await expect(sessionButton(host)).not.toHaveClass(/session-chip--lit/u);
 }
 

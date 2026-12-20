@@ -14,7 +14,13 @@ import {
   signIn,
 } from "./pages.ts";
 import { warmUpFilm } from "./server.ts";
-import { endSession, inviteDialog, join, makeAnnasLink } from "./together-pages.ts";
+import {
+  endSession,
+  inviteDialog,
+  join,
+  makeAnnasLink,
+  openTogetherHere,
+} from "./together-pages.ts";
 
 /**
  * A tab on the WebRTC path sends nothing of the API over HTTP, its own requests or the loads the
@@ -75,22 +81,15 @@ test(
     const sockets: string[] = [];
     host.on("websocket", (socket) => sockets.push(socket.url()));
 
-    // A film's page starts a session, its Play button's picker's Watch together opening the dialog
-    // over it (D740 §1), reached with no load of a page, which would leave the WebRTC path.
+    // A film's page starts a session, the bar's company chip opening the session sheet over it (D752
+    // §4, D755 §3), reached with no load of a page, which would leave the WebRTC path.
     await openFilmsFromTheNavigation(host);
     const card = host
       .locator(".poster-grid a.poster-card__link")
       .filter({ hasText: new RegExp(warmUpFilm, "u") });
     await expect(card).toBeVisible({ timeout: 60_000 });
     await card.click();
-    const watchTogether = async (): Promise<void> => {
-      await host.locator(".play-button__where").click();
-      await host
-        .getByRole("dialog", { name: "Play on" })
-        .getByRole("button", { name: /^Watch together/u })
-        .click();
-    };
-    await watchTogether();
+    await openTogetherHere(host);
     // With no session on it opens on the invite, whose Make link starts one (D740's slice 5).
     const end = host.getByRole("button", { name: "End session for everyone" });
     await expect(inviteDialog(host).or(end)).toBeVisible();
@@ -98,7 +97,7 @@ test(
       await end.click();
       await host.getByRole("button", { name: "End it" }).click();
       // Ending it closes the dialog (D385's Also): the page's start opens it again to start one.
-      await watchTogether();
+      await openTogetherHere(host);
     }
     const link = await makeAnnasLink(host);
     // Escape closes the link's dialog and Watch Together with it (D538 §2; the owner, 2026-12-17),
