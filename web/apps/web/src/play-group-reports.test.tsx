@@ -248,6 +248,13 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
     }
     // Playing along, it runs out of data.
     Object.defineProperty(video, "paused", { value: false });
+    // Its player is listening once its playback is answered: on a busy machine (make check-pr,
+    // 2026-12-20) the playback is attached a turn after the video is drawn, and a stall fired before
+    // it went unheard.
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /together/playback"));
+    await act(async () => {
+      await Promise.resolve();
+    });
     await act(async () => {
       // The stall's wait on fake time, not the real clock's (rule 16; the test audit, 2026-10-08).
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
