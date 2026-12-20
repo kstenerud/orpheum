@@ -9025,3 +9025,15 @@ interested in it as a server appliance"*, and *"this is a distant plan, long aft
 I'm not even sure I'll go through with it."* What it would take and the devices people might use,
 honestly assessed: [libreelec-appliance-2026-12-19.md](../research/libreelec-appliance-2026-12-19.md).
 Information only; not ordered.
+
+### Next batch: play-group-session's test file fails at teardown under load (found 2026-12-20)
+
+Every test in `web/apps/web/src/play-group-session.test.tsx` passes, but now and then vitest fails the
+file anyway with `EnvironmentTeardownError: Closing rpc while onUserConsoleLog was pending`. It happened
+about 3 times in 20 runs of the file in parallel, and not at all when the file ran alone. Just before the
+failure, React warns that "A suspended resource finished loading inside a test, but the event was not
+wrapped in act(...)". That means one of the lazy screens is still loading when a test unmounts, and it
+finishes after the file's environment has started closing. The console write that warning makes is the
+"pending" call. The fix is to find which test leaves the lazy screen loading, and have it wait until the
+screen has loaded (or unmount it inside `act`) before the test ends. Found during the check-pr batch of
+the slow-test journal. It was not fixed then: it never failed in check-pr itself.
