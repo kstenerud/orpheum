@@ -80,8 +80,8 @@ const placesNamed: Readonly<Record<string, number>> = {
 
 const currentClass = /navigation__[a-z-]+--current/gu;
 const currentClasses: Readonly<Record<string, number>> = {
-  // placeLooks: an item's, a tab's and a row's, and You's as an item, a tab and a row.
-  "navigation-place-items.tsx": 6,
+  // placeLooks: an item's, a tab's and a row's; You adds its own class to them (placeClassOf).
+  "navigation-place-items.tsx": 3,
   // currentRowIn: the selector a panel's row for where the person is is found by.
   "navigation-behaviour.ts": 1,
 };

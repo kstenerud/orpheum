@@ -37,9 +37,8 @@ interface PlaceLook {
   readonly itemClass: string;
   /** The place's classes where it is the place the person is at, written whole (shell.spec.ts). */
   readonly currentClass: string;
-  /** The classes of You, the person's circle where an icon stands, and those where they are at it. */
+  /** The class You adds to the place's own, the person's circle where an icon stands. */
   readonly whoClass: string;
-  readonly whoCurrentClass: string;
   /** The class of a place's name. */
   readonly nameClass: "navigation__name" | "navigation__row-name";
   /** Whether a place shows its name; where not, the name is its label alone. */
@@ -62,8 +61,7 @@ interface PlaceLook {
 const itemLook = {
   itemClass: "navigation__item",
   currentClass: "navigation__item navigation__item--current",
-  whoClass: "navigation__item navigation__item--who",
-  whoCurrentClass: "navigation__item navigation__item--who navigation__item--current",
+  whoClass: "navigation__item--who",
   nameClass: "navigation__name",
   isListed: false,
 } as const;
@@ -81,8 +79,7 @@ const placeLooks: Readonly<Record<PlacesLook, PlaceLook>> = {
     ...itemLook,
     itemClass: "navigation__tab",
     currentClass: "navigation__tab navigation__tab--current",
-    whoClass: "navigation__tab navigation__tab--who",
-    whoCurrentClass: "navigation__tab navigation__tab--who navigation__tab--current",
+    whoClass: "navigation__tab--who",
     isNamed: true,
     isHomeOpening: true,
     isCurrentEntered: false,
@@ -91,8 +88,7 @@ const placeLooks: Readonly<Record<PlacesLook, PlaceLook>> = {
   panel: {
     itemClass: "navigation__row",
     currentClass: "navigation__row navigation__row--current",
-    whoClass: "navigation__row navigation__row--who",
-    whoCurrentClass: "navigation__row navigation__row--who navigation__row--current",
+    whoClass: "navigation__row--who",
     nameClass: "navigation__row-name",
     isNamed: true,
     isListed: true,
@@ -325,7 +321,7 @@ export function YouPlace(props: PlacesProps): JSX.Element {
   const link = (
     <Link
       to={{ screen: "manage" }}
-      className={isCurrent ? look.whoCurrentClass : look.whoClass}
+      className={`${placeClassOf(props.look, isCurrent)} ${look.whoClass}`}
       isCurrent={isCurrent}
       isEntry={isCurrent && look.isCurrentEntered}
       // Named by its words alone where an item is, not by the circle's initial beside them; a

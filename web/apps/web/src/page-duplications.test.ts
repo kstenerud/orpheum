@@ -20,8 +20,9 @@ const rowsMarkedInSheets: Readonly<Record<string, number>> = {
   "navigation-tabs.css": 2,
 };
 const rowsMarkedInCode: Readonly<Record<string, number>> = {
-  // Each form's class of the place the person is at (placeLooks), the list of libraries' too.
-  "navigation-place-items.tsx": 5,
+  // Each form's class of the place the person is at (placeLooks): an item's, a tab's and a row's.
+  // You and the list of libraries add their own class to it (placeClassOf).
+  "navigation-place-items.tsx": 3,
   // A page of a frame's list, drawn by the panel's row's rules.
   "listed-page.tsx": 1,
   // Where a television's panel opens: the row marked.
