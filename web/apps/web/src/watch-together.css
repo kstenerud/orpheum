@@ -106,10 +106,14 @@
 }
 
 /*
- * Drawn in Watch Together's dialog: the dialog as wide as a wide one while a link shows, its QR
- * beside what to do, as the link's own dialog was (D740's slice 5). The sheet keeps its width. The
- * dialog's own Done is left out while the invite stands by TogetherDialog alone (together-dialog.tsx).
+ * Drawn in Watch Together's dialog: the dialog's own Done gone while the invite's Cancel or Done
+ * stands, and the dialog as wide as a wide one while a link shows, its QR beside what to do, as the
+ * link's own dialog was (D740's slice 5). The sheet keeps its width and its foot.
  */
+.modal-dialog:not(.modal-dialog--sheet):has(.watch-together__invite) > .modal-dialog__foot {
+  display: none;
+}
+
 :where(:root:not([data-form="phone"]))
   .modal-dialog:not(.modal-dialog--sheet):has(.watch-together__link) {
   width: min(40rem, 92vw);
