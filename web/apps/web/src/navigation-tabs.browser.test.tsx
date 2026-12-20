@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
+import { coversBottomAttribute } from "./focus-engine.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
@@ -142,6 +143,31 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     // The ring is drawn outside the poster's box, two widths of it (tokens.css).
     const ringBottom = (lower?.getBoundingClientRect().bottom ?? Infinity) + 2 * ringWidth;
     expect(ringBottom).toBeLessThanOrEqual(boxOf(".navigation__tabs").top);
+  });
+
+  it("shows a poster an arrow moves down to whole above the bar of what plays standing over the tabs, the higher of the two", async () => {
+    await page.viewport(phone.width, phone.height);
+    mounted = await mount(shell());
+    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
+    // The bar of what plays, over the tabs and after them in the page, as now-playing-bar.tsx draws it.
+    const playing = document.createElement("div");
+    playing.setAttribute(coversBottomAttribute, "");
+    Object.assign(playing.style, { position: "fixed", insetInline: "0", bottom: "72px" });
+    playing.style.height = "64px";
+    document.body.append(playing);
+    try {
+      document.querySelector<HTMLElement>('a[href="#upper"]')?.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      const lower = document.activeElement;
+      expect(lower?.textContent).toBe("lower");
+      const ringWidth = Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--focus-ring-width"),
+      );
+      const ringBottom = (lower?.getBoundingClientRect().bottom ?? Infinity) + 2 * ringWidth;
+      expect(ringBottom).toBeLessThanOrEqual(playing.getBoundingClientRect().top);
+    } finally {
+      playing.remove();
+    }
   });
 
   // The audit of the forms' differences, N7: a tab took the browser's ring where a rail's item and
