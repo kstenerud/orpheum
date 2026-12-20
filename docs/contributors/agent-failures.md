@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A137 — Proposed to the owner a per-file cache of revert-red's verdicts, which it already had (2026-12-20)
+
+- **What happened:** asked why check-pr's revert-red ran so long, the lead told the owner it
+  re-probed every file each run and proposed a cache of each file's verdict, which the owner
+  approved. The cache had existed for weeks (`scripts/revert_red_known.py`). Measured, it was
+  missing for two reasons of its own. First, a web red was kept against the whole `web` tree
+  whenever vitest printed in colour, which its parser could not read, so the next web commit made it
+  stale. That was 212 of the 221 stale lookups. Second, the background probe had stopped without a
+  word once the batch passed 150 commits, so 120 files had never been probed at all. The lead
+  had not looked for the mechanism before proposing one (rule 11).
+- **Caught by:** the lead itself, reading the revert-red code to build what the owner approved.
+- **Gate:** the two causes are now fixed and tested in `test_revert_red_known.py` and
+  `test_background_probe.py`. Nothing yet catches a proposal of something that already exists;
+  rule 11's search comes before the proposal, not just before the code.
+
 ### A136 — Told the owner a page cannot tell a Document picture-in-picture window's close from its way back to the tab, from the source alone (2026-12-20)
 
 - **What happened:** asked how the film should end as a Document picture-in-picture window goes, the
