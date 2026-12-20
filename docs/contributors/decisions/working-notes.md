@@ -41092,3 +41092,56 @@ enough to fix it, and each was noted once and lost.
 `test_the_flake_register_names_a_signature_for_each_entry_that_knows_one`.
 
 **Status:** decided.
+
+## D766 — The bar, revised: four parts, a × that empties it on every device, icon transport that plays in place, and one pill, amending D752, D753 §2, D763 and D764
+
+**Decided by the owner** (2026-12-20), as the package
+[bar-revision-2026-12-20/spec.md](../design/research/bar-revision-2026-12-20/spec.md), its rulings
+B1–B13, with the conflicts it settled and the owner's answers to the lead's fit report the same day.
+The owner named three faults of the bar on main: it could never be emptied, its idle Play and its
+transport looked alike, and on a phone it took two rows while its Play cut the title short. The
+slice is planned in [bar-revision-2026-12-20.md](../design/plans/bar-revision-2026-12-20.md).
+
+1. **Four parts, in order** (B1–B4): × · what plays, one press to its Play page (the remote while
+   cast), its title over "‹where› / ‹length› · Ends ‹clock›", Ends moving on while paused · the
+   transport · the pill. On a computer one 64 px row, the transport centred on the window; on a
+   phone row 1 is ×, poster, title and times, row 2 the transport, Talk and the pill. **Amends D752
+   and R10, R14.**
+2. **Icon transport that plays in place** (B5–B8): ⏮ ▶/⏸ ⏭ for an episode or track, ▶/⏸ alone for
+   a film, no 10 s steps; the idle bar has no labelled Play. ▶, ⏮ and ⏭ open picture-in-picture for
+   video, never while cast; ⏸ never does. **Amends R11 and R90's `desktopBar` and `phoneBar`.**
+   - Where picture-in-picture cannot open (Firefox; Safari or an iPhone starting a film not yet
+     loaded), the press opens the film's Play page (the owner's answer, Q1).
+   - In Watch Together off the Play page the transport works the session alone and opens no
+     picture-in-picture: this device has no player of the session there (Q2).
+   - **Closing picture-in-picture pauses**, the bar staying with ▶; in Watch Together the session
+     plays on. **Amends D753 §2 and D764 §4–§5**: the window's close stopped the film; the bar's
+     press brought the window's film back, and is now its Play page.
+3. **One pill** (B9, B10): "On ‹screen› · Alone" or "· Together", grey at the default, status blue
+   otherwise, opening the session sheet at its top; Talk stays left of it. A host whose invite no
+   one has joined yet reads Together (Q3). **Replaces R13's two chips.**
+4. **× closes what plays** (B11, B12): alone here it stops the film and closes any window; cast
+   alone it stops the cast, the screen too; a guest's is Leave; the host with others in the session
+   is asked "Stop for everyone?", R25's End with the host's film stopped too, a bottom sheet on a
+   phone. **× in every state also hides the last thing played** (Q4).
+5. **After ×, the pill alone, and the last played hidden on every device** (B13). **Amends D752
+   §2, R2, R12 and D763.**
+   - The server keeps the hiding as the person's `user` preference: plays from before the moment ×
+     was pressed are not the last played. A later play is newer than it, so playing anything
+     brings the bar back with nothing cleared; no migration.
+   - The server tells every live connection of the person at once, as it tells them a device
+     changed (a message beside `devicesChanged`), and each reads Home again; a connection
+     made again reads it too, so a device away at the press catches up (Q5: the owner asked
+     whether the heartbeat's pong could carry it; a pong waits for the device's next ping and is
+     the session clock's echo, so the told message was chosen).
+
+**Assumptions the owner accepted:** the pill says Together, not a count; × while casting alone
+stops the screen; Ends keeps moving while paused; a pause leaves an open window as it is; in Watch
+Together closing the window leaves the session playing.
+
+**Unchanged:** on its own film's Play page the bar is Talk and the pill alone; R13's lit means blue;
+R24's rights on every surface; D764's window, its bare look, and how its two buttons are told apart.
+
+**Proven by:** nothing yet; the slice names its tests as it lands.
+
+**Status:** decided, not built.

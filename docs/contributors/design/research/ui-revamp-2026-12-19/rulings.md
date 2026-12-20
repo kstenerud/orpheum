@@ -16,7 +16,8 @@ on that row's right-hand side.
   features. See `state-model.md`.
 - **R2. The bar is always there.** On every screen, the player included. The player's controls are
   the bar, expanded. With nothing playing it shrinks to its two chips (R12). It is hidden only in
-  full screen while the film plays (R50, R54).
+  full screen while the film plays (R50, R54). *Its idle form is replaced by [D766](../../../decisions/working-notes.md#d766--the-bar-revised-four-parts-a--that-empties-it-on-every-device-icon-transport-that-plays-in-place-and-one-pill-amending-d752-d753-2-d763-and-d764): after × the
+  bar is the pill alone (B13).*
 - **R3. One way to each thing.** The two chips open one sheet. No pop-up, dialog or menu
   duplicates any part of it.
 - **R4. Cut to the audience.** Viewers see films. Admins see the server. Developers see
@@ -25,6 +26,9 @@ on that row's right-hand side.
   something leaves you where you were.
 
 ## The bar (rows A, D, E)
+
+> **R10–R15 are replaced by [D766](../../../decisions/working-notes.md#d766--the-bar-revised-four-parts-a--that-empties-it-on-every-device-icon-transport-that-plays-in-place-and-one-pill-amending-d752-d753-2-d763-and-d764)** (the bar, revised, 2026-12-20), R11's back and forward
+> 10 s buttons among them. Kept here as what the revamp built.
 
 - **R10. Layout.** Left: poster, title, time; pressing it goes back to the film. Middle: the
   transport (R11). Right: the two chips, then Talk when anyone else is in the session.
