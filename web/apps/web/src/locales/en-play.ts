@@ -126,6 +126,7 @@ export const enPlay = {
       earlier: "Sound {{ms}} ms earlier",
       later: "Sound {{ms}} ms later",
       row: "Sound on this device",
+      audioDelay: "Audio delay",
       field: "Sound on this device, in ms: more is later, less is earlier",
       unit: "ms",
       cannotEarlier:

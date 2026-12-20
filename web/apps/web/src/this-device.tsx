@@ -12,6 +12,7 @@ import { ButtonByRole } from "./button-by-role.tsx";
 import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
+import { DeviceAudioDelay } from "./sound-offset-input.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
 import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
@@ -189,7 +190,8 @@ function SoundTimingLink(): JSX.Element {
  * (ui-audit-2026-11-04.md Q5): its name, kept on Enter or on leaving its field and then said Saved,
  * Install Orpheum where the browser can install it (D715), how large it draws everything (the owner, 2026-12-12), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
  * chosen. How it makes sound is asked of
- * no one (D336 §4); its sound offset is set under the video. The person's other devices are on their account page.
+ * no one (D336 §4); its sound offset is its Audio delay here (R62), for a device listed as the
+ * person's. The person's other devices are on their account page.
  */
 export function ThisDevice(): JSX.Element {
   const { t } = useTranslation();
@@ -209,7 +211,12 @@ export function ThisDevice(): JSX.Element {
               </>
             );
           }
-          return <NameAndInstall device={device} />;
+          return (
+            <>
+              <NameAndInstall device={device} />
+              <DeviceAudioDelay keptMs={device.soundOffsetMs} />
+            </>
+          );
         }}
       />
       <MagnificationSection />

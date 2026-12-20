@@ -11,18 +11,19 @@ import { useFilePreferenceWrites, type FilePreferenceWrites } from "./file-prefe
 import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
 import { KeptOpen } from "./over-video-menu.tsx";
 import {
-  setFileSoundOffsetInThisTab,
+  heldToLongest,
   soundOffsetKeptAfterMs,
-  SoundOffsetInput,
   tabValue,
-  TimingNotes,
   useDeviceSoundOffsetMs,
+} from "./device-sound-offset-keeping.ts";
+import {
+  setFileSoundOffsetInThisTab,
   useFileSoundOffset,
   type PlaybackSoundOffsets,
   type FileOffsetOf,
 } from "./sound-delay.tsx";
+import { SoundOffsetInput, TimingNotes } from "./sound-offset-input.tsx";
 import { isEarlierRefusedFor } from "./sound-offset-applied.ts";
-import { heldToLongest } from "./sound-offset-applied.ts";
 import { IsAdminContext } from "./is-admin.ts";
 
 /** What failed last in keeping a file's timing for everyone. */
@@ -114,7 +115,7 @@ export function soundOffsetsOf(decision: PlaybackSoundOffsets): PlaybackSoundOff
 
 /**
  * Keeps a file's offset for everyone as presses settle, one write at a time, as the device's is
- * (sound-delay.tsx's useKeptOnDevice); a press still waiting is kept as the menu closes.
+ * (device-sound-offset-keeping.ts's useKeptOnDevice); a press still waiting is kept as the menu closes.
  */
 function useEveryonesKept(preferences: FilePreferenceWrites): {
   readonly write: (offset: { readonly fileId: number; readonly ms: number }) => void;

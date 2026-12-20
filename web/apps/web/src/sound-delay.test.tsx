@@ -6,12 +6,9 @@ import { i18n } from "./i18n.ts";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  deviceTimingText,
-  forgetSoundOffsetSetInThisTab,
-  SoundOffsetControl,
-  soundOffsetKeptAfterMs,
-} from "./sound-delay.tsx";
+import { soundOffsetKeptAfterMs } from "./device-sound-offset-keeping.ts";
+import { forgetSoundOffsetSetInThisTab, SoundOffsetControl } from "./sound-delay.tsx";
+import { deviceTimingText } from "./sound-offset-input.tsx";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import {
   buttonNamed,

@@ -26,7 +26,7 @@ import { InDebugDrawer } from "./debug-tools.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
 import { SoundRangeEntries, SoundSubmenu, SoundTimingHeading } from "./sound-menu.tsx";
-import { deviceTimingText, SoundOffsetInput } from "./sound-delay.tsx";
+import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
 import { SessionTalk } from "./together-voice.tsx";

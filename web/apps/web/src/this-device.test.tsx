@@ -15,6 +15,7 @@ import {
   fire,
   mount,
   servedBy,
+  settleUntil,
   submit,
   type Heard,
   type Mounted,
@@ -201,6 +202,28 @@ describe("the This device page", () => {
     document.documentElement.removeAttribute("style");
   });
 
+  it("sets this device's Audio delay from the offset kept with it, and keeps a step with it (R62)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /me": [200, signedIn()],
+        "GET /me/devices": [200, { devices: [{ ...laptop, soundOffsetMs: -200 }] }],
+        "PUT /me/devices/5": [204, undefined],
+      },
+      heard,
+    );
+    services.session.signIn("token", { deviceId: 5 });
+    mounted = await mount(withServices(<ThisDevice />, services));
+    const page = mounted.container;
+    await settleUntil(() => page.textContent.includes("200 ms earlier"));
+    expect(page.querySelector(".play__sound-delay")?.textContent).toContain("Audio delay");
+    await click(buttonNamed(page, "Sound 50 ms later"));
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "PUT /me/devices/5"));
+    expect(
+      heard.filter((each) => each.methodAndPath === "PUT /me/devices/5").map((each) => each.body),
+    ).toEqual([{ soundOffsetMs: -150 }]);
+  });
+
   it("keeps this device's own subtitle style, the built-in one shown until chosen (D658 §2, §3)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
@@ -333,7 +356,11 @@ describe("the This device page", () => {
       await click(buttonWithText(container, "Install Orpheum"));
       await Promise.resolve();
       expect(container.textContent).toBe(before);
-      expect(container.querySelector('[role="alert"], [role="status"], output')).toBeNull();
+      expect(
+        [...container.querySelectorAll('[role="alert"], [role="status"], output')].filter(
+          (each) => each.closest(".play__sound-delay") === null,
+        ),
+      ).toEqual([]);
       expect(logged).not.toHaveBeenCalled();
     });
   });
