@@ -114,7 +114,8 @@ const config: ViteUserConfig = defineConfig({
   test: {
     include: ["{packages,apps}/*/src/**/*.browser.test.{ts,tsx}", "e2e/*.browser.test.ts"],
     // Each test file's frame keeps its focus while other pages open (e2e/frame-focus.ts), and has a
-    // sessionStorage of its own, so a mark one file leaves holds no other (e2e/frame-storage.ts).
+    // sessionStorage and a localStorage of its own, so what one file leaves or chooses holds no other
+    // (e2e/frame-storage.ts).
     setupFiles: [
       "./e2e/frame-focus-setup.ts",
       "./e2e/frame-storage-setup.ts",

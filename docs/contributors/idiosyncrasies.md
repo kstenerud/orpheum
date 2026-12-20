@@ -6323,11 +6323,15 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 - **What we do:** `over-the-film`'s `afterEach` forgets the mark, and a test checks none is left.
   Every frame also has a sessionStorage of its own (`web/e2e/frame-storage.ts`, a setup file of
   `web/vitest.browser.config.ts`; the owner's go, 2026-11-23), tested by
-  `web/e2e/frame-storage.browser.test.ts`. localStorage, cookies, IndexedDB, the service worker and
-  its caches, and BroadcastChannel are still the tab's (the controller choice listens for
-  localStorage's events), so a test that leaves something there can do the same: suspect it when a
-  failure moves from file to file and each passes alone. The owner chose to revisit only if that
-  happens.
+  `web/e2e/frame-storage.browser.test.ts`. localStorage was left the tab's, the owner choosing to
+  revisit only if it bit; it did on 2026-12-20: `input-walk`'s controller walks failed in Firefox
+  under the gate's load at their OK presses alone (opening a film, opening the sort), and each passed
+  alone. `input-pages-person`'s test of This device chooses the right face button as OK, and the
+  choice reaches every frame of the tab by the storage event it listens for (`controller-choice.ts`),
+  where a controller's bottom button is then Back. Every frame now has a localStorage of its own too.
+  Cookies, IndexedDB, the service worker and its caches, and BroadcastChannel are still the tab's, so
+  a test that leaves something there can do the same: suspect it when a failure moves from file to
+  file and each passes alone.
 - **Measuring it:** to time or repeat the browser tests as the gate runs them, run each browser in a
   run of its own, as `make check` does (`scripts/web_tests.py`'s `runs_of`). `npm run
   test:browser` runs both at once, which opens Firefox tabs mid-run and loses focus ("A page opening in
