@@ -33,6 +33,7 @@ A period's length differs, so the rate is what compares.
 | 12-16 05:00 to 12-17 06:30 | 25.5 | 18M | 0.7M | 94% | 1,146 | 45 | 80k | 26 | not counted over the period |
 | 12-17 06:30 to 12-18 08:00 | 25.5 | 54.5M | 2.1M | 32% | 1,522 | 60 | 78k | 24 | not counted over the period |
 | 12-18 08:00 to 12-19 10:15 | 26 | 37.2M | 1.4M | 24% | 745 | 29 | not counted | 11 | not counted over the period |
+| 12-19 10:15 to 12-20 01:15 | 15 | 71.3M | 4.8M | 27% | 1,594 | 106 | not counted | 28 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -200,7 +201,28 @@ reading a package of fourteen files and writing four decisions and a plan.
 
 **Changed:** nothing.
 
-**Seen after (2026-12-20):** to be written.
+**Seen after (2026-12-20):** the rate rose to 4.8M an hour, the highest measured, from building
+the UI revamp's slices: three agents at a time, without pause, for 15 hours. 5 of 23 agents ran past
+their budget, against 1 of 21.
+
+## 2026-12-20
+
+**Found:** 71.3M weighted tokens in 15 hours, 73% of them the agents'. Two causes stand out.
+- **Budgets written too low.** Three of the five overruns were budgets written below what a slice
+  costs: part C took 322 against 150, and parts A and B 437 and 496 against 260. The 12-18 lesson
+  (budgets of 300 to 450) was not applied to them.
+- **Slices built twice.** Slice 3 and slice 6 were each built by two agents. The first agent ran to
+  its end with work not committed, and a fresh one read it all again to commit and continue (about
+  13M between them).
+
+The lead made 1,594 calls and compacted 28 times, more than any day since 12-15. Much of that was
+cherry-picking slices onto main and fixing what failed only on main: page-size ceilings, a timed-out
+test, a hover in Firefox.
+
+**Changed:** nothing in the gates. Briefs now state budgets of 400 and more for a slice, and tell
+the agent its worktree is deleted when it ends, so it commits as it goes.
+
+**Seen after (2026-12-21):** to be written.
 
 ## Held back, to weigh against what is seen
 
