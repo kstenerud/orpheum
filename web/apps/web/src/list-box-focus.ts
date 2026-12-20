@@ -11,6 +11,7 @@ import { use, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
 import { caretOf } from "./focus-own-arrows.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { isAlongARow } from "./popover-closing.ts";
 import { useCommands } from "./input-told.ts";
 import { tellPopoverContentChanged } from "./popover-placing.ts";
 import { ServicesContext } from "./services.ts";
@@ -119,7 +120,9 @@ export function usePickerScreenFocused(ref: RefObject<HTMLElement | null>): void
 
 /**
  * Returns from a picker screen (PickerScreen) at Back and at Left, but in a text field, where Left
- * is the caret's; and at the browser's Back, by an entry held in the history while it is open.
+ * is the caret's, and in a row of controls with one left of the focused, a stepper's, where Left
+ * moves along it (isAlongARow); and at the browser's Back, by an entry held in the history while it
+ * is open.
  */
 export function useBackReturnsFromPicker(
   ref: RefObject<HTMLElement | null>,
@@ -128,7 +131,9 @@ export function useBackReturnsFromPicker(
   useCommands(ref, (detail, event) => {
     const focused = document.activeElement;
     const isLeft =
-      detail.command === "left" && (focused === null || caretOf(focused) === undefined);
+      detail.command === "left" &&
+      (focused === null || caretOf(focused) === undefined) &&
+      !isAlongARow(-1);
     if (detail.command === "back" || isLeft) {
       event.preventDefault();
       onBackRef.current();

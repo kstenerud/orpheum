@@ -178,7 +178,7 @@ function isInTextField(): boolean {
  * rowAttribute), to a control of it beside the one focused, as an arrow does in any row: the input
  * layer moves it there, and the pop-up stays open.
  */
-function isAlongARow(direction: -1 | 1): boolean {
+export function isAlongARow(direction: -1 | 1): boolean {
   const focused = document.activeElement;
   const row = focused?.closest(`[${rowAttribute}]`);
   if (row === null || row === undefined || !(focused instanceof HTMLElement)) {
