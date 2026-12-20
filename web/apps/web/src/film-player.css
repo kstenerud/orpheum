@@ -35,6 +35,28 @@
   display: contents;
 }
 
+/* The film's own window (film-window.ts, D764): the film alone, the whole window, black round its
+   picture; the stage is still the box its caption places itself in. */
+.film-window {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-video-background);
+}
+
+.film-player__stage--window {
+  width: 100vw;
+  height: 100dvh;
+}
+
+.film-player__stage--window .film-player__video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  object-fit: contain;
+}
+
 /* Where a kept video in its own full screen waits across an ask again, in the document so iOS keeps
    that full screen (film-stage-video.ts's keepAcrossTheAsk): out of the flow, unseen and reached by
    no pointer, should its full screen end meanwhile. Opacity, not display: none, as for a readied

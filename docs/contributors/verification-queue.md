@@ -6393,3 +6393,23 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Press ← again, go to the home screen, and take the window's way back to the tab: report
      whether the player shows with the film playing where it stood.
   (`web/apps/web/src/picture-in-picture-kept.ts`)
+- [ ] **VQ524** — The film's own window in Chrome or Edge on a desktop (D764): the player's ← puts
+  the film and its caption in a window of the page's own, and the window's two buttons are told
+  apart by whether the browser brought the tab forward just before the window went. Chrome tells a
+  page no reason, and Playwright keeps a page focused and visible, so only a desktop with a window
+  manager shows the order; on Linux without one, back-to-tab brought the tab forward 2–7 ms first.
+  The owner, on staging, on their Windows or Mac machine, in Chrome, then in Edge:
+  1. Play a film with subtitles on, press ←: report whether a window opens with the film playing
+     and the subtitles drawn as on the page, the page above the player in the tab.
+  2. Drag the window larger and smaller: report whether the subtitles stay over the picture.
+  3. Take the window's way back to the tab (its button at the top): report whether the player
+     shows with the film playing where it stood, its subtitles still drawn.
+  4. Press ← again, then close the window with its X: report whether the tab stays on the page
+     above the player, the bar gone, and Resume on the film's page starts where it stopped.
+  5. Press ← again, switch to another tab, and take the window's way back to the tab: report
+     whether the film's tab comes forward on its player, still playing.
+  6. Press ← again, switch to another tab, close the window with its X: report whether the other
+     tab stays in front and, on going back to the film's tab, it shows the page above the player.
+  7. Repeat 1 with a film whose subtitles are styled (Full): report whether they show in the
+     window.
+  (`web/apps/web/src/film-window.ts`)

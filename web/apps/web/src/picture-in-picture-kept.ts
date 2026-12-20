@@ -11,6 +11,7 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import type { FilmWindow } from "./film-window.ts";
 import type { Navigation } from "./navigation.ts";
 import type { Route } from "./router.ts";
 import { useServices, type Services } from "./services.ts";
@@ -18,10 +19,14 @@ import { useServices, type Services } from "./services.ts";
 /** A Play page's route. */
 type PlayRoute = Extract<Route, { screen: "play" }>;
 
-/** The film kept in picture-in-picture: its Play page's route, and its video, in the window. */
+/**
+ * The film kept in picture-in-picture: its Play page's route, and its video, in the window: the
+ * browser's picture-in-picture of the video, or the film's own window (filmWindow, D764).
+ */
 export interface KeptInPictureInPicture {
   readonly route: PlayRoute;
   readonly video: HTMLVideoElement;
+  readonly filmWindow?: FilmWindow | undefined;
 }
 
 /** The one film kept in picture-in-picture, for the tab; none while its player shows or it stopped. */
@@ -30,6 +35,9 @@ const listeners = new Set<() => void>();
 
 function setKept(now: KeptInPictureInPicture | undefined): void {
   if (now !== kept) {
+    // The film's own window closes as its film stops being kept, its nodes back in its Play page
+    // before that page shows again or goes.
+    kept?.filmWindow?.close();
     kept = now;
     for (const listener of listeners) {
       listener();
@@ -46,9 +54,16 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Keeps the film of the Play page at route playing in picture-in-picture in video, as its ← leaves. */
-export function keepInPictureInPicture(route: PlayRoute, video: HTMLVideoElement): void {
-  setKept({ route, video });
+/**
+ * Keeps the film of the Play page at route playing in picture-in-picture in video, as its ← leaves:
+ * in filmWindow, where it went to its own window.
+ */
+export function keepInPictureInPicture(
+  route: PlayRoute,
+  video: HTMLVideoElement,
+  filmWindow?: FilmWindow,
+): void {
+  setKept({ route, video, filmWindow });
 }
 
 /** Lets the film kept in picture-in-picture go: its Play page goes, the film stopped, its place kept. */
@@ -117,7 +132,8 @@ function useEndsAsAPlayerShows(isPlay: boolean, now: KeptInPictureInPicture | un
  * desktop browser pauses it first, or as the page hidden, as Chrome on Android tells the close
  * before its pause, with the browser elsewhere, its return to the tab showing the page first
  * (idiosyncrasies.md). A film paused in the window and then returned to the tab reads as closed:
- * the browser tells the two apart in no other way a page can read.
+ * the browser tells the two apart in no other way a page can read. The film's own window tells
+ * them apart itself (film-window.ts, D764).
  */
 function useAnswersTheWindowLeaving(
   now: KeptInPictureInPicture | undefined,
@@ -126,6 +142,22 @@ function useAnswersTheWindowLeaving(
   useEffect(() => {
     if (now === undefined) {
       return undefined;
+    }
+    if (now.filmWindow !== undefined) {
+      let isAnswering = true;
+      void now.filmWindow.gone.then((how) => {
+        if (!isAnswering || kept !== now) {
+          return; // let go already, as its player showed again or it stopped
+        }
+        if (how === "toTheTab") {
+          navigation.go(now.route);
+        } else {
+          letPictureInPictureGo();
+        }
+      });
+      return () => {
+        isAnswering = false;
+      };
     }
     const left = (): void => {
       if (kept !== now) {

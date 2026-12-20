@@ -5,11 +5,19 @@
  * player is left for the page above, as the browser's own Back does (D367), and a film playing alone
  * here goes into picture-in-picture first where the browser has it, playing on there, its Play page
  * kept hidden under the page above (picture-in-picture-kept.ts); where the browser has none, or
- * refuses, the film stops with the player, its place kept for Resume.
+ * refuses, the film stops with the player, its place kept for Resume. Where the browser has Document
+ * picture-in-picture and the film plays in a kept video, it goes to the film's own window instead,
+ * its caption the page's (film-window.ts, D764).
  */
 
 import type { MouseEvent, RefObject } from "react";
 
+import {
+  documentPictureInPictureOf,
+  keptSlotOf,
+  openFilmWindow,
+  type FilmWindow,
+} from "./film-window.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useBackTarget } from "./input-told.ts";
 import { keepInPictureInPicture } from "./picture-in-picture-kept.ts";
@@ -26,9 +34,31 @@ export function videoHeldBy(
   return () => ref.current;
 }
 
-/** Whether the browser can put video in picture-in-picture now: none on a television, nor in Firefox. */
+/**
+ * Whether the browser can put video in a window of its own now: none on a television, nor in
+ * Firefox.
+ */
 function hasPictureInPicture(video: HTMLVideoElement | null): video is HTMLVideoElement {
-  return video !== null && !isOnTelevision() && document.pictureInPictureEnabled;
+  return (
+    video !== null &&
+    !isOnTelevision() &&
+    (document.pictureInPictureEnabled || documentPictureInPictureOf(window) !== undefined)
+  );
+}
+
+/**
+ * Puts video in a window of its own where it can: in the film's own window where the browser has
+ * Document picture-in-picture and video is a kept one, its slot's nodes the page's own; else in the
+ * browser's picture-in-picture. Answers the film's window, if that is where it went.
+ */
+async function intoAWindow(video: HTMLVideoElement): Promise<FilmWindow | undefined> {
+  const api = documentPictureInPictureOf(window);
+  const slot = keptSlotOf(video);
+  if (api !== undefined && slot !== undefined) {
+    return await openFilmWindow(api, window, { video, slot });
+  }
+  await video.requestPictureInPicture();
+  return undefined;
 }
 
 /**
@@ -69,9 +99,11 @@ export function useBackPress(
     // Asked in the press, as the browser wants; refused, the film is left as where there is none.
     // Kept before the player is left, so its Play page stays, under the page above, as it goes.
     const at = navigation.route();
-    video.requestPictureInPicture().then(() => {
+    intoAWindow(video).then((filmWindow) => {
       if (at.screen === "play") {
-        keepInPictureInPicture(at, video);
+        keepInPictureInPicture(at, video, filmWindow);
+      } else {
+        filmWindow?.close();
       }
       leave();
     }, leave);

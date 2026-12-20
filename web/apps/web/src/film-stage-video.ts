@@ -4,6 +4,7 @@ import { keepScreenAwake, pauseWhenHidden } from "@orpheum/player";
 import { healPageAudio, startGateOf } from "@orpheum/sdk";
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 
+import { placedInItsSlot, takenFromItsSlot } from "./film-window.ts";
 import { isThisHandheld } from "./handheld.ts";
 import { stopSeekAheadOf } from "./seek-ahead-video.ts";
 import { noteIfStartRefused } from "./start-refused.ts";
@@ -175,6 +176,7 @@ function placeVideo(video: HTMLVideoElement, slot: HTMLElement): void {
   // From the park, where it waited across an ask (keepAcrossTheAsk), in one step: kept in the document.
   slot.append(video);
   keptAcrossTheAsk.delete(video);
+  placedInItsSlot(video, slot);
 }
 
 /**
@@ -200,6 +202,7 @@ export function keepAcrossTheAsk(video: HTMLVideoElement): void {
 
 /** Takes video from its slot as its stage goes: into the park where it is kept across an ask. */
 function letGoOf(video: HTMLVideoElement): void {
+  takenFromItsSlot(video);
   if (keptAcrossTheAsk.has(video) && video.isConnected) {
     parkOf(video.ownerDocument).append(video);
     return;

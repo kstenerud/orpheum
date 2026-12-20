@@ -605,6 +605,11 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // first: hls.js had come with the bar through the player's commands, now kept out through
 // @orpheum/player/without-hls (media-session.ts, seek-to.ts). No dependency came with it. Meant: ←
 // leaves the player and the film plays on.
+// Then, 2026-12-20, 727 to 728 kB, by under 1 kB at its edge (the page that joins a session the one
+// over): where the browser has Document picture-in-picture, the player's ← puts the film in a window
+// of the page's own, its caption with it (film-window.ts, D764). Looked into first: hls.js had come
+// with the bar through the slot of a kept video, now kept in film-window.ts, which imports nothing.
+// No dependency came with it. Meant: a desktop's picture-in-picture shows the page's caption.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
@@ -613,7 +618,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 389,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 727,
+  playing: 728,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

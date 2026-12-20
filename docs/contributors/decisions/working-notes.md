@@ -41037,3 +41037,34 @@ and D752 left to the build: what the bar shows while nothing plays.
 `playback-session.test.ts`.
 
 **Status:** decided.
+
+## D764 — Where the browser has Document picture-in-picture, the player's ← puts the film in a window of the page's own, its caption the page's, its back-to-tab and close told apart by the tab coming forward
+
+**Decided by the owner** (2026-12-20: Document picture-in-picture for Chrome and Edge on a desktop,
+with a bare window, approved; of the ways to tell its two buttons apart, "Tell them apart" chosen,
+to be confirmed on a device). Adds to R41's picture-in-picture (D753 §2): the browser's own
+picture-in-picture of the video draws the subtitles its own way, as the track's cues, not as the
+page draws them (D612).
+
+1. **Where.** A browser with Document picture-in-picture (`documentPictureInPicture`), not on a
+   television, with the film playing in the Play page's kept video. A video React draws, as on a
+   Play page loaded without a press, cannot move, and goes to the browser's own picture-in-picture
+   as before; so does every film in a browser without Document picture-in-picture.
+2. **Bare.** The window holds the film and the page's caption over it, the whole window, in the
+   page's stylesheets; no controls of the page's. Its own back-to-tab and close are its controls.
+3. **Only what the page placed moves.** The kept video and its caption's nodes move into the
+   window, never a node React owns, and they move back to their slot in the same task as the
+   window goes or is closed, before the Play page shows again or unmounts.
+4. **Back-to-tab or close.** Chrome tells a page no reason the window went; its back-to-tab brings
+   the opener's tab forward first and its close brings nothing forward before it (idiosyncrasies.md).
+   The opener visible again or focused within 250 ms before the window's `pagehide` reads as
+   back-to-tab, the player shown again with the film playing; otherwise as closed, the film stopped,
+   its place kept. If the device check (VQ524) shows it misread, the window is opened with
+   `disallowReturnToOpener` and every going is a close.
+5. **The window closes with the keeping.** The bar's press, another film's Play page, or the film
+   moving on in its hidden player close it, the film back in its slot first.
+
+**Proven by:** §1, §3–§5 `film-window.test.ts`, `picture-in-picture-kept.test.tsx`; §4 on a device,
+VQ524.
+
+**Status:** decided.

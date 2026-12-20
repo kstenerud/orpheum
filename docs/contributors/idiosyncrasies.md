@@ -1309,8 +1309,11 @@ User-Agent (D263; the User-Agent is logged only).
   (`Media.DocumentPictureInPicture.CloseReason`), never to the page. `disallowReturnToOpener: true`
   (Chrome 124) hides back-to-tab. Playwright cannot show any of this: it keeps a page it drives
   visible and focused (`Emulation.setFocusEmulationEnabled`), so both buttons read alike under it.
-- **What we do:** nothing yet. Document picture-in-picture is not built; the order on Windows and
-  macOS, with a window manager, is untested.
+- **What we do:** the film's own window (D764, `web/apps/web/src/film-window.ts`) reads its going
+  as the way back to the tab where the opener became visible or took focus within 250 ms before
+  `pagehide`, and as closed otherwise. The order on Windows and macOS, with a window manager, is
+  VQ524; should it misread there, the window is opened with `disallowReturnToOpener` and every
+  going is a close.
 
 ### A phone freezes a page in the background, and hands it back with its WebRTC connection still saying connected
 
