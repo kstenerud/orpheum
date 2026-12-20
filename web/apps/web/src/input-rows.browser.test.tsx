@@ -290,6 +290,9 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     expect(focusedCardMore()).toBe("More for Nosferatu");
     await userEvent.keyboard("{ContextMenu}");
     await expect.poll(() => isDrawn('dialog .list-box [role="button"]')).toBe(true);
+    // Go to title leads the card's menu, Hide under it.
+    expect(document.activeElement?.textContent).toBe("Go to title");
+    await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("Hide");
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => heard).toContain("PUT /items/202/hidden");
@@ -315,11 +318,13 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     expect(focusedCardMore()).toBe("More for Sunrise");
     await userEvent.keyboard("{ContextMenu}");
     await expect.poll(() => isDrawn('dialog .list-box [role="button"]')).toBe(true);
+    await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{Enter}");
     await expect.poll(focusedCard).toBe("Metropolis");
     expect(focusedCardMore()).toBe("More for Metropolis");
     await userEvent.keyboard("{ContextMenu}");
     await expect.poll(() => isDrawn('dialog .list-box [role="button"]')).toBe(true);
+    await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => document.activeElement?.textContent).toBe("Undo");
     expect(document.activeElement?.closest(".continue-watching__hidden")).not.toBeNull();
