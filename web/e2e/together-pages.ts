@@ -8,7 +8,15 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { barChip, litChip, openAnyFilm, openFilm, playerVideo, playFromTheStart } from "./pages.ts";
+import {
+  barChip,
+  litChip,
+  openAnyFilm,
+  openFilm,
+  playerVideo,
+  playFromTheStart,
+  sessionSheet,
+} from "./pages.ts";
 
 /** D243 §9: voice one-way under 300 ms, and audible loss under 2%. */
 const voiceOneWayAtMostMs = 300;
@@ -61,8 +69,8 @@ export function inviteDialog(page: Page): ReturnType<Page["locator"]> {
 
 /**
  * Opens Watch Together over a film's page by its Play button's picker, whose last choice is Watch
- * together whether or not this tab hosts a session (D740 §1): its dialog where a session is on, the
- * invite where none is.
+ * together whether or not this tab hosts a session (D740 §1): its dialog, which holds the session
+ * where one is on and the invite where none is (D752 §4).
  */
 async function openTogetherHere(host: Page): Promise<void> {
   const where = host.locator(".play-button__where");
@@ -72,9 +80,7 @@ async function openTogetherHere(host: Page): Promise<void> {
     .getByRole("dialog", { name: "Play on" })
     .getByRole("button", { name: /^Watch together/u })
     .click();
-  await expect(
-    host.getByRole("dialog", { name: "Watch Together" }).or(inviteDialog(host)),
-  ).toBeVisible();
+  await expect(host.getByRole("dialog", { name: "Watch Together" })).toBeVisible();
 }
 
 /** Makes Anna's link in the invite, open over the host's page, and reads it from the link shown. */
@@ -151,12 +157,12 @@ export async function hostPlays(host: Page, film: string): Promise<void> {
 }
 
 /**
- * Opens Watch Together's dialog over the film by the bar's company chip (R13, D752 §3), the film
+ * Opens the session sheet over the film by the bar's company chip (R13, D752 §3, §4), the film
  * filling the window over the page that holds it (D418 §1, D433); a page whose film does not fill it
  * shows the panel where it stands.
  */
 async function openPanelOverTheFilm(page: Page): Promise<void> {
-  const dialog = page.getByRole("dialog", { name: "Watch Together" });
+  const dialog = sessionSheet(page);
   if (
     (await dialog.count()) > 0 ||
     (await page.locator(".film-player__stage--fills-window").count()) === 0

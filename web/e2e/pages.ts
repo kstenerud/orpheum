@@ -185,6 +185,11 @@ export function barChip(
     .getByRole("button", { name: new RegExp(`^${which}: `, "u") });
 }
 
+/** The session sheet both chips open, Playing on above Watching with (D752 §4). */
+export function sessionSheet(page: Page): ReturnType<Page["getByRole"]> {
+  return page.getByRole("dialog", { name: "Playing on and watching with" });
+}
+
 /** The chip lit, within timeout: Cast's while a cast is on, Watch Together's while a session is. */
 export async function litChip(
   page: Page,

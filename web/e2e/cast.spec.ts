@@ -23,6 +23,7 @@ import {
   playFromTheStart,
   shownOverTheFilm,
   barChip,
+  sessionSheet,
   signIn,
   shownOverTheCastee,
 } from "./pages.ts";
@@ -128,20 +129,19 @@ async function castFromOneToTheOther(
   await openFilm(sender, film);
   await playFromTheStart(sender).click();
   await expect.poll(async () => await isPlaying(sender), { timeout: 30_000 }).toBe(true);
-  // Cast's sign is the bar's output chip in the window (R13, D752 §2), which opens its dialog over
-  // the Play page, which stays where it is (D384 §2; the owner, 2026-11-04).
+  // Cast's sign is the bar's output chip in the window (R13, D752 §2), which opens the session sheet
+  // at Playing on over the Play page, which stays where it is (D752 §4; the owner, 2026-11-04).
   const playAddress = sender.url();
   await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, { timeout: 30_000 });
   await castSign(sender).click();
-  await sender
-    .getByRole("dialog", { name: "Play on" })
-    .locator(".cast-to__devices button")
-    .first()
-    .click();
+  await sessionSheet(sender).locator(".cast-to__devices button").first().click();
   // The receiver asks nothing (D468): it takes the cast as it is handed, so the sender hands off at
   // once, and it plays, its page pressed at sign-in.
   await expect(castRemote(sender)).toBeVisible({ timeout: 10_000 });
-  await expect(sender.getByRole("dialog", { name: "Play on" })).toHaveCount(0); // closed once its receiver took the cast
+  // The sheet stays open, Playing on now the cast it took with Stop casting (D752 §4); Done closes it.
+  await expect(sessionSheet(sender).getByRole("button", { name: "Stop casting" })).toBeVisible();
+  await sessionSheet(sender).getByRole("button", { name: "Done", exact: true }).click();
+  await expect(sessionSheet(sender)).toHaveCount(0);
   await expect(receiver.getByRole("dialog", { name: /wants to use this device/u })).toHaveCount(0);
   await expect(receiver.getByRole("button", { name: "Press OK to start" })).toHaveCount(0);
   expect(sender.url()).toBe(playAddress);
@@ -239,16 +239,14 @@ test(
           await expect(listed).toHaveCount(1, { timeout: 10_000 });
           await expect(listed.getByRole("button")).toBeEnabled();
 
-          // The remote brings the film back by Stop casting alone (D388), in its Cast sign's dialog
-          // (D444).
+          // The remote brings the film back by Stop casting alone (D388), in the session sheet its Cast
+          // sign opens (D444, D752 §4).
           await expect(
             sender.getByRole("button", { name: "Play on this device instead" }),
           ).toHaveCount(0);
           const playAddress = sender.url();
           await castSign(sender).click();
-          const stop = sender
-            .getByRole("dialog", { name: "Cast" })
-            .getByRole("button", { name: "Stop casting" });
+          const stop = sessionSheet(sender).getByRole("button", { name: "Stop casting" });
           await expect(stop).toBeVisible();
           // Far enough in that a film back at its start would show.
           await expect
