@@ -25,13 +25,12 @@ import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import { useReportOpeners } from "./player-menu-actions.ts";
 import type { FileSoundOffset } from "./sound-delay.tsx";
-import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
-import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
-import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
-import { OffsetControl, useSubtitleChoices, useSubtitleStyleChoices } from "./subtitles.tsx";
+import { SoundSettings, type SoundMenuTiming } from "./sound-menu.tsx";
+import { MoreMenuOf } from "./over-video-menu.tsx";
+import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
+import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import { SessionTalk } from "./together-voice.tsx";
 import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
-import type { SubtitleChoice } from "./subtitle-choice.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
 
@@ -73,11 +72,9 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
  * The full-screen overlay's menus, the film's group of row 2's trailing one (D407 §1, §8; D740's two
  * groups): Talk first in a Watch Together session, on a device with a microphone (SessionTalk, D440
  * §3; board 22); 🔈, the film's volume and each voice's, where the overlay shows it (D407 §10, D440
- * §2); Subtitles, Off, the film's
- * subtitle tracks and Find subtitles; Sound track, the audio tracks, where there are more than one; ⁝
+ * §2); 💬 Audio & subtitles, the film's audio tracks and its subtitles in one menu (R61); ⚙
  * (Settings), the rest of what lies under the film on a device held upright out of full screen, hidden
- * there wherever these menus are drawn (overlay-held.tsx). Subtitles and Sound track are two
- * menus, each a button of its own, not one panel (the owner, 2026-11-04), and each opens on its
+ * there wherever these menus are drawn (overlay-held.tsx), its Sound among it (R61). Each opens on its
  * current choice with a choice either side in view where there are (DropDown, D408 §3). Each reads and writes the film's choices in
  * PlayerTracksContext, so a choice here is the one under the film. onOpenChange is told whether one
  * is open, for the overlay to hold its time and leave its presses to it (D407 §6). Find subtitles is
@@ -168,7 +165,7 @@ function MenuDialog(props: {
   ) : null;
 }
 
-/** Subtitles, Sound track and ⁝ among those shown, over the film's tracks (PlayerMenus). */
+/** 💬 and ⚙ among those shown, over the film's tracks (PlayerMenus). */
 function TrackMenus(props: {
   readonly tracks: PlayerTracks;
   readonly ways: PlayerMenusWays | undefined;
@@ -181,27 +178,20 @@ function TrackMenus(props: {
   /** Opens ⁝'s For testers, where the player gives the panel (ForTestersContext). */
   readonly onTesters: (() => void) | undefined;
 }): JSX.Element {
-  const { tracks, shown, toldOf, ways } = props;
+  const { tracks, shown, toldOf } = props;
   return (
     <>
-      {shown.includes("subtitles") ? (
-        <SubtitlesMenu
-          choice={tracks.subtitles}
+      {shown.includes("subtitles") || shown.includes("audio") ? (
+        <AudioAndSubtitlesMenu
+          tracks={tracks}
           onFind={props.onFind}
           onOpenChange={toldOf("subtitles")}
-        />
-      ) : null}
-      {shown.includes("audio") ? (
-        <SoundMenu
-          tracks={tracks}
-          timing={soundMenuTiming(ways, tracks.deviceTimingMs)}
-          videoRef={props.videoRef}
-          onOpenChange={toldOf("audio")}
         />
       ) : null}
       {shown.includes("more") ? (
         <MoreMenu
           ways={props.ways}
+          tracks={tracks}
           videoRef={props.videoRef}
           onReport={props.onReport}
           onTesters={props.onTesters}
@@ -213,26 +203,17 @@ function TrackMenus(props: {
 }
 
 /**
- * The Sound menu's timing: the page's, where it plays a film of its own, This device and This file
- * from its ways; a Watch Together guest's, This device alone, from deviceTimingMs; none on a cast's
- * receiver.
+ * ⚙ › Sound's file timing: the page's, where it plays a film of its own, This file from its ways;
+ * none for a Watch Together guest or on a cast's receiver.
  */
-function soundMenuTiming(
-  ways: PlayerMenusWays | undefined,
-  deviceTimingMs: number | undefined,
-): SoundMenuTiming | undefined {
-  if (ways !== undefined) {
-    return {
-      deviceInitialMs: ways.soundOffsetMs,
-      file:
-        ways.fileSoundOffset === undefined
-          ? undefined
-          : { fileId: ways.fileId, initial: ways.fileSoundOffset },
-    };
+function soundMenuTiming(ways: PlayerMenusWays | undefined): SoundMenuTiming | undefined {
+  if (ways?.fileSoundOffset === undefined) {
+    return undefined;
   }
-  return deviceTimingMs === undefined
-    ? undefined
-    : { deviceInitialMs: deviceTimingMs, file: undefined };
+  return {
+    deviceInitialMs: ways.soundOffsetMs,
+    file: { fileId: ways.fileId, initial: ways.fileSoundOffset },
+  };
 }
 
 /**
@@ -298,51 +279,18 @@ function openAfter(
 }
 
 /**
- * Subtitles (💬, the menu spec of D538): everything about the film's subtitles in one menu, as the
- * Sound menu is: Subtitles, the track showing, a submenu of Off and the film's tracks; Timing, the
- * subtitles' stepper, where the film has a track, which keeps it open; then Find subtitles where the
- * page offers it (D407 §8). ⁝ keeps no subtitle setting (the owner, 2026-11-23: "The subtitle timing
- * was supposed to be under the subtitle menu").
- */
-function SubtitlesMenu(props: {
-  readonly choice: SubtitleChoice;
-  readonly onFind: (() => void) | undefined;
-  readonly onOpenChange: (isOpen: boolean) => void;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const { choice, onFind } = props;
-  const trackChoices = useSubtitleChoices(choice);
-  const styleChoices = useSubtitleStyleChoices(choice);
-  if (choice.tracks.length === 0 && onFind === undefined) {
-    return null; // only Off: nothing to choose (the owner, 2026-11-23)
-  }
-  return (
-    <SubtitlesMenuOf onOpenChange={props.onOpenChange}>
-      <ChoicesSubmenu name={t("play.subtitles.label")} choices={trackChoices} />
-      {styleChoices.length === 0 ? null : (
-        <ChoicesSubmenu name={t("play.subtitles.style")} choices={styleChoices} />
-      )}
-      {choice.tracks.length === 0 ? null : (
-        <KeptOpen>
-          <OffsetControl offsetMs={choice.offsetMs} onMove={choice.shiftOffset} />
-        </KeptOpen>
-      )}
-      {onFind === undefined ? null : <FindSubtitlesOption onFind={onFind} />}
-    </SubtitlesMenuOf>
-  );
-}
-
-/**
- * ⚙ (D407 §8, Q8; D754 §7): Quality, a submenu of Automatic and the device's data use where the film
- * plays on its ladder; For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
+ * ⚙ (D407 §8, Q8; D754 §7; R61): Quality, a submenu of Automatic and the device's data use where the film
+ * plays on its ladder; Sound, a submenu of the boost, the range and an admin's file timing
+ * (SoundSettings); For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
  * every person's (D755 §4); and Report a problem, its last row. A guest's too (D754 §6), with what
  * of it their page gives; no Start over, which the timeline does (D754 §7). How it plays, the
  * original file and the bare player are debug tools, in the Debug drawer (PlayerDebugTools, R70,
- * R72; D754 §7). It keeps no sound or subtitle setting: those are the Sound and Subtitles menus'
- * (D538 §8). Its buttons close it, as a choice does; with no row, it is not drawn.
+ * R72; D754 §7). Tracks and subtitles are 💬's (R61). Its buttons close it, as a choice does;
+ * with no row, it is not drawn.
  */
 function MoreMenu(props: {
   readonly ways: PlayerMenusWays | undefined;
+  readonly tracks: PlayerTracks;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly onReport: (() => void) | undefined;
   readonly onTesters: (() => void) | undefined;
@@ -350,12 +298,14 @@ function MoreMenu(props: {
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { ways, videoRef, onReport, onTesters } = props;
-  if (ways === undefined && onReport === undefined && onTesters === undefined) {
+  const hasSound = props.tracks.boost !== undefined || props.tracks.soundRange !== undefined;
+  if (ways === undefined && onReport === undefined && onTesters === undefined && !hasSound) {
     return null;
   }
   return (
     <MoreMenuOf onOpenChange={props.onOpenChange}>
       {ways === undefined ? null : <QualityChoices videoRef={videoRef} />}
+      <SoundSettings tracks={props.tracks} timing={soundMenuTiming(ways)} videoRef={videoRef} />
       {onTesters === undefined ? null : (
         <ListOption onChoose={onTesters}>{t("play.forTesters.open")}</ListOption>
       )}

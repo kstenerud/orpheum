@@ -102,7 +102,7 @@ describe("another audio track chosen in a file played as it is (the owner's answ
 
   /** Chooses the French track in the page's Sound menu's Sound track, as a person does. */
   async function frenchChosen(on: Mounted): Promise<void> {
-    await opened(on, "Sound");
+    await opened(on, "Audio & subtitles");
     await openedSubmenu(on, "Sound track");
     await choosing(on, "French");
   }

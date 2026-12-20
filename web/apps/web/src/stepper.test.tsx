@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState, type JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, useState, type JSX } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Stepper, numberShown, numberTyped } from "./stepper.tsx";
 import { buttonNamed, click, enter, fire, mount, type Mounted } from "./test-dom.tsx";
@@ -10,6 +10,7 @@ import { buttonNamed, click, enter, fire, mount, type Mounted } from "./test-dom
 let mounted: Mounted | undefined;
 
 afterEach(() => {
+  vi.useRealTimers();
   mounted?.unmount();
   mounted = undefined;
 });
@@ -70,6 +71,33 @@ describe("a stepper, the number input's next form (the owner, 2026-11-22; D538 Â
     expect(fieldOf(container).value).toBe("100");
     await click(buttonNamed(container, "25 ms less"));
     expect(heard).toEqual([75, 100, 75]);
+  });
+
+  it("repeats a step while its arrow is held, after half a second and then every 300 ms (R61)", async () => {
+    const heard: number[] = [];
+    mounted = await mount(<Tested start={-100} heard={heard} />);
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+    const more = buttonNamed(mounted.container, "25 ms more");
+    act(() => {
+      more?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
+    expect(heard).toEqual([]);
+    for (const ms of [1, 300, 300]) {
+      act(() => {
+        vi.advanceTimersByTime(ms); // each in its own act, the page drawn between, as it is
+      });
+    }
+    expect(heard).toEqual([-75, -50, -25]);
+    act(() => {
+      more?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    });
+    act(() => {
+      vi.advanceTimersByTime(900);
+    });
+    expect(heard).toEqual([-75, -50, -25]);
   });
 
   it("applies a number typed on Enter and on leaving the field, held at its bounds", async () => {

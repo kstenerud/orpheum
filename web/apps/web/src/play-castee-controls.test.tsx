@@ -11,24 +11,25 @@ import { startCast } from "./cast.ts";
 import { createHiddenNeed } from "./hidden-need.ts";
 import { LiveProvider } from "./live.tsx";
 import {
-  heldUpright,
-  openedMenu,
-  receiverSays,
   cast,
-  wayUp,
-  signOf,
-  welcome,
-  sending,
-  catNext,
   castOnCat,
-  pausedAt,
-  upNextCard,
   castingRemote,
-  type RemoteShown,
+  catNext,
   catReads,
   catTitle,
   filmReads,
+  heldUpright,
+  openedMenu,
+  pausedAt,
   receiverLeads,
+  receiverSays,
+  sending,
+  signOf,
+  soundOpened,
+  type RemoteShown,
+  upNextCard,
+  wayUp,
+  welcome,
 } from "./test-castee.tsx";
 import {
   bodyField,
@@ -246,13 +247,14 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       ],
     };
     await receiverSays(server, { delivery: "converted", sound });
-    await openedMenu(page, "Settings");
-    expect(labelled("Dialogue boost")).toBeUndefined(); // ⁝ holds no sound setting (D538 §8)
-    await openedMenu(page, "Settings"); // closes ⁝ again
-    await openedMenu(page, "Sound");
+    await soundOpened(page); // ⚙ › Sound (R61)
     expect(isSwitchOn(labelled("Dialogue boost"))).toBe(false);
     expect(labelled("Level loudness")).toBeUndefined(); // always on (D754 §2)
     await click(labelled("Dialogue boost"));
+    if (page.querySelector("dialog") !== null) {
+      await openedMenu(page, "Settings"); // closes it
+    }
+    await openedMenu(page, "Audio & subtitles"); // the tracks are 💬's (R61)
     const shown = (): HTMLElement[] =>
       [...page.querySelectorAll<HTMLElement>('dialog .list-box [role="button"]')].filter(
         (each) => each.closest("[hidden]") === null,
@@ -275,9 +277,10 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       delivery: "converted",
       sound: { ...sound, isBoostOn: undefined, audioStreamId: 2 },
     });
-    if (page.querySelector("dialog") === null) {
-      await openedMenu(page, "Sound");
+    if (page.querySelector("dialog") !== null) {
+      await openedMenu(page, "Audio & subtitles"); // closes it
     }
+    await soundOpened(page);
     expect(labelled("Dialogue boost")).toBeUndefined();
   });
 
@@ -303,7 +306,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
         ],
       },
     });
-    await openedMenu(page, "Sound");
+    await soundOpened(page);
     await click(switchNamed(page, "Dialogue boost"));
 
     const kept = (): unknown[] =>
@@ -314,7 +317,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(kept()).toEqual([["PUT /me/preferences", { isDialogueBoostOn: true }]]);
   });
 
-  it("shows the receiver's sound timing as That device under the Sound menu's Sound timing, not in ⁝, and moves it a step from there for a TV that plays its sound late (the owner, 2026-11-06)", async () => {
+  it("shows the receiver's sound timing as That device under ⚙ › Sound's Sound timing, and moves it a step from there for a TV that plays its sound late (the owner, 2026-11-06)", async () => {
     // "Put a control in ... cast so that I can adjust the sound timing".
     const { sockets } = await casting({});
     const page = mounted!.container;
@@ -325,15 +328,12 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
         sound: { audioTracks: [], soundOffsetMs },
       });
     await said();
-    await openedMenu(page, "Sound");
+    await soundOpened(page);
     expect(page.textContent).not.toContain("on that device");
     expect(page.querySelector("dialog .sound-menu__heading")).toBeNull();
     await said(-200);
-    await openedMenu(page, "Sound"); // closes it
-    await openedMenu(page, "Settings");
-    expect(page.textContent).not.toContain("on that device"); // not ⁝'s (D538 §8)
-    await openedMenu(page, "Settings"); // closes ⁝ again
-    await openedMenu(page, "Sound");
+    await openedMenu(page, "Settings"); // closes it
+    await soundOpened(page); // ⚙ › Sound (R61)
     expect(page.querySelector("dialog .sound-menu__heading")?.textContent).toBe("Sound timing");
     expect(page.querySelector("dialog .stepper")?.textContent).toContain("That device");
     expect(page.textContent).toContain("Sound plays 200 ms earlier on that device");
@@ -357,7 +357,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       delivery: "direct",
       sound: { audioTracks: [], soundOffsetMs: -200 },
     });
-    await openedMenu(page, "Sound");
+    await soundOpened(page);
     await click(buttonNamed(page, "That device earlier"));
     await click(buttonNamed(page, "That device earlier"));
     expect(page.textContent).toContain("Sound plays 300 ms earlier on that device");
@@ -687,7 +687,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
         },
       ],
     });
-    await openedMenu(mounted.container, "Sound");
+    await soundOpened(mounted.container);
     expect(mounted.container.textContent).toContain("Sound plays 400 ms earlier on that device");
     await click(buttonNamed(mounted.container, "That device earlier"));
     expect(castSession.heard.at(-1)).toMatchObject({

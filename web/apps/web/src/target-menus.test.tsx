@@ -95,7 +95,7 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
     const menus = await drawn(targetOf({ kind: "here", videoRef: createRef() }));
 
     expect(buttonNamed(menus, "Volume")).toBeDefined();
-    expect(menus.querySelector('[aria-label^="Subtitles"]')).not.toBeNull();
+    expect(menus.querySelector('[aria-label^="Audio"]')).not.toBeNull();
   });
 
   it("draws over a castee only what it says, no 🔈 and none of the video's tracks", async () => {
@@ -109,7 +109,7 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
     );
 
     expect(buttonNamed(menus, "Volume")).toBeUndefined();
-    expect(menus.querySelector('[aria-label^="Subtitles"]')).toBeNull();
+    expect(menus.querySelector('[aria-label^="Audio"]')).toBeNull();
     expect(buttonNamed(menus, "Settings")).toBeDefined();
   });
 

@@ -74,11 +74,10 @@ it("shows the player's real overlay rows over a film, each of whose menus opens 
   const names = [...overlay.querySelectorAll('button, [role="button"]')].map((button) =>
     button.getAttribute("aria-label"),
   );
-  // The owner, 2026-11-23: the button is named Subtitles, its choice named in its menu.
-  expect(names).toEqual(expect.arrayContaining(["Subtitles", "Sound", "Settings"]));
-  await popUpOf("Subtitles");
+  // R61: 💬 Audio & subtitles holds the sound tracks and the subtitles, each choice named in it.
+  expect(names).toEqual(expect.arrayContaining(["Audio & subtitles", "Settings"]));
+  expect((await popUpOf("Audio & subtitles")).join(" | ")).toContain("Sound track: English");
   expect(await submenuOf("Subtitles: Off")).toEqual(["‹Subtitles", "Off", "English", "French"]);
-  expect((await popUpOf("Sound")).join(" | ")).toContain("Sound track: English");
 });
 
 it("opens 🔈's row of sliders in its session: the film's, then each person's letter (D440 §2, D757)", async () => {

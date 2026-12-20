@@ -7,12 +7,12 @@ import { useTranslation } from "react-i18next";
 
 import { DropDown } from "./drop-down.tsx";
 import { ListEntry, ListOption, ListSubmenu } from "./list-box.tsx";
-import { AudioIcon, SettingsIcon, SubtitlesIcon } from "./player-icons.tsx";
+import { SettingsIcon, SubtitlesIcon } from "./player-icons.tsx";
 import { currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 
 /**
- * The menus over a film (D407 §8, D538 §8) and their parts, the player's (player-menus.tsx,
- * sound-menu.tsx) and the cast's remote's over the receiver (cast-remote-choices.tsx, D444) alike
+ * The menus over a film (D407 §8, D538 §8, R61) and their parts, the player's (player-menus.tsx,
+ * audio-and-subtitles-menu.tsx, sound-menu.tsx) and the cast's remote's over the receiver (cast-remote-choices.tsx, D444) alike
  * (the owner, 2026-11-23: "I want the interfaces to look as similar as possible"): each an icon
  * button over the film whose list grows out of it, opening from its top.
  */
@@ -39,7 +39,10 @@ function OverVideoMenu(props: {
   );
 }
 
-/** 💬 Subtitles over its entries: the player's tracks, timing and Find, or the receiver's tracks. */
+/**
+ * 💬 Audio & subtitles over its entries (R61): the player's audio tracks, subtitles, timing and Find,
+ * or the receiver's.
+ */
 export function SubtitlesMenuOf(props: {
   readonly onOpenChange: (isOpen: boolean) => void;
   readonly children: ReactNode;
@@ -47,25 +50,8 @@ export function SubtitlesMenuOf(props: {
   const { t } = useTranslation();
   return (
     <OverVideoMenu
-      label={t("play.subtitles.label")}
+      label={t("play.subtitles.menu")}
       icon={<SubtitlesIcon />}
-      onOpenChange={props.onOpenChange}
-    >
-      {props.children}
-    </OverVideoMenu>
-  );
-}
-
-/** 🎧 Sound over its entries: the player's sound (SoundMenu), or the receiver's. */
-export function SoundMenuOf(props: {
-  readonly onOpenChange: (isOpen: boolean) => void;
-  readonly children: ReactNode;
-}): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <OverVideoMenu
-      label={t("play.audio.label")}
-      icon={<AudioIcon />}
       onOpenChange={props.onOpenChange}
     >
       {props.children}

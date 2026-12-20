@@ -194,10 +194,10 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
     const heardBefore = server.heard.length;
     // Each in its menu, none under the film (the owner, 2026-11-26).
     expect(container.querySelector(".route-chooser")).toBeNull();
-    await opened(mounted, "Subtitles");
+    await opened(mounted, "Audio & subtitles");
     await openedSubmenu(mounted, "Subtitles");
     await choosing(mounted, "French");
-    await opened(mounted, "Sound");
+    await opened(mounted, "Audio & subtitles");
     await openedSubmenu(mounted, "Sound track");
     await choosing(mounted, "French");
     expect([tracks[0].enabled, tracks[1].enabled]).toEqual([false, true]);
@@ -228,8 +228,8 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       seq: 2,
       group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
     });
-    await opened(mounted, "Sound");
-    await openedSubmenu(mounted, "Dynamic range");
+    await opened(mounted, "Settings");
+    await openedSubmenu(mounted, "Sound:");
     await choosing(mounted, "Night mode");
     await settleUntil(() => (kept.plays ?? []).length === 2);
     const soundsAsked = (kept.plays ?? []).map((body) => {
@@ -268,9 +268,8 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       seq: 2,
       group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
     });
-    await opened(mounted, "Subtitles");
+    await opened(mounted, "Audio & subtitles");
     expect(places(mounted).some((place) => place.startsWith("Subtitles"))).toBe(true);
-    await opened(mounted, "Sound");
     expect(places(mounted).some((place) => place.startsWith("Sound track"))).toBe(false);
     expect(kept.refused).toEqual([]);
   });

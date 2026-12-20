@@ -97,6 +97,7 @@ export const enPlay = {
       unknown: "the browser gave no reason",
     },
     boost: "Dialogue boost",
+    boostOff: "Dialogue boost off",
     soundRange: {
       menu: "Dynamic range",
       full: "Full range",
@@ -172,12 +173,14 @@ export const enPlay = {
       described: "described for the blind and partially sighted",
     },
     subtitles: {
+      menu: "Audio & subtitles",
       label: "Subtitles",
       off: "Off",
       unknownLanguage: "Unknown language",
       forced: "forced",
       hearingImpaired: "for the deaf and hard of hearing",
       timing: "Subtitle timing",
+      resetTiming: "Reset subtitle timing",
       timingField: "Subtitle timing, in seconds: more is later, less is earlier",
       unit: "s",
       earlier: "Subtitles earlier",

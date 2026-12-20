@@ -81,9 +81,20 @@ async function soundMenuOpen(
       servedBy(served.routes, served.heard),
     ),
   );
-  const opener = mounted.container.querySelector('[aria-label="Sound"]');
+  return await soundOpened(mounted);
+}
+
+/** Opens ⚙ › Sound (R61). */
+async function soundOpened(on: Mounted): Promise<Mounted> {
+  const opener = on.container.querySelector('[aria-label="Settings"]');
   await fire(opener, new MouseEvent("click", { bubbles: true }));
-  return mounted;
+  const sound = [...on.container.querySelectorAll("dialog .list-box__submenu-entry")].find((each) =>
+    each.textContent.startsWith("Sound:"),
+  );
+  if (sound !== undefined) {
+    await fire(sound, new MouseEvent("click", { bubbles: true }));
+  }
+  return on;
 }
 
 function press(on: Mounted, name: string): void {
@@ -103,7 +114,7 @@ function choiceNamed(on: Mounted, text: string): HTMLElement | undefined {
   );
 }
 
-describe("the Sound menu's timing (D537, D754 §3)", () => {
+describe("⚙ › Sound's timing (D537, D754 §3; R61)", () => {
   it("shows an admin This device and This file apart, and keeps a step of This file as everyone's", async () => {
     const heard: Heard[] = [];
     const on = await soundMenuOpen(waysOfFile3(), true, {
@@ -154,33 +165,20 @@ async function rangeMenuOpen(
         onSoundRangeKept={onSoundRangeKept}
       >
         <PlayerMenusContext value={waysOfFile3()}>
-          <PlayerMenus videoRef={createRef()} shown={["audio"]} onOpenChange={() => undefined} />
+          <PlayerMenus videoRef={createRef()} shown={["more"]} onOpenChange={() => undefined} />
         </PlayerMenusContext>
       </PlayerTracksProvider>,
       servedBy({ "PUT /me/preferences": [204, undefined], "GET /files/3/waits": [200, {}] }, heard),
     ),
   );
-  const opener = mounted.container.querySelector('[aria-label="Sound"]');
-  await fire(opener, new MouseEvent("click", { bubbles: true }));
-  return mounted;
+  return await soundOpened(mounted);
 }
 
-/** The open menu's submenu entry saying text, its › mark aside, else undefined. */
-function submenuNamed(on: Mounted, text: string): HTMLElement | undefined {
-  return [...on.container.querySelectorAll<HTMLElement>("dialog .list-box__submenu-entry")].find(
-    (each) => each.firstElementChild?.textContent === text,
-  );
-}
-
-describe("the Sound menu's dynamic range (D336 §2, §5)", () => {
+describe("⚙ › Sound's dynamic range (D336 §2, §5; R61)", () => {
   it("keeps the range chosen for the device, then asks for the film again to make its sound at it", async () => {
     const heard: Heard[] = [];
     const kept = vi.fn();
     const on = await rangeMenuOpen("full", kept, heard);
-    await fire(
-      submenuNamed(on, "Dynamic range: Full range"),
-      new MouseEvent("click", { bubbles: true }),
-    );
     expect(choiceNamed(on, "Light compression")).toBeDefined();
     await fire(choiceNamed(on, "Night mode"), new MouseEvent("click", { bubbles: true }));
     await act(async () => {
@@ -195,7 +193,8 @@ describe("the Sound menu's dynamic range (D336 §2, §5)", () => {
 
   it("starts at the device's kept range", async () => {
     const on = await rangeMenuOpen("light", vi.fn(), []);
-    expect(submenuNamed(on, "Dynamic range: Light compression")).toBeDefined();
+    expect(choiceNamed(on, "Light compression")?.getAttribute("aria-current")).toBe("true");
+    expect(on.container.textContent).toContain("Sound: Light compression");
   });
 
   it("is not offered where the page asks for no film again at another range", async () => {

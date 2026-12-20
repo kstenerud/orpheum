@@ -25,12 +25,6 @@ export interface PlayerTracks {
    * Together guest's film, at the range their GuestSoundKeeper keeps (D598 §2).
    */
   readonly soundRange?: SoundRangeState | undefined;
-  /**
-   * Where the page plays no film of its own, a Watch Together guest's, the device's sound offset its
-   * timing starts from, which the Sound menu's This device sets; undefined where the page's ways give
-   * the timing (PlayerMenusWays), or none.
-   */
-  readonly deviceTimingMs?: number | undefined;
 }
 
 /** The film's tracks, for what the page draws over or under it; undefined outside a film. */

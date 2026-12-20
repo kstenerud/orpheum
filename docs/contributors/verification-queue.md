@@ -6309,6 +6309,26 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Press All cast and crew: report whether everyone is listed.
   3. As a viewer, report whether no File information shows; as an admin, whether it does.
   (`web/apps/web/src/credits.tsx`, `web/apps/web/src/credits.css`, `web/apps/web/src/title.css`)
+- [ ] **VQ512** — 💬 Audio & subtitles and ⚙ › Sound (R61) under a real finger and remote. Tests
+  click in a browser's window; only a phone and a TV show whether a held arrow repeats and the
+  menus read as one. The owner, on staging, on the Android phone in Chrome and then the TCL TV:
+  1. Play a film with two sound tracks and subtitles, open 💬: report whether Sound track and
+     Subtitles show, and no subtitle timing while Subtitles is Off.
+  2. Choose a subtitle and open 💬 again: report whether the timing shows, whether a press moves it
+     0.1 s, whether holding an arrow (on the TV, holding OK on it) repeats the step, and whether
+     Reset subtitle timing puts it back in step.
+  3. Open ⚙: report whether its Sound row names the range and the boost where on, and whether Sound
+     holds the boost and Dynamic range, and no This device timing.
+  4. Cast to the TV and open the remote's 💬 and ⚙ › Sound: report the same.
+  (`web/apps/web/src/audio-and-subtitles-menu.tsx`, `web/apps/web/src/sound-menu.tsx`,
+  `web/apps/web/src/stepper.tsx`, `web/apps/web/src/cast-remote-choices.tsx`)
+- [ ] **VQ513** — This device's Audio delay (R62). Tests keep the offset through a fake server; only
+  a real TV shows whether the film then plays in step. The owner, on staging, on the TCL TV:
+  1. Open This device: report whether Audio delay shows the offset the TV had, and whether a step
+     says the new one.
+  2. Play a film: report whether the sound plays with that delay, and whether the player's menus no
+     longer offer it.
+  (`web/apps/web/src/sound-delay.tsx`, `web/apps/web/src/this-device.tsx`)
 - [ ] **VQ520** — The phone's three tabs and You's list (D755 §1, R81, R82): a phone has Home,
   Libraries and You at the bottom and no drawer; You is the person's circle and leads to You's list.
   Tests draw the bar in a desktop browser; only a phone shows whether the circle reads as You and the

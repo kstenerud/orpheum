@@ -4,6 +4,7 @@ import "./stepper.css";
 
 import { useId, useState, type JSX, type KeyboardEvent } from "react";
 
+import { useHeldRepeats } from "./held-repeats.ts";
 import { IconButton } from "./icon-button.tsx";
 import { rowAttribute } from "./focus-engine.ts";
 import { StepIcon } from "./icons.tsx";
@@ -183,19 +184,24 @@ function Caption(props: {
   );
 }
 
-/** A stepper's − or +: at its bound unavailable, a press doing nothing, yet still focusable. */
+/**
+ * A stepper's − or +: at its bound unavailable, a press doing nothing, yet still focusable. Held
+ * down, its press repeats (held-repeats.ts; R61: a timing steps "repeating while held").
+ */
 function Sign(props: {
   readonly label: string;
   readonly direction: "less" | "more";
   readonly isAtBound: boolean;
   readonly onPress: () => void;
 }): JSX.Element {
+  const held = useHeldRepeats(props.onPress);
   return (
     <IconButton
       label={props.label}
       icon={<StepIcon direction={props.direction} />}
       isUnavailable={props.isAtBound}
-      onClick={props.onPress}
+      onClick={held.onPress}
+      onPointerDown={held.onPointerDown}
     />
   );
 }

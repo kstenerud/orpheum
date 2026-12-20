@@ -68,20 +68,21 @@ function boostBox(): HTMLElement | undefined {
   return mounted === undefined ? undefined : switchNamed(mounted.container, "Dialogue boost");
 }
 
-/** Opens the page's Sound menu, which holds the boost and the film's tracks. */
+/** Opens the page's ⚙ › Sound, which holds the boost (R61). */
 async function soundMenu(): Promise<void> {
   if (mounted === undefined) {
     throw new Error("nothing mounted");
   }
-  await opened(mounted, "Sound");
+  await opened(mounted, "Settings");
+  await openedSubmenu(mounted, "Sound:");
 }
 
-/** Chooses the audio track named text in the Sound menu's Sound track, as a person does. */
+/** Chooses the audio track named text in 💬's Sound track, as a person does (R61). */
 async function audioChosen(text: string): Promise<void> {
   if (mounted === undefined) {
     throw new Error("nothing mounted");
   }
-  await opened(mounted, "Sound");
+  await opened(mounted, "Audio & subtitles");
   await openedSubmenu(mounted, "Sound track");
   await choosing(mounted, text);
 }
@@ -262,7 +263,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       ),
     );
     await soundMenu();
-    expect(mounted.container.textContent).toContain("Sound timing");
+    expect(mounted.container.textContent).toContain("‹Sound");
     expect(boostBox()).toBeUndefined();
   });
 });
@@ -416,7 +417,7 @@ describe("the dialogue boost on a film's ladder", () => {
       ),
     );
     await soundMenu();
-    expect(mounted.container.textContent).toContain("Sound timing");
+    expect(mounted.container.textContent).toContain("‹Sound");
     expect(mounted.container.textContent).not.toContain("Dialogue boost");
   });
 });
@@ -584,13 +585,13 @@ async function asAnIphone(test: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Chooses the range named text in the Sound menu's Dynamic range, as a person does. */
+/** Chooses the range named text in ⚙ › Sound's Dynamic range, as a person does (R61). */
 async function rangeChosen(from: string, text: string): Promise<void> {
   if (mounted === undefined) {
     throw new Error("nothing mounted");
   }
-  await opened(mounted, "Sound");
-  await openedSubmenu(mounted, `Dynamic range: ${from}`);
+  await opened(mounted, "Settings");
+  await openedSubmenu(mounted, `Sound: ${from}`);
   await choosing(mounted, text);
 }
 

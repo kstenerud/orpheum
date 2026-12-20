@@ -84,16 +84,13 @@ describe("the overlay's menus (D407 §8)", () => {
   });
 
   // The menu spec of D538 (the owner, 2026-11-23): the tracks a submenu named by the one current,
-  // the subtitles' timing under it, Find subtitles last.
-  it("lists Off and the subtitle tracks in Subtitles' submenu, then their timing and Find subtitles, no audio track, and chooses one", async () => {
+  // Find subtitles last; R61: the audio tracks first, the timing only while a subtitle is on.
+  it("lists Sound track, then Off and the subtitle tracks in Subtitles' submenu, then Find subtitles, no timing while none is on, and chooses one (R61)", async () => {
     const chosen: Chosen = { subtitles: [], audio: [] };
     const on = await drawn(tracksNoting(chosen));
-    await opened(on, "Subtitles");
-    const shown = places(on);
-    expect(shown).toHaveLength(3);
-    expect(shown[0]).toBe("Subtitles: Off›");
-    expect(shown[1]).toContain("Subtitle timing");
-    expect(shown[2]).toBe("Find subtitles…");
+    await opened(on, "Audio & subtitles");
+    expect(places(on)).toEqual(["Sound track: English›", "Subtitles: Off›", "Find subtitles…"]);
+    expect(on.container.querySelector("dialog .stepper")).toBeNull();
     await openedSubmenu(on, "Subtitles: Off");
     expect(places(on)).toEqual(["‹Subtitles", "Off", "English", "French"]);
     await choosing(on, "French");
@@ -101,26 +98,27 @@ describe("the overlay's menus (D407 §8)", () => {
     expect(on.container.querySelector("dialog")).toBeNull();
   });
 
-  it("lists the audio tracks in the Sound menu's Sound track, and chooses one (D538 §8)", async () => {
+  it("lists the audio tracks in 💬's Sound track, and chooses one (D538 §8, R61)", async () => {
     const chosen: Chosen = { subtitles: [], audio: [] };
     const on = await drawn(tracksNoting(chosen));
-    await opened(on, "Sound");
+    await opened(on, "Audio & subtitles");
     await openedSubmenu(on, "Sound track");
     expect(places(on)).toEqual(["‹Sound track", "English", "French"]);
     await choosing(on, "French");
     expect(chosen.audio).toEqual([81]);
   });
 
-  it("holds the sound in the Sound menu: its track, the boost and the timing, no levelling, always on (D538 §8, D754 §2)", async () => {
+  it("holds the sound under ⚙ › Sound, its value the boost where on: the boost, no levelling, always on, and no device timing, This device's (R61, R62, D754 §2)", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
-    const boost = { isOn: false, switchTo: () => undefined, problem: undefined };
+    const boost = { isOn: true, switchTo: () => undefined, problem: undefined };
     const on = await drawn({ ...tracks, boost });
-    await opened(on, "Sound");
+    await opened(on, "Settings");
+    expect(places(on)[0]).toBe("Sound: Dialogue boost›");
+    await openedSubmenu(on, "Sound");
     const shown = places(on);
-    expect(shown[0]).toContain("Sound track");
-    expect(shown[0]).toContain("English");
-    expect(shown.slice(1, 3)).toEqual(["Dialogue boost", "Sound timing"]);
-    expect(shown[3]).toContain("This device");
+    expect(shown).toEqual(["‹Sound", "Dialogue boost"]);
+    expect(shown.join(" ")).not.toContain("This device");
+    expect(shown.join(" ")).not.toContain("Level");
   });
 
   // The owner, 2026-11-23: the subtitles' timing moved from ⁝ to Subtitles.
@@ -199,7 +197,7 @@ describe("the overlay's menus (D407 §8)", () => {
   it("tells the overlay a menu is open, and Find subtitles' dialog after it, until it closes", async () => {
     const told: boolean[] = [];
     const on = await drawn(tracksNoting({ subtitles: [], audio: [] }), told);
-    await opened(on, "Subtitles");
+    await opened(on, "Audio & subtitles");
     await choosing(on, "Find subtitles…");
     expect(on.container.querySelector("dialog .subtitle-search")).not.toBeNull();
     expect(told.at(-1)).toBe(true);
@@ -213,24 +211,23 @@ describe("the overlay's menus (D407 §8)", () => {
   it("names Sound track by the first audio track where none is chosen, as the playback plays it", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
     const on = await drawn({ ...tracks, audio: { ...tracks.audio, chosenStreamId: undefined } });
-    await opened(on, "Sound");
+    await opened(on, "Audio & subtitles");
     expect(places(on)[0]).toBe("Sound track: English›");
   });
 
-  // The owner, 2026-11-04: Sound track and Subtitles are two menus, not one panel; 2026-11-23: the
-  // button is named Subtitles, its choice named in the menu, as Sound's is.
-  it("names Subtitles by itself, its choice in its menu, a button apart from the Sound menu's", async () => {
+  // R61: Sound track and Subtitles are one menu, 💬 Audio & subtitles, each choice named in it.
+  it("names 💬 Audio & subtitles, its choices named in its menu, no Sound menu apart (R61)", async () => {
     const on = await drawn(tracksNoting({ subtitles: [], audio: [] }));
     const names = [...document.querySelectorAll("[aria-haspopup]")].map((button) =>
       button.getAttribute("aria-label"),
     );
-    expect(names).toEqual(["Subtitles", "Sound", "Settings"]);
-    await opened(on, "Subtitles");
-    expect(places(on)[0]).toBe("Subtitles: Off›");
+    expect(names).toEqual(["Audio & subtitles", "Settings"]);
+    await opened(on, "Audio & subtitles");
+    expect(places(on).slice(0, 2)).toEqual(["Sound track: English›", "Subtitles: Off›"]);
   });
 
   // The owner, 2026-11-04: each opens on its current value.
-  it("opens Subtitles and the Sound menu's Sound track each on its current choice", async () => {
+  it("opens 💬's Subtitles and Sound track each on its current choice", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
     const chosen = {
       ...tracks,
@@ -238,64 +235,70 @@ describe("the overlay's menus (D407 §8)", () => {
       audio: { ...tracks.audio, chosenStreamId: 81 },
     };
     const subtitles = await drawn(chosen);
-    await opened(subtitles, "Subtitles");
+    await opened(subtitles, "Audio & subtitles");
     await openedSubmenu(subtitles, "Subtitles: English");
     expect(document.activeElement?.textContent).toBe("English");
     expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
     subtitles.unmount();
     const audio = await drawn(chosen);
-    await opened(audio, "Sound");
+    await opened(audio, "Audio & subtitles");
     await openedSubmenu(audio, "Sound track");
     expect(document.activeElement?.textContent).toBe("French");
     expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
   });
 
-  // The owner, 2026-11-23: the subtitles' timing is Subtitles', a stepper that keeps the menu open.
-  it("steps the subtitles' timing in Subtitles, the menu open for the next step", async () => {
+  // The owner, 2026-11-23: the subtitles' timing is Subtitles', a stepper that keeps the menu open;
+  // R61: 0.1 s steps, and Reset.
+  it("steps the subtitles' timing in 💬 while a subtitle is on, by 0.1 s, the menu open for the next step, and Reset puts it in step (R61)", async () => {
     const steps: number[] = [];
     const tracks = tracksNoting({ subtitles: [], audio: [] });
     const on = await drawn({
       ...tracks,
       subtitles: {
         ...tracks.subtitles,
+        chosenTrackKey: "s5",
+        offsetMs: 300,
         shiftOffset: (stepMs) => {
           steps.push(stepMs);
         },
       },
     });
-    await opened(on, "Subtitles");
+    await opened(on, "Audio & subtitles");
     const later = on.container.querySelector<HTMLElement>(
       'dialog .stepper :is(button, [role=button])[aria-label="Subtitles later"]',
     );
     await fire(later, new MouseEvent("click", { bubbles: true }));
     await fire(later, new MouseEvent("click", { bubbles: true }));
-    expect(steps).toHaveLength(2);
-    expect(steps[0]).toBeGreaterThan(0);
+    expect(steps).toEqual([100, 100]);
+    expect(on.container.querySelector("dialog")).not.toBeNull();
+    await click(buttonWithText(on.container, "Reset subtitle timing"));
+    expect(steps).toEqual([100, 100, -300]);
     expect(on.container.querySelector("dialog")).not.toBeNull();
   });
 
   // The owner, 2026-11-23: "Any button that would have nothing in its submenu should not display at
-  // all": with no track to choose and no Find, Subtitles holds only Off.
-  it("draws no Subtitles with no subtitle track and no Find subtitles, and draws it with a track", async () => {
+  // all": with one sound track, no subtitle track and no Find, 💬 holds nothing to choose.
+  it("draws no 💬 with one sound track, no subtitle track and no Find subtitles, and draws it with a second sound track", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
+    const noSubtitles = { ...tracks.subtitles, tracks: [] };
+    const oneSound = { ...tracks.audio, tracks: tracks.audio.tracks.slice(0, 1) };
     mounted = await mount(
       withServices(
-        <PlayerTracksContext value={{ ...tracks, subtitles: { ...tracks.subtitles, tracks: [] } }}>
+        <PlayerTracksContext value={{ ...tracks, subtitles: noSubtitles, audio: oneSound }}>
           <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
         </PlayerTracksContext>,
       ),
     );
-    expect(openerNamed("Subtitles")).toBeUndefined();
-    expect(openerNamed("Sound")).toBeDefined();
+    expect(openerNamed("Audio & subtitles")).toBeUndefined();
     mounted.unmount();
     mounted = await mount(
       withServices(
-        <PlayerTracksContext value={tracks}>
+        <PlayerTracksContext value={{ ...tracks, subtitles: noSubtitles }}>
           <PlayerMenus videoRef={createRef()} shown={everyMenu} onOpenChange={() => undefined} />
         </PlayerTracksContext>,
       ),
     );
-    expect(openerNamed("Subtitles")).toBeDefined();
+    expect(openerNamed("Audio & subtitles")).toBeDefined();
   });
 
   it("draws nothing without the film's tracks", async () => {
@@ -402,7 +405,7 @@ describe("🔈 (D407 §10, Q11)", () => {
       button.getAttribute("aria-label"),
     );
     expect(names[0]).toBe("Volume");
-    expect(names[1]).toMatch(/^Subtitles/u);
+    expect(names[1]).toMatch(/^Audio/u);
     mounted.unmount();
     await drawn(tracks);
     expect(openerNamed("Volume")).toBeUndefined();

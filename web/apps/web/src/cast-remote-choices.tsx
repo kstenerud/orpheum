@@ -23,15 +23,9 @@ import { fromTheStart } from "./router.ts";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
-import {
-  ChoicesSubmenu,
-  KeptOpen,
-  MoreMenuOf,
-  SoundMenuOf,
-  SubtitlesMenuOf,
-} from "./over-video-menu.tsx";
+import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
-import { SoundRangeEntries, SoundTimingHeading } from "./sound-menu.tsx";
+import { SoundRangeEntries, SoundSubmenu, SoundTimingHeading } from "./sound-menu.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-delay.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
@@ -53,10 +47,10 @@ export function noOverlay(): void {
  * The cast's remote's menus, the full-screen overlay's (player-menus.tsx) over the receiver (D444,
  * amending D440 §5), drawn as the player's are wherever the receiver can do what they do (the owner,
  * 2026-11-23: "I want the interfaces to look as similar as possible, aside from things that can't be
- * done due to a device or circumstances"): Talk in a Watch Together session; 💬,
- * the receiver's subtitle tracks, their timing and Find subtitles; 🎧, its sound track, Level
- * loudness, the dialogue boost and, under Sound timing, That device's timing;
- * ⁝, the original. Each choice is sent to the
+ * done due to a device or circumstances"): Talk in a Watch Together session; 💬 Audio & subtitles,
+ * the receiver's sound tracks, subtitle tracks, their timing while a subtitle is on, and Find
+ * subtitles (R61); ⚙, its Sound (the dialogue boost, Dynamic range and, under Sound timing, That
+ * device's timing, the receiver having no settings page of its own) and Report a problem. Each choice is sent to the
  * receiver in the cast's session (D434), which carries it out as its own press and says how it stands
  * after: a Fire TV's own controls are hidden while it is controlled (D407 §12; the owner, VQ116's
  * run). Neither the bare player nor Start over: the bar's ⏮ covers the start (the owner,
@@ -121,33 +115,53 @@ function RemoteFindSubtitles(props: {
   );
 }
 
-/** 💬 and 🎧 over what the receiver says of its picture and its sound, each where it says it. */
+/** 💬 over what the receiver says of its picture and its sound tracks, where it says them. */
 function ReceiverChoicesMenus(props: {
   readonly playback: PlaybackReport | undefined;
   readonly connection: ReceiverChoices;
   /** The receiver's file, 0 while the remote knows none. */
   readonly fileId: number;
   readonly onFindSubtitles: () => void;
-}): JSX.Element {
+}): JSX.Element | null {
   const { connection, fileId, onFindSubtitles } = props;
   const picture = props.playback?.picture;
-  const sound = props.playback?.sound;
+  const audio = useReceiverAudioChoices(props.playback?.sound, connection);
+  if (picture === undefined && audio.length < 2) {
+    return null;
+  }
   return (
-    <>
-      {picture === undefined ? null : (
-        <ReceiverSubtitles
-          picture={picture}
-          connection={connection}
-          onFind={fileId === 0 ? undefined : onFindSubtitles}
-        />
-      )}
-      {sound === undefined ? null : <ReceiverSound sound={sound} connection={connection} />}
-    </>
+    <ReceiverSubtitles
+      picture={picture}
+      connection={connection}
+      audio={audio}
+      onFind={fileId === 0 || picture === undefined ? undefined : onFindSubtitles}
+    />
   );
 }
 
+/** The receiver's sound tracks as 💬's Sound track lists them, none until it says them. */
+function useReceiverAudioChoices(
+  sound: PlaybackSound | undefined,
+  connection: CarriesSoundChoices,
+): readonly ActionChoice[] {
+  const { t, i18n } = useTranslation();
+  const words = {
+    unknownLanguage: t("play.audio.unknownLanguage"),
+    commentary: t("play.audio.commentary"),
+    described: t("play.audio.described"),
+  };
+  return (sound?.audioTracks ?? []).map((track) => ({
+    key: String(track.streamId),
+    label: audioTrackLabel(track, i18n.language, words),
+    isCurrent: track.streamId === sound?.audioStreamId,
+    onChoose: () => {
+      connection.chooseSound({ kind: "audioTrack", streamId: track.streamId });
+    },
+  }));
+}
+
 /**
- * ⁝ over the receiver's film: Report a problem; and the original, where its file can play as it is,
+ * ⚙ over the receiver's film: its Sound (ReceiverSound), Report a problem; and the original, where its file can play as it is,
  * in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
  * original can.
  */
@@ -167,7 +181,10 @@ function ReceiverMore(props: {
   }
   return (
     <>
-      <MoreMenuOf onOpenChange={noOverlay}>{props.report}</MoreMenuOf>
+      <MoreMenuOf onOpenChange={noOverlay}>
+        <ReceiverSound sound={playback?.sound} connection={connection} />
+        {props.report}
+      </MoreMenuOf>
       {original === undefined ? null : (
         <InDebugDrawer>
           <PlayOriginal
@@ -182,35 +199,31 @@ function ReceiverMore(props: {
 }
 
 /**
- * 💬 over the receiver's subtitles as its own menu names them, Off first, their timing under them,
- * and Find subtitles where the remote knows the file, as the player's Subtitles menu is; nothing
- * where it offers no track and none can be found.
+ * 💬 Audio & subtitles over the receiver's tracks as its own menus name them, as the player's is
+ * (audio-and-subtitles-menu.tsx, R61): its sound tracks where it has more than one; its subtitles,
+ * Off first; their timing while one is on; and Find subtitles where the remote knows the file;
+ * nothing where it offers no choice and none can be found.
  */
 export function ReceiverSubtitles(props: {
-  readonly picture: PlaybackPicture;
+  /** What the receiver says of its picture, undefined until it says it: then no subtitles. */
+  readonly picture: PlaybackPicture | undefined;
   readonly connection: CarriesPictureChoices;
+  /** The receiver's sound tracks, none where they are not the remote's to choose. */
+  readonly audio?: readonly ActionChoice[];
   readonly onFind: (() => void) | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { picture, connection, onFind } = props;
-  if (picture.subtitles.length === 0 && onFind === undefined) {
+  const audio = props.audio ?? [];
+  const options = subtitleChoices(picture, connection, t("play.subtitles.off"));
+  if (audio.length < 2 && options.length < 2 && onFind === undefined) {
     return null;
   }
-  const choose = (key: string | undefined) => (): void => {
-    connection.choosePicture({ kind: "subtitles", key });
-  };
-  const options: ActionChoice[] = [
-    { key: "", label: t("play.subtitles.off"), isCurrent: picture.subtitleKey === undefined },
-    ...picture.subtitles.map((each) => ({
-      key: each.key,
-      label: each.label,
-      isCurrent: each.key === picture.subtitleKey,
-    })),
-  ].map((each) => ({ ...each, onChoose: choose(each.key === "" ? undefined : each.key) }));
   return (
     <SubtitlesMenuOf onOpenChange={noOverlay}>
+      <ChoicesSubmenu name={t("play.audio.menu")} choices={audio} />
       <ChoicesSubmenu name={t("play.subtitles.label")} choices={options} />
-      {picture.subtitles.length === 0 ? null : (
+      {picture?.subtitleKey === undefined ? null : (
         <RemoteSubtitleTiming offsetMs={picture.subtitleOffsetMs} connection={connection} />
       )}
       {onFind === undefined ? null : <FindSubtitlesOption onFind={onFind} />}
@@ -218,35 +231,45 @@ export function ReceiverSubtitles(props: {
   );
 }
 
+/** The receiver's subtitles as 💬's Subtitles lists them, Off first; none before it says them. */
+function subtitleChoices(
+  picture: PlaybackPicture | undefined,
+  connection: CarriesPictureChoices,
+  offLabel: string,
+): ActionChoice[] {
+  if (picture === undefined) {
+    return [];
+  }
+  const choose = (key: string | undefined) => (): void => {
+    connection.choosePicture({ kind: "subtitles", key });
+  };
+  return [
+    { key: "", label: offLabel, isCurrent: picture.subtitleKey === undefined },
+    ...picture.subtitles.map((each) => ({
+      key: each.key,
+      label: each.label,
+      isCurrent: each.key === picture.subtitleKey,
+    })),
+  ].map((each) => ({ ...each, onChoose: choose(each.key === "" ? undefined : each.key) }));
+}
+
 /**
- * 🎧 over the receiver's sound, as the player's Sound menu is (sound-menu.tsx): its sound track
- * where its file has more than one, the dialogue boost where its film has a boosted
- * mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That
+ * ⚙ › Sound over the receiver's sound, as the player's is (sound-menu.tsx, R61): the dialogue boost
+ * where its film has a boosted mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That
  * device's timing where it says one. Not the file's own timing (D537): the owner removed it from the
  * remote, 2026-12-08.
  */
 function ReceiverSound(props: {
-  readonly sound: PlaybackSound;
-  readonly connection: CarriesSoundChoices;
-}): JSX.Element {
-  const { t, i18n } = useTranslation();
+  readonly sound: PlaybackSound | undefined;
+  readonly connection: CarriesSoundChoices | undefined;
+}): JSX.Element | null {
+  const { t } = useTranslation();
   const { sound, connection } = props;
-  const words = {
-    unknownLanguage: t("play.audio.unknownLanguage"),
-    commentary: t("play.audio.commentary"),
-    described: t("play.audio.described"),
-  };
-  const tracks: ActionChoice[] = sound.audioTracks.map((track) => ({
-    key: String(track.streamId),
-    label: audioTrackLabel(track, i18n.language, words),
-    isCurrent: track.streamId === sound.audioStreamId,
-    onChoose: () => {
-      connection.chooseSound({ kind: "audioTrack", streamId: track.streamId });
-    },
-  }));
+  if (sound === undefined || connection === undefined || !hasSoundChoices(sound)) {
+    return null;
+  }
   return (
-    <SoundMenuOf onOpenChange={noOverlay}>
-      <ChoicesSubmenu name={t("play.audio.menu")} choices={tracks} />
+    <SoundSubmenu isBoostOn={sound.isBoostOn} range={sound.soundRange}>
       {sound.isBoostOn === undefined ? null : (
         <ListEntry>
           <RemoteSwitch
@@ -260,11 +283,20 @@ function ReceiverSound(props: {
       )}
       <ReceiverSoundRange sound={sound} connection={connection} />
       <ReceiverSoundTiming sound={sound} connection={connection} />
-    </SoundMenuOf>
+    </SoundSubmenu>
   );
 }
 
-/** 🎧's Dynamic range on the remote, where the receiver says its device's (D598 §3). */
+/** Whether the receiver says any of ⚙ › Sound's choices: the boost, its range or its timing. */
+function hasSoundChoices(sound: PlaybackSound): boolean {
+  return (
+    sound.isBoostOn !== undefined ||
+    sound.soundRange !== undefined ||
+    sound.soundOffsetMs !== undefined
+  );
+}
+
+/** ⚙ › Sound's Dynamic range on the remote, where the receiver says its device's (D598 §3). */
 function ReceiverSoundRange(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
@@ -283,7 +315,7 @@ function ReceiverSoundRange(props: {
   return <SoundRangeEntries state={state} />;
 }
 
-/** 🎧's Sound timing on the remote: That device's timing, where the receiver says one. */
+/** ⚙ › Sound's Sound timing on the remote: That device's timing, where the receiver says one. */
 function ReceiverSoundTiming(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
@@ -306,7 +338,7 @@ function ReceiverSoundTiming(props: {
  * The receiver's sound timing, for a TV that plays its sound late (the owner, 2026-11-06: "Put a
  * control in watch together and cast so that I can adjust the sound timing"): as the receiver said
  * it stands, each arrow moving it a step from there or a number typed setting it, which the receiver
- * keeps with its device as its own press. As an entry of 🎧's list under Sound timing, the player's
+ * keeps with its device as its own press. As an entry of ⚙ › Sound's list under Sound timing, the player's
  * stepper (SoundOffsetInput), "That device" leading it, as the player's "This device" does.
  */
 function RemoteSoundOffset(props: {

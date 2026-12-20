@@ -7,7 +7,7 @@ import "./i18n.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { CastDialog } from "./cast-dialog.tsx";
-import { openedMenu } from "./test-castee.tsx";
+import { openedMenu, soundOpened } from "./test-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
@@ -251,14 +251,10 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     const heard: Heard[] = [];
     const { mounted, session } = await castingToTheChromecast(heard, { soundRange: "full" });
     const page = mounted.container;
-    await openedMenu(page, "Sound");
-    await click(shown(page).find((each) => each.textContent === "Dynamic range: Full range›"));
-    expect(shown(page).map((each) => each.textContent)).toEqual([
-      "‹Dynamic range",
-      "Full range",
-      "Light compression",
-      "Night mode",
-    ]);
+    await soundOpened(page);
+    expect(shown(page).map((each) => each.textContent)).toEqual(
+      expect.arrayContaining(["Full range", "Light compression", "Night mode"]),
+    );
     await click(shown(page).find((each) => each.textContent === "Night mode"));
     await settleUntil(() => session.heard.some((each) => each["type"] === "sound"));
     expect(heard.filter((each) => each.methodAndPath === "PUT /me/devices/2")).toEqual([
@@ -279,8 +275,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
       refused,
     );
     const page = mounted.container;
-    await openedMenu(page, "Sound");
-    await click(shown(page).find((each) => each.textContent === "Dynamic range: Full range›"));
+    await soundOpened(page);
     await click(shown(page).find((each) => each.textContent === "Night mode"));
     await settleUntil(() => heard.some((each) => each.methodAndPath === "PUT /me/devices/2"));
     await new Promise((resolve) => setTimeout(resolve, 50)); // a sound message would go by now
@@ -290,10 +285,9 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
 
   it("offers no Sound while the Chromecast says no range", async () => {
     const { mounted } = await castingToTheChromecast([], {});
-    const openers = [...mounted.container.querySelectorAll("[aria-haspopup]")];
-    expect(
-      openers.some((each) => each.getAttribute("aria-label")?.startsWith("Sound") === true),
-    ).toBe(false);
+    await soundOpened(mounted.container);
+    expect(shown(mounted.container).some((each) => each.textContent === "Night mode")).toBe(false);
+    expect(mounted.container.textContent).not.toContain("Sound:");
     mounted.unmount();
   });
 
@@ -308,7 +302,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     };
     const { mounted, session } = await castingToTheChromecast(heard, { picture });
     const page = mounted.container;
-    await openedMenu(page, "Subtitles");
+    await openedMenu(page, "Audio & subtitles");
     await click(shown(page).find((each) => each.textContent.startsWith("Subtitles")));
     expect(shown(page).map((each) => each.textContent)).toEqual([
       "‹Subtitles",
@@ -329,7 +323,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     const { mounted } = await castingToTheChromecast([], { soundRange: "full" });
     const openers = [...mounted.container.querySelectorAll("[aria-haspopup]")];
     expect(
-      openers.some((each) => each.getAttribute("aria-label")?.startsWith("Subtitles") === true),
+      openers.some((each) => each.getAttribute("aria-label")?.startsWith("Audio") === true),
     ).toBe(false);
     mounted.unmount();
   });

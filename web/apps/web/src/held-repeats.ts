@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-/** A remote pad's button whose press repeats while held: its Volume down and up (remote-pad.tsx, D548 §6). */
+/**
+ * A button whose press repeats while held: a remote pad's Volume down and up (remote-pad.tsx, D548
+ * §6), and a stepper's − and + (stepper.tsx).
+ */
 
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 

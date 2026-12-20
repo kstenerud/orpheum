@@ -153,7 +153,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     const page = mounted!.container;
     const opener = (): Element | undefined =>
       [...page.querySelectorAll("[aria-haspopup]")].find(
-        (button) => button.getAttribute("aria-label")?.startsWith("Subtitles") === true,
+        (button) => button.getAttribute("aria-label")?.startsWith("Audio") === true,
       );
     const choice = (text: string): Element | undefined =>
       [...page.querySelectorAll('dialog .list-box [role="button"]')].find(
@@ -162,14 +162,14 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     await session.say(shows({ subtitles: [] }));
     // No track, yet Find subtitles, as the player's 💬 offers it with none (the plan's "The cast
     // remote's harder parts", item 3).
-    expect(opener()?.getAttribute("aria-label")).toBe("Subtitles");
+    expect(opener()?.getAttribute("aria-label")).toBe("Audio & subtitles");
     const subtitles = [
       { key: "s5", label: "English" },
       { key: "s7", label: "French" },
     ];
     await session.say(shows({ subtitles }));
     // Named Subtitles, its choice named in its menu, as the player's (the owner, 2026-11-23).
-    expect(opener()?.getAttribute("aria-label")).toBe("Subtitles");
+    expect(opener()?.getAttribute("aria-label")).toBe("Audio & subtitles");
     const shown = (): string[] =>
       [...page.querySelectorAll("dialog .list-box .list-box__option")]
         .filter((b) => b.closest("[hidden]") === null)
@@ -226,7 +226,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     const { session } = await casting({});
     const subtitles = [{ key: "s5", label: "English" }];
     await session.say(shows({ subtitles, subtitleKey: "s5", subtitleOffsetMs: 1500 }));
-    await click(opener("Subtitles"));
+    await click(opener("Audio & subtitles"));
     expect(mounted!.container.textContent).toContain("Subtitles show 1.5 s later");
     await click(buttonNamed(mounted!.container, "Subtitles later"));
     await session.say(shows({ subtitles, subtitleKey: "s5", subtitleOffsetMs: 1600 })); // it took the step
@@ -242,7 +242,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     const { session } = await casting({});
     const subtitles = [{ key: "s5", label: "English" }];
     await session.say(shows({ subtitles, subtitleKey: "s5", subtitleOffsetMs: 1500 }));
-    await click(opener("Subtitles"));
+    await click(opener("Audio & subtitles"));
     await click(buttonNamed(mounted!.container, "Subtitles later"));
     await click(buttonNamed(mounted!.container, "Subtitles later"));
     await session.say(shows({ subtitles, subtitleKey: "s5", subtitleOffsetMs: 1600 })); // the first step, late
@@ -282,7 +282,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
       heard,
     );
     await session.say(shows({ subtitles: [] }));
-    await click(opener("Subtitles"));
+    await click(opener("Audio & subtitles"));
     await click(buttonWithText(mounted!.container, "Find subtitles…"));
     await click(buttonWithText(document.body, "Search OpenSubtitles"));
     await click(document.body.querySelector(".subtitle-search li button") ?? undefined);

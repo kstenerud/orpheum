@@ -216,7 +216,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     if (mounted === undefined) {
       throw new Error("the guest's page is not drawn");
     }
-    await opened(mounted, "Sound");
+    await opened(mounted, "Audio & subtitles");
     await openedSubmenu(mounted, "Sound track");
     await choosing(mounted, "French");
   }
@@ -374,7 +374,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
       group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
     });
     await settleUntil(
-      () => container.querySelector('[aria-haspopup][aria-label^="Sound"]') !== null,
+      () => container.querySelector('[aria-haspopup][aria-label^="Audio"]') !== null,
     );
     await frenchChosen();
     const video = container.querySelector("video");

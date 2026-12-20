@@ -20,7 +20,7 @@ import type { OwnChoiceState } from "./own-sound-keeping.ts";
  * left under the film (the owner, 2026-11-26: "The tracks and sound timing and such should also be
  * put in their relative submenus, visible only when it makes sense"): the film's subtitles, drawn
  * over it; its audio tracks where another switches in place; and this device's sound timing, played
- * as the menu leaves it (useThisDeviceSoundTiming). Each choice is played and shown on this page
+ * as This device's Audio delay leaves it (useThisDeviceSoundTiming, R62). Each choice is played and shown on this page
  * alone. Nothing is sent to the group, nothing is kept as a person's choice (IsGuestContext), and the
  * playback is told the sound playing by the membership. The audio track is not offered where the
  * element cannot switch it in place, the film played as it is on a browser that lists no tracks: a
@@ -78,7 +78,7 @@ export function GuestTracksProvider(
   });
   const hasOwnAudioTracks = useHasOwnAudioTracks();
   const canSwitch = ladder !== undefined || hasOwnAudioTracks;
-  const deviceTimingMs = useThisDeviceSoundTiming(videoRef);
+  useThisDeviceSoundTiming(videoRef);
   const tracks = useMemo(
     (): PlayerTracks => ({
       subtitles,
@@ -86,9 +86,8 @@ export function GuestTracksProvider(
       level: own.level,
       boost,
       soundRange,
-      deviceTimingMs,
     }),
-    [subtitles, audio, canSwitch, own.level, boost, soundRange, deviceTimingMs],
+    [subtitles, audio, canSwitch, own.level, boost, soundRange],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
 }
