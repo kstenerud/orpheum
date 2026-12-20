@@ -15,14 +15,14 @@ import { fakePlace, testServices, withServices, type FakePlace } from "./test-se
 
 const ignore = (): void => undefined;
 
-/** Three libraries the person reaches: as many as a phone's bar has tabs for. */
+/** Three libraries the person reaches. */
 const three = [
   { id: 1, name: "Films", kind: "film" },
   { id: 2, name: "Series", kind: "series" },
   { id: 3, name: "Documentaries", kind: "film" },
 ];
 
-/** Four: one more than the bar has tabs for, so two favorites and Libraries stand there. */
+/** Four: whatever their number, a phone's bar has the same three tabs (D755 §1). */
 const four = [...three, { id: 4, name: "Concerts", kind: "film" }];
 
 /** A shell in a phone's window at path, reaching libraries, its first read answered. */
@@ -70,7 +70,8 @@ function tabNames(mounted: Mounted): string[] {
   const tabs = mounted.container.querySelectorAll(".navigation__tabs .navigation__tab");
   return Array.from(tabs, (tab) => {
     const isMarked = tab.classList.contains("navigation__tab--current");
-    return `${tab.textContent}${isMarked ? " (here)" : ""}`;
+    const name = tab.querySelector(".navigation__name")?.textContent ?? tab.textContent;
+    return `${name}${isMarked ? " (here)" : ""}`;
   });
 }
 
@@ -79,7 +80,9 @@ function tab(mounted: Mounted, name: string): HTMLElement {
   const tabs = mounted.container.querySelectorAll<HTMLElement>(
     ".navigation__tabs .navigation__tab",
   );
-  const found = Array.from(tabs).find((each) => each.textContent === name);
+  const found = Array.from(tabs).find(
+    (each) => (each.querySelector(".navigation__name")?.textContent ?? each.textContent) === name,
+  );
   if (found === undefined) {
     throw new Error(`the bar has no ${name} tab`);
   }
@@ -89,11 +92,6 @@ function tab(mounted: Mounted, name: string): HTMLElement {
 /** Whether the part of the navigation the selector finds is drawn and not hidden. */
 function isShown(mounted: Mounted, selector: string): boolean {
   return mounted.container.querySelector<HTMLElement>(selector)?.hidden === false;
-}
-
-/** Whether the part of the shell the selector finds is inert. */
-function isInert(mounted: Mounted, selector: string): boolean {
-  return mounted.container.querySelector(selector)?.hasAttribute("inert") === true;
 }
 
 /** Escape, a keyboard's Back, at what has focus. */
@@ -107,27 +105,30 @@ async function pressEscape(): Promise<void> {
 describe("a phone's bar of tabs (D722 §1)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("stands at the bottom in place of the rail: Home and every library of a person who reaches three, in their order, and More last, at the far right (the owner, 2026-12-15)", async () => {
+  it("stands at the bottom in place of the rail: Home, Libraries and You, however many libraries the person reaches (D755 §1)", async () => {
     const mounted = await mount(shellAt("/browse?library=1", three).tree);
     expect(mounted.container.querySelector("header")).toBeNull();
     expect(mounted.container.querySelector(".navigation__rail")).toBeNull();
     expect(mounted.container.querySelector("nav")?.getAttribute("aria-label")).toBe("Main");
-    expect(tabNames(mounted)).toEqual(["Home", "Series", "Films (here)", "Documentaries", "More"]);
-    expect(
-      mounted.container
-        .querySelector('.navigation__tabs a[aria-current="page"]')
-        ?.getAttribute("href"),
-    ).toBe("/browse?library=1");
+    expect(tabNames(mounted)).toEqual(["Home", "Libraries (here)", "You"]);
     mounted.unmount();
+    const ofFour = await mount(shellAt("/browse?library=2", four).tree);
+    expect(tabNames(ofFour)).toEqual(["Home", "Libraries (here)", "You"]);
+    ofFour.unmount();
   });
 
-  it("gives a person who reaches more than three their first two favorites and Libraries, marked in a library that is no tab", async () => {
-    const atFavorite = await mount(shellAt("/browse?library=2", four).tree);
-    expect(tabNames(atFavorite)).toEqual(["Home", "Series (here)", "Films", "Libraries", "More"]);
-    atFavorite.unmount();
-    const atAnother = await mount(shellAt("/browse?library=4", four).tree);
-    expect(tabNames(atAnother)).toEqual(["Home", "Series", "Films", "Libraries (here)", "More"]);
-    atAnother.unmount();
+  it("has no drawer: You leads to the person's own pages, drawn as their circle, and is marked there (D755 §1)", async () => {
+    const mounted = await mount(shellAt("/browse?library=1", three).tree);
+    expect(mounted.container.querySelector(".navigation__panel")).toBeNull();
+    const you = tab(mounted, "You");
+    expect(you.getAttribute("href")).toBe("/manage");
+    expect(you.querySelector(".account-menu__initial")?.textContent).toBe("P");
+    mounted.unmount();
+    const atOwn = await mount(
+      shellAt("/this-device", three, { currentScreen: "this-device" }).tree,
+    );
+    expect(tabNames(atOwn)).toEqual(["Home", "Libraries", "You (here)"]);
+    atOwn.unmount();
   });
 
   it("is told to the focus engine as what covers the page's bottom, so nothing stays focused under it", async () => {
@@ -153,185 +154,36 @@ describe("a phone's Attention (D722 §8)", () => {
   /** Two things needing an admin, as the shell's first read counts them (D723 §5). */
   const twoThings = 2;
 
-  it("marks the More tab while something needs an admin, the tab saying how much, and the drawer it opens has the sign on Server (the owner, 2026-12-16)", async () => {
+  it("marks You while something needs an admin, the tab saying how much, Server being no tab but a row of You's (R81)", async () => {
     const mounted = await mount(
       shellAt("/browse?library=1", three, { isAdmin: true, attentionCount: twoThings }).tree,
     );
-    const menu = tab(mounted, "More");
-    expect(menu.querySelector(".navigation__attention-mark .warning-icon")).not.toBeNull();
-    expect(menu.getAttribute("aria-label")).toBe("Open menu, 2 issues");
-    await click(menu);
-    const panel = mounted.container.querySelector(".navigation__panel");
-    expect(panel?.querySelector('a[href="/needs-attention"]')).toBeNull();
-    expect(panel?.querySelector('a[href="/admin"] .navigation__badge')?.textContent).toBe("!");
+    const you = tab(mounted, "You");
+    expect(you.querySelector(".navigation__badge")?.textContent).toBe("!");
+    expect(you.getAttribute("aria-label")).toBe("You, 2 issues");
+    expect(mounted.container.querySelector('.navigation__tabs a[href="/admin"]')).toBeNull();
     mounted.unmount();
   });
 
-  it("leaves the More tab unmarked while nothing needs the admin, and for anyone else", async () => {
+  it("leaves You unmarked while nothing needs the admin, and for anyone else", async () => {
     const quiet = await mount(shellAt("/browse?library=1", three, { isAdmin: true }).tree);
-    expect(tab(quiet, "More").querySelector(".navigation__attention-mark")).toBeNull();
-    expect(tab(quiet, "More").getAttribute("aria-label")).toBe("Open menu");
+    expect(tab(quiet, "You").querySelector(".navigation__badge")).toBeNull();
+    expect(tab(quiet, "You").hasAttribute("aria-label")).toBe(false);
     quiet.unmount();
     const viewer = await mount(
       shellAt("/browse?library=1", three, { isAdmin: false, attentionCount: twoThings }).tree,
     );
-    expect(tab(viewer, "More").querySelector(".navigation__attention-mark")).toBeNull();
+    expect(tab(viewer, "You").querySelector(".navigation__badge")).toBeNull();
     viewer.unmount();
-  });
-});
-
-describe("a phone's drawer (D722 §1)", () => {
-  atPhoneWidth({ vi, beforeEach, afterEach });
-
-  it("opens at the More tab, marked while it is open, focus in it, the page inert and the bar still in reach, and closes at the tab again", async () => {
-    const mounted = await mount(shellAt("/browse?library=1", three).tree);
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    const menu = tab(mounted, "More");
-    const onThePage = mounted.container.querySelector<HTMLElement>("main button");
-    onThePage?.focus();
-    expect(menu.getAttribute("aria-expanded")).toBe("false");
-    await click(menu);
-    expect(isShown(mounted, ".navigation__panel")).toBe(true);
-    expect(menu.getAttribute("aria-expanded")).toBe("true");
-    expect(tabNames(mounted).at(-1)).toBe("More (here)");
-    expect(
-      mounted.container.querySelector(".navigation__panel")?.contains(document.activeElement),
-    ).toBe(true);
-    expect([isInert(mounted, "main"), isInert(mounted, ".navigation__tabs")]).toEqual([
-      true,
-      false,
-    ]);
-    await click(menu);
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(isInert(mounted, "main")).toBe(false);
-    // Focus back on what had it on the page, as a television's panel returns it.
-    expect(document.activeElement).toBe(onThePage);
-    mounted.unmount();
-  });
-
-  it("opens with focus on the row of the place the person is at, closes at Back in it, focus back on the page, and has its wordmark a link to the About page that closes it", async () => {
-    const { tree, services } = shellAt("/browse?library=1", three);
-    const mounted = await mount(tree);
-    const menu = tab(mounted, "More");
-    const onThePage = mounted.container.querySelector<HTMLElement>("main button");
-    onThePage?.focus();
-    await click(menu);
-    const row = document.activeElement;
-    expect([
-      row?.getAttribute("href"),
-      row?.classList.contains("navigation__row--current"),
-    ]).toEqual(["/browse?library=1", true]);
-    await pressEscape();
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(document.activeElement).toBe(onThePage);
-    await click(menu);
-    const logo = mounted.container.querySelector(".navigation__panel .navigation__logo");
-    expect([logo?.getAttribute("href"), logo?.getAttribute("aria-label")]).toEqual([
-      "/about",
-      "About Orpheum",
-    ]);
-    await click(logo);
-    expect(services.navigation.route()).toEqual({ screen: "about" });
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(document.activeElement).not.toBe(menu);
-    mounted.unmount();
-  });
-
-  it("is the rail's open panel: Manage, none of the person's own rows, which Manage lists, and who is signed in its last row, leading to Switch user or sign out (the owner, 2026-12-16)", async () => {
-    const mounted = await mount(shellAt("/browse?library=1", three).tree);
-    await click(tab(mounted, "More"));
-    const panel = mounted.container.querySelector(".navigation__panel--rail");
-    expect(panel?.querySelector('a[href="/manage"]')?.textContent).toBe("Manage");
-    expect(panel?.querySelector(".navigation__rows--own")).toBeNull();
-    expect(panel?.querySelector('a[href="/this-device"]')).toBeNull();
-    expect(panel?.lastElementChild?.classList.contains("navigation__who")).toBe(true);
-    const who = panel?.querySelector(".navigation__who a");
-    expect([who?.getAttribute("href"), who?.textContent]).toEqual([
-      "/switch-user",
-      "Ppartnerat lakehouse",
-    ]);
-    mounted.unmount();
-  });
-
-  it("closes as a tab takes the person to its place, and at Back on the bar", async () => {
-    const { tree, services } = shellAt("/browse?library=1", three);
-    const mounted = await mount(tree);
-    await click(tab(mounted, "More"));
-    await click(tab(mounted, "Documentaries"));
-    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3 });
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    await click(tab(mounted, "More"));
-    tab(mounted, "Home").focus();
-    await pressEscape();
-    expect(isShown(mounted, ".navigation__panel")).toBe(false);
-    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3 });
-    mounted.unmount();
-  });
-
-  // The owner, 2026-12-16: the panel behaves as the television's everywhere, whose Back closes it.
-  it("closes at the phone's own Back, a step of the history, the page kept: the drawer, and the list opened from it back to the drawer first", async () => {
-    const place = fakePlace("/browse?library=1");
-    const { tree, services } = shellAt("/browse?library=1", three, { place });
-    const mounted = await mount(tree);
-    const shownNow = (): readonly boolean[] => [
-      isShown(mounted, ".navigation__panel"),
-      isShown(mounted, ".libraries-list"),
-    ];
-    const back = (): void => {
-      act(() => {
-        place.history.back();
-      });
-    };
-    await click(tab(mounted, "More"));
-    back();
-    expect(shownNow()).toEqual([false, false]);
-    await click(tab(mounted, "More"));
-    await click(
-      mounted.container.querySelector<HTMLElement>(
-        ".navigation__panel [data-opens-libraries-list]",
-      ),
-    );
-    expect(shownNow()).toEqual([false, true]);
-    back();
-    expect(shownNow()).toEqual([true, false]);
-    back();
-    expect(shownNow()).toEqual([false, false]);
-    expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
-    mounted.unmount();
-  });
-
-  it("opens the list of libraries from its Libraries row where every library is a tab: the drawer closed, focus in the list, and the drawer open again with focus on that row as the list closes", async () => {
-    const mounted = await mount(shellAt("/browse?library=1", three).tree);
-    const menu = tab(mounted, "More");
-    await click(menu);
-    const row = mounted.container.querySelector<HTMLElement>(
-      ".navigation__panel [data-opens-libraries-list]",
-    );
-    expect(row?.textContent).toBe("Libraries");
-    // The drawer says the libraries once, as its row: no heading with them under it.
-    expect(mounted.container.querySelector(".navigation__panel .navigation__section")).toBeNull();
-    await click(row);
-    expect([
-      isShown(mounted, ".navigation__panel"),
-      isShown(mounted, ".libraries-list"),
-      isInert(mounted, "main"),
-    ]).toEqual([false, true, true]);
-    expect(
-      mounted.container.querySelector(".libraries-list")?.contains(document.activeElement),
-    ).toBe(true);
-    await pressEscape();
-    expect(isShown(mounted, ".libraries-list")).toBe(false);
-    expect([isShown(mounted, ".navigation__panel"), document.activeElement]).toEqual([true, row]);
-    expect(menu.getAttribute("aria-expanded")).toBe("true");
-    mounted.unmount();
   });
 });
 
 describe("a phone's list of libraries (D722 §5)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("opens at the Libraries tab and closes at it again, and gives way to the drawer at More", async () => {
-    const mounted = await mount(shellAt("/browse?library=2", four).tree);
+  it("opens at the Libraries tab and closes at it again, and at a tab taking the person to its place", async () => {
+    const { tree, services } = shellAt("/browse?library=2", four);
+    const mounted = await mount(tree);
     const libraries = tab(mounted, "Libraries");
     expect(libraries.getAttribute("aria-expanded")).toBe("false");
     await click(libraries);
@@ -340,11 +192,27 @@ describe("a phone's list of libraries (D722 §5)", () => {
     await click(libraries);
     expect(isShown(mounted, ".libraries-list")).toBe(false);
     await click(libraries);
-    await click(tab(mounted, "More"));
-    expect([isShown(mounted, ".libraries-list"), isShown(mounted, ".navigation__panel")]).toEqual([
-      false,
-      true,
-    ]);
+    await click(tab(mounted, "Home"));
+    expect(isShown(mounted, ".libraries-list")).toBe(false);
+    expect(services.navigation.route()).toEqual({ screen: "home" });
+    mounted.unmount();
+  });
+
+  it("closes at Escape on the bar and at the phone's own Back, the page kept", async () => {
+    const place = fakePlace("/browse?library=2");
+    const { tree, services } = shellAt("/browse?library=2", four, { place });
+    const mounted = await mount(tree);
+    const libraries = tab(mounted, "Libraries");
+    await click(libraries);
+    tab(mounted, "Home").focus();
+    await pressEscape();
+    expect(isShown(mounted, ".libraries-list")).toBe(false);
+    await click(libraries);
+    act(() => {
+      place.history.back();
+    });
+    expect(isShown(mounted, ".libraries-list")).toBe(false);
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 2 });
     mounted.unmount();
   });
 

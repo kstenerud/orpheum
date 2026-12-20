@@ -4,98 +4,60 @@ import "./navigation-rail.css";
 import "./navigation-tabs.css";
 
 import { useRef, type JSX, type RefObject } from "react";
-import { useTranslation } from "react-i18next";
 
 import { coversBottomAttribute, focusContainerAttribute } from "./focus-engine.ts";
 import { useCommandAnswered } from "./input-told.ts";
-import {
-  useOpenParts,
-  usePanelFavoritesRoom,
-  type NavigationPartOpen,
-} from "./navigation-behaviour.ts";
+import { useOpenParts } from "./navigation-behaviour.ts";
 import { NavigationFrame, NavigationLibrariesList } from "./navigation-frame.tsx";
-import { NavigationPanel } from "./navigation-panel.tsx";
 import {
-  attentionSaid,
-  MenuButton,
   type NavigationDrawn,
   useNavigationDrawn,
   type NavigationProps,
 } from "./navigation-parts.tsx";
-import { MainPlaces, placeClassOf } from "./navigation-place-items.tsx";
+import { MainPlaces, YouPlace } from "./navigation-place-items.tsx";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window narrower than 600 px that is no television's, a phone held upright
- * (D722 §1): a bar of tabs fixed at the bottom, More last, at the far right (the owner, 2026-12-15: "with the
- * 'More' button on the far right instead of left"), and the rail's open panel, against the right
- * edge, stopping at the bar, so the bar stays in reach beside it: the two are what a key and a press reach while the
- * drawer is open, the content alone inert (app-shell.tsx). More opens the drawer and closes it;
- * any other tab goes to its place and closes what is open. The list of the person's libraries is a
- * sheet over the bar, opened at the Libraries tab, or from the drawer's Libraries row where every
- * library is a tab. Its places are navigation-places.ts's answer, drawn; nothing here decides what
- * is in it. It is drawn in the frame every form's is (navigation-frame.tsx).
+ * (D722 §1, D755 §1): a bar of three tabs fixed at the bottom, Home, Libraries and You, whatever
+ * the person's libraries and favorites; no drawer, You's list holding what the rail's foot has
+ * (accountRows). The list of the person's libraries is a sheet over the bar, opened at the
+ * Libraries tab. Its places are navigation-places.ts's answer, drawn; nothing here decides what is
+ * in it. It is drawn in the frame every form's is (navigation-frame.tsx).
  */
 export function NavigationTabs(props: NavigationProps): JSX.Element {
-  const menuRef = useRef<HTMLDivElement>(null);
   const librariesRef = useRef<HTMLDivElement>(null);
   const shown = useNavigationDrawn("tabs", props, 0);
-  const { drawn } = shown;
-  // The panel is the rail's, and lists the favorites a rail of its height would.
-  const panelRef = useRef<HTMLDivElement>(null);
-  const inPanel = useNavigationDrawn("rail", props, usePanelFavoritesRoom(panelRef)).drawn;
-  const hasLibrariesTab = drawn.places.some((place) => place.kind === "libraries");
   const navRef = useRef<HTMLElement>(null);
-  const panelLibrariesRef = useRef<HTMLDivElement>(null);
   const parts = useOpenParts(navRef, props);
-  const listOpenerRef = hasLibrariesTab ? librariesRef : menuRef;
   return (
     <NavigationFrame ref={navRef} form="tabs">
       <CastsKeptOnEveryPage />
-      <NavigationPanel
-        navigation={props}
-        onClose={parts.closePanel}
-        drawn={inPanel}
-        panelRef={panelRef}
-        onLibrariesOpen={parts.openListFromPanel}
-        librariesRowRef={panelLibrariesRef}
-      />
       <NavigationLibrariesList
         navigation={props}
         shown={shown}
         onClose={parts.closeList}
-        openerRef={parts.isListFromPanel ? panelLibrariesRef : listOpenerRef}
+        openerRef={librariesRef}
       />
-      <TabsBar
-        drawn={drawn}
-        navigation={props}
-        menuRef={menuRef}
-        librariesRef={hasLibrariesTab ? librariesRef : undefined}
-      />
+      <TabsBar drawn={shown.drawn} navigation={props} librariesRef={librariesRef} />
     </NavigationFrame>
   );
 }
 
 /**
- * The bar itself: the places every form's bar starts with (navigation-place-items.tsx), Libraries
- * among them where the form has it, and last More, marked while anything needs an admin (D722 §8).
- * More and Libraries each open their part and close it; a place's tab, or Back on the bar, closes whichever
- * is open. What it covers of the page's bottom no control is left focused under
- * (coversBottomAttribute).
+ * The bar itself: the places every form's bar starts with (navigation-place-items.tsx), Home and
+ * Libraries, then You, marked while anything needs an admin, its list holding Server (D722 §8,
+ * R81). Libraries opens the list and closes it; any other tab, or Back on the bar, closes it. What
+ * it covers of the page's bottom no control is left focused under (coversBottomAttribute).
  */
 function TabsBar(props: {
   readonly drawn: NavigationDrawn;
   readonly navigation: NavigationProps;
-  readonly menuRef: RefObject<HTMLDivElement | null>;
-  readonly librariesRef: RefObject<HTMLDivElement | null> | undefined;
+  readonly librariesRef: RefObject<HTMLDivElement | null>;
 }): JSX.Element {
-  const { t } = useTranslation();
-  const { drawn, menuRef } = props;
-  const { partOpen, onPartOpenChange } = props.navigation;
+  const { drawn, navigation } = props;
+  const { partOpen, onPartOpenChange } = navigation;
   const barRef = useRef<HTMLDivElement>(null);
-  const opensOrCloses = (part: NavigationPartOpen) => (): void => {
-    onPartOpenChange((now) => (now === part ? undefined : part));
-  };
   useCommandAnswered(
     barRef,
     (command) => command === "back" && partOpen !== undefined,
@@ -112,18 +74,10 @@ function TabsBar(props: {
       <MainPlaces
         look="tabs"
         drawn={drawn}
-        navigation={props.navigation}
+        navigation={navigation}
         librariesRef={props.librariesRef}
       />
-      <MenuButton
-        ref={menuRef}
-        isOpen={partOpen === "panel"}
-        onPress={opensOrCloses("panel")}
-        className={placeClassOf("tabs", partOpen === "panel")}
-        attentionSaid={
-          drawn.attentionCount > 0 ? attentionSaid(t, drawn.attentionCount) : undefined
-        }
-      />
+      <YouPlace look="tabs" drawn={drawn} navigation={navigation} />
     </div>
   );
 }

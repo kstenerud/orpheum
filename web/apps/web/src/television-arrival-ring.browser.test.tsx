@@ -98,7 +98,7 @@ describe("a page's arrival on a television", () => {
     walking = undefined;
   });
 
-  it("asks for the ring on Manage's first row at once, entered from the panel", async () => {
+  it("asks for the ring on You's first row at once, entered from the panel", async () => {
     walking = await chooseFromThePanel("/manage");
     await expect.poll(() => isFocusIn(".listed-pages__list"), { message: focused() }).toBe(true);
     const row = document.activeElement as HTMLElement;
@@ -107,8 +107,16 @@ describe("a page's arrival on a television", () => {
     expect(wasLastFocusShown(row), focused()).toBe(true);
   });
 
-  it("asks for the ring on Switch household at once, Switch user entered from the panel", async () => {
-    walking = await chooseFromThePanel("/switch-user");
+  it("asks for the ring on Switch household at once, Switch user entered from You's list, which the panel leads to (D755 §1)", async () => {
+    walking = await chooseFromThePanel("/manage");
+    await expect.poll(() => isFocusIn(".listed-pages__list"), { message: focused() }).toBe(true);
+    const row = document.querySelector<HTMLElement>('.listed-pages__list a[href="/switch-user"]');
+    expect(row, focused()).not.toBeNull();
+    if (row !== null) {
+      // Entered by OK, as a remote enters it.
+      focusWithNoRing(row);
+      await userEvent.keyboard("{Enter}");
+    }
     const switchHousehold = (): HTMLElement | undefined =>
       [...document.querySelectorAll<HTMLElement>("main button")].find(
         (button) => !button.hasAttribute("data-dangerous-action"),

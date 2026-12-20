@@ -252,7 +252,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
 }
 
 /**
- * The screen in its frame: on a rail, the person's own pages in Manage's (own-frame.tsx, D724 §4);
+ * The screen in its frame: the person's own pages in You's (own-frame.tsx, D724 §4, R82);
  * an admin's in Admin's where the person has Admin (D722 §9): the list of its pages, the pages for
  * development and the admin's account at the discovery at its end, or for an admin away from home
  * where they administer instead. A phone, upright or on its side, has Admin's list alone at
@@ -287,6 +287,7 @@ function FramedScreen(
   if (isOwnScreen(props.currentScreen, props.hasAdmin)) {
     return (
       <OwnFrame
+        form={props.form}
         navigation={props.navigation}
         hasAdmin={props.hasAdmin}
         currentScreen={props.currentScreen}

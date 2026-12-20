@@ -61,24 +61,27 @@ const librariesLists: Readonly<Record<string, number>> = {
   "navigation-frame.tsx": 1,
 };
 
-const placeNamed = /\bt\("nav\.(?:home|libraries|admin|manage)"\)/gu;
+const placeNamed = /\bt\("nav\.(?:home|libraries|admin|own)"\)/gu;
 const placesNamed: Readonly<Record<string, number>> = {
   // The places themselves, a bar's items and a panel's rows alike: one of each.
   "navigation-place-items.tsx": 4,
   // serverSaid: Server's name, with what needs the admin and without.
-  "navigation-parts.tsx": 2,
+  "navigation-parts.tsx": 1,
   // The heading of the list of libraries: a heading, no place.
   "libraries-list.tsx": 1,
   // The name of Server's frame, the head of its list of pages: no place of the navigation.
   "app-shell.tsx": 1,
-  // The name of Manage's frame, likewise.
+  // The name of You's frame, likewise.
   "own-frame.tsx": 1,
+  // Server as the first row of You's list on a phone, which has no Server tab (R81): a row of a
+  // page's list, no place of the navigation.
+  "account-menu.tsx": 1,
 };
 
 const currentClass = /navigation__[a-z-]+--current/gu;
 const currentClasses: Readonly<Record<string, number>> = {
-  // placeLooks: an item's, a tab's and a row's, and who is signed in as an item and as a row.
-  "navigation-place-items.tsx": 5,
+  // placeLooks: an item's, a tab's and a row's, and You's as an item, a tab and a row.
+  "navigation-place-items.tsx": 6,
   // currentRowIn: the selector a panel's row for where the person is is found by.
   "navigation-behaviour.ts": 1,
 };
@@ -94,7 +97,7 @@ describe("the navigation's drawing is written once (the forms audit's §4, items
     expect(writtenBeside(shipped(), librariesListDrawn, librariesLists)).toEqual([]);
   });
 
-  it("names Home, Libraries, Server and Manage as places in one component, a bar's and a panel's", () => {
+  it("names Home, Libraries, Server and You as places in one component, a bar's and a panel's", () => {
     expect(writtenBeside(shipped(), placeNamed, placesNamed)).toEqual([]);
   });
 
@@ -109,7 +112,7 @@ describe("the navigation's drawing is written once (the forms audit's §4, items
         [
           '<nav className="navigation">',
           "<LibrariesList isOpen />",
-          '<Row name={t("nav.manage")} />',
+          '<Row name={t("nav.own")} />',
           'className={isCurrent ? "navigation__row navigation__row--current" : "navigation__row"}',
         ].join("\n"),
       ],

@@ -136,7 +136,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       await page.viewport(width, height);
       // An admin, with something needing them.
       mounted = await mount(shell({ isAdmin: true }));
-      await expect.poll(() => railItems().length).toBe(7);
+      await expect.poll(() => railItems().length).toBe(6);
       // Of a screen 1920 wide: the rail 128, its items 80 by 64 in its middle, 24 from the left,
       // their bars standing 13 clear of an icon of 48 (the owner, 2026-12-16: "too close to the
       // icon").
@@ -175,7 +175,6 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
         "Films",
         "Libraries",
         "!Server",
-        "Manage",
         "Ppartnerat lakehouse",
       ]);
       // On the place the person is at, with nothing of the panel scrolled away.
@@ -204,7 +203,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   it("keeps the rail's room while the first read is waited on, drawing none of its places", async () => {
     await page.viewport(960, 480);
     mounted = await mount(shell());
-    await expect.poll(() => railItems().length).toBe(6);
+    await expect.poll(() => railItems().length).toBe(5);
     const drawnWidth = boxOf(".navigation__rail").width;
     const pageLeft = boxOf("main").left;
     mounted.unmount();
@@ -244,7 +243,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     await userEvent.hover(main);
     // Not Home, the place the person is at, whose ground is raised at rest.
     const items = railItems().slice(1);
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(4);
     let raised: string | undefined;
     for (const item of items) {
       expect(getComputedStyle(item).backgroundColor, item.title).toBe("rgba(0, 0, 0, 0)");
@@ -267,7 +266,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   it("marks focus and where the person is with a bar at the left, on the rail as in the panel, the icons one size", async () => {
     await page.viewport(960, 480);
     mounted = await mount(shell({ isAdmin: true }));
-    await expect.poll(() => railItems().length).toBe(7);
+    await expect.poll(() => railItems().length).toBe(6);
     const [home, series] = railItems();
     const salmon = computedAs("color", "var(--color-accent)");
     // Home is where the person is: its bar on the closed rail, 3 of 960 wide, in the accent.
@@ -298,7 +297,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   it("takes a press on the dimmed page itself, closing the panel and pressing nothing under it", async () => {
     await page.viewport(960, 480);
     mounted = await mount(shell());
-    await expect.poll(() => railItems().length).toBe(6);
+    await expect.poll(() => railItems().length).toBe(5);
     await openPanel();
     const far = { x: 900, y: 400 };
     const backdrop = document.querySelector(".navigation__backdrop");

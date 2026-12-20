@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { AccountActions } from "./account-menu.tsx";
 import { useAttentionCount } from "./attention-count.ts";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { ExpandIcon, MenuIcon, ServerIcon, WarningIcon } from "./icons.tsx";
+import { ExpandIcon, ServerIcon } from "./icons.tsx";
 import { useLibrariesSorted, type LibraryBody } from "./libraries-reached.ts";
 import type { LibraryOrderMoving } from "./library-order-moving.ts";
 import type { NavigationPartOpen } from "./navigation-behaviour.ts";
@@ -38,13 +38,17 @@ export interface NavigationDrawn {
 }
 
 /**
- * Server's icon, with a small exclamation mark at its top right while anything needs the admin
- * (the owner, 2026-12-16): the mark is for the eye, the link says it in words.
+ * A place's icon, with a small exclamation mark at its top right while anything needs the admin
+ * (the owner, 2026-12-16): Server's, and a phone's You, whose list holds Server (D755 §1). The mark
+ * is for the eye, the link says it in words (attentionNamed).
  */
-export function ServerPlaceIcon(props: { readonly attentionCount: number }): JSX.Element {
+export function AttentionBadged(props: {
+  readonly attentionCount: number;
+  readonly children: JSX.Element;
+}): JSX.Element {
   return (
     <span className="navigation__badged">
-      <ServerIcon />
+      {props.children}
       {props.attentionCount > 0 ? (
         <span className="navigation__badge" aria-hidden="true">
           !
@@ -54,59 +58,58 @@ export function ServerPlaceIcon(props: { readonly attentionCount: number }): JSX
   );
 }
 
+/** Server's icon, badged while anything needs the admin. */
+export function ServerPlaceIcon(props: { readonly attentionCount: number }): JSX.Element {
+  return (
+    <AttentionBadged attentionCount={props.attentionCount}>
+      <ServerIcon />
+    </AttentionBadged>
+  );
+}
+
+/** A place's name, and after it how many things need the admin while any do. */
+export function attentionNamed(t: TFunction, name: string, attentionCount: number): string {
+  return attentionCount > 0
+    ? t("nav.menuWithAttention", { does: name, attention: attentionSaid(t, attentionCount) })
+    : name;
+}
+
 /** Server's name, and after it how many things need the admin while any do. */
 export function serverSaid(t: TFunction, attentionCount: number): string {
-  return attentionCount > 0
-    ? t("nav.menuWithAttention", {
-        does: t("nav.admin"),
-        attention: attentionSaid(t, attentionCount),
-      })
-    : t("nav.admin");
+  return attentionNamed(t, t("nav.admin"), attentionCount);
 }
 
 /** What Attention says of count things: how many need attention, one in its own words. */
-export function attentionSaid(t: TFunction, count: number): string {
+function attentionSaid(t: TFunction, count: number): string {
   return count === 1 ? t("nav.attentionCountOne") : t("nav.attentionCount", { count });
 }
 
 /**
- * The Menu button, the rail's and a phone's first tab, which is named More (D725 §3): it says which it does,
- * opening or closing, and whether the panel is open (the handoff's rail). It is a rail's item
- * unless told its classes: a chevron alone, which points the way the panel goes; a phone's tab is the three lines over the word. A phone's carries the warning's mark while attentionSaid is given, the
- * drawer it opens holding Server's row, which carries the mark too (D722 §8), and says so after what it does.
+ * The Menu button, the rail's first item (D725 §3): a chevron alone, which points the way the panel
+ * goes, saying which it does, opening or closing, and whether the panel is open (the handoff's
+ * rail). A phone has none, its tabs being Home, Libraries and You (D755 §1).
  */
 export function MenuButton({
   ref,
   isOpen,
   onPress,
-  className,
-  attentionSaid: attention,
 }: {
   readonly ref?: RefObject<HTMLDivElement | null>;
   readonly isOpen: boolean;
   readonly onPress: () => void;
-  readonly className?: string;
-  readonly attentionSaid?: string | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const does = isOpen ? t("nav.closeMenu") : t("nav.openMenu");
-  const said = attention === undefined ? does : t("nav.menuWithAttention", { does, attention });
   return (
     <ButtonByRole
       ref={ref}
-      className={className ?? "navigation__item navigation__menu-button"}
-      aria-label={said}
-      title={said}
+      className="navigation__item navigation__menu-button"
+      aria-label={does}
+      title={does}
       aria-expanded={isOpen}
       onClick={onPress}
     >
-      {className === undefined ? <ExpandIcon direction={isOpen ? "back" : "on"} /> : <MenuIcon />}
-      {attention === undefined ? null : (
-        <span className="navigation__attention-mark">
-          <WarningIcon />
-        </span>
-      )}
-      {className === undefined ? null : <span className="navigation__name">{t("nav.more")}</span>}
+      <ExpandIcon direction={isOpen ? "back" : "on"} />
     </ButtonByRole>
   );
 }

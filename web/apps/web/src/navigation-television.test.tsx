@@ -134,23 +134,15 @@ function question(): string | undefined {
 
 describe("a television's rail (D722 §11)", () => {
   // The owner, 2026-12-16: a television's foot is "the same things the other devices do".
-  it("stands in place of the banner: Home, the favorites and Libraries, then Server, Manage and who is signed in, each an icon named, and no Menu", async () => {
+  it("stands in place of the banner: Home, the favorites and Libraries, then Server and You, the person's circle, each an icon named, and no Menu (D755 §1)", async () => {
     const { shown } = await shownAt("/browse?library=1", { isAdmin: true });
     expect(shown.container.querySelector("header")).toBeNull();
     expect(shown.container.querySelector("nav.navigation--television")).not.toBeNull();
     const items = shown.container.querySelectorAll(".navigation__rail .navigation__item");
     expect(
       Array.from(items, (item) => item.getAttribute("aria-label") ?? item.getAttribute("title")),
-    ).toEqual([
-      "Home",
-      "Series",
-      "Films",
-      "Libraries",
-      "Server",
-      "Manage",
-      "partner: switch user or sign out",
-    ]);
-    expect(Array.from(items, (item) => item.textContent)).toEqual(["", "", "", "", "", "", "P"]);
+    ).toEqual(["Home", "Series", "Films", "Libraries", "Server", "You"]);
+    expect(Array.from(items, (item) => item.textContent)).toEqual(["", "", "", "", "", "P"]);
     expect(buttonNamed(shown.container, "Open menu")).toBeUndefined();
   });
 
@@ -188,8 +180,8 @@ describe("a television's panel (D722 §11)", () => {
     expect(head?.textContent).toBe("");
   });
 
-  // The owner, 2026-12-16: the panel's foot is the rail's own, Server, Manage and who is signed in.
-  it("names the places, then Server, Manage and who is signed in to which household", async () => {
+  // The owner, 2026-12-16: the panel's foot is the rail's own, Server and You (D755 §1).
+  it("names the places, then Server, and You as who is signed in to which household", async () => {
     const { shown } = await shownAt("/", { isAdmin: true, onSwitchHousehold: ignore });
     focusRailItem(shown, "Home");
     const panel = openPanel(shown);
@@ -200,7 +192,6 @@ describe("a television's panel (D722 §11)", () => {
       "/browse?library=1",
       "/admin",
       "/manage",
-      "/switch-user",
     ]);
     expect(buttonWithText(shown.container, "Libraries")).toBeDefined();
     expect(panel?.querySelector(".navigation__row--who")?.textContent).toBe("Ppartnerat lakehouse");

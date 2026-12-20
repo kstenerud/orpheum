@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The navigation of a phone held upright (navigation-tabs.tsx, D722 §1): a bar of tabs fixed at
- * the bottom, and the rail's panel as a drawer that stops at the bar. The room the bar takes,
- * --navigation-bottom-room (app-shell.css), is what the content, the alphabet rail, the drawer and
- * the sheet all keep clear of. Nothing slides or fades (D722 §12).
+ * The navigation of a phone held upright (navigation-tabs.tsx, D722 §1, D755 §1): a bar of three
+ * tabs fixed at the bottom. The room the bar takes, --navigation-bottom-room (app-shell.css), is
+ * what the content, the alphabet rail and the sheet of libraries all keep clear of. Nothing slides
+ * or fades (D722 §12).
  */
 
 .navigation__tabs {
@@ -16,7 +16,7 @@
   border-block-start: 1px solid var(--color-border);
 }
 
-/* A tab: its icon over its name, as wide as each of the others, five at most. */
+/* A tab: its icon over its name, as wide as each of the others. */
 .navigation__tab {
   position: relative;
   flex: 1;
@@ -24,8 +24,7 @@
   color: var(--color-muted);
 }
 
-/* Where the person is, or the drawer the More tab has open: the accent, and a short bar of it at
-   the tab's top (D722 §12). A tab with focus has the bar too, white, in place of the ring, as a
+/* Where the person is: the accent, and a short bar of it at the tab's top (D722 §12). A tab with focus has the bar too, white, in place of the ring, as a
    rail's item has (navigation-rail.css). */
 .navigation__tab--current {
   --navigation-bar-color: var(--color-accent);
@@ -44,31 +43,10 @@
   content: "";
 }
 
-/* The warning's mark on the More tab while anything needs an admin (D722 §8): small, at the tab's
-   top beside its icon, the drawer's Attention row saying what it stands for. */
-.navigation__attention-mark {
-  position: absolute;
-  inset-block-start: var(--space-1);
-  inset-inline-end: var(--space-3);
-}
+/* ---- The sheet, which stops at the bar ---- */
 
-.navigation__attention-mark .warning-icon {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-/* ---- The drawer and the sheet, which stop at the bar ---- */
-
-.navigation--tabs .navigation__backdrop,
 .navigation--tabs .libraries-list__backdrop {
   inset: 0 0 var(--navigation-bottom-room);
-}
-
-/* The rail's open panel, as wide as on a desktop, against the right edge, by More (the owner,
-   2026-12-15). */
-.navigation--tabs .navigation__panel {
-  inset: 0 0 var(--navigation-bottom-room) auto;
-  border-inline: 1px solid var(--color-border) 0;
 }
 
 /* The list of libraries, a sheet over the bar as wide as the window, no taller than leaves the

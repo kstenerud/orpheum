@@ -119,7 +119,7 @@ function itemsWhole(): string[] {
     const area = item.closest(".navigation__area")?.getBoundingClientRect();
     const floor = Math.min(window.innerHeight, area?.bottom ?? Number.POSITIVE_INFINITY);
     if (box.height > 0 && box.top >= 0 && box.bottom <= floor + 0.5) {
-      whole.push(item.textContent);
+      whole.push(item.querySelector(".navigation__name")?.textContent ?? item.textContent);
     }
   }
   return whole;
@@ -128,7 +128,7 @@ function itemsWhole(): string[] {
 /**
  * Whether every item of the rail is whole, and they are the chevron that opens the panel, which has
  * no name (D724 §1), Home, the favorites drawn, Libraries and the foot's items, in that order, the
- * last of them the circle of who is signed in, its text their initial (D726 §1).
+ * last of them You, the circle of who is signed in over its name (D755 §1).
  */
 function isRailWhole(foot: readonly string[]): boolean {
   const expected = ["", "Home", ...favoritesDrawn(), "Libraries", ...foot];
@@ -197,18 +197,18 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
       .toEqual(["Films", "Series", "Documentaries", "Concerts", "Animation"]);
     await page.viewport(turnedPhone.width, turnedPhone.height);
     await expect.poll(() => favoritesDrawn().length).toBeLessThan(5);
-    await expect.poll(() => isRailWhole(["Manage", "P"])).toBe(true);
+    await expect.poll(() => isRailWhole(["You"])).toBe(true);
     // A window a little taller has room for some of them, each whole, Libraries after them.
     await page.viewport(turnedPhone.width, 480);
     await expect.poll(() => favoritesDrawn().length).toBeGreaterThan(0);
     expect(favoritesDrawn().length).toBeLessThan(5);
-    await expect.poll(() => isRailWhole(["Manage", "P"])).toBe(true);
+    await expect.poll(() => isRailWhole(["You"])).toBe(true);
     // Turned back, it has its five again.
     await page.viewport(1280, 800);
     await expect.poll(() => favoritesDrawn().length).toBe(5);
   });
 
-  it("keeps Home and Libraries whole for an admin, and scrolls to Admin, Manage and who is signed in where the window is too short for them all", async () => {
+  it("keeps Home and Libraries whole for an admin, and scrolls to Server and You where the window is too short for them all", async () => {
     await page.viewport(turnedPhone.width, turnedPhone.height);
     mounted = await mount(shell(1, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
@@ -218,14 +218,15 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     // Focus on the rail's last item brings the rail's foot into view, no item of it cut off.
     const items = document.querySelectorAll<HTMLElement>(".navigation__rail .navigation__item");
     items[items.length - 1]?.focus();
-    await expect.poll(() => itemsWhole().slice(-3)).toEqual(["Server", "Manage", "P"]);
+    await expect.poll(() => itemsWhole().slice(-2)).toEqual(["Server", "You"]);
     // A taller window has them all with nothing to scroll.
     await page.viewport(turnedPhone.width, 560);
-    await expect.poll(() => isRailWhole(["Server", "Manage", "P"])).toBe(true);
+    await expect.poll(() => isRailWhole(["Server", "You"])).toBe(true);
   });
 
   it("scrolls its rows as one under the panel's head, who is signed in the last of them and scrolling with them (the owner, 2026-12-16), the place the person is at in view as it opens", async () => {
-    await page.viewport(shortWindow.width, shortWindow.height);
+    // Shorter than shortWindow: the panel lost a row as Manage and the circle became You (D755 §1).
+    await page.viewport(shortWindow.width, 240);
     mounted = await mount(shell(6, true));
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
@@ -257,15 +258,14 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
       .not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
     const rows = panelRows();
-    // Home, the favorites the rail has room for (none here), Libraries, then the foot's rows and
-    // who is signed in, a link to Switch user or sign out.
+    // Home, the favorites the rail has room for (none here), Libraries, then Server and, at the
+    // foot, who is signed in, You's row, a link to the person's own pages (D755 §1).
     expect(rows.slice(0, -1).map((row) => row.textContent)).toEqual([
       "Home",
       "Libraries",
       "!Server",
-      "Manage",
     ]);
-    expect(rows.at(-1)?.getAttribute("href")).toBe("/switch-user");
+    expect(rows.at(-1)?.getAttribute("href")).toBe("/manage");
     const [home, libraries] = rows;
     // Libraries, marked for library 1, which the rail does not show, is in view, and Home with it.
     await expect.poll(() => isInViewInPanel(libraries ?? null)).toBe(true);
@@ -281,13 +281,13 @@ describe("the rail in a phone's window on its side, laid out by a real browser (
     await expect.poll(() => document.querySelector(".navigation__rail")).not.toBeNull();
     await userEvent.click(page.getByRole("button", { name: "Open menu" }));
     // Every row of the panel a key reaches: Home and Libraries, the window too short for a favorite,
-    // then Admin's link, the person's own Manage and, at the foot, who is signed in, a link to
-    // Switch user or sign out (D725 §2).
+    // then Server's link and, at the foot, who is signed in, You's row, a link to the person's own
+    // pages (D725 §2, D755 §1).
     const rows = panelRows();
-    expect(rows.length).toBe(5);
+    expect(rows.length).toBe(4);
     const [first, last] = [rows[0], rows[rows.length - 1]];
-    expect([first?.textContent, rows[rows.length - 2]?.textContent]).toEqual(["Home", "Manage"]);
-    expect(last?.getAttribute("href")).toBe("/switch-user");
+    expect([first?.textContent, rows[rows.length - 2]?.textContent]).toEqual(["Home", "Server"]);
+    expect(last?.getAttribute("href")).toBe("/manage");
     // It opens on the row of the place the person is at, Libraries here, as a television's (the
     // owner, 2026-12-16); from there each press moves to a row that is in view, down to the last.
     const logo = document.querySelector(".navigation__panel .navigation__logo");
@@ -349,11 +349,11 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     await page.viewport(desktop.width, desktop.height);
   });
 
-  it("has the open panel's wordmark start at the rail's column of icons, and each icon under it in that column: Home, and Admin and Manage at the foot (D724 §2)", async () => {
+  it("has the open panel's wordmark start at the rail's column of icons, and each icon under it in that column: Home, and Server at the foot (D724 §2)", async () => {
     await page.viewport(desktop.width, desktop.height);
     mounted = await mount(shell(1, true));
-    await expect.poll(() => iconPlace(".navigation__rail", "Manage")).toBeDefined();
-    const names = ["Home", "Server", "Manage"];
+    await expect.poll(() => iconPlace(".navigation__rail", "Server")).toBeDefined();
+    const names = ["Home", "Server"];
     const columnOf = (place: string | undefined): string | undefined => place?.split(", ")[0];
     const onRail = names.map((name) => columnOf(iconPlace(".navigation__rail", name)));
     const opener = iconPlace(".navigation__rail", "Open menu");
@@ -401,7 +401,7 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     const logo = found(panel, ".navigation__wordmark").getBoundingClientRect();
     expect(logo.right).toBeLessThanOrEqual(panel.getBoundingClientRect().right - 1 - 6);
     // No ordinary row's name is cut short.
-    for (const name of ["Home", "Libraries", "Server", "Manage"]) {
+    for (const name of ["Home", "Libraries", "Server"]) {
       const row = Array.from(panel.querySelectorAll(".navigation__row-name")).find(
         (shown) => shown.textContent === name,
       );
@@ -435,23 +435,20 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
     expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
   });
 
-  it("has who is signed in at the closed rail's foot as an item of a control's height, its circle the open panel's in size and centred under Home's icon (D726 §1)", async () => {
+  it("has You at the closed rail's foot as an item as tall as Home's, the person's circle an icon's size centred under Home's icon (D755 §1)", async () => {
     await page.viewport(desktop.width, desktop.height);
     mounted = await mount(shell(1, true));
     const rail = found(document.body, ".navigation__rail");
-    const who = found(rail, ".navigation__item--who");
+    const you = found(rail, ".navigation__item--who");
     const home = found(rail, 'a[href="/"]');
-    const circle = found(who, ".account-menu__initial").getBoundingClientRect();
+    const circle = found(you, ".account-menu__initial").getBoundingClientRect();
+    const icon = found(home, "svg").getBoundingClientRect();
     const centre = (box: DOMRect): number => Math.round(box.left + box.width / 2);
-    // A control's height (tokens.css, --size-control), though it holds the circle alone.
-    expect(who.getBoundingClientRect().height).toBe(44);
-    expect(centre(circle)).toBe(centre(found(home, "svg").getBoundingClientRect()));
-    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    const inPanel = found(openedPanel().panel, ".navigation__who .account-menu__initial");
-    expect([circle.width, circle.height]).toEqual([
-      inPanel.getBoundingClientRect().width,
-      inPanel.getBoundingClientRect().height,
-    ]);
+    expect(you.getAttribute("href")).toBe("/manage");
+    expect(found(you, ".navigation__name").textContent).toBe("You");
+    expect(you.getBoundingClientRect().height).toBe(home.getBoundingClientRect().height);
+    expect(centre(circle)).toBe(centre(icon));
+    expect([circle.width, circle.height]).toEqual([icon.width, icon.height]);
   });
 
   // The owner, 2026-12-16: Needs attention's row says how many, in the warning's colours.
@@ -472,7 +469,7 @@ describe("the rail and its frames in a desktop's window, laid out by a real brow
 
   for (const [name, at] of [
     ["Admin", { screen: "system", path: "/system" }],
-    ["Manage", { screen: "account", path: "/account" }],
+    ["You", { screen: "account", path: "/account" }],
   ] as const) {
     it(`runs the line between ${name}'s list and a short page beside it to the window's foot (D724 §3)`, async () => {
       await page.viewport(desktop.width, desktop.height);
@@ -584,7 +581,7 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     expect(document.activeElement?.textContent).toBe("Sort");
   });
 
-  it("goes nowhere at Down from its last item, Switch user, with the page running on below it (the owner, 2026-12-18)", async () => {
+  it("goes nowhere at Down from its last item, You, with the page running on below it (the owner, 2026-12-18)", async () => {
     await page.viewport(1280, 800);
     const longPage = (
       <div>
@@ -595,7 +592,7 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     );
     mounted = await mount(shell(2, false, { screen: longPage }));
     await expect.poll(() => document.querySelector(".navigation__item--current")).not.toBeNull();
-    const last = railItem("/switch-user");
+    const last = railItem("/manage");
     const below = found(document.body, 'a[href="#below"]');
     // The page's control lies wholly below the rail's last item, the nearest Down found, and near
     // enough for an arrow to move to it, not scroll the page towards it first.

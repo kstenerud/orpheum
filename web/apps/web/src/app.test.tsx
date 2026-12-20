@@ -61,15 +61,20 @@ const backgroundAnswers: Answers = {
     },
   ],
   "GET /me/together": [200, { sessions: [] }],
+  // You's page, signing out's way (signOutByMenu), lists the person's devices.
+  "GET /me/devices": [200, { devices: [] }],
 };
 
 /**
- * Signs out by the open rail: who is signed in at its foot, then Switch user or sign out's Sign out,
- * which asks first (D725 §2), then the question's own Sign out.
+ * Signs out by the rail: You at its foot, Switch user or sign out in You's list (D755 §1), then its
+ * Sign out, which asks first (D725 §2), then the question's own Sign out.
  */
 async function signOutByMenu(container: HTMLElement): Promise<void> {
-  await click(container.querySelector('.navigation__rail [aria-label="Open menu"]'));
-  await click(container.querySelector('.navigation__who a[href="/switch-user"]'));
+  await click(container.querySelector('.navigation__rail a[href="/manage"]'));
+  const switchUser = (): HTMLElement | null =>
+    container.querySelector<HTMLElement>('.listed-pages__row[href="/switch-user"]');
+  await settleUntil(() => switchUser() !== null);
+  await click(switchUser());
   // Its page's code loads lazily, and cold at each mount (switch-user-code.tsx): on a busy machine it
   // comes after the answers' quiet spell, which then finds the fallback and no Sign out (CI, 2026-12-17).
   const signOut = (): HTMLElement | undefined => {

@@ -12,8 +12,10 @@ import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
 import type { LibraryBody } from "./libraries-reached.ts";
 import { LibraryKindGlyph } from "./library-kind.tsx";
 import { Link } from "./link.tsx";
-import type { NavigationForm, NavigationPlace } from "./navigation-places.ts";
+import type { NavigationForm } from "./navigation-places.ts";
 import {
+  attentionNamed,
+  AttentionBadged,
   isAtLibrary,
   librariesShown,
   ServerPlaceIcon,
@@ -22,7 +24,6 @@ import {
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import type { Route } from "./router.ts";
-import { useRoute } from "./services.ts";
 
 /**
  * What draws the places: a form's bar, or the panel that names them, a rail's, a phone's and a
@@ -36,7 +37,7 @@ interface PlaceLook {
   readonly itemClass: string;
   /** The place's classes where it is the place the person is at, written whole (shell.spec.ts). */
   readonly currentClass: string;
-  /** The classes of who is signed in, and those where the person is at Switch user or sign out. */
+  /** The classes of You, the person's circle where an icon stands, and those where they are at it. */
   readonly whoClass: string;
   readonly whoCurrentClass: string;
   /** The class of a place's name. */
@@ -80,6 +81,8 @@ const placeLooks: Readonly<Record<PlacesLook, PlaceLook>> = {
     ...itemLook,
     itemClass: "navigation__tab",
     currentClass: "navigation__tab navigation__tab--current",
+    whoClass: "navigation__tab navigation__tab--who",
+    whoCurrentClass: "navigation__tab navigation__tab--who navigation__tab--current",
     isNamed: true,
     isHomeOpening: true,
     isCurrentEntered: false,
@@ -277,13 +280,12 @@ function LibrariesPlace(props: PlacesProps & LibrariesPlaceProps): JSX.Element {
 /**
  * The foot of a rail and of a panel, a desktop's and a television's alike (the owner, 2026-12-16:
  * a television shows "the same things the other devices do"): Server for an admin, a link to its
- * address, which lists its pages (D722 §9, D725 §1), and says what needs them; Manage, the
- * person's own pages (D725 §1); and who is signed in (WhoPlace).
+ * address, which lists its pages (D722 §9, D725 §1), and says what needs them; and below it You
+ * (YouPlace, the mockup's row A).
  */
 function FootPlaces(props: PlacesProps): JSX.Element {
   const { t } = useTranslation();
   const { look, drawn } = props;
-  const isAt = (kind: NavigationPlace["kind"]): boolean => drawn.current?.kind === kind;
   return (
     <>
       {drawn.places.some((place) => place.kind === "admin") ? (
@@ -296,61 +298,76 @@ function FootPlaces(props: PlacesProps): JSX.Element {
               icon={<ServerPlaceIcon attentionCount={drawn.attentionCount} />}
               name={t("nav.admin")}
               said={serverSaid(t, drawn.attentionCount)}
-              isCurrent={isAt("admin")}
+              isCurrent={drawn.current?.kind === "admin"}
             />
           </Places>
         </>
       ) : null}
-      <Places look={look}>
-        <PlaceItem
-          look={look}
-          to={{ screen: "manage" }}
-          icon={<AccountIcon />}
-          name={t("nav.manage")}
-          isCurrent={isAt("manage")}
-        />
-      </Places>
-      <WhoPlace look={look} navigation={props.navigation} />
+      <YouPlace look={look} drawn={drawn} navigation={props.navigation} />
     </>
   );
 }
 
 /**
- * Who is signed in, a link to Switch user or sign out, marked while the person is at that page: no
- * place of the bar's order, yet the person is at it, and it says so as any place does (the owner,
- * 2026-12-16). A bar's is the person's circle alone, which names itself with the person's name
- * (D726 §1); a panel's is the circle beside the name over the household (D724 §5).
+ * You, the person's own pages (D755 §1, R82): their account, this device, Switch user or sign out
+ * and the rest of You's list (accountRows), at Manage's address. Its icon is the person's circle
+ * once someone is signed in; a panel's row is the circle beside the name over the household
+ * (D724 §5). A phone's tab, its list holding Server, carries Server's mark while anything needs
+ * the admin, and says so (D722 §8).
  */
-function WhoPlace(props: {
-  readonly look: PlacesLook;
-  readonly navigation: NavigationProps;
-}): JSX.Element | null {
+export function YouPlace(props: PlacesProps): JSX.Element {
   const { t } = useTranslation();
   const look = placeLooks[props.look];
-  const { signedInAs: who, realm } = props.navigation;
-  const isAtWho = useRoute().screen === "switch-user";
-  if (who === undefined) {
-    return null;
-  }
+  const isCurrent = props.drawn.current?.kind === "manage";
+  const name = t("nav.own");
+  const attentionCount = props.look === "tabs" ? props.drawn.attentionCount : 0;
+  const said = attentionNamed(t, name, attentionCount);
   const link = (
     <Link
-      to={{ screen: "switch-user" }}
-      className={isAtWho ? look.whoCurrentClass : look.whoClass}
-      isCurrent={isAtWho}
-      isEntry={isAtWho && look.isCurrentEntered}
-      label={look.isListed ? undefined : t("nav.whoLeadsTo", { name: who })}
+      to={{ screen: "manage" }}
+      className={isCurrent ? look.whoCurrentClass : look.whoClass}
+      isCurrent={isCurrent}
+      isEntry={isCurrent && look.isCurrentEntered}
+      // Named by its words alone where an item is, not by the circle's initial beside them; a
+      // panel's row is named by who is signed in, which it draws.
+      label={look.isListed && said === name ? undefined : said}
     >
-      {look.isListed ? <AccountWho name={who} realm={realm} /> : <AccountCircle name={who} />}
+      <YouContent look={props.look} navigation={props.navigation} said={{ name, attentionCount }} />
     </Link>
   );
-  return look.isListed ? (
-    <div className="navigation__who">{link}</div>
+  if (look.isListed) {
+    return <div className="navigation__who">{link}</div>;
+  }
+  return props.look === "tabs" ? (
+    link
   ) : (
     <>
       <div className="navigation__divider" aria-hidden="true" />
       {link}
     </>
   );
+}
+
+/**
+ * What You's link holds: a panel's who is signed in to which household, else the person's circle
+ * (an icon until someone is) badged while it carries Server's mark, and its name where the look
+ * names places.
+ */
+function YouContent(props: {
+  readonly look: PlacesLook;
+  readonly navigation: PlacesProps["navigation"];
+  readonly said: { readonly name: string; readonly attentionCount: number };
+}): JSX.Element {
+  const { signedInAs: who, realm } = props.navigation;
+  if (placeLooks[props.look].isListed && who !== undefined) {
+    return <AccountWho name={who} realm={realm} />;
+  }
+  const icon = (
+    <AttentionBadged attentionCount={props.said.attentionCount}>
+      {who === undefined ? <AccountIcon /> : <AccountCircle name={who} />}
+    </AttentionBadged>
+  );
+  return <ItemContent look={props.look} icon={icon} name={props.said.name} />;
 }
 
 /**

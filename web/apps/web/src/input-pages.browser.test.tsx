@@ -76,7 +76,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = undefined;
   });
 
-  it("opens the person's own pages from the rail's Manage by OK, goes down their list to This device, and Back returns the way it came", async () => {
+  it("opens the person's own pages from the rail's You by OK, goes down their list to This device, and Back returns the way it came", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /me/devices": { devices: [] } }),
@@ -84,7 +84,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     // The page opens with focus on its first poster, its arrival (ui-audit-2026-11-04.md R3).
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
-    expect(await pressUntil("{ArrowDown}", () => focusedName() === "Manage")).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => focusedName() === "You")).toBe(true);
     // A link to the person's own pages, which opens no menu over the page (D724 §4).
     await press("{Enter}");
     await drawn(".listed-pages__list");
@@ -105,7 +105,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Enter}");
     await drawn('.page a[href*="sound-timing"]');
     // Back retraces the pages: to the list, focus on the row chosen there, then to the library's
-    // page, focus on the rail's Manage. The list stands beside Account, Manage's first page, but
+    // page, focus on the rail's You. The list stands beside Account, You's first page, but
     // alone in a window under 500 px tall, as a phone's on its side is (phone-width.ts; the owner,
     // 2026-12-16).
     await press("{Escape}");
@@ -115,17 +115,26 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await expect.poll(() => isFocusOnLinkTo("/this-device")).toBe(true);
     await press("{Escape}");
     await drawn(".poster-grid .poster-card__link");
-    await expect.poll(focusedName).toBe("Manage");
+    await expect.poll(focusedName).toBe("You");
   });
 
   // The owner, 2026-12-16: "if I use the arrow keys and select the avatar icon, then press left, it
-  // stays on the rail and I can't press right to get off the rail".
-  it("opens Switch user or sign out from the person's circle by OK with focus on the page, and Right from the rail goes back to it", async () => {
+  // stays on the rail and I can't press right to get off the rail". The circle is You now, whose
+  // list leads to it (D755 §1).
+  it("opens Switch user or sign out from You's list by OK with focus on the page, and Right from the rail goes back to it", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(signedIn));
     await expect.poll(() => isFocusOnFirst(".poster-grid .poster-card__link")).toBe(true);
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
-    expect(await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/switch-user"))).toBe(true);
+    expect(await pressUntil("{ArrowDown}", () => focusedName() === "You")).toBe(true);
+    await press("{Enter}");
+    await drawn(".listed-pages__list");
+    if (!isFocusIn(".listed-pages__list")) {
+      expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".listed-pages__list"))).toBe(true);
+    }
+    expect(
+      await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/switch-user") || !isFocusIn("main")),
+    ).toBe(true);
     await press("{Enter}");
     await drawn("main h1");
     await expect.poll(focusedName).toBe("Sign out");

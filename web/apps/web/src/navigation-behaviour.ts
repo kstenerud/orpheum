@@ -221,8 +221,8 @@ interface PlacesMeasured {
  * How many favorites fit (favoritesRoom) in what placesIn finds of the element watched: the height
  * its area has, less Home's place and Libraries' own, which are always there, in places and the gaps
  * between them, measured as it is first watched and again whenever its height changes. Where it
- * cannot be measured, the most a rail shows. The one measuring: a rail and a phone's panel each say
- * only where their places stand (navigation-duplications.test.ts).
+ * cannot be measured, the most a rail shows. The one measuring: what measures says only where its
+ * places stand (navigation-duplications.test.ts).
  */
 function useRoomFor(
   watchedRef: RefObject<HTMLElement | null>,
@@ -264,30 +264,9 @@ function railPlacesIn(area: HTMLElement): PlacesMeasured {
   };
 }
 
-/** A phone's panel's places: the panel's height less all that is not its places' area. */
-function panelPlacesIn(panel: HTMLElement): PlacesMeasured | undefined {
-  const area = panel.querySelector<HTMLElement>(".navigation__panel-area");
-  return area === null
-    ? undefined
-    : {
-        area,
-        place: area.querySelector<HTMLElement>(".navigation__row"),
-        height: panel.clientHeight - (panel.scrollHeight - area.offsetHeight),
-      };
-}
-
 /** How many favorites the rail has room for, by the height of the area its libraries stand in. */
 export function useFavoritesRoom(areaRef: RefObject<HTMLElement | null>): number {
   return useRoomFor(areaRef, railPlacesIn);
-}
-
-/**
- * How many favorites a phone's panel has room for, by the rail's rule, a phone having no rail to
- * measure: so the panel lists what a rail of its height would, not the tabs' two (the owner,
- * 2026-12-16).
- */
-export function usePanelFavoritesRoom(panelRef: RefObject<HTMLElement | null>): number {
-  return useRoomFor(panelRef, panelPlacesIn);
 }
 
 /**

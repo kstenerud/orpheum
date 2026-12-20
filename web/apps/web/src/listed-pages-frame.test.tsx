@@ -145,7 +145,7 @@ describe("Admin in a window with room (D722 §9)", () => {
     mounted.unmount();
     // One of the person's own stands in their frame (D724 §4), which lists none of the admin's.
     const own = await mount(shellAt("/this-device", "this-device").tree);
-    expect(own.container.querySelector(".listed-pages__name")?.textContent).toBe("Manage");
+    expect(own.container.querySelector(".listed-pages__name")?.textContent).toBe("You");
     expect(own.container.querySelector('.listed-pages__list a[href="/jobs"]')).toBeNull();
     own.unmount();
     // About is a page of its own, in no frame (the owner, 2026-12-16).
@@ -204,7 +204,7 @@ describe("Admin in a window with room (D722 §9)", () => {
 describe("Admin on a phone (D722 §9)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("is its list alone at its own address: its name the page's heading, each page a row with an arrow, and no tab marked", async () => {
+  it("is its list alone at its own address: its name the page's heading, each page a row with an arrow, and You marked, whose list holds it (R81)", async () => {
     const { tree, services } = shellAt("/admin", "admin");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "admin" });
@@ -217,12 +217,14 @@ describe("Admin on a phone (D722 §9)", () => {
     expect(arrows).toHaveLength(everyPage.length + 1);
     expect(mounted.container.querySelector('.listed-pages__list [aria-current="page"]')).toBeNull();
     expect(mounted.container.querySelector("main .screen")).toBeNull();
-    expect(mounted.container.querySelector(".navigation__tab--current")).toBeNull();
-    expect(mounted.container.querySelector('.navigation__tabs [aria-current="page"]')).toBeNull();
+    expect(mounted.container.querySelector(".navigation__tab--current")?.getAttribute("href")).toBe(
+      "/manage",
+    );
+    expect(mounted.container.querySelector('.navigation__tabs a[href="/admin"]')).toBeNull();
     mounted.unmount();
   });
 
-  it("shows a page its list names whole, under a link up to Admin, and no list beside it", async () => {
+  it("shows a page its list names whole, under a link up to Admin, and no list beside it, You marked (R81)", async () => {
     const mounted = await mount(shellAt("/system", "system").tree);
     expect(mounted.container.querySelector(".listed-pages__list")).toBeNull();
     const up = mounted.container.querySelector("main .up-trail a");
@@ -231,7 +233,9 @@ describe("Admin on a phone (D722 §9)", () => {
     expect(
       up?.compareDocumentPosition(mounted.container.querySelector("main .screen") as Node),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(mounted.container.querySelector(".navigation__tab--current")).toBeNull();
+    expect(mounted.container.querySelector(".navigation__tab--current")?.getAttribute("href")).toBe(
+      "/manage",
+    );
     mounted.unmount();
   });
 
@@ -273,16 +277,16 @@ describe("Admin on a phone on its side (D722 §9)", () => {
 });
 
 // The owner, 2026-12-16: a television shows "the same things the other devices do".
-describe("Server and Manage on a television", () => {
+describe("Server and You on a television", () => {
   onTelevision({ vi, beforeEach, afterEach });
 
-  it("frames an admin's page in Server's list and a person's own in Manage's, as a rail does", async () => {
+  it("frames an admin's page in Server's list and a person's own in You's, as a rail does", async () => {
     const admins = await mount(shellAt("/system", "system").tree);
     expect(admins.container.querySelector("main .listed-pages__name")?.textContent).toBe("Server");
     expect(admins.container.querySelector('.navigation__rail a[href="/admin"]')).not.toBeNull();
     admins.unmount();
     const own = await mount(shellAt("/this-device", "this-device").tree);
-    expect(own.container.querySelector("main .listed-pages__name")?.textContent).toBe("Manage");
+    expect(own.container.querySelector("main .listed-pages__name")?.textContent).toBe("You");
     own.unmount();
   });
 
@@ -303,14 +307,17 @@ describe("Manage's own address (D725 §1)", () => {
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "account" });
     expect(services.navigation.behind()).toEqual([{ screen: "about" }]);
-    expect(mounted.container.querySelector("main .listed-pages__name")?.textContent).toBe("Manage");
+    expect(mounted.container.querySelector("main .listed-pages__name")?.textContent).toBe("You");
     mounted.unmount();
   });
 
   it("is marked on the rail and in the panel at any of the person's own pages, an admin's too", async () => {
     const mounted = await mount(shellAt("/this-device", "this-device").tree);
     const inRail = mounted.container.querySelector('.navigation__rail a[href="/manage"]');
-    expect([inRail?.textContent, inRail?.getAttribute("aria-current")]).toEqual(["Manage", "page"]);
+    expect([
+      inRail?.querySelector(".navigation__name")?.textContent,
+      inRail?.getAttribute("aria-current"),
+    ]).toEqual(["You", "page"]);
     const inPanel = mounted.container.querySelectorAll('.navigation__panel a[href="/manage"]');
     expect(inPanel).toHaveLength(1);
     expect(inPanel[0]?.getAttribute("aria-current")).toBe("page");
@@ -326,23 +333,31 @@ describe("Manage's own address (D725 §1)", () => {
 describe("Manage's own address on a phone (D725 §1)", () => {
   atPhoneWidth({ vi, beforeEach, afterEach });
 
-  it("is the list of the person's own pages alone, which its panel has no rows for (the owner, 2026-12-16)", async () => {
+  it("is You's list alone: Server for an admin, the person's own pages, Switch user and About, the phone having no panel (R81, R82)", async () => {
     const { tree, services } = shellAt("/manage", "manage");
     const mounted = await mount(tree);
     expect(services.navigation.route()).toEqual({ screen: "manage" });
     const frame = mounted.container.querySelector("main .listed-pages--alone");
-    expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("Manage");
+    expect(frame?.querySelector("h1.listed-pages__name")?.textContent).toBe("You");
     // Report a problem is a button, which leads nowhere: it opens the report over the page.
-    expect(listed(mounted)).toEqual(["/account", "/this-device", "/your-libraries", null]);
+    expect(listed(mounted)).toEqual([
+      "/admin",
+      "/account",
+      "/this-device",
+      "/your-libraries",
+      null,
+      "/switch-user",
+      "/about",
+    ]);
     expect(mounted.container.querySelector("main .screen")).toBeNull();
     mounted.unmount();
   });
 
-  it("shows a page its list names whole, under a link up to Manage", async () => {
+  it("shows a page its list names whole, under a link up to You", async () => {
     const mounted = await mount(shellAt("/this-device", "this-device").tree);
     expect(mounted.container.querySelector(".listed-pages__list")).toBeNull();
     const up = mounted.container.querySelector("main .up-trail a");
-    expect([up?.textContent, up?.getAttribute("href")]).toEqual(["‹ Manage", "/manage"]);
+    expect([up?.textContent, up?.getAttribute("href")]).toEqual(["‹ You", "/manage"]);
     mounted.unmount();
   });
 });

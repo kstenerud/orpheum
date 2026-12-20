@@ -7,7 +7,6 @@ import {
   accountRows,
   currentPlace,
   favoritesRoom,
-  hasLibrariesPlace,
   isListedByAdmin,
   isOwnScreen,
   isAdminScreen,
@@ -120,32 +119,15 @@ describe("the places of a television's rail", () => {
   });
 });
 
-describe("a phone's tabs", () => {
-  it("are every library, favorite or not, while there are three at most, with no Libraries tab", () => {
-    expect(words("tabs", three, viewer)).toBe("home, library 4, library 2, library 9");
-    expect(hasLibrariesPlace("tabs", three)).toBe(false);
-    expect(words("tabs", none, viewer)).toBe("home");
+describe("a phone's tabs (D755 §1)", () => {
+  it("are Home, Libraries and You, however many libraries and favorites the person has", () => {
+    for (const order of [none, three, four, seven]) {
+      expect(words("tabs", order, viewer)).toBe("home, libraries, manage");
+    }
   });
 
-  it("are the first two favorites and Libraries once there are four libraries", () => {
-    expect(words("tabs", four, viewer)).toBe("home, library 4, library 2, libraries");
-    expect(hasLibrariesPlace("tabs", four)).toBe(true);
-    expect(words("tabs", seven, viewer)).toBe("home, library 4, library 2, libraries");
-  });
-
-  it("are fewer favorites, then Libraries, for one with four libraries and under two favorites", () => {
-    expect(words("tabs", { libraryIds: [4, 2, 9, 1], favoriteCount: 1 }, viewer)).toBe(
-      "home, library 4, libraries",
-    );
-    expect(words("tabs", { libraryIds: [4, 2, 9, 1], favoriteCount: 0 }, viewer)).toBe(
-      "home, libraries",
-    );
-  });
-
-  it("take no count of a rail's room, and hold no admin's place nor Manage: the drawer does", () => {
-    expect(words("tabs", three, { ...admin, roomForFavorites: 0 })).toBe(
-      "home, library 4, library 2, library 9",
-    );
+  it("hold no Server for an admin, You's list holding it (R81)", () => {
+    expect(words("tabs", seven, { ...admin, roomForFavorites: 5 })).toBe("home, libraries, manage");
   });
 });
 
@@ -156,26 +138,38 @@ describe("the account's rows", () => {
     isSignedIn: true,
   };
 
-  it("are Account, This device, Library ordering and Report a problem, and none on a phone's panel or a television's, whose Manage lists them (the owner, 2026-12-16)", () => {
-    expect(accountRows("rail", person)).toEqual([
-      "account",
-      "thisDevice",
-      "libraryOrdering",
-      "reportProblem",
-    ]);
+  it("are Account, This device, Library ordering, Report a problem and Switch user, a rail's and a television's alike (R82)", () => {
+    const ofRail = ["account", "thisDevice", "libraryOrdering", "reportProblem", "switchUser"];
+    expect(accountRows("rail", person)).toEqual(ofRail);
+    expect(accountRows("television", person)).toEqual(ofRail);
     expect(accountRows("rail", { ...person, showsDeveloperPages: true })).toEqual([
       "account",
       "thisDevice",
       "libraryOrdering",
       "uiGallery",
       "reportProblem",
+      "switchUser",
     ]);
-    expect(accountRows("tabs", { ...person, showsDeveloperPages: true })).toEqual([]);
-    expect(accountRows("television", person)).toEqual([]);
+  });
+
+  it("are on a phone Server first for an admin (R81) and About last, a phone having no panel's wordmark", () => {
+    expect(accountRows("tabs", { ...person, isAdmin: true })).toEqual([
+      "server",
+      "account",
+      "thisDevice",
+      "libraryOrdering",
+      "reportProblem",
+      "switchUser",
+      "about",
+    ]);
+    expect(accountRows("tabs", person)).not.toContain("server");
+    expect(accountRows("rail", { ...person, isAdmin: true })).not.toContain("server");
+    expect(accountRows("rail", person)).not.toContain("about");
   });
 
   it("offer no report of a problem where no one is signed in, whom the server refuses (D524 §2)", () => {
     expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("reportProblem");
+    expect(accountRows("rail", { ...person, isSignedIn: false })).not.toContain("switchUser");
   });
 
   it("have the UI gallery for a developer who does not administer, and not for an admin", () => {
@@ -190,7 +184,7 @@ describe("the account's rows", () => {
 describe("the place the person is at", () => {
   const rail = navigationPlaces("rail", admin, { order: seven, roomForFavorites: 2 });
   const viewersRail = navigationPlaces("rail", viewer, { order: seven, roomForFavorites: 2 });
-  const tabsOfThree = navigationPlaces("tabs", viewer, { order: three, roomForFavorites: 0 });
+  const tabs = navigationPlaces("tabs", admin, { order: three, roomForFavorites: 0 });
 
   it("is Home at Home", () => {
     expect(word(currentPlace(rail, { screen: "home" }))).toBe("home");
@@ -203,9 +197,11 @@ describe("the place the person is at", () => {
     expect(word(currentPlace(rail, { screen: "browse" }))).toBe("libraries");
   });
 
-  it("is a library's own tab on a phone with three, and none in a library the order does not hold", () => {
-    expect(word(currentPlace(tabsOfThree, { screen: "browse", library: 9 }))).toBe("library 9");
-    expect(word(currentPlace(tabsOfThree, { screen: "browse", library: 77 }))).toBe("none");
+  it("is Libraries in any library on a phone, and You at Server's pages and Switch user there (R81)", () => {
+    expect(word(currentPlace(tabs, { screen: "browse", library: 9 }))).toBe("libraries");
+    expect(word(currentPlace(tabs, { screen: "needs-attention" }))).toBe("manage");
+    expect(word(currentPlace(tabs, { screen: "switch-user" }))).toBe("manage");
+    expect(word(currentPlace(rail, { screen: "switch-user" }))).toBe("manage");
   });
 
   it("is Admin at each of the admin's pages, what needs attention among them (the owner, 2026-12-16)", () => {

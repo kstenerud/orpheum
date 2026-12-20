@@ -382,8 +382,8 @@
   height: var(--size-control);
 }
 
-/* Who is signed in and to which household, at the open rail's foot: a row as the others are, to
-   Switch user or sign out (D725 §2). Its circle stands centred in the rail's column of icons, a
+/* Who is signed in and to which household, at the open panel's foot: You's row, to the person's
+   own pages (D725 §2, D755 §1). Its circle stands centred in the rail's column of icons, a
    little wider than an icon and where a picture may later stand; beside it the name over the
    household, both a size smaller so the two lines keep to a row's height, each cut short with an
    ellipsis. */
@@ -394,18 +394,19 @@
   border-block-start: 1px solid var(--color-border);
 }
 
-.navigation__row--who,
-.navigation__item--who {
+.navigation__row--who {
   --who-circle: calc(var(--size-control) - var(--space-2));
 }
 
-/* The same circle at the rail's foot, alone in an item of a control's height (D726 §1), and of
-   an item's own where a television says what that is. */
-.navigation__item--who {
-  min-height: var(--navigation-item-height, var(--size-control));
+/* You at the rail's foot and as a phone's last tab: the person's circle where an icon stands, an
+   icon's size, over its name, as any place (D755 §1); a television's says its own size. */
+.navigation__item--who,
+.navigation__tab--who {
+  --who-circle: 1.5rem;
 }
 
-.navigation__item--who .account-menu__initial {
+.navigation__item--who .account-menu__initial,
+.navigation__tab--who .account-menu__initial {
   width: var(--who-circle);
   height: var(--who-circle);
 }

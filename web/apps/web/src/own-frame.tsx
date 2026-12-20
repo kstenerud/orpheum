@@ -7,16 +7,17 @@ import { useAccountRowsDrawn, type AccountRowDrawn } from "./account-menu.tsx";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { ListedPageRow } from "./listed-page.tsx";
 import type { NavigationProps } from "./navigation-parts.tsx";
-import { accountRows, isListedByManage } from "./navigation-places.ts";
+import { accountRows, isListedByManage, type NavigationForm } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
 /**
- * The person's own pages, Manage (D724 §4, D725 §1), in the frame an admin's have (the owner,
+ * The person's own pages, You (D724 §4, D725 §1, R82), in the frame an admin's have (the owner,
  * 2026-12-15: "the account thing should open the same way as the manage thing"): the frame's name,
- * then the list of the person's own rows at the left, the pages first and what is no page after,
- * with the page chosen beside it.
+ * then You's list at the left, the pages first and what is no page after, with the page chosen
+ * beside it. The list is the form's (accountRows): a phone's holds Server and About as well.
  */
 export function OwnFrame(props: {
+  readonly form: NavigationForm;
   readonly navigation: NavigationProps;
   readonly hasAdmin: boolean;
   readonly currentScreen: Route["screen"];
@@ -27,7 +28,7 @@ export function OwnFrame(props: {
   const { t } = useTranslation();
   const { navigation } = props;
   const rows = useAccountRowsDrawn(
-    accountRows("rail", {
+    accountRows(props.form, {
       isAdmin: props.hasAdmin,
       showsDeveloperPages: navigation.showsDeveloperPages,
       isSignedIn: navigation.signedInAs !== undefined,
@@ -36,7 +37,7 @@ export function OwnFrame(props: {
   );
   return (
     <ListedPagesFrame
-      name={t("nav.manage")}
+      name={t("nav.own")}
       places={rows.map((drawn) => (
         <OwnRow key={drawn.row} drawn={drawn} currentScreen={props.currentScreen} />
       ))}

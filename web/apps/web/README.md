@@ -138,8 +138,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   its side (`phone-width.ts`'s `usePhoneWindow`: a phone's width, or a window under 500 px high),
   `/admin` is the list alone under Admin as the heading, and a page the list names
   (`isListedByAdmin`) stands whole under "‹ Admin"; a page beneath one keeps its own trail,
-  one way up. The rail, the panel and the drawer lead to it by one link, marked on any of its
-  pages, and list none of them; no tab is marked there. Update's row carries the "Update" pill
+  one way up. The rail and the panel lead to it by Server, one link, marked on any of its pages,
+  and list none of them; on a phone Server is the first row of You's list, and You is the tab
+  marked there (D755 §1, R81). Update's row carries the "Update" pill
   while an update waits, its name then saying so. An admin away from home is told where they
   administer in the list's place. `src/listed-pages-frame.test.tsx`, `src/update-menu.test.tsx`,
   `src/navigation-places.test.ts`, `src/app-shell.test.tsx`.
@@ -158,13 +159,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   and written whole by `PUT /me/preferences` when dropped; a write the server refuses puts the row
   back and says why (`src/library-order-moving.ts`). `src/library-move.test.ts`,
   `src/libraries-list.test.tsx`, `src/your-libraries.test.tsx`.
-- **A window narrower than 600 px that is no television's has a bar of tabs at the bottom, and
-  the panel as a drawer that stops at the bar** (D722 §1): More (D725 §3), Home, and every library of a
-  person who reaches three or fewer, else their first two favorites and Libraries. More opens the
-  drawer and closes it; a place's tab, and Back on the bar, close whichever part is open. While
-  the drawer or the list of libraries is open the content alone is `inert`: the bar stays in
-  reach, so the two together are what a key and a press reach. Libraries opens the list as a sheet
-  over the bar, and where every library is a tab the drawer's Libraries row opens it. The bar
+- **A window narrower than 600 px that is no television's has a bar of tabs at the bottom, and no
+  drawer** (D722 §1, D755 §1): Home, Libraries and You, always three, however many libraries the
+  person reaches. You is the person's circle, leads to You's list (Server first for an admin, the
+  person's own pages, Switch user or sign out, About last) and carries the badge while something
+  needs an admin. Libraries opens the list as a sheet over the bar; a place's tab, Escape and Back
+  on the bar close it. While it is open the content alone is `inert`: the bar stays in
+  reach, so the two together are what a key and a press reach. The bar
   covers the page's bottom, so the page ends above it (`--navigation-bottom-room`, which the
   alphabet rail's height loses too) and the focus engine leaves nothing focused under it
   (`data-focus-covers-bottom`, `src/scroll-into-view.ts`). Not drawn on the Play page.
@@ -178,15 +179,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/navigation-rail.browser.test.tsx`.
 - **A cast and a Watch Together session start on a title's page, and what is on stands in the bar
   along the bottom** (D722 §6, §7, replacing the status tray's two signs of D364 §12–§14). A title's
-  page, and a series' Next up, has one Play button (D740 §1, `src/play-button.tsx`): its left part
-  plays ("Play", "Resume at ‹position›", "Open remote" while a cast of its film is taken, "Play for everyone"
-  while this tab hosts), and its right part says where ("on this device", "on ‹device›", "· together")
-  and opens its picker, Cast's dialog (`src/cast-dialog.tsx`) with This device first and, to a
-  person who may host, Watch together last, which opens the session's dialog
-  (`src/together-dialog.tsx`) in its place (`src/title-starts.tsx`; `src/title-starts.test.tsx`). A
-  cast this device sends ending reads the page again, so Play says where it stood
-  (`src/read-again-as-cast-ends.ts`; `src/read-again-as-cast-ends.test.tsx`). A picker stays open
-  over the cast or session started in it until it closes. **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
+  page, and a series' Next up, has one Play, a link and no picker (D755 §3, `src/play-button.tsx`):
+  "Play", "Resume at ‹position›", "Open remote" while this device casts its film, "Open player"
+  while the session this tab hosts or joins plays it, "Play on ‹device›" while another film is cast
+  (R31); "From the start" beside it where its person stopped partway or the film is on
+  (`src/title-starts.tsx`, `src/play-goes.ts`; `src/title-starts.test.tsx`). Where it plays and
+  with whom are chosen in the session sheet the bar's chips open. A cast this device sends ending
+  reads the page again, so Play says where it stood (`src/read-again-as-cast-ends.ts`;
+  `src/read-again-as-cast-ends.test.tsx`). Continue watching's and Next up's "…" hold Go to title
+  before Hide (`src/continue-watching-menu.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
   drawn on every page but a Play page, a guest's `/together` and a television, while this device
   sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one, in
   three zones (D740's slice 7): on the left the film's poster, its name and a blue line of where, with
@@ -268,8 +269,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/attention-count.ts`, `src/navigation-place-items.tsx`, `src/navigation-panel.tsx`,
   `src/navigation-parts.tsx`): while anything does, a waiting update among it, the rail carries
   an amber Attention named "N issues" ("1 issue"), straight to the page of them; the open
-  panel and a phone's drawer hold a row saying the same, and a phone's More tab carries the
-  warning's mark and says the count after what it does. A television shows none of it. Nobody
+  panel holds a row saying the same, and a phone's You tab carries the warning's mark and says
+  the count after what it does (R81). A television shows none of it. Nobody
   else's page asks the server for it. The shell's first read carries an admin's count
   (`attentionCount`), not the lists, which Needs attention and Admin's list read themselves (D723
   §5). `src/navigation-rail.test.tsx`,

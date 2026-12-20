@@ -5,7 +5,7 @@ import "./account-menu.css";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AccountIcon, SortIcon, ThisDeviceIcon } from "./icons.tsx";
+import { AccountIcon, ServerIcon, SortIcon, ThisDeviceIcon } from "./icons.tsx";
 import type { AccountRow } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
@@ -25,34 +25,37 @@ export interface AccountRowDrawn {
   readonly does: { readonly to: Route } | { readonly onChoose: () => void };
 }
 
-/** The pages among the account's rows, each with its icon where the handoff drew one (D722 §10). */
+/** The pages among You's rows, each with its icon where the handoff drew one (D722 §10). */
 const rowPages: Readonly<
   Record<
-    "account" | "thisDevice" | "libraryOrdering" | "uiGallery",
+    Exclude<AccountRow, "reportProblem">,
     { readonly to: Route; readonly icon: (() => JSX.Element) | undefined }
   >
 > = {
+  server: { to: { screen: "admin" }, icon: ServerIcon },
   account: { to: { screen: "account" }, icon: AccountIcon },
   thisDevice: { to: { screen: "this-device" }, icon: ThisDeviceIcon },
   libraryOrdering: { to: { screen: "your-libraries" }, icon: SortIcon },
   uiGallery: { to: { screen: "ui-gallery" }, icon: undefined },
+  switchUser: { to: { screen: "switch-user" }, icon: undefined },
+  about: { to: { screen: "about" }, icon: undefined },
 };
 
-/**
- * The account's rows (navigation-places.ts's accountRows) as they are drawn, the own pages' list's and
- * a phone's drawer's alike: one answer for both, so neither names a row the other does not.
- */
+/** You's rows (navigation-places.ts's accountRows) as they are drawn: a name, an icon, what each does. */
 export function useAccountRowsDrawn(
   rows: readonly AccountRow[],
   actions: AccountActions,
 ): readonly AccountRowDrawn[] {
   const { t } = useTranslation();
   const names: Readonly<Record<AccountRow, string>> = {
+    server: t("nav.admin"),
     account: t("nav.account"),
     thisDevice: t("nav.thisDevice"),
     libraryOrdering: t("yourLibraries.heading"),
     uiGallery: t("nav.uiGallery"),
     reportProblem: t("problemReport.open"),
+    switchUser: t("switchUser.heading"),
+    about: t("about.heading"),
   };
   return rows.map((row): AccountRowDrawn => {
     if (row === "reportProblem") {

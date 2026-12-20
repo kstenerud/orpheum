@@ -12,7 +12,7 @@ import type { Route } from "./router.ts";
 
 /**
  * The navigation's form (D722 §1): a rail at the left with a panel over the content, a phone's
- * bar of tabs at the bottom with a drawer, or a television's rail without names.
+ * bar of tabs at the bottom, or a television's rail without names.
  */
 export type NavigationForm = "rail" | "tabs" | "television";
 
@@ -47,12 +47,6 @@ export interface LibraryOrder {
 const mostRailFavorites = 5;
 
 /**
- * The most libraries a phone's bar holds as tabs, beside Menu and Home in its five places (D722 §1,
- * the handoff's tab rule): a justified constant, the owner's.
- */
-const mostLibraryTabs = 3;
-
-/**
  * How many favorites a rail has room for: as many items of itemLength as room holds, room being
  * the length left once the rail's fixed items are placed, both measured by the caller; none when
  * either is not a length, and never more than five.
@@ -65,32 +59,20 @@ export function favoritesRoom(room: number, itemLength: number): number {
 }
 
 /**
- * The libraries the navigation shows as places of their own, in the person's order. A rail's and a
- * television's are the first favorites, as many as roomForFavorites (favoritesRoom). A phone's tabs
- * are every library the person reaches while there are three at most, favorite or not; with more,
- * their first two favorites, the third place being Libraries (hasLibrariesPlace).
+ * The libraries the navigation shows as places of their own, in the person's order: a rail's and a
+ * television's first favorites, as many as roomForFavorites (favoritesRoom); none on a phone's
+ * tabs, which are Home, Libraries and You alone (D755 §1).
  */
 export function shownLibraryIds(
   form: NavigationForm,
   order: LibraryOrder,
   roomForFavorites: number,
 ): readonly number[] {
-  const favorites = order.libraryIds.slice(0, Math.max(0, order.favoriteCount));
-  if (form !== "tabs") {
-    return favorites.slice(0, Math.max(0, Math.min(mostRailFavorites, roomForFavorites)));
+  if (form === "tabs") {
+    return [];
   }
-  return order.libraryIds.length <= mostLibraryTabs
-    ? order.libraryIds
-    : favorites.slice(0, mostLibraryTabs - 1);
-}
-
-/**
- * Whether the form has a Libraries place: a rail's and a television's always, as its list is where
- * favorites and their order change; a phone's tabs only when not every library is a tab, the
- * drawer's Libraries row opening the list otherwise.
- */
-export function hasLibrariesPlace(form: NavigationForm, order: LibraryOrder): boolean {
-  return form !== "tabs" || order.libraryIds.length > mostLibraryTabs;
+  const favorites = order.libraryIds.slice(0, Math.max(0, order.favoriteCount));
+  return favorites.slice(0, Math.max(0, Math.min(mostRailFavorites, roomForFavorites)));
 }
 
 /** One place in the navigation's bar: the rail's items below Menu, or the tabs after it. */
@@ -99,9 +81,12 @@ export type NavigationPlace =
   | { readonly kind: "library"; readonly libraryId: number }
   /** The list of the person's libraries, which leads to those not shown. */
   | { readonly kind: "libraries" }
-  /** The admin's pages, named Admin (D722 §9, D724 §3, D725 §1). */
+  /** The admin's pages, named Server (D722 §9, D724 §3, D725 §1). */
   | { readonly kind: "admin" }
-  /** The person's own pages, named Manage (D724 §4, D725 §1). */
+  /**
+   * The person's own pages, at Manage's address and named You (D725 §1, D755 §1, R82): the rail's
+   * last place and a phone's last tab.
+   */
   | { readonly kind: "manage" };
 
 /** Who the navigation is drawn for. */
@@ -110,11 +95,11 @@ export interface NavigationAudience {
 }
 
 /**
- * The places of a form's bar, in order (D722 §1, §8, §11): Home, the libraries shown
- * (shownLibraryIds, of libraries' order and the favorites there is room for), Libraries where the
- * form has it; then, on a rail and a television's, Admin for an admin, whose first page is what
- * needs their attention (the owner, 2026-12-16), and Manage, the person's own. A phone's tabs end
- * at the libraries: the rest is in its drawer.
+ * The places of a form's bar, in order (D722 §1, §8, §11, D755 §1): Home, the libraries shown
+ * (shownLibraryIds, of libraries' order and the favorites there is room for) and Libraries; then,
+ * on a rail and a television's, Server for an admin, whose first page is what needs their
+ * attention (the owner, 2026-12-16); and You, the person's own. A phone's tabs are Home, Libraries
+ * and You: Server is a row of You's list there (accountRows, R81).
  */
 export function navigationPlaces(
   form: NavigationForm,
@@ -125,22 +110,24 @@ export function navigationPlaces(
   for (const libraryId of shownLibraryIds(form, libraries.order, libraries.roomForFavorites)) {
     places.push({ kind: "library", libraryId });
   }
-  if (hasLibrariesPlace(form, libraries.order)) {
-    places.push({ kind: "libraries" });
-  }
-  if (form === "tabs") {
-    return places;
-  }
-  if (audience.isAdmin) {
+  places.push({ kind: "libraries" });
+  if (audience.isAdmin && form !== "tabs") {
     places.push({ kind: "admin" });
   }
   places.push({ kind: "manage" });
   return places;
 }
 
-/** A row of the person's own, in the list of their pages and a phone's panel (D722 §9, D724 §4). */
+/** A row of You's list: the person's own pages, and what is no page (D722 §9, D724 §4, R82). */
 export type AccountRow =
-  "account" | "thisDevice" | "libraryOrdering" | "uiGallery" | "reportProblem";
+  | "server"
+  | "account"
+  | "thisDevice"
+  | "libraryOrdering"
+  | "uiGallery"
+  | "reportProblem"
+  | "switchUser"
+  | "about";
 
 /** Who the account's rows are drawn for. */
 export interface AccountAudience {
@@ -152,27 +139,30 @@ export interface AccountAudience {
 }
 
 /**
- * The account's rows, in order (D722 §10): Account, This device, Report a problem for someone signed in; the UI
- * gallery stands after This device for a developer who does not administer, an admin finding it at
- * the foot of Manage (D722 §9). About is no row of these: it is a page of its own, reached by the
- * wordmark (the owner, 2026-12-16). Switch household and Sign out are on Switch user or sign out,
- * reached from who is signed in (D725 §2, D726 §2). A phone's panel and a television's are the
- * rail's (the owner, 2026-12-15 and 2026-12-16) and have none of them: Manage lists them.
+ * You's list, in order (D722 §10, R82): on a phone, Server first for an admin, the tabs having no
+ * place for it (R81); Account, This device and Library ordering; the UI gallery after them for a
+ * developer who does not administer, an admin finding it at the foot of Server's list (D722 §9);
+ * for someone signed in, Report a problem, and Switch user or sign out, which holds Switch household
+ * and Sign out (D725 §2, D726 §2) and which the person's circle led to before You held it; and on a
+ * phone About, which a rail's and a television's panel reach by its wordmark (the owner,
+ * 2026-12-16), a phone having no panel.
  */
 export function accountRows(
   form: NavigationForm,
   audience: AccountAudience,
 ): readonly AccountRow[] {
-  if (form !== "rail") {
-    return [];
-  }
+  const isPhone = form === "tabs";
+  const rows: AccountRow[] = isPhone && audience.isAdmin ? ["server"] : [];
   // Library ordering has a row of its own (the owner, 2026-12-16).
-  const rows: AccountRow[] = ["account", "thisDevice", "libraryOrdering"];
+  rows.push("account", "thisDevice", "libraryOrdering");
   if (audience.showsDeveloperPages && !audience.isAdmin) {
     rows.push("uiGallery");
   }
   if (audience.isSignedIn) {
-    rows.push("reportProblem");
+    rows.push("reportProblem", "switchUser");
+  }
+  if (isPhone) {
+    rows.push("about");
   }
   return rows;
 }
@@ -271,9 +261,10 @@ const ownScreens: readonly Route["screen"][] = [
 
 /**
  * Which of places the person at route is at, if any: Home at Home; in a library, its own place
- * when it is shown, else Libraries, which leads to it; Attention at what needs attention; Admin at
- * an admin's page, and at the UI gallery for one who has Admin; Manage at the person's own pages
- * and at the gallery otherwise. Any other page, a title's or a person's, is at none.
+ * when it is shown, else Libraries, which leads to it; Server at an admin's page, what needs
+ * attention among them, and at the UI gallery for one who has Admin, or You where the form has no
+ * Server, a phone's; You at the person's own pages, at Switch user or sign out, and at the gallery
+ * otherwise. Any other page, a title's or a person's, is at none.
  */
 export function currentPlace(
   places: readonly NavigationPlace[],
@@ -294,7 +285,10 @@ export function currentPlace(
     return ofKind("admin") ?? ofKind("manage");
   }
   if (adminScreens.includes(route.screen)) {
-    return ofKind("admin");
+    // A phone's admin reaches Server's pages through You (accountRows).
+    return ofKind("admin") ?? ofKind("manage");
   }
-  return ownScreens.includes(route.screen) ? ofKind("manage") : undefined;
+  return ownScreens.includes(route.screen) || route.screen === "switch-user"
+    ? ofKind("manage")
+    : undefined;
 }

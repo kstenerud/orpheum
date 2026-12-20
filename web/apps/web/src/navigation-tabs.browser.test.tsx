@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * A phone's bar of tabs laid out by a real browser (D722 §1): the bar at the window's bottom, More
- * its last tab at the right edge, the page ending clear of it, the panel against the right edge and
- * its backdrop stopping at it, the panel scrolling under its head where the window is short, the alphabet rail's room
- * ending at it, and a control an arrow moves to shown whole above it.
+ * A phone's bar of tabs laid out by a real browser (D722 §1, D755 §1): the bar at the window's
+ * bottom, You its last tab at the right edge, the page and the alphabet rail's room ending clear of
+ * it, and a control an arrow moves to shown whole above it.
  */
 
 import "./tokens.css";
@@ -43,9 +42,6 @@ const tallColumn = (
     <div data-probe="rail" style={{ height: "var(--rail-height)" }} />
   </>
 );
-
-/** A small phone held upright, too short for the whole of an admin's open panel. */
-const shortPhone = { width: 320, height: 280 };
 
 /** The shell at a library's page, its first read answered, the tall column its screen. */
 function shell(isAdmin = false, favoriteCount = 2): JSX.Element {
@@ -100,7 +96,7 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     const widths = Array.from(document.querySelectorAll(".navigation__tab"), (tab) =>
       Math.round(tab.getBoundingClientRect().width),
     );
-    expect(widths).toHaveLength(4);
+    expect(widths).toHaveLength(3);
     expect(new Set(widths).size).toBe(1);
     // The alphabet rail runs from the window's top, no banner over it, to the bar, a gap each end.
     const gap = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.25;
@@ -111,100 +107,25 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     expect(boxOf("main").bottom).toBeLessThanOrEqual(boxOf(".navigation__tabs").top + 0.5);
   });
 
-  it("has More as its last tab, at the bar's right end (the owner, 2026-12-15)", async () => {
+  it("has You as its last tab, at the bar's right end, the person's circle as tall as another tab's icon (D755 §1)", async () => {
     await page.viewport(phone.width, phone.height);
     mounted = await mount(shell());
     await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
-    const more = boxOf('.navigation__tabs [aria-label="Open menu"]');
+    const you = boxOf('.navigation__tabs a[href="/manage"]');
     const bar = document.querySelector<HTMLElement>(".navigation__tabs");
     if (bar === null) {
       throw new Error("the bar is not drawn");
     }
-    // The bar's right edge less its own padding: nothing of the bar's stands right of More.
+    // The bar's right edge less its own padding: nothing of the bar's stands right of You.
     const barEnd = phone.width - Number.parseFloat(getComputedStyle(bar).paddingInlineEnd);
     const rights = Array.from(document.querySelectorAll(".navigation__tab"), (tab) =>
       Math.round(tab.getBoundingClientRect().right),
     );
-    expect(Math.round(more.right)).toBe(Math.round(barEnd));
-    expect(Math.max(...rights)).toBe(Math.round(more.right));
-    expect(rights.at(-1)).toBe(Math.round(more.right));
-  });
-
-  it("stops its panel, against the right edge, and the panel's backdrop at the bar, which stays in reach", async () => {
-    await page.viewport(phone.width, phone.height);
-    mounted = await mount(shell());
-    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
-    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    const bar = boxOf(".navigation__tabs");
-    const panel = boxOf(".navigation__panel");
-    // As wide as the rail's open panel on a desktop, 208 px (tokens.css).
-    expect([panel.top, panel.right, panel.width, panel.bottom]).toEqual([
-      0,
-      phone.width,
-      208,
-      bar.top,
-    ]);
-    expect(boxOf(".navigation__backdrop").bottom).toBe(bar.top);
-    // A tab is still what a press there reaches, not the backdrop.
-    const home = boxOf('.navigation__tabs a[href="/"]');
-    const pressed = document.elementFromPoint(
-      home.left + home.width / 2,
-      home.top + home.height / 2,
-    );
-    expect(pressed?.closest(".navigation__tabs")).not.toBeNull();
-  });
-
-  it("scrolls its whole panel under its head where a phone held upright is too short for it, who is signed in its last row and scrolling with the others (the owner, 2026-12-16)", async () => {
-    await page.viewport(shortPhone.width, shortPhone.height);
-    mounted = await mount(shell(true));
-    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
-    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    const panel = document.querySelector<HTMLElement>(".navigation__panel");
-    const area = document.querySelector<HTMLElement>(".navigation__panel-area");
-    if (panel === null || area === null) {
-      throw new Error("the panel is not drawn");
-    }
-    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
-    // Its places do not scroll on their own: the panel scrolls as one.
-    expect(area.scrollHeight).toBe(area.clientHeight);
-    // Who is signed in is the panel's last row, under the window until the panel is scrolled to
-    // its end; the head stays at the panel's top before and after.
-    const padding = Number.parseFloat(getComputedStyle(panel).paddingBlockEnd);
-    const whoGap = (): number =>
-      panel.getBoundingClientRect().bottom - boxOf(".navigation__who").bottom;
-    expect(whoGap()).toBeLessThan(0);
-    panel.scrollTop = panel.scrollHeight;
-    await expect.poll(() => panel.scrollTop).toBeGreaterThan(0);
-    expect(boxOf(".navigation__panel-head").top).toBe(panel.getBoundingClientRect().top);
-    expect(whoGap()).toBeGreaterThanOrEqual(0);
-    expect(whoGap()).toBeLessThanOrEqual(padding + 0.5);
-    // Scrolled back, the head stays over the first row, nothing under it.
-    panel.scrollTop = 0;
-    await expect.poll(() => panel.scrollTop).toBe(0);
-    expect(boxOf(".navigation__panel-head").bottom).toBeLessThanOrEqual(
-      boxOf('.navigation__panel a[href="/"]').top + 0.5,
-    );
-  });
-
-  it("lists in its panel the favorites its height has room for, as the rail does, not the bar's two (the owner, 2026-12-16)", async () => {
-    const favoritesListed = (): number =>
-      document.querySelectorAll('.navigation__panel a[href^="/browse?library="]').length;
-    await page.viewport(phone.width, phone.height);
-    mounted = await mount(shell(false, 5));
-    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
-    // The bar keeps to two favorites; the panel has room for all five.
-    expect(document.querySelectorAll('.navigation__tabs a[href^="/browse?library="]').length).toBe(
-      2,
-    );
-    await userEvent.click(page.getByRole("button", { name: "Open menu" }));
-    await expect.poll(favoritesListed).toBe(5);
-    const panel = document.querySelector<HTMLElement>(".navigation__panel");
-    expect(panel?.scrollHeight).toBe(panel?.clientHeight);
-    // A shorter window has room for fewer, and the panel still has nothing to scroll.
-    await page.viewport(phone.width, 420);
-    await expect.poll(favoritesListed).toBeLessThan(5);
-    expect(favoritesListed()).toBeGreaterThan(0);
-    expect(panel?.scrollHeight).toBe(panel?.clientHeight);
+    expect(Math.round(you.right)).toBe(Math.round(barEnd));
+    expect(rights.at(-1)).toBe(Math.round(you.right));
+    const circle = boxOf(".navigation__tabs .account-menu__initial");
+    const homeIcon = boxOf('.navigation__tabs a[href="/"] svg');
+    expect(Math.round(circle.height)).toBe(Math.round(homeIcon.height));
   });
 
   it("shows a poster an arrow moves down to whole above the bar, its focus ring too", async () => {

@@ -6309,3 +6309,33 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Press All cast and crew: report whether everyone is listed.
   3. As a viewer, report whether no File information shows; as an admin, whether it does.
   (`web/apps/web/src/credits.tsx`, `web/apps/web/src/credits.css`, `web/apps/web/src/title.css`)
+- [ ] **VQ520** — The phone's three tabs and You's list (D755 §1, R81, R82): a phone has Home,
+  Libraries and You at the bottom and no drawer; You is the person's circle and leads to You's list.
+  Tests draw the bar in a desktop browser; only a phone shows whether the circle reads as You and the
+  bar sits clear of the home indicator. The owner, on staging, on the Android phone in Chrome and
+  then the iPhone in Safari, upright:
+  1. Signed in as an admin, look at the bar: report whether it shows Home, Libraries and You alone,
+     You as your circle, all three the same height and none cut off.
+  2. With something needing an admin (a failing file will do), report whether You carries the badge.
+  3. Press You: report whether its list shows Server first, then Account, This device, Your
+     libraries, Report a problem, Switch user or sign out, and About last, and whether You stays
+     marked on each of those pages.
+  4. Press Libraries: report whether the list of libraries opens, and closes at Libraries again and
+     at the phone's Back, the page kept.
+  5. Sign in as a viewer: report whether You's list has no Server and the bar no badge.
+  (`web/apps/web/src/navigation-tabs.tsx`, `web/apps/web/src/navigation-tabs.css`,
+  `web/apps/web/src/navigation-places.ts`)
+- [ ] **VQ521** — The television's foot of Server and You (D755 §1): a television's rail ends in
+  Server (an admin's) above You, the person's circle, with no Manage and no separate circle. Tests
+  press keys in a desktop browser; only a TV shows whether the d-pad reaches the foot and the circle
+  reads from the couch. The owner, on staging, signed in as an admin, on the TCL TV in TV Bro and
+  then a Fire TV in Silk:
+  1. From Home, move Left into the rail and Down to its foot: report whether Server and then You are
+     reached, in that order, and nothing after You.
+  2. Report whether You's circle is the size of the other icons and legible, and the open panel
+     names it with who is signed in to which household.
+  3. Press OK on You: report whether You's list opens with focus on its first row, and Back returns
+     to the rail.
+  4. Open Switch user or sign out from You's list: report whether Switch household is focused at once.
+  (`web/apps/web/src/navigation-place-items.tsx`, `web/apps/web/src/navigation-rail.css`,
+  `web/apps/web/src/navigation-places.ts`)
