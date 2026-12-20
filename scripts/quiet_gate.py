@@ -47,6 +47,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import gate_runs
+import known_flakes
 
 # Lines a passing step prints. Anything else is kept, so an unknown line is never hidden.
 NOISE = [re.compile(pattern) for pattern in (
@@ -102,14 +103,19 @@ def is_noise(line: str) -> bool:
     return not line.strip() or any(pattern.search(line) for pattern in NOISE)
 
 
-def summary(output: str, log: Path, failed_log: Path | None = None) -> str:
-    """The lines of a failed run worth reading, capped, with where the rest is."""
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def summary(output: str, log: Path, failed_log: Path | None = None, flakes: str | None = None) -> str:
+    """The lines of a failed run worth reading, capped, with where the rest is, and each registered
+    flake the whole output shows (known_flakes.py; flakes, the register's text, for a test)."""
     kept = [line for line in output.splitlines() if not is_noise(line)]
     shown = kept[:MAX_LINES]
     if len(kept) > MAX_LINES:
         shown.append(f"… {len(kept) - MAX_LINES} more lines")
     kept_note = f"; it is kept in {failed_log} until the next failure" if failed_log else ""
     shown.append(f"(the full output is in {log}{kept_note})")
+    shown += known_flakes.known_in(ANSI.sub("", output), flakes)
     return "\n".join(shown)
 
 

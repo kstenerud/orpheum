@@ -41068,3 +41068,27 @@ page draws them (D612).
 VQ524.
 
 **Status:** decided.
+
+## D765 — A flaky test is registered with its evidence, and each failure of it adds to the evidence and takes the next step, until a lasting fix
+
+**Decided by the owner** (2026-12-20: "When we identify flakes, what about putting them in a flakes
+list along with any diagnostics we've figured out. Then whenever a flake happens, you investigate a
+bit further, until we finally have enough info to put in a lasting fix"). Amends testing.md's "a
+flaky test is fixed or deleted": a flake seldom repeats on demand, so one occurrence was rarely
+enough to fix it, and each was noted once and lost.
+
+1. **The register.** `docs/contributors/flakes.md` lists each test seen to fail and then pass with
+   nothing changed: what it failed with, a string that shows it in a failure, each occurrence, and
+   its next step. A lasting fix's commit removes its entry.
+2. **Each failure adds to it.** When a listed flake fails, its occurrence is added and its next
+   step taken, before anything is re-run; a gate is never re-run blind.
+3. **The gate names it.** A failed gate's output that holds an entry's string names the entry under
+   the failure (`quiet_gate.py`, `known_flakes.py`).
+4. **Letting it through stays narrow.** Revert-red's reuse of a pass with nothing reverted at the
+   same commit (dependency-graph-audit-2026-12-20.md, step 4) may let a flake's red through once;
+   the register is where what such a flake did is kept. CI still retries nothing.
+
+**Proven by:** §3 `test_a_failure_holding_a_known_flakes_signature_names_its_entry`,
+`test_the_flake_register_names_a_signature_for_each_entry_that_knows_one`.
+
+**Status:** decided.

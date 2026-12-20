@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import known_flakes  # noqa: E402
 import quiet_gate as qg  # noqa: E402
 
 PASSING_NOISE = """ok  \tgithub.com/x/orpheum/internal/core/api\t13.9s
@@ -50,6 +51,25 @@ class Summary(unittest.TestCase):
         self.assertNotIn("started at", shown)
         self.assertNotIn("fast: passed", shown)
         self.assertIn("check-pr step slow: failed at 11:15:28 UTC", shown)
+
+    def test_a_failure_holding_a_known_flakes_signature_names_its_entry(self):
+        register = ("### F1 — one.test.tsx: a teardown\n\n**Seen as:** `Closing rpc while`\n\n"
+                    "### F2 — two.test.tsx: not yet known\n\n**Seen as:** not yet known.\n\n"
+                    "### F3 — three.test.tsx\n\n**Seen as:** `goes Down`\n")
+        # The signature far past the lines shown, and coloured as vitest colours it.
+        out = "\n".join(f"error {n}" for n in range(qg.MAX_LINES + 7)) + "\n\x1b[31mClosing rpc\x1b[39m while x\n"
+        shown = qg.summary(out, Path("/log"), flakes=register)
+        self.assertIn("A known flake, F1 (one.test.tsx: a teardown)", shown)
+        self.assertNotIn("F2", shown)
+        self.assertNotIn("F3", shown)
+        self.assertNotIn("known flake", qg.summary("error 1\n", Path("/log"), flakes=register))
+
+    def test_the_flake_register_names_a_signature_for_each_entry_that_knows_one(self):
+        entries = known_flakes.register(known_flakes.REGISTER.read_text(encoding="utf-8"))
+        self.assertTrue(entries, "docs/contributors/flakes.md has an entry the gate can recognise")
+        for flake, _, seen in entries:
+            self.assertRegex(flake, r"^F\d+$")
+            self.assertTrue(seen.strip())
 
     def test_a_long_failure_is_capped_and_says_how_much_is_left(self):
         shown = qg.summary("\n".join(f"error {n}" for n in range(qg.MAX_LINES + 7)), Path("/log"))

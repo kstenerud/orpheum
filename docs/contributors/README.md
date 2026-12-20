@@ -20,6 +20,7 @@ Docs for building and changing this project.
 | Find why the gates or test tiers got slower | [`test-weight.md`](test-weight.md) |
 | Record an improvement you spotted, or plan a code-fixing batch | [`code-debt.md`](code-debt.md) |
 | Record a video file that failed, or see which wait for a closer look | [`failing-files.md`](failing-files.md) |
+| Record a test that failed and then passed alone, or see what is known of one | [`flakes.md`](flakes.md) |
 | Run the project as the lead agent (agents, gates, staging, the owner's rules) | [`lead.md`](lead.md) |
 | Learn what a Claude Code hook did when it refused or blocked | [`hooks.md`](hooks.md) |
 

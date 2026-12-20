@@ -770,6 +770,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D762](working-notes.md#d762--a-guest-names-the-sessions-film-by-its-group-the-name-poster-and-length-travel-in-the-group-view-and-the-art-route-serves-its-viewer-that-poster-alone) A guest names the session's film by its group: the name, poster and length travel in the group view, and the art route serves its viewer that poster alone
 - [D763](working-notes.md#d763--the-bar-while-nothing-plays-shows-the-last-thing-played-at-any-place-which-homes-answer-carries-and-leaving-a-film-reads-again) The bar, while nothing plays, shows the last thing played at any place, which Home's answer carries and leaving a film reads again
 - [D764](working-notes.md#d764--where-the-browser-has-document-picture-in-picture-the-players--puts-the-film-in-a-window-of-the-pages-own-its-caption-the-pages-its-back-to-tab-and-close-told-apart-by-the-tab-coming-forward) Where the browser has Document picture-in-picture, the player's ← puts the film in a window of the page's own, its caption the page's, its back-to-tab and close told apart by the tab coming forward
+- [D765](working-notes.md#d765--a-flaky-test-is-registered-with-its-evidence-and-each-failure-of-it-adds-to-the-evidence-and-takes-the-next-step-until-a-lasting-fix) A flaky test is registered with its evidence, and each failure of it adds to the evidence and takes the next step, until a lasting fix
 
 ## Archived
 
