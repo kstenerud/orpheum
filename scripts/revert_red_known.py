@@ -61,7 +61,7 @@ from revert_red_attempts import Attempt
 
 GATE = "revert-red"
 NAME = "known-red"
-# Enough reverts for a batch and the commits after it; the oldest go first.
+# Enough reverts for a batch and the commits after it; the oldest kept go first (remember).
 KEPT = 2000
 
 
@@ -171,8 +171,14 @@ def remember(root: str, head: str, key: str, ran: list[str] | list[list[str]], v
                                  "byBackground": os.environ.get(background_probe.IN_BACKGROUND) == "1"}
         if kept_files:
             entry["files"] = kept_files
+        entry["kept"] = max((was.get("kept", 0) for was in reverts.values()), default=0) + 1
         reverts[stored] = entry
-        return {**(old or {}), "reverts": dict(list(reverts.items())[-KEPT:])}
+        # The oldest go by when each was kept, not by the record's order: last_run writes its keys
+        # sorted, so `[-KEPT:]` of it dropped the paths first in the alphabet, and every Go, Python
+        # and cast receiver verdict went at the next write, probed again by every check-pr (1999 of
+        # the 2000 kept were the web client's, check-pr of 2026-12-20).
+        newest = sorted(reverts.items(), key=lambda item: item[1].get("kept", 0))[-KEPT:]
+        return {**(old or {}), "reverts": dict(newest)}
     last_run.update(GATE, NAME, change)
 
 

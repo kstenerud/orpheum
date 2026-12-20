@@ -81,6 +81,16 @@ class Known(unittest.TestCase):
             self.remember()
             self.assertEqual(known.known(self.root, self.head, self.key, rr.BROWSER_DEFERRED)["verdict"], "RED_TEST")
 
+    def test_the_record_drops_the_verdict_kept_longest_ago_whatever_its_path(self):
+        # The record is written with its keys sorted; dropped by that order, every Go, Python and
+        # cast receiver verdict went at the next write (check-pr of 2026-12-20).
+        with self.repo.cwd(), mock.patch.object(known, "KEPT", 2):
+            for key in ("z/kept first", "a/kept second", "m/kept third"):
+                known.remember(self.root, self.head, key, ["go", "test", "./internal/a/..."], "RED_TEST", "red")
+            self.assertIsNone(known.known(self.root, self.head, "z/kept first"))
+            self.assertEqual(known.known(self.root, self.head, "a/kept second")["verdict"], "RED_TEST")
+            self.assertEqual(known.known(self.root, self.head, "m/kept third")["verdict"], "RED_TEST")
+
     def test_a_green_whose_runs_read_something_unknown_is_not_kept(self):
         with self.repo.cwd():
             known.remember(self.root, self.head, self.key, [["go", "test", "./internal/a"], ["make", "browser-tier"]],
