@@ -199,8 +199,8 @@ describe("a series' next episode pressed", () => {
     );
     shown = await mount(withServices(<Series id={6} />, { ...served, navigation }));
     const { container } = shown;
-    await settleUntil(() => container.querySelector(".title__play") !== null);
-    return { navigation, api: served.api, play: container.querySelector(".title__play") };
+    await settleUntil(() => container.querySelector(".title__play-link") !== null);
+    return { navigation, api: served.api, play: container.querySelector(".title__play-link") };
   }
 
   it("warms its next episode up as its Play is pressed, not once the Play page draws (the web client's architecture audit of 2026-11-10, Playback 1)", async () => {

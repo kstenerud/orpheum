@@ -146,10 +146,10 @@ describe("a title's File information", () => {
     expect(details).not.toContain("ttf");
     expect(details).not.toContain("Play");
     // Play is the actions row's first, above the synopsis, not a file's below the cast (R8): the
-    // one Play, a link (D755 §3).
+    // one Play, a link (D755 §3), its triangle alone, named Play (the owner, 2026-12-20).
     expect(markup).toMatch(
-      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
+      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><a [^>]*class="icon-button title__play-link"[^>]*aria-label="Play"[^>]*><svg[^]*?<\/svg><\/a>/u,
     );
-    expect(markup.match(/class="title__play"/gu)).toHaveLength(1);
+    expect(markup.match(/title__play-link"/gu)).toHaveLength(1);
   });
 });

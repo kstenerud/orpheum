@@ -129,6 +129,11 @@ export interface AppShellProps {
   /** Whether the person's role may host Watch Together, which shows them its sign while it is off. */
   readonly canHostWatchTogether: boolean;
   readonly currentScreen: Route["screen"];
+  /**
+   * Whether the screen stands alone, with no navigation and no bar of what plays: a guest's page
+   * while it asks them to answer their link (useIsTheJoinAsked).
+   */
+  readonly isAlone?: boolean | undefined;
   readonly onSignOut: () => void;
   /** Who is signed in, and on which device, once known: said in the navigation. */
   readonly signedInAs:
@@ -207,7 +212,7 @@ function placesOf(shell: AppShellProps): (group: Destination["group"]) => JSX.El
 function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm }): JSX.Element {
   const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
   const own = useOwnDialogs(props.onSignOut);
-  const hasNavigation = props.currentScreen !== "play";
+  const hasNavigation = props.currentScreen !== "play" && props.isAlone !== true;
   const hasAdmin = props.isAdmin || props.administersFromHomeAt !== undefined;
   const moving = useLibraryOrderMoving(
     props.libraryOrder,
@@ -241,13 +246,22 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
           </LibraryOrderMovingContext>
         </CanStartTogetherContext>
       </ShellMain>
-      {/* The bar on every page, the Play page's and a guest's own among them, never on a television
-          (D752; the revamp's slice 2): the page's one connection is the session's too (D759). */}
-      {props.form === "television" ? null : (
-        <NowPlayingPlace form={props.form} hasLastPlayed={props.currentScreen !== "play"} />
-      )}
+      <ShellBar form={props.form} currentScreen={props.currentScreen} isAlone={props.isAlone} />
       {own.dialogs}
     </div>
+  );
+}
+
+/**
+ * The bar on every page, the Play page's and a guest's own among them, never on a television (D752;
+ * the revamp's slice 2), nor under a screen standing alone: the page's one connection is the
+ * session's too (D759).
+ */
+function ShellBar(
+  props: Pick<AppShellProps, "currentScreen" | "isAlone"> & { readonly form: NavigationForm },
+): JSX.Element | null {
+  return props.form === "television" || props.isAlone === true ? null : (
+    <NowPlayingPlace form={props.form} hasLastPlayed={props.currentScreen !== "play"} />
   );
 }
 

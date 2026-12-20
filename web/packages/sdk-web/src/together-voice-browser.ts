@@ -461,13 +461,13 @@ export interface BrowserVoiceDevices extends VoiceDevices<MediaStream> {
   readonly subscribeToTapWaiting: (listener: () => void) => () => void;
   /** From a tap: plays the voices that waited for one. */
   readonly playAtTap: () => void;
-  /** Closes the audio context: once voice is over. */
+  /** Lets go of the page's audio context, kept for the next voice, and the microphone: once voice is over. */
   readonly close: () => void;
 }
 
 /**
- * The browser's microphone and RTCPeerConnection for voice, its voices played through one Web
- * Audio context. The context is made as voice is first heard, as the page opens, and resumed at
+ * The browser's microphone and RTCPeerConnection for voice, its voices played through the page's one
+ * Web Audio context (pageVoiceContext). The context is made as voice is first heard, and resumed at
  * once where the browser lets it, else at the person's next tap (resumeAtTaps); its voices play
  * through their elements meanwhile (D281 §1).
  */
@@ -475,7 +475,25 @@ export function browserVoiceDevices(): BrowserVoiceDevices {
   return new BrowserDevices();
 }
 
-/** browserVoiceDevices's devices: one audio context for voice, and the microphone open now. */
+/** The page's audio context for voice (pageVoiceContext), once made. */
+let pageContext: AudioContext | undefined;
+
+/**
+ * The page's one audio context for voice, made as voice is first readied and kept while the page
+ * lasts, every voice's devices playing through it, so a tap that readied one voice readies the next:
+ * a signed-in guest's Join readied the devices of the page it left, the voice of the Play page it
+ * went to made a context of its own after the tap, and Firefox for Android kept that one suspended,
+ * no voice heard until the guest's microphone opened (the owner's test, 2026-12-20).
+ */
+function pageVoiceContext(): AudioContext {
+  if (pageContext === undefined || pageContext.state === "closed") {
+    pageContext = new AudioContext();
+    resumeAtTaps(pageContext, document);
+  }
+  return pageContext;
+}
+
+/** browserVoiceDevices's devices: the page's audio context for voice, and the microphone open now. */
 class BrowserDevices implements BrowserVoiceDevices {
   #context: AudioContext | undefined;
   /** The microphone open now, levelled or not. */
@@ -500,9 +518,9 @@ class BrowserDevices implements BrowserVoiceDevices {
       // voice nor the film, even after its tap for sound (the owner's VQ30, 2026-10-12). The session
       // plays as a film app's; the microphone, when it opens, makes it a call again.
       endCallAudio();
-      this.#context = new AudioContext();
+      this.#context = pageVoiceContext();
       this.#context.addEventListener("statechange", this.#waiting.changed);
-      resumeAtTaps(this.#context, document);
+      this.#waiting.changed();
       void this.#context.resume().catch(() => undefined);
     }
   };
@@ -569,7 +587,8 @@ class BrowserDevices implements BrowserVoiceDevices {
   readonly close = (): void => {
     this.#stopTaps();
     this.#releaseMicrophone();
-    void this.#context?.close().catch(() => undefined);
+    // The page's context is kept for the next voice, readied by the taps this one had (pageVoiceContext).
+    this.#context?.removeEventListener("statechange", this.#waiting.changed);
     this.#context = undefined;
   };
 

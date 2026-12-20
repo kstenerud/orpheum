@@ -252,7 +252,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /items/103": filmDetail(103, "Film 3") }, "/titles/103"),
     );
-    await drawn(".title__play");
+    await drawn(".title__play-link");
     expect(await unreachedInMain()).toEqual([]);
   });
 
@@ -317,14 +317,14 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /items/20": glassTide }, "/series/20"),
     );
-    await drawn(".title__play");
+    await drawn(".title__play-link");
     // Its order chosen under its "…", rarely used (the owner, 2026-10-29), not on the page.
     expect(document.querySelector("main select")).toBeNull();
     expect(document.querySelector("main .more-actions__button")).not.toBeNull();
     expect(await unreachedInMain()).toEqual([]);
     // From its Play: the walk above ends where its last arrow left it, which may be the rail, and
     // Down in the rail stays in it.
-    document.querySelector<HTMLElement>(".title__play")?.focus();
+    document.querySelector<HTMLElement>(".title__play-link")?.focus();
     expect(await pressUntil("{ArrowDown}", () => isFocusIn(".series__seasons"))).toBe(true);
     expect(await pressUntil("{ArrowRight}", () => isFocusOnLinkTo("/series/20?season=2"))).toBe(
       true,

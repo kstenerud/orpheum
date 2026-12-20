@@ -180,7 +180,7 @@ describe("a title's actions row, by a remote", () => {
     );
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("More actions");
-    expect(document.querySelector(".title-head__actions .title__play")).toBeNull();
+    expect(document.querySelector(".title-head__actions .title__play-link")).toBeNull();
     // Mark as watched is the "…"'s, no longer loose in the row (plans/info-page-revamp.md).
     expect(document.querySelector(".title-head__actions .watched-marking")).toBeNull();
     await userEvent.keyboard("{Enter}");
@@ -233,7 +233,7 @@ describe("a title's actions row, by a remote", () => {
     );
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("More actions");
-    expect(document.querySelector(".title-head__actions .title__play")).toBeNull();
+    expect(document.querySelector(".title-head__actions .title__play-link")).toBeNull();
   });
 
   // The actions row is a row (title-head.tsx): Right at its end stays, as at a poster row's end
@@ -488,7 +488,7 @@ describe("a title page's picture, synopsis, fold and Play", () => {
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /items/103": watched }, "/titles/103"),
     );
-    await expect.poll(() => document.querySelector(".title__play-icon") !== null).toBe(true);
+    await expect.poll(() => document.querySelector(".title__play-link") !== null).toBe(true);
   }
 
   it("draws the watched check inside its picture, in the picture's top end corner", async () => {
@@ -524,19 +524,17 @@ describe("a title page's picture, synopsis, fold and Play", () => {
     expect(whole.bottom - last.bottom).toBeCloseTo(tokenPx("--space-2") + tokenPx("--space-4"), 0);
   });
 
-  it("draws Play's triangle at its size, before its word, apart from it", async () => {
+  it("draws Play as its triangle alone, at an icon button's size, between the ⏮ and ⏭'s place, named Play", async () => {
     await watchedFilmPage();
-    const play = document.querySelector<HTMLElement>(".title__play");
-    const icon = play?.querySelector(".title__play-icon")?.getBoundingClientRect() ?? new DOMRect();
-    expect(icon.width).toBeCloseTo(20, 0);
-    expect(icon.height).toBeCloseTo(20, 0);
-    const word = [...(play?.childNodes ?? [])].find((node) => node.nodeType === Node.TEXT_NODE);
-    expect(word?.textContent).toBe("Play");
-    const range = document.createRange();
-    range.selectNodeContents(word ?? document.body);
-    const text = range.getBoundingClientRect();
-    expect(text.left).toBeGreaterThan(icon.right);
-    expect(text.left - icon.right).toBeCloseTo(tokenPx("--space-2"), 0);
+    const play = document.querySelector<HTMLElement>(".title__play-link");
+    expect(play?.getAttribute("aria-label")).toBe("Play");
+    expect(play?.textContent).toBe("");
+    const box = play?.getBoundingClientRect() ?? new DOMRect();
+    expect(box.width).toBeCloseTo(tokenPx("--size-control"), 0);
+    expect(box.height).toBeCloseTo(tokenPx("--size-control"), 0);
+    const icon = play?.querySelector("svg")?.getBoundingClientRect() ?? new DOMRect();
+    expect(icon.width).toBeCloseTo(24, 0);
+    expect(icon.height).toBeCloseTo(24, 0);
   });
 
   it("lays Play out in the actions row itself, its holder drawing no box of its own", async () => {

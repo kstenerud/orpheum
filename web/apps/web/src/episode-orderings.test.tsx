@@ -88,7 +88,7 @@ describe("a series in the ordering its person chose (episode-orderings.md §4)",
     expect(
       renderToStaticMarkup(withServices(<SeriesView series={inDVDOrder} season={2} />)),
     ).toContain(">Part 2</h2>");
-    expect(markup).toContain(">Play Disc 1 · 2</a>");
+    expect(markup).toContain('aria-label="Play Disc 1 · 2"');
     expect(markup).toContain(">Not in this order</h2>");
     expect(markup).not.toContain("Season 1");
   });
@@ -100,7 +100,7 @@ describe("a series in the ordering its person chose (episode-orderings.md §4)",
       nextUp: { ...nextUp, numberInGroup: 812 },
     };
     expect(renderToStaticMarkup(withServices(<SeriesView series={absolute} />))).toContain(
-      ">Play Episode 812</a>",
+      'aria-label="Play Episode 812"',
     );
   });
 

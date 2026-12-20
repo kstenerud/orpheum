@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The bar while nothing plays (D752; the revamp's slice 2): the last thing its person played, where
- * they stopped and Play, then the chips (now-playing-chips.tsx). In the first page's code, as every
+ * The bar while nothing plays (D752, D766): ×, the last thing its person played, where they stopped,
+ * ▶, then the pill (now-playing-chips.tsx); the pill alone with nothing to show. In the first page's code, as every
  * page but a television's draws it; the playing form's code loads once something is on
  * (now-playing-code.tsx).
  */
@@ -10,30 +10,46 @@
 import "./now-playing-words.ts";
 import "./now-playing.css";
 
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useRowNamer, type ContinueWatchingRow } from "./continue-watching.tsx";
 import { clockText } from "./date-time-text.ts";
+import { useEndsAt } from "./ends-at.ts";
 import { coversBottomAttribute } from "./focus-engine.ts";
-import type { HomeRows } from "./home-read.ts";
+import { useHideLastPlayed, useHomeForTheBar } from "./home-read.ts";
 import { Link } from "./link.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
-import { NowPlayingChips } from "./now-playing-chips.tsx";
-import { PlayIcon } from "./player-icons.tsx";
+import { NowPlayingPill } from "./now-playing-chips.tsx";
+import { IconButton } from "./icon-button.tsx";
+import { CloseIcon, PlayIcon } from "./player-icons.tsx";
+import { canOpenInItsWindow, openInItsWindow } from "./picture-in-picture-kept.ts";
 import { Poster } from "./poster.tsx";
-import { fromTheStart, resumes, type Route } from "./router.ts";
+import { resumes, type Route } from "./router.ts";
+import { useServices } from "./services.ts";
 import { useSessionOutput } from "./session-store.ts";
 import { useCompany } from "./together-membership.ts";
-import { useHeldAnswer } from "./use-resource.ts";
 
 /** The bar's form: a wide bar beside the rail, or a phone's two rows over its tabs. */
 export type BarForm = Exclude<NavigationForm, "television">;
 
-/** The bar's class in its form: the phone's is its film row over its chip row. */
-export function barClassOf(form: BarForm, isIdle: boolean): string {
-  const classes = ["now-playing"];
-  if (isIdle) {
+/**
+ * What the bar shows: something playing, the last thing played (the idle bar), or the pill alone, a
+ * 48 px row (D766 §B13).
+ */
+export type BarState = "playing" | "lastPlayed" | "pill";
+
+/** The bar's class of each state, written whole so a stylesheet's rule finds its code. */
+const stateClasses: Readonly<Record<BarState, string>> = {
+  playing: "now-playing--playing",
+  lastPlayed: "now-playing--lastPlayed",
+  pill: "now-playing--pill",
+};
+
+/** The bar's class in its state and form: the phone's is two rows. */
+export function barClassOf(form: BarForm, state: BarState): string {
+  const classes = ["now-playing", stateClasses[state]];
+  if (state !== "playing") {
     classes.push("now-playing--idle");
   }
   if (form === "tabs") {
@@ -45,7 +61,7 @@ export function barClassOf(form: BarForm, isIdle: boolean): string {
 /**
  * What the bar's element carries in both its forms: it stands fixed over the page's foot, and a
  * control focused under it is scrolled clear of it (coversBottomAttribute), so the page's last
- * controls never sit behind it, level with its chips: Down from the last of them reaches the chips,
+ * controls never sit behind it, level with its pill: Down from the last of them reaches the pill,
  * and Right at a row's end there stays in the row.
  */
 export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute, "">> = {
@@ -53,96 +69,159 @@ export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute
 };
 
 /**
- * The idle bar: its film row, the last played where hasLastPlayed (none on the Play page, whose film
- * it is, nor for a guest by link, who has no history to read), and its chips.
+ * The idle bar: the last played where hasLastPlayed (none on the Play page, whose film it is, nor for
+ * a guest by link, who has no history to read) and its person has not hidden it, in the bar's four
+ * parts (D766 §B1); else the pill alone (B13). Talk, given in a session before its first film, stands
+ * before the pill in either: it is there the whole session, not only while a film plays (the owner,
+ * 2026-12-20).
  */
 export function IdleBar(props: {
   readonly form: BarForm;
   readonly hasLastPlayed: boolean;
+  /** Talk, in a session (now-playing-bar.tsx); this code loads none of the session's own. */
+  readonly talk?: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
   const isGuest = useCompany().kind === "guest";
+  const isWanted = props.hasLastPlayed && !isGuest;
+  const row = useHomeForTheBar(isWanted)?.lastPlayed;
+  const shown = isWanted && row !== undefined && row.unavailable === undefined ? row : undefined;
+  const isPhone = props.form === "tabs";
+  const pill = (
+    <div className="now-playing__end">
+      {props.talk}
+      <NowPlayingPill isCompact={isPhone} />
+    </div>
+  );
+  if (shown === undefined) {
+    return (
+      <section
+        className={barClassOf(props.form, "pill")}
+        aria-label={t("nowPlaying.bar")}
+        {...barCoversThePagesFoot}
+      >
+        <div className="now-playing__control-row">{pill}</div>
+      </section>
+    );
+  }
   return (
     <section
-      className={barClassOf(props.form, true)}
+      className={barClassOf(props.form, "lastPlayed")}
       aria-label={t("nowPlaying.bar")}
       {...barCoversThePagesFoot}
     >
       <div className="now-playing__film-row">
-        {props.hasLastPlayed && !isGuest ? <LastPlayed /> : null}
+        {isPhone ? null : <HideButton />}
+        <LastPlayed row={shown} />
+        {isPhone ? <HideButton /> : null}
       </div>
-      <div className="now-playing__chip-row">
-        <NowPlayingChips isCompact={props.form === "tabs"} />
+      <div className="now-playing__control-row">
+        <div className="now-playing__transport">
+          <PlayLastPlayed row={shown} />
+        </div>
+        {pill}
       </div>
     </section>
   );
 }
 
+/** The idle bar's ×: its last thing played hidden, on every device of the person's (B13). */
+function HideButton(): JSX.Element {
+  const { t } = useTranslation();
+  const { isBusy, hide } = useHideLastPlayed();
+  return (
+    <IconButton
+      size="bar"
+      label={t("nowPlaying.close")}
+      icon={<CloseIcon />}
+      isDisabled={isBusy}
+      onClick={hide}
+    />
+  );
+}
+
 /**
  * The film last played, at any place (D763: just started, partway or finished), from Home's read as
- * the tab holds it (useHeldAnswer: the bar reads nothing of its own on any page; leaving a film reads
- * Home again, play-video.ts), its poster, name and where its person stopped, a press to its Play page;
- * and Play (PlayWords), which starts where the title page's would. Nothing before a page has read
- * Home, nor with nothing played or the film unreadable now: the chips stand alone.
+ * the tab holds it, read by the bar where the tab holds none (useHomeForTheBar); leaving a film reads
+ * Home again (play-video.ts): its poster, name, where its person stopped and when it would end, one
+ * press to its Play page (D766 §B4).
  */
-function LastPlayed(): JSX.Element | null {
-  const { t, i18n } = useTranslation();
-  const home = useHeldAnswer<HomeRows>("home");
+function LastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
   const nameOf = useRowNamer();
-  const row = home?.lastPlayed;
-  if (row === undefined || row.unavailable !== undefined) {
-    return null;
-  }
-  const to = playRouteOf(row);
+  const { row } = props;
   return (
-    <>
-      <Link to={to} className="now-playing__open">
-        <span className="now-playing__thumb">
-          <Poster sourceSha256={row.posterSha256} isTile />
-        </span>
-        <span className="now-playing__words">
-          <span className="now-playing__title">{nameOf(row)}</span>
-          {row.durationMs > 0 ? (
-            <span className="now-playing__state">
-              {t("nowPlaying.place", {
-                at: clockText(Math.min(row.positionMs, row.durationMs), i18n.language),
-                length: clockText(row.durationMs, i18n.language),
-              })}
-            </span>
-          ) : null}
-        </span>
-      </Link>
-      <PlayWords row={row} />
-    </>
+    <Link to={playRouteOf(row)} className="now-playing__open">
+      <span className="now-playing__thumb">
+        <Poster sourceSha256={row.posterSha256} isTile />
+      </span>
+      <span className="now-playing__words">
+        <span className="now-playing__title">{nameOf(row)}</span>
+        {row.durationMs > 0 ? (
+          <TimesLine atMs={row.positionMs} durationMs={row.durationMs} />
+        ) : null}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * The idle bar's transport, ▶ alone, an icon with no words (D766 §B5): the last thing played from
+ * where its person stopped, on its Play page.
+ */
+/**
+ * The idle bar's ▶: on a computer, alone and its output here, it opens the film in a window over the
+ * page, which stays (D766 §2, openInItsWindow); where no window can open, on a handheld or in
+ * company, it opens the Play page.
+ */
+function PlayLastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const company = useCompany();
+  const output = useSessionOutput();
+  const isAlone = company.kind === "alone" && output.where.kind === "here";
+  const route = playRouteOf(props.row);
+  const inItsWindow = (): boolean => {
+    if (!isAlone || !canOpenInItsWindow()) {
+      return false;
+    }
+    openInItsWindow(route, navigation);
+    return true;
+  };
+  return (
+    <Link
+      to={route}
+      className="now-playing__play"
+      label={t("nowPlaying.play")}
+      followsInstead={inItsWindow}
+    >
+      <PlayIcon className="now-playing__play-icon" />
+    </Link>
+  );
+}
+
+/**
+ * Where it stands, its length and when it ends if it plays on from there (D766 §B4): "18:02 / 44:10
+ * · Ends 21:40", Ends moving on with the clock while it stands still (useEndsAt).
+ */
+export function TimesLine(props: {
+  readonly atMs: number;
+  readonly durationMs: number;
+}): JSX.Element {
+  const { t, i18n } = useTranslation();
+  const at = Math.min(props.atMs, props.durationMs);
+  const ends = useEndsAt(props.durationMs - at, i18n.language);
+  const place = t("nowPlaying.place", {
+    at: clockText(at, i18n.language),
+    length: clockText(props.durationMs, i18n.language),
+  });
+  return (
+    <span className="now-playing__state">
+      {ends === undefined ? place : `${place} · ${t("nowPlaying.endsAt", { time: ends })}`}
+    </span>
   );
 }
 
 /** The Play page of row's film, from where its person stopped. */
 function playRouteOf(row: ContinueWatchingRow): Extract<Route, { screen: "play" }> {
   return { screen: "play", fileId: row.fileId, itemId: row.id, start: resumes };
-}
-
-/**
- * Play, by what is on, as the title page's Play says it (play-button.tsx): Play for everyone, from
- * the start, while this tab hosts a session; Play on ‹screen› with a screen picked and nothing on it
- * (R31), whose Play page sends the film there; else Play, from where its person stopped.
- */
-function PlayWords(props: { readonly row: ContinueWatchingRow }): JSX.Element {
-  const { t } = useTranslation();
-  const { where } = useSessionOutput();
-  const isHosting = useCompany().kind === "hosting";
-  const screen = where.kind === "another" && !where.isOver ? where.cast.receiverName : undefined;
-  const to = playRouteOf(props.row);
-  const words = ((): string => {
-    if (isHosting) {
-      return t("nowPlaying.playForEveryone");
-    }
-    return screen === undefined ? t("nowPlaying.play") : t("nowPlaying.playOn", { screen });
-  })();
-  return (
-    <Link to={isHosting ? { ...to, start: fromTheStart } : to} className="now-playing__play">
-      <PlayIcon className="now-playing__play-icon" />
-      {words}
-    </Link>
-  );
 }

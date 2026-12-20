@@ -75,8 +75,8 @@ export interface ControlSetOf extends QueuePlace {
  * control this person may not use is not shown at all, never greyed (R24, R45): a guest without
  * control keeps the volume and the timeline, which is not a control here.
  *
- * - The computer's bar: the 10 s steps for a film or an episode, previous for music (R11).
- * - The phone's bar: pause and next, nothing else (R11).
+ * - The bar, a computer's and a phone's alike: previous, pause and next within a queue, pause alone
+ *   for a film; no steps (D766 §2, B6).
  * - The pad: every control, previous and next only within a queue, the volume where the screen
  *   reports a level (R43).
  * - The overlay: its way up, previous and next within a queue, the steps and pause, then the sound
@@ -102,13 +102,10 @@ function transportOf(of: ControlSetOf): Partial<Record<Control, boolean>> {
 
 /** What a surface changes of the transport, and its own controls. */
 function formsOwn(of: ControlSetOf): Partial<Record<Control, boolean>> {
-  const isMusic = of.kind === "music";
-  const canStep = of.rights.canSeek && !isMusic;
   switch (of.form) {
     case "desktopBar":
-      return { seekBack: canStep, seekForward: canStep, ...(isMusic ? {} : { previous: false }) };
     case "phoneBar":
-      return { previous: false, seekBack: false, seekForward: false };
+      return { seekBack: false, seekForward: false };
     case "pad":
       return { volume: of.hasLevel };
     case "overlay":

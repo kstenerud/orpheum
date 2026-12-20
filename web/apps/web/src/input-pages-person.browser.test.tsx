@@ -131,7 +131,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(document.activeElement?.getAttribute("type")).toBe("password");
   });
 
-  it("starts Watch Together by OK in the session sheet, opened from a title's page by the bar's company chip, makes a link in it, and Done closes it (D384 §2, D752 §4, D755 §3)", async () => {
+  it("starts Watch Together by OK in the session sheet, opened from a title's page by the bar's pill, makes a link in it, and Done closes it (D384 §2, D752 §4, D755 §3, D766 §3)", async () => {
     window.sessionStorage.clear();
     await page.viewport(width, height);
     const server = fakeTogetherServer();
@@ -161,12 +161,12 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await expect.poll(() => server.openedCount()).toBeGreaterThan(0);
     await server.accept();
     await server.say({ type: "sending" });
-    // Watch Together starts in the session sheet the bar's company chip opens, Play having no picker
-    // (D752 §4, D755 §3).
-    const companyChip = (): HTMLElement | null =>
-      document.querySelectorAll<HTMLElement>(".now-playing__chips .session-chip")[1] ?? null;
-    await expect.poll(() => companyChip() !== null).toBe(true);
-    companyChip()?.focus();
+    // Watch Together starts in the session sheet the bar's pill opens, Play having no picker (D752
+    // §4, D755 §3, D766 §3).
+    const pill = (): HTMLElement | null =>
+      document.querySelector<HTMLElement>(".now-playing .session-chip");
+    await expect.poll(() => pill() !== null).toBe(true);
+    pill()?.focus();
     await press("{Enter}");
     const sheet = 'dialog[aria-label="Playing on and watching with"][open]';
     await drawn(sheet);

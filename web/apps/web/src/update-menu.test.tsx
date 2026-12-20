@@ -32,6 +32,7 @@ const newer: Update = {
  */
 const shellAnswers = {
   "GET /libraries": [200, { libraries: [] }],
+  "GET /home": [200, { continueWatching: [] }], // the idle bar reads it ahead
   "GET /needs-attention": [
     200,
     {

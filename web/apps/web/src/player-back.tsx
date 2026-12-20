@@ -29,20 +29,30 @@ import type { Crumb } from "./upward.ts";
  * left, the video videoOf reads as it is pressed going into picture-in-picture first where it plays
  * alone here and the browser has it (useBackPress). Over the film (isOverTheFilm), the same ← at the
  * overlay's top-left with the parent's name after it (R51, R58), the mark by which Up next's offer
- * hears a press on it to put itself away (up-next-offer.ts).
+ * hears a press on it to put itself away (up-next-offer.ts). Under the film, heading, the name of
+ * what plays, after the ←, part of its press: a tap on the name goes up as one on the arrow does (the
+ * owner, 2026-12-20: "the film title should be considered part of the back button").
  */
 export function BackArrow(props: {
   readonly parent: Crumb | undefined;
   readonly videoOf: () => HTMLVideoElement | null;
   readonly isOverTheFilm?: boolean | undefined;
+  readonly heading?: string | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { to, press } = useBackPress(props.parent, props.videoOf);
   const isOver = props.isOverTheFilm === true;
+  const isTitled = !isOver && props.heading !== undefined;
   return (
     <a
       href={routeHref(to)}
-      className={isOver ? `player-back ${overlayUpClass}` : "player-back"}
+      className={[
+        "player-back",
+        isOver ? overlayUpClass : "",
+        isTitled ? "player-back--titled" : "",
+      ]
+        .filter((name) => name !== "")
+        .join(" ")}
       aria-label={t("trail.back", { name: props.parent?.label ?? t("trail.home") })}
       onClick={press}
       {...(isOver ? {} : beforeArrivalMark)}
@@ -53,6 +63,7 @@ export function BackArrow(props: {
           {props.parent.label}
         </span>
       ) : null}
+      {isTitled ? <h1 className="play__title">{props.heading}</h1> : null}
     </a>
   );
 }

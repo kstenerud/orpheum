@@ -10,10 +10,7 @@
 import type { CastSending } from "@orpheum/sdk/live-connection";
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 
-import type { SequenceMoves } from "./player-control.ts";
 import { startAtOrResume } from "./router.ts";
-import { useRemotePrevious } from "./cast-remote-choices.tsx";
-import { useCastRequests } from "./cast-requests.ts";
 import type { PlaysHereFrom } from "./castee-cast-end.ts";
 import type { WorkedSession } from "./castee-target.ts";
 import { useServices } from "./services.ts";
@@ -120,23 +117,4 @@ export function RemoteButtons(props: {
       {props.children}
     </div>
   );
-}
-
-/**
- * The remote's ⏮ and ⏭: ⏮ plays the previous episode in the cast (useRemotePrevious), ⏭ moves the
- * cast on to the next, as its Up next does, where one can play next.
- */
-export function useRemoteMoves(sent: CastSending, around: AroundFile | undefined): SequenceMoves {
-  const { moveOn } = useCastRequests();
-  const previous = useRemotePrevious(sent, around?.previous);
-  const upNext = around?.upNext;
-  if (upNext === undefined || upNext.episode.unavailable !== undefined) {
-    return previous;
-  }
-  return {
-    ...previous,
-    next: () => {
-      moveOn(sent.castId).catch(() => undefined); // the cast goes on as it was
-    },
-  };
 }

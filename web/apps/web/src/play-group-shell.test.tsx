@@ -248,10 +248,12 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  it("leaves from the session's panel, opened by the bar's chip of who watches: the page staying, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07; R25)", async () => {
+  it("leaves from the session's panel, opened by the bar's pill: the page staying, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07; R25)", async () => {
     const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
     const { services, heard, sockets } = made;
-    await click(mounted.container.querySelector('.session-chip[aria-label^="Watching with: "]'));
+    await click(
+      mounted.container.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
+    );
     // The panel reads the page's one connection, the bar's: it opens none of its own.
     await settleUntil(() => isSessionPanelOpen());
     expect(sockets.session.openedCount()).toBe(1);
@@ -488,6 +490,46 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     // One device of the page's, from the join to the film: never one per part (the bar, the player,
     // the voice), which the others saw as several of this person's.
     expect(sessions.map((socket) => socket.role)).toEqual(["both"]);
+    mounted.unmount();
+  });
+
+  // The owner, 2026-12-20: "When joining a watch together, it's showing the rest of the UI, which is
+  // confusing. They should only have the option to answer the join request."
+  it("is asked to answer their link alone, no navigation nor bar, and has the shell back once joined", async () => {
+    const { services, sockets } = signedInGuest("/together#link-secret", {
+      "POST /together/join/check": [204, undefined],
+      "POST /together/join": [
+        200,
+        { sessionId: 1, memberId: 2, membershipCredential: "viewer-credential", locator: "" },
+      ],
+    });
+    window.localStorage.clear(); // not a member yet: the link joins
+    const mounted = await mount(withServices(<App />, services));
+    await sockets.live.accept();
+    const { container } = mounted;
+    await settleUntil(() => container.textContent.includes("You'll join as Gran"));
+    expect(container.querySelector("nav")).toBeNull();
+    expect(container.querySelector(".now-playing")).toBeNull();
+    await click(buttonWithText(container, "Join"));
+    await settleUntil(() => sockets.session.openedCount() > 0);
+    await sockets.session.acceptEach();
+    await sockets.session.say(welcome);
+    await settleUntil(() => container.querySelector("nav.navigation") !== null);
+    expect(container.querySelector(".now-playing")).not.toBeNull();
+    mounted.unmount();
+  });
+
+  it("is asked to answer their link alone by link alone too: no bar", async () => {
+    const sockets = liveAndSession(1);
+    const services = {
+      ...servedBy({ ...iceOfSessionOne, "POST /together/join/check": [204, undefined] }),
+      navigation: createNavigation(fakePlace("/together#link-secret")),
+      openTogetherSocket: sockets.openSocket,
+    };
+    const mounted = await mount(withServices(<App />, services));
+    await settleUntil(() => buttonWithText(mounted.container, "Join") !== undefined);
+    expect(mounted.container.querySelector("nav")).toBeNull();
+    expect(mounted.container.querySelector(".now-playing")).toBeNull();
     mounted.unmount();
   });
 

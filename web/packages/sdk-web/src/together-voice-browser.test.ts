@@ -192,6 +192,59 @@ describe("an iPhone's audio session as voice is first heard (D281)", () => {
   });
 });
 
+// The owner's test, 2026-12-20: a signed-in guest's Join readied one voice's context, the Play page's
+// voice made its own after the tap, and Firefox for Android kept that one suspended: nothing heard.
+describe("the page's one audio context for voice", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("is the one a tap readied for an earlier voice, kept as that voice closes", async () => {
+    const made: FakeContext[] = [];
+    class FakeContext {
+      state: AudioContextState = "suspended";
+      closed = 0;
+      constructor() {
+        made.push(this);
+      }
+      addEventListener(): void {
+        // a state change is not looked at here
+      }
+      removeEventListener(): void {
+        // nor its end
+      }
+      resume(): Promise<void> {
+        this.state = "running";
+        return Promise.resolve();
+      }
+      close(): Promise<void> {
+        this.closed += 1;
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("navigator", {});
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- the browser's own name
+    vi.stubGlobal("window", { AudioContext: FakeContext });
+    vi.stubGlobal("AudioContext", FakeContext);
+    vi.stubGlobal("document", {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    vi.resetModules();
+    const fresh = await import("./together-voice-browser.ts");
+    const joined = fresh.browserVoiceDevices();
+    joined.prepareToHear(); // the Join's tap
+    joined.close();
+    const played = fresh.browserVoiceDevices();
+    played.prepareToHear(); // the Play page's voice, after the tap
+    expect(made).toHaveLength(1);
+    expect(made[0]?.closed).toBe(0);
+    expect(played.isWaitingForATap()).toBe(false);
+    played.close();
+  });
+});
+
 describe("TapWaiting", () => {
   const context = (state: AudioContextState) => ({
     state,

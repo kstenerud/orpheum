@@ -360,7 +360,7 @@ describe("Title", () => {
           {withServices(<Title id={id} />, services)}
         </BackgroundChangesContext>,
       );
-      const play = (): Element | null => page.container.querySelector("a.title__play");
+      const play = (): Element | null => page.container.querySelector("a.title__play-link");
       await settleUntil(() => play() !== null);
       expect(play()?.getAttribute("href")).toBe(`/play/1?item=${String(id)}`);
       // Play came from asking again: the first answer said the file could not play.
@@ -399,7 +399,7 @@ describe("Title", () => {
         {withServices(<Title id={15} />, services)}
       </BackgroundChangesContext>,
     );
-    const play = (): Element | null => page.container.querySelector("a.title__play");
+    const play = (): Element | null => page.container.querySelector("a.title__play-link");
     await settleUntil(() => play() !== null);
     expect(play()?.getAttribute("href")).toBe("/play/1?item=15");
     const reads = heard.filter((each) => each.methodAndPath === "GET /items/15");
@@ -574,7 +574,7 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     })),
   });
 
-  it("names its Play Resume with the point its own read carries, its warm-up unanswered, and offers From the start beside it", async () => {
+  it("names its Play Resume with the point its own read carries, its warm-up unanswered, and offers no From the start", async () => {
     const services = servedBy({
       "GET /items/10": [200, resumingAt(754_000)],
       // The warm-up readies the start; the label waits on none of it (D477 §3).
@@ -582,16 +582,20 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
       "PUT /interest/page": [204, null],
       "DELETE /interest/page": [204, null],
     });
-    const mounted = await mount(withServices(<Title id={10} />, services));
-    const page = mounted.container;
-    const play = (): Element | null => page.querySelector("a.title__play");
-    await settleUntil(() => play()?.textContent === "Resume at 12:34");
-    // Resume plays where the server says it left off, as Play always has; From the start, from 0.
-    expect(play()?.getAttribute("href")).toBe("/play/1?item=10");
-    const fromTheStart = [...page.querySelectorAll(".title-head__actions a")].find(
-      (link) => link.textContent === "From the start",
+    const place = fakePlace("/titles/10");
+    const mounted = await mount(
+      withServices(<Title id={10} />, { ...services, navigation: createNavigation(place) }),
     );
-    expect(fromTheStart?.getAttribute("href")).toBe("/play/1?item=10&at=0");
+    const page = mounted.container;
+    const play = (): Element | null => page.querySelector("a.title__play-link");
+    await settleUntil(() => play()?.getAttribute("aria-label") === "Resume at 12:34");
+    // Resume plays where the server says it left off, as Play always has; no From the start, on the
+    // actions row or under the "…" (the owner, 2026-12-20: "get rid of "from start" entirely").
+    expect(play()?.getAttribute("href")).toBe("/play/1?item=10");
+    expect(page.querySelector(".title-head__actions")?.textContent).not.toContain("From the start");
+    await click(buttonNamed(page, "More actions"));
+    expect(page.textContent).not.toContain("From the start");
+    expect(page.querySelector('a[href="/play/1?item=10&at=0"]')).toBeNull();
     mounted.unmount();
   });
 
@@ -604,8 +608,9 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     });
     const mounted = await mount(withServices(<Title id={10} />, services));
     const page = mounted.container;
-    await settleUntil(() => page.querySelector("a.title__play") !== null);
-    expect(page.querySelector("a.title__play")?.textContent).toBe("Play");
+    await settleUntil(() => page.querySelector("a.title__play-link") !== null);
+    expect(page.querySelector("a.title__play-link")?.getAttribute("aria-label")).toBe("Play");
+    await click(buttonNamed(page, "More actions"));
     expect(page.textContent).not.toContain("From the start");
     mounted.unmount();
   });
@@ -667,7 +672,7 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
       heard,
     );
     const mounted = await mount(withServices(<Title id={10} />, services));
-    await settleUntil(() => mounted.container.querySelector("a.title__play") !== null);
+    await settleUntil(() => mounted.container.querySelector("a.title__play-link") !== null);
     expect(heard.map((request) => request.methodAndPath)).not.toContain("GET /files/1/up-next");
     expect(mounted.container.textContent).not.toContain("Next episode");
     mounted.unmount();
@@ -683,8 +688,8 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     };
     const mounted = await mount(withServices(<TitleView title={twoVersions} />));
     const page = mounted.container;
-    expect(page.querySelectorAll("a.title__play")).toHaveLength(1);
-    expect(page.querySelector("a.title__play")?.getAttribute("href")).toBe("/play/1?item=10");
+    expect(page.querySelectorAll("a.title__play-link")).toHaveLength(1);
+    expect(page.querySelector("a.title__play-link")?.getAttribute("href")).toBe("/play/1?item=10");
     await click(buttonNamed(page, "More actions"));
     // D538 §3: its versions are a list in the "…"'s place at its opener, not a dialog of their own.
     const entry = page.querySelector(".list-box__submenu-entry");

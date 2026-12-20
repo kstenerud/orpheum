@@ -15,9 +15,17 @@
 /** The slot each kept video was last placed in (film-stage-video.ts's placeVideo). */
 const slotOfVideo = new WeakMap<HTMLVideoElement, HTMLElement>();
 
-/** Notes that video, a page's kept video, now stands in slot, the page having placed it there. */
+/** The film's window each kept video is in, told each slot it is placed in while it is open. */
+const windowOfVideo = new WeakMap<HTMLVideoElement, (slot: HTMLElement) => void>();
+
+/**
+ * Notes that video, a page's kept video, now stands in slot, the page having placed it there; while
+ * its film's window is open, the window takes it and what stands beside it at once, as the window
+ * opened before its film was placed (the bar's ▶, D766 §2), or as the film was placed again.
+ */
 export function placedInItsSlot(video: HTMLVideoElement, slot: HTMLElement): void {
   slotOfVideo.set(video, slot);
+  windowOfVideo.get(video)?.(slot);
 }
 
 /** Notes that video, a page's kept video, has been taken from its slot. */
@@ -79,29 +87,34 @@ const WINDOW_WIDTH = 480;
 
 /**
  * Opens a film's window from opener, asked in the press, as the browser wants, and moves into it
- * what slot holds, the kept video and the caption beside it, dressed in the opener's styles.
+ * what slot holds, the kept video and the caption beside it, dressed in the opener's styles: with no
+ * slot yet, what the page places video in next (placedInItsSlot), its film not yet loaded.
  */
 export async function openFilmWindow(
   api: DocumentPictureInPicture,
   opener: Window,
-  { video, slot }: { readonly video: HTMLVideoElement; readonly slot: HTMLElement },
+  { video, slot }: { readonly video: HTMLVideoElement; readonly slot?: HTMLElement | undefined },
 ): Promise<FilmWindow> {
   const height =
     video.videoWidth > 0 && video.videoHeight > 0
       ? Math.round((WINDOW_WIDTH * video.videoHeight) / video.videoWidth)
       : Math.round((WINDOW_WIDTH * 9) / 16);
   const shown = await api.requestWindow({ width: WINDOW_WIDTH, height });
-  return filmIn(shown, opener, slot);
+  // Placed while the browser opened it, the film is in the slot it was placed in.
+  return filmIn(shown, opener, { video, placed: slot ?? keptSlotOf(video) });
 }
 
-/** Dresses shown as opener and moves slot's nodes into it; answers its going. */
-function filmIn(shown: Window, opener: Window, slot: HTMLElement): FilmWindow {
-  const page = shown.document;
-  dressAs(page, opener.document);
-  const stage = page.createElement("div");
-  stage.className = "film-player__stage film-player__stage--window";
-  stage.append(...slot.childNodes);
-  page.body.append(stage);
+/**
+ * Dresses shown as opener and moves the film's nodes into it, from the slot it was placed in and each
+ * slot it is placed in while it is open (filmStage); answers its going.
+ */
+function filmIn(
+  shown: Window,
+  opener: Window,
+  film: { readonly video: HTMLVideoElement; readonly placed: HTMLElement | undefined },
+): FilmWindow {
+  dressAs(shown.document, opener.document);
+  const stage = filmStage(shown.document, film.video, film.placed);
 
   // The last time the opener came forward, shown again or focused, on the opener's clock.
   let cameForwardAt = Number.NEGATIVE_INFINITY;
@@ -123,13 +136,7 @@ function filmIn(shown: Window, opener: Window, slot: HTMLElement): FilmWindow {
     opener.document.removeEventListener("visibilitychange", cameForward);
     opener.removeEventListener("focus", cameForward);
     shown.removeEventListener("pagehide", went);
-    // What is still in the window, the caption's lines drawn there too; the video, if the page has
-    // not placed it elsewhere since. A slot gone with its page takes nothing back.
-    if (slot.isConnected) {
-      slot.append(...stage.childNodes);
-    } else {
-      stage.replaceChildren();
-    }
+    stage.goHome();
     answer(how);
   };
   const went = (): void => {
@@ -148,6 +155,45 @@ function filmIn(shown: Window, opener: Window, slot: HTMLElement): FilmWindow {
       shown.close();
     },
     gone,
+  };
+}
+
+/**
+ * The window's stage in page, holding the nodes of video's slot: placed's, and those of each slot the
+ * page places video in while the window is open (placedInItsSlot); goHome gives them back to the slot
+ * last taken from.
+ */
+function filmStage(
+  page: Document,
+  video: HTMLVideoElement,
+  placed: HTMLElement | undefined,
+): { readonly goHome: () => void } {
+  const stage = page.createElement("div");
+  stage.className = "film-player__stage film-player__stage--window";
+  page.body.append(stage);
+  // The slot the film was last taken from, where it goes back as the window goes.
+  let slot = placed;
+  const takeFrom = (from: HTMLElement): void => {
+    slot = from;
+    stage.append(...from.childNodes);
+  };
+  if (placed !== undefined) {
+    takeFrom(placed);
+  }
+  windowOfVideo.set(video, takeFrom);
+  return {
+    goHome: () => {
+      if (windowOfVideo.get(video) === takeFrom) {
+        windowOfVideo.delete(video);
+      }
+      // What is still in the window, the caption's lines drawn there too; the video, if the page
+      // has not placed it elsewhere since. A slot gone with its page, or none yet, takes nothing.
+      if (slot?.isConnected === true) {
+        slot.append(...stage.childNodes);
+      } else {
+        stage.replaceChildren();
+      }
+    },
   };
 }
 

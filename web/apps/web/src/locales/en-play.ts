@@ -230,8 +230,6 @@ export const enPlay = {
   // The one Play button (D740 §1, §5; the handoff's boards 1, 2, 4 and 7).
   playButton: {
     resumeAt: "Resume at {{at}}",
-    // Beside Play where Play would not start at the beginning (D755 §3).
-    fromTheStart: "From the start",
     // This film cast from this device: its play page is the remote (D755 §3).
     openRemote: "Open remote",
     // This film the session this tab is in plays (D755 §3).

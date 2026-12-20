@@ -30,28 +30,59 @@ type CompanyState =
   | { readonly who: "invited" }
   | { readonly who: "guest"; readonly host: string };
 
-/** A chip's state: the output's or the company's. */
+/** A chip's state: the output's, the company's, or both in the bar's one pill (D766 §B9). */
 export type SessionChipState =
   | { readonly kind: "output"; readonly output: OutputState }
-  | { readonly kind: "company"; readonly company: CompanyState };
+  | { readonly kind: "company"; readonly company: CompanyState }
+  | { readonly kind: "both"; readonly output: OutputState; readonly company: CompanyState };
 
 /** What a chip says, and whether it is lit: away from here, and away from alone (R13). */
 function chipShown(
   state: SessionChipState,
   t: TFunction,
 ): { readonly label: string; readonly isLit: boolean } {
-  if (state.kind === "output") {
-    const { output } = state;
-    switch (output.where) {
-      case "here":
-        return { label: t("nowPlaying.chip.here"), isLit: false };
-      case "handingOver":
-        return { label: t("nowPlaying.chip.handingOver", { screen: output.screen }), isLit: true };
-      case "another":
-        return { label: output.screen, isLit: true };
-    }
+  switch (state.kind) {
+    case "output":
+      return outputShown(state.output, t);
+    case "company":
+      return companyShown(state.company, t);
+    case "both":
+      return pillShown(state, t);
   }
-  return companyShown(state.company, t);
+}
+
+/** The output chip's words and light. */
+function outputShown(
+  output: OutputState,
+  t: TFunction,
+): { readonly label: string; readonly isLit: boolean } {
+  switch (output.where) {
+    case "here":
+      return { label: t("nowPlaying.chip.here"), isLit: false };
+    case "handingOver":
+      return { label: t("nowPlaying.chip.handingOver", { screen: output.screen }), isLit: true };
+    case "another":
+      return { label: output.screen, isLit: true };
+  }
+}
+
+/**
+ * The pill's words, "On ‹screen› · Alone" or "· Together", "→ ‹screen›… · …" while handing over; lit
+ * where either part is: the film live beyond this screen (B9). Invited, nobody joined yet, is
+ * Together (the owner's answer Q3).
+ */
+function pillShown(
+  state: { readonly output: OutputState; readonly company: CompanyState },
+  t: TFunction,
+): { readonly label: string; readonly isLit: boolean } {
+  const output = outputShown(state.output, t);
+  const isAlone = state.company.who === "alone";
+  const screen =
+    state.output.where === "handingOver"
+      ? output.label
+      : t("nowPlaying.chip.on", { screen: output.label });
+  const company = t(isAlone ? "nowPlaying.chip.alone" : "nowPlaying.chip.together");
+  return { label: `${screen} · ${company}`, isLit: output.isLit || !isAlone };
 }
 
 /** The company chip's words and light. */
@@ -71,8 +102,15 @@ function companyShown(
   }
 }
 
+/** What each kind of chip is called aloud, its words after. */
+const chipNames = {
+  output: "nowPlaying.chip.outputName",
+  company: "nowPlaying.chip.companyName",
+  both: "nowPlaying.chip.pillName",
+} as const;
+
 /**
- * One chip: a dot and its words, a pill 36 px tall on a computer, 30 px on a phone (isCompact),
+ * One chip: its words, a pill 36 px tall on a computer, 30 px on a phone (isCompact),
  * pressed over 44 px either way (ui.md rule 2). onPress opens the sheet at the chip's section. A lit
  * chip only as the server last said it (isLastHeard), the live connection down, is drawn faint and
  * says so (VQ477): a cast perhaps long over is not vouched for.
@@ -96,8 +134,7 @@ export function SessionChip(props: {
   if (props.isCompact === true) {
     classes.push("session-chip--compact");
   }
-  const name =
-    props.state.kind === "output" ? "nowPlaying.chip.outputName" : "nowPlaying.chip.companyName";
+  const name = chipNames[props.state.kind];
   return (
     <ButtonByRole
       className={classes.join(" ")}
@@ -106,7 +143,6 @@ export function SessionChip(props: {
       onClick={props.onPress}
     >
       <span className="session-chip__face">
-        <span className="session-chip__dot" aria-hidden="true" />
         <span className="session-chip__label">{label}</span>
       </span>
     </ButtonByRole>

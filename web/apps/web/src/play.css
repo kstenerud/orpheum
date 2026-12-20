@@ -51,9 +51,30 @@
 }
 
 /* The film's name above the picture: smaller than a page's heading, the picture is the page. */
+/* The ← and the film's name in one row, the name beside the arrow, not a line under it (the owner's
+   Android phone, staging, 2026-12-20). */
+.play__top {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  margin-block-end: var(--space-3);
+}
+
+.play__top > .player-back {
+  flex: none;
+}
+
+/* The ← holding the film's name (player-back.css) gives way to a long name, which wraps. */
+.play__top > .player-back--titled {
+  flex: 0 1 auto;
+}
+
 .play__title {
-  margin: 0 0 var(--space-3);
+  min-width: 0;
+  margin: 0;
   font-size: var(--font-size-h2);
+  overflow-wrap: anywhere;
 }
 
 .play__reason {
@@ -118,6 +139,22 @@
 .app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls)
   > * {
   flex: none;
+}
+
+/* The bar of what plays, drawn on this page too (D766), keeps its room at the page's foot as the
+   column's last step, not as the frame's padding (now-playing.css): content overflowing into a
+   padding the bar stands over makes no page taller than the screen, and a short phone's last row
+   of controls stayed under the pill, with no scroll to reach it. */
+.app-shell:has(
+    .kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls
+  ):has(> .now-playing) {
+  padding-block-end: 0;
+}
+
+.play:has(> .film-player__stage + .page-controls)::after {
+  flex: none;
+  block-size: var(--now-playing-room, 0px);
+  content: "";
 }
 
 .app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls)

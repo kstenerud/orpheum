@@ -64,7 +64,7 @@ describe("a film's and an episode's page", () => {
     );
     const controls = [
       ...markup.matchAll(
-        /<(?:a [^>]*class="title__play"|button|div [^>]*role="button")[^>]*>(?:<svg[^]*?<\/svg>)?([^<]*)/gu,
+        /<(?:a [^>]*class="icon-button title__play-link"|button|div [^>]*role="button")[^>]*>(?:<svg[^]*?<\/svg>)?([^<]*)/gu,
       ),
     ].map((control) => /aria-label="([^"]*)"/u.exec(control[0])?.[1] ?? control[1]);
     expect(controls).toEqual(["Play", "More actions"]);
@@ -97,7 +97,7 @@ describe("a film's and an episode's page", () => {
       withServices(<Title id={40} />, { ...services, navigation: createNavigation(place) }),
     );
     const page = mounted.container;
-    await settleUntil(() => page.querySelector("a.title__play") !== null);
+    await settleUntil(() => page.querySelector("a.title__play-link") !== null);
     const row = [
       ...(page
         .querySelector(".title-head__actions")
@@ -107,7 +107,9 @@ describe("a film's and an episode's page", () => {
     expect(named.slice(0, 3)).toEqual(["Previous episode", "Play", "Next episode"]);
     expect(row[0]?.getAttribute("aria-disabled")).toBeNull();
     expect(row[2]?.getAttribute("aria-disabled")).toBe("true");
-    expect(page.querySelector('[data-focus-start="arrival"] a')?.className).toBe("title__play");
+    expect(page.querySelector('[data-focus-start="arrival"] a')?.className).toBe(
+      "icon-button title__play-link",
+    );
     await click(row[2]);
     expect(place.location.pathname).toBe("/titles/40");
     await click(row[0]);

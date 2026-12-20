@@ -22,7 +22,7 @@ import {
   openFilm,
   playFromTheStart,
   shownOverTheFilm,
-  barChip,
+  barPill,
   sessionSheet,
   signIn,
   shownOverTheCastee,
@@ -68,15 +68,6 @@ async function setHidden(page: Page, isHidden: boolean): Promise<void> {
     });
     document.dispatchEvent(new Event("visibilitychange"));
   }, isHidden);
-}
-
-/**
- * The page's Cast sign, the bar's output chip, lit while a cast is on, a button that opens Cast's
- * dialog (D384 §2): the bar carries it in the window on every route, the Play page's too (R13,
- * D752 §2).
- */
-function castSign(page: Page): ReturnType<Page["locator"]> {
-  return barChip(page, "Playing on");
 }
 
 /** The remote of a cast, by its heading, the receiver it plays on: "On: Chrome on Windows". */
@@ -129,11 +120,11 @@ async function castFromOneToTheOther(
   await openFilm(sender, film);
   await playFromTheStart(sender).click();
   await expect.poll(async () => await isPlaying(sender), { timeout: 30_000 }).toBe(true);
-  // Cast's sign is the bar's output chip in the window (R13, D752 §2), which opens the session sheet
+  // Cast's sign is the bar's pill in the window (D752 §2, D766 §3), which opens the session sheet
   // at Playing on over the Play page, which stays where it is (D752 §4; the owner, 2026-11-04).
   const playAddress = sender.url();
-  await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, { timeout: 30_000 });
-  await castSign(sender).click();
+  await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, { timeout: 30_000 });
+  await barPill(sender).click();
   await sessionSheet(sender).locator(".cast-to__devices button").first().click();
   // The receiver asks nothing (D468): it takes the cast as it is handed, so the sender hands off at
   // once, and it plays, its page pressed at sign-in.
@@ -146,7 +137,7 @@ async function castFromOneToTheOther(
   await expect(receiver.getByRole("button", { name: "Press OK to start" })).toHaveCount(0);
   expect(sender.url()).toBe(playAddress);
   await expect(sender.locator("video")).toHaveCount(0);
-  await expect(castSign(sender)).toHaveClass(/session-chip--lit/u);
+  await expect(barPill(sender)).toHaveClass(/session-chip--lit/u);
   // The device that cast, named beside Stop casting here in the overlay, shown or not (D740's board 45).
   await expect(receiver.locator(".stop-casting-here__from")).toHaveText(/^From \S/u, {
     timeout: 10_000,
@@ -211,7 +202,7 @@ test(
       await receiver.waitForTimeout(1_000); // the end it once caused came within this
       expect(receiver.url()).toBe(receiverAddress);
       await expect.poll(async () => await isPlaying(receiver), { timeout: 10_000 }).toBe(true);
-      await expect(castSign(sender)).toHaveClass(/session-chip--lit/u);
+      await expect(barPill(sender)).toHaveClass(/session-chip--lit/u);
       await expect(castRemote(sender)).toBeVisible();
     });
   },
@@ -232,7 +223,7 @@ test(
           const third = await thirdContext.newPage();
           await signIn(third);
           await openFilm(third, minuteFilm);
-          await castSign(third).click();
+          await barPill(third).click();
           const listed = sessionSheet(third).locator(".cast-to__devices li");
           await expect(listed).toHaveCount(1, { timeout: 10_000 });
           await expect(listed.getByRole("button")).toBeEnabled();
@@ -243,7 +234,7 @@ test(
             sender.getByRole("button", { name: "Play on this device instead" }),
           ).toHaveCount(0);
           const playAddress = sender.url();
-          await castSign(sender).click();
+          await barPill(sender).click();
           const stop = sessionSheet(sender).getByRole("button", { name: "Stop casting" });
           await expect(stop).toBeVisible();
           // Far enough in that a film back at its start would show.
@@ -252,7 +243,7 @@ test(
             .toBeGreaterThan(4);
           const receiverWasAt = await secondsIntoTheFilm(receiver);
           await stop.click();
-          await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, {
+          await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
             timeout: 10_000,
           });
           await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
@@ -285,7 +276,7 @@ test(
       const stopHere = await shownOverTheFilm(receiver, "Stop casting here");
       await stopHere.click();
       await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
-      await expect(castSign(sender)).not.toHaveClass(/session-chip--lit/u, {
+      await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
         timeout: 10_000,
       });
       // The sender's page swaps the film back to the video here, paused, the person alone, with no

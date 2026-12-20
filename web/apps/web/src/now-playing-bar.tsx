@@ -12,18 +12,24 @@ import "./now-playing-words.ts";
 import "./now-playing.css";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import type { TFunction } from "i18next";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useNotesTheBarPlays } from "./bar-plays.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { CastFilm } from "./cast.ts";
 import { barControlsOf } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
-import { clockText } from "./date-time-text.ts";
 import { Link } from "./link.tsx";
-import { NowPlayingChips } from "./now-playing-chips.tsx";
-import { barClassOf, barCoversThePagesFoot, IdleBar, type BarForm } from "./now-playing-idle.tsx";
+import { NowPlayingPill } from "./now-playing-chips.tsx";
+import { CloseButton } from "./now-playing-close.tsx";
+import {
+  barClassOf,
+  barCoversThePagesFoot,
+  IdleBar,
+  TimesLine,
+  type BarForm,
+} from "./now-playing-idle.tsx";
 import {
   useCastPlaying,
   useGuestPlaying,
@@ -33,13 +39,14 @@ import {
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
 import {
+  playKeptInItsWindow,
   useKeptInPictureInPicture,
   type KeptInPictureInPicture,
 } from "./picture-in-picture-kept.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
-import { useRoute } from "./services.ts";
+import { useRoute, useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
@@ -116,52 +123,83 @@ function GuestBar(props: {
   return <Bar playing={useGuestPlaying(props.membership)} place={props.place} />;
 }
 
+/**
+ * The bar of the film kept in picture-in-picture: its ▶ plays it in its window, opening the window
+ * again once it was closed, or shows its Play page where none can open (playKeptInItsWindow, D766 §2).
+ */
 function PictureInPictureBar(props: {
   readonly kept: KeptInPictureInPicture;
   readonly place: BarPlace;
 }): JSX.Element {
-  return <Bar playing={usePictureInPicturePlaying(props.kept)} place={props.place} />;
+  const { kept } = props;
+  const { navigation } = useServices();
+  const playing = usePictureInPicturePlaying(kept);
+  const { source } = playing;
+  const inItsWindow: Playing = {
+    ...playing,
+    source: {
+      ...source,
+      playOrPause: () => {
+        playKeptInItsWindow(kept, source.playOrPause, navigation);
+      },
+    },
+  };
+  return <Bar playing={inItsWindow} place={props.place} />;
 }
 
 /**
- * The bar, one shape in both forms (D752): its film row, what plays and its transport, and its chip
- * row, Talk while in a session and the chips; on a computer one line of three zones, on a phone the
- * film row over the chip row (now-playing.css); on its film's Play page, the chip row alone
- * (useIsOnThePlayerOf). The idle bar while nothing plays: a receiver ready
- * with nothing on it, or a session before its first film. Music's transport, previous, play, next and
- * its own timeline, is designed for (the plan's board of music playing) and not built: there is no
- * music to play yet.
+ * The bar, four parts in one order whatever plays (D766 §B1): ×, what plays, the transport, then
+ * Talk while in a session and the pill. On a computer one row, the transport centred on the window
+ * (B2); on a phone two, ×, the poster and the title over the transport, Talk and the pill (B3)
+ * (now-playing.css). On its film's Play page, Talk and the pill alone (useIsOnThePlayerOf). The idle
+ * bar while nothing plays: a receiver ready with nothing on it, or a session before its first film,
+ * Talk beside its pill.
  */
 function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JSX.Element {
   const { t } = useTranslation();
   const { playing, place } = props;
   const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId);
+  useNotesTheBarPlays(playing.fileId, playing.source);
+  // Talk the whole session, its first film not yet on too (the owner, 2026-12-20).
+  const talk = playing.together === undefined ? null : <SessionTalk isOverVideo={false} isBare />;
   if (playing.fileId === 0) {
-    return <IdleBar {...place} />;
+    return <IdleBar {...place} talk={talk} />;
   }
   const isPhone = place.form === "tabs";
+  const end = (
+    <div className="now-playing__end">
+      {talk}
+      <NowPlayingPill isCompact={isPhone} film={hostsFilmOf(playing)} />
+    </div>
+  );
+  if (isOnItsPlayer) {
+    return (
+      <section
+        className={barClassOf(place.form, "pill")}
+        aria-label={t("nowPlaying.bar")}
+        {...barCoversThePagesFoot}
+      >
+        <div className="now-playing__control-row">{end}</div>
+      </section>
+    );
+  }
   return (
     <section
-      className={barClassOf(place.form, isOnItsPlayer)}
+      className={barClassOf(place.form, "playing")}
       aria-label={t("nowPlaying.bar")}
       {...barCoversThePagesFoot}
     >
-      {isOnItsPlayer ? (
-        <div className="now-playing__film-row" />
-      ) : (
-        <>
-          <Progress playing={playing} />
-          <div className="now-playing__film-row">
-            <Opener playing={playing} />
-            <div className="now-playing__middle">
-              <Transport playing={playing} isPhone={isPhone} />
-            </div>
-          </div>
-        </>
-      )}
-      <div className="now-playing__chip-row">
-        {playing.together === undefined ? null : <SessionTalk isOverVideo={false} />}
-        <NowPlayingChips isCompact={isPhone} film={hostsFilmOf(playing)} />
+      <Progress playing={playing} />
+      <div className="now-playing__film-row">
+        {isPhone ? null : <CloseButton playing={playing} />}
+        <Opener playing={playing} />
+        {isPhone ? <CloseButton playing={playing} /> : null}
+      </div>
+      <div className="now-playing__control-row">
+        <div className="now-playing__transport">
+          <Transport playing={playing} isPhone={isPhone} />
+        </div>
+        {end}
       </div>
     </section>
   );
@@ -170,8 +208,8 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
 /**
  * Whether the page is the Play page of fileId, the film the bar plays, here or on a cast's receiver
  * through its remote. There the player's controls are the bar expanded (R40): its own transport,
- * timeline and menus, so the bar draws its chip row alone, as over a film played alone, and the page
- * has one transport, not the player's and the bar's (the revamp's final measurement, 2026-12-20).
+ * timeline and menus, so the bar draws Talk and its pill alone, and the page has one transport, not
+ * the player's and the bar's (the revamp's final measurement, 2026-12-20; D766, Unchanged).
  */
 function useIsOnThePlayerOf(fileId: number): boolean {
   const route = useRoute();
@@ -179,19 +217,25 @@ function useIsOnThePlayerOf(fileId: number): boolean {
 }
 
 /**
- * The transport, the control set's for the bar (useControlSet, R90): on a computer back 10, play or
- * pause and forward 10; on a phone play or pause and next; those this person may use (R24).
+ * The transport, the control set's for the bar (useControlSet, R90): ⏮, play or pause and ⏭ for an
+ * episode, each where there is one, play or pause alone for a film (D766 §B6); those this person may
+ * use, none for a guest given no control (R24, B8).
  */
 function Transport(props: { readonly playing: Playing; readonly isPhone: boolean }): JSX.Element {
-  const { source } = props.playing;
+  const { source, moves } = props.playing;
   const shown = useControlSet({
     source,
     isTv: false,
-    moves: undefined,
+    moves,
     form: props.isPhone ? "phoneBar" : "desktopBar",
   });
   return (
-    <PlayerControls source={source} controls={barControlsOf(shown)} isOverlayRow={!props.isPhone} />
+    <PlayerControls
+      source={source}
+      controls={barControlsOf(shown)}
+      moves={moves}
+      isOverlayRow={!props.isPhone}
+    />
   );
 }
 
@@ -212,14 +256,15 @@ function Progress(props: { readonly playing: Playing }): JSX.Element | null {
 }
 
 /**
- * The film row's press: the picture, the title and, in the status blue, where and with whom it plays
- * and how far; a link to its player, or its remote while cast (D752 §9's Open player and Open remote),
- * its own Play page's address where it has one (Playing's returnTo).
+ * What plays, one press (D766 §B4): the poster, the title and under it where it stands, its length
+ * and when it ends, a link to its player, or its remote while cast (D752 §9's Open player and Open
+ * remote), its own Play page's address where it has one (Playing's returnTo).
  */
 function Opener(props: { readonly playing: Playing }): JSX.Element {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { playing } = props;
   const to: Route = playing.returnTo ?? { screen: "play", fileId: playing.fileId, start: resumes };
+  const { source } = playing;
   return (
     <Link
       to={to}
@@ -231,32 +276,12 @@ function Opener(props: { readonly playing: Playing }): JSX.Element {
       </span>
       <span className="now-playing__words">
         <span className="now-playing__title">{playing.title}</span>
-        <span className="now-playing__state">{stateLine(t, playing, i18n.language)}</span>
+        {source.durationMs > 0 ? (
+          <TimesLine atMs={source.atMs} durationMs={source.durationMs} />
+        ) : null}
       </span>
     </Link>
   );
-}
-
-/** The sub-line (D740's slice 7): "On ‹device› · with ‹names› · ‹where it stands› / ‹its length›". */
-function stateLine(t: TFunction, playing: Playing, language: string): string {
-  const { cast, together, source } = playing;
-  const names = together?.names ?? [];
-  const parts: string[] = [];
-  if (cast !== undefined) {
-    parts.push(t("nowPlaying.on", { name: cast.receiverName }));
-  }
-  if (names.length > 0) {
-    parts.push(t(parts.length === 0 ? "nowPlaying.withStart" : "nowPlaying.with", { names }));
-  }
-  if (source.durationMs > 0) {
-    parts.push(
-      t("nowPlaying.place", {
-        at: clockText(Math.min(source.atMs, source.durationMs), language),
-        length: clockText(source.durationMs, language),
-      }),
-    );
-  }
-  return parts.join(" · ");
 }
 
 /**

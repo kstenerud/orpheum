@@ -29,6 +29,7 @@ afterEach(() => {
   keptAsDrawn = undefined;
   Reflect.deleteProperty(document, "pictureInPictureEnabled");
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 /** Whether the browser says it has picture-in-picture. */
@@ -161,6 +162,20 @@ describe("the player's ← (R41, D753 §2)", () => {
     await click(arrow);
     expect(asked()).toBe(0);
     expect(shown()).toBe("/titles/42");
+  });
+
+  // The owner, 2026-12-20, an Android phone: ← "exits chrome", its picture-in-picture the system's,
+  // the browser taken out to the home screen with the film.
+  it("on a finger's device, a phone or a tablet, whose browser says it has picture-in-picture, leaves the player and asks for none", async () => {
+    browserHasPictureInPicture(true);
+    vi.spyOn(navigator, "maxTouchPoints", "get").mockReturnValue(5);
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
+    const { video, asked } = videoInAWindow();
+    const { arrow, shown } = await arrowOf(video);
+    await click(arrow);
+    expect(asked()).toBe(0);
+    expect(shown()).toBe("/titles/42");
+    expect(keptAsDrawn).toBeUndefined();
   });
 
   it("with company, leaves the player and asks for no picture-in-picture: the session goes on", async () => {

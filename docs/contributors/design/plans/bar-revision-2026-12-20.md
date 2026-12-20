@@ -30,6 +30,11 @@ and the owner's answers recorded in D766.
 6. **Picture-in-picture** (B7): ▶, ⏮, ⏭ open the film window for video when not cast; ⏸ never
    does. A closed window pauses outside Watch Together (amend `film-window.ts`'s "closed"
    handling, D764 §4); inside it, only this device's window goes.
+   *As built (2026-12-20):* ▶ opens the window, on a computer alone, in Chrome and Edge, and in
+   Safari while the film is still loaded; elsewhere it opens the Play page. The bar of a film kept
+   in the window has ▶/⏸ alone, as before: its ⏮ and ⏭ would open the next film's Play page out of
+   sight, and whether the window should follow it there is the owner's to say. In Watch Together
+   the bar works the session alone and opens no window.
 
 ## Delete
 

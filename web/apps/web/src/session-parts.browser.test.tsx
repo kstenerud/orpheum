@@ -180,3 +180,32 @@ describe.each(widths)("the session's parts at %ipx", (width) => {
     expect(faces[2]).toBeCloseTo(30, 0);
   });
 });
+
+// The owner, 2026-12-20: "The pill for casting and watch together should always have an outline so
+// that it looks interactable. When playing locally on-device, make it grey. It can still highlight
+// white when focus moves to it."
+describe("the pill's edge", () => {
+  it("edges the unlit pill in grey, its words grey, both white as the focus comes to it", async () => {
+    mounted = await mount(
+      <SessionChip
+        state={{ kind: "output", output: { where: "here" } }}
+        onPress={() => undefined}
+      />,
+    );
+    const pill = buttonsIn(mounted.container)[0];
+    const face = mounted.container.querySelector(".session-chip__face");
+    if (pill === undefined || face === null) {
+      throw new Error("no pill drawn");
+    }
+    const edge = (): string => getComputedStyle(face).borderTopColor;
+    expect(edge()).toBe("rgb(118, 118, 127)"); // --color-control-edge
+    expect(getComputedStyle(pill).color).toBe("rgb(163, 163, 173)"); // --color-muted
+    // Its words alone inside the edge: no dot before them (the owner, 2026-12-20).
+    expect([...face.children].map((part) => part.className)).toEqual(["session-chip__label"]);
+    document.body.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(pill);
+    expect(edge()).toBe("rgb(243, 238, 228)"); // --color-text
+    expect(getComputedStyle(pill).color).toBe("rgb(243, 238, 228)");
+  });
+});

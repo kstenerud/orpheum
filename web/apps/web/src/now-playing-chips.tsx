@@ -54,8 +54,34 @@ export function NowPlayingChips(props: {
   );
 }
 
+/**
+ * The bar's one pill (D766 §B9), where it stands and whether anyone else watches: pressed, the
+ * session sheet at its top, a cast started there moving film as the output chip's does. Faint while
+ * lit and the live connection is down (VQ477).
+ */
+export function NowPlayingPill(props: {
+  readonly isCompact: boolean;
+  readonly film?: CastFilm | undefined;
+}): JSX.Element {
+  const output = outputChipOf(useSessionOutput().where);
+  const company = companyChipOf(useCompany());
+  const isLastHeard = !useLive().isSendingToldNow;
+  return (
+    <SessionChip
+      state={{ kind: "both", output: output.output, company: company.company }}
+      isCompact={props.isCompact}
+      isLastHeard={isLastHeard}
+      onPress={() => {
+        openSessionSheet("playingOn", props.film);
+      }}
+    />
+  );
+}
+
 /** The output chip's state: here, handing over to a screen, or on a screen that has it still. */
-function outputChipOf(where: SessionOutput["where"]): SessionChipState {
+function outputChipOf(
+  where: SessionOutput["where"],
+): Extract<SessionChipState, { kind: "output" }> {
   switch (where.kind) {
     case "here":
       return { kind: "output", output: { where: "here" } };
@@ -72,7 +98,7 @@ function outputChipOf(where: SessionOutput["where"]): SessionChipState {
  * The company chip's state: alone; hosting, with the others joined, or invited while none has; a
  * guest, with the host once the roster names them, else with one, the host not yet named.
  */
-function companyChipOf(company: Company): SessionChipState {
+function companyChipOf(company: Company): Extract<SessionChipState, { kind: "company" }> {
   switch (company.kind) {
     case "alone":
       return { kind: "company", company: { who: "alone" } };

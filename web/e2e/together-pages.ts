@@ -9,8 +9,8 @@ import { expect, type Browser, type BrowserContext, type Page } from "@playwrigh
 
 import { test } from "./browser-map.ts";
 import {
-  barChip,
-  litChip,
+  barPill,
+  litPill,
   openAnyFilm,
   openFilm,
   playerVideo,
@@ -59,27 +59,19 @@ async function openTogether(host: Page): Promise<void> {
   await openTogetherHere(host);
 }
 
-/**
- * The bar's company chip, "Watching with", lit while a session is on, which opens the session's
- * panel (R13, D752 §3).
- */
-export function sessionButton(page: Page): ReturnType<Page["locator"]> {
-  return barChip(page, "Watching with");
-}
-
 /** The invite Watch Together opens on where no session is on, its Make link starting one (D740's slice 5). */
 export function inviteDialog(page: Page): ReturnType<Page["locator"]> {
   return page.getByRole("region", { name: "Invite someone to watch with you" });
 }
 
 /**
- * Opens the session sheet over a film's page by the bar's company chip, Play having no picker (D752
- * §3, §4, D755 §3): its Watching with holds the session where one is on, and where none is, its
+ * Opens the session sheet over a film's page by the bar's pill, Play having no picker (D752 §4,
+ * D755 §3, D766 §3): its Watching with holds the session where one is on, and where none is, its
  * Invite someone, pressed here, draws the invite in its place.
  */
 export async function openTogetherHere(host: Page): Promise<void> {
-  await expect(sessionButton(host)).toBeVisible({ timeout: 30_000 });
-  await sessionButton(host).click();
+  await expect(barPill(host)).toBeVisible({ timeout: 30_000 });
+  await barPill(host).click();
   const sheet = sessionSheet(host);
   const end = sheet.getByRole("button", { name: "End session for everyone" });
   const invite = sheet.getByRole("button", { name: "Invite someone", exact: true });
@@ -108,7 +100,7 @@ async function endFromTheDialog(host: Page): Promise<void> {
   await host.getByRole("button", { name: "End session for everyone" }).click();
   await host.getByRole("button", { name: "End it" }).click();
   await expect(sessionSheet(host)).toHaveCount(0);
-  await expect(sessionButton(host)).not.toHaveClass(/session-chip--lit/u);
+  await expect(barPill(host)).not.toHaveClass(/session-chip--lit/u);
 }
 
 /**
@@ -159,11 +151,11 @@ export async function hostPlays(host: Page, film: string): Promise<void> {
   await openFilm(host, film);
   await playFromTheStart(host).click();
   await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
-  await litChip(host, "Watching with");
+  await litPill(host);
 }
 
 /**
- * Opens the session sheet over the film by the bar's company chip (R13, D752 §3, §4), the film
+ * Opens the session sheet over the film by the bar's pill (D752 §4, D766 §3), the film
  * filling the window over the page that holds it (D418 §1, D433); a page whose film does not fill it
  * shows the panel where it stands.
  */
@@ -175,7 +167,7 @@ async function openPanelOverTheFilm(page: Page): Promise<void> {
   ) {
     return;
   }
-  await (await litChip(page, "Watching with")).click();
+  await (await litPill(page)).click();
   await expect(dialog).toBeVisible();
 }
 

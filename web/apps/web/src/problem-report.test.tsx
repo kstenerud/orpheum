@@ -45,7 +45,14 @@ async function shell(answers: Answers, heard: Heard[], isSignedIn = true): Promi
       >
         <p>screen</p>
       </AppShell>,
-      servedBy({ "GET /libraries": [200, { libraries: [] }], ...answers }, heard),
+      servedBy(
+        {
+          "GET /libraries": [200, { libraries: [] }],
+          "GET /home": [200, { continueWatching: [] }],
+          ...answers,
+        },
+        heard,
+      ),
     ),
   );
   return mounted;

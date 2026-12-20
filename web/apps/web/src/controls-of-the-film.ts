@@ -7,6 +7,7 @@ import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { useCommands } from "./input-told.ts";
 import { answerPlayerCommand } from "./player-commands.ts";
 import { isAMousesClick, TouchClock, touchClockEvents } from "./player-taps.ts";
+import { shownToThePx } from "./scroll-into-view.ts";
 import { keepThePressForTheStart } from "./start-refused.ts";
 
 // The player's own controls' ways with the page (page-controls.tsx draws them): the stage put full
@@ -27,6 +28,19 @@ export function usePlayFocusedAsFullScreenEnds(
   }, [isFullScreen, playRef]);
 }
 
+/** What holds element in the page, from its parent out to the body's child. */
+function holding(element: Element): Element[] {
+  const holders: Element[] = [];
+  for (
+    let within = element.parentElement;
+    within !== null && within !== document.body;
+    within = within.parentElement
+  ) {
+    holders.push(within);
+  }
+  return holders;
+}
+
 /** Every element laid out before element in the page: its earlier siblings, and its ancestors'. */
 function laidBefore(element: Element): Element[] {
   const before: Element[] = [];
@@ -42,8 +56,10 @@ function laidBefore(element: Element): Element[] {
 /**
  * Where the page is taller than the screen, scrolls it to end on the bar's foot, as the bar is drawn,
  * as its size changes or that of anything over it, and as the window's does (the owner, 2026-11-28: "If there really isn't enough room, the
- * page should be scrolled to the bottom so that all of the controls are present"). The page fits
- * wherever the film's box can give way (play.css), and nothing moves then.
+ * page should be scrolled to the bottom so that all of the controls are present"): its foot above
+ * what is fixed over the page's, the bar of what plays drawn on every page (shownToThePx, D766), whose
+ * pill had covered a short phone's last row. The page fits wherever the film's box can give way
+ * (play.css), and nothing moves then.
  */
 export function usePageAtItsFoot(barRef: RefObject<HTMLDivElement | null>): void {
   useLayoutEffect(() => {
@@ -54,7 +70,7 @@ export function usePageAtItsFoot(barRef: RefObject<HTMLDivElement | null>): void
     const showFoot = (): void => {
       const page = document.documentElement;
       if (page.scrollHeight > page.clientHeight) {
-        const under = bar.getBoundingClientRect().bottom - page.clientHeight;
+        const under = bar.getBoundingClientRect().bottom - shownToThePx();
         window.scrollTo({ top: Math.max(0, window.scrollY + under), left: 0 });
       }
     };
@@ -62,7 +78,9 @@ export function usePageAtItsFoot(barRef: RefObject<HTMLDivElement | null>): void
     window.addEventListener("resize", showFoot);
     const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(showFoot);
     // What lies over the bar moves it as its own size changes: the film's box, when the film ends.
-    for (const above of [bar, ...laidBefore(bar)]) {
+    // What holds it grows as the page does after it: by the room of the bar of what plays, drawn
+    // after this one (play.css), and by the note of a film that failed.
+    for (const above of [bar, ...laidBefore(bar), ...holding(bar)]) {
       sizes?.observe(above);
     }
     return () => {

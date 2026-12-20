@@ -48,6 +48,7 @@ import {
 } from "./session-store.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
+import { useReadsHomeAgainAsLastPlayedChanges } from "./home-read.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
 import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
@@ -142,11 +143,15 @@ const noDevices: readonly number[] = [];
 
 /**
  * Reads again what the server says changed of the person's, on any of their devices: their Watch
- * Together part, and their devices (D752 §6).
+ * Together part, their devices (D752 §6), and their last thing played hidden (D766 §B13).
  */
 function useReadsAgainWhatChanged(snapshot: LiveSnapshot | undefined): void {
   useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0);
   useReadsMyDevicesAgainAsTheyChange(snapshot?.devicesChanges ?? 0);
+  useReadsHomeAgainAsLastPlayedChanges(
+    snapshot?.lastPlayedChanges ?? 0,
+    snapshot?.isConnected ?? true,
+  );
 }
 
 /**

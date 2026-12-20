@@ -160,7 +160,7 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
       ),
     );
     expect(markup).toContain('href="/play/7?item=33&amp;at=0"');
-    expect(markup).toContain(">Play S1E3</a>");
+    expect(markup).toContain('aria-label="Play S1E3"');
     expect(markup).not.toContain("Continue S1E3");
   });
 
@@ -173,13 +173,13 @@ describe("a series' next episode (the owner, 2026-10-25)", () => {
       ),
     );
     expect(after).toContain('href="/play/8?item=34&amp;at=0"');
-    expect(after).toContain(">Play S1E4</a>");
+    expect(after).toContain('aria-label="Play S1E4"');
     const first = renderToStaticMarkup(
       withServices(
         <SeriesView series={{ ...series, nextUp: { ...next, numberInGroup: 1, fileId: 5 } }} />,
       ),
     );
-    expect(first).toContain(">Play S1E1</a>");
+    expect(first).toContain('aria-label="Play S1E1"');
   });
 
   it("offers none when the series has no next episode, and offers it at every season", () => {

@@ -17,6 +17,23 @@
   justify-content: flex-start;
 }
 
+/* Under the film, the name of what plays after the ←, in its press (the owner, 2026-12-20): the
+   arrow keeps its 44 px, the name the rest of the row, and the text keeps the page's colour. */
+.player-back.player-back--titled {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  gap: var(--space-2);
+  justify-content: flex-start;
+  text-decoration: none;
+}
+
+.player-back--titled > .player-icons__icon {
+  flex: none;
+  margin-inline: 2px;
+}
+
 .player-back .player-icons__icon {
   width: 40px;
   height: 40px;

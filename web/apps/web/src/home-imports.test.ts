@@ -615,15 +615,28 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // of the page's own, its caption with it (film-window.ts, D764). Looked into first: hls.js had come
 // with the bar through the slot of a kept video, now kept in film-window.ts, which imports nothing.
 // No dependency came with it. Meant: a desktop's picture-in-picture shows the page's caption.
+// Then, 2026-12-20, the entry 317 to 319 kB, every other page 389 to 391 and a page that plays 728
+// to 730, each by under 3 kB at the entry (315,268 bytes before, 318,038 after): the bar's revision
+// (D766). Measured module by module against the commit before: the link's page asking its guest
+// only to answer the join (together-viewer-address.ts, 2.7 kB unzipped), the bar's × hiding the last
+// thing played on every device (home-read.ts, 2.2 kB), the voice's glow (together-voice.tsx, 0.8
+// kB). Looked into first: hls.js had come with the bar through the cast remote's ⏮ and ⏭, now kept
+// out in cast-remote-moves.ts. No dependency came with it. Meant: the bar is one bar in four parts.
+// Then, 2026-12-20, the entry 319 to 321 kB and every other page 391 to 393, by under 2 kB at the
+// entry: the bar's ▶ opens the film's own window (D766 §2, B7), in picture-in-picture-kept.ts (6.2 kB
+// unzipped as built; its source 7.4 to 12.7 kB), film-window.ts (3.1 kB, a window opened before its film is placed
+// takes it as it is) and link.tsx (the press that opens a window rather than a page). They load with
+// the entry, as the kept film's page does, since the window opens only within the press. No
+// dependency came with it. Meant: on a computer, ▶ plays the film in its window, the page staying.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 317,
+  "apps/web/src/client-main.tsx": 321,
   /** Every other page that plays nothing. */
-  other: 389,
+  other: 393,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 728,
+  playing: 730,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

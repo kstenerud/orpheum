@@ -11,6 +11,7 @@ import {
   BACK_TO_TAB_WITHIN_MS,
   documentPictureInPictureOf,
   openFilmWindow,
+  placedInItsSlot,
   type DocumentPictureInPicture,
 } from "./film-window.ts";
 
@@ -137,4 +138,21 @@ it("closed by the page, puts the film back first and closes once", async () => {
   opened.close();
   shown.dispatchEvent(new Event("pagehide"));
   expect([shown.closes, await opened.gone]).toEqual([1, "closed"]);
+});
+
+it("opened before its film is placed, takes the slot's nodes as the page places it, and gives them back there", async () => {
+  const video = document.createElement("video");
+  const opened = await openFilmWindow(api, window, { video });
+  const stage = shown.document.querySelector(".film-player__stage--window");
+  expect(stage?.childElementCount).toBe(0);
+  const { slot } = aSlot();
+  slot.replaceChildren(video, ...slot.querySelectorAll(".film-player__caption"));
+  placedInItsSlot(video, slot);
+  expect([stage?.firstElementChild, stage?.childElementCount, slot.childElementCount]).toEqual([
+    video,
+    2,
+    0,
+  ]);
+  opened.close();
+  expect([slot.firstElementChild, slot.childElementCount]).toEqual([video, 2]);
 });

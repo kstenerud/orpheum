@@ -76,6 +76,7 @@ import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts
 import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
+import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
@@ -167,7 +168,11 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
  */
 function LinkGuestsBar(): JSX.Element | null {
   const form = navigationFormOf[useDeviceForm()];
-  return form === "television" ? null : <NowPlayingPlace form={form} hasLastPlayed={false} />;
+  // None while the page asks them to answer their link (useIsTheJoinAsked).
+  const isTheJoinAsked = useIsTheJoinAsked();
+  return form === "television" || isTheJoinAsked ? null : (
+    <NowPlayingPlace form={form} hasLastPlayed={false} />
+  );
 }
 
 /**
@@ -346,6 +351,7 @@ function PersonSignedIn(props: {
   useReadyAheadOfTheServer(clientSettings);
   // The session this tab hosts, whose voice every screen shares (D281 §5).
   const hostMembership = useMembership(tabStorage, "host");
+  const isTheJoinAsked = useIsTheJoinAsked();
   // A session this person is in follows them to this device (D267 §2); one not had back is
   // offered again by the screens that start or join one.
   useHasBackMySessions();
@@ -362,6 +368,7 @@ function PersonSignedIn(props: {
                     canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
                     signedInAs={signedInAsOf(me)}
                     currentScreen={route.screen}
+                    isAlone={isTheJoinAsked}
                     libraryOrder={libraryOrderOf(me)}
                     onLibraryOrderChange={writeLibraryOrder}
                     administersFromHomeAt={administersFromHomeAt(me)}

@@ -262,23 +262,19 @@ export function TogetherIcon(): JSX.Element {
   );
 }
 
+/** Material Symbols' `cast`: a screen, the waves of a cast in its corner. */
+const castPath =
+  "M480-480Zm320 320H600q0-20-1.5-40t-4.5-40h206v-480H160v46q-20-3-40-4.5T80-680v-40q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160Zm-720 0v-120q50 0 85 35t35 85H80Zm200 0q0-83-58.5-141.5T80-360v-80q117 0 198.5 81.5T360-160h-80Zm160 0q0-75-28.5-140.5t-77-114q-48.5-48.5-114-77T80-520v-80q91 0 171 34.5T391-471q60 60 94.5 140T520-160h-80Z";
+
 /**
- * A screen playing, a phone beside it: casting to another device (D364), the tray's Cast. The owner's
- * choice (2026-10-27), in the colour of the text it sits in.
+ * Casting to another device (D364): Google's Cast icon, a screen with the waves of a cast in its
+ * corner, the one people know (the owner, 2026-12-20, in place of a screen and a phone of 2026-10-27),
+ * in the colour of the text it sits in. The device picker's Chromecast draws the same (GoogleCastIcon).
  */
 export function CastIcon(): JSX.Element {
   return (
-    <Icon className="sign-icon">
-      <path
-        fillRule="evenodd"
-        d="M7 2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10.5a1 1 0 0 1-1-1v-1.4a3.1 3.1 0 0 0-3.1-3.1H6a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2zM12.8 5.8v5.4l4.6-2.7z"
-      />
-      <path d="M13 15h2v4.5h-2z" />
-      <path d="M10.5 19.5h7a1 1 0 0 1 0 2h-7a1 1 0 0 1 0-2z" />
-      <path
-        fillRule="evenodd"
-        d="M2.6 11h3.8A1.6 1.6 0 0 1 8 12.6v8.8A1.6 1.6 0 0 1 6.4 23H2.6A1.6 1.6 0 0 1 1 21.4v-8.8A1.6 1.6 0 0 1 2.6 11zM3.3 20.4h2.4v1.1H3.3z"
-      />
+    <Icon className="sign-icon" viewBox="0 -960 960 960">
+      <path d={castPath} />
     </Icon>
   );
 }
@@ -433,7 +429,7 @@ export function WatchedIcon(): JSX.Element {
 export function GoogleCastIcon(): JSX.Element {
   return (
     <Icon className="cast-kind cast-kind--chromecast" viewBox="0 -960 960 960">
-      <path d="M480-480Zm320 320H600q0-20-1.5-40t-4.5-40h206v-480H160v46q-20-3-40-4.5T80-680v-40q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160Zm-720 0v-120q50 0 85 35t35 85H80Zm200 0q0-83-58.5-141.5T80-360v-80q117 0 198.5 81.5T360-160h-80Zm160 0q0-75-28.5-140.5t-77-114q-48.5-48.5-114-77T80-520v-80q91 0 171 34.5T391-471q60 60 94.5 140T520-160h-80Z" />
+      <path d={castPath} />
     </Icon>
   );
 }

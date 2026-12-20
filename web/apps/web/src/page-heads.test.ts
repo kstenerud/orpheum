@@ -18,8 +18,10 @@ const ownHeadings: Readonly<Record<string, number>> = {
   "library-browse.tsx": 2,
   // A title's name stands beside its poster, in the head a film, a series and an episode share.
   "title-head.tsx": 1,
-  // The playing page's title, over the picture, beside its ← (player-back.tsx).
+  // The playing page's title over the picture: a television's beside its way up (play-up.tsx),
+  // elsewhere part of its ←'s press (player-back.tsx; the owner, 2026-12-20).
   "play-up.tsx": 1,
+  "player-back.tsx": 1,
   // A guest's page of a watch together, drawn over the picture with no shell around it.
   "together-guest-controls.tsx": 1,
   // The signed-out forms, a card in the middle of a window with no shell.

@@ -2,16 +2,25 @@
 
 /*
  * A film playing alone here kept playing in picture-in-picture once its player's ← has left the
- * Play page (R41): the Play page itself stays mounted, hidden and inert (WithKeptPage), so its one
- * video, its playback and the reports that keep its place go on as they were, and showing it again
- * is showing the same page, the film never loaded again. The bar shows it while it is away
- * (now-playing-bar.tsx); the bar's press, or the window's own way back to the tab, returns to it;
- * the window closed stops it, its place kept for Resume, as leaving a player does.
+ * Play page (R41), or the idle bar's ▶ has opened it there (D766 §2): the Play page itself stays
+ * mounted, hidden and inert (WithKeptPage), so its one video, its playback and the reports that
+ * keep its place go on as they were, and showing it again is showing the same page, the film never
+ * loaded again. The bar shows it while it is away (now-playing-bar.tsx); the bar's press, or the
+ * window's own way back to the tab, returns to it; the window closed pauses it, the bar staying with
+ * ▶, which opens the window again (D766 §2, amending D753 §2 and D764 §4–§5); the bar's × stops it,
+ * its place kept for Resume, as leaving a player does.
  */
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import type { FilmWindow } from "./film-window.ts";
+import {
+  documentPictureInPictureOf,
+  keptSlotOf,
+  openFilmWindow,
+  type FilmWindow,
+} from "./film-window.ts";
+import { isThisHandheld } from "./handheld.ts";
+import { isOnTelevision } from "./input-mode.ts";
 import type { Navigation } from "./navigation.ts";
 import type { Route } from "./router.ts";
 import { useServices, type Services } from "./services.ts";
@@ -21,12 +30,15 @@ type PlayRoute = Extract<Route, { screen: "play" }>;
 
 /**
  * The film kept in picture-in-picture: its Play page's route, and its video, in the window: the
- * browser's picture-in-picture of the video, or the film's own window (filmWindow, D764).
+ * browser's picture-in-picture of the video, or the film's own window (filmWindow, D764); in none
+ * once the window is closed, paused for the bar's ▶. A video isMadeForIt the idle bar's ▶ made,
+ * the window open before its Play page was, which that page plays its film in (useVideoMadeForIt).
  */
 export interface KeptInPictureInPicture {
   readonly route: PlayRoute;
   readonly video: HTMLVideoElement;
   readonly filmWindow?: FilmWindow | undefined;
+  readonly isMadeForIt?: boolean;
 }
 
 /** The one film kept in picture-in-picture, for the tab; none while its player shows or it stopped. */
@@ -69,6 +81,139 @@ export function keepInPictureInPicture(
 /** Lets the film kept in picture-in-picture go: its Play page goes, the film stopped, its place kept. */
 export function letPictureInPictureGo(): void {
   setKept(undefined);
+}
+
+/**
+ * Pauses the film kept in now as its window is closed, kept in none, its Play page still kept and the
+ * bar showing it with ▶ (D766 §2); nothing where it is no longer the one kept.
+ */
+function pausedAsItsWindowCloses(now: KeptInPictureInPicture): void {
+  if (kept !== now) {
+    return;
+  }
+  now.video.pause();
+  setKept({ ...now, filmWindow: undefined });
+}
+
+/** Whether the film kept in now shows in a window: its own, or the browser's of its video. */
+function isInAWindow(now: KeptInPictureInPicture): boolean {
+  return now.filmWindow !== undefined || document.pictureInPictureElement === now.video;
+}
+
+/**
+ * Whether the browser can put video in a window of its own now that floats over the browser, which
+ * stays usable under it: none on a television, nor in Firefox; nor on a phone or a tablet
+ * (isThisHandheld), whose picture-in-picture is the system's, the browser itself
+ * taken out to the home screen (the owner, 2026-12-20: "If this can't be done, then we have to stop
+ * triggering PiP"; idiosyncrasies.md, Chrome on Android).
+ */
+export function hasPictureInPicture(video: HTMLVideoElement | null): video is HTMLVideoElement {
+  return (
+    video !== null &&
+    !isOnTelevision() &&
+    !isThisHandheld() &&
+    (document.pictureInPictureEnabled || documentPictureInPictureOf(window) !== undefined)
+  );
+}
+
+/**
+ * Puts video in a window of its own where it can, asked in the press, as the browser wants: in the
+ * film's own window where the browser has Document picture-in-picture and video is a kept one, its
+ * slot's nodes the page's own; else in the browser's picture-in-picture. Answers the film's window,
+ * if that is where it went.
+ */
+export async function intoAWindow(video: HTMLVideoElement): Promise<FilmWindow | undefined> {
+  const api = documentPictureInPictureOf(window);
+  const slot = keptSlotOf(video);
+  if (api !== undefined && slot !== undefined) {
+    return await openFilmWindow(api, window, { video, slot });
+  }
+  await video.requestPictureInPicture();
+  return undefined;
+}
+
+/**
+ * The bar's ▶ for the film kept in now (D766 §2): in its window, play plays it; its window closed,
+ * the press opens it again first, as the browser wants, and plays it there; where none can open, or
+ * the browser refuses, the press shows its Play page, playing.
+ */
+export function playKeptInItsWindow(
+  now: KeptInPictureInPicture,
+  play: () => void,
+  navigation: Navigation,
+): void {
+  if (!now.video.paused || isInAWindow(now)) {
+    play();
+    return;
+  }
+  const toItsPage = (): void => {
+    navigation.go(now.route);
+    play();
+  };
+  if (!hasPictureInPicture(now.video)) {
+    toItsPage();
+    return;
+  }
+  intoAWindow(now.video).then((filmWindow) => {
+    if (kept !== now) {
+      filmWindow?.close();
+      return;
+    }
+    setKept({ ...now, filmWindow });
+    play();
+  }, toItsPage);
+}
+
+/**
+ * Whether the idle bar's ▶ can open route's film in a window of its own before its Play page has
+ * loaded it (openInItsWindow): only the film's own window can, the browser's picture-in-picture
+ * wanting a film loaded; none on a television, a phone or a tablet, as hasPictureInPicture.
+ */
+export function canOpenInItsWindow(): boolean {
+  return !isOnTelevision() && !isThisHandheld() && documentPictureInPictureOf(window) !== undefined;
+}
+
+/**
+ * The idle bar's ▶ (D766 §2): opens the film of route in its own window in the press, as the browser
+ * wants, a video made for it that its Play page, kept hidden under the page shown, plays the film in
+ * (useVideoMadeForIt). Refused, the press shows the Play page instead.
+ */
+export function openInItsWindow(route: PlayRoute, navigation: Navigation): void {
+  const api = documentPictureInPictureOf(window);
+  if (api === undefined) {
+    navigation.go(route);
+    return;
+  }
+  const video = document.createElement("video");
+  const opening = openFilmWindow(api, window, { video });
+  const now: KeptInPictureInPicture = { route, video, isMadeForIt: true };
+  setKept(now);
+  opening.then(
+    (filmWindow) => {
+      if (kept !== now) {
+        filmWindow.close();
+        return;
+      }
+      setKept({ ...now, filmWindow });
+    },
+    () => {
+      if (kept === now) {
+        letPictureInPictureGo();
+      }
+      navigation.go(route);
+    },
+  );
+}
+
+/**
+ * The video the idle bar's ▶ made for the Play page of fileId to play its film in (openInItsWindow),
+ * as the page is first drawn; read once, so the page plays on in it as it shows again.
+ */
+export function useVideoMadeForIt(fileId: number): HTMLVideoElement | undefined {
+  const [made] = useState(() =>
+    kept?.isMadeForIt === true && kept.route.fileId === fileId ? kept.video : undefined,
+  );
+  return made;
 }
 
 /** The film kept in picture-in-picture now, if any, re-rendering as it is kept or let go. */
@@ -128,7 +273,7 @@ function useEndsAsAPlayerShows(isPlay: boolean, now: KeptInPictureInPicture | un
 
 /**
  * Answers the window's leaving while the film is kept in it: its return to the tab shows its Play
- * page again, where it stands; closed, it stops there. Closed reads as the film paused, as a
+ * page again, where it stands; closed, it pauses there (pausedAsItsWindowCloses). Closed reads as the film paused, as a
  * desktop browser pauses it first, or as the page hidden, as Chrome on Android tells the close
  * before its pause, with the browser elsewhere, its return to the tab showing the page first
  * (idiosyncrasies.md). A film paused in the window and then returned to the tab reads as closed:
@@ -152,7 +297,7 @@ function useAnswersTheWindowLeaving(
         if (how === "toTheTab") {
           navigation.go(now.route);
         } else {
-          letPictureInPictureGo();
+          pausedAsItsWindowCloses(now);
         }
       });
       return () => {
@@ -164,7 +309,7 @@ function useAnswersTheWindowLeaving(
         return; // let go already, as its player showed again
       }
       if (now.video.paused || document.visibilityState === "hidden") {
-        letPictureInPictureGo();
+        pausedAsItsWindowCloses(now);
         return;
       }
       navigation.go(now.route);

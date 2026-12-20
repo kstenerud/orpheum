@@ -239,6 +239,7 @@ describe("the Needs attention page's failures of unknown cause", () => {
           ],
           "GET /system/update": [200, { checkedAt: 0, version: "dev" }],
           "GET /libraries": [200, { libraries: [] }],
+          "GET /home": [200, { continueWatching: [] }], // the idle bar reads it ahead
           "GET /needs-attention": [200, { ...nothingWrong, unknownFailureAlertCount: 1 }],
         }),
       ),

@@ -12,12 +12,16 @@ export const enNowPlaying = {
     toVideo: "Back to the video",
     toRemote: "Open the remote",
     play: "Play",
-    playOn: "Play on {{screen}}",
-    playForEveryone: "Play for everyone",
+    close: "Close",
+    endsAt: "Ends {{time}}",
+    stopQuestion: "Stop for everyone?",
+    stopConsequenceOne:
+      "{{names, list}} is watching with you. Closing stops the film for all {{count}} of you and ends the session.",
+    stopConsequence:
+      "{{names, list}} are watching with you. Closing stops the film for all {{count}} of you and ends the session.",
+    stopConfirm: "Stop for everyone",
+    keepWatching: "Keep watching",
     asLastHeard: "As last heard: reconnecting to the server",
-    on: "On {{name}}",
-    with: "with {{names, list}}",
-    withStart: "With {{names, list}}",
     place: "{{at}} / {{length}}",
     sheet: {
       label: "Playing on and watching with",
@@ -27,12 +31,15 @@ export const enNowPlaying = {
     chip: {
       here: "This device",
       handingOver: "→ {{screen}}…",
+      on: "On {{screen}}",
       alone: "Alone",
+      together: "Together",
       with: "With {{count}}",
       invited: "Invited · waiting",
       withHost: "With {{host}}",
       outputName: "Playing on: {{label}}",
       companyName: "Watching with: {{label}}",
+      pillName: "Playing and watching: {{label}}",
     },
     handOver: {
       waiting: "Waiting for {{screen}} · {{seconds}} s",

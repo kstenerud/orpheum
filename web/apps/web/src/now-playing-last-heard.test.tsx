@@ -33,13 +33,13 @@ const ready = {
   isAccepted: true,
 };
 
-/** The bar's output chip as a test reads it. */
+/** The bar's pill as a test reads it, where it names a cast (D766 §3). */
 interface SignRead {
   readonly name: string | null;
   readonly look: "lit" | "faint" | "none";
   readonly said: string | null;
 }
-const lit: SignRead = { name: "Playing on: Fire TV", look: "lit", said: null };
+const lit: SignRead = { name: "Playing and watching: On Fire TV · Alone", look: "lit", said: null };
 const faint: SignRead = {
   ...lit,
   look: "faint",
@@ -48,15 +48,19 @@ const faint: SignRead = {
 const none: SignRead = { name: null, look: "none", said: null };
 
 /**
- * The bar's output chip as it names a cast: its name, its look, lit or faint (as last heard), and what
- * it says of it; none while it names this device, or with no bar.
+ * The bar's pill as it names a cast: its name, its look, lit or faint (as last heard), and what it
+ * says of it; none while it names this device, or with no bar.
  */
 function castSign(): SignRead {
   const chip = mounted?.container.querySelector(
-    '.now-playing .session-chip[aria-label^="Playing on: "]',
+    '.now-playing .session-chip[aria-label^="Playing and watching: "]',
   );
   const name = chip?.getAttribute("aria-label") ?? null;
-  if (chip === null || chip === undefined || name === "Playing on: This device") {
+  if (
+    chip === null ||
+    chip === undefined ||
+    name === "Playing and watching: On This device · Alone"
+  ) {
     return none;
   }
   return {
@@ -125,7 +129,7 @@ it("draws the bar's sign of the cast faint, saying as last heard, while the conn
   expect(castSign()).toEqual(lit);
 });
 
-it("turns the bar's output chip back to this device once the server, connected again, says the cast it was faint for is over", async () => {
+it("turns the bar's pill back to this device once the server, connected again, says the cast it was faint for is over", async () => {
   const server = await trayCasting();
   await putAwayAndShownAgain(server);
   await server.say({ type: "sending" });

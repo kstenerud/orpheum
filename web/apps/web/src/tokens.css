@@ -176,13 +176,10 @@
   /* A session's chip (SessionChip): a computer's, and a phone's drawn inside its 44 px press area. */
   --size-chip: 2.25rem;
   --size-chip-phone: 1.875rem;
-  /* The bar under the player: a computer's playing, a phone's film row over its chips, either idle. */
+  /* The bar under the player: a computer's playing, a phone's film row over its controls, either idle. */
   --size-bar-desktop: 4rem;
   --size-bar-phone-film: 3.5rem;
   --size-bar-idle: 3rem;
-  /* The phone's chip row, under its film row. */
-  --color-chip-row: #1c1c20;
-  --color-chip-row-border: #3a3a42;
 
   /*
    * Full screen, the bar over the picture (R59): the dim over the whole picture while the controls

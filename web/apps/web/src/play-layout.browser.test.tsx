@@ -279,9 +279,11 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     await playPageAt(390, 420);
     const page = document.documentElement;
     expect(page.scrollHeight).toBeGreaterThan(page.clientHeight);
+    // Above the bar of what plays, its pill alone here, fixed over the page's foot (D766).
     await expect
       .poll(() => boxOf(".page-controls").bottom)
-      .toBeLessThanOrEqual(page.clientHeight + 0.5);
+      .toBeLessThanOrEqual(boxOf(".now-playing").top + 0.5);
+    expect(boxOf(".now-playing").bottom).toBeLessThanOrEqual(page.clientHeight + 0.5);
     expect(window.scrollY).toBeGreaterThan(0);
     expect(boxOf(".remote-pad__timeline").top).toBeGreaterThanOrEqual(0);
   });
@@ -444,9 +446,8 @@ function chipsShown(start: string): number {
 }
 
 /**
- * That Cast's and Watch Together's chips show once each, the overlay shown where there is one, and
- * their old signs not at all: the chips are the bar's in the window and the overlay's in full
- * screen, which hides the bar (D753, R13).
+ * That Cast's and Watch Together's chips show once each in full screen, the overlay's, which hides
+ * the bar (D753, R13), and their old signs not at all.
  */
 async function expectEachSignOnce(): Promise<void> {
   overlayShown();
@@ -456,16 +457,22 @@ async function expectEachSignOnce(): Promise<void> {
   expect(signsShown("Watch Together")).toBe(0);
 }
 
-/** That the chips are the bar's, which carries them in the window (R13), and none the overlay's. */
-function expectChipsTheBars(stage: HTMLElement): void {
+/**
+ * That in the window the bar's one pill shows, once, where the film plays and whether anyone else
+ * watches (D766 §3, replacing R13's two chips), and the overlay draws no sign of either.
+ */
+async function expectThePillTheBars(stage: HTMLElement): Promise<void> {
+  overlayShown();
+  await expect.poll(() => chipsShown("Playing and watching: ")).toBe(1);
+  expect(chipsShown("Playing on: ")).toBe(0);
+  expect(chipsShown("Watching with: ")).toBe(0);
+  expect(signsShown("Play on")).toBe(0);
+  expect(signsShown("Watch Together")).toBe(0);
   expect(
-    document.querySelector(".now-playing__chip-row [aria-label^='Playing on: ']"),
-  ).not.toBeNull();
-  expect(
-    document.querySelector(".now-playing__chip-row [aria-label^='Watching with: ']"),
+    document.querySelector(".now-playing__end [aria-label^='Playing and watching: ']"),
   ).not.toBeNull();
   expect(stage.querySelector(".player-overlay")).not.toBeNull();
-  expect(stage.querySelector(".player-overlay [aria-label^='Playing on: ']")).toBeNull();
+  expect(stage.querySelector(".player-overlay .session-chip")).toBeNull();
 }
 
 /** That the phone's player, its pad drawn, shows neither Cast's sign nor Watch Together's (R44). */
@@ -485,18 +492,14 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     await expectNoSign();
   });
 
-  // R13, D752 §2: in the window the bar, on every route, carries the chips, and the overlay none.
-  it("are the bar's on a computer whose navigation is the rail, the overlay drawing none", async () => {
-    const stage = await playPageAt(1280, 800);
-    await expectEachSignOnce();
-    expectChipsTheBars(stage);
+  // D752 §2, D766 §3: in the window the bar, on every route, carries the pill, and the overlay none.
+  it("are the bar's one pill on a computer whose navigation is the rail, the overlay drawing none", async () => {
+    await expectThePillTheBars(await playPageAt(1280, 800));
   });
 
-  it("are the bar's on a phone on its side, as wide as the rail's pages, the overlay drawing none", async () => {
+  it("are the bar's one pill on a phone on its side, as wide as the rail's pages, the overlay drawing none", async () => {
     heldByAFinger();
-    const stage = await playPageAt(844, 390);
-    await expectEachSignOnce();
-    expectChipsTheBars(stage);
+    await expectThePillTheBars(await playPageAt(844, 390));
   });
 
   it("are not drawn on a phone held upright (R44)", async () => {

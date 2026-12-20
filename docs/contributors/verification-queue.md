@@ -6413,3 +6413,36 @@ item, and the owner is given only the steps that table says the lead cannot do (
   7. Repeat 1 with a film whose subtitles are styled (Full): report whether they show in the
      window.
   (`web/apps/web/src/film-window.ts`)
+- [ ] **VQ525** — The bar of what plays, revised (D766): its four parts, its one pill and its ×, on
+  real screens. The tests draw it in jsdom and in a browser's fixed windows; only a phone's own
+  safe area, a real tab bar and a person's eye say it sits right. The owner, on staging, on a
+  computer and on their iPhone:
+  1. With nothing played yet, open Home: report whether the bar is the pill alone, "On This device
+     · Alone", in a thin row at the foot.
+  2. Play a film a minute, go back to Home: report whether the bar shows ×, its poster and title
+     with "‹where› / ‹length› · Ends ‹time›" under it, ▶, and the pill; on the computer the ▶ centred
+     on the window, on the phone ×, poster and title over ▶ and the pill, a faint line between.
+  3. On the phone, press ▶ in the bar: report whether the film's Play page opens and plays from where
+     it stopped (on the computer, ▶ opens its window: VQ526).
+  4. Go back, press the bar's ×: report whether the bar shrinks to the pill alone, and whether the
+     other device's bar does too, without a reload.
+  5. On the phone, on a film's Play page, scroll to its foot: report whether every control shows
+     above the bar, none behind the pill.
+  6. Start Watch Together with another device in it, press the bar's × as the host: report whether
+     "Stop for everyone?" asks first, Keep watching leaves the session on, and Stop for everyone
+     ends it on both devices.
+  (`web/apps/web/src/now-playing-idle.tsx`, `web/apps/web/src/now-playing-close.tsx`)
+- [ ] **VQ526** — The bar's ▶ opens the film's window (D766 §2, B7). The tests fake the browser's
+  windows; only a real one says it opens in the press, plays and pauses as it closes. The owner, on
+  staging, on a computer, in Chrome, then in Firefox:
+  1. Play a film a minute, go back to Home: press the bar's ▶. Report whether, in Chrome, a small
+     window opens playing the film from where it stopped, the page staying on Home; in Firefox,
+     whether the film's Play page opens instead, playing.
+  2. In Chrome, close the window with its X: report whether the film stops, and the bar shows ▶.
+  3. Press the bar's ▶ again: report whether the window opens again, playing.
+  4. Press ⏸ in the bar: report whether the film pauses and the window stays.
+  5. Cast to a television, then press the bar's ▶: report whether no window opens and the
+     television plays.
+  6. Start Watch Together with another device in it, press the bar's ⏸ then ▶: report whether
+     both devices pause and play, and no window opens.
+  (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/now-playing-idle.tsx`)

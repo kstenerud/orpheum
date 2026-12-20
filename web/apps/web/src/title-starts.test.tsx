@@ -56,10 +56,11 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     return server;
   }
 
-  /** The row's starts in their order, each link by its words and where it goes. */
+  /** The starts in their order, each link by its name and where it goes. */
   const links = (): string[] =>
     [...(mounted?.container.querySelectorAll(":scope > a") ?? [])].map(
-      (each) => `${each.textContent.trim()} ${each.getAttribute("href") ?? ""}`,
+      (each) =>
+        `${each.getAttribute("aria-label") ?? each.textContent.trim()} ${each.getAttribute("href") ?? ""}`,
     );
 
   it("is Play alone, one link and no picker, while nothing is on and its person has not started it", async () => {
@@ -68,19 +69,17 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     expect(mounted?.container.querySelector("button")).toBeNull();
   });
 
-  it("says Resume at the point, with From the start beside it, where its person stopped partway", async () => {
+  // No From the start beside it (the owner, 2026-12-20: "get rid of "from start" entirely").
+  it("says Resume at the point, alone, where its person stopped partway", async () => {
     await starts({ resumeMs: 61_000 });
-    expect(links()).toEqual([
-      "Resume at 1:01 /play/4?item=2",
-      "From the start /play/4?item=2&at=0",
-    ]);
+    expect(links()).toEqual(["Resume at 1:01 /play/4?item=2"]);
   });
 
-  it("says Open remote, with From the start, while a receiver has taken a cast of it", async () => {
+  it("says Open remote while a receiver has taken a cast of it", async () => {
     const server = await starts();
     await server.say({ type: "sending", sending });
     await settleUntil(() => links()[0] !== "Play /play/4?item=2");
-    expect(links()).toEqual(["Open remote /play/4?item=2", "From the start /play/4?item=2&at=0"]);
+    expect(links()).toEqual(["Open remote /play/4?item=2"]);
   });
 
   it("plays its own film on the cast's device, not its remote, saying Play on it, while another film is cast (R31)", async () => {
@@ -107,12 +106,12 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     });
   }
 
-  it("says Open player, with From the start, while the session this tab hosts plays it, and Play while it plays another", async () => {
+  it("says Open player while the session this tab hosts plays it, and Play while it plays another", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
     await starts();
     sessionPlays(4);
     await settleUntil(() => links()[0] !== "Play /play/4?item=2");
-    expect(links()).toEqual(["Open player /play/4?item=2", "From the start /play/4?item=2&at=0"]);
+    expect(links()).toEqual(["Open player /play/4?item=2"]);
     detach?.();
     sessionPlays(8);
     await settleUntil(() => links()[0] === "Play /play/4?item=2");

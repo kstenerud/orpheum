@@ -102,6 +102,8 @@ export function ConfirmDialog(
     readonly lines?: readonly { readonly text: string; readonly isLoud: boolean }[];
     /** A choice to tick with the action, unticked as the dialog opens: the box's words. */
     readonly option?: string;
+    /** What the safe choice says where "Cancel" is not it: the bar's "Keep watching" (D766 §B12). */
+    readonly cancelLabel?: string;
     /** The action, told whether the option was ticked. */
     readonly onConfirm: (isOptionTicked: boolean) => void;
     readonly onClose: () => void;
@@ -119,7 +121,7 @@ export function ConfirmDialog(
       footer={
         <>
           <button type="button" onClick={props.onClose}>
-            {t("dialog.cancel")}
+            {props.cancelLabel ?? t("dialog.cancel")}
           </button>
           <button
             type="button"

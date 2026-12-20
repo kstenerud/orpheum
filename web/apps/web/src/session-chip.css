@@ -1,9 +1,12 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The session's chips (session-chip.tsx, R13): a pill of a dot and words, on the raised surface;
- * lit, in the status blue, its edge and dot and words. The press area is 44 px tall around the pill
- * drawn smaller (ui.md rule 2).
+ * The session's chips (session-chip.tsx, R13): a pill of words, no dot before them (the owner,
+ * 2026-12-20: "We probably don't need the bullet in front anymore"), always edged so that it
+ * reads as a control (the owner, 2026-12-20: "should always have an outline so that it looks
+ * interactable"): unlit, playing here alone, grey on the raised surface, white as a pointer or the
+ * focus comes to it; lit, in the status blue, its edge and words. The press area is 44 px tall
+ * around the pill drawn smaller (ui.md rule 2).
  */
 
 .session-chip {
@@ -14,7 +17,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-text);
+  color: var(--color-muted);
   font: inherit;
   cursor: pointer;
 }
@@ -26,7 +29,7 @@
   height: var(--size-chip);
   max-width: 14rem;
   padding: 0 var(--space-3);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-control-edge);
   border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
   white-space: nowrap;
@@ -35,14 +38,6 @@
 .session-chip--compact .session-chip__face {
   height: var(--size-chip-phone);
   font-size: 0.875rem;
-}
-
-.session-chip__dot {
-  flex: none;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: currentcolor;
 }
 
 .session-chip__label {
@@ -69,5 +64,14 @@
 
 /* A hover is a pointer's, as base.css's. */
 :where(:root:not([data-input="touch"])) .session-chip:hover .session-chip__face {
+  border-color: currentcolor;
+}
+
+:where(:root:not([data-input="touch"])) .session-chip:not(.session-chip--lit):hover,
+.session-chip:not(.session-chip--lit):focus-visible {
+  color: var(--color-text);
+}
+
+.session-chip:focus-visible .session-chip__face {
   border-color: currentcolor;
 }

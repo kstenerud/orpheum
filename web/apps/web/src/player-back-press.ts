@@ -3,7 +3,8 @@
 /*
  * What the player's ← does when pressed (R41, D753 §2), for BackArrow (player-back.tsx) to draw: the
  * player is left for the page above, as the browser's own Back does (D367), and a film playing alone
- * here goes into picture-in-picture first where the browser has it, playing on there, its Play page
+ * here goes into picture-in-picture first where the browser has one that floats over it (never a
+ * phone's or a tablet's), playing on there, its Play page
  * kept hidden under the page above (picture-in-picture-kept.ts); where the browser has none, or
  * refuses, the film stops with the player, its place kept for Resume. Where the browser has Document
  * picture-in-picture and the film plays in a kept video, it goes to the film's own window instead,
@@ -12,15 +13,12 @@
 
 import type { MouseEvent, RefObject } from "react";
 
-import {
-  documentPictureInPictureOf,
-  keptSlotOf,
-  openFilmWindow,
-  type FilmWindow,
-} from "./film-window.ts";
-import { isOnTelevision } from "./input-mode.ts";
 import { useBackTarget } from "./input-told.ts";
-import { keepInPictureInPicture } from "./picture-in-picture-kept.ts";
+import {
+  hasPictureInPicture,
+  intoAWindow,
+  keepInPictureInPicture,
+} from "./picture-in-picture-kept.ts";
 import type { Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { useSessionOutput } from "./session-store.ts";
@@ -32,33 +30,6 @@ export function videoHeldBy(
   ref: RefObject<HTMLVideoElement | null>,
 ): () => HTMLVideoElement | null {
   return () => ref.current;
-}
-
-/**
- * Whether the browser can put video in a window of its own now: none on a television, nor in
- * Firefox.
- */
-function hasPictureInPicture(video: HTMLVideoElement | null): video is HTMLVideoElement {
-  return (
-    video !== null &&
-    !isOnTelevision() &&
-    (document.pictureInPictureEnabled || documentPictureInPictureOf(window) !== undefined)
-  );
-}
-
-/**
- * Puts video in a window of its own where it can: in the film's own window where the browser has
- * Document picture-in-picture and video is a kept one, its slot's nodes the page's own; else in the
- * browser's picture-in-picture. Answers the film's window, if that is where it went.
- */
-async function intoAWindow(video: HTMLVideoElement): Promise<FilmWindow | undefined> {
-  const api = documentPictureInPictureOf(window);
-  const slot = keptSlotOf(video);
-  if (api !== undefined && slot !== undefined) {
-    return await openFilmWindow(api, window, { video, slot });
-  }
-  await video.requestPictureInPicture();
-  return undefined;
 }
 
 /**

@@ -53,19 +53,22 @@ function setOf(
   });
 }
 
-/** Each surface's controls for someone who may do everything (R11, R43). */
+/**
+ * Each surface's controls for someone who may do everything (R43). Both bars have one set: ⏮ ▶ ⏭
+ * within a queue, ▶ alone for a film, no steps (D766 §2, B6).
+ */
 const forEveryRight: Record<ControlForm, Record<string, readonly Control[]>> = {
   desktopBar: {
-    film: ["seekBack", "play", "seekForward"],
-    episode: ["seekBack", "play", "seekForward", "next"],
-    "last episode": ["seekBack", "play", "seekForward"],
+    film: ["play"],
+    episode: ["previous", "play", "next"],
+    "last episode": ["previous", "play"],
     music: ["previous", "play", "next"],
   },
   phoneBar: {
     film: ["play"],
-    episode: ["play", "next"],
-    "last episode": ["play"],
-    music: ["play", "next"],
+    episode: ["previous", "play", "next"],
+    "last episode": ["previous", "play"],
+    music: ["previous", "play", "next"],
   },
   pad: {
     film: ["seekBack", "play", "seekForward"],

@@ -17,6 +17,7 @@ import { withServices } from "./test-services.tsx";
 import { personColourOf } from "./person-chip.tsx";
 import { feedSession, noteOthersTalking } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
+import { SessionTalk } from "./together-voice.tsx";
 
 let mounted: Mounted | undefined;
 let detach: (() => void) | undefined;
@@ -296,6 +297,68 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
           ? 0
           : talk.compareDocumentPosition(volume) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).not.toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
+  // The owner, 2026-12-20: in the now-playing bar the circle is too big; the icon alone, an outline
+  // radiating from it while talking (together-voice.css).
+  it("is a bare icon in the now-playing bar, not the round button", async () => {
+    const restore = withMicrophone(true);
+    try {
+      mounted = await mount(
+        withServices(
+          <SessionVoiceContext value={voiceNoting([])}>
+            <SessionTalk isOverVideo={false} isBare />
+          </SessionVoiceContext>,
+        ),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mounted.container.querySelector(".together-voice__talk--bare")).not.toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  // The owner, 2026-12-20: radiating in the microphone's shape, "a gradient falling off", not a circle.
+  it("radiates a glow in the microphone's shape from the bar's bare icon while talking, and none while not", async () => {
+    const restore = withMicrophone(true);
+    try {
+      const talking = (status: string): VoiceInUse => {
+        const voice = voiceNoting([]);
+        const snapshot = { ...voice.snapshot, status } as unknown as VoiceSnapshot;
+        return { ...voice, snapshot };
+      };
+      mounted = await mount(
+        withServices(
+          <SessionVoiceContext value={talking("on")}>
+            <SessionTalk isOverVideo={false} isBare />
+          </SessionVoiceContext>,
+        ),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const echo = mounted.container.querySelector(
+        ".together-voice__talk--bare .together-voice__echo",
+      );
+      expect(echo?.querySelector("svg")).not.toBeNull();
+      mounted.unmount();
+      mounted = await mount(
+        withServices(
+          <SessionVoiceContext value={talking("off")}>
+            <SessionTalk isOverVideo={false} isBare />
+          </SessionVoiceContext>,
+        ),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mounted.container.querySelector(".together-voice__talk--bare")).not.toBeNull();
+      expect(mounted.container.querySelector(".together-voice__echo")).toBeNull();
     } finally {
       restore();
     }

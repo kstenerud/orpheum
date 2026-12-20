@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { SequenceMoves } from "./player-control.ts";
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import type { CastSending } from "@orpheum/sdk/live-connection";
 import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
 import type { PlaybackSound, PlayerSoundRange } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
@@ -17,8 +15,6 @@ import { useTranslation } from "react-i18next";
 
 import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useReportFromTheRemote } from "./cast-remote-report.tsx";
-import { useCastRequests } from "./cast-requests.ts";
-import { fromTheStart } from "./router.ts";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
@@ -29,7 +25,6 @@ import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
 import { SessionTalk } from "./together-voice.tsx";
-import type { Previous } from "./around-file.ts";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
 import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
@@ -375,27 +370,4 @@ function RemoteSwitch(props: {
 }): JSX.Element {
   const [isOn, press] = useAsPressed(props.isOn, props.onSwitched);
   return <Switch label={props.label} isOn={isOn} onSwitch={press} />;
-}
-
-/**
- * The remote's ⏮ (D440 §5), as the player's (D407 §2): the episode before the cast's film, previous,
- * as the remote's one read of what plays around it says (D477 §2), which the receiver is handed to
- * play (D364 §3) from 0:00, wherever its person left it, as the player's previous plays it (the
- * owner, 2026-12-04); none, and no button, where nothing plays before it, as on the player (the plan's
- * "restart or previous" names no restart the player has).
- */
-export function useRemotePrevious(
-  sent: CastSending,
-  previous: Previous | undefined,
-): SequenceMoves {
-  const { playIn } = useCastRequests();
-  if (previous === undefined || previous.unavailable !== undefined) {
-    return {};
-  }
-  const { fileId, itemId } = previous;
-  return {
-    previous: () => {
-      playIn(sent.castId, { fileId, itemId, start: fromTheStart }).catch(() => undefined); // the cast goes on as it was
-    },
-  };
 }

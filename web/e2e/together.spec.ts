@@ -13,7 +13,7 @@ import { expect, type Browser, type BrowserContext, type Page } from "@playwrigh
 
 import { test } from "./browser-map.ts";
 import { nightlyTag, oneBrowserTag, timingTag } from "./only-these-tests.ts";
-import { isPlaying, openSeries, playerVideo, sessionSheet, signIn } from "./pages.ts";
+import { barPill, isPlaying, openSeries, playerVideo, sessionSheet, signIn } from "./pages.ts";
 import { series, warmUpFilm } from "./server.ts";
 import {
   endSession,
@@ -26,7 +26,6 @@ import {
   join,
   offsetMs,
   pageWithMicrophone,
-  sessionButton,
   startSessionWithLink,
   talkAlone,
   talkBothWays,
@@ -216,10 +215,10 @@ test(
       await join(guest, link);
       await hostPlays(host, warmUpFilm);
       await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
-      // The host leaves the film for home; the bar's Watching with there opens the session sheet over
+      // The host leaves the film for home; the bar's pill there opens the session sheet over
       // the page, not a page of its own (D384 §2, D722 §7, D752 §4).
       await host.goto(new URL("/", host.url()).href);
-      await sessionButton(host).click();
+      await barPill(host).click();
       await expect(sessionSheet(host)).toBeVisible();
       await expect(host.locator("video")).toHaveCount(0);
       expect(new URL(host.url()).pathname).toBe("/");

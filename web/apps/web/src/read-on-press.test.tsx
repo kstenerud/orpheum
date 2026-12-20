@@ -22,6 +22,7 @@ async function shellWithLinks(heard: Heard[]) {
   const services = servedBy(
     {
       "GET /libraries": [200, { libraries: [] }],
+      "GET /home": [200, { continueWatching: [] }],
       "GET /items/7": [200, film],
       "GET /items/9": [200, series],
     },

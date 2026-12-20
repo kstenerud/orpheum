@@ -34,7 +34,11 @@ import {
   type SessionPerson,
   type SessionState,
 } from "./session-store.ts";
-import type { Membership } from "./together-storage.ts";
+import { membershipHeaders, type Membership } from "./together-storage.ts";
+import { sessionMovesOf, useTogetherAroundRead } from "./together-playback.ts";
+import { useAroundFile } from "./around-file.ts";
+import { useRemoteMoves } from "./cast-remote-moves.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import { useTogether } from "./use-together.ts";
 import { useVideoTarget } from "./video-target.ts";
 
@@ -65,6 +69,8 @@ export interface Playing {
   readonly together: TogetherPart | undefined;
   /** The very Play page it returns to, where it has one: a film's kept in picture-in-picture. */
   readonly returnTo?: Route | undefined;
+  /** Its ⏮ and ⏭ where it has a queue (D766 §B6); undefined for a film alone. */
+  readonly moves: SequenceMoves | undefined;
 }
 
 /** The session's part as the store has it (session-store.ts): nobody else until it is heard. */
@@ -92,6 +98,7 @@ function withRights(source: PlayerSource, session: SessionState | undefined): Pl
         ...source,
         canSeek: mayDo(session.you, "seek"),
         canPlayPause: mayDo(session.you, "playPause"),
+        canNext: mayDo(session.you, "next"),
       };
 }
 
@@ -122,6 +129,8 @@ export function useCastPlaying(
     isHeard,
   });
   const { art } = useRemoteTitle(cast.casts, on);
+  const around = useAroundFile(on.fileId, on.fileId !== 0);
+  const castsMoves = useRemoteMoves(sent, around);
   return {
     title: castTitle(t, on),
     fileId: on.fileId,
@@ -130,6 +139,8 @@ export function useCastPlaying(
     isLastHeard: !isSendingToldNow,
     cast: sent,
     together: togetherOfACast(t, { hosting, viewing }, workedSession),
+    moves:
+      hosted?.connection === undefined ? castsMoves : sessionMovesOf(hosted.connection, around),
   };
 }
 
@@ -198,12 +209,15 @@ export function useHostPlaying(membership: Membership): Playing {
     connection: hosted?.connection,
     durationMs: film.durationMs,
   });
+  // The host's own account reads what plays around, in its own ordering, as the session's does.
+  const around = useAroundFile(film.fileId, film.fileId !== 0);
   return {
     ...film,
     source,
     isLastHeard: session?.status === "reconnecting",
     cast: undefined,
     together: togetherPartOf(t, { membership, isHost: true }, session),
+    moves: hosted?.connection === undefined ? undefined : sessionMovesOf(hosted.connection, around),
   };
 }
 
@@ -228,12 +242,17 @@ export function useGuestPlaying(membership: Membership): Playing {
   const session = useSessionState(membership.credential);
   const film = useSessionFilm(session);
   const source = useRemoteSource({ snapshot, connection, durationMs: film.durationMs });
+  const canNext = mayDo(session?.you, "next");
+  const headers = useMemo(() => membershipHeaders(membership.credential), [membership.credential]);
+  const read = useTogetherAroundRead(film.fileId, headers, canNext && film.fileId !== 0);
+  const around = read.state === "loaded" ? read.value : undefined;
   return {
     ...film,
     source: withRights(source, session),
     isLastHeard: session?.status === "reconnecting",
     cast: undefined,
     together: togetherPartOf(t, { membership, isHost: false }, session),
+    moves: canNext && connection !== undefined ? sessionMovesOf(connection, around) : undefined,
   };
 }
 
@@ -258,5 +277,6 @@ export function usePictureInPicturePlaying(kept: KeptInPictureInPicture): Playin
     cast: undefined,
     together: undefined,
     returnTo: route,
+    moves: undefined,
   };
 }

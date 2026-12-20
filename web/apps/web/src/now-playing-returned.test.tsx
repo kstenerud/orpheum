@@ -19,10 +19,10 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** The name of the bar's output chip, or undefined with no bar. */
+/** The name of the bar's pill, or undefined with no bar. */
 function castSign(): string | null | undefined {
   return mounted?.container
-    .querySelector('.now-playing .session-chip[aria-label^="Playing on: "]')
+    .querySelector('.now-playing .session-chip[aria-label^="Playing and watching: "]')
     ?.getAttribute("aria-label");
 }
 
@@ -37,8 +37,8 @@ function pageEvent(type: "pagehide" | "pageshow", isPersisted: boolean): Promise
 // The owner, 2026-12-06 (VQ477): a phone casting was locked, the cast ended meanwhile, and once unlocked
 // the tray's Cast sign stayed blue until the page was reloaded: the page had been put away with a
 // pagehide and handed back with no persisted pageshow, and its live connection waited for one for good.
-// The sign of a cast on is the bar's output chip now (D722 §6, D752 §3).
-it("turns the bar idle, its output chip this device, once a page put away and shown again hears that the cast it sent is over", async () => {
+// The sign of a cast on is the bar's pill now (D722 §6, D766 §3).
+it("turns the bar idle, its pill this device, once a page put away and shown again hears that the cast it sent is over", async () => {
   const server = fakeTogetherServer();
   mounted = await mount(
     withServices(
@@ -65,7 +65,7 @@ it("turns the bar idle, its output chip this device, once a page put away and sh
       isAccepted: true,
     },
   });
-  await settleUntil(() => castSign() === "Playing on: Fire TV"); // the bar's code loaded
+  await settleUntil(() => castSign() === "Playing and watching: On Fire TV · Alone"); // the bar's code loaded
   await pageEvent("pagehide", false); // the phone locked
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange")); // unlocked: the page visible again
@@ -75,6 +75,6 @@ it("turns the bar idle, its output chip this device, once a page put away and sh
   expect(server.openedCount()).toBe(2);
   await server.accept();
   await server.say({ type: "sending" });
-  expect(castSign()).toBe("Playing on: This device");
+  expect(castSign()).toBe("Playing and watching: On This device · Alone");
   expect(mounted.container.querySelector(".now-playing--idle")).not.toBeNull();
 });

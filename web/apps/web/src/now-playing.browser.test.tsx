@@ -40,6 +40,7 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
       {
         "GET /me/casts": [200, { casts: [cast] }],
         "GET /me/devices": [200, { devices: [] }],
+        "GET /files/4/up-next": [200, {}],
         ...filmReads,
       },
       [],
@@ -109,5 +110,35 @@ describe("the bar of what plays elsewhere, laid out (D722 §6)", () => {
     const alphabet = document.querySelector<HTMLElement>(".alphabet-rail");
     expect(alphabet?.getBoundingClientRect().height).toBeGreaterThan(200);
     expect(alphabet?.getBoundingClientRect().bottom).toBeLessThan(bar.getBoundingClientRect().top);
+  });
+
+  // The owner, 2026-12-20: "On the phone view let's put a subtle line between the two halves of the
+  // bottom bar. Maybe not completely across".
+  it("draws a faint line between a phone's two rows, short of the bar's edges, and none on a computer", async () => {
+    await page.viewport(392, 675);
+    const bar = await castingBar("tabs");
+    const controls = bar.querySelector(".now-playing__control-row");
+    if (controls === null) {
+      throw new Error("no control row drawn");
+    }
+    const line = getComputedStyle(controls, "::before");
+    expect(line.content).not.toBe("none");
+    expect(line.height).toBe("1px");
+    expect(line.backgroundColor).toBe("rgb(58, 58, 66)"); // --color-border
+    // As far in from each edge as the pill's edge stands in from the bar's right (the owner,
+    // 2026-12-20: "make the line a little longer, so that it reaches the edge of the pill").
+    const face = controls.querySelector(".session-chip__face");
+    if (face === null) {
+      throw new Error("no pill drawn");
+    }
+    const pillInset = controls.getBoundingClientRect().right - face.getBoundingClientRect().right;
+    expect(Number.parseFloat(line.insetInlineEnd)).toBeCloseTo(pillInset, 0);
+    expect(Number.parseFloat(line.insetInlineStart)).toBeCloseTo(pillInset, 0);
+    expect(pillInset).toBeLessThan(16);
+    mounted?.unmount();
+    await page.viewport(1280, 800);
+    const computers = await castingBar("rail");
+    const row = computers.querySelector(".now-playing__control-row");
+    expect(row === null ? "none" : getComputedStyle(row, "::before").content).toBe("none");
   });
 });

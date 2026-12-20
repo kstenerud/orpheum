@@ -28,6 +28,14 @@ export function Link(props: {
   /** Whether an arrow entering its container from outside lands on it (entryAttribute). */
   readonly isEntry?: boolean;
   readonly children: ReactNode;
+  /** What a plain click does too, as it follows the link: a ▶ plays as it opens (play-button.tsx). */
+  readonly onFollow?: (() => void) | undefined;
+  /**
+   * What a plain click does in place of following it, where it can: true when it did, and the link
+   * is not followed. The idle bar's ▶ opens its film in a window over the page it stays on
+   * (openInItsWindow).
+   */
+  readonly followsInstead?: (() => boolean) | undefined;
   /** The link itself, for whatever puts focus on it. */
   readonly ref?: Ref<HTMLAnchorElement> | undefined;
 }): JSX.Element {
@@ -38,6 +46,10 @@ export function Link(props: {
       event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     if (isPlain) {
       event.preventDefault();
+      if (props.followsInstead?.() === true) {
+        return;
+      }
+      props.onFollow?.();
       if (isReplacing === true) {
         navigation.replace(to);
       } else {

@@ -563,7 +563,7 @@ describe("App", () => {
     mounted.unmount();
   });
 
-  it("shows the bar's company chip as the session's while this tab hosts one, and no sign in the tray (D722 §6, D752 §3)", async () => {
+  it("shows the bar's pill as the session's while this tab hosts one, and no sign in the tray (D722 §6, D766 §3)", async () => {
     window.sessionStorage.clear();
     const services = servedBy(
       {
@@ -602,7 +602,7 @@ describe("App", () => {
     const mounted = await mount(withServices(<App />, services));
     const company = (): string | null | undefined =>
       mounted.container
-        .querySelector('.now-playing .session-chip[aria-label^="Watching with: "]')
+        .querySelector('.now-playing .session-chip[aria-label^="Playing and watching: "]')
         ?.getAttribute("aria-label");
     expect(mounted.container.querySelector(".navigation a[href='/watch-together']")).toBeNull();
     expect(
@@ -610,19 +610,20 @@ describe("App", () => {
     ).toBeNull();
     await settleUntil(() => company() !== undefined);
     // The idle bar on every page, alone.
-    expect(company()).toBe("Watching with: Alone");
+    expect(company()).toBe("Playing and watching: On This device · Alone");
     await act(async () => {
       keepMembership(tabStorage(), "host", { sessionId: 3, credential: "host-credential" });
       await Promise.resolve();
     });
-    // Nothing playing in it yet: the idle bar, its company chip the session's.
-    await settleUntil(() => company() === "Watching with: Invited · waiting");
+    // Nothing playing in it yet: the idle bar, its pill the session's, Together though no one has
+    // joined yet (D766 §3).
+    await settleUntil(() => company() === "Playing and watching: On This device · Together");
     expect(mounted.container.querySelector(".now-playing--idle")).not.toBeNull();
     await act(async () => {
       forgetMembership(tabStorage(), "host");
       await Promise.resolve();
     });
-    await settleUntil(() => company() === "Watching with: Alone");
+    await settleUntil(() => company() === "Playing and watching: On This device · Alone");
     mounted.unmount();
   });
 });

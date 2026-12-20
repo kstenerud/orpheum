@@ -272,13 +272,12 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
   it("goes back to the film's page by Back, to its Play", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(filmToPlay, "/titles/103"));
-    await expect.poll(() => isDrawn(".title__play")).toBe(true);
-    const playLink = document.querySelector<HTMLElement>(".title__play");
-    playLink?.focus();
+    await expect.poll(() => isDrawn(".title__play-link")).toBe(true);
+    document.querySelector<HTMLElement>(".title__play-link")?.focus();
     await press("{Enter}");
     await theVideo();
     await press("{Escape}");
-    await expect.poll(() => document.activeElement?.classList.contains("title__play")).toBe(true);
+    await expect.poll(() => document.activeElement?.matches(".title__play-link")).toBe(true);
   });
 });
 
@@ -638,8 +637,8 @@ describe("the Play page's trail, in a computer's browser (D367 §6–§8)", () =
     await page.viewport(1280, 800);
     walking = await mountApp(walkServices(filmToPlay, "/titles/103"));
     const { navigation } = walking.services;
-    await expect.poll(() => isDrawn(".title__play")).toBe(true);
-    document.querySelector<HTMLElement>(".title__play")?.click();
+    await expect.poll(() => isDrawn(".title__play-link")).toBe(true);
+    document.querySelector<HTMLElement>(".title__play-link")?.click();
     await theVideo();
     // What is drawn: the film's page stays under the player, hidden (D637); the player's way up is
     // its one ← to the film's page, the overlay's over the film in the window (R51), with no trail

@@ -35,7 +35,13 @@ import {
   useStageAsTheDeviceHasIt,
   useVideoHandedUp,
 } from "./play-video.ts";
-import { useHandingOver, useStageVideo, videoKeptAcrossTheAsk } from "./play-handover.ts";
+import {
+  useHandingOver,
+  useStageVideo,
+  videoKeptAcrossTheAsk,
+  type HandingOver,
+} from "./play-handover.ts";
+import { useVideoMadeForIt } from "./picture-in-picture-kept.ts";
 import { useVideosPressedForPlay } from "./video-pressed-for-play.ts";
 import type { Resource } from "./use-resource.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -555,6 +561,16 @@ export function Play(props: {
   );
 }
 
+/** Tells handingOver the playback readied of mediaToken failed, as told. */
+function failedOfReadied(
+  handingOver: Pick<HandingOver, "onReadiedFailed">,
+  mediaToken: string,
+): (told: string) => void {
+  return (told) => {
+    handingOver.onReadiedFailed(mediaToken, told);
+  };
+}
+
 /** The Play page playing its film on this device, from where it is given to (from). */
 function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFrom }): JSX.Element {
   const receiving = useReceiving(props.fileId);
@@ -569,6 +585,8 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   // The film's one try at the original, across the decisions asked for as it plays (D501 §2).
   const [tries] = useState(() => new OriginalTries());
   const handingOver = useHandingOver(pressed, played);
+  // Where the idle bar's ▶ opened the film in its own window before this page (D766 §2).
+  const madeForItsWindow = useVideoMadeForIt(props.fileId);
   const render = ({ decision, isStartPaused }: Opened, isReadied: boolean): JSX.Element =>
     session === undefined ? (
       // a playback shown is its session's, opened before it: until then, the page loads
@@ -584,16 +602,12 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
         isStartPaused={isStartPaused === true}
         isReconnecting={outgoing === undefined && opened.state !== "loaded"}
         receiving={receiving}
-        keptVideo={handingOver.keptVideoOf(decision.mediaToken)}
+        keptVideo={
+          handingOver.keptVideoOf(decision.mediaToken) ?? (isReadied ? undefined : madeForItsWindow)
+        }
         isReadiedToTakeOver={isReadied}
         onStageVideo={handingOver.onStageVideo}
-        onFailed={
-          isReadied
-            ? (told) => {
-                handingOver.onReadiedFailed(decision.mediaToken, told);
-              }
-            : undefined
-        }
+        onFailed={isReadied ? failedOfReadied(handingOver, decision.mediaToken) : undefined}
       />
     );
   // While a lost playback is opened again, the one lost stays on screen, playing what it holds (the

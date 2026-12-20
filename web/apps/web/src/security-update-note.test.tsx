@@ -153,6 +153,7 @@ describe("SecurityUpdateNote", () => {
           "GET /system/update": [200, pending],
           // The rest of the shell's own asking: the libraries menu and the tray's sign.
           "GET /libraries": [200, { libraries: [] }],
+          "GET /home": [200, { continueWatching: [] }], // the idle bar reads it ahead
           "GET /needs-attention": [
             200,
             {

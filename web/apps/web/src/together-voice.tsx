@@ -284,6 +284,8 @@ function TalkToggle(
     readonly shouldWarnFirst: boolean;
     /** Whether it is drawn over the film, among the overlay's buttons (D440 §3). */
     readonly isOverVideo?: boolean | undefined;
+    /** Whether it is drawn bare, in the now-playing bar: no circle, a glow in the microphone's shape radiating as one talks. */
+    readonly isBare?: boolean | undefined;
   },
 ): JSX.Element {
   const { voice, snapshot } = props;
@@ -297,6 +299,7 @@ function TalkToggle(
         isTalking={isTalking}
         isStarting={snapshot.status === "starting"}
         isOverVideo={props.isOverVideo === true}
+        isBare={props.isBare === true}
         onPress={() => {
           if (isTalking) {
             voice.stop();
@@ -329,6 +332,7 @@ function TalkButton(props: {
   readonly isTalking: boolean;
   readonly isStarting: boolean;
   readonly isOverVideo: boolean;
+  readonly isBare?: boolean;
   readonly onPress?: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -339,11 +343,7 @@ function TalkButton(props: {
     <button
       ref={ref}
       type="button"
-      className={
-        props.isOverVideo
-          ? "together-voice__talk together-voice__talk--over-video"
-          : "together-voice__talk"
-      }
+      className={talkClassOf(props)}
       aria-pressed={props.isTalking}
       aria-label={name}
       title={name}
@@ -352,8 +352,24 @@ function TalkButton(props: {
       onClick={props.onPress}
     >
       <MicrophoneIcon isOn={props.isTalking} />
+      {props.isBare === true && props.isTalking ? (
+        // Bare, a glow in the microphone's shape falls off from it while talking (the owner, 2026-12-20).
+        <span className="together-voice__echo" aria-hidden="true">
+          <MicrophoneIcon isOn />
+        </span>
+      ) : null}
     </button>
   );
+}
+
+/** Talk's classes: the round button's, and its look over the film or bare in the bar. */
+function talkClassOf(props: { readonly isOverVideo: boolean; readonly isBare?: boolean }): string {
+  if (props.isBare === true) {
+    return "together-voice__talk together-voice__talk--bare";
+  }
+  return props.isOverVideo
+    ? "together-voice__talk together-voice__talk--over-video"
+    : "together-voice__talk";
 }
 
 /** How loud memberId's voice plays now, 1 as it came for one not set (D281 §4). */
@@ -485,7 +501,11 @@ function VoiceConnecting(): JSX.Element {
  * remote, the control centre while casting (D440 §5), it is the same toggle, drawn on the page
  * (isOverVideo false, together-on-the-remote.tsx).
  */
-export function SessionTalk(props: { readonly isOverVideo: boolean }): JSX.Element | null {
+export function SessionTalk(props: {
+  readonly isOverVideo: boolean;
+  /** Bare in the now-playing bar, its circle too big for the bar (the owner, 2026-12-20). */
+  readonly isBare?: boolean;
+}): JSX.Element | null {
   const voice = useSessionVoice();
   const hasMicrophone = useHasMicrophone();
   if (voice === undefined || (!hasMicrophone && voice.snapshot.status !== "on")) {
@@ -498,6 +518,7 @@ export function SessionTalk(props: { readonly isOverVideo: boolean }): JSX.Eleme
       tap={voice.tap}
       shouldWarnFirst={movesSoundToTheEarpiece()}
       isOverVideo={props.isOverVideo}
+      isBare={props.isBare}
     />
   );
 }

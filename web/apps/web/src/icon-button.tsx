@@ -18,6 +18,7 @@ const sizeClass = {
   pad: "icon-button--pad",
   padPlay: "icon-button--pad-play",
   largerPlay: "icon-button--larger-play",
+  bar: "icon-button--bar",
 } as const;
 
 /** An icon button's classes: its own, and those its look asks for. */
@@ -40,7 +41,8 @@ function classesOf(props: IconButtonProps): string {
 
 /**
  * A size other than a fingertip's: the pad's buttons and its pause, drawn bare (the UI revamp's
- * components.md, --size-pad-*), and the overlay's larger pause (D555 §8).
+ * components.md, --size-pad-*), the overlay's larger pause (D555 §8), and the bar's ×, drawn 36 px
+ * in the muted colour, pressed over 44 (D752 §3, D766).
  */
 export type IconButtonSize = keyof typeof sizeClass;
 

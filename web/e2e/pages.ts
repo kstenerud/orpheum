@@ -172,33 +172,27 @@ export async function shownOverTheFilm(
 }
 
 /**
- * A chip of the bar of what plays, by the start of its name: "Playing on", Cast's, or "Watching
- * with", Watch Together's. In the window the bar carries both on every route, the Play page's too
- * (R13, D752 §2); the overlay draws them only in full screen, which hides the bar.
+ * The bar's one pill (D766 §3), "On ‹screen› · Alone" or "· Together", which opens the session sheet
+ * at its top. In the window the bar carries it on every route, the Play page's too (R13, D752 §2);
+ * the overlay draws the chips only in full screen, which hides the bar.
  */
-export function barChip(
-  page: Page,
-  which: "Playing on" | "Watching with",
-): ReturnType<Page["locator"]> {
-  return page
-    .locator(".now-playing .now-playing__chips")
-    .getByRole("button", { name: new RegExp(`^${which}: `, "u") });
+export function barPill(page: Page): ReturnType<Page["locator"]> {
+  return page.locator(".now-playing").getByRole("button", { name: /^Playing and watching: /u });
 }
 
-/** The session sheet both chips open, Playing on above Watching with (D752 §4). */
+/** The session sheet the pill opens, Playing on above Watching with (D752 §4, D766 §3). */
 export function sessionSheet(page: Page): ReturnType<Page["getByRole"]> {
   return page.getByRole("dialog", { name: "Playing on and watching with" });
 }
 
-/** The chip lit, within timeout: Cast's while a cast is on, Watch Together's while a session is. */
-export async function litChip(
-  page: Page,
-  which: "Playing on" | "Watching with",
-  timeout = 30_000,
-): Promise<ReturnType<Page["locator"]>> {
-  const chip = barChip(page, which);
-  await expect(chip).toHaveClass(/session-chip--lit/u, { timeout });
-  return chip;
+/**
+ * The pill lit, within timeout: the film live beyond this screen, cast or watched together (D766
+ * §3).
+ */
+export async function litPill(page: Page, timeout = 30_000): Promise<ReturnType<Page["locator"]>> {
+  const pill = barPill(page);
+  await expect(pill).toHaveClass(/session-chip--lit/u, { timeout });
+  return pill;
 }
 
 /**

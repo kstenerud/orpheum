@@ -31,7 +31,7 @@ export function clearOfTheBannerPx(
  * over the page's bottom (coversBottomAttribute: a phone's bar of tabs, the bar of what plays over
  * them), else to the window's bottom edge.
  */
-function shownToThePx(): number {
+export function shownToThePx(): number {
   const height = document.documentElement.clientHeight;
   const covers = document.querySelectorAll(`[${coversBottomAttribute}]`);
   return Math.min(height, ...[...covers].map((cover) => cover.getBoundingClientRect().top));

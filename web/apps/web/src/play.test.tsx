@@ -149,12 +149,14 @@ describe("playing a file", () => {
     expect(markup).not.toContain("Level loudness");
   });
 
-  it("names the film above the picture where the controls lie under it, and nothing where the file is filed as no title", async () => {
+  // The name inside the ←, one press up (the owner, 2026-12-20: "the film title should be considered
+  // part of the back button").
+  it("names the film above the picture where the controls lie under it, inside its ←, and nothing where the file is filed as no title", async () => {
     const named = await heldUpright(() =>
       playedMarkup(directDecision({ titleName: "Metropolis" })),
     );
     expect(named).toMatch(
-      /<\/a><h1 class="play__title">Metropolis<\/h1><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
+      /<div class="play__top"><a [^>]*class="player-back player-back--titled"[^>]*>(?:(?!<\/a>).)*<h1 class="play__title">Metropolis<\/h1><\/a><\/div><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
     );
     const unnamed = await heldUpright(() => playedMarkup(directDecision()));
     expect(unnamed).not.toContain("play__title");
@@ -170,7 +172,7 @@ describe("playing a file", () => {
       ),
     );
     expect(markup).toMatch(
-      /^<div class="play-layer"><a href="\/titles\/10" class="player-back" aria-label="Back to Metropolis" data-focus-before-arrival="">/u,
+      /^<div class="play-layer"><div class="play__top"><a href="\/titles\/10" class="player-back player-back--titled" aria-label="Back to Metropolis" data-focus-before-arrival="">/u,
     );
     expect(markup).not.toContain("up-trail");
     expect(markup).not.toContain("back-button");
@@ -239,7 +241,7 @@ describe("playing a file", () => {
     const trailOf = async (plays: Parameters<typeof directDecision>[0]): Promise<string> => {
       // The page's ← drawn, where the controls lie under the picture (R41).
       const markup = await heldUpright(() => playedMarkup(directDecision(plays)));
-      const arrow = /<a href="([^"]*)" class="player-back" aria-label="Back to ([^"]*)"/u.exec(
+      const arrow = /<a href="([^"]*)" class="player-back[^"]*" aria-label="Back to ([^"]*)"/u.exec(
         markup,
       );
       return `<a href="${arrow?.[1] ?? ""}">${arrow?.[2] ?? ""}</a> › Playing`;

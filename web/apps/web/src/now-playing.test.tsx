@@ -31,7 +31,7 @@ import {
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
-import { handAnswer, heldAnswer } from "./use-resource.ts";
+import { forgetEveryAnswer, heldAnswer } from "./use-resource.ts";
 
 /** The session this tab hosts, as GET /together/7 has it: film 4 on, by its name. */
 const hostedSession = {
@@ -49,7 +49,7 @@ const withAGuest = [
   { id: 3, name: "Ada", isHost: false, devices: [] },
 ] as const;
 
-describe("the bar of what plays, idle or playing, its film row and its chips (D722 §6, D752)", () => {
+describe("the bar of what plays, idle or playing, its four parts and its pill (D722 §6, D766)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -74,6 +74,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
         "GET /me/casts": [200, { casts: [cast] }],
         "GET /me/devices": [200, { devices: [] }],
         "GET /together/7": [200, hostedSession],
+        "GET /files/4/up-next": [200, {}],
         ...filmReads,
         ...answers,
       },
@@ -107,13 +108,13 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
   const wordsOf = (container: Element, selector: string): string | null | undefined =>
     container.querySelector(selector)?.textContent;
 
-  /** The output chip, where the film plays (D752 §3). */
-  const outputChip = (): HTMLElement | null =>
-    within().querySelector<HTMLElement>('.session-chip[aria-label^="Playing on: "]');
+  /** The bar's one pill, where the film plays and whether anyone else watches (D766 §3). */
+  const pill = (): HTMLElement | null =>
+    within().querySelector<HTMLElement>('.session-chip[aria-label^="Playing and watching: "]');
 
-  /** The company chip, who this person watches with (D752 §3). */
-  const companyChip = (): HTMLElement | null =>
-    within().querySelector<HTMLElement>('.session-chip[aria-label^="Watching with: "]');
+  /** What the pill says. */
+  const pillSays = (): string | null | undefined =>
+    pill()?.getAttribute("aria-label")?.replace("Playing and watching: ", "");
 
   const isIdle = (): boolean => within().classList.contains("now-playing--idle");
 
@@ -135,13 +136,19 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
   const namedFilm = { ...welcome.group, filmName: "Metropolis", durationMs: 600_000 };
 
   /** The bar once its code has loaded, this tab hosting session 7, its panel welcomed with roster. */
-  async function hosting(
-    roster: typeof welcome.roster | typeof withAGuest = welcome.roster,
-    group: Partial<typeof namedFilm> & typeof welcome.group = namedFilm,
-    form: Exclude<NavigationForm, "television"> = "rail",
-  ): Promise<Awaited<ReturnType<typeof place>>> {
+  async function hosting({
+    roster = welcome.roster,
+    group = namedFilm,
+    form = "rail",
+    answers = {},
+  }: {
+    readonly roster?: typeof welcome.roster | typeof withAGuest;
+    readonly group?: Partial<typeof namedFilm> & typeof welcome.group;
+    readonly form?: Exclude<NavigationForm, "television">;
+    readonly answers?: Answers;
+  } = {}): Promise<Awaited<ReturnType<typeof place>>> {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
-    const placed = await place({}, form);
+    const placed = await place(answers, form);
     await placed.sockets.session.accept();
     await placed.sockets.session.say({ ...welcome, sessionId: 7, roster, group });
     return placed;
@@ -161,12 +168,12 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     return dialog;
   }
 
-  it("shows the idle bar, its chips alone, and opens no session, while nothing plays: no cast, a cast no receiver has taken, no session", async () => {
+  it("shows the idle bar, its pill alone, and opens no session, while nothing plays: no cast, a cast no receiver has taken, no session", async () => {
     const { sockets } = await place();
     expect(isIdle()).toBe(true);
     expect(within().getAttribute("aria-label")).toBe("Now playing");
-    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: This device");
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: Alone");
+    expect(pillSays()).toBe("On This device · Alone");
+    expect(pill()?.classList.contains("session-chip--lit")).toBe(false);
     expect(opener()).toBeNull();
     await sockets.live.say({ type: "sending" });
     expect(isIdle()).toBe(true);
@@ -180,12 +187,13 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
   });
 
   /**
-   * Home's answer, as the tab holds it once a page has read Home: one film part watched, in Continue
-   * Watching, and another, finished, played last (D763).
+   * Home as the server answers it, read by the bar itself where the tab holds none: one film part
+   * watched, in Continue Watching, and another, finished, played last (D763).
    */
-  async function homeHeld(last: { readonly unavailable?: object } = {}): Promise<void> {
-    await act(async () => {
-      handAnswer("home", {
+  const homeServed = (last: { readonly unavailable?: object } = {}): Answers => ({
+    "GET /home": [
+      200,
+      {
         continueWatching: [
           { id: 11, kind: "movie", name: "Nosferatu", fileId: 5, positionMs: 1, durationMs: 2 },
         ],
@@ -198,48 +206,95 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
           durationMs: 1_000_000,
           ...last,
         },
-      });
-      await Promise.resolve();
-    });
-  }
+      },
+    ],
+  });
   const playOfIdle = (): HTMLElement | null =>
     within().querySelector<HTMLElement>(".now-playing__play");
 
-  it("shows the last thing played on the idle bar once Home is held, with its place and Play, which says the screen picked with nothing on it (R31)", async () => {
-    const { sockets } = await place({}, "rail", { hasLastPlayed: true });
-    expect(playOfIdle()).toBeNull();
-    await homeHeld();
+  it("shows the last thing played on the idle bar, with its place and ▶, an icon with no words, whatever screen is picked (D766 §2)", async () => {
+    const { sockets } = await place(homeServed(), "rail", { hasLastPlayed: true });
     await settleUntil(() => playOfIdle() !== null);
     expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
     expect(wordsOf(within(), ".now-playing__state")).toContain("8:20");
-    expect(playOfIdle()?.textContent).toBe("Play");
+    expect(playOfIdle()?.getAttribute("aria-label")).toBe("Play");
+    expect(playOfIdle()?.textContent).toBe("");
     expect(playOfIdle()?.getAttribute("href")).toContain("/play/3");
     await sockets.live.say({
       type: "sending",
       sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
     });
-    await settleUntil(() => playOfIdle()?.textContent === "Play on Fire TV");
+    await settleUntil(() => pillSays() === "On Fire TV · Alone");
+    expect(playOfIdle()?.getAttribute("aria-label")).toBe("Play");
     expect(isIdle()).toBe(true);
   });
 
   it("shows nothing on the idle bar where the last thing played cannot be read now, not Continue Watching's first", async () => {
-    await place({}, "rail", { hasLastPlayed: true });
-    await homeHeld({ unavailable: { nodeName: "nas", reason: "nodeAway" } });
+    await place(homeServed({ unavailable: { nodeName: "nas", reason: "nodeAway" } }), "rail", {
+      hasLastPlayed: true,
+    });
     await settleUntil(() => heldAnswer("home") !== undefined);
     expect(playOfIdle()).toBeNull();
     expect(within().querySelector(".now-playing__title")).toBeNull();
   });
 
-  it("says Play for everyone on the idle bar's last thing played while this tab hosts a session that plays nothing", async () => {
-    keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
-    const { sockets } = await place({}, "rail", { hasLastPlayed: true });
-    await sockets.session.accept();
-    await sockets.session.say({ ...welcome, sessionId: 7, group: nothingPlays });
-    await homeHeld();
-    await settleUntil(() => playOfIdle()?.textContent === "Play for everyone");
+  it("reads Home itself for the idle bar's last thing played where the tab holds none, as on a tab opened on a Play page (the owner's Android phone, staging, 2026-12-20)", async () => {
+    act(forgetEveryAnswer);
+    const { heard } = await place(
+      {
+        "GET /home": [
+          200,
+          {
+            continueWatching: [],
+            lastPlayed: {
+              id: 10,
+              kind: "movie",
+              name: "Metropolis",
+              fileId: 3,
+              positionMs: 500_000,
+              durationMs: 1_000_000,
+            },
+          },
+        ],
+      },
+      "rail",
+      { hasLastPlayed: true },
+    );
+    await settleUntil(() => playOfIdle() !== null);
+    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
+    expect(heard.filter((request) => request.methodAndPath === "GET /home")).toHaveLength(1);
   });
 
-  it("shows a cast's bar in three zones: the film, where and how far, opening its remote; back 10, play and forward 10; the output chip lit with the screen", async () => {
+  /** The film row's parts in order: "×" for the bar's ×, "film" for what plays. */
+  const filmRowOrder = (): string[] =>
+    [...(within().querySelector(".now-playing__film-row")?.children ?? [])].map((part) =>
+      part.getAttribute("aria-label") === "Close" ? "×" : "film",
+    );
+
+  // The owner, 2026-12-20, trying it on staging: the × at the phone's right, at a computer's left.
+  it.each([
+    ["tabs", ["film", "×"]],
+    ["rail", ["×", "film"]],
+  ] as const)("draws the ×, frame in %s, playing and idle, at %j", async (form, order) => {
+    await casting({}, form);
+    expect(filmRowOrder()).toEqual(order);
+    mounted?.unmount();
+    const lastPlayed = {
+      id: 10,
+      kind: "movie",
+      name: "Metropolis",
+      fileId: 3,
+      positionMs: 1,
+      durationMs: 2,
+    };
+    await place({ "GET /home": [200, { continueWatching: [], lastPlayed }] }, form, {
+      hasLastPlayed: true,
+    });
+    await settleUntil(() => playOfIdle() !== null);
+    expect(filmRowOrder()).toEqual(order);
+  });
+
+  it("shows a cast's bar in its four parts: ×, the film, where and how far, opening its remote; ▶ alone for a film; the pill lit with the screen (D766 §1–§3)", async () => {
     await casting();
     expect(within().getAttribute("aria-label")).toBe("Now playing");
     expect(isIdle()).toBe(false);
@@ -248,16 +303,16 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(left.getAttribute("aria-label")).toBe("Open the remote");
     expect(left.getAttribute("href")).toBe("/play/4");
     expect(wordsOf(left, ".now-playing__title")).toBe("Metropolis");
-    expect(wordsOf(left, ".now-playing__state")).toBe("On Fire TV · 1:01 / 10:00");
-    const middle = within().querySelector(".now-playing__middle") ?? document.body;
+    expect(wordsOf(left, ".now-playing__state")).toMatch(/^1:01 \/ 10:00 · Ends /u);
+    const transport = within().querySelector(".now-playing__transport") ?? document.body;
     expect(
-      [...middle.querySelectorAll("[role=button]")].map((each) => each.getAttribute("aria-label")),
-    ).toEqual(["Back 10 s", "Play", "Forward 10 s"]);
+      [...transport.querySelectorAll("[role=button]")].map((each) =>
+        each.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Play"]);
     expect(within().querySelector("input[type=range]")).toBeNull();
-    const output = outputChip() ?? document.body;
-    expect(output.getAttribute("aria-label")).toBe("Playing on: Fire TV");
-    expect(output.classList.contains("session-chip--lit")).toBe(true);
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: Alone");
+    expect(pillSays()).toBe("On Fire TV · Alone");
+    expect(pill()?.classList.contains("session-chip--lit")).toBe(true);
     const progress = within().querySelector<HTMLProgressElement>("progress.now-playing__progress");
     expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
   });
@@ -266,46 +321,45 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     const { sockets } = await casting();
     await sockets.live.say({ type: "sending" });
     expect(isIdle()).toBe(true);
-    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: This device");
+    expect(pillSays()).toBe("On This device · Alone");
     await sockets.live.say({ type: "sending", sending: { ...sending, castId: 10 } });
     await settleUntil(() => opener() !== null);
-    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: Fire TV");
+    expect(pillSays()).toBe("On Fire TV · Alone");
   });
 
-  it("shows a ready receiver with nothing playing as the idle bar, its output chip naming the screen", async () => {
+  it("shows a ready receiver with nothing playing as the idle bar, its pill naming the screen", async () => {
     const { sockets } = await place();
     await sockets.live.say({
       type: "sending",
       sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
     });
-    await settleUntil(() => outputChip()?.getAttribute("aria-label") === "Playing on: Fire TV");
+    await settleUntil(() => pillSays() === "On Fire TV · Alone");
     expect(isIdle()).toBe(true);
     expect(within().querySelector("a")).toBeNull();
     expect(buttonNamed(within(), "Play")).toBeUndefined();
     expect(within().querySelector("progress")).toBeNull();
   });
 
-  it("shows a hosted session's bar: its film by the group's name for it, with whom, the company chip with the others, the output chip here; idle once it ends", async () => {
-    await hosting(withAGuest);
+  it("shows a hosted session's bar: its film by the group's name for it, the pill here and together; idle once it ends", async () => {
+    await hosting({ roster: withAGuest });
     await settleUntil(() => opener()?.tagName === "A");
     const left = opener() ?? document.body;
     expect(left.getAttribute("aria-label")).toBe("Back to the video");
     expect(left.getAttribute("href")).toBe("/play/4");
     expect(wordsOf(left, ".now-playing__title")).toBe("Metropolis");
-    expect(wordsOf(left, ".now-playing__state")).toMatch(/^With Ada · /u);
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: With 1");
-    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: This device");
+    expect(pillSays()).toBe("On This device · Together");
+    expect(pill()?.classList.contains("session-chip--lit")).toBe(true);
     act(() => {
       forgetMembership(tabStorage(), "host");
     });
     expect(isIdle()).toBe(true);
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: Alone");
+    expect(pillSays()).toBe("On This device · Alone");
   });
 
   // The revamp's final measurement (2026-12-20): hosting on the player, the player's transport and
   // the bar's were both on screen.
-  it("draws its chip row alone on the Play page of the film it plays, whose player's controls are the bar expanded (R40), and its film row and transport elsewhere", async () => {
-    const { services } = await hosting(withAGuest);
+  it("draws its pill alone on the Play page of the film it plays, whose player's controls are the bar expanded (R40), and its film and transport elsewhere", async () => {
+    const { services } = await hosting({ roster: withAGuest });
     await settleUntil(() => opener() !== null);
     act(() => {
       services.navigation.go({ screen: "play", fileId: 4, start: resumes });
@@ -313,8 +367,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     await settleUntil(() => opener() === null);
     expect(buttonNamed(within(), "Play")).toBeUndefined();
     expect(within().querySelector("progress")).toBeNull();
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: With 1");
-    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: This device");
+    expect(pillSays()).toBe("On This device · Together");
     act(() => {
       services.navigation.go({ screen: "play", fileId: 5, start: resumes });
     });
@@ -328,14 +381,12 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(heldAnswer<{ sessionId: number }>(hostedDetailsKey(7))?.sessionId).toBe(7);
   });
 
-  it("shows the cast and the session both while this tab casts the session it hosts: where it plays, both chips", async () => {
+  it("shows the cast and the session both while this tab casts the session it hosts: where it plays, and together, invited (D766 §3)", async () => {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
     const { sockets } = await place();
     await sockets.live.say({ type: "sending", sending });
     await settleUntil(() => opener() !== null);
-    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: Fire TV");
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: Invited · waiting");
-    expect(within().querySelector(".now-playing__state")?.textContent).toMatch(/^On Fire TV/u);
+    expect(pillSays()).toBe("On Fire TV · Together");
     expect(within().querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
   });
 
@@ -346,7 +397,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     const { sockets } = await place();
     await sockets.live.say({ type: "sending", sending });
     await settleUntil(() => opener() !== null);
-    const sheet = await opened(companyChip());
+    const sheet = await opened(pill());
     await settleUntil(() => sheet.querySelector(".session-panel__person") !== null);
     const stops = [...sheet.querySelectorAll("button")].filter(
       (button) => button.textContent === "Stop casting",
@@ -361,7 +412,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     ]);
   });
 
-  it("opens Watch Together's dialog by a guest's company chip, naming the host, on a role that may not host: Leave, and no Invite", async () => {
+  it("opens the session sheet by a guest's pill, on a role that may not host: Leave, and no Invite", async () => {
     keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
     const { sockets } = await place();
     await sockets.session.accept();
@@ -376,8 +427,8 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     await settleUntil(() => opener() !== null);
     // A group that names no film, as a server's that cannot read it.
     expect(within().querySelector(".now-playing__title")?.textContent).toBe("A film");
-    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: With owner");
-    const panel = await opened(companyChip());
+    expect(pillSays()).toBe("On This device · Together");
+    const panel = await opened(pill());
     expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     // The panel's own hold on the session, welcomed as the bar's was.
     await sockets.session.accept();
@@ -417,12 +468,12 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     ]);
   });
 
-  it("opens the session sheet by the output chip, over the page, which stays: where it plays and Stop casting, which ends the cast and turns the bar idle, the sheet staying open (D752 §4)", async () => {
+  it("opens the session sheet by the pill, over the page, which stays: where it plays and Stop casting, which ends the cast and turns the bar idle, the sheet staying open (D752 §4)", async () => {
     const { services, sockets, heard } = await casting({
       "POST /me/casts/9/end": [200, { positionMs: 61_000, isPlaying: false }],
     });
     services.navigation.go({ screen: "home" });
-    const dialog = await opened(outputChip());
+    const dialog = await opened(pill());
     expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
     expect(dialog.textContent).toContain("Playing on Fire TV");
     expect(services.navigation.route()).toEqual({ screen: "home" });
@@ -438,23 +489,18 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(services.navigation.route()).toEqual({ screen: "home" });
   });
 
-  it("opens the session sheet by the idle bar's output chip, with nothing playing", async () => {
+  it("opens the session sheet at its top by the idle bar's pill, with nothing playing and alone: the sheet, not straight onto the invite (D752 §4, D766 §3)", async () => {
     await place();
-    const dialog = await opened(outputChip());
+    const dialog = await opened(pill());
     expect(dialog.classList.contains("modal-dialog--sheet")).toBe(true);
-    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
-  });
-
-  it("opens the session sheet by the idle bar's company chip, alone: the sheet, not straight onto the invite (D752 §4)", async () => {
-    await place();
-    const dialog = await opened(companyChip());
     expect(dialog.getAttribute("aria-label")).toBe("Playing on and watching with");
+    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
     expect(isSessionPanelOpen()).toBe(true);
   });
 
   it("draws the invite inside the session sheet, in Watching with's place, the sheet staying open, and Cancel brings Watching with back (D752 §4)", async () => {
     await place();
-    const dialog = await opened(companyChip());
+    const dialog = await opened(pill());
     await click(buttonWithText(dialog, "Invite someone"));
     const invite = (): Element | null => dialog.querySelector(".watch-together__invite");
     await settleUntil(() => invite() !== null);
@@ -474,10 +520,10 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("opens the host's Watch Together dialog by the company chip: Invite, drawn inside it, which stays open, and no Leave", async () => {
-    await hosting(withAGuest);
-    await settleUntil(() => companyChip()?.getAttribute("aria-label") === "Watching with: With 1");
-    const panel = await opened(companyChip());
+  it("opens the host's session sheet by the pill: Invite, drawn inside it, which stays open, and no Leave", async () => {
+    await hosting({ roster: withAGuest });
+    await settleUntil(() => pillSays() === "On This device · Together");
+    const panel = await opened(pill());
     expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     expect(buttonWithText(panel, "Leave")).toBeUndefined();
     await click(buttonWithText(panel, "Invite someone"));
@@ -488,7 +534,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(panel.open).toBe(true);
   });
 
-  /** Ends the hosted session from the dialog the company chip opens, the server answering with answer. */
+  /** Ends the hosted session from the sheet the pill opens, the server answering with answer. */
   async function endFromThePanel(
     answer: Answers[string],
   ): Promise<Awaited<ReturnType<typeof place>>> {
@@ -497,7 +543,7 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     placed.services.navigation.go({ screen: "browse", library: 1 });
     await placed.sockets.session.accept();
     await placed.sockets.session.say({ ...welcome, sessionId: 7 });
-    await opened(companyChip());
+    await opened(pill());
     await settleUntil(
       () => buttonWithText(document.body, "End session for everyone") !== undefined,
     );
@@ -533,26 +579,26 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(currentNotice()).toBeUndefined();
   });
 
-  it("draws a session with nothing playing as the idle bar, its company chip opening the session's dialog", async () => {
-    await hosting(withAGuest, nothingPlays);
-    await settleUntil(() => companyChip()?.getAttribute("aria-label") === "Watching with: With 1");
+  it("draws a session with nothing playing as the idle bar, its pill opening the session's sheet", async () => {
+    await hosting({ roster: withAGuest, group: nothingPlays });
+    await settleUntil(() => pillSays() === "On This device · Together");
     expect(isIdle()).toBe(true);
-    expect(within().querySelector(".now-playing__middle")).toBeNull();
-    const panel = await opened(companyChip());
+    expect(within().querySelector(".now-playing__transport")).toBeNull();
+    const panel = await opened(pill());
     expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
   });
 
-  it("draws a phone's bar as its film row, one press to the remote with play and no steps, over its chip row", async () => {
+  it("draws a phone's bar as its film row, one press to the remote, over the transport, play and no steps, and the pill (D766 §1)", async () => {
     const { services } = await casting({}, "tabs");
     expect(within().classList.contains("now-playing--phone")).toBe(true);
     const filmRow = within().querySelector(".now-playing__film-row") ?? document.body;
-    const chipRow = within().querySelector(".now-playing__chip-row") ?? document.body;
-    expect(filmRow.nextElementSibling).toBe(chipRow);
+    const controlRow = within().querySelector(".now-playing__control-row") ?? document.body;
+    expect(filmRow.nextElementSibling).toBe(controlRow);
     expect(filmRow.contains(opener())).toBe(true);
-    expect(chipRow.contains(outputChip())).toBe(true);
-    expect(chipRow.contains(companyChip())).toBe(true);
-    expect(within().querySelector(".now-playing__state")?.textContent).toBe(
-      "On Fire TV · 1:01 / 10:00",
+    expect(controlRow.contains(buttonNamed(within(), "Play") ?? null)).toBe(true);
+    expect(controlRow.contains(pill())).toBe(true);
+    expect(within().querySelector(".now-playing__state")?.textContent).toMatch(
+      /^1:01 \/ 10:00 · Ends /u,
     );
     expect(within().querySelector("input[type=range]")).toBeNull();
     const progress = within().querySelector<HTMLProgressElement>("progress.now-playing__progress");
@@ -563,11 +609,11 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("opens Watch Together's dialog from a phone's company chip, of a session that plays", async () => {
-    await hosting(withAGuest, welcome.group, "tabs");
+  it("opens the session sheet from a phone's pill, of a session that plays", async () => {
+    await hosting({ roster: withAGuest, group: welcome.group, form: "tabs" });
     await settleUntil(() => opener() !== null);
     expect(within().classList.contains("now-playing--phone")).toBe(true);
-    const panel = await opened(companyChip());
+    const panel = await opened(pill());
     expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     expect(isSessionPanelOpen()).toBe(true);
   });
@@ -583,6 +629,104 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     });
     expect(isSessionPanelOpen()).toBe(false);
     await settleUntil(() => document.querySelector("dialog[open]") === null);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+
+  /** The bar's ×. */
+  const closer = (): HTMLElement | undefined => buttonNamed(within(), "Close");
+
+  /** Whether heard holds a request of methodAndPath. */
+  const asked = (heard: readonly Heard[], methodAndPath: string): boolean =>
+    heard.some((each) => each.methodAndPath === methodAndPath);
+
+  const hidden: Answers = { "POST /home/last-played/hide": [204, null] };
+  const ended: Answers = { "DELETE /together/7": [204, undefined] };
+
+  it("empties the idle bar by its ×: the last thing played hidden on the server, the pill alone after (D766 §B13)", async () => {
+    const lastPlayed = {
+      id: 10,
+      kind: "movie",
+      name: "Metropolis",
+      fileId: 3,
+      positionMs: 1,
+      durationMs: 2,
+    };
+    const { heard } = await place(
+      {
+        ...hidden,
+        "GET /home": [
+          [200, { continueWatching: [], lastPlayed }],
+          [200, { continueWatching: [] }],
+        ],
+      },
+      "rail",
+      { hasLastPlayed: true },
+    );
+    await settleUntil(() => playOfIdle() !== null);
+    await click(closer());
+    await settleUntil(() => asked(heard, "POST /home/last-played/hide"));
+    await settleUntil(() => playOfIdle() === null);
+    expect(within().querySelector(".now-playing__title")).toBeNull();
+    expect(pillSays()).toBe("On This device · Alone");
+  });
+
+  it("stops a cast alone by the ×, its receiver too, and hides the last thing played, asking nothing (D766 §B11)", async () => {
+    const { heard } = await casting({
+      ...hidden,
+      "POST /me/casts/9/end": [200, { positionMs: 61_000, isPlaying: false }],
+    });
+    await click(closer());
+    await settleUntil(() => asked(heard, "POST /me/casts/9/end"));
+    expect(heard.find((each) => each.methodAndPath === "POST /me/casts/9/end")?.body).toEqual({
+      reason: "stopped",
+    });
+    expect(asked(heard, "POST /home/last-played/hide")).toBe(true);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+
+  it("leaves a guest's session by the ×, the others watching on, the session not ended (D766 §B11)", async () => {
+    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
+    const { sockets, heard } = await place({ ...hidden, "POST /together/leave": [204, null] });
+    await sockets.session.accept();
+    await sockets.session.say({
+      ...welcome,
+      sessionId: 8,
+      memberId: 3,
+      isHost: false,
+      roster: withAGuest,
+    });
+    await settleUntil(() => opener() !== null);
+    await click(closer());
+    await settleUntil(() => asked(heard, "POST /together/leave"));
+    expect(asked(heard, "DELETE /together/8")).toBe(false);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+
+  it('asks a host with anyone else in the session first, "Stop for everyone?", naming them, and ends it only by saying so (D766 §B12)', async () => {
+    const { heard } = await hosting({ roster: withAGuest, answers: { ...hidden, ...ended } });
+    await settleUntil(() => opener() !== null);
+    await click(closer());
+    await settleUntil(() => document.querySelector("dialog[open]") !== null);
+    const question = document.querySelector<HTMLDialogElement>("dialog[open]") ?? document.body;
+    expect(question.textContent).toContain("Stop for everyone?");
+    expect(question.textContent).toContain("Ada is watching with you.");
+    await click(buttonWithText(question, "Keep watching"));
+    await settleUntil(() => document.querySelector("dialog[open]") === null);
+    expect(asked(heard, "DELETE /together/7")).toBe(false);
+    expect(asked(heard, "POST /home/last-played/hide")).toBe(false);
+    await click(closer());
+    await settleUntil(() => document.querySelector("dialog[open]") !== null);
+    await click(buttonWithText(document.body, "Stop for everyone"));
+    await settleUntil(() => asked(heard, "DELETE /together/7"));
+    await settleUntil(() => isIdle());
+    expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
+  });
+
+  it("ends a session the host is alone in by the ×, asking nothing (D766 §B12)", async () => {
+    const { heard } = await hosting({ answers: { ...hidden, ...ended } });
+    await settleUntil(() => opener() !== null);
+    await click(closer());
+    await settleUntil(() => asked(heard, "DELETE /together/7"));
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
 });

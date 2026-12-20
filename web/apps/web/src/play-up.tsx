@@ -124,13 +124,21 @@ function PlayBack(props: {
   readonly plays: Plays;
   readonly video: HTMLVideoElement | null;
   readonly isOverlaid: boolean;
+  readonly heading: string | undefined;
 }): JSX.Element | null {
   useEpisodePlayed(props.plays);
   const parent = parentOf(props.upward);
   if (isOnTelevision()) {
-    return <UpByTheRemote up={parent?.to ?? { screen: "home" }} />;
+    return (
+      <>
+        <UpByTheRemote up={parent?.to ?? { screen: "home" }} />
+        {props.heading === undefined ? null : <h1 className="play__title">{props.heading}</h1>}
+      </>
+    );
   }
-  return props.isOverlaid ? null : <BackArrow parent={parent} videoOf={() => props.video} />;
+  return props.isOverlaid ? null : (
+    <BackArrow parent={parent} videoOf={() => props.video} heading={props.heading} />
+  );
 }
 
 /**
@@ -153,14 +161,20 @@ export function PlayTop(props: {
   const upward = usePlayUpward(plays, titleName);
   useTitleNotedInPlace(plays?.itemId);
   const isOverlaid = useHasControlsOverThePicture() && props.isOpening !== true;
-  const heading =
-    titleName === undefined || isOverlaid ? null : <h1 className="play__title">{titleName}</h1>;
+  const heading = titleName === undefined || isOverlaid ? undefined : titleName;
+  // The film's name inside the ←, one press (the owner, 2026-12-20).
+  const top = isOwn ? (
+    <PlayBack
+      upward={upward}
+      plays={plays}
+      video={props.video}
+      isOverlaid={isOverlaid}
+      heading={heading}
+    />
+  ) : null;
   return (
     <>
-      {isOwn ? (
-        <PlayBack upward={upward} plays={plays} video={props.video} isOverlaid={isOverlaid} />
-      ) : null}
-      {isOwn ? heading : null}
+      {top !== null && heading !== undefined ? <div className="play__top">{top}</div> : top}
       <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
     </>
   );

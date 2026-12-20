@@ -214,7 +214,8 @@ const watchersOf = new Map<string, Set<() => void>>();
 /**
  * The answer the tab holds for key, as the type its readers load, drawn again as another is kept. It
  * never reads key, so it asks the server nothing: the idle bar shows the last thing played from Home's
- * read once a page has read it (now-playing-idle.tsx), rather than read Home on every page.
+ * read as the tab holds it, reading ahead only where it holds none (home-read.ts's useHomeForTheBar),
+ * rather than read Home on every page.
  */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- its caller names the type its key reads
 export function useHeldAnswer<T>(key: string): T | undefined {

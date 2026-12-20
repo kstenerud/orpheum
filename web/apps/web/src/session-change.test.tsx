@@ -38,6 +38,7 @@ const background: Answers = {
     },
   ],
   "GET /me/together": [200, { sessions: [] }],
+  "GET /home": [200, { continueWatching: [] }],
   "GET /me": [
     [200, { id: 1, name: "first", role: "user", isAdmin: false }],
     [200, { id: 2, name: "second", role: "user", isAdmin: false }],
@@ -77,13 +78,14 @@ const seriesOfTheFirst = {
 async function secondAccountAt(
   route: Route,
   answers: Answers,
-  shown: (text: string) => boolean,
+  /** Whether the page's markup, accessible names included, is the first's page drawn. */
+  shown: (drawn: string) => boolean,
 ): Promise<{ readonly mounted: Mounted; readonly heard: readonly Heard[] }> {
   const heard: Heard[] = [];
   const services: Services = servedBy({ ...background, ...answers }, heard, "first");
   services.navigation.replace(route);
   const mounted = await mount(withServices(<App />, services));
-  await settleUntil(() => shown(mounted.container.textContent));
+  await settleUntil(() => shown(mounted.container.innerHTML));
   act(() => {
     services.session.signOut();
   });
@@ -106,14 +108,15 @@ describe("a second account signed in in the same tab (the page-state research, 2
     const second = await secondAccountAt(
       { screen: "title", itemId: 7 },
       { "GET /items/7": [[200, filmOfTheFirst], unanswered] },
-      (text) => text.includes("Film 7") && text.includes("12:00"),
+      // The place stopped at is in Play's name, its triangle drawn alone (PlayIconLink).
+      (drawn) => drawn.includes("Film 7") && drawn.includes("12:00"),
     );
     mounted = second.mounted;
     await settleUntil(
       () => second.heard.filter((each) => each.methodAndPath === "GET /items/7").length >= 2,
     );
-    expect(mounted.container.textContent).not.toContain("Film 7");
-    expect(mounted.container.textContent).not.toContain("12:00");
+    expect(mounted.container.innerHTML).not.toContain("Film 7");
+    expect(mounted.container.innerHTML).not.toContain("12:00");
   });
 
   it("sees nothing of a series the first read", async () => {
@@ -123,13 +126,13 @@ describe("a second account signed in in the same tab (the page-state research, 2
         "GET /items/6": [[200, seriesOfTheFirst], unanswered],
         "GET /items/6/groups/1": [200, { episodes: [] }],
       },
-      (text) => text.includes("Long Run"),
+      (drawn) => drawn.includes("Long Run"),
     );
     mounted = second.mounted;
     await settleUntil(
       () => second.heard.filter((each) => each.methodAndPath === "GET /items/6").length >= 2,
     );
-    expect(mounted.container.textContent).not.toContain("Long Run");
+    expect(mounted.container.innerHTML).not.toContain("Long Run");
   });
 });
 

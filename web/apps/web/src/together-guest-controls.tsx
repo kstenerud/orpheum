@@ -16,7 +16,7 @@ import { productName } from "./product-name.ts";
 import { GuestsCastEntry, type GuestsCast } from "./together-guest-cast.tsx";
 import { LeaveButton } from "./together-leave.tsx";
 import { useToldControlGiven } from "./together-control-given.ts";
-import { useTogetherAroundRead } from "./together-playback.ts";
+import { sessionMovesOf, useTogetherAroundRead } from "./together-playback.ts";
 import type { Membership } from "./together-storage.ts";
 import { TargetUpNext, useMovesCommands } from "./up-next.tsx";
 import type { OfferPlace } from "./offer-place.ts";
@@ -126,27 +126,13 @@ function ReadsGuestsMoves(props: GuestsCommandsProps): JSX.Element {
   const { connection, headers, creditsStartMs } = props;
   const read = useTogetherAroundRead(props.fileId, headers);
   const around = read.state === "loaded" ? read.value : undefined;
-  const hasPrevious = around?.previous !== undefined;
-  const upNext = around?.upNext;
   const moves = useMemo(
     (): GuestsMoves => ({
-      moves: {
-        previous: hasPrevious
-          ? () => {
-              connection.command({ command: "previous" });
-            }
-          : undefined,
-        next:
-          upNext === undefined
-            ? undefined
-            : () => {
-                connection.command({ command: "next" });
-              },
-      },
-      upNext,
+      moves: sessionMovesOf(connection, around),
+      upNext: around?.upNext,
       creditsStartMs,
     }),
-    [connection, hasPrevious, upNext, creditsStartMs],
+    [connection, around, creditsStartMs],
   );
   return <GuestMovesContext value={moves}>{props.children}</GuestMovesContext>;
 }

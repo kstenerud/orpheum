@@ -80,6 +80,24 @@
   height: var(--size-pad-icon);
 }
 
+/* The bar's ×: drawn 36 px, round, muted, pressed over 44 (D752 §3, D766). */
+.icon-button--bar {
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+}
+
+:where(:root:not([data-input="touch"])) .icon-button--bar:hover:not([aria-disabled="true"]) {
+  background: none;
+  color: var(--color-text);
+}
+
+.icon-button--bar > .icon {
+  width: var(--size-chip);
+  height: var(--size-chip);
+  padding: var(--space-2);
+  box-sizing: border-box;
+}
+
 /* The overlay's pause, larger than its other buttons (D555 §8), round over the film. */
 .icon-button--larger-play {
   width: 4rem;

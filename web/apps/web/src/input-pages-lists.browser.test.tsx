@@ -233,7 +233,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(await pressUntil("{ArrowDown}", isOnResult)).toBe(true);
     expect(await pressUntil("{ArrowRight}", () => isFocusOnLinkTo("/titles/102"))).toBe(true);
     await press("{Enter}");
-    await drawn(".title__play");
+    await drawn(".title__play-link");
     await press("{Escape}");
     await expect.poll(() => isFocusOnLinkTo("/titles/102")).toBe(true);
   });

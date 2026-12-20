@@ -104,9 +104,9 @@ export function StreamLine(props: { readonly stream: Stream }): JSX.Element | nu
  * A title's page, a film's, an episode's or an extra's, as the owner laid it out
  * (plans/info-page-revamp.md, 2026-11-26), in the title template (title-head.tsx): its backdrop
  * behind its first screen; its picture, a check on it once watched; beside it its name, its year and
- * length alone, and the actions row: an episode's Previous, Play or Resume (the owner, 2026-10-29:
- * "Play is the page's first button, not its last"), Start over when resuming, an episode's Next, and
- * the "…" of what is rarely used, Mark as watched first; under them what it is about, whole; then its
+ * length alone, and the actions row: an episode's ⏮, Play's ▶, named Resume where it resumes, an
+ * episode's ⏭, icons alone as the bar's (the owner, 2026-12-20), and the "…" of what is rarely used,
+ * Mark as watched first; under them what it is about, whole; then its
  * extras, its parts; then a film's genres and an episode's aired place, and its cast's first eight
  * with "All cast and crew" (R70). Its files' technical detail is an admin's, in the "…"'s File
  * information (R70). Play plays the first version's first file (firstPlayableFile), the one its page
@@ -131,6 +131,8 @@ export function TitleView(props: {
   // An extra is a different work, never marked watched (D370 §2, D162).
   const isMarkable = title.kind !== "extra" && props.onWatchedChanged !== undefined;
   const isEpisode = title.episode !== undefined;
+  const started =
+    fileId === undefined ? undefined : { fileId, itemId: title.id, resumeMs: resumeMsOf(title) };
   return (
     <article className="title">
       <TitleHead
@@ -149,9 +151,7 @@ export function TitleView(props: {
         before={isEpisode ? <SequenceMove to={title.previous} isForward={false} /> : null}
         actions={
           <>
-            {fileId === undefined ? null : (
-              <TitleStarts fileId={fileId} itemId={title.id} resumeMs={resumeMsOf(title)} />
-            )}
+            {started === undefined ? null : <TitleStarts {...started} />}
             {isEpisode ? <SequenceMove to={nextEpisodeOf(title)} isForward /> : null}
           </>
         }

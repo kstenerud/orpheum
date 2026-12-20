@@ -36,6 +36,7 @@ describe("Manage's places", () => {
         </ShellReadContext>,
         servedBy(
           {
+            "GET /home": [200, { continueWatching: [] }], // the idle bar reads it ahead
             "GET /needs-attention": [
               200,
               { pages: { settings: { isProblem: true, itemCount: 3, items: [] } } },

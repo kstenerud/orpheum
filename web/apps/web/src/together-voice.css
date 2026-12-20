@@ -72,6 +72,69 @@
   }
 }
 
+/* Bare in the now-playing bar, the circle too big for it (the owner, 2026-12-20): the icon alone, an
+   icon button's size; while on, the icon blue and a blue glow in its shape radiating from it with the voice
+   going out (--level, 0 to 1). */
+.together-voice__talk--bare,
+.together-voice__talk--bare[aria-pressed="true"],
+:where(:root:not([data-input="touch"]))
+  .together-voice__talk--bare[aria-pressed="true"]:hover:not(:disabled) {
+  width: var(--size-control);
+  height: var(--size-control);
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.together-voice__talk--bare[aria-pressed="true"],
+:where(:root:not([data-input="touch"]))
+  .together-voice__talk--bare[aria-pressed="true"]:hover:not(:disabled) {
+  position: relative;
+  color: var(--color-status);
+  isolation: isolate;
+}
+
+/* The radiating glow: a copy of the microphone behind it, blurred so it falls off from the
+   microphone's own edge with no gap, growing and fading again and again, as strong as the voice going
+   out is loud, and none while silent (--level 0); the owner, 2026-12-20: "a gradient falling off in
+   the shape of the microphone", not a circle nor an outline standing off it. */
+.together-voice__echo {
+  display: grid;
+  position: absolute;
+  z-index: var(--layer-beneath);
+  inset: 0;
+  animation: together-voice-radiating 0.9s ease-out infinite;
+  opacity: var(--level, 0);
+  place-items: center;
+  pointer-events: none;
+}
+
+@keyframes together-voice-radiating {
+  from {
+    filter: blur(0);
+    transform: scale(1);
+  }
+
+  to {
+    filter: blur(3px);
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+:where(:root:not([data-input="touch"])) .together-voice__talk--bare:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+/* Still, the glow stands around the microphone, its strength the voice's. */
+@media (prefers-reduced-motion: reduce) {
+  .together-voice__echo {
+    animation: none;
+    filter: blur(2px);
+    transform: scale(1.25);
+  }
+}
+
 /* The browser plays no voice until its person taps: the one tap it waits for, plain to see. */
 .together-voice__tap {
   justify-self: start;

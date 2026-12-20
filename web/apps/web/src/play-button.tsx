@@ -2,8 +2,8 @@
 
 /**
  * The one Play (D740 §1, D755 §3): a link, whose words say what it does now. Where it plays is
- * chosen in the session sheet the bar's chips open (R31), not here. The film's, the episode's and
- * the series' pages draw it, each with its own words while nothing else is on.
+ * chosen in the session sheet the bar's pill opens (R31), not here. Drawn as its triangle alone, on a
+ * title's page and a series' (PlayIconLink; the owner, 2026-12-20: "Replace the worded play button").
  */
 
 import "./play-words.ts";
@@ -11,6 +11,7 @@ import "./play-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { resumeTheBarsFilm } from "./bar-plays.ts";
 import { Link } from "./link.tsx";
 import { isFilmOn, usePlayGoes, type PlayGoes } from "./play-goes.ts";
 import { PlayIcon } from "./player-icons.tsx";
@@ -61,19 +62,29 @@ function playRoute(film: PlayedFilm): Extract<Route, { screen: "play" }> {
     : { screen: "play", fileId: film.fileId, itemId: film.itemId, start: resumes };
 }
 
-/** The one Play: a link that plays (actionOf), Play's triangle before its words. */
-export function PlayButton(props: {
+/**
+ * The one Play drawn as its triangle alone, between an episode's ⏮ and ⏭ as the bar's is (the owner,
+ * 2026-12-20: the words "clutter things up"): a link that plays (actionOf), its words its name for a
+ * screen reader and a pointer's hover. The film the bar shows paused plays as it opens (resumeTheBarsFilm).
+ */
+export function PlayIconLink(props: {
   readonly film: PlayedFilm;
-  /** Its words while this film is not on and no screen is picked: "Play", "Resume at 33:45", "Play S1 E1". */
+  /** Its name while this film is not on and no screen is picked: "Play", "Resume at 33:45". */
   readonly words: string;
 }): JSX.Element {
   const { t } = useTranslation();
   const goes = usePlayGoes();
   const action = actionOf(goes, props.film);
   return (
-    <Link to={action.to} className="title__play">
-      <PlayIcon className="title__play-icon" />
-      {action.said === undefined ? props.words : t(action.said, { screen: goes.castTo })}
+    <Link
+      to={action.to}
+      className="icon-button title__play-link"
+      label={action.said === undefined ? props.words : t(action.said, { screen: goes.castTo })}
+      onFollow={() => {
+        resumeTheBarsFilm(props.film.fileId);
+      }}
+    >
+      <PlayIcon />
     </Link>
   );
 }
