@@ -11,6 +11,7 @@ import { videoHeldBy } from "./player-back-press.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLibraryContext } from "./up-trail.tsx";
+import { useHasControlsOverThePicture } from "./upright.ts";
 import {
   episodeCrumbs,
   episodeHere,
@@ -112,44 +113,53 @@ function routesOf(hrefs: string): Route[] {
 
 /**
  * The Play page's way out, at its top (R41, D753 §2): its one ← (BackArrow), up to the page of what
- * plays; on a television none here, its player's overlay holding its ← (OverlayBack), and a remote's
- * Back with nothing of the app behind going up as the Up does. Notes an episode played, whose
- * series' page shows its season when returned to (D367 §9).
+ * plays, where the film's controls lie under it (isOverlaid false: a phone held upright); none where
+ * the player's overlay draws its own ← over the picture (OverlayBack, R51, R58): a computer's player,
+ * which fills the window (the revamp's slice 2), a phone on its side and a television, whose remote's
+ * Back with nothing of the app behind goes up as the Up does. Notes an episode played, whose series'
+ * page shows its season when returned to (D367 §9).
  */
 function PlayBack(props: {
   readonly upward: Upward;
   readonly plays: Plays;
   readonly video: HTMLVideoElement | null;
-}): JSX.Element {
+  readonly isOverlaid: boolean;
+}): JSX.Element | null {
   useEpisodePlayed(props.plays);
   const parent = parentOf(props.upward);
-  return isOnTelevision() ? (
-    <UpByTheRemote up={parent?.to ?? { screen: "home" }} />
-  ) : (
-    <BackArrow parent={parent} videoOf={() => props.video} />
-  );
+  if (isOnTelevision()) {
+    return <UpByTheRemote up={parent?.to ?? { screen: "home" }} />;
+  }
+  return props.isOverlaid ? null : <BackArrow parent={parent} videoOf={() => props.video} />;
 }
 
 /**
- * The Play page's top, its ← and the film's name, over children, the player, whose full-screen
- * overlay finds its Up by PlayUpwardContext; a cast's receiver shows neither (D337 §3). video is
- * the film playing, which ← puts in picture-in-picture; null while none is. Notes on the page's
- * history entry its title's page, which Back or Forward shows in its place.
+ * The Play page's top, over children, the player, whose overlay finds its Up by PlayUpwardContext:
+ * its ← and the film's name where the controls lie under the film; neither where the overlay
+ * draws them over the picture, so the page has one ← (R41); a cast's receiver shows neither
+ * (D337 §3). video is the film playing, which ← puts in picture-in-picture; null while none is.
+ * Notes on the page's history entry its title's page, which Back or Forward shows in its place.
+ * isOpening: the playback opens, no overlay drawn yet, so the top holds the ← in every layout.
  */
 export function PlayTop(props: {
   readonly plays: Plays;
   readonly titleName: string | undefined;
   readonly isOwn: boolean;
   readonly video: HTMLVideoElement | null;
+  readonly isOpening?: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
   const { plays, titleName, isOwn } = props;
   const upward = usePlayUpward(plays, titleName);
   useTitleNotedInPlace(plays?.itemId);
-  const heading = titleName === undefined ? null : <h1 className="play__title">{titleName}</h1>;
+  const isOverlaid = useHasControlsOverThePicture() && props.isOpening !== true;
+  const heading =
+    titleName === undefined || isOverlaid ? null : <h1 className="play__title">{titleName}</h1>;
   return (
     <>
-      {isOwn ? <PlayBack upward={upward} plays={plays} video={props.video} /> : null}
+      {isOwn ? (
+        <PlayBack upward={upward} plays={plays} video={props.video} isOverlaid={isOverlaid} />
+      ) : null}
       {isOwn ? heading : null}
       <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
     </>
@@ -172,7 +182,7 @@ export function OpeningTop(props: {
   return title === undefined || !props.isOwn ? (
     props.children
   ) : (
-    <PlayTop plays={plays} titleName={title.name} isOwn video={null}>
+    <PlayTop plays={plays} titleName={title.name} isOwn video={null} isOpening>
       {props.children}
     </PlayTop>
   );

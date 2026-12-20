@@ -234,11 +234,15 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(document.body.textContent.split("Film 3").length - 1).toBe(1);
   });
 
-  it("has the same ← and the film's name over the picture on a computer, no trail (R41)", async () => {
+  // The owner, staging, 2026-12-20: two ←s on a computer's player, the page's above the picture with
+  // the title under it, and the overlay's over it.
+  it("has its one ←, the overlay's, over the picture on a computer, and no ←, name or trail above it (R41, R51)", async () => {
     await playPageAt(1280, 800);
     expect(document.querySelector(".up-trail")).toBeNull();
-    expect(document.querySelector(".player-back")?.getAttribute("href")).toMatch(/\/103$/u);
-    expect(document.querySelector("h1.play__title")?.querySelector("a")).toBeNull();
+    const backs = [...document.querySelectorAll(".player-back")];
+    expect(backs.map((back) => back.closest(".player-overlay") !== null)).toEqual([true]);
+    expect(backs[0]?.getAttribute("href")).toMatch(/\/103$/u);
+    expect(document.querySelector("h1.play__title")).toBeNull();
   });
 
   // The owner, 2026-11-28: "Ideally the page should not scroll". The film's box alone gives way: on a

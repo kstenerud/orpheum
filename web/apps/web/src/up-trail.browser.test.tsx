@@ -184,41 +184,33 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
       walking = undefined;
     });
 
-    /** The Play page's own ←, to what plays' page, of those drawn (the overlay's is its own). */
-    function pageBack(): HTMLAnchorElement | null {
-      return (
-        drawnAll<HTMLAnchorElement>(".player-back").find(
-          (each) => each.closest(".player-overlay") === null,
-        ) ?? null
-      );
+    /**
+     * The Play page's one ← (R41), once the film plays and a press has shown its controls: the
+     * page's own above the picture where they lie under it (a phone, R42, R44), else the overlay's
+     * over it (R51, R58). Each label of the ←s drawn, which is one.
+     */
+    async function theOneBack(): Promise<HTMLAnchorElement | undefined> {
+      await expect.poll(() => isDrawn("video")).toBe(true);
+      await userEvent.keyboard("{ArrowUp}");
+      await expect
+        .poll(() => drawnAll(".player-back").map((each) => each.getAttribute("aria-label")))
+        .toEqual(["Back to S2E3 Low Water"]);
+      const back = drawnAll<HTMLAnchorElement>(".player-back")[0];
+      expect(back?.closest(".player-overlay") === null).toBe(isPhoneWidth());
+      return back;
     }
 
     // The owner, 2026-10-28: "When I play a video, there's no way to go directly back to the info
     // page", then: "it always leaves a trail that goes back to the info page before going any
-    // further back". The Play page's way there is now its ← alone, no trail (R41, D753 §2); the
-    // overlay's ← over the film (R51), where the overlay is drawn (not on a phone, R42), goes to
-    // the same page.
-    it("draws no trail, its ← naming what plays' page, the overlay's ← leading there too, and goes there in its place", async () => {
+    // further back". The Play page's way there is now its one ← alone, no trail (R41, D753 §2):
+    // the overlay's over the film where the overlay is drawn (R51), the page's on a phone (R42).
+    it("draws no trail, its one ← naming what plays' page, and goes there in its place", async () => {
       await page.viewport(width, height);
       walking = await mountApp(walkServices(episodeToPlay, "/play/230"));
       const { navigation } = walking.services;
-      await expect
-        .poll(() => pageBack()?.getAttribute("aria-label"))
-        .toBe("Back to S2E3 Low Water");
-      await expect.poll(() => isDrawn("video")).toBe(true);
+      const back = await theOneBack();
       expect(drawnAll(".up-trail")).toEqual([]);
-      await userEvent.keyboard("{ArrowUp}");
-      if (isPhoneWidth()) {
-        // The phone's one layout lies under the picture, nothing over it out of full screen, so
-        // its ← is the page's alone (R42, R44).
-        expect(document.querySelector(".player-overlay")).toBeNull();
-      } else {
-        await expect.poll(() => isDrawn(".player-overlay .player-overlay__up")).toBe(true);
-        expect(
-          document.querySelector(".player-overlay .player-overlay__up")?.getAttribute("href"),
-        ).toBe(pageBack()?.getAttribute("href"));
-      }
-      pageBack()?.click();
+      back?.click();
       await expect
         .poll(() => routeHref(navigation.route()))
         .toBe(routeHref({ screen: "title", itemId: 23 }));
@@ -232,12 +224,10 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
       const { navigation } = walking.services;
       await expect.poll(() => isDrawn(".title-head__body")).toBe(true);
       navigation.go({ screen: "play", fileId: 230, start: resumes });
-      // The Play page's own ←, not the title page's trail left showing while Play's code loads.
-      await expect
-        .poll(() => pageBack()?.getAttribute("aria-label"))
-        .toBe("Back to S2E3 Low Water");
+      // The Play page's one ←, not the title page's trail left showing while Play's code loads.
+      const back = await theOneBack();
       expect(drawnAll(".up-trail")).toEqual([]);
-      pageBack()?.click();
+      back?.click();
       await expect
         .poll(() => routeHref(navigation.route()))
         .toBe(routeHref({ screen: "title", itemId: 23 }));

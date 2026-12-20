@@ -48,6 +48,21 @@ async function playedMarkup(decision: PlaybackDecision): Promise<string> {
   return markup;
 }
 
+/** What run makes on a device held upright, whose film's controls lie under the picture. */
+async function heldUpright<T>(run: () => Promise<T>): Promise<T> {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === uprightQuery,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  try {
+    return await run();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+
 describe("playing a file", () => {
   it("asks the server with this browser's playable formats, and nothing of where it is", async () => {
     const playableFormats = testServices().playableFormats();
@@ -134,27 +149,42 @@ describe("playing a file", () => {
     expect(markup).not.toContain("Level loudness");
   });
 
-  it("names the film above the picture, and nothing where the file is filed as no title", async () => {
-    const named = await playedMarkup(directDecision({ titleName: "Metropolis" }));
+  it("names the film above the picture where the controls lie under it, and nothing where the file is filed as no title", async () => {
+    const named = await heldUpright(() =>
+      playedMarkup(directDecision({ titleName: "Metropolis" })),
+    );
     expect(named).toMatch(
       /<\/a><h1 class="play__title">Metropolis<\/h1><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
     );
-    const unnamed = await playedMarkup(directDecision());
+    const unnamed = await heldUpright(() => playedMarkup(directDecision()));
     expect(unnamed).not.toContain("play__title");
   });
 
-  it("offers its one ← up to the film's page, first on the page, no trail and no Back of its own (R41, D367 §6)", async () => {
-    const markup = await playedMarkup(
-      directDecision({
-        titleName: "Metropolis",
-        plays: { itemId: 10, kind: "film", libraryId: 1, libraryName: "Films" },
-      }),
+  it("offers its one ← up to the film's page, first on the page, no trail and no Back of its own, where the controls lie under the picture (R41, D367 §6)", async () => {
+    const markup = await heldUpright(() =>
+      playedMarkup(
+        directDecision({
+          titleName: "Metropolis",
+          plays: { itemId: 10, kind: "film", libraryId: 1, libraryName: "Films" },
+        }),
+      ),
     );
     expect(markup).toMatch(
       /^<div class="play-layer"><a href="\/titles\/10" class="player-back" aria-label="Back to Metropolis" data-focus-before-arrival="">/u,
     );
     expect(markup).not.toContain("up-trail");
     expect(markup).not.toContain("back-button");
+  });
+
+  it("draws no ← and no name above the picture on a computer, whose player's overlay holds its one ← (R41, R51, R58)", async () => {
+    const markup = await playedMarkup(
+      directDecision({
+        titleName: "Metropolis",
+        plays: { itemId: 10, kind: "film", libraryId: 1, libraryName: "Films" },
+      }),
+    );
+    expect(markup).toMatch(/^<div class="play-layer"><div class="play"/u);
+    expect(markup).not.toContain("play__title");
   });
 
   it("shows the asking's card once, in the pad's place, where the controls lie under the picture (R44)", async () => {
@@ -207,7 +237,8 @@ describe("playing a file", () => {
 
   it("goes up to what plays' own page, a press up (the owner, 2026-10-28)", async () => {
     const trailOf = async (plays: Parameters<typeof directDecision>[0]): Promise<string> => {
-      const markup = await playedMarkup(directDecision(plays));
+      // The page's ← drawn, where the controls lie under the picture (R41).
+      const markup = await heldUpright(() => playedMarkup(directDecision(plays)));
       const arrow = /<a href="([^"]*)" class="player-back" aria-label="Back to ([^"]*)"/u.exec(
         markup,
       );
