@@ -230,17 +230,18 @@ async function shownOver(
 }
 
 /**
- * Opens the player's Subtitles menu and its list of tracks, a submenu ("Subtitles: Off ›", D538),
- * and returns the menu, its tracks' buttons in it. The menu's button is the overlay's, shown by the
- * pointer over the film, or on a phone's narrow window the pad's under the picture (R42).
+ * Opens the player's Audio & subtitles menu (💬, R61) and its list of subtitle tracks, a submenu
+ * ("Subtitles: Off ›", D538), and returns the menu, its tracks' buttons in it. The menu's button is
+ * the overlay's, shown by the pointer over the film, or on a phone's narrow window the pad's under
+ * the picture (R42).
  */
 export async function subtitlesChoices(page: Page): Promise<ReturnType<Page["getByRole"]>> {
-  await shownOverTheFilm(page, "Subtitles");
+  await shownOverTheFilm(page, "Audio & subtitles");
   await page
     .locator(".player-overlay, .page-controls")
-    .getByRole("button", { name: "Subtitles", exact: true })
+    .getByRole("button", { name: "Audio & subtitles", exact: true })
     .click();
-  const menu = page.getByRole("dialog", { name: "Subtitles" });
+  const menu = page.getByRole("dialog", { name: "Audio & subtitles" });
   await menu.getByRole("button", { name: /^Subtitles: /u }).click();
   return menu;
 }

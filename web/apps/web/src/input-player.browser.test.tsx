@@ -214,12 +214,12 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
     expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual(
       expect.arrayContaining(["Back 10 s", "Play", "Forward 10 s", "Full screen"]),
     );
-    // The subtitle and Sound menus are pop-up choosers (the toolkit batch's step 6, D538 §8), no
-    // longer selects: each an opener of its pop-up, named by what it holds, "Subtitles" and "Sound".
+    // The tracks' menu is a pop-up chooser (the toolkit batch's step 6, D538 §8), no longer selects:
+    // an opener of its pop-up, named by what it holds, "Audio & subtitles" (R61), beside ⚙.
     expect(controls.some((control) => control.tagName === "SELECT")).toBe(false);
     const menus = controls.filter(
       (control) =>
-        /^(?:Subtitles|Sound)$/u.test(control.getAttribute("aria-label") ?? "") &&
+        /^(?:Audio & subtitles|Settings)$/u.test(control.getAttribute("aria-label") ?? "") &&
         control.getAttribute("aria-haspopup") === "dialog",
     );
     expect(menus).toHaveLength(2);
@@ -430,7 +430,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
 
   // Plan item 17 (2026-11-02): the buttons hid between presses, and Right meant for Full screen
   // sought the film instead. Their row now stays while focus walks it, and Right never seeks there.
-  // The menus Subtitles, Sound track and ⁝ stand between ⏩ and Full screen (D407 §1, §8).
+  // The menus 💬 and ⚙ stand between ⏩ and Full screen (D407 §1, §8; R61).
   it("walks its buttons by Right to Full screen, the film not seeking", async () => {
     const video = await onAFireTv(true);
     const positionAt = standsAt(video, 30);
@@ -450,9 +450,9 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     expect(walked).toEqual([
       "Play",
       "Forward 10 s",
-      "Subtitles",
-      "Sound",
+      "Audio & subtitles",
       "Settings",
+      "Full screen",
       "Full screen",
       "Full screen",
     ]);

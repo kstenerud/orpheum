@@ -104,7 +104,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
         </PlayerTracksContext>,
       ),
     );
-    await userEvent.click(page.getByRole("button", { name: "Subtitles", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Audio & subtitles", exact: true }));
     const find = [...document.querySelectorAll("dialog .list-box__option")].find(
       (each) => each.textContent === "Find subtitles…",
     );
@@ -134,7 +134,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
       for (const width of [360, 1280, 1920]) {
         await page.viewport(width, 800);
         mounted = await mount(withServices(<LiveSubtitleOffset />));
-        await userEvent.click(page.getByRole("button", { name: "Subtitles", exact: true }));
+        await userEvent.click(page.getByRole("button", { name: "Audio & subtitles", exact: true }));
         const field = page
           .getByRole("textbox", { name: /^Subtitle timing, in seconds/u })
           .element() as HTMLInputElement;
@@ -151,6 +151,15 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
         // The menu stays open for the next press, focus where it was.
         expect(document.querySelector("dialog[open]")).not.toBeNull();
         expect(document.activeElement?.getAttribute("aria-label")).toBe("Subtitles later");
+        // Down leaves the stepper's row for Reset, from its field and from its +, stepping nothing.
+        const row = field.closest("fieldset");
+        for (const from of [field, document.activeElement as HTMLElement]) {
+          from.focus();
+          await userEvent.keyboard("{ArrowDown}");
+          expect(row?.contains(document.activeElement)).toBe(false);
+          expect(document.activeElement?.textContent).toBe("Reset subtitle timing");
+        }
+        expect(field.value).toBe("+0.1");
         mounted.unmount();
         mounted = undefined;
       }
@@ -159,17 +168,18 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     }
   });
 
-  // The owner, 2026-11-22: the device's sound timing is a text label with the stepper right beside
-  // it, in the Sound menu's row itself (D538 §8), not a button that opens a pop-up; and, on the owner's TCL TV
-  // (2026-11-06), its − and + stay where they are as it steps (D538 §9).
-  it("is the Sound menu's row This device, its label with the stepper beside it, which stays put as it steps", async () => {
+  // The owner, 2026-11-22: a sound timing is a text label with the stepper right beside it, in the
+  // menu's row itself (D538 §8), not a button that opens a pop-up; and, on the owner's TCL TV
+  // (2026-11-06), its − and + stay where they are as it steps (D538 §9). The device's timing is This
+  // device's page's now (R62), so ⚙ › Sound's This file, an admin's, is the row (D754 §3).
+  it("is ⚙ › Sound's row This file, its label with the stepper beside it, which stays put as it steps", async () => {
     await page.viewport(960, 480);
     await openSound();
     const label = [...document.querySelectorAll("dialog span")].find(
-      (each) => each.textContent === "This device",
+      (each) => each.textContent === "This file",
     );
     const field = soundField();
-    const earlier = page.getByRole("button", { name: "This device earlier" }).element();
+    const earlier = page.getByRole("button", { name: "This file earlier" }).element();
     const middle = (box: DOMRect): number => box.top + box.height / 2;
     for (const part of [field, earlier]) {
       expect(middle(boxOf(part))).toBeCloseTo(middle(boxOf(label)), 0);
@@ -189,16 +199,15 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     const said = [...document.querySelectorAll("dialog output")].find((each) =>
       each.textContent.startsWith("Sound plays"),
     );
-    expect(said?.textContent).toBe("Sound plays 150 ms earlier on this device");
+    expect(said?.textContent).toBe("Sound plays 150 ms earlier in this file");
     expect(boxOf(said).top).toBeGreaterThanOrEqual(boxOf(earlier).bottom);
   });
 
-  it("reaches the Sound menu's device timing by a remote: Left and Right from its field to − and +, OK steps, Up and Down leave its row (the owner, 2026-11-22)", async () => {
+  it("reaches ⚙ › Sound's file timing by a remote: Left and Right from its field to − and +, OK steps, Up leaves its row (the owner, 2026-11-22)", async () => {
     await page.viewport(960, 480);
     const input = startInput({ goBack: () => false });
     try {
-      // The file's own row, an admin's, sits below, so Down has a row to go to (D537 §4, D754 §3).
-      await openSound({ ...ways, fileSoundOffset: { soundOffsetMs: 0 } }, true);
+      await openSound();
       forgetSoundOffsetSetInThisTab();
       let field = soundField();
       const focusAtEnd = (): void => {
@@ -210,34 +219,31 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
       field.focus();
       field.setSelectionRange(0, 0);
       await userEvent.keyboard("{ArrowLeft}");
-      expect(document.activeElement?.getAttribute("aria-label")).toBe("This device earlier");
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("This file earlier");
       await userEvent.keyboard("{ArrowRight}");
       focusAtEnd();
       await userEvent.keyboard("{ArrowRight}");
-      expect(document.activeElement?.getAttribute("aria-label")).toBe("This device later");
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("This file later");
       await userEvent.keyboard("{Enter}");
       await expect.poll(() => field.value).toBe("50");
       await userEvent.keyboard("{ArrowLeft}");
       expect(document.activeElement).toBe(field);
       // Past the row's end, Right closes the menu, as it does from any of its places.
-      page.getByRole("button", { name: "This device later" }).element().focus();
+      page.getByRole("button", { name: "This file later" }).element().focus();
       await userEvent.keyboard("{ArrowRight}");
       await expect.poll(() => document.querySelector("dialog[open]")).toBeNull();
-      await userEvent.click(page.getByRole("button", { name: "Sound", exact: true }));
+      await soundOpened();
       field = soundField();
       const row = field.closest("fieldset");
-      for (const key of ["{ArrowDown}", "{ArrowUp}"]) {
-        focusAtEnd();
-        await userEvent.keyboard(key);
-        const focused = document.activeElement;
-        expect(drawnIn("dialog").contains(focused)).toBe(true);
-        expect(row?.contains(focused)).toBe(false);
-      }
-      for (const key of ["{ArrowDown}", "{ArrowUp}"]) {
-        page.getByRole("button", { name: "This device later" }).element().focus();
-        await userEvent.keyboard(key);
-        expect(row?.contains(document.activeElement)).toBe(false);
-      }
+      // This file is Sound's last row, so Up alone has a row to leave for, the boost's; Down leaving
+      // a stepper's row is checked on the subtitles' timing, which has Reset under it.
+      focusAtEnd();
+      await userEvent.keyboard("{ArrowUp}");
+      expect(drawnIn("dialog").contains(document.activeElement)).toBe(true);
+      expect(row?.contains(document.activeElement)).toBe(false);
+      page.getByRole("button", { name: "This file later" }).element().focus();
+      await userEvent.keyboard("{ArrowUp}");
+      expect(row?.contains(document.activeElement)).toBe(false);
       expect(field.value).toBe("50");
     } finally {
       input.stop();
@@ -373,7 +379,7 @@ describe("Subtitles and Sound track, opened by a remote's OK", () => {
   }
 
   it("opens the Subtitles menu's Subtitles on its current choice, a choice above and below it in view", async () => {
-    await openedByOk("Subtitles", manyTracks({ subtitleKey: "s19", audioStreamId: 80 }));
+    await openedByOk("Audio & subtitles", manyTracks({ subtitleKey: "s19", audioStreamId: 80 }));
     // The menu holds the tracks in its Subtitles submenu, beside the timing (the owner, 2026-11-23).
     const subtitles = [...document.querySelectorAll<HTMLElement>("dialog .list-box li")].find(
       (place) => place.textContent.startsWith("Subtitles") && place.querySelector("li") === null,
@@ -389,7 +395,10 @@ describe("Subtitles and Sound track, opened by a remote's OK", () => {
   });
 
   it("opens the Sound menu's Sound track on its current choice, a choice above and below it in view", async () => {
-    await openedByOk("Sound", manyTracks({ subtitleKey: undefined, audioStreamId: 89 }));
+    await openedByOk(
+      "Audio & subtitles",
+      manyTracks({ subtitleKey: undefined, audioStreamId: 89 }),
+    );
     const soundTrack = [...document.querySelectorAll<HTMLElement>("dialog .list-box li")].find(
       (place) => place.textContent.startsWith("Sound track") && place.querySelector("li") === null,
     );
@@ -459,28 +468,47 @@ function manyTracks(chosen: {
 }
 
 /**
- * Draws the Sound menu over the subtitled film's tracks, and opens it (D538 §8): an admin's where
- * isAdmin, whose menu holds the file's offset too (D754 §3).
+ * Draws ⚙ over the subtitled film's tracks, an admin's, so its Sound holds the file's timing (D754
+ * §3) below the boost, and opens Sound (D538 §8, R61).
  */
-async function openSound(menusWays: PlayerMenusWays = ways, isAdmin = false): Promise<void> {
+async function openSound(): Promise<void> {
   mounted = await mount(
     withServices(
-      <IsAdminContext value={isAdmin}>
-        <PlayerTracksContext value={subtitledTracks}>
-          <PlayerMenusContext value={menusWays}>
-            <PlayerMenus videoRef={createRef()} shown={["audio"]} onOpenChange={() => undefined} />
+      <IsAdminContext value>
+        <PlayerTracksContext value={{ ...subtitledTracks, boost: boostOff }}>
+          <PlayerMenusContext value={{ ...ways, fileSoundOffset: { soundOffsetMs: 0 } }}>
+            <PlayerMenus videoRef={createRef()} shown={["more"]} onOpenChange={() => undefined} />
           </PlayerMenusContext>
         </PlayerTracksContext>
       </IsAdminContext>,
     ),
   );
-  await userEvent.click(page.getByRole("button", { name: "Sound", exact: true }));
+  await soundOpened();
 }
 
-/** The Sound menu's field of this device's sound timing. */
+/** Opens ⚙, then its Sound. */
+async function soundOpened(): Promise<void> {
+  await userEvent.click(page.getByRole("button", { name: "Settings", exact: true }));
+  const entry = [
+    ...document.querySelectorAll<HTMLElement>("dialog[open] .list-box__submenu-entry"),
+  ].find((each) => each.textContent.startsWith("Sound:"));
+  if (entry === undefined) {
+    throw new Error("no Sound in ⚙");
+  }
+  await userEvent.click(entry);
+}
+
+/** A dialogue boost that is off, so ⚙ › Sound has a row above its timing. */
+const boostOff: PlayerTracks["boost"] = {
+  isOn: false,
+  switchTo: () => undefined,
+  problem: undefined,
+};
+
+/** ⚙ › Sound's field of the file's sound timing. */
 function soundField(): HTMLInputElement {
   const field = page
-    .getByRole("textbox", { name: "Sound on this device, in ms: more is later, less is earlier" })
+    .getByRole("textbox", { name: "This file, in ms: more is later, less is earlier" })
     .element();
   if (!(field instanceof HTMLInputElement)) {
     throw new Error("no sound timing field");
@@ -497,11 +525,14 @@ function drawnIn(selector: string): Element {
   return element;
 }
 
-/** A film's tracks with two subtitle tracks, so Subtitles holds their offset; it chooses nothing. */
+/**
+ * A film's tracks with two subtitle tracks, the first on, so 💬 holds their offset, drawn only while
+ * a subtitle is on (R61); it chooses nothing.
+ */
 const subtitledTracks: PlayerTracks = {
   subtitles: {
     tracks: [subtitleTrack(5), subtitleTrack(7)],
-    chosenTrackKey: undefined,
+    chosenTrackKey: "s5",
     choose: () => undefined,
     offsetMs: 0,
     shiftOffset: () => undefined,
