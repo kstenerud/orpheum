@@ -35,13 +35,20 @@ export function isLeaderOf(snapshot: TogetherSnapshot): boolean {
 }
 
 /**
- * Whether this device follows its session: welcomed, with a roster that names another device its
- * leader, or none. Before its welcome a device is neither leader nor follower: a cast's receiver
- * whose start gate took it for a follower then played at once, with nothing loaded, and led its
- * session so (the owner's cast to a Fire TV, staging, 2026-10-28).
+ * Whether this device follows its session: a player by its roster, which names another device its
+ * leader, or none. Before its roster says it plays a device is neither leader nor follower: a cast's
+ * receiver whose start gate took it for a follower before its welcome played at once, with nothing
+ * loaded, and led its session so (the owner's cast to a Fire TV, staging, 2026-10-28); and a page
+ * whose one connection is welcomed as a panel before it plays (session-connection.ts) took itself
+ * for a follower as its film's play was asked, which played at once on 2 s loaded where a leader
+ * waits for its runway, and the guest, still loading, started a second behind (the acceptance
+ * test's sync, 2026-12-20).
  */
 export function isFollowerOf(snapshot: TogetherSnapshot): boolean {
-  return snapshot.deviceId !== undefined && !isLeaderOf(snapshot);
+  const own = snapshot.roster
+    .flatMap((member) => member.devices)
+    .find((device) => device.id === snapshot.deviceId);
+  return own !== undefined && own.role !== "panel" && !isLeaderOf(snapshot);
 }
 
 /**

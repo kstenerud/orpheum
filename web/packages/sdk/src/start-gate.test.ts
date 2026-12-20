@@ -567,6 +567,53 @@ describe("a cast's receiver asked to play before its session's welcome says it l
   });
 });
 
+describe("a page whose one connection was welcomed as a panel, asked to play before its roster says it plays", () => {
+  /**
+   * The acceptance test's sync (2026-12-20): the host's page, one connection welcomed as a panel
+   * (session-connection.ts), asked its gate to play the film put on; the gate took it for a follower
+   * and played at once on 2 s loaded, where a leader waits for its runway, and the guest, still
+   * loading, started a second behind and took 6 s to catch up.
+   */
+  it("waits for enough loaded ahead, as a leader does, never playing at once as a follower would", () => {
+    const media = new FakeMedia();
+    media.readyState = 0;
+    const fake = fakeConnection({ ...paused, state: "idle", fileId: 0 });
+    let isPlayer = false;
+    const member = (): RosterMember => ({
+      id: 1,
+      name: "owner",
+      joinOrder: 0,
+      isHost: true,
+      devices: [isPlayer ? device(thisDevice, "both", true) : device(thisDevice, "panel")],
+    });
+    followGroup(
+      media,
+      {
+        ...fake.connection,
+        snapshot: () => ({
+          ...fake.connection.snapshot(),
+          deviceId: thisDevice,
+          roster: [member()],
+        }),
+      },
+      { fileId: 5, leads: everyRight, monotonicMs: () => 0 },
+    );
+    const play = countedPlay(media);
+    startGateOf(media).play(play.how);
+    expect(play.plays()).toBe(0);
+    isPlayer = true;
+    fake.setGroup({ ...paused, positionMs: 0, state: "waiting", event: "changedItem" }, 0);
+    media.readyState = 3;
+    media.loaded = [[0.08, 2.08]];
+    media.fire("canplay");
+    vi.advanceTimersByTime(startCheckEveryMs);
+    expect(media.paused).toBe(true);
+    media.loaded = [[0.08, 0.08 + refillAheadMs / 1000]];
+    vi.advanceTimersByTime(startCheckEveryMs);
+    expect(media.paused).toBe(false);
+  });
+});
+
 describe("whether a paused element is asked to play, which makes its slow load a stall (starts-chunks-remote-2026-10-29.md §1.1)", () => {
   it("is while its start gate's play waits, and not before nor once given up", () => {
     const media = resumedMedia();

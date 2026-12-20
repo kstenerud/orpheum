@@ -180,7 +180,10 @@ interface Given {
   readonly notes: PlayerNote[];
 }
 
-/** The snapshot a stand-in connection starts with: welcomed as device 1, its group as given. */
+/**
+ * The snapshot a stand-in connection starts with: welcomed as device 1, a video in its roster as a
+ * welcome names it, its group as given.
+ */
 function snapshotOf(group: GroupView, tuning: SyncTuning, minimumRttMs?: number): TogetherSnapshot {
   return {
     status: "connected",
@@ -191,7 +194,24 @@ function snapshotOf(group: GroupView, tuning: SyncTuning, minimumRttMs?: number)
     group,
     groupReceivedAtMs: 0,
     groupPlacedByRttMs: undefined,
-    roster: [],
+    roster: [
+      {
+        id: 1,
+        name: "viewer",
+        joinOrder: 0,
+        isHost: false,
+        devices: [
+          {
+            id: 1,
+            role: "video",
+            isBuffering: false,
+            cannotKeepUp: undefined,
+            status: "watching",
+            isLeader: false,
+          },
+        ],
+      },
+    ],
     endReason: undefined,
     minimumRttMs,
     lastRejectionCode: undefined,
