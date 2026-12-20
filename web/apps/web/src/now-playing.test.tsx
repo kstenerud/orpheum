@@ -286,6 +286,26 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: Alone");
   });
 
+  // The revamp's final measurement (2026-12-20): hosting on the player, the player's transport and
+  // the bar's were both on screen.
+  it("draws its chip row alone on the Play page of the film it plays, whose player's controls are the bar expanded (R40), and its film row and transport elsewhere", async () => {
+    const { services } = await hosting(withAGuest);
+    await settleUntil(() => opener() !== null);
+    act(() => {
+      services.navigation.go({ screen: "play", fileId: 4, start: resumes });
+    });
+    await settleUntil(() => opener() === null);
+    expect(buttonNamed(within(), "Play")).toBeUndefined();
+    expect(within().querySelector("progress")).toBeNull();
+    expect(companyChip()?.getAttribute("aria-label")).toBe("Watching with: With 1");
+    expect(outputChip()?.getAttribute("aria-label")).toBe("Playing on: This device");
+    act(() => {
+      services.navigation.go({ screen: "play", fileId: 5, start: resumes });
+    });
+    await settleUntil(() => opener() !== null);
+    expect(buttonNamed(within(), "Play")).toBeDefined();
+  });
+
   it("has the hosted session's details at hand as the bar shows, so its Invite shows them at once (the owner, 2026-10-12)", async () => {
     const { heard } = await hosting();
     expect(heard.map((each) => each.methodAndPath)).toContain("GET /together/7");
@@ -316,9 +336,9 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
       (button) => button.textContent === "Stop casting",
     );
     expect(stops).toHaveLength(1);
-    expect(sheet.querySelector(".session-sheet__section:first-of-type")?.contains(stops[0] ?? null)).toBe(
-      true,
-    );
+    expect(
+      sheet.querySelector(".session-sheet__section:first-of-type")?.contains(stops[0] ?? null),
+    ).toBe(true);
     expect([...sheet.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
       "Playing on",
       "Watching with",

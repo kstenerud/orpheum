@@ -34,6 +34,7 @@ import { useLive } from "./page-live.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
+import { useRoute } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
@@ -107,7 +108,8 @@ function GuestBar(props: {
 /**
  * The bar, one shape in both forms (D752): its film row, what plays and its transport, and its chip
  * row, Talk while in a session and the chips; on a computer one line of three zones, on a phone the
- * film row over the chip row (now-playing.css). The idle bar while nothing plays: a receiver ready
+ * film row over the chip row (now-playing.css); on its film's Play page, the chip row alone
+ * (useIsOnThePlayerOf). The idle bar while nothing plays: a receiver ready
  * with nothing on it, or a session before its first film. Music's transport, previous, play, next and
  * its own timeline, is designed for (the plan's board of music playing) and not built: there is no
  * music to play yet.
@@ -115,29 +117,47 @@ function GuestBar(props: {
 function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JSX.Element {
   const { t } = useTranslation();
   const { playing, place } = props;
+  const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId);
   if (playing.fileId === 0) {
     return <IdleBar {...place} />;
   }
   const isPhone = place.form === "tabs";
   return (
     <section
-      className={barClassOf(place.form, false)}
+      className={barClassOf(place.form, isOnItsPlayer)}
       aria-label={t("nowPlaying.bar")}
       {...barCoversThePagesFoot}
     >
-      <Progress playing={playing} />
-      <div className="now-playing__film-row">
-        <Opener playing={playing} />
-        <div className="now-playing__middle">
-          <Transport playing={playing} isPhone={isPhone} />
-        </div>
-      </div>
+      {isOnItsPlayer ? (
+        <div className="now-playing__film-row" />
+      ) : (
+        <>
+          <Progress playing={playing} />
+          <div className="now-playing__film-row">
+            <Opener playing={playing} />
+            <div className="now-playing__middle">
+              <Transport playing={playing} isPhone={isPhone} />
+            </div>
+          </div>
+        </>
+      )}
       <div className="now-playing__chip-row">
         {playing.together === undefined ? null : <SessionTalk isOverVideo={false} />}
         <NowPlayingChips isCompact={isPhone} film={hostsFilmOf(playing)} />
       </div>
     </section>
   );
+}
+
+/**
+ * Whether the page is the Play page of fileId, the film the bar plays, here or on a cast's receiver
+ * through its remote. There the player's controls are the bar expanded (R40): its own transport,
+ * timeline and menus, so the bar draws its chip row alone, as over a film played alone, and the page
+ * has one transport, not the player's and the bar's (the revamp's final measurement, 2026-12-20).
+ */
+function useIsOnThePlayerOf(fileId: number): boolean {
+  const route = useRoute();
+  return route.screen === "play" && route.fileId === fileId;
 }
 
 /**

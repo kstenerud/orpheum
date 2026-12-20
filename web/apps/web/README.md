@@ -188,7 +188,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   reads the page again, so Play says where it stood (`src/read-again-as-cast-ends.ts`;
   `src/read-again-as-cast-ends.test.tsx`). Continue watching's and Next up's "…" hold Go to title
   before Hide (`src/continue-watching-menu.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
-  drawn on every page but a Play page, a guest's `/together` and a television, while this device
+  drawn on every page but a guest's `/together` and a television (on the Play page of the film it
+  plays, its chips alone: the player's controls are the bar expanded, R40), while this device
   sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one, in
   three zones (D740's slice 7): on the left the film's poster, its name and a blue line of where, with
   whom and how far ("On ‹device› · with ‹names› · ‹position›"), one press that leads to its Play
