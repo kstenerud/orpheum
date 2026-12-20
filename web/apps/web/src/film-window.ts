@@ -56,7 +56,7 @@ function isDocumentPictureInPicture(api: unknown): api is DocumentPictureInPictu
 }
 
 /** How the film's window went: its way back to the tab taken, or closed. */
-export type FilmWindowGone = "toTheTab" | "closed";
+type FilmWindowGone = "toTheTab" | "closed";
 
 /** A film's window, open. */
 export interface FilmWindow {
