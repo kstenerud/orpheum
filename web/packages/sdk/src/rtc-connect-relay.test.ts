@@ -69,6 +69,8 @@ class RacingPeer {
   readonly localDescription = { type: "offer" as const, sdp: reflexiveSdp };
   readonly channel = new TellingChannel();
   isClosed = false;
+  /** What its getStats tells, by id. */
+  stats: readonly Readonly<Record<string, string>>[] = [];
   readonly #onState: ((event: IceCandidateEvent & IceCandidateErrorEvent) => void)[] = [];
   constructor(readonly config: RtcConfig) {
     racingPeers.push(this);
@@ -97,7 +99,9 @@ class RacingPeer {
     return Promise.resolve();
   }
   getStats(): Promise<RtcStats> {
-    return Promise.resolve(new Map() as unknown as RtcStats);
+    return Promise.resolve(
+      new Map(this.stats.map((entry) => [entry["id"], entry])) as unknown as RtcStats,
+    );
   }
   close(): void {
     this.isClosed = true;
@@ -244,6 +248,37 @@ describe("a connection asks the relays only once it has not connected without th
     expect(steps()).toContain(
       "WebRTC: this page's network needed the relay over UDP; asking it at once",
     );
+  });
+
+  it("names the relay its connection through the relays takes by the servers that attempt was made with (D761 §6)", async () => {
+    const household: RtcConfig = {
+      iceServers: [
+        { urls: ["stun:stun.example.com:3478"] },
+        { urls: ["turn:relay.home.example:3478"], username: "1900000000:found", credential: "c" },
+      ],
+    };
+    const { connecting } = await startConnecting(household);
+    await vi.advanceTimersByTimeAsync(relayAfterMs);
+    const relayed = racingPeers[1];
+    expect(relayed?.config).toEqual(household);
+    if (relayed === undefined) {
+      return;
+    }
+    relayed.stats = [
+      {
+        id: "L",
+        type: "local-candidate",
+        candidateType: "relay",
+        url: "turn:relay.home.example:3478",
+      },
+      { id: "R", type: "remote-candidate", candidateType: "host", address: "192.168.1.199" },
+      { id: "P", type: "candidate-pair", localCandidateId: "L", remoteCandidateId: "R" },
+      { id: "T", type: "transport", selectedCandidatePairId: "P" },
+    ];
+    relayed.connects();
+    const transport = await connecting;
+    expect(transport).toBeInstanceOf(RtcTransport);
+    expect(await (transport as RtcTransport).route()).toBe("householdRelay");
   });
 
   it("never makes a second connection where no TURN server is named", async () => {

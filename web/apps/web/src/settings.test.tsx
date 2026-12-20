@@ -354,6 +354,12 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
     expect(isStepped(setting({ key: "a", minimum: 1 }))).toBe(false);
     expect(isStepped(setting({ key: "a", kind: "string", minimum: 1, maximum: 2 }))).toBe(false);
   });
+
+  it("says why a spinning disk's readers start at two, where one reads it fastest", () => {
+    const words = i18n.t("settings.details.readerLimitSpinningDisk");
+    expect(words).toContain("fastest one thing at a time");
+    expect(words).toContain("starts at two so that slow background work");
+  });
 });
 
 describe("a section's page (pages-spec-3)", () => {
