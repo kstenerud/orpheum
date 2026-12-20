@@ -63,13 +63,8 @@ export type { ChunkedPlayback, PlayedLevel, UnplayableQuality } from "./chunked.
 export type { LinkWait, LinkWaitWatch } from "./link-wait.ts";
 export { meterBufferGrowth } from "./link.ts";
 export type { LinkMeter, MeteredMedia } from "./link.ts";
-export {
-  PlayReporter,
-  ReportRefused,
-  pictureFreezesSentAtMost,
-  reportEveryMs,
-  seekTo,
-} from "./report.ts";
+export { PlayReporter, ReportRefused, pictureFreezesSentAtMost, reportEveryMs } from "./report.ts";
+export { seekTo } from "./seek-to.ts";
 export {
   canWatchPictureFreezes,
   chunksAtFreezeOf,
@@ -83,13 +78,14 @@ export type {
   FreezeWatchedVideo,
   PresentedFrame,
 } from "./picture-freeze.ts";
+export { eventContextOf, skippedByOf } from "./event-context.ts";
+export type { ContextPage, SkippedBy } from "./event-context.ts";
 export {
-  eventContextOf,
+  keepMediaActionsOf,
   mediaSessionActionLastsMs,
-  skippedByOf,
   watchMediaSession,
-} from "./event-context.ts";
-export type { ActionSession, ContextPage, MediaSessionAction, SkippedBy } from "./event-context.ts";
+} from "./media-session.ts";
+export type { ActionSession, MediaSessionAction } from "./media-session.ts";
 export type {
   PlayEvent,
   PlayEventContext,
@@ -129,13 +125,7 @@ export type { AwakeMedia, AwakePage, ScreenLock, ScreenLocks } from "./wake.ts";
 export const playerPackageName = "@orpheum/player";
 export { startPlayReports, tellUnplayable } from "./play-reports.ts";
 export type { PlayReports, ReportedPlayback } from "./play-reports.ts";
-export {
-  hasMedia,
-  keepMediaActionsOf,
-  positionMs,
-  reportVideoEvents,
-  startStepFields,
-} from "./play-video-events.ts";
+export { hasMedia, positionMs, reportVideoEvents, startStepFields } from "./play-video-events.ts";
 export type {
   EventContexts,
   PathMovesHeard,

@@ -12,7 +12,7 @@ import Hls, { type ErrorData, type Fragment } from "hls.js";
 import { ownPictureLevel } from "./abr-choice.ts";
 import { isNotMade, isOwnSoundNotMade, loadAgainFrom, recoverFrom } from "./abr-controller.ts";
 import type { GivingUpQuality } from "./decode-recovery.ts";
-import { seekTo } from "./report.ts";
+import { seekTo } from "./seek-to.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
 
 /** The event a video is sent each time its player steps over chunks the core cannot make. */

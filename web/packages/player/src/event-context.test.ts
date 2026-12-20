@@ -2,14 +2,13 @@
 
 import { describe, expect, it, vi } from "vitest";
 
+import { eventContextOf, skippedByOf } from "./event-context.ts";
 import {
-  eventContextOf,
   mediaSessionActionLastsMs,
-  skippedByOf,
   watchMediaSession,
   type ActionSession,
   type MediaSessionAction,
-} from "./event-context.ts";
+} from "./media-session.ts";
 
 const video = { readyState: 4, error: null };
 

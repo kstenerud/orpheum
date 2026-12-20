@@ -2,7 +2,7 @@
 
 import { playerMovedItselfEvent } from "@orpheum/sdk";
 
-import { seekTo } from "./report.ts";
+import { seekTo } from "./seek-to.ts";
 
 /** How often the position is looked at. */
 const lookEveryMs = 500;

@@ -3,14 +3,11 @@
 import { playerMovedItselfEvent, startGateOf, type components } from "@orpheum/sdk";
 
 import { startStepsOf } from "./diagnosis.ts";
-import {
-  eventContextOf,
-  skippedByOf,
-  type MediaSessionAction,
-  type SkippedBy,
-} from "./event-context.ts";
+import { eventContextOf, skippedByOf, type SkippedBy } from "./event-context.ts";
+import { lastMediaActionOf, type MediaSessionAction } from "./media-session.ts";
 import { startupDeviceOf } from "./picture-freeze.ts";
-import { seekTo, type PlayEventContext, type PlayReporter } from "./report.ts";
+import type { PlayEventContext, PlayReporter } from "./report.ts";
+import { seekTo } from "./seek-to.ts";
 import { isStartedByItsPlayback } from "./starts-itself.ts";
 
 /**
@@ -211,7 +208,7 @@ function eventContexts(
   video: HTMLVideoElement,
   seekAsked: SeekAsked | undefined,
 ): EventContexts & { readonly stop: () => void } {
-  const lastSessionAction = (): MediaSessionAction | undefined => mediaActionsOf.get(video)?.();
+  const lastSessionAction = (): MediaSessionAction | undefined => lastMediaActionOf(video);
   const movers = seekMovers(video, seekAsked);
   let playedOnFrom: { readonly startedAfter: StartedAfter; readonly atMs: number } | undefined;
   const heard = (startedAfter: StartedAfter) => (): void => {
@@ -255,26 +252,6 @@ function eventContexts(
         video.removeEventListener(event, listener);
       }
     },
-  };
-}
-
-/** Each shown video's reading of the media session's last action, as its player's commands keep it. */
-const mediaActionsOf = new WeakMap<HTMLVideoElement, () => MediaSessionAction | undefined>();
-
-/**
- * Has the reports of video read the media session's last action by lastAction, until the returned
- * stopping: the page's commands hear the actions (the web's hearMediaPlayPause in
- * input-commands.ts), so nothing here registers them again.
- */
-export function keepMediaActionsOf(
-  video: HTMLVideoElement,
-  lastAction: () => MediaSessionAction | undefined,
-): () => void {
-  mediaActionsOf.set(video, lastAction);
-  return () => {
-    if (mediaActionsOf.get(video) === lastAction) {
-      mediaActionsOf.delete(video);
-    }
   };
 }
 

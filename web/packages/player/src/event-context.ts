@@ -10,13 +10,11 @@
  */
 
 import { diagnosisOf } from "./diagnosis.ts";
+import type { MediaSessionAction } from "./media-session.ts";
 import { bufferedTextMost, type PlayEventContext } from "./report.ts";
 
 /** What hls.js moved the video over by itself: a hole in what it loaded, or a stall it nudged on. */
 export type SkippedBy = NonNullable<PlayEventContext["skippedBy"]>;
-
-/** A media-session action the page answered. */
-export type MediaSessionAction = NonNullable<PlayEventContext["mediaSessionAction"]>;
 
 /** The page a video is on, as far as an event's context reads it. */
 export interface ContextPage {
@@ -60,57 +58,4 @@ export function eventContextOf(
 export function skippedByOf(event: Event): SkippedBy | undefined {
   const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
   return detail === "hole" || detail === "nudge" ? detail : undefined;
-}
-
-/** How recent an action must be to be the cause of the pause or play that follows it. */
-export const mediaSessionActionLastsMs = 1000;
-
-/** The media session a page answers actions on, as far as it is used. */
-export interface ActionSession {
-  setActionHandler(action: MediaSessionAction, handler: (() => void) | null): void;
-}
-
-/**
- * Answers media's play and pause actions on session as the browser would by itself, playing or
- * pausing it, and remembers the last, so a pause a media key or the desktop's controls made says so;
- * returns the action of the last mediaSessionActionLastsMs, and the stopping.
- */
-export function watchMediaSession(
-  session: ActionSession | undefined,
-  media: Pick<HTMLMediaElement, "play" | "pause">,
-  nowMs: () => number,
-): { readonly lastAction: () => MediaSessionAction | undefined; readonly stop: () => void } {
-  let last: { readonly action: MediaSessionAction; readonly atMs: number } | undefined;
-  const answer = (action: MediaSessionAction): void => {
-    last = { action, atMs: nowMs() };
-    if (action === "play") {
-      media.play().catch(() => undefined);
-    } else {
-      media.pause();
-    }
-  };
-  try {
-    session?.setActionHandler("play", () => {
-      answer("play");
-    });
-    session?.setActionHandler("pause", () => {
-      answer("pause");
-    });
-  } catch {
-    // A browser that offers no such action keeps its own answer, and says none.
-  }
-  return {
-    lastAction: () =>
-      last === undefined || nowMs() - last.atMs > mediaSessionActionLastsMs
-        ? undefined
-        : last.action,
-    stop: () => {
-      try {
-        session?.setActionHandler("play", null);
-        session?.setActionHandler("pause", null);
-      } catch {
-        // As above.
-      }
-    },
-  };
 }

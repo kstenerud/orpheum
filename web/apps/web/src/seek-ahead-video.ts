@@ -7,7 +7,7 @@
  * must not load it (home-imports.test.ts).
  */
 
-import { seekTo } from "@orpheum/player";
+import { seekTo } from "@orpheum/player/without-hls";
 
 import { SeekAhead, seekAimedEvent, seekAskedEvent } from "./seek-ahead.ts";
 
