@@ -106,6 +106,8 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
   it("on Cancel, stops the cast and puts the card away, the film still here", async () => {
     const heard: Heard[] = [];
     const card = await cardOf(heard);
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    const before = readSessionOutput();
     act(() => {
       startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
     });
@@ -113,7 +115,9 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
     vi.useRealTimers(); // the end asked of the server settles on the real clock
     await click(buttonNamed(card, "Cancel"));
     expect(titleOf(card)).toBeUndefined();
-    expect(readSessionOutput()).toMatchObject({ where: { kind: "here" }, ended: undefined });
+    const after = readSessionOutput();
+    expect(after).toMatchObject({ where: { kind: "here" }, ended: undefined });
+    expect([after.round, after.back]).toEqual([before.round, before.back]);
     expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /me/casts/7/end"]);
   });
 });

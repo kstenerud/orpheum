@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { sessionAirPlayGrants } from "./airplay.ts";
 import { offerAirPlayHere } from "./airplay-here.ts";
-import { CastDialog } from "./cast-dialog.tsx";
+import { CastDialog, PlayingOn } from "./cast-dialog.tsx";
 import { LiveProvider } from "./live.tsx";
 import { CastingLeft } from "./old-addresses.tsx";
 import {
@@ -77,6 +77,29 @@ describe("Cast's dialog (D384 §2)", () => {
     expect(onClose).not.toHaveBeenCalled();
     await live.say({ type: "sending", sending });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  // A screen nobody answered left the sheet saying Playing on while the film waited here
+  // (the UI revamp's measurement, 2026-12-20): until the receiver takes it, it plays here.
+  it("says Playing on in the session sheet only once the receiver takes the cast, the asking until then", async () => {
+    const live = fakeTogetherServer();
+    const services = servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token");
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <PlayingOn onClose={() => undefined} />
+        </LiveProvider>,
+        { ...services, openTogetherSocket: live.openSocket },
+      ),
+    );
+    await live.accept();
+    await live.say({ type: "sending", sending: { ...sending, isAccepted: false } });
+    expect(document.querySelector("#cast-on-heading")).toBeNull();
+    expect(document.body.textContent).toContain("Asking Fire TV…");
+    expect(document.body.textContent).not.toContain("Playing on");
+    await live.say({ type: "sending", sending });
+    expect(document.querySelector("#cast-on-heading")?.textContent).toBe("Playing on Fire TV");
   });
 
   // The owner, 2026-11-23: "The cast menu doesn't need a 'Done' button".

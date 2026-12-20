@@ -103,13 +103,14 @@ afterEach(() => {
 describe("the output (D752)", () => {
   it("1: goes to the screen once it accepts the cast, the film playing here until then", () => {
     const live = fakeLive();
+    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    const before = readSessionOutput();
     startHandOver(7, { name: "Living room", atMs: 4_000 }, () => undefined);
     live.say(cast(7));
-    expect(readSessionOutput().where).toMatchObject({
-      kind: "handingOver",
-      castId: 7,
-      isSeen: true,
-    });
+    vi.advanceTimersByTime(castTakenWithinMs - 1);
+    const waiting = readSessionOutput();
+    expect(waiting.where).toMatchObject({ kind: "handingOver", castId: 7, isSeen: true });
+    expect([waiting.round, waiting.back]).toEqual([before.round, before.back]);
     live.say(cast(7, { isAccepted: true }));
     expect(readSessionOutput().where).toMatchObject({ kind: "another", isOver: false });
   });

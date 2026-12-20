@@ -150,28 +150,54 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     }
   });
 
-  it("takes a cast at once on a page never pressed, so its sender hands it off, and holds the film for the press that starts it (D468 §2, §3)", async () => {
+  // The server is told only at the press, so its sender plays the film on while it waits and gives
+  // the asking up unanswered after 30 s (R33, D752 §12; slice-2 brief: "playing here during the wait").
+  it("holds a cast on a page never pressed, its sender untold so it plays on, and takes it at the press that starts it (D468 §2, R33)", async () => {
     const { services, server, accepts, container } = await receiver();
     const before = services.navigation.route();
     await server.say({ type: "receive", receive: { ...handed, positionMs: 61_000 } });
     await settleUntil(() => buttonWithText(document.body, "Click to start") !== undefined);
-    expect(accepts()).toBe(1);
+    expect(accepts()).toBe(0);
     expect(container.textContent).not.toContain("receiving");
     expect(services.navigation.route()).toEqual(before);
     await pressToStartTheCast();
+    await settleUntil(() => container.textContent.includes("receiving cast 5"));
     expect(accepts()).toBe(1);
-    expect(container.textContent).toContain("receiving cast 5");
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
     expect(buttonWithText(document.body, "Click to start")).toBeUndefined();
   });
 
   it("says its sender stopped where the cast is gone as it is taken, and receives nothing", async () => {
-    const { services, server, container } = await receiver({
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: false, hasBeenActive: true },
+    });
+    try {
+      const { services, server, container } = await receiver({
+        "POST /me/casts/5/accept": refusal(404, "notFound"),
+      });
+      const before = services.navigation.route();
+      await server.say({ type: "receive", receive: handed });
+      await settleUntil(() => currentNotice() !== undefined);
+      expect(currentNotice()?.text).toBe("Pixel stopped casting.");
+      expect(container.textContent).not.toContain("receiving");
+      expect(buttonWithText(document.body, "Click to start")).toBeUndefined();
+      expect(services.navigation.route()).toEqual(before);
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
+  });
+
+  // Its sender gave the asking up unanswered after 30 s, or stopped, while it waited for its press.
+  it("says its sender stopped where the cast is gone at the press that starts it, and receives nothing", async () => {
+    const { services, server, accepts, container } = await receiver({
       "POST /me/casts/5/accept": refusal(404, "notFound"),
     });
     const before = services.navigation.route();
     await server.say({ type: "receive", receive: handed });
+    await pressToStartTheCast();
     await settleUntil(() => currentNotice() !== undefined);
+    expect(accepts()).toBe(1);
     expect(currentNotice()?.text).toBe("Pixel stopped casting.");
     expect(container.textContent).not.toContain("receiving");
     expect(buttonWithText(document.body, "Click to start")).toBeUndefined();

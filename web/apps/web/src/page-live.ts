@@ -345,7 +345,7 @@ function useTellsWhereTheTabIs(connection: LiveConnection | undefined): void {
 export interface Received extends Pick<Live, "receiving" | "answer" | "leaveReceiving"> {
   /** The cast arrived and being taken, the server told, or waiting for its press (D468). */
   readonly taking: CastToReceive | undefined;
-  /** The cast taken on a page never pressed since it loaded, until its press (D468 §2). */
+  /** The cast held, untaken, on a page never pressed since it loaded, until its press (D468 §2). */
   readonly held: CastToReceive | undefined;
   /** Told the press that starts held, which receives it. */
   readonly onPressed: (answer: CastAnswer) => void;
@@ -355,9 +355,9 @@ export interface Received extends Pick<Live, "receiving" | "answer" | "leaveRece
 
 /**
  * The cast connection hands this device, and what it does with it: one arriving while the device
- * receives none is taken, the server told at once so its sender hands its playback off (D468 §1,
- * §3), and received then where the page has been pressed since it loaded, or once a press starts it
- * where not (D468 §2); one arriving while it receives one, the same cast handed again, is received
+ * receives none is taken, the server told so its sender hands its playback off (D468 §1, §3), at
+ * once where the page has been pressed since it loaded, and received then, or at the press that
+ * starts it where not (D468 §2, R33); one arriving while it receives one, the same cast handed again, is received
  * at once (no other cast takes a receiving device over, D386 §1). A cast received opens its film's Play page, or with nothing playing the full-screen ready
  * page (D364 §5), marking the tab as receiving (D383 §2); handed again as the
  * connection came back, it is received already, unless the page left it; handed again with another
@@ -420,11 +420,13 @@ interface Taking {
 
 /**
  * Takes each cast the connection hands: received at once (receive) while the tab receives one
- * already; else taken, the server told at once with nothing asked (D468 §1, §3), and received then
- * where the page has been pressed since it loaded (hasPageBeenPressed), or held for the press that
- * starts it (D468 §2) and received at that press, with it. One the server will not let it take, its
- * sender gone by then (stopped, or the server restarted and lost it), is received not at all, a
- * notice saying so.
+ * already; else, where the page has been pressed since it loaded (hasPageBeenPressed), taken, the
+ * server told at once with nothing asked (D468 §1, §3), and received then; where not, held for the
+ * press that starts it (D468 §2), the server told only at that press and the cast received then,
+ * with it. Its sender plays the film on until the server is told, and gives the asking up
+ * unanswered after castTakenWithinMs, which ends the cast held (D752 §12, R33). One the server will
+ * not let it take, its sender gone by then (stopped, gave up, or the server restarted and lost it),
+ * is received not at all, a notice saying so.
  */
 function useTaking(
   connection: LiveConnection | undefined,
@@ -432,7 +434,7 @@ function useTaking(
   receive: (handed: CastToReceive) => void,
 ): Pick<Received, "taking" | "held" | "answer" | "onPressed" | "onHeldGone"> {
   const [answer, setAnswer] = useState<CastAnswer | undefined>(undefined);
-  const { taking, takingRef, settle, take } = useTake(receive);
+  const { taking, takingRef, settle, take, accept } = useTake(receive);
   useEffect(() => {
     if (connection === undefined) {
       return undefined;
@@ -453,13 +455,16 @@ function useTaking(
   const onPressed = useCallback(
     (given: CastAnswer) => {
       const held = takingRef.current;
-      settle();
-      if (held !== undefined) {
+      if (held === undefined) {
+        settle();
+        return;
+      }
+      accept(held, () => {
         setAnswer(given);
         receive(held);
-      }
+      });
     },
-    [receive, settle, takingRef],
+    [accept, receive, settle, takingRef],
   );
   return {
     taking: taking?.cast,
@@ -470,18 +475,28 @@ function useTaking(
   };
 }
 
+/** What useTake gives useTaking. */
+interface Take {
+  /** The cast being taken, or held for its press. */
+  readonly taking: Taking | undefined;
+  /** taking's cast meanwhile, which an answer for another cast finds gone. */
+  readonly takingRef: RefObject<CastToReceive | undefined>;
+  /** Ends the cast's taking. */
+  readonly settle: () => void;
+  /** Takes a cast handed: told the server at once where the page has been pressed, else held. */
+  readonly take: (handed: CastToReceive) => void;
+  /** Tells the server the cast is taken, then onTaken; a refusal shows its notice instead. */
+  readonly accept: (handed: CastToReceive, onTaken: () => void) => void;
+}
+
 /**
  * useTaking's cast being taken (taking, and takingRef its cast meanwhile), its end (settle), and its
- * take of a cast handed: the server told at once, then received where the page has been pressed,
- * else held; one the server refuses settled, a notice saying so. An answer for a cast no longer
+ * take of a cast handed: the server told at once and the cast received where the page has been
+ * pressed, else held untold for its press, which tells it (accept). One the server refuses settled,
+ * the full screen the press asked left, a notice saying so. An answer for a cast no longer
  * takingRef's (handed again since, or over) is dropped.
  */
-function useTake(receive: (handed: CastToReceive) => void): {
-  readonly taking: Taking | undefined;
-  readonly takingRef: RefObject<CastToReceive | undefined>;
-  readonly settle: () => void;
-  readonly take: (handed: CastToReceive) => void;
-} {
+function useTake(receive: (handed: CastToReceive) => void): Take {
   const { t } = useTranslation();
   const acceptCast = useCastAccepting();
   const [taking, setTaking] = useState<Taking | undefined>(undefined);
@@ -490,8 +505,8 @@ function useTake(receive: (handed: CastToReceive) => void): {
     takingRef.current = undefined;
     setTaking(undefined);
   }, []);
-  const take = useCallback(
-    (handed: CastToReceive) => {
+  const accept = useCallback(
+    (handed: CastToReceive, onTaken: () => void) => {
       takingRef.current = handed;
       setTaking({ cast: handed, isHeld: false });
       acceptCast(handed.castId).then(
@@ -499,18 +514,15 @@ function useTake(receive: (handed: CastToReceive) => void): {
           if (takingRef.current !== handed) {
             return; // handed again since, or over
           }
-          if (hasPageBeenPressed()) {
-            settle();
-            receive(handed);
-            return;
-          }
-          setTaking({ cast: handed, isHeld: true });
+          settle();
+          onTaken();
         },
         (cause: unknown) => {
           if (takingRef.current !== handed) {
             return;
           }
           settle();
+          leaveFullScreen(document);
           showNotice(
             problemText(t, cause, {
               notFound: t("castStart.stoppedBeforeTaken", { device: handed.fromDeviceName }),
@@ -519,9 +531,23 @@ function useTake(receive: (handed: CastToReceive) => void): {
         },
       );
     },
-    [acceptCast, receive, settle, t],
+    [acceptCast, settle, t],
   );
-  return { taking, takingRef, settle, take };
+  const take = useCallback(
+    (handed: CastToReceive) => {
+      if (hasPageBeenPressed()) {
+        accept(handed, () => {
+          receive(handed);
+        });
+        return;
+      }
+      // Untold until its press: its sender plays on meanwhile, and gives up unanswered (R33).
+      takingRef.current = handed;
+      setTaking({ cast: handed, isHeld: true });
+    },
+    [accept, receive],
+  );
+  return { taking, takingRef, settle, take, accept };
 }
 
 /**
