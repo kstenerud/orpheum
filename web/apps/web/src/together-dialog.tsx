@@ -92,6 +92,8 @@ export function WatchingWith(props: {
   readonly onClose: () => void;
   readonly onInvite: () => void;
   readonly panelPlace?: ReactNode;
+  /** As WatchTogetherControls's: false in the session sheet, which says what plays elsewhere. */
+  readonly showsWhatPlays?: boolean;
 }): JSX.Element {
   const isHosting = useMembership(tabStorage, "host") !== undefined;
   const viewing = useMembership(browserStorage, "viewer");
@@ -108,6 +110,7 @@ export function WatchingWith(props: {
           onEnded={props.onClose}
           onInvite={props.onInvite}
           panelPlace={isHosting ? props.panelPlace : undefined}
+          showsWhatPlays={props.showsWhatPlays ?? true}
         />
       )}
       {/* The host's panel stands under what plays, among the controls; any other at the foot. */}

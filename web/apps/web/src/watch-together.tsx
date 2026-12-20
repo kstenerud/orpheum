@@ -51,6 +51,12 @@ export function WatchTogetherControls(props: {
    * and the volumes, which these then leave to it (D433 §2); nothing from the tray.
    */
   readonly panelPlace?: ReactNode;
+  /**
+   * Whether what plays leads the session's controls, its film's name, the way back to it and Stop
+   * casting (TogetherPlays): not in the session sheet, whose Playing on holds the cast and whose bar
+   * holds the film (R10, R20, R21, R23).
+   */
+  readonly showsWhatPlays?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   // Started here, or had back from the server on another of the host's devices (D267 §2).
@@ -71,6 +77,7 @@ export function WatchTogetherControls(props: {
           key={membership.sessionId}
           membership={membership}
           panelPlace={props.panelPlace}
+          showsWhatPlays={props.showsWhatPlays ?? true}
           onOver={() => {
             setIsOver(true);
             over(membership.sessionId, "gone");
@@ -117,6 +124,7 @@ function StartSession(props: { readonly onInvite: () => void }): JSX.Element {
 function HostedSession(props: {
   readonly membership: Membership;
   readonly panelPlace: ReactNode;
+  readonly showsWhatPlays: boolean; // as WatchTogetherControls's
   readonly onOver: () => void;
   readonly onEnded: () => void;
 }): JSX.Element | null {
@@ -136,6 +144,7 @@ function HostedSession(props: {
         <SessionView
           membership={props.membership}
           panelPlace={props.panelPlace}
+          showsWhatPlays={props.showsWhatPlays}
           details={value}
           onChanged={reload}
           onEnded={props.onEnded}
@@ -284,6 +293,7 @@ function useSessionDialog(details: SessionDetails): {
 function SessionView(props: {
   readonly membership: Membership;
   readonly panelPlace: ReactNode; // as WatchTogetherControls's
+  readonly showsWhatPlays: boolean; // as WatchTogetherControls's
   readonly details: SessionDetails;
   readonly onChanged: () => void;
   readonly onEnded: () => void;
@@ -314,9 +324,7 @@ function SessionView(props: {
       <BusyGroup isBusy={isBusy}>
         <HostsSessionPanel
           layout={props.panelPlace === undefined ? "page" : "player"}
-          lead={
-            <TogetherPlays session={session} details={props.details} onChanged={props.onChanged} />
-          }
+          lead={leadOf(props, session)}
           details={props.details}
           roster={session.snapshot?.roster}
           session={people}
@@ -340,4 +348,18 @@ function SessionView(props: {
       <TogetherDebug snapshot={session.snapshot} />
     </div>
   );
+}
+
+/** What leads the host's panel: what plays (TogetherPlays) where it shows that, else nothing. */
+function leadOf(
+  props: {
+    readonly showsWhatPlays: boolean;
+    readonly details: SessionDetails;
+    readonly onChanged: () => void;
+  },
+  session: ReturnType<typeof useTogether>,
+): JSX.Element | undefined {
+  return props.showsWhatPlays ? (
+    <TogetherPlays session={session} details={props.details} onChanged={props.onChanged} />
+  ) : undefined;
 }

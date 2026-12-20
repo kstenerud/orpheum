@@ -303,6 +303,28 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(within().querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
   });
 
+  // The revamp's final measurement (2026-12-20): Watching with's heading was followed by the film's
+  // name, and Stop casting showed twice, Playing on's and Watching with's.
+  it("draws who watches under Watching with, not the film, and Stop casting once, Playing on's, while this tab casts the session it hosts (R20, R21, R23)", async () => {
+    keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
+    const { sockets } = await place();
+    await sockets.live.say({ type: "sending", sending });
+    await settleUntil(() => opener() !== null);
+    const sheet = await opened(companyChip());
+    await settleUntil(() => sheet.querySelector(".session-panel__person") !== null);
+    const stops = [...sheet.querySelectorAll("button")].filter(
+      (button) => button.textContent === "Stop casting",
+    );
+    expect(stops).toHaveLength(1);
+    expect(sheet.querySelector(".session-sheet__section:first-of-type")?.contains(stops[0] ?? null)).toBe(
+      true,
+    );
+    expect([...sheet.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
+      "Playing on",
+      "Watching with",
+    ]);
+  });
+
   it("opens Watch Together's dialog by a guest's company chip, naming the host, on a role that may not host: Leave, and no Invite", async () => {
     keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
     const { sockets } = await place();

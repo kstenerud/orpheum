@@ -57,7 +57,12 @@ export function SessionSheet(props: {
         {inviteShown.isShown ? (
           <InviteInline onMaking={inviteShown.show} onDone={inviteShown.hide} />
         ) : (
-          <WatchingWith onClose={props.onClose} onInvite={inviteShown.show} />
+          // Who watches, not what: the bar holds the film and Playing on the cast (R20, R23).
+          <WatchingWith
+            onClose={props.onClose}
+            onInvite={inviteShown.show}
+            showsWhatPlays={false}
+          />
         )}
       </section>
     </ModalDialog>
