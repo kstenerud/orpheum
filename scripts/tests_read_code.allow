@@ -38,6 +38,8 @@ internal/store/migrate_test.go | the migrations as shipped: goldens and checksum
 internal/store/admin_away_test.go | runs migration 0105 by its file; could drive the migrator to that step instead
 
 # Web: a claim over the client's sources as a whole.
+# device-on-root, navigation-duplications, page-duplications, page-heads and poster-duplications:
+# confirmed by the owner (2026-12-20).
 web/apps/cast-receiver/src/main.test.ts | the order of main.ts's imports
 web/apps/web/src/client-keys.test.ts | every stored key the client's sources name is kept
 web/apps/web/src/colour-tokens.test.ts | colours are written in tokens.css alone
