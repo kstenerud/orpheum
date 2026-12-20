@@ -12,20 +12,27 @@ interface SectionHeadings {
 }
 
 /**
- * Puts the focus on the heading of the section the session sheet opened at (D752 §4), again as the
- * sheet comes back from what stood in its place (isAway: the invite).
+ * Puts the focus on the heading of the section the session sheet opened at (D752 §4), and on
+ * Watching with's as the invite drawn in its section goes (isInviting); the invite takes the focus
+ * itself as it shows (together-invite-focus.ts).
  */
 export function useFocusesTheSection(
   section: SessionSheetSection,
-  isAway: boolean,
+  isInviting: boolean,
 ): SectionHeadings {
   const playingOnRef = useRef<HTMLHeadingElement>(null);
   const watchingWithRef = useRef<HTMLHeadingElement>(null);
+  const hasInvitedRef = useRef(isInviting);
   useEffect(() => {
-    const heading = section === "playingOn" ? playingOnRef.current : watchingWithRef.current;
+    if (isInviting) {
+      hasInvitedRef.current = true;
+      return;
+    }
+    const isAtPlayingOn = section === "playingOn" && !hasInvitedRef.current;
+    const heading = isAtPlayingOn ? playingOnRef.current : watchingWithRef.current;
     if (heading !== null) {
       focusWithTheBrowsersRing(heading);
     }
-  }, [section, isAway]);
+  }, [section, isInviting]);
   return { playingOnRef, watchingWithRef };
 }

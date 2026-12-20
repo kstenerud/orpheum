@@ -108,39 +108,17 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
     await click(buttonWithText(mounted.container, "Invite someone"));
-    const note = mounted.container.querySelector(".watch-together__dialog input");
+    const note = mounted.container.querySelector(".watch-together__invite input");
     expect(document.activeElement).toBe(note);
     await enter(note, "Grandma");
-    await submit(mounted.container.querySelector(".watch-together__dialog form"));
+    await submit(mounted.container.querySelector(".watch-together__invite form"));
     // Gran joined by it before the host closed it: the details read again say so.
-    expect(mounted.container.querySelector(".watch-together__dialog")).toBeNull();
+    expect(mounted.container.querySelector(".watch-together__invite")).toBeNull();
     expect(mounted.container.textContent).toContain("Gran");
     mounted.unmount();
   });
 
-  it("closes Invite on a press outside it (the owner, 2026-10-29)", async () => {
-    hostSession();
-    const services = servedBy(
-      {
-        "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
-      },
-      [],
-      "token",
-    );
-    const mounted = await mount(withServices(<WatchTogether />, services));
-    await click(buttonWithText(mounted.container, "Invite someone"));
-    const dialog = mounted.container.querySelector(".watch-together__dialog")?.closest("dialog");
-    expect(dialog).not.toBeNull();
-    // On the backdrop: the press reaches the dialog itself, at a point outside its box.
-    await act(async () => {
-      dialog?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: -10, clientY: -10 }));
-      await Promise.resolve();
-    });
-    expect(mounted.container.querySelector(".watch-together__dialog")).toBeNull();
-    mounted.unmount();
-  });
-
-  it("draws Invite someone with its heading at its head and Cancel then Make link at its foot, and the link made with Invite someone else and Done (D538 §2)", async () => {
+  it("draws Invite someone in the place of the session's controls, its heading at its top and Cancel then Make link under it, and the link made with Invite someone else and Done, no dialog over the dialog (D752 §4, D538 §2)", async () => {
     hostSession();
     const heard: Heard[] = [];
     const services = servedBy(
@@ -153,36 +131,39 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
     const footOf = (): string[] =>
-      [
-        ...document.querySelectorAll(
-          "dialog:not([data-replaced]) .modal-dialog__foot :is(button, [role=button])",
-        ),
-      ].map((each) => each.textContent);
+      [...document.querySelectorAll(".watch-together__invite-foot button")].map(
+        (each) => each.textContent,
+      );
+    const invite = (): Element | null => document.querySelector(".watch-together__invite");
     await click(buttonWithText(mounted.container, "Invite someone"));
-    // It replaces the Watch Together dialog it opened from, which waits under it (D538 §3).
-    expect(
-      document.querySelector("dialog:not([data-replaced]) .modal-dialog__head")?.textContent,
-    ).toBe("Invite someone to watch with you");
+    // In the controls' place, inside Watch Together's dialog: no dialog opened over it.
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(invite()?.parentElement?.className).toBe("watch-together__controls");
+    expect(buttonWithText(document.body, "End session for everyone")).toBeUndefined();
+    expect(invite()?.querySelector("h3")?.textContent).toBe("Invite someone to watch with you");
     expect(footOf()).toEqual(["Cancel", "Make link"]);
     await click(buttonWithText(document.body, "Cancel"));
-    expect(document.querySelector(".watch-together__dialog")).toBeNull();
+    expect(invite()).toBeNull();
+    expect(buttonWithText(document.body, "End session for everyone")).toBeDefined();
+    // The focus back on Invite someone, as a dialog gave it back to what opened it (D538 §3).
+    expect(document.activeElement?.textContent).toBe("Invite someone");
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/3/links");
     await click(buttonWithText(mounted.container, "Invite someone"));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     await click(buttonWithText(document.body, "Make link"));
     expect(heard.map((each) => each.methodAndPath)).toContain("POST /together/3/links");
     expect(footOf()).toEqual(["Invite someone else", "Done"]);
+    // The link takes the focus, what pressed Make link gone with the invite.
+    expect(document.activeElement?.textContent).toBe("The link for Grandma");
     await click(buttonWithText(document.body, "Invite someone else"));
-    expect(
-      document.querySelector("dialog:not([data-replaced]) .modal-dialog__head")?.textContent,
-    ).toBe("Invite someone to watch with you");
+    expect(invite()?.querySelector("h3")?.textContent).toBe("Invite someone to watch with you");
     await click(buttonWithText(document.body, "Cancel"));
-    expect(document.querySelector(".watch-together__dialog")).toBeNull();
+    expect(invite()).toBeNull();
     await click(buttonWithText(mounted.container, "Invite someone"));
-    await enter(document.querySelector(".watch-together__dialog input"), "a cousin");
+    await enter(document.querySelector(".watch-together__invite input"), "a cousin");
     await click(buttonWithText(document.body, "Make link"));
     await click(buttonWithText(document.body, "Done"));
-    expect(document.querySelector(".watch-together__dialog")).toBeNull();
+    expect(invite()).toBeNull();
     mounted.unmount();
   });
 
@@ -320,7 +301,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
       "Invite someone to watch with you",
     );
     await act(async () => {
@@ -383,11 +364,15 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     expect(mounted.container.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/together#gran-s3cret",
     );
+    // The link shown in the controls' place until Done brings them back (D752 §4).
+    await click(buttonWithText(mounted.container, "Done"));
     await click(optionsOf(mounted.container, "a cousin"));
     await click(buttonWithText(mounted.container, "Show link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/together#cousin-s3cret",
     );
+    // The link shown in the controls' place until Done brings them back (D752 §4).
+    await click(buttonWithText(mounted.container, "Done"));
     // While a discovery has claimed the server, the link it names in the discovery's form is passed on.
     await click(optionsOf(mounted.container, "a friend"));
     await click(buttonWithText(mounted.container, "Show link"));
@@ -493,8 +478,8 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       );
     }
     const mounted = await mount(withServices(<HostingTab />, services));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
     // Done on the link closes the dialog; opened again, it shows the session's controls (D440 §6),
     // the details asked for again never answered, so they draw from those its start gave.
     await click(buttonWithText(document.body, "Done"));
@@ -538,9 +523,9 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
   it("says when a role may not host", async () => {
     const services = servedBy({ "POST /together": refusal(403, "forbidden") }, [], "token");
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
-    expect(document.querySelector(".watch-together__dialog")?.textContent).toContain(
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
+    expect(document.querySelector(".watch-together__invite")?.textContent).toContain(
       "Your role may not host Watch Together.",
     );
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
@@ -554,7 +539,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     expect(politeNotices(mounted.container).join(" ")).toContain("update to iOS 17.1 or later");
     expect(mounted.container.querySelector('[role="alert"]')).toBeNull();
     expect(buttonWithText(mounted.container, "Invite someone")).toBeUndefined();
-    expect(document.querySelector(".watch-together__dialog form")).toBeNull();
+    expect(document.querySelector(".watch-together__invite form")).toBeNull();
     mounted.unmount();
   });
 });

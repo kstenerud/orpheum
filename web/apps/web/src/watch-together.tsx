@@ -2,7 +2,7 @@
 
 import "./watch-together.css";
 
-import { useState, type JSX, type ReactNode } from "react";
+import { useState, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
@@ -13,11 +13,12 @@ import { useBackgroundChangesPoller } from "./polling.ts";
 import { ApiProblem, fieldProblemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
+import { useFocusBackOnInvite } from "./together-invite-focus.ts";
 import { useMembership } from "./together-membership.ts";
 import { hostingWords, useInviting } from "./together-inviting.ts";
-import { IssuedLinkDialog } from "./together-link.tsx";
+import { IssuedLink } from "./together-link.tsx";
 import type { Issued } from "./together-inviting.ts";
-import { HostsSessionPanel, MakeLinkDialog } from "./together-people.tsx";
+import { HostsSessionPanel, MakeLinkInline } from "./together-people.tsx";
 import { useSessionState } from "./session-store.ts";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
@@ -156,7 +157,7 @@ function isJoinedBy(dialog: SessionDialog, details: SessionDetails): boolean {
   return dialog?.kind === "issued" && !dialog.wasUsed && isUsed(details, dialog.secret);
 }
 
-/** Which dialog is over the session's controls: inviting, or a link to pass on (D281 §5). */
+/** What stands in the place of the session's controls: inviting, or a link to pass on (D752 §4). */
 type SessionDialog =
   | { readonly kind: "makeLink" }
   | ({ readonly kind: "issued"; readonly wasUsed: boolean } & Issued)
@@ -197,23 +198,20 @@ function EndSession(props: {
   );
 }
 
-/** The dialog open over the session's controls: making a link, or a link to pass on (D281 §5). */
-function SessionDialogs(props: {
-  readonly dialog: SessionDialog;
-  readonly details: SessionDetails;
+/**
+ * The invite drawn in the place of the session's controls (D752 §4): making a link, or a link to pass
+ * on, their Cancel and Done bringing the controls back.
+ */
+function SessionInviteInline(props: {
+  readonly dialog: NonNullable<SessionDialog>;
   readonly onChanged: () => void;
   readonly onIssued: (issued: Issued) => void;
   readonly onInvite: () => void;
   readonly onClose: () => void;
-}): JSX.Element | null {
+}): JSX.Element {
   const { dialog } = props;
-  if (dialog?.kind === "issued") {
-    return (
-      <IssuedLinkDialog issued={dialog} onInviteAnother={props.onInvite} onClose={props.onClose} />
-    );
-  }
-  if (dialog?.kind !== "makeLink") {
-    return null;
+  if (dialog.kind === "issued") {
+    return <IssuedLink issued={dialog} onInviteAnother={props.onInvite} onDone={props.onClose} />;
   }
   return <SessionInvite {...props} />;
 }
@@ -228,7 +226,7 @@ function SessionInvite(props: {
     props.onIssued(issued);
     props.onChanged();
   });
-  return <MakeLinkDialog {...inviting} onMake={inviting.make} onClose={props.onClose} />;
+  return <MakeLinkInline {...inviting} onMake={inviting.make} onCancel={props.onClose} />;
 }
 
 /** The session page's own connection to its session, a panel: it plays nothing (TogetherPlays). */
@@ -248,19 +246,23 @@ function HostSound(): JSX.Element {
 }
 
 /**
- * The dialog open over the host's session, the invite or a link to pass on, closed as the link's
- * person joins (useClosedOnJoining).
+ * What stands in the place of the host's session's controls, the invite or a link to pass on, gone as
+ * the link's person joins (useClosedOnJoining).
  */
 function useSessionDialog(details: SessionDetails): {
   readonly dialog: SessionDialog;
   readonly invite: () => void;
   readonly showIssued: (issued: Issued) => void;
   readonly close: () => void;
+  /** The controls, given back the focus as what stood in their place goes. */
+  readonly controlsRef: RefObject<HTMLDivElement | null>;
 } {
   const [dialog, setDialog] = useState<SessionDialog>(undefined);
   useClosedOnJoining(isJoinedBy(dialog, details), setDialog);
+  const controlsRef = useFocusBackOnInvite(dialog !== undefined);
   return {
     dialog,
+    controlsRef,
     invite: () => {
       setDialog({ kind: "makeLink" });
     },
@@ -275,8 +277,9 @@ function useSessionDialog(details: SessionDetails): {
 
 /**
  * A session as its host runs it, in Watch Together's dialog (D281 §5, D364 §15, D384 §2): what plays,
- * the way back to it (no Stop for everyone, which is pause: R25), voice and each person's volume, the film's volume, the
- * people with a dialog each, Invite, which opens a dialog of its own, and ending it.
+ * the way back to it (no Stop for everyone, which is pause: R25), voice and each person's volume, the
+ * film's volume, the people with a dialog each, Invite, drawn in their place until done, and ending
+ * it.
  */
 function SessionView(props: {
   readonly membership: Membership;
@@ -289,12 +292,25 @@ function SessionView(props: {
   const session = usePanelConnection(props.membership);
   const people = useSessionState(props.membership.credential);
   const voice = useHostVoice();
-  const { dialog, invite, showIssued, close } = useSessionDialog(props.details);
+  const { dialog, invite, showIssued, close, controlsRef } = useSessionDialog(props.details);
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, hostingWords(t)),
   );
+  if (dialog !== undefined) {
+    return (
+      <div className="watch-together__controls" ref={controlsRef}>
+        <SessionInviteInline
+          dialog={dialog}
+          onChanged={props.onChanged}
+          onIssued={showIssued}
+          onInvite={invite}
+          onClose={close}
+        />
+      </div>
+    );
+  }
   return (
-    <div className="watch-together__controls">
+    <div className="watch-together__controls" ref={controlsRef}>
       <BusyGroup isBusy={isBusy}>
         <HostsSessionPanel
           layout={props.panelPlace === undefined ? "page" : "player"}
@@ -319,14 +335,6 @@ function SessionView(props: {
           }
         >
           {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-          <SessionDialogs
-            dialog={dialog}
-            details={props.details}
-            onChanged={props.onChanged}
-            onIssued={showIssued}
-            onInvite={invite}
-            onClose={close}
-          />
         </HostsSessionPanel>
       </BusyGroup>
       <TogetherDebug snapshot={session.snapshot} />

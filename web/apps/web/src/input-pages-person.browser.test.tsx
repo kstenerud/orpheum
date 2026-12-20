@@ -131,7 +131,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(document.activeElement?.getAttribute("type")).toBe("password");
   });
 
-  it("starts Watch Together by OK in its dialog, opened from a title's page, reaches every control of its session, and Back closes its invitation (D384 §2, D722 §7)", async () => {
+  it("starts Watch Together by OK in its dialog, opened from a title's page, reaches every control of its session, and Back from its invite closes it (D384 §2, D722 §7)", async () => {
     window.sessionStorage.clear();
     await page.viewport(width, height);
     const server = fakeTogetherServer();
@@ -173,7 +173,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     await press("{Enter}");
     // Its code loads as the dialog is first shown (later-screens.tsx). With no session on, it opens
     // on the invite, whose Make link starts the session (D740's slice 5).
-    await drawn('dialog[aria-label="Invite someone to watch with you"][open]');
+    await drawn("dialog[open] .watch-together__make-link");
     const title = { screen: "title", itemId: 103 };
     expect(walking.services.navigation.route()).toMatchObject(title);
     try {
@@ -183,7 +183,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       await press("{ArrowRight}");
       expect(focusedName()).toBe("Make link");
       await press("{Enter}");
-      await drawn('dialog[aria-label="The link for Grandma"][open]');
+      await drawn("dialog[open] .watch-together__link");
       expect(await pressUntil("{ArrowDown}", () => focusedName() === "Invite someone else")).toBe(
         true,
       );
@@ -210,12 +210,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       ].find((button) => button.textContent === "Invite someone");
       invite?.focus();
       await press("{Enter}");
-      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(2);
+      // Drawn in the place of the session's controls, inside the dialog (D752 §4).
+      await drawn('dialog[aria-label="Watch Together"][open] .watch-together__make-link');
+      expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
       // Down from its field reaches its foot: a link asks only who it is for (R24, D752 §7).
       await press("{ArrowDown}");
       expect(focusedName()).toBe("Cancel");
+      // Back closes Watch Together, the invite drawn in it, the page staying.
       await press("{Escape}");
-      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
+      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(0);
       expect(walking.services.navigation.route()).toMatchObject(title);
     } finally {
       window.sessionStorage.clear();

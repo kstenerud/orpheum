@@ -95,7 +95,39 @@
   gap: var(--space-4);
 }
 
-/* Invite someone's field and its rights, one under another (MakeLink). */
+/* The invite drawn in place of what opened it (InviteInline): its heading, its body, its buttons. */
+.watch-together__invite {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.watch-together__invite > h3 {
+  margin: 0;
+}
+
+/*
+ * Drawn in Watch Together's dialog: the dialog's own Done gone while the invite's Cancel or Done
+ * stands, and the dialog as wide as a wide one while a link shows, its QR beside what to do, as the
+ * link's own dialog was (D740's slice 5). The sheet keeps its width and its foot.
+ */
+.modal-dialog:not(.modal-dialog--sheet):has(.watch-together__invite) > .modal-dialog__foot {
+  display: none;
+}
+
+:where(:root:not([data-form="phone"]))
+  .modal-dialog:not(.modal-dialog--sheet):has(.watch-together__link) {
+  width: min(40rem, 92vw);
+}
+
+/* Its buttons in a row at its end, the main one last, as a dialog's foot (D538 §2). */
+.watch-together__invite-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Invite someone's field, one under another (MakeLink). */
 .watch-together__make-link {
   display: grid;
   justify-items: start;
@@ -103,7 +135,7 @@
 }
 
 /* A television's: side by side, its 540 rows too few for one under another (D740's slice 12,
-   board 46); its dialog drawn wide for it (MakeLinkDialog). */
+   board 46). */
 :where([data-form="television"]) .watch-together__make-link {
   grid-template-columns: 1fr 1fr;
   align-items: start;

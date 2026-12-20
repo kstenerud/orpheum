@@ -12,7 +12,7 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
 import { useToken } from "./services.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
-import { InviteDialogs } from "./together-invite.tsx";
+import { InviteInline } from "./together-invite.tsx";
 import { useInviteShown } from "./together-inviting.ts";
 import { GuestsSessionPanel } from "./together-guest-panel.tsx";
 import { LeaveButton } from "./together-leave.tsx";
@@ -50,21 +50,23 @@ export function TogetherDialog(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const inviteShown = useTogetherInvite(props.panelPlace !== undefined);
-  if (inviteShown.isShown) {
-    return <InviteDialogs onMaking={inviteShown.show} onClose={props.onClose} />;
-  }
+  // The invite is the dialog's body, with its own Cancel and Done, which close it (together-invite.tsx).
   return (
     <ModalDialog
       label={t("watchTogether.heading")}
       heading={t("watchTogether.heading")}
       onClose={props.onClose}
-      footer={<DialogClose onClose={props.onClose} />}
+      footer={inviteShown.isShown ? undefined : <DialogClose onClose={props.onClose} />}
     >
-      <WatchingWith
-        onClose={props.onClose}
-        onInvite={inviteShown.show}
-        panelPlace={props.panelPlace}
-      />
+      {inviteShown.isShown ? (
+        <InviteInline onMaking={inviteShown.show} onDone={props.onClose} />
+      ) : (
+        <WatchingWith
+          onClose={props.onClose}
+          onInvite={inviteShown.show}
+          panelPlace={props.panelPlace}
+        />
+      )}
     </ModalDialog>
   );
 }

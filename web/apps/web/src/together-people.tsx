@@ -15,6 +15,7 @@ import { chipLetter } from "./person-chip.tsx";
 import { SessionPanel, type PanelLayout, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
+import { useInviteFocused } from "./together-invite-focus.ts";
 import type { Issued } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
@@ -59,46 +60,49 @@ function ActionDialog(props: {
 }
 
 /**
- * Invite someone (D740's slice 5): who the link is for, the one field; Cancel and Make link at its
- * foot. A link gives no control: the host gives it to each guest once in (R24, D752 §7). Making it
- * starts the session where none is on, and the dialog says so (willStartSession); a failure keeps
- * it open and says why. Once made, the link to pass on replaces it.
+ * Invite someone (D740's slice 5), drawn in place of what opened it, in the session sheet's Watching
+ * with or Watch Together's dialog (InviteInline): who the link is for, the one field; Cancel and Make
+ * link under it. A link gives no control: the host gives it to each guest once in (R24, D752 §7).
+ * Making it starts the session where none is on, and it says so (willStartSession); a failure keeps
+ * it and says why. Once made, the link to pass on takes its place.
  */
-export function MakeLinkDialog(props: {
+export function MakeLinkInline(props: {
   readonly willStartSession: boolean;
   readonly isBusy: boolean;
   readonly problem: string | undefined;
   readonly onMake: (hostNote: string) => void;
-  readonly onClose: () => void;
+  readonly onCancel: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const formId = useId();
+  const headingId = useId();
+  const partRef = useInviteFocused();
   return (
-    <ActionDialog
-      heading={t("watchTogether.inviteHeading")}
-      onClose={props.onClose}
-      footer={
-        <>
-          <button type="button" onClick={props.onClose}>
-            {t("dialog.cancel")}
-          </button>
-          <SubmitButton label={t("watchTogether.makeLink")} isBusy={props.isBusy} form={formId} />
-        </>
-      }
-      // Under the buttons it speaks of, as the boards' FlowInvite places it.
-      footNote={props.willStartSession ? t("watchTogether.startsTheSession") : undefined}
-    >
+    <section className="watch-together__invite" aria-labelledby={headingId} ref={partRef}>
+      <h3 id={headingId} tabIndex={-1}>
+        {t("watchTogether.inviteHeading")}
+      </h3>
       <MakeLink formId={formId} onMake={props.onMake} />
       {props.problem === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: props.problem }} />
       )}
-    </ActionDialog>
+      <div className="watch-together__invite-foot">
+        <button type="button" onClick={props.onCancel}>
+          {t("dialog.cancel")}
+        </button>
+        <SubmitButton label={t("watchTogether.makeLink")} isBusy={props.isBusy} form={formId} />
+      </div>
+      {props.willStartSession ? (
+        // Under the buttons it speaks of, as the boards' FlowInvite places it.
+        <p className="watch-together__aside">{t("watchTogether.startsTheSession")}</p>
+      ) : null}
+    </section>
   );
 }
 
 /**
  * Making one person's link: the host's note of who it is for, which only the host sees; sent by the
- * button of formId at its dialog's foot (MakeLinkDialog).
+ * button of formId under it (MakeLinkInline).
  */
 function MakeLink(props: {
   readonly formId: string;

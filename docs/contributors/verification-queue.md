@@ -6273,6 +6273,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Report whether any page offers "Stop the film for everyone": it should be gone, pause being it.
   (`web/apps/web/src/together-session-end.ts`, `web/apps/web/src/together-plays.tsx`,
   `web/apps/web/src/together-over-the-film.test.tsx`)
+- [ ] **VQ508** — The invite drawn in place, not a dialog over a dialog (D752 §4). Tests run it in
+  a browser's window; only the television's remote and a phone's screen show how it reads. The
+  owner, on staging:
+  1. On the computer, open the session sheet by the company chip and press Invite someone: report
+     whether the invite shows in Watching with's place, the sheet staying open with Playing on above,
+     and Cancel brings Watching with back.
+  2. Make a link: report whether its QR sits beside what to do with it, and Done brings Watching with
+     back, the focus on Invite someone.
+  3. On the television, from a film's Play picker choose Watch together and make a link: report
+     whether the QR, Copy link and Done all show without scrolling, and what Back does from the
+     invite (it now closes Watch Together whole, not the invite alone).
+  (`web/apps/web/src/together-invite.tsx`, `web/apps/web/src/watch-together.css`,
+  `web/apps/web/src/together-dialogs.browser.test.tsx`)
 - [ ] **VQ510** — The Debug drawer on a TV (D755 §4, R72): debug tools are an admin's switch on
   this device, drawn in one drawer opened from the window's bottom-right corner. Tests press keys in
   a desktop browser; only a TV shows whether its d-pad reaches the corner and its Back closes the

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The tray's Watch Together dialogs (together-dialog.tsx, together-people.tsx) as a real browser runs
- * them, by the dialogs' rules (dialogs-spec, D538 §2–§4): Invite someone replaces the dialog it opens
- * from and starts on its one field, the ring showing; Cancel, Escape and a press outside close it,
- * focus back on Invite someone in the dialog under it; a click, a tap, the keyboard and a remote's
- * arrows and OK reach it alike; and it stays inside the screen at each width.
+ * The tray's Watch Together dialog (together-dialog.tsx, together-people.tsx) as a real browser runs
+ * it, by the dialogs' rules (dialogs-spec, D538 §2–§4): Invite someone is drawn in the place of the
+ * session's controls, inside the dialog (D752 §4), and starts on its one field, the ring showing;
+ * Cancel brings the controls back, focus on Invite someone; a click, a tap, the keyboard and a
+ * remote's arrows and OK reach it alike; and it stays inside the screen at each width.
  */
 
 import "./tokens.css";
@@ -66,19 +66,15 @@ function button(text: string): HTMLElement {
   return found;
 }
 
-/** The heading of the dialog shown, the one no other replaces. */
+/** The heading shown: the invite's where it is drawn, else the dialog's. */
 function shownHeading(): string | undefined {
+  const shown = document.querySelector("dialog[open]:not([data-replaced])");
   return (
-    document.querySelector("dialog[open]:not([data-replaced]) .modal-dialog__head")?.textContent ??
-    undefined
+    (
+      shown?.querySelector(".watch-together__invite > h3") ??
+      shown?.querySelector(".modal-dialog__head")
+    )?.textContent ?? undefined
   );
-}
-
-/** A press on the backdrop, outside the shown dialog's box. */
-function pressOutside(): void {
-  document
-    .querySelector("dialog[open]:not([data-replaced])")
-    ?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 2, clientY: 2 }));
 }
 
 /** Whether focus is on the field of Invite someone. */
@@ -87,7 +83,7 @@ function isOnTheField(): boolean {
 }
 
 describe("Watch Together's Invite someone, by every way of pressing it", () => {
-  it("replaces Watch Together at a click, starting on its field, and Cancel gives focus back to Invite someone", async () => {
+  it("is drawn inside Watch Together at a click, starting on its field, and Cancel gives focus back to Invite someone", async () => {
     await userEvent.click(button("Invite someone"));
     expect(shownHeading()).toBe("Invite someone to watch with you");
     expect(document.querySelectorAll("dialog[open]:not([data-replaced])")).toHaveLength(1);
@@ -97,21 +93,21 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
     expect(document.activeElement).toBe(button("Invite someone"));
   });
 
-  it("opens at a tap, and a press outside closes it, focus back on Invite someone", async () => {
+  it("opens at a tap, and a tap on Cancel closes it, focus back on Invite someone", async () => {
     tapOn(button("Invite someone"));
     await expect.poll(shownHeading).toBe("Invite someone to watch with you");
-    pressOutside();
+    tapOn(button("Cancel"));
     await expect.poll(shownHeading).toBe("Watch Together");
-    // A tap gives its button no focus, so focus goes back where it was, in the dialog under it.
-    expect(document.activeElement?.closest("dialog[open]:not([data-replaced])")).not.toBeNull();
+    expect(document.activeElement).toBe(button("Invite someone"));
   });
 
-  it("is walked by a keyboard: Enter opens it on its field, ringed, and Escape leaves it", async () => {
+  it("is walked by a keyboard: Enter opens it on its field, ringed, and Enter on Cancel leaves it", async () => {
     button("Invite someone").focus();
     await userEvent.keyboard("{Enter}");
     expect(isOnTheField()).toBe(true);
     expect(isRingShown()).toBe(true);
-    await userEvent.keyboard("{Escape}");
+    button("Cancel").focus();
+    await userEvent.keyboard("{Enter}");
     expect(shownHeading()).toBe("Watch Together");
     expect(document.activeElement).toBe(button("Invite someone"));
   });
@@ -141,7 +137,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
       expect(box?.left, `${String(width)} px`).toBeGreaterThanOrEqual(0);
       expect(box?.right, `${String(width)} px`).toBeLessThanOrEqual(width);
       expect(button("Make link").getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      await userEvent.keyboard("{Escape}");
+      await userEvent.click(button("Cancel"));
     }
   });
 });
@@ -203,7 +199,9 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     expect(isOnScreen(document.querySelector(".watch-together__aside")), "until").toBe(true);
     expect(isOnScreen(button("Copy link")), "Copy").toBe(true);
     expect(isOnScreen(button("Invite someone else")), "Invite someone else").toBe(true);
-    const foot = document.querySelector("dialog[open]:not([data-replaced]) .modal-dialog__foot");
+    const foot = document.querySelector(
+      "dialog[open]:not([data-replaced]) .watch-together__invite-foot",
+    );
     expect(isOnScreen(foot), "its foot, Done").toBe(true);
   });
 });

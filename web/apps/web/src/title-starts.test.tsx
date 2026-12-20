@@ -226,7 +226,9 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     await click(together);
     // With no session on, Watch Together opens on its invite (D740's slice 5).
     await settleUntil(
-      () => openDialog()?.getAttribute("aria-label") === "Invite someone to watch with you",
+      () =>
+        openDialog()?.querySelector(".watch-together__invite > h3")?.textContent ===
+        "Invite someone to watch with you",
     );
     expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
   });
@@ -309,7 +311,9 @@ describe("the starts on a title's page (D722 §7, D740 §1)", () => {
     await enter(openDialog()?.querySelector("form input"), "Grandma");
     await submit(openDialog()?.querySelector("form"));
     await settleUntil(() => words()[0] === "Play for everyone");
-    expect(openDialog()?.getAttribute("aria-label")).toBe("The link for Grandma");
+    expect(openDialog()?.querySelector(".watch-together__invite > h3")?.textContent).toBe(
+      "The link for Grandma",
+    );
     // Done closes Watch Together's dialog, the session left on (the owner, 2026-12-17).
     await click(buttonWithText(openDialog() ?? document.body, "Done"));
     expect(openDialog()).toBeNull();

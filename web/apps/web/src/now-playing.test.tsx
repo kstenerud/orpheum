@@ -372,27 +372,40 @@ describe("the bar of what plays, idle or playing, its film row and its chips (D7
     expect(isSessionPanelOpen()).toBe(true);
   });
 
+  it("draws the invite inside the session sheet, in Watching with's place, the sheet staying open, and Cancel brings Watching with back (D752 §4)", async () => {
+    await place();
+    const dialog = await opened(companyChip());
+    await click(buttonWithText(dialog, "Invite someone"));
+    const invite = (): Element | null => dialog.querySelector(".watch-together__invite");
+    await settleUntil(() => invite() !== null);
+    expect(invite()?.querySelector("h3")?.textContent).toBe("Invite someone to watch with you");
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector("h2")?.textContent).toBe("Playing on");
+    await click(buttonWithText(dialog, "Cancel"));
+    expect(invite()).toBeNull();
+    expect(dialog.open).toBe(true);
+    expect(buttonWithText(dialog, "Invite someone")).toBeDefined();
+  });
+
   it("moves the page to the remote by the film row", async () => {
     const { services } = await casting();
     await click(opener() ?? undefined);
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("opens the host's Watch Together dialog by the company chip: Invite, which opens the invite's dialog, and no Leave", async () => {
+  it("opens the host's Watch Together dialog by the company chip: Invite, drawn inside it, which stays open, and no Leave", async () => {
     await hosting(withAGuest);
     await settleUntil(() => companyChip()?.getAttribute("aria-label") === "Watching with: With 1");
     const panel = await opened(companyChip());
     expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
     expect(buttonWithText(panel, "Leave")).toBeUndefined();
     await click(buttonWithText(panel, "Invite someone"));
-    await settleUntil(
-      () =>
-        document.querySelector('dialog[open][aria-label="Invite someone to watch with you"]') !==
-        null,
-    );
-    expect(
-      document.querySelector('dialog[open][aria-label="Invite someone to watch with you"]'),
-    ).not.toBeNull();
+    const invite = (): Element | null => panel.querySelector(".watch-together__invite > h3");
+    await settleUntil(() => invite() !== null);
+    expect(invite()?.textContent).toBe("Invite someone to watch with you");
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(panel.open).toBe(true);
   });
 
   /** Ends the hosted session from the dialog the company chip opens, the server answering with answer. */

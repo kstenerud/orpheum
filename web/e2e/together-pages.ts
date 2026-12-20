@@ -56,7 +56,7 @@ export function sessionButton(page: Page): ReturnType<Page["locator"]> {
 
 /** The invite Watch Together opens on where no session is on, its Make link starting one (D740's slice 5). */
 export function inviteDialog(page: Page): ReturnType<Page["locator"]> {
-  return page.getByRole("dialog", { name: "Invite someone to watch with you" });
+  return page.getByRole("region", { name: "Invite someone to watch with you" });
 }
 
 /**
@@ -77,12 +77,12 @@ async function openTogetherHere(host: Page): Promise<void> {
   ).toBeVisible();
 }
 
-/** Makes Anna's link in the invite, open over the host's page, and reads it from the link's dialog. */
+/** Makes Anna's link in the invite, open over the host's page, and reads it from the link shown. */
 export async function makeAnnasLink(host: Page): Promise<string> {
   await inviteDialog(host).getByLabel("Who is it for?").fill("Anna");
   await host.getByRole("button", { name: "Make link" }).click();
   // The link's text is folded under Show the link, under its QR code and Copy link.
-  await host.getByRole("dialog", { name: "The link for Anna" }).getByText("Show the link").click();
+  await host.getByRole("region", { name: "The link for Anna" }).getByText("Show the link").click();
   const link = host.locator("output.watch-together__url");
   await expect(link).toContainText("#");
   return (await link.textContent()) ?? "";

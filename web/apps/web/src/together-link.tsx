@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState, type JSX } from "react";
+import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { timeText } from "./date-time-text.ts";
 import { useDeviceForm } from "./device-on-root.ts";
-import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { QrCode } from "./qr-code.tsx";
+import { useInviteFocused } from "./together-invite-focus.ts";
 import { useServices } from "./services.ts";
 import type { Issued } from "./together-inviting.ts";
 import { canShareLinks, shareLink } from "./web-share.ts";
@@ -53,12 +53,13 @@ function LinkActions(props: { readonly url: string; readonly onRefused: () => vo
  * A link to pass on, just made or shown again (D740's slice 5): as a QR code a phone's camera opens,
  * Copy link, and Share… where the device can send it itself, the main one on a touch screen (CSS);
  * the text itself folded away, unfolded where the browser refuses the copy or the share so it can be
- * selected, and until when it admits whoever it is for (D346). Its foot: Invite someone else, which goes back to the invite, and Done.
+ * selected, and until when it admits whoever it is for (D346). Drawn in place of the invite (InviteInline);
+ * under it Invite someone else, which goes back to the invite, and Done.
  */
-export function IssuedLinkDialog(props: {
+export function IssuedLink(props: {
   readonly issued: Issued;
   readonly onInviteAnother: () => void;
-  readonly onClose: () => void;
+  readonly onDone: () => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const { navigation } = useServices();
@@ -68,24 +69,16 @@ export function IssuedLinkDialog(props: {
   const { note, expiresAt } = props.issued;
   const url = togetherUrl(navigation.origin(), props.issued);
   const heading = t("watchTogether.issued", { note });
+  const headingId = useId();
+  const partRef = useInviteFocused();
   const show = (): void => {
     setIsShown(true);
   };
   return (
-    <ModalDialog
-      label={heading}
-      heading={heading}
-      onClose={props.onClose}
-      isWide
-      footer={
-        <>
-          <button type="button" onClick={props.onInviteAnother}>
-            {t("watchTogether.inviteAnother")}
-          </button>
-          <DialogClose onClose={props.onClose} />
-        </>
-      }
-    >
+    <section className="watch-together__invite" aria-labelledby={headingId} ref={partRef}>
+      <h3 id={headingId} tabIndex={-1}>
+        {heading}
+      </h3>
       <div className="watch-together__link">
         <QrCode text={url} label={t("watchTogether.qrLabel", { note })} />
         <div className="watch-together__link-text">
@@ -112,6 +105,14 @@ export function IssuedLinkDialog(props: {
           </p>
         </div>
       </div>
-    </ModalDialog>
+      <div className="watch-together__invite-foot">
+        <button type="button" onClick={props.onInviteAnother}>
+          {t("watchTogether.inviteAnother")}
+        </button>
+        <button type="button" onClick={props.onDone}>
+          {t("dialog.done")}
+        </button>
+      </div>
+    </section>
   );
 }

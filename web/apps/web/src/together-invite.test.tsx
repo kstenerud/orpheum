@@ -84,18 +84,18 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
         services,
       ),
     );
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
       "Invite someone to watch with you",
     );
     // Under the buttons it speaks of, as the boards' FlowInvite places it.
-    expect(
-      document.querySelector(".modal-dialog__foot .action-row__buttons + p")?.textContent,
-    ).toBe("Your session starts when you make the link. Cancel leaves Watch together off.");
+    expect(document.querySelector(".watch-together__invite-foot + p")?.textContent).toBe(
+      "Your session starts when you make the link. Cancel leaves Watch together off.",
+    );
     // Nothing is started by opening it: Cancel leaves Watch Together off.
     expect(heard).toEqual([]);
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
     expect(heard.map((each) => each.methodAndPath)).toEqual([
       "POST /together",
       "POST /together/3/links",
@@ -104,7 +104,9 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(heard[1]?.body).toEqual({ hostNote: "Grandma" });
     expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("host-credential");
     // The link to pass on replaces the invite: its QR code, Copy link, and the text folded away.
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe("The link for Grandma");
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
+      "The link for Grandma",
+    );
     expect(document.querySelector('img[alt="QR code for Grandma\'s link"]')).not.toBeNull();
     expect(buttonWithText(document.body, "Copy link")).toBeDefined();
     const folded = document.querySelector("details:has(.watch-together__url)");
@@ -171,24 +173,24 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
     await click(buttonWithText(document.body, "Invite someone else"));
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
       "Invite someone to watch with you",
     );
     // The session is on now: the invite no longer says making the link starts it.
     expect(document.body.textContent).not.toContain("Your session starts when you make the link.");
-    const note = document.querySelector<HTMLInputElement>(".watch-together__dialog input");
+    const note = document.querySelector<HTMLInputElement>(".watch-together__invite input");
     expect(note?.value).toBe("");
     await enter(note, "a cousin");
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await submit(document.querySelector(".watch-together__invite form"));
     expect(heard.map((each) => each.methodAndPath)).toEqual([
       "POST /together",
       "POST /together/3/links",
       "POST /together/3/links",
     ]);
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
       "The link for a cousin",
     );
     mounted.unmount();
@@ -207,12 +209,12 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
     await click(buttonWithText(mounted.container, "Invite someone"));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     expect(
-      document.querySelectorAll('.watch-together__dialog input[type="checkbox"]'),
+      document.querySelectorAll('.watch-together__invite input[type="checkbox"]'),
     ).toHaveLength(0);
     expect(document.querySelector("details.watch-together__rights")).toBeNull();
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await submit(document.querySelector(".watch-together__invite form"));
     expect(heard.find((each) => each.methodAndPath === "POST /together/3/links")?.body).toEqual({
       hostNote: "Grandma",
     });
@@ -241,19 +243,21 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
-    expect(document.querySelector('.watch-together__dialog [role="alert"]')).not.toBeNull();
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe(
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
+    expect(document.querySelector('.watch-together__invite [role="alert"]')).not.toBeNull();
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
       "Invite someone to watch with you",
     );
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await submit(document.querySelector(".watch-together__invite form"));
     expect(heard.map((each) => each.methodAndPath)).toEqual([
       "POST /together",
       "POST /together/3/links",
       "POST /together/3/links",
     ]);
-    expect(document.querySelector(".modal-dialog__head")?.textContent).toBe("The link for Grandma");
+    expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
+      "The link for Grandma",
+    );
     mounted.unmount();
   });
 
@@ -288,8 +292,8 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     );
     try {
       const mounted = await mount(withServices(<WatchTogether />, services));
-      await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-      await submit(document.querySelector(".watch-together__dialog form"));
+      await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+      await submit(document.querySelector(".watch-together__invite form"));
       await click(buttonWithText(document.body, "Share…"));
       expect(shared).toEqual([{ url: "http://orpheum.test/together#s3cret" }]);
       const folded = document.querySelector("details:has(.watch-together__url)");
@@ -322,8 +326,8 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
     expect(buttonWithText(document.body, "Copy link")).toBeDefined();
     expect(buttonWithText(document.body, "Share…")).toBeUndefined();
     expect(document.querySelector(".watch-together__link-text > p")?.textContent).toBe(
@@ -354,8 +358,8 @@ describe("the link to pass on, on a phone (the boards' PhoneFlowLink)", () => {
       "token",
     );
     const mounted = await mount(withServices(<WatchTogether />, services));
-    await enter(document.querySelector(".watch-together__dialog input"), "Grandma");
-    await submit(document.querySelector(".watch-together__dialog form"));
+    await enter(document.querySelector(".watch-together__invite input"), "Grandma");
+    await submit(document.querySelector(".watch-together__invite form"));
     expect(document.querySelector(".watch-together__link-text > p")?.textContent).toBe(
       "Let them scan the code, or send them the link.",
     );

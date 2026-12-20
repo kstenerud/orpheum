@@ -5,42 +5,42 @@ import "./watch-together.css";
 import { useState, type JSX } from "react";
 
 import { useInviting, type Issued } from "./together-inviting.ts";
-import { IssuedLinkDialog } from "./together-link.tsx";
-import { MakeLinkDialog } from "./together-people.tsx";
+import { IssuedLink } from "./together-link.tsx";
+import { MakeLinkInline } from "./together-people.tsx";
 
 /**
- * Watch Together opened with no session on (D740's slice 5): the invite at once, whose Make link
- * starts the session and makes the link in one step, then the link to pass on, from which Invite
- * someone else comes back to the invite. Cancel before the first link leaves Watch Together off;
- * once the session is on, Cancel and Done close Watch Together's dialog, the host back to what they
- * were doing and the session left on (the owner, 2026-12-17).
+ * The invite, drawn in place of what opened it (D752 §4): in the session sheet, in Watching with's
+ * section, the sheet staying open; in Watch Together's dialog, its body. Make link, which starts the
+ * session where none is on (D740's slice 5), then the link to pass on, from which Invite someone else
+ * comes back to the invite. Cancel and Done are onDone: the sheet back to Watching with, the dialog
+ * closed, the session left on (the owner, 2026-12-17).
  */
-export function InviteDialogs(props: {
-  /** Told as Make link is pressed, before the session it starts is on: the invite stays open. */
+export function InviteInline(props: {
+  /** Told as Make link is pressed, before the session it starts is on: the invite stays shown. */
   readonly onMaking: () => void;
-  readonly onClose: () => void;
+  readonly onDone: () => void;
 }): JSX.Element {
   const [issued, setIssued] = useState<Issued | undefined>(undefined);
   const inviting = useInviting(setIssued);
   if (issued !== undefined) {
     return (
-      <IssuedLinkDialog
+      <IssuedLink
         issued={issued}
         onInviteAnother={() => {
           setIssued(undefined);
         }}
-        onClose={props.onClose}
+        onDone={props.onDone}
       />
     );
   }
   return (
-    <MakeLinkDialog
+    <MakeLinkInline
       {...inviting}
       onMake={(hostNote) => {
         props.onMaking();
         inviting.make(hostNote);
       }}
-      onClose={props.onClose}
+      onCancel={props.onDone}
     />
   );
 }

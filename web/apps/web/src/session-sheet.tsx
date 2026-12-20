@@ -12,15 +12,15 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import type { SessionSheetSection } from "./session-panel-open.ts";
 import { useFocusesTheSection } from "./session-sheet-focus.ts";
 import { WatchingWith, useTogetherInvite } from "./together-dialog.tsx";
-import { InviteDialogs } from "./together-invite.tsx";
+import { InviteInline } from "./together-invite.tsx";
 
 /**
  * The session sheet (D752 §4): one sheet for where the film plays and who watches with this person,
  * from the screen's right edge on a computer and its bottom on a phone, opened by the bar's chips at
  * their section, whose heading takes the focus; closing it leaves the page as it was. Playing on is
  * the screens to play on, or the cast a receiver has taken with Stop casting (cast-dialog.tsx);
- * Watching with is Watch Together's (together-dialog.tsx). Invite stands in the sheet's place until
- * it is done (together-invite.tsx).
+ * Watching with is Watch Together's (together-dialog.tsx). Invite is drawn in Watching with's place,
+ * the sheet staying open, until Cancel or Done brings Watching with back (together-invite.tsx).
  */
 export function SessionSheet(props: {
   readonly section: SessionSheetSection;
@@ -37,9 +37,6 @@ export function SessionSheet(props: {
     props.section,
     inviteShown.isShown,
   );
-  if (inviteShown.isShown) {
-    return <InviteDialogs onMaking={inviteShown.show} onClose={props.onClose} />;
-  }
   return (
     <ModalDialog
       label={t("nowPlaying.sheet.label")}
@@ -57,7 +54,11 @@ export function SessionSheet(props: {
         <h2 id={watchingWithId} ref={watchingWithRef} tabIndex={-1}>
           {t("nowPlaying.sheet.watchingWith")}
         </h2>
-        <WatchingWith onClose={props.onClose} onInvite={inviteShown.show} />
+        {inviteShown.isShown ? (
+          <InviteInline onMaking={inviteShown.show} onDone={inviteShown.hide} />
+        ) : (
+          <WatchingWith onClose={props.onClose} onInvite={inviteShown.show} />
+        )}
       </section>
     </ModalDialog>
   );

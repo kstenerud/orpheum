@@ -69,6 +69,8 @@ async function started(requests: HostRequests, idempotencyKey: string): Promise<
 export interface InviteShown {
   readonly isShown: boolean;
   readonly show: () => void;
+  /** Back from a pressed invite to what opened it (the session sheet's Watching with). */
+  readonly hide: () => void;
 }
 
 /**
@@ -91,6 +93,9 @@ export function useInviteShown(on: {
     isShown: isInviting || (isOpenedOnInvite && hasNoSession),
     show: () => {
       setIsInviting(true);
+    },
+    hide: () => {
+      setIsInviting(false);
     },
   };
 }
