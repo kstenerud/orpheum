@@ -6322,13 +6322,6 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Cast to the TV and open the remote's 💬 and ⚙ › Sound: report the same.
   (`web/apps/web/src/audio-and-subtitles-menu.tsx`, `web/apps/web/src/sound-menu.tsx`,
   `web/apps/web/src/stepper.tsx`, `web/apps/web/src/cast-remote-choices.tsx`)
-- [ ] **VQ513** — This device's Audio delay (R62). Tests keep the offset through a fake server; only
-  a real TV shows whether the film then plays in step. The owner, on staging, on the TCL TV:
-  1. Open This device: report whether Audio delay shows the offset the TV had, and whether a step
-     says the new one.
-  2. Play a film: report whether the sound plays with that delay, and whether the player's menus no
-     longer offer it.
-  (`web/apps/web/src/sound-delay.tsx`, `web/apps/web/src/this-device.tsx`)
 - [ ] **VQ520** — The phone's three tabs and You's list (D755 §1, R81, R82): a phone has Home,
   Libraries and You at the bottom and no drawer; You is the person's circle and leads to You's list.
   Tests draw the bar in a desktop browser; only a phone shows whether the circle reads as You and the
