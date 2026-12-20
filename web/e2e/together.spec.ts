@@ -300,7 +300,9 @@ async function playsOnIntoTheNext(
       .toBe(20);
     await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
     await expect
-      .poll(async () => Math.abs(await offsetMs(host, guest)), { timeout: 30_000 })
+      .poll(async () => Math.abs((await offsetMs(host, guest)) ?? Number.POSITIVE_INFINITY), {
+        timeout: 30_000,
+      })
       .toBeLessThanOrEqual(inStepWithinMs);
     await endSession(host);
   } finally {

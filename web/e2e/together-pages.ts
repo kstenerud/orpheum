@@ -38,10 +38,15 @@ async function positionOf(
 
 /**
  * How far apart the two players are, in ms: each one's position taken back to a common moment
- * along its own clock, the group playing at rate 1.
+ * along its own clock, the group playing at rate 1. Undefined while either does not play, paused
+ * or stalled with nothing loaded ahead: two players standing at 0 are as near as two in step (the
+ * owner, 2026-12-20).
  */
-export async function offsetMs(host: Page, guest: Page): Promise<number> {
+export async function offsetMs(host: Page, guest: Page): Promise<number | undefined> {
   const [hostAt, guestAt] = await Promise.all([positionOf(host), positionOf(guest)]);
+  if (!hostAt.isPlaying || !guestAt.isPlaying) {
+    return undefined;
+  }
   return hostAt.positionMs - hostAt.atMs - (guestAt.positionMs - guestAt.atMs);
 }
 

@@ -19,7 +19,7 @@ import {
   type NetworkProfile,
 } from "./acceptance-server.ts";
 import { firefoxUserPrefs } from "./browsers.ts";
-import { isPlaying, playerVideo, signIn } from "./pages.ts";
+import { playerVideo, signIn } from "./pages.ts";
 import {
   endSession,
   expectVoiceMeasureWithinBounds,
@@ -262,34 +262,42 @@ async function runAndMeasure(
   guest: Page,
 ): Promise<void> {
   // Counted from the first moment the guest is in step: joining and loading hold no one up
-  // (D246 §6), and are not what the bound is about. Both are to play by then: two players standing
-  // paused at 0 read as in step (the owner, 2026-12-20).
+  // (D246 §6), and are not what the bound is about. Both are to play by then (offsetMs).
   await expect
     .poll(
       async () => {
-        const playing = await Promise.all([isPlaying(host), isPlaying(guest)]);
-        if (!playing.every(Boolean)) {
+        const offset = await offsetMs(host, guest);
+        if (offset === undefined) {
           process.stdout.write(`${profile}: waiting for both to play\n`);
           return Number.POSITIVE_INFINITY;
         }
-        const offset = Math.abs(await offsetMs(host, guest));
         process.stdout.write(
-          `${profile}: waiting for the guest to be in step, ${offset.toFixed(0)} ms apart\n`,
+          `${profile}: waiting for the guest to be in step, ${Math.abs(offset).toFixed(0)} ms apart\n`,
         );
-        return offset;
+        return Math.abs(offset);
       },
       { timeout: 120_000, intervals: [5000] },
     )
     .toBeLessThanOrEqual(inStepWithinMs);
+  // A moment either player does not play, paused or stalled, is a moment out of step (the owner,
+  // 2026-12-20); the offsets are those of the moments both played.
   const offsets: number[] = [];
+  let notPlaying = 0;
   const endsAtMs = Date.now() + acceptanceMinutes() * 60_000;
   while (Date.now() < endsAtMs) {
-    offsets.push(Math.abs(await offsetMs(host, guest)));
+    const offset = await offsetMs(host, guest);
+    if (offset === undefined) {
+      notPlaying += 1;
+    } else {
+      offsets.push(Math.abs(offset));
+    }
     await host.waitForTimeout(sampleEveryMs);
   }
-  const inStepShare = offsets.filter((offset) => offset <= inStepWithinMs).length / offsets.length;
+  const samples = offsets.length + notPlaying;
+  const inStepShare = offsets.filter((offset) => offset <= inStepWithinMs).length / samples;
   const measured = JSON.stringify({
-    samples: offsets.length,
+    samples,
+    notPlaying,
     inStepShare,
     medianMs: percentile(offsets, 0.5),
     p95Ms: percentile(offsets, 0.95),
