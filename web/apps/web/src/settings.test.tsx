@@ -25,7 +25,7 @@ import {
   switchNamed,
   type Mounted,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import {
   isFound,
   isStepped,
@@ -84,7 +84,7 @@ function rowOf(container: HTMLElement, key: string): HTMLElement {
 async function paragraphsFor(key: string): Promise<readonly (string | null)[]> {
   mounted?.unmount();
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <SectionSettingsView
         section="together"
         isAdvanced={false}
@@ -110,7 +110,7 @@ describe("settings' saving (D538 §9)", () => {
       saved.push(key);
     };
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <>
           <SectionSettingsView
             section="diagnostics"
@@ -154,7 +154,7 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
   it("saves a switch as it changes, and says a question not yet answered is one", async () => {
     const saved: [string, unknown][] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SectionSettingsView
           section="general"
           isAdvanced={false}
@@ -187,7 +187,7 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
   it("steps a whole number, narrow or wide, saving each step and a number typed, never in the browser's number field (the owner, 2026-11-23)", async () => {
     const saved: [string, unknown][] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SectionSettingsView
           section="general"
           isAdvanced={false}
@@ -250,7 +250,7 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
   it("saves typing on leaving the field, once, and not again for nothing changed", async () => {
     const saved: [string, unknown][] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SectionSettingsView
           section="diagnostics"
           isAdvanced={false}
@@ -284,7 +284,7 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
   it("puts a changed setting back by its row's Use the default, asked first, What it is for naming the default", async () => {
     const reset: string[] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SectionSettingsView
           section="metadata"
           isAdvanced={false}
@@ -387,7 +387,7 @@ describe("a section's page (pages-spec-3)", () => {
         },
       ],
     });
-    mounted = await mount(withServices(<Settings page="general" />, services));
+    mounted = await mount(withInputLayer(<Settings page="general" />, services));
     const first = mounted;
     await settleUntil(
       () => first.container.querySelector("#setting-shouldCheckForUpdates") !== null,
@@ -400,7 +400,7 @@ describe("a section's page (pages-spec-3)", () => {
     expect(first.container.querySelector("#setting-shouldScanOnNodeHello")).not.toBeNull();
     expect(localStorage.getItem(advancedShownKey)).toBe("true");
     first.unmount();
-    mounted = await mount(withServices(<Settings page="diagnostics" />, services));
+    mounted = await mount(withInputLayer(<Settings page="diagnostics" />, services));
     expect(isSwitchOn(switchNamed(mounted.container, "Show advanced settings"))).toBe(true);
   });
 
@@ -422,7 +422,7 @@ describe("a section's page (pages-spec-3)", () => {
       ],
     });
     mounted = await mount(
-      withServices(<Settings page="libraries" setting="shouldScanOnNodeHello" />, services),
+      withInputLayer(<Settings page="libraries" setting="shouldScanOnNodeHello" />, services),
     );
     const shown = mounted;
     await settleUntil(
@@ -457,7 +457,7 @@ describe("a section's page (pages-spec-3)", () => {
         },
       ],
     });
-    mounted = await mount(withServices(<Settings page="remoteAccess" />, services));
+    mounted = await mount(withInputLayer(<Settings page="remoteAccess" />, services));
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector("#setting-shouldMapPorts") !== null);
     expect(shown.container.querySelector('a[href="/network"]')?.textContent).toBe(
@@ -479,7 +479,7 @@ describe("a section's page (pages-spec-3)", () => {
       "GET /config": [200, { settings: [logLevel] }],
       "PUT /config": [200, { settings: [{ ...logLevel, value: "debug", isModified: true }] }],
     });
-    mounted = await mount(withServices(<Settings page="diagnostics" />, services));
+    mounted = await mount(withInputLayer(<Settings page="diagnostics" />, services));
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector("#setting-logLevel") !== null);
     const row = rowOf(shown.container, "logLevel");
@@ -516,7 +516,7 @@ describe("Settings' index (pages-spec-3)", () => {
         },
       ],
     });
-    mounted = await mount(withServices(<Settings />, services));
+    mounted = await mount(withInputLayer(<Settings />, services));
     const shown = mounted;
     await settleUntil(() => shown.container.textContent.includes("TMDB API key set"));
     expect(
@@ -553,7 +553,7 @@ describe("Settings' index (pages-spec-3)", () => {
         },
       ],
     });
-    mounted = await mount(withServices(<Settings />, services));
+    mounted = await mount(withInputLayer(<Settings />, services));
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector(".attention-list a") !== null);
     const lines = [...shown.container.querySelectorAll(".attention-list a")].map((link) => [
@@ -611,7 +611,7 @@ describe("Settings' index (pages-spec-3)", () => {
 describe("Keys and passwords (pages-spec-3)", () => {
   it("shows whether a key is set and an API key's last four, never its value, and when it must be entered again", () => {
     const markup = renderToStaticMarkup(
-      withServices(
+      withInputLayer(
         <KeysView
           problems={new Map([["tmdbApiKey", "Refused."]])}
           onSave={ignore}
@@ -651,7 +651,7 @@ describe("Keys and passwords (pages-spec-3)", () => {
   it("asks before removing a key, and removes it only on Remove it", async () => {
     const removed: string[] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <KeysView
           problems={new Map()}
           onSave={ignore}
@@ -681,7 +681,7 @@ describe("Keys and passwords (pages-spec-3)", () => {
   it("saves a key on Enter and empties its field, saving nothing for an empty one", async () => {
     const saved: [string, string][] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <KeysView
           problems={new Map()}
           onSave={(name, value) => {
@@ -771,7 +771,7 @@ describe("settings' words", () => {
 
   it("says what a key is for, with more where there is more, and no default", async () => {
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <KeysView
           problems={new Map()}
           onSave={ignore}

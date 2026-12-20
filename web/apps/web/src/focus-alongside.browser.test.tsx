@@ -16,7 +16,7 @@ import { alongsideAttribute, listAttribute } from "./focus-alongside.ts";
 import { rovingAttribute } from "./focus-engine.ts";
 import { standTabStopAt } from "./roving-tab-stop.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** Where a control sits on the test's page, in pixels. */
 function placedAt(left: number, top: number, height: number): CSSProperties {
@@ -90,7 +90,7 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
 
   it("goes from a poster to the letter nearest its middle, once the row has no more posters that way", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(listPage));
+    mounted = await mount(withInputLayer(listPage));
     focusOn("poster 0 0");
     await userEvent.keyboard("{ArrowRight}");
     expect(focused()).toBe("poster 0 1");
@@ -103,7 +103,7 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
 
   it("goes from a letter to the poster nearest it in height, not the tools level with it nor the poster the grid last held", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(listPage));
+    mounted = await mount(withInputLayer(listPage));
     focusOn("poster 2 1");
     await userEvent.keyboard("{ArrowRight}");
     expect(focused()).toBe("G");
@@ -118,7 +118,7 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
 
   it("goes from the tools to the rail's first letter, and straight back the way it came", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(listPage));
+    mounted = await mount(withInputLayer(listPage));
     focusOn("poster 2 1");
     await userEvent.keyboard("{ArrowRight}");
     expect(focused()).toBe("G");
@@ -131,7 +131,7 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
 
   it("goes from the tools to the rail's first letter where the rail's tab stop stands at another, a focused poster's", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(listPage));
+    mounted = await mount(withInputLayer(listPage));
     const rail = document.querySelector("ol");
     const railLetters = [...(rail?.querySelectorAll("button") ?? [])];
     for (const letter of railLetters) {
@@ -150,7 +150,7 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
 
   it("goes to a poster from the rail's first letter once a letter was moved to or pressed there", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(listPage));
+    mounted = await mount(withInputLayer(listPage));
     focusOn("sort");
     await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowUp}");
     expect(focused()).toBe("A");

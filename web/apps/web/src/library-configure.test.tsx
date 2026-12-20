@@ -19,7 +19,7 @@ import {
   type Mounted,
   keyEvent,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { IsAdminContext } from "./is-admin.ts";
 
 type LibraryBody = components["schemas"]["LibraryBody"];
@@ -87,7 +87,7 @@ async function configured(
   );
   const me = { state: "loaded", value: signedIn } as const;
   mounted = await mount(
-    withServices(
+    withInputLayer(
       isInShell ? (
         <MeContext value={{ me, readMeAgain: () => undefined, keepMe: () => undefined }}>
           {configure}

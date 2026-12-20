@@ -22,7 +22,8 @@ import { GuestsCastEntry, type GuestsCast } from "./together-guest-cast.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { createNavigation } from "./navigation.ts";
-import { fakePlace, testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { fakePlace, testServices } from "./test-services.tsx";
 
 const connected: TogetherSnapshot = {
   status: "connected",
@@ -117,7 +118,7 @@ beforeEach(async () => {
   casts.shouldFail = false;
   happened.length = 0;
   await page.viewport(1280, 800);
-  mounted = await mount(withServices(<GuestsCastHere />, servicesTellingSteps()));
+  mounted = await mount(withInputLayer(<GuestsCastHere />, servicesTellingSteps()));
 });
 
 afterEach(() => {

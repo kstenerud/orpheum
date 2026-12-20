@@ -19,7 +19,7 @@ import { guardFormsOk } from "./form-ok.ts";
 import { HouseholdList } from "./loader-at-loader-origin.tsx";
 import { RealmSignIn } from "./realm-sign-in.tsx";
 import { mount } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** The window a browser test opens with, a phone's, and a desktop's, whose rail has a panel. */
 const phone = { width: 414, height: 896 };
@@ -84,7 +84,7 @@ describe("the realm's pages, laid out by a real browser", () => {
     // household on You's page (slice 7 of the interface's revamp).
     await page.viewport(desktop.width, desktop.height);
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <AppShell
           isAdmin={false}
           canHostWatchTogether={false}

@@ -19,7 +19,7 @@ import { keepDeviceOnRoot } from "./device-on-root.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { onTelevision } from "./test-television.ts";
 import { TogetherDialog } from "./together-dialog.tsx";
 
@@ -43,7 +43,7 @@ beforeEach(async () => {
     [],
     "token",
   );
-  mounted = await mount(withServices(<TogetherDialog onClose={() => undefined} />, services));
+  mounted = await mount(withInputLayer(<TogetherDialog onClose={() => undefined} />, services));
   await settleAnswers();
 });
 
@@ -187,7 +187,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
       [],
       "token",
     );
-    mounted = await mount(withServices(<TogetherDialog onClose={() => undefined} />, services));
+    mounted = await mount(withInputLayer(<TogetherDialog onClose={() => undefined} />, services));
     await settleAnswers();
     await userEvent.click(button("Invite someone"));
     await userEvent.keyboard("Grandma");

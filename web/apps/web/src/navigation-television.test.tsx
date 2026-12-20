@@ -27,7 +27,8 @@ import {
   type Mounted,
   keyEvent,
 } from "./test-dom.tsx";
-import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { fakePlace, testServices, type FakePlace } from "./test-services.tsx";
 import { onTelevision } from "./test-television.ts";
 
 onTelevision({ vi, beforeEach, afterEach });
@@ -50,7 +51,7 @@ const libraries = [
 
 /** A television's shell for services, its first read answered, a button on its page. */
 function shellFor(services: Services, props: Partial<AppShellProps> = {}): JSX.Element {
-  return withServices(
+  return withInputLayer(
     <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
       <AppShell
         isAdmin={false}

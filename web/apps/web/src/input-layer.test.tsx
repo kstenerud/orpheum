@@ -15,7 +15,8 @@ import { StatusNote } from "./status-note.tsx";
 import type { Route } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { mount, settleUntil, type Mounted, keyEvent } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 
 /** Tells the input layer where the page's Back goes up to, as a page with an Up does (play-up.tsx). */
 function BackUpTo(props: { readonly up: Route }): null {
@@ -124,7 +125,7 @@ describe("the input layer in the app", () => {
 
   it("gives focus back to the link a page was left by when Back returns to it", async () => {
     const services = testServices("token", "/browse?library=1");
-    mounted = await mount(withServices(<TwoScreens />, services));
+    mounted = await mount(withInputLayer(<TwoScreens />, services));
     const nosferatu = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "Nosferatu",
     );
@@ -143,7 +144,7 @@ describe("the input layer in the app", () => {
   it("gives focus to the page's arrival when Back returns to a page that no longer draws what had it", async () => {
     attentionShown.set({ isLineThere: true, isLoading: false });
     const services = testServices("token", "/browse?library=1");
-    mounted = await mount(withServices(<AttentionScreens />, services));
+    mounted = await mount(withInputLayer(<AttentionScreens />, services));
     const line = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "3 files failed",
     );
@@ -161,7 +162,7 @@ describe("the input layer in the app", () => {
   it("waits for the page to draw what it will before giving its arrival what had focus's place", async () => {
     attentionShown.set({ isLineThere: true, isLoading: false });
     const services = testServices("token", "/browse?library=1");
-    mounted = await mount(withServices(<AttentionScreens />, services));
+    mounted = await mount(withInputLayer(<AttentionScreens />, services));
     const line = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "3 files failed",
     );
@@ -184,7 +185,7 @@ describe("the input layer in the app", () => {
   it("opens a page a link leads to at its top, leaving the scroll to Back and to a view's replace", async () => {
     const scrolledTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     const services = testServices("token", "/browse?library=1");
-    mounted = await mount(withServices(<TwoScreens />, services));
+    mounted = await mount(withInputLayer(<TwoScreens />, services));
     const nosferatu = [...mounted.container.querySelectorAll("a")].find(
       (link) => link.textContent === "Nosferatu",
     );
@@ -205,7 +206,7 @@ describe("the input layer in the app", () => {
 
   it("goes up where the page's own Back does, from a page opened from outside the app", async () => {
     const services = testServices("token", "/titles/5");
-    mounted = await mount(withServices(<TwoScreens />, services));
+    mounted = await mount(withInputLayer(<TwoScreens />, services));
     expect(mounted.container.textContent).toContain("film 5");
     press("Unidentified", 461);
     await settleUntil(() => mounted?.container.textContent.includes("Nosferatu") === true);
@@ -219,7 +220,7 @@ describe("the input layer in the app", () => {
   it("starts focus on the tile of the film just left where its Up opens the list in its place", async () => {
     const scrolledTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
     const services = testServices("token", "/");
-    mounted = await mount(withServices(<TwoScreens />, services));
+    mounted = await mount(withInputLayer(<TwoScreens />, services));
     act(() => {
       services.navigation.go({ screen: "title", itemId: 2 });
     });
@@ -238,7 +239,7 @@ describe("the input layer in the app", () => {
 
   it("starts focus on the film just left where a remote's Back goes up with nothing behind", async () => {
     const services = testServices("token", "/titles/2");
-    mounted = await mount(withServices(<TwoScreens />, services));
+    mounted = await mount(withInputLayer(<TwoScreens />, services));
     press("Unidentified", 461);
     await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
     expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
@@ -373,7 +374,7 @@ describe("a component's commands", () => {
     });
     const holds: (string | undefined)[] = [];
     try {
-      mounted = await mount(withServices(<MediaSeeksHeard holds={holds} />, testServices()));
+      mounted = await mount(withInputLayer(<MediaSeeksHeard holds={holds} />, testServices()));
       act(() => {
         handlers.get("seekforward")?.();
         handlers.get("seekforward")?.();

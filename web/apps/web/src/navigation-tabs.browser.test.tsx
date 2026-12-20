@@ -19,7 +19,8 @@ import { AppShell } from "./app-shell.tsx";
 import { coversBottomAttribute } from "./focus-engine.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 
 /** A phone held upright, a Pixel 3a's window. */
 const phone = { width: 393, height: 760 };
@@ -51,7 +52,7 @@ function shell(isAdmin = false, favoriteCount = 2): JSX.Element {
     name: index === 0 ? "Films" : `Library ${String(index + 1)}`,
     kind: "film",
   }));
-  return withServices(
+  return withInputLayer(
     <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
       <AppShell
         isAdmin={isAdmin}

@@ -19,7 +19,8 @@ import { cardMenuHintCountedKey, cardMenuHintTimes } from "./card-menu-hint.ts";
 import { PosterCard } from "./poster-card.tsx";
 import type { Services } from "./services.ts";
 import { mount, type Mounted, keyEvent, type KeyEventInit } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { isInArrowsOrder, tabOnlyAttribute } from "./focus-engine.ts";
 
 /** A Fire TV's Silk, whose remote's arrows move focus. */
@@ -29,7 +30,7 @@ const fireTvSilk =
 /** One card of title 7, whose "…" holds Hide, told to chosen. */
 async function aCard(services: Services, chosen: string[]): Promise<Mounted> {
   return await mount(
-    withServices(
+    withInputLayer(
       <ul>
         <PosterCard
           to={{ screen: "title", itemId: 7 }}

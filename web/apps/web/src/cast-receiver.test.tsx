@@ -17,7 +17,8 @@ import { onCommand } from "./input-commands.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { mount, refusal, servedBy, type Heard, type Mounted, keyEvent } from "./test-dom.tsx";
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { leaveFullScreen, type CastAnswer } from "./cast-start-press.ts";
 
@@ -53,7 +54,7 @@ describe("the receiver's controlled mode (D338 §6; the owner, 2026-11-07)", () 
 
   /** A receiver's controlled mode, over services. */
   async function controlled(services = testServices("token", "/play/3")): Promise<Mounted> {
-    mounted = await mount(withServices(<ControlledMode />, services));
+    mounted = await mount(withInputLayer(<ControlledMode />, services));
     return mounted;
   }
 
@@ -217,7 +218,7 @@ describe("the receiver of a cast (D337 §3, §7; §9 Q4)", () => {
     document.body.append(video);
     const onLeave = vi.fn();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <CastReceiver
           receiving={{ cast: received, onLeave }}
           fileId={4}
@@ -401,7 +402,7 @@ describe("the receiver of a cast (D337 §3, §7; §9 Q4)", () => {
     document.body.append(video);
     const onLeave = vi.fn();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <CastReceiver
           receiving={{
             cast: { ...cast, togetherCredential: "hosted" },
@@ -443,7 +444,7 @@ describe("the receiver of a cast (D337 §3, §7; §9 Q4)", () => {
     document.body.append(video);
     const onLeave = vi.fn();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <CastReceiver
           receiving={{
             cast: { ...cast, togetherCredential: cast.membershipCredential },
@@ -552,7 +553,7 @@ describe("a receiver's sound and full screen as its cast starts (D358 §2, §5)"
       ...(answer === undefined ? {} : { answer }),
     };
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <CastReceiver receiving={receiving} fileId={4} video={video} startPositionMs={0} />,
         { ...services, openTogetherSocket: server.openSocket },
       ),
@@ -708,7 +709,7 @@ describe("a receiver's full screen left, which never ends its cast (the owner, 2
     document.body.append(video);
     const onLeave = vi.fn();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <CastReceiver receiving={{ cast, onLeave }} fileId={4} video={video} startPositionMs={0} />,
         { ...services, openTogetherSocket: server.openSocket },
       ),

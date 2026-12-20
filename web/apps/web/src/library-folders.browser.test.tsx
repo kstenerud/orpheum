@@ -29,7 +29,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { heldAnswer } from "./use-resource.ts";
 
 /** A poller that never asks: a list is read only as the test's steps ask. */
@@ -83,7 +83,7 @@ async function browseAt(
   });
   mounted = await mount(
     <BackgroundChangesContext value={neverAsks}>
-      {withServices(
+      {withInputLayer(
         <LibraryBrowse
           library={5}
           view="folders"

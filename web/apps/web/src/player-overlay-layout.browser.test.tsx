@@ -20,7 +20,7 @@ import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { Upward } from "./upward.ts";
 
 /** An episode's place, for the overlay's way up, which draws the menus a receiver's has not. */
@@ -92,7 +92,7 @@ async function drawnOn(screen: { readonly width: number; readonly height: number
   const videoRef = createRef<HTMLVideoElement>();
   Reflect.set(videoRef, "current", video);
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <PlayUpwardContext value={episodeUpward}>
         <div
           className="film-player__stage"

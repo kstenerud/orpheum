@@ -11,7 +11,8 @@ import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { click, fire, mount, type Mounted } from "./test-dom.tsx";
 import { atPhoneWidth } from "./test-phone-width.ts";
 import { createNavigation } from "./navigation.ts";
-import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { fakePlace, testServices, type FakePlace } from "./test-services.tsx";
 
 const ignore = (): void => undefined;
 
@@ -44,7 +45,7 @@ function shellAt(
       ? testServices("token", path)
       : { ...testServices("token", path), navigation: createNavigation(place) };
   const shell = { libraries, attentionCount } as unknown as ShellBody;
-  const tree = withServices(
+  const tree = withInputLayer(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
         isAdmin={false}

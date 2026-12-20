@@ -22,7 +22,7 @@ import { ListOption } from "./list-box.tsx";
 import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /**
  * The room a pop-up keeps from the screen's edge (tokens.css's --screen-edge-room, 0.5rem), where a
@@ -76,7 +76,7 @@ function popUp(): HTMLDialogElement {
 
 /** A drop-down menu at a spot on the screen, its entries those given. */
 function menuAt(spot: Readonly<Record<string, string>>, entries: readonly string[]): ReactNode {
-  return withServices(
+  return withInputLayer(
     <div style={{ position: "fixed", ...spot }}>
       <DropDown
         label="Menu"
@@ -161,7 +161,7 @@ describe.each(screens)("a pop-up on $name screen", ({ width, height }) => {
       await userEvent.keyboard("{Escape}");
       mounted.unmount();
       mounted = await mount(
-        withServices(
+        withInputLayer(
           <div style={{ position: "fixed", ...spot }}>
             <PlayerMenus
               videoRef={createRef()}
@@ -188,7 +188,7 @@ async function volumeOpenedAt(spot: Readonly<Record<string, string>>): Promise<{
   readonly slider: DOMRect;
 }> {
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <div style={{ position: "fixed", ...spot }}>
         <PlayerMenus
           videoRef={createRef()}

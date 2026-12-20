@@ -19,7 +19,7 @@ import {
 import { seekRestMs, seekStepMs } from "./seek-ahead.ts";
 import { monotonicMs } from "./use-together.ts";
 import { mount } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { tellFilmLength } from "./video-standing.ts";
 import { volumeAfter, volumeStep } from "./volume-step.ts";
 
@@ -166,7 +166,7 @@ describe("the bare player's answers to a remote's commands", () => {
 
   it("seeks its video by Left and Right as the player does", async () => {
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <BarePlayer
           url="/no-such-media"
           resumePositionMs={0}
@@ -259,7 +259,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     document.body.append(stage, outside);
     const play = vi.spyOn(video, "play").mockResolvedValue();
     Object.defineProperty(video, "paused", { configurable: true, value: true });
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     for (const focused of [video, scrub]) {
       focusOn(focused);
       expect(pressSpace()).toEqual({ isDownTaken: true, isUpTaken: true });
@@ -287,7 +287,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     document.body.append(kept);
     const play = vi.spyOn(video, "play").mockResolvedValue();
     Object.defineProperty(video, "paused", { configurable: true, value: true });
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     expect(pressSpace().isDownTaken).toBe(false);
     expect(play).not.toHaveBeenCalled();
     mounted.unmount();
@@ -307,7 +307,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     document.body.append(stage);
     const play = vi.spyOn(video, "play").mockResolvedValue();
     Object.defineProperty(video, "paused", { configurable: true, value: true });
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     focusOn(fullScreen);
     expect(pressSpace()).toEqual({ isDownTaken: false, isUpTaken: false });
     expect(play).not.toHaveBeenCalled();
@@ -332,7 +332,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     document.body.append(stage);
     const play = vi.spyOn(video, "play").mockResolvedValue();
     Object.defineProperty(video, "paused", { configurable: true, value: true });
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     focusOn(volume);
     expect(pressSpace()).toEqual({ isDownTaken: false, isUpTaken: false });
     expect(play).not.toHaveBeenCalled();
@@ -352,7 +352,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
       configurable: true,
       value: requestFullscreen,
     });
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     const press = (key: string, extra: KeyboardEventInit = {}): boolean => {
       const down = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra });
       act(() => {
@@ -393,7 +393,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
       configurable: true,
       value: requestFullscreen,
     });
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     try {
       focusOn(video);
       const down = new KeyboardEvent("keydown", { key: "f", bubbles: true, cancelable: true });
@@ -414,7 +414,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     const outside = document.createElement("button");
     document.body.append(video, outside);
     video.tabIndex = -1;
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     focusOn(outside);
     vi.useFakeTimers();
     act(() => {
@@ -455,7 +455,7 @@ describe("the browser's media controls in the player (D268 §4)", () => {
     const play = vi.spyOn(video, "play").mockResolvedValue();
     Object.defineProperty(video, "paused", { configurable: true, value: false });
     const heard: CommandDetail[] = [];
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     const stopHearing = onCommand(
       document,
       (detail) => {
@@ -499,7 +499,7 @@ describe("focus going back to the video after a press on its own controls", () =
   it("goes back after a click, and not once the player is gone (the web audit, 2026-12-02)", async () => {
     const video = videoAt(30);
     const focus = vi.spyOn(video, "focus");
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     vi.useFakeTimers();
     video.click();
     vi.advanceTimersByTime(0);
@@ -514,7 +514,7 @@ describe("focus going back to the video after a press on its own controls", () =
   it("draws no ring on the video it gives focus back to, after a click or a change of full screen", async () => {
     const video = videoAt(30);
     video.tabIndex = -1;
-    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    const mounted = await mount(withInputLayer(<PlayerOf video={video} />));
     focusOn(video);
     const focus = vi.spyOn(video, "focus");
     vi.useFakeTimers();
@@ -570,7 +570,7 @@ describe("the browser's media controls, the ControlSet's (R90, R45)", () => {
     const setActionHandler = watchedSession();
     const none = { canPlayPause: false, canSeek: false, canNext: false };
     const mounted = await mount(
-      withServices(<EpisodePlayerOf video={videoAt(30)} rights={none} />),
+      withInputLayer(<EpisodePlayerOf video={videoAt(30)} rights={none} />),
     );
     mounted.unmount();
     expect(setActionHandler).not.toHaveBeenCalled();
@@ -579,7 +579,9 @@ describe("the browser's media controls, the ControlSet's (R90, R45)", () => {
   it("registers play, pause, the seeks and the episodes either side for every right", async () => {
     const setActionHandler = watchedSession();
     const all = { canPlayPause: true, canSeek: true, canNext: true };
-    const mounted = await mount(withServices(<EpisodePlayerOf video={videoAt(30)} rights={all} />));
+    const mounted = await mount(
+      withInputLayer(<EpisodePlayerOf video={videoAt(30)} rights={all} />),
+    );
     expect(offeredOf(setActionHandler)).toEqual([
       "nexttrack",
       "pause",
@@ -595,7 +597,7 @@ describe("the browser's media controls, the ControlSet's (R90, R45)", () => {
     const setActionHandler = watchedSession();
     const pauseOnly = { canPlayPause: true, canSeek: false, canNext: false };
     const mounted = await mount(
-      withServices(<EpisodePlayerOf video={videoAt(30)} rights={pauseOnly} />),
+      withInputLayer(<EpisodePlayerOf video={videoAt(30)} rights={pauseOnly} />),
     );
     expect(offeredOf(setActionHandler)).toEqual(["pause", "play"]);
     mounted.unmount();

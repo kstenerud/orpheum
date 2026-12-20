@@ -21,7 +21,7 @@ import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { useSeasonKeptInRow } from "./series-season-shown.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { Entry } from "./items-pages.ts";
 
 /** A film as a list sends it. */
@@ -40,7 +40,7 @@ async function rowOf(count: number): Promise<Mounted> {
   await page.viewport(1000, 800);
   const films = Array.from({ length: count }, (_, index) => film(index + 1));
   const mounted = await mount(
-    withServices(
+    withInputLayer(
       <div style={{ width: "600px" }}>
         <PosterRow>
           {films.map((entry) => (

@@ -9,7 +9,8 @@ import { describe, expect, it, vi } from "vitest";
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, click, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 
 const ignore = (): void => undefined;
 
@@ -34,7 +35,7 @@ function shellAt(
 } {
   const services = testServices("token", path);
   const shell = { libraries, ...read } as unknown as ShellBody;
-  const tree = withServices(
+  const tree = withInputLayer(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
         isAdmin={false}
@@ -148,7 +149,7 @@ describe("the navigation's rail (D722 §1)", () => {
   it("keeps its room, hidden and out of a key's reach, until the shell's first read has answered", async () => {
     const services = testServices("token", "/browse?library=1");
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ShellReadContext value={{ state: "waiting" }}>
           <AppShell
             isAdmin={false}

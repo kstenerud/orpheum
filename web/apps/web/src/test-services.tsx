@@ -3,7 +3,6 @@
 import { createApi } from "@orpheum/sdk/client";
 import type { JSX, ReactNode } from "react";
 
-import { InputLayer } from "./input-layer.tsx";
 import { createNavigation } from "./navigation.ts";
 import type { Place } from "./navigation-held-entries.ts";
 import { createSession } from "./session.ts";
@@ -230,11 +229,11 @@ export function testServices(
   };
 }
 
-/** Wraps a tree in test services, with the input layer the app runs every screen under. */
+/**
+ * Wraps a tree in test services, with no input layer: a screen hears no keys but its own, as one
+ * rendered alone does (input-told.ts). A test of input or focus renders under withInputLayer
+ * (test-input-layer.tsx).
+ */
 export function withServices(tree: ReactNode, services: Services = testServices()): JSX.Element {
-  return (
-    <ServicesContext value={services}>
-      <InputLayer>{tree}</InputLayer>
-    </ServicesContext>
-  );
+  return <ServicesContext value={services}>{tree}</ServicesContext>;
 }

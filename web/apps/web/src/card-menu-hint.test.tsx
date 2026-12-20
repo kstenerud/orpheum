@@ -12,7 +12,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardHoldOpensAfterMs } from "./card-hold.ts";
 import { useCardMenu, useCardPlace } from "./card-menu-hint.ts";
 import { mount, type Mounted, keyEvent, type KeyEventInit } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 
 /** A Fire TV's Silk, whose remote's arrows move focus. */
 const fireTvSilk =
@@ -59,7 +60,7 @@ describe("the hint on a focused card (D597 §4)", () => {
 
   it("goes as OK is held on the card, which keeps focus", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
-    mounted = await mount(withServices(<Card />, testServices(undefined, "/")));
+    mounted = await mount(withInputLayer(<Card />, testServices(undefined, "/")));
     const link = mounted.container.querySelector<HTMLElement>(".poster-card__link");
     act(() => {
       link?.focus();

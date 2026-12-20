@@ -18,7 +18,7 @@ import { arrivalMark, beforeArrivalMark, readThroughMark } from "./focus-navigat
 import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** A page of a control, three screens of text, and another control. */
 const longPage = (
@@ -39,7 +39,7 @@ describe("an arrow over a page of text", () => {
 
   it("scrolls through the text a step at a time before the control after it takes focus, both ways", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(longPage));
+    mounted = await mount(withInputLayer(longPage));
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("above");
     const scrolls: number[] = [];
@@ -72,7 +72,7 @@ describe("an arrow on a text read through", () => {
   it("scrolls its box a step at a time before the control after it takes focus, both ways", async () => {
     await page.viewport(960, 480);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <main>
           <div style={{ height: "300px", overflowY: "auto" }}>
             <button type="button">above</button>
@@ -151,7 +151,7 @@ describe("an arrow with nothing in line that way", () => {
 
   it("goes to the nearest control off the line from a loose control, and stays at a grid's short last row", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(offTheLinePage));
+    mounted = await mount(withInputLayer(offTheLinePage));
     document.querySelector<HTMLElement>('[aria-label="code"]')?.focus();
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement?.textContent).toBe("activate");
@@ -198,7 +198,7 @@ describe("an arrow towards what stands at a side of the screen (D722 §11)", () 
 
   it("goes to it from a row with none of it in line, and only once the row has nothing more that way", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(sidePage));
+    mounted = await mount(withInputLayer(sidePage));
     document.querySelector<HTMLElement>('a[href="#two"]')?.focus();
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement?.textContent).toBe("one");
@@ -256,7 +256,7 @@ describe("Up from a page's content with nothing in it straight above", () => {
 
   it("goes to what is above in the page before the banner straight above, then the banner", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(shortListPage));
+    mounted = await mount(withInputLayer(shortListPage));
     document.querySelector<HTMLElement>('a[href="#one"]')?.focus();
     await userEvent.keyboard("{ArrowUp}");
     expect(document.activeElement?.textContent).toBe("search");
@@ -310,7 +310,7 @@ describe("an arrow over a large grid", () => {
   // take focus is asked of the winner alone, and the grid is not read again when the search widens.
   it("asks whether a tile can take focus only of the nearest, and reads the grid once as it widens", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(largeGridPage));
+    mounted = await mount(withInputLayer(largeGridPage));
     document.querySelector<HTMLElement>('a[href="#tile-0"]')?.focus();
     const down = await readingsDuring(() => userEvent.keyboard("{ArrowDown}"));
     // The hidden tile straight below is passed over for the next drawn one.
@@ -357,12 +357,12 @@ describe("Down from a grid's last row while its next page loads (the owner, 2026
 
   it("stays on the tile while the grid grows, and leaves for the letters once it does not", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(growingGridPage(true)));
+    mounted = await mount(withInputLayer(growingGridPage(true)));
     document.querySelector<HTMLElement>('a[href="#tile-4"]')?.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("tile 4");
     mounted.unmount();
-    mounted = await mount(withServices(growingGridPage(false)));
+    mounted = await mount(withInputLayer(growingGridPage(false)));
     document.querySelector<HTMLElement>('a[href="#tile-4"]')?.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("Y");
@@ -408,7 +408,7 @@ describe("an arrow entering the page from the banner over the alphabet rail", ()
 
   it("goes back to the list's tools it left, and only an arrow entering the rail goes to its letter", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(railUnderTheBannerPage));
+    mounted = await mount(withInputLayer(railUnderTheBannerPage));
     document.querySelector<HTMLElement>("main > button")?.focus();
     await userEvent.keyboard("{ArrowUp}");
     expect(document.activeElement?.textContent).toBe("home");
@@ -444,7 +444,7 @@ describe("Down to a poster below the window's bottom edge (the owner, 2026-11-17
 
   it("shows the poster's focus ring whole above the edge, as it does below the banner going up", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(tallColumnPage));
+    mounted = await mount(withInputLayer(tallColumnPage));
     document.querySelector<HTMLElement>('a[href="#upper"]')?.focus();
     await userEvent.keyboard("{ArrowDown}");
     const lower = document.activeElement;
@@ -469,7 +469,7 @@ describe("Up to a row the page's top shows whole (the lead's Fire TV, 2026-12-13
   it("scrolls to the page's top, its heading clear of the banner, not only as far as the row needs", async () => {
     await page.viewport(960, 480);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <main style={{ height: "1600px" }}>
           <div data-focus-covers-top="" style={{ position: "fixed", top: 0, height: "60px" }} />
           <h1 style={{ margin: "80px 0 0", height: "40px" }}>Heading</h1>
@@ -491,7 +491,7 @@ describe("Up to a row the page's top shows whole (the lead's Fire TV, 2026-12-13
   it("scrolls only as far as it needs to one the page's top would not show whole", async () => {
     await page.viewport(960, 480);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <main style={{ height: "1600px" }}>
           <div data-focus-covers-top="" style={{ position: "fixed", top: 0, height: "60px" }} />
           <p style={{ margin: 0, height: "400px" }}>Above.</p>
@@ -539,7 +539,7 @@ describe("Up to a row of posters under its heading (the owner, 2026-12-14)", () 
   /** The card and the row's heading, the page scrolled so the card's top is above the banner's edge. */
   async function scrolledPastTheRow(): Promise<{ card: HTMLElement; heading: Element }> {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(rowUnderItsHeadingPage));
+    mounted = await mount(withInputLayer(rowUnderItsHeadingPage));
     const card = page.getByRole("link", { name: "card" }).element() as HTMLElement;
     window.scrollTo(0, 400);
     return { card, heading: page.getByRole("heading", { name: "Row" }).element() };
@@ -640,7 +640,7 @@ describe("Down from the way up (a walk of staging, 2026-11-28)", () => {
 
   it("goes to the page's arrival beside what is under it, not past it to the list below", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(titlePage));
+    mounted = await mount(withInputLayer(titlePage));
     document.querySelector<HTMLElement>('a[href="#up"]')?.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("play");
@@ -650,7 +650,7 @@ describe("Down from the way up (a walk of staging, 2026-11-28)", () => {
 
   it("goes to what lies between it and the arrival first", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withServices(listPage));
+    mounted = await mount(withInputLayer(listPage));
     document.querySelector<HTMLElement>('a[href="#up"]')?.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("tools");

@@ -15,7 +15,8 @@ import type { Navigation } from "./navigation.ts";
 import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
 import { buttonWithText, debugPanelIf, fire, mount, type Mounted } from "./test-dom.tsx";
 import { FakeConnection, heldStorage } from "./test-data-cap.ts";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import {
   tracksNoting,
   ways,
@@ -58,7 +59,7 @@ describe("⁝'s data use (D488)", () => {
 
   it("lists Automatic, then one choice per rung the film is offered, highest first, in GB per hour, and never the original (R72)", async () => {
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <DebugToolsContext value={debugPanelIf(true)}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext value={{ ...ways, onOriginalChosen: () => undefined }}>
@@ -111,11 +112,11 @@ describe("⁝'s data use (D488)", () => {
         </PlayerTracksContext>
       </DebugToolsContext>
     );
-    mounted = await mount(withServices(menus(undefined)));
+    mounted = await mount(withInputLayer(menus(undefined)));
     expect(buttonWithText(document.body, "Play the original file")).toBeUndefined();
     mounted.unmount();
     const panel = debugPanelIf(true);
-    mounted = await mount(withServices(menus(panel)));
+    mounted = await mount(withInputLayer(menus(panel)));
     expect(buttonWithText(mounted.container, "Play the original file")).toBeUndefined();
     await opened(mounted, "Settings");
     await choosing(mounted, "Quality: Automatic›");
@@ -132,7 +133,7 @@ describe("⁝'s data use (D488)", () => {
   it("orders ⚙ as the spec does: Quality, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)", async () => {
     const panel = debugPanelIf(true);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <DebugToolsContext value={panel}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext
@@ -246,7 +247,7 @@ describe("⁝'s data use (D488)", () => {
 
   it("is told the height the film plays at by the page's ways", async () => {
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
           <PlayerMenusContext value={{ ...ways, playingHeight: 1080 }}>
             <PlayerMenus
@@ -265,7 +266,7 @@ describe("⁝'s data use (D488)", () => {
   it("lists the film's own picture as one more rung, and offers its original under a cap at or above the file's rate (D491)", async () => {
     const panel = debugPanelIf(true);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <DebugToolsContext value={panel}>
           <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
             <PlayerMenusContext

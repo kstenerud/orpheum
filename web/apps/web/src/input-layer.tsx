@@ -19,7 +19,7 @@ import { useServices } from "./services.ts";
  * history entry.
  */
 export function InputLayer(props: { readonly children: ReactNode }): JSX.Element {
-  // One layer a page: a test's services give one, around an app that starts its own.
+  // One layer a page: a test's withInputLayer gives one, around an app that starts its own.
   const outer = use(InputContext);
   return outer === undefined ? (
     <RunningInputLayer>{props.children}</RunningInputLayer>

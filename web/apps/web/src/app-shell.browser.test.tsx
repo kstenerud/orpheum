@@ -19,7 +19,8 @@ import { AppShell } from "./app-shell.tsx";
 import { PosterGrid } from "./browse.tsx";
 import { IsAdminContext } from "./is-admin.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Entry } from "./items-pages.ts";
 
@@ -42,7 +43,7 @@ async function drawn(
   path?: string,
 ): Promise<void> {
   const services = path === undefined ? undefined : testServices("token", path);
-  const mounted = await mount(withServices(tree, services));
+  const mounted = await mount(withInputLayer(tree, services));
   try {
     await check(mounted);
   } finally {

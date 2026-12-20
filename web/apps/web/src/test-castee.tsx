@@ -9,7 +9,7 @@ import { uprightQuery } from "./input-mode.ts";
 import type { CasteePlay } from "./play-castee.tsx";
 import { LiveProvider } from "./live.tsx";
 import { click, mount, servedBy, type Answers, type Heard, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { liveAndSession } from "./test-together.ts";
 import type { Upward } from "./upward.ts";
 import { overlayUpClass } from "./overlay-up.ts";
@@ -224,7 +224,8 @@ export interface RemoteShown {
 /**
  * shown.remote (CasteePlay, which each test imports itself: a lazily loaded screen,
  * home-imports.test.ts) on film 4's Play page, its live connection saying the cast this device sends, its
- * session joined; what it was told of playing the film here again.
+ * session joined, under the input layer, as a remote's keys reach it; what it was told of playing the
+ * film here again.
  */
 export async function castingRemote(
   answers: Parameters<typeof servedBy>[0],
@@ -252,7 +253,7 @@ export async function castingRemote(
   );
   const sockets = liveAndSession();
   const mounted = await mount(
-    withServices(
+    withInputLayer(
       <PlayUpwardContext value={shown.upward}>
         <LiveProvider>
           <Remote castId={9} fileId={4} onPlayHere={shown.onPlayHere} />

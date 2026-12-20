@@ -19,7 +19,8 @@ import { AppShell } from "./app-shell.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { computedAs } from "./test-parts.ts";
 
 /** The open panel and the area of its places, Home to Libraries (D724 §2). */
@@ -82,7 +83,7 @@ function shell(
   } = {},
 ): JSX.Element {
   const { at, needing } = more;
-  return withServices(
+  return withInputLayer(
     <ShellReadContext
       value={{ state: "read", shell: { libraries, ...needing } as unknown as ShellBody }}
     >

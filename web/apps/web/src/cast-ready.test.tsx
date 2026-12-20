@@ -20,7 +20,7 @@ import {
   pressToStartTheCast,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { liveAndSession } from "./test-together.ts";
 
 /** A cast handed to this device with nothing playing: ready, from the Pixel (D364 §5). */
@@ -69,7 +69,7 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
     );
     const sockets = liveAndSession();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <LiveProvider>
           <CastReady />
         </LiveProvider>,
@@ -189,7 +189,7 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
   });
 
   it("says it is not being cast to without a cast waiting ready", async () => {
-    mounted = await mount(withServices(<CastReady />, servedBy({})));
+    mounted = await mount(withInputLayer(<CastReady />, servedBy({})));
     expect(mounted.container.textContent).toContain("This device is not being cast to.");
   });
 });

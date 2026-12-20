@@ -20,7 +20,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -63,7 +63,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const services = servedBy({ "PUT /me/devices/5": [204, undefined] }, heard);
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={550} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={550} />, services),
     );
     holdTheClock();
     expect(mounted.container.textContent).toContain("Sound on this device: 550 ms later");
@@ -78,7 +78,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const services = servedBy({ "PUT /me/devices/5": [204, undefined] }, heard);
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
     );
     const field = mounted.container.querySelector("input");
     expect(field?.getAttribute("aria-label")).toBe(
@@ -105,7 +105,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const services = servedBy({ "PUT /me/devices/5": [204, undefined] }, heard);
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
     );
     holdTheClock();
     press("Sound 50 ms later");
@@ -125,7 +125,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const services = servedBy({ "PUT /me/devices/5": [204, undefined] }, heard);
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
     );
     holdTheClock();
     press("Sound 50 ms earlier");
@@ -143,7 +143,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     });
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={0} />, services),
     );
     holdTheClock();
     press("Sound 50 ms later");
@@ -160,14 +160,14 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const services = servedBy({ "PUT /me/devices/5": [204, undefined] });
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={50} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={50} />, services),
     );
     const less = buttonNamed(mounted.container, "Sound 50 ms earlier");
     await fire(less ?? null, new MouseEvent("click", { bubbles: true }));
     mounted.unmount();
     // The next film's decision was asked for before the change, and still says 50.
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={createRef()} initialMs={50} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={createRef()} initialMs={50} />, services),
     );
     expect(mounted.container.textContent).toContain(
       "Sound on this device: in step with the picture",
@@ -180,7 +180,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const videoRef = createRef<HTMLVideoElement>();
     (videoRef as { current: HTMLVideoElement | null }).current = document.createElement("video");
     mounted = await mount(
-      withServices(<SoundOffsetControl videoRef={videoRef} initialMs={0} />, services),
+      withInputLayer(<SoundOffsetControl videoRef={videoRef} initialMs={0} />, services),
     );
     const earlier = buttonNamed(mounted.container, "Sound 50 ms earlier");
     await fire(earlier ?? null, new MouseEvent("click", { bubbles: true }));
@@ -193,7 +193,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     const services = servedBy({ "PUT /me/devices/5": [204, undefined] });
     services.session.signIn("token", { deviceId: 5 });
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <>
           <SoundOffsetControl videoRef={createRef()} initialMs={0} />
           <SoundOffsetControl videoRef={createRef()} initialMs={0} />
@@ -221,7 +221,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     // timing": a guest's tab has no device of its own to keep it on.
     const heard: Heard[] = [];
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SoundOffsetControl videoRef={createRef()} initialMs={0} />,
         servedBy({}, heard),
       ),
@@ -241,7 +241,7 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     services.session.signIn("token", { deviceId: 5 });
     const panel = newSoundPanel();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SoundPanelContext value={panel}>
           <SoundOffsetControl videoRef={createRef()} initialMs={0} />
           <SoundOffsetControl videoRef={createRef()} initialMs={0} isInAList />

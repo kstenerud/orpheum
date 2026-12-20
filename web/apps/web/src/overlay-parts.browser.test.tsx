@@ -22,7 +22,7 @@ import { PathRefusedNote } from "./loader-path-refused.tsx";
 import { ListOption, ListSubmenu, PickerScreen } from "./list-box.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { BannerNotice } from "./banner-notice.ts";
 
 const widths = [360, 1280, 1920] as const;
@@ -101,7 +101,7 @@ describe("a picker screen (D538)", () => {
     for (const way of ways) {
       it(`takes its menu's place with Back kept at its top, and Back returns, by ${way} at ${String(width)}px`, async () => {
         await page.viewport(width, 600);
-        mounted = await mount(withServices(<MenuWithPicker />));
+        mounted = await mount(withInputLayer(<MenuWithPicker />));
         await press(drawn(".opener"), way);
         const entry = drawn(".list-box__submenu-entry");
         if (way === "remote") {
@@ -184,7 +184,7 @@ describe("a page's banners (D538)", () => {
     for (const way of ways) {
       it(`shows two, warnings first, and the third once one is dismissed by ${way} at ${String(width)}px`, async () => {
         await page.viewport(width, 720);
-        mounted = await mount(withServices(<PageWithBanners />));
+        mounted = await mount(withInputLayer(<PageWithBanners />));
         const words = (): string[] =>
           [...document.querySelectorAll(".banner")].map((banner) => banner.textContent);
         expect(words()).toEqual(["Lost the connection", "Plain wordsRead more"]);
@@ -201,7 +201,7 @@ describe("a page's banners (D538)", () => {
     }
     it(`puts the link under the words in a narrow banner only, at ${String(width)}px`, async () => {
       await page.viewport(width, 720);
-      mounted = await mount(withServices(<PageWithBanners />));
+      mounted = await mount(withInputLayer(<PageWithBanners />));
       const link = drawn(".banner--information .banner__actions > a").getBoundingClientRect();
       const text = drawn(".banner--information .banner__words > span").getBoundingClientRect();
       const isUnder = link.top >= text.bottom - 1;
@@ -217,7 +217,7 @@ describe("the banners while a film fills the window (D538 §1)", () => {
         await page.viewport(width, 720);
         let reloads = 0;
         mounted = await mount(
-          withServices(
+          withInputLayer(
             <>
               <div className="shell">
                 <Banners
@@ -293,7 +293,7 @@ describe("a status note (D538)", () => {
     for (const way of ways) {
       it(`keeps focus on Try again as it is pressed by ${way} at ${String(width)}px`, async () => {
         await page.viewport(width, 720);
-        mounted = await mount(withServices(<ProblemPage />));
+        mounted = await mount(withInputLayer(<ProblemPage />));
         expect(drawn(".status-line--problem").getAttribute("role")).toBe("alert");
         expect(drawn(".status-line--loading").tagName).toBe("OUTPUT");
         // Muted, shown after a moment and softly pulsing, on a page that loaded no title's sheet.

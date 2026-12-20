@@ -16,7 +16,7 @@ import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { SubtitleTrack } from "./subtitle-choice.ts";
 import type { AudioTrack } from "./audio-track.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
@@ -45,7 +45,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
   it("draws 🔈's pop-up as wide as its slider and mute, with no Close", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
           <PlayerMenus
             videoRef={createRef()}
@@ -92,7 +92,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
   it("sets the Subtitles menu's timing in one row, its label in line with the choices' text", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <PlayerTracksContext value={subtitledTracks}>
           <PlayerMenusContext value={ways}>
             <PlayerMenus
@@ -133,7 +133,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     try {
       for (const width of [360, 1280, 1920]) {
         await page.viewport(width, 800);
-        mounted = await mount(withServices(<LiveSubtitleOffset />));
+        mounted = await mount(withInputLayer(<LiveSubtitleOffset />));
         await userEvent.click(page.getByRole("button", { name: "Audio & subtitles", exact: true }));
         const field = page
           .getByRole("textbox", { name: /^Subtitle timing, in seconds/u })
@@ -258,11 +258,11 @@ describe("🔈 under a mouse (R53)", () => {
     await page.viewport(1280, 800);
     // The mouse taken far first, so a mouse left where 🔈 is drawn by an earlier case opens nothing.
     const far = <p style={{ position: "fixed", left: "16px", top: "16px" }}>far</p>;
-    const before = await mount(withServices(far));
+    const before = await mount(withInputLayer(far));
     await userEvent.hover(page.getByText("far"));
     before.unmount();
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <>
           {far}
           <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
@@ -357,7 +357,7 @@ describe("Subtitles and Sound track, opened by a remote's OK", () => {
   async function openedByOk(opener: string, tracks: PlayerTracks): Promise<void> {
     await page.viewport(960, 480);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
           <PlayerTracksContext value={tracks}>
             <PlayerMenus
@@ -504,7 +504,7 @@ function manyTracks(chosen: {
  */
 async function openSound(): Promise<void> {
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <IsAdminContext value>
         <PlayerTracksContext value={{ ...subtitledTracks, boost: boostOff }}>
           <PlayerMenusContext value={{ ...ways, fileSoundOffset: { soundOffsetMs: 0 } }}>

@@ -19,7 +19,7 @@ import { seekAskedEvent, seekRestMs, soughtByOf } from "./seek-ahead.ts";
 import { stopSeekAheadOf } from "./seek-ahead-video.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { playingVideo, press } from "./test-overlay.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { OfferPlace } from "./offer-place.ts";
 import type { ScrubPictures } from "@orpheum/sdk/trickplay";
 import { ForTestersContext } from "./for-testers.tsx";
@@ -110,7 +110,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     Reflect.set(videoRef, "current", video);
     onTestFinished(stopSeekAheadOf.bind(undefined, video)); // let go as the player does (Stage)
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <CommandRightsContext value={shownRights}>
           <div className="film-player__stage">
             <PlayerOverlay
@@ -245,7 +245,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     Reflect.set(videoRef, "current", video);
     onTestFinished(stopSeekAheadOf.bind(undefined, video));
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <ScrubPicturesContext value={tenMinutesOfPictures}>
           <div className="film-player__stage">
             <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
@@ -279,7 +279,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
       Reflect.set(videoRef, "current", video);
       onTestFinished(stopSeekAheadOf.bind(undefined, video));
       mounted = await mount(
-        withServices(
+        withInputLayer(
           <ScrubPicturesContext value={tenMinutesOfPictures}>
             <div className="film-player__stage">
               <PlayerOverlay
@@ -582,7 +582,7 @@ describe("the player's full-screen overlay on a computer (D407 §6)", () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div
           className={isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"}
         >
@@ -648,7 +648,7 @@ describe("the player's full-screen overlay on a computer (D407 §6)", () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div className="film-player__stage">
           <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
         </div>,
@@ -726,7 +726,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <PlayUpwardContext value={{ crumbs: [], here: "Film" }}>
           <ForTestersContext value={document.createElement("div")}>
             <PlayerTracksContext value={tracks}>

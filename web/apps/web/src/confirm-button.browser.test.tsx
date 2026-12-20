@@ -19,7 +19,7 @@ import { page, userEvent } from "vitest/browser";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { mount as mountTree, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 const mounts: Mounted[] = [];
 
@@ -196,7 +196,7 @@ describe("the confirm, by every way of pressing, at each width", () => {
         await page.viewport(width, 720);
         let confirmed = 0;
         await mount(
-          withServices(
+          withInputLayer(
             <PageWithConfirm
               onConfirm={() => {
                 confirmed += 1;
@@ -239,7 +239,7 @@ describe("a confirm opened from a dialog replaces it (D538 §5)", () => {
       await page.viewport(1280, 720);
       let confirmed = 0;
       await mount(
-        withServices(
+        withInputLayer(
           <DialogWithConfirm
             onConfirm={() => {
               confirmed += 1;

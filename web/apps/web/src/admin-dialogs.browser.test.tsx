@@ -21,7 +21,7 @@ import { InviteDialog } from "./people-dialogs.tsx";
 import { SystemBackups } from "./system-backups.tsx";
 import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;
@@ -88,7 +88,7 @@ afterEach(() => {
 
 describe("People's Invite someone", () => {
   beforeEach(async () => {
-    mounted = await mount(withServices(<Inviting />, servedBy({})));
+    mounted = await mount(withInputLayer(<Inviting />, servedBy({})));
   });
 
   it("starts on its field at a click, and Escape gives focus back to Invite someone", async () => {
@@ -143,7 +143,7 @@ describe("People's Invite someone", () => {
 describe("System's Back up now", () => {
   beforeEach(async () => {
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <SystemBackups />,
         servedBy({ "GET /backups": [200, { directory: "/srv/orpheum/backups", backups: [] }] }),
       ),

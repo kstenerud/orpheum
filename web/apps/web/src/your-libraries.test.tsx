@@ -13,7 +13,8 @@ import { parseRoute, routeHref } from "./router.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { MeContext, type Me } from "./signed-in-me.ts";
 import { buttonNamed, click, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { YourLibraries } from "./your-libraries.tsx";
 
 const ignore = (): void => undefined;
@@ -107,7 +108,7 @@ async function pageShown(server: Server = "keeps"): Promise<{
   const shell = { libraries } as unknown as ShellBody;
   const me = { state: "loaded", value: signedIn } as const;
   const mounted = await mount(
-    withServices(
+    withInputLayer(
       <MeContext value={{ me, readMeAgain: ignore, keepMe: ignore }}>
         <ShellReadContext value={{ state: "read", shell }}>
           <ShellWithServer

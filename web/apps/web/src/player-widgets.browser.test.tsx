@@ -37,7 +37,7 @@ import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { computedAs, isRingShown } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { UiGallery } from "./ui-gallery.tsx";
 import type { Upward } from "./upward.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
@@ -47,7 +47,7 @@ async function drawn(
   tree: Parameters<typeof mount>[0],
   check: (mounted: Mounted) => Promise<void> | void,
 ): Promise<void> {
-  const mounted = await mount(withServices(tree));
+  const mounted = await mount(withInputLayer(tree));
   try {
     await check(mounted);
   } finally {

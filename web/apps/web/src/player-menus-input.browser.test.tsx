@@ -19,7 +19,7 @@ import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { IsAdminContext } from "./is-admin.ts";
 
@@ -109,7 +109,7 @@ async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
   forgetSoundOffsetSetInThisTab();
   const noted: Noted = { audio: [], boost: [] };
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <div style={{ position: "fixed", right: "16px", bottom: "16px", display: "flex" }}>
         <IsAdminContext value>
           <PlayerTracksContext value={tracksNoting(noted)}>

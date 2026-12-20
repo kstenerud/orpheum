@@ -31,7 +31,7 @@ import {
   unanswered,
 } from "./test-dom.tsx";
 import { useRoute } from "./services.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import { chooseSort, closeCriteria, narrowByName, openCriteria } from "./test-list-criteria.tsx";
 import type { Entry } from "./items-pages.ts";
 
@@ -102,7 +102,7 @@ async function mountFilms(answers: Answer | readonly Answer[], heard: Heard[]): 
   const services = servedBy({ "GET /items": answers }, heard);
   return await mount(
     <BackgroundChangesContext value={neverAsks}>
-      {withServices(<RoutedBrowse />, services)}
+      {withInputLayer(<RoutedBrowse />, services)}
     </BackgroundChangesContext>,
   );
 }
@@ -245,7 +245,7 @@ describe("Films' whole list, read in one request (D475)", () => {
     const services = servedBy({ "GET /items": [wholeList, unanswered] }, heard);
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<BackAndForth />, services)}
+        {withInputLayer(<BackAndForth />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector('a[href="/titles/6"]') !== null);
@@ -308,7 +308,7 @@ describe("the rail's first frame is its settled one", () => {
     const services = servedBy({ "GET /items": [unanswered] }, []);
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<FilmsAndFirstFrame />, services)}
+        {withInputLayer(<FilmsAndFirstFrame />, services)}
       </BackgroundChangesContext>,
     );
     expect(firstFrames).toEqual([[]]);
@@ -319,7 +319,7 @@ describe("the rail's first frame is its settled one", () => {
     const services = servedBy({ "GET /items": [wholeList, wholeList] }, []);
     const revisited = await mountToRevisit(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<FilmsAndFirstFrame />, services)}
+        {withInputLayer(<FilmsAndFirstFrame />, services)}
       </BackgroundChangesContext>,
     );
     mounted = revisited;
@@ -355,7 +355,7 @@ describe("Films' and Series' rail shows only letters that lead somewhere (D349 ย
     services.navigation.replace({ screen: "browse", library: 2 });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse />, services)}
+        {withInputLayer(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
@@ -383,7 +383,7 @@ describe("Films' and Series' search (the owner, 2026-10-30)", () => {
     );
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse />, services)}
+        {withInputLayer(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
@@ -420,7 +420,7 @@ describe("Films' search and sort, kept in the address for Back to return to", ()
     });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse />, services)}
+        {withInputLayer(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".poster-grid") !== null);
@@ -452,7 +452,7 @@ describe("Films' search and sort, kept in the address for Back to return to", ()
     });
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse />, services)}
+        {withInputLayer(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => titlesHeard(heard).length >= 1);
@@ -485,7 +485,7 @@ describe("the rail follows a name sort's direction (D366 ยง4)", () => {
     );
     mounted = await mount(
       <BackgroundChangesContext value={neverAsks}>
-        {withServices(<RoutedBrowse />, services)}
+        {withInputLayer(<RoutedBrowse />, services)}
       </BackgroundChangesContext>,
     );
     await settleUntil(() => mounted?.container.querySelector(".alphabet-rail") !== null);

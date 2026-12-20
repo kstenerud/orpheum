@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import { RouteChooser, type Choice } from "./route-chooser.tsx";
 import { buttonNamed, click, fire, mount, type Mounted } from "./test-dom.tsx";
-import { fakePlace, testServices, withServices, type FakePlace } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { fakePlace, testServices, type FakePlace } from "./test-services.tsx";
 
 let shown: Mounted | undefined;
 
@@ -23,7 +24,7 @@ describe("a chooser", () => {
   // that it would bring up a choice list".
   it("says it opens a list, by a chevron and to a screen reader, and whether it is open", async () => {
     shown = await mount(
-      withServices(
+      withInputLayer(
         <RouteChooser
           fieldLabel="Season"
           current="Season 1"
@@ -74,7 +75,7 @@ async function libraryChooser(): Promise<{
   const navigation = createNavigation(place, false);
   navigation.go({ screen: "browse", library: 1 });
   shown = await mount(
-    withServices(<RouteChooser fieldLabel="Library" current="Films" options={libraries} />, {
+    withInputLayer(<RouteChooser fieldLabel="Library" current="Films" options={libraries} />, {
       ...testServices(),
       navigation,
     }),

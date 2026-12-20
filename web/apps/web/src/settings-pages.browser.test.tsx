@@ -30,7 +30,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { isRingShown, partWidths, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { Setting } from "./setting-values.ts";
 
 let input: Input | undefined;
@@ -93,7 +93,7 @@ async function mountSettings(
     "token",
   );
   services.navigation.go({ screen: "settings" });
-  const mounted = await mount(withServices(<SettingsHere />, services));
+  const mounted = await mount(withInputLayer(<SettingsHere />, services));
   // The index holds one Loading… under its heading until its reads answered: its links are the page.
   await expect.poll(() => document.querySelectorAll("main a").length).toBeGreaterThan(0);
   return mounted;

@@ -25,7 +25,7 @@ import { SoundOnPill } from "./sound-on-pill.tsx";
 import { StillWatching } from "./still-watching.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isOverlapping, isRingShown, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 import type { Upward } from "./upward.ts";
 import { useTellsOffered } from "./offer-place.ts";
 import { UpNextCard } from "./up-next-card.tsx";
@@ -89,7 +89,7 @@ async function drawnOn(
   Reflect.set(videoRef, "current", video);
   mounted.push(
     await mount(
-      withServices(
+      withInputLayer(
         <PlayUpwardContext value={episodeUpward}>
           <div
             className="film-player__stage"

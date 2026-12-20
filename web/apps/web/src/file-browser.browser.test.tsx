@@ -19,7 +19,7 @@ import { ChooseOpener } from "./file-browser-choose.tsx";
 import { startInput, type Input } from "./input-commands.ts";
 import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;
@@ -28,7 +28,7 @@ beforeEach(async () => {
   input = startInput({ goBack: () => false });
   await page.viewport(1280, 800);
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <main>
         <button type="button">behind</button>
         <ChooseOpener

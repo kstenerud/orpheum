@@ -16,7 +16,7 @@ import { page, userEvent } from "vitest/browser";
 import { dangerousMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { mount as mountTree, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** What this file's tests mounted, taken down after each that failed before its own unmount. */
 const mounts: Mounted[] = [];
@@ -89,7 +89,7 @@ describe("a modal dialog, laid out by a real browser", () => {
         .querySelector("dialog[open]")
         ?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 2, clientY: 2 }));
     };
-    const closing = await mount(withServices(<PageWithADialog />));
+    const closing = await mount(withInputLayer(<PageWithADialog />));
     await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
     pressOutside();
     await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(0);
@@ -100,7 +100,7 @@ describe("a modal dialog, laid out by a real browser", () => {
   it("draws no cross of its own, only what it holds", async () => {
     await page.viewport(960, 600);
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog label="Which" onClose={() => undefined}>
           <p>{"A first line long enough to reach the dialog's far side, ".repeat(4)}</p>
         </ModalDialog>,
@@ -111,7 +111,7 @@ describe("a modal dialog, laid out by a real browser", () => {
   });
 
   it("keeps the arrows among its own controls, and closes on a remote's Back", async () => {
-    const mounted = await mount(withServices(<PageWithADialog />));
+    const mounted = await mount(withInputLayer(<PageWithADialog />));
     const names = async (keys: string): Promise<string | null | undefined> => {
       await userEvent.keyboard(keys);
       return document.activeElement?.textContent;
@@ -156,7 +156,7 @@ describe("a modal dialog, laid out by a real browser", () => {
         </>
       );
     }
-    const mounted = await mount(withServices(<Opened />));
+    const mounted = await mount(withInputLayer(<Opened />));
     const opener = page.getByRole("button", { name: "opener" }).element();
     const openAndClose = async (): Promise<void> => {
       await userEvent.click(opener);
@@ -212,7 +212,7 @@ function PageWithAnOpener(): JSX.Element {
 describe("a modal dialog closed", () => {
   it("gives focus back to its opener, closed by Back, by Escape and by a press outside", async () => {
     await page.viewport(960, 480);
-    const mounted = await mount(withServices(<PageWithAnOpener />));
+    const mounted = await mount(withInputLayer(<PageWithAnOpener />));
     const opener = page.getByRole("button", { name: "opener" }).element();
     const opened = async (): Promise<void> => {
       if (opener instanceof HTMLElement) {
@@ -250,7 +250,7 @@ describe("a modal dialog closed", () => {
   // Cancel scrolled out under the foot.
   it("takes Down to a control of its body scrolled out of sight before its foot's Done", async () => {
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog
           label="Long"
           onClose={() => undefined}
@@ -279,7 +279,7 @@ describe("a modal dialog closed", () => {
 
   it("stops Tab only on its controls, never on its own body, however long it is", async () => {
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog label="Long" onClose={() => undefined}>
           <button type="button">first</button>
           <div style={{ height: "3000px" }} />
@@ -331,7 +331,7 @@ function DialogOf(props: {
 describe("where a dialog's focus arrives as it opens (D421)", () => {
   it("arrives on its first choice not marked a dangerous action", async () => {
     const mounted = await mount(
-      withServices(<DialogOf choices={["Erase", "Keep it", "Other"]} dangerous={["Erase"]} />),
+      withInputLayer(<DialogOf choices={["Erase", "Keep it", "Other"]} dangerous={["Erase"]} />),
     );
     await expect.poll(() => document.activeElement?.textContent).toBe("Keep it");
     // eslint-disable-next-line no-restricted-syntax -- proves focus is still there a frame later
@@ -343,7 +343,7 @@ describe("where a dialog's focus arrives as it opens (D421)", () => {
   it("arrives on no choice where every one is dangerous, nor on its Close, until the person moves onto one", async () => {
     const pressed: string[] = [];
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <DialogOf
           choices={["Erase", "Wipe"]}
           dangerous={["Erase", "Wipe"]}
@@ -364,10 +364,10 @@ describe("where a dialog's focus arrives as it opens (D421)", () => {
   });
 
   it("arrives on its first choice where none is marked, as before, and on itself where it offers nothing", async () => {
-    const marked = await mount(withServices(<DialogOf choices={["One", "Two"]} />));
+    const marked = await mount(withInputLayer(<DialogOf choices={["One", "Two"]} />));
     await expect.poll(() => document.activeElement?.textContent).toBe("One");
     marked.unmount();
-    const bare = await mount(withServices(<DialogOf choices={[]} />));
+    const bare = await mount(withInputLayer(<DialogOf choices={[]} />));
     const dialog = document.querySelector("dialog[open]");
     await expect.poll(() => document.activeElement).toBe(dialog);
     // eslint-disable-next-line no-restricted-syntax -- proves focus is still there a frame later
@@ -381,7 +381,7 @@ describe("where a dialog's focus arrives as it opens (D421)", () => {
 describe("a modal dialog's looks, named options rather than a class", () => {
   it("is wider when wide, and its top edge the warning yellow when so marked", async () => {
     const plain = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog label="Plain" onClose={() => undefined}>
           <p>words</p>
         </ModalDialog>,
@@ -392,7 +392,7 @@ describe("a modal dialog's looks, named options rather than a class", () => {
     const plainEdge = plainBox === null ? "" : getComputedStyle(plainBox).borderTopColor;
     plain.unmount();
     const wide = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog label="Wide" isWide mark="warning" onClose={() => undefined}>
           <p>words</p>
         </ModalDialog>,

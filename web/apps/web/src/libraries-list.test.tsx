@@ -10,7 +10,8 @@ import { AppShell } from "./app-shell.tsx";
 import type { LibraryOrder } from "./navigation-places.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, click, fire, mount, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 
 const ignore = (): void => undefined;
 
@@ -73,7 +74,7 @@ async function shellAt(
   const written: LibraryOrder[] = [];
   const shell = { libraries } as unknown as ShellBody;
   const mounted = await mount(
-    withServices(
+    withInputLayer(
       <ShellReadContext value={{ state: "read", shell }}>
         <ShellWithServer
           server={server}
@@ -234,7 +235,7 @@ describe("the list of a person's libraries (D722 §5)", () => {
     const services = testServices("token", "/");
     const shell = { libraries: libraries.slice(0, 1) } as unknown as ShellBody;
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ShellReadContext value={{ state: "read", shell }}>
           <ShellWithServer server="keeps" written={ignore} />
         </ShellReadContext>,

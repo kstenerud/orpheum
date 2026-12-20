@@ -18,7 +18,8 @@ import { page, userEvent } from "vitest/browser";
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { computedAs } from "./test-parts.ts";
 import { onTelevision } from "./test-television.ts";
 
@@ -50,7 +51,7 @@ function shell(
   reached: readonly unknown[] = libraries,
   read: "waiting" | "read" = "read",
 ): JSX.Element {
-  return withServices(
+  return withInputLayer(
     <ShellReadContext
       value={
         read === "read"

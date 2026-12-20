@@ -18,7 +18,7 @@ import { DropDown } from "./drop-down.tsx";
 import { ListOption, ListSubmenu } from "./list-box.tsx";
 import { ActionChooser } from "./route-chooser.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** The screens the lists are opened on: a computer's, a Fire TV's page in Silk, and a phone's. */
 const screens = [
@@ -79,7 +79,7 @@ describe.each(screens)("a drop-down's list on $name", ({ width, height, isPhone 
   it.each(spots)("opens at its button at the $name, inside the screen", async (spot) => {
     await page.viewport(width, height);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <>
           <div style={{ height: "300vh" }} />
           <div style={{ position: "fixed", left: spot.left, top: spot.top }}>
@@ -130,7 +130,7 @@ describe.each(screens)("a drop-down's list on $name", ({ width, height, isPhone 
   it("draws no Close, its first place opening in view with its whole focus ring", async () => {
     await page.viewport(width, height);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <ActionChooser
           fieldLabel="Order"
           isFieldLabelShown={false}
@@ -159,7 +159,7 @@ describe.each(screens)("a drop-down's list on $name", ({ width, height, isPhone 
   it("opens on its choice with a place either side of it in view, from a button at the screen's bottom", async () => {
     await page.viewport(width, height);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div style={{ position: "fixed", left: "40%", bottom: "4px" }}>
           <ActionChooser
             fieldLabel="Order"
@@ -192,7 +192,7 @@ describe.each(screens)("a drop-down's list on $name", ({ width, height, isPhone 
     // Low enough that the list scrolls within itself.
     await page.viewport(width, Math.min(height, 360));
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <ActionChooser
           fieldLabel="Order"
           isFieldLabelShown={false}
@@ -289,7 +289,7 @@ describe("a short list near a short window's bottom (1920×600)", () => {
   ): Promise<HTMLElement> {
     await page.viewport(width, height);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div className="test-spot" style={{ position: "fixed", left: "40%", top: "45%" }}>
           <ActionChooser
             fieldLabel="Season"
@@ -401,7 +401,7 @@ describe.each(screens)("a submenu taking its list's place on $name (D490)", ({ w
   it("is laid at the button again, inside the screen, from a short list at the screen's bottom", async () => {
     await page.viewport(width, height);
     mounted = await mount(
-      withServices(
+      withInputLayer(
         <div style={{ position: "fixed", left: "40%", top: "calc(100% - 3rem)" }}>
           <DropDown
             label="Settings"

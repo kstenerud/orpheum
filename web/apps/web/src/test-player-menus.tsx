@@ -11,6 +11,7 @@ import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-
 import type { Control } from "./control-set.ts";
 import { SubtitleControls } from "./subtitles.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 import { testServices, withServices } from "./test-services.tsx";
 import { useSubtitleChoice, type SubtitleTrack } from "./subtitle-choice.ts";
@@ -178,12 +179,15 @@ export function videoOnTheDefaultLadder(
   return { current: video };
 }
 
-/** ⁝ over a film on the core's default rungs, over services (by default a test's own). */
+/**
+ * ⁝ over a film on the core's default rungs, over services (by default a test's own), under the
+ * input layer: a test of it takes a TV's keys.
+ */
 export async function drawnOnTheLadder(
   services: ReturnType<typeof testServices> = testServices(),
 ): Promise<Mounted> {
   return await mount(
-    withServices(
+    withInputLayer(
       <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
         <PlayerMenusContext value={ways}>
           <PlayerMenus

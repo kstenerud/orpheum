@@ -11,7 +11,8 @@ import { DropDown } from "./drop-down.tsx";
 import { ListEntry, ListOption, ListSubmenu } from "./list-box.tsx";
 import { createNavigation } from "./navigation.ts";
 import { buttonNamed, click, fire, mount, keyEvent } from "./test-dom.tsx";
-import { fakePlace, testServices, withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { fakePlace, testServices } from "./test-services.tsx";
 
 /** A drop-down of two places, around which tree is drawn. */
 function twoPlaces(around: (tree: ReactNode) => ReactNode): ReactNode {
@@ -55,7 +56,7 @@ describe("a drop-down", () => {
   });
 
   it("opens on its current place", async () => {
-    const mounted = await mount(twoPlaces((tree) => withServices(tree)));
+    const mounted = await mount(twoPlaces((tree) => withInputLayer(tree)));
     await fire(
       mounted.container.querySelector(".opener"),
       new MouseEvent("click", { bubbles: true }),
@@ -86,7 +87,7 @@ describe("a drop-down", () => {
   it("tells nothing of a Left that closed it", async () => {
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
-    const mounted = await mount(twoPlaces((tree) => withServices(tree)));
+    const mounted = await mount(twoPlaces((tree) => withInputLayer(tree)));
     await fire(
       mounted.container.querySelector(".opener"),
       new MouseEvent("click", { bubbles: true }),
@@ -101,7 +102,7 @@ describe("a drop-down", () => {
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <DropDown
           label="Which"
           opener="Open"
@@ -136,7 +137,7 @@ describe("a drop-down", () => {
   it("tells each opening and closing, and closes as full screen changes (D407 §8)", async () => {
     const told: boolean[] = [];
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <DropDown
           label="Which"
           opener="Open"
@@ -163,7 +164,7 @@ describe("a drop-down", () => {
 
   it("stays open at a press of a place marked to keep it open, a stepper's", async () => {
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <DropDown label="Which" opener="Open" openerClassName="opener" openerNaming={{}}>
           <ListEntry isKeptOpen>
             <button type="button">later</button>
@@ -191,7 +192,7 @@ describe("a drop-down", () => {
 
   it("closes when one of its places is chosen, on a press outside it, and on Escape, drawing no Close", async () => {
     const services = testServices("token", "/browse?library=1");
-    const mounted = await mount(withServices(aMenu(), services));
+    const mounted = await mount(withInputLayer(aMenu(), services));
     const button = mounted.container.querySelector<HTMLElement>(".opener");
     const list = (): HTMLDialogElement | null => mounted.container.querySelector("dialog");
     await click(button);
@@ -217,7 +218,7 @@ describe("a drop-down", () => {
   it("closes on a remote's Back, its button keeping focus, before Back goes anywhere", async () => {
     const services = testServices("token", "/browse?library=1");
     services.navigation.go({ screen: "about" });
-    const mounted = await mount(withServices(aMenu(), services));
+    const mounted = await mount(withInputLayer(aMenu(), services));
     const button = mounted.container.querySelector<HTMLElement>(".opener");
     act(() => {
       button?.focus();
@@ -249,7 +250,7 @@ describe("a drop-down", () => {
     const place = fakePlace("/browse?library=1");
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "about" });
-    const mounted = await mount(withServices(aMenu(), { ...testServices("token"), navigation }));
+    const mounted = await mount(withInputLayer(aMenu(), { ...testServices("token"), navigation }));
     await click(mounted.container.querySelector(".opener"));
     expect(mounted.container.querySelector("dialog")).not.toBeNull();
     await act(async () => {
@@ -270,7 +271,7 @@ describe("a drop-down", () => {
 
   // The owner, 2026-10-28: "moving left/right while in a chooser or menu closes it".
   it("closes on Left or Right, focus back on its button", async () => {
-    const mounted = await mount(withServices(aMenu()));
+    const mounted = await mount(withInputLayer(aMenu()));
     const button = mounted.container.querySelector<HTMLElement>(".opener");
     for (const key of ["ArrowLeft", "ArrowRight"]) {
       act(() => {

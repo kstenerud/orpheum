@@ -19,7 +19,7 @@ import { FileBrowser, type Crumb } from "./file-browser.tsx";
 import { startInput, type Input } from "./input-commands.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;
@@ -50,7 +50,7 @@ const longPath = [
 /** The file browser at path, its list empty. */
 async function browserAt(path: readonly string[]): Promise<void> {
   mounted = await mount(
-    withServices(
+    withInputLayer(
       <main>
         <FileBrowser
           use="browse"

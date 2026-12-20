@@ -20,7 +20,7 @@ import { ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { mount as mountTree, type Mounted } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** What this file's tests mounted, taken down after each, a failed one's open dialog with it. */
 const mounts: Mounted[] = [];
@@ -229,7 +229,7 @@ describe("a dialog of parts, at each width", () => {
   for (const width of widths) {
     it(`keeps its heading and its foot in view while its body scrolls, at ${String(width)}px`, async () => {
       await page.viewport(width, 720);
-      await mount(withServices(<PageWithParts />));
+      await mount(withInputLayer(<PageWithParts />));
       await openFirst("mouse");
       const { dialog, head, foot, body, box } = await risenParts();
       expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
@@ -249,7 +249,7 @@ describe("a dialog opened from a dialog replaces it (D538 §5)", () => {
   for (const way of ["mouse", "touch", "keyboard", "remote"] as const) {
     it(`shows one dialog at a time, and brings the first back with focus on Deeper, by ${way}`, async () => {
       await page.viewport(1280, 720);
-      await mount(withServices(<PageWithParts />));
+      await mount(withInputLayer(<PageWithParts />));
       await openFirst(way);
       const deeper = page.getByRole("button", { name: "Deeper" }).element();
       if (!(deeper instanceof HTMLElement)) {
@@ -289,7 +289,7 @@ describe("a press outside a dialog closes it (D538 §3)", () => {
   for (const pointerType of ["mouse", "touch"] as const) {
     it(`closes on a ${pointerType}'s press outside it, focus back on its opener`, async () => {
       await page.viewport(360, 720);
-      await mount(withServices(<PageWithParts />));
+      await mount(withInputLayer(<PageWithParts />));
       const opener = await openFirst(pointerType);
       pressOutside(pointerType);
       await expect.poll(() => document.querySelector("dialog")).toBeNull();
@@ -301,7 +301,7 @@ describe("a press outside a dialog closes it (D538 §3)", () => {
 describe("a dialog by the keyboard and by a remote", () => {
   it("moves by Tab among its own controls with the ring showing, and Escape closes it", async () => {
     await page.viewport(1920, 1080);
-    await mount(withServices(<PageWithParts />));
+    await mount(withInputLayer(<PageWithParts />));
     const opener = await openFirst("keyboard");
     // From Save, its main action, back by Shift+Tab: Cancel, then Deeper; its body is no stop.
     for (const expected of ["Cancel", "Deeper"]) {
@@ -316,7 +316,7 @@ describe("a dialog by the keyboard and by a remote", () => {
 
   it("moves by the arrows alone, OK presses, the ring showing, and focus is never on nothing", async () => {
     await page.viewport(1920, 1080);
-    await mount(withServices(<PageWithParts />));
+    await mount(withInputLayer(<PageWithParts />));
     const opener = await openFirst("remote");
     await userEvent.keyboard("{ArrowLeft}");
     expect(document.activeElement?.textContent).toBe("Cancel");
@@ -334,7 +334,7 @@ describe("a confirm (D538 §4)", () => {
     it(`starts on Cancel, read out as an alert with what it says, at ${String(width)}px`, async () => {
       await page.viewport(width, 720);
       await mount(
-        withServices(
+        withInputLayer(
           <ConfirmDialog
             question="Remove the folder?"
             consequence="It is never scanned again."

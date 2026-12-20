@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { GrownFromOpener } from "./popover.tsx";
 import { fire, mount, keyEvent } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 describe("a modal dialog (the owner, 2026-10-11)", () => {
   it("opens as the browser's modal, and Escape closes it without reaching the page", async () => {
@@ -39,7 +39,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
   it("has no cross, and one with nothing to do closes by the Done at its foot", async () => {
     const onClose = vi.fn();
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog label="Gran" onClose={onClose} footer={<DialogClose onClose={onClose} />}>
           <button type="button">inside</button>
         </ModalDialog>,
@@ -66,7 +66,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
   it("lays out its foot as an ActionRow, its buttons in the row's own frame", async () => {
     const onClose = vi.fn();
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog
           label="Gran"
           heading="Gran"
@@ -100,7 +100,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
     const openerRef = { current: document.createElement("button") };
     document.body.append(openerRef.current);
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <GrownFromOpener openerRef={openerRef} tab={<span>tab sign</span>}>
           <ModalDialog label="Outer" onClose={onClose}>
             <p>inside</p>
@@ -128,7 +128,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
 
   it("is drawn as dialogs are where the button it is under is undefined, a sign not over the film", async () => {
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <GrownFromOpener openerRef={undefined} tab={<span>tab sign</span>}>
           <ModalDialog label="Plain" onClose={() => undefined}>
             <p>inside</p>
@@ -173,7 +173,7 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
   it("closes on a remote's Back, as on Escape, before Back goes anywhere", async () => {
     const onClose = vi.fn();
     const mounted = await mount(
-      withServices(
+      withInputLayer(
         <ModalDialog label="Gran" onClose={onClose}>
           <button type="button">inside</button>
         </ModalDialog>,
