@@ -225,6 +225,7 @@ class ModulesRead(unittest.TestCase):
 
     def test_the_tests_imports_through_relative_paths_and_packages_and_the_configuration(self):
         repo = Repo({**FILES, f"{SRC}/uses-sdk.test.tsx": 'import { x } from "@orpheum/sdk";\nx;\n',
+                     "web/packages/sdk/package.json": '{"exports": {".": "./src/index.ts"}}\n',
                      "web/packages/sdk/src/index.ts": 'export * from "./x.ts";\n',
                      "web/packages/sdk/src/x.ts": "export const x = 1;\n",
                      "web/vitest.config.ts": 'import "./e2e/timings.ts";\n',
@@ -232,10 +233,26 @@ class ModulesRead(unittest.TestCase):
         root = str(repo.root)
         self.assertEqual(web.modules_read(root, ["apps/web/src/list.test.tsx"]),
                          [f"{SRC}/list.test.tsx", f"{SRC}/list.tsx", f"{SRC}/row.tsx", f"{SRC}/sign.tsx",
-                          "web/e2e/timings.ts", "web/vitest.config.ts"])
+                          "web/e2e/timings.ts", "web/packages/sdk/package.json", "web/vitest.config.ts"])
         self.assertEqual(web.modules_read(root, ["apps/web/src/uses-sdk.test.tsx"]),
-                         [f"{SRC}/uses-sdk.test.tsx", "web/e2e/timings.ts", "web/packages/sdk/src/index.ts",
-                          "web/packages/sdk/src/x.ts", "web/vitest.config.ts"])
+                         [f"{SRC}/uses-sdk.test.tsx", "web/e2e/timings.ts", "web/packages/sdk/package.json",
+                          "web/packages/sdk/src/index.ts", "web/packages/sdk/src/x.ts", "web/vitest.config.ts"])
+
+    def test_a_packages_module_by_its_subpath_and_a_setup_file_its_configuration_names(self):
+        # dependency-graph-audit-2026-12-20.md, step 2: the SDK's modules are imported by their own
+        # paths, and a setup file is named by a string, not imported; a key missing either keeps a
+        # red that has gone stale.
+        repo = Repo({**FILES, f"{SRC}/uses-sdk.test.tsx": 'import { x } from "@orpheum/sdk/x";\nimport "@orpheum/sdk/test-y";\nx;\n',
+                     "web/packages/sdk/package.json": '{"exports": {"./*": "./src/*.ts", "./test-*": null}}\n',
+                     "web/packages/sdk/src/x.ts": 'import { z } from "./z.ts";\nexport const x = z;\n',
+                     "web/packages/sdk/src/z.ts": "export const z = 1;\n",
+                     "web/packages/sdk/src/test-y.ts": "export {};\n",
+                     "web/vitest.config.ts": 'export default { test: { setupFiles: ["./apps/web/src/mounts.setup.ts"] } };\n',
+                     f"{SRC}/mounts.setup.ts": 'import "./sign.tsx";\n'})
+        self.assertEqual(web.modules_read(str(repo.root), ["apps/web/src/uses-sdk.test.tsx"]),
+                         [f"{SRC}/mounts.setup.ts", f"{SRC}/sign.tsx", f"{SRC}/uses-sdk.test.tsx",
+                          "web/packages/sdk/package.json", "web/packages/sdk/src/x.ts", "web/packages/sdk/src/z.ts",
+                          "web/vitest.config.ts"])
 
     def test_a_test_whose_modules_read_files_by_path_or_that_is_not_there_reads_what_is_unknown(self):
         repo = Repo({**FILES, f"{SRC}/reads.test.ts": 'import { readFileSync } from "node:fs";\nreadFileSync;\n',

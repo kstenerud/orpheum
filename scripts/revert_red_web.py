@@ -14,6 +14,7 @@ widening to the whole suite, so this only ever makes a red come sooner.
 
 from __future__ import annotations
 
+import json
 import re
 import threading
 from collections.abc import Callable
@@ -78,10 +79,11 @@ def importing_tests(tree: str, path: str, depth: int | None = None) -> list[str]
                   if found != target and TEST_FILE.search(found.name))
 
 
-# The web client's own packages, by the name its files import them by, at their entry point
-# (each package.json's "exports").
-WORKSPACE_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)["']@orpheum/([\w-]+)["']""")
-WORKSPACE_ENTRY = "packages/{}/src/index.ts"
+# The web client's own packages, by the name its files import them by and the subpath after it, at
+# the module their package.json's "exports" give for it: `@orpheum/player`, `@orpheum/sdk/session`.
+WORKSPACE_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)["']@orpheum/([\w-]+)((?:/[\w./-]+)?)["']""")
+# A module a run's configuration names by its path, relative to web/: a setup file.
+CONFIGURED_MODULE = re.compile(r"""["'](\./[\w./-]+\.tsx?)["']""")
 # What every vitest run reads besides its tests' modules: the configurations, with what they import,
 # and what installs the packages.
 RUN_CONFIGURATION = ("vitest.config.ts", "vitest.browser.config.ts", "apps/web/vite.config.ts", "package.json",
@@ -97,11 +99,39 @@ def _imported(web: Path, source: Path, text: str) -> list[Path]:
     """The web files source imports: relatively, or a workspace package's entry point."""
     found = [imported for specifier in RELATIVE_IMPORT.findall(text)
              if (imported := _resolve(source, specifier.split("?", 1)[0])) is not None]
-    for package in WORKSPACE_IMPORT.findall(text):
-        entry = web / WORKSPACE_ENTRY.format(package)
-        if entry.is_file():
+    for package, subpath in WORKSPACE_IMPORT.findall(text):
+        entry = workspace_module(web, package, subpath)
+        if entry is not None and entry.is_file():
             found.append(entry.resolve())
+    if source.name.startswith("vitest") and source.parent == web:
+        found += [named.resolve() for specifier in CONFIGURED_MODULE.findall(text) if (named := web / specifier).is_file()]
     return found
+
+
+def workspace_module(web: Path, package: str, subpath: str) -> Path | None:
+    """The module `@orpheum/<package><subpath>` names, by its package.json's "exports": the key for
+    it, or a `./*` pattern's target with the rest put in; None when it exports nothing there, or
+    keeps it private (a null target)."""
+    try:
+        exports = json.loads((web / "packages" / package / "package.json").read_text(encoding="utf-8")).get("exports")
+    except (OSError, ValueError):
+        return None
+    key = "." + subpath
+    if isinstance(exports, str):
+        return web / "packages" / package / exports if key == "." else None
+    if not isinstance(exports, dict):
+        return None
+    if key in exports:
+        target = exports[key]
+    else:
+        target = None
+        for pattern, value in exports.items():
+            head, star, tail = pattern.partition("*")
+            if star and key.startswith(head) and key.endswith(tail) and len(key) >= len(head) + len(tail):
+                if value is None:
+                    return None
+                target = target or value.replace("*", key[len(head):len(key) - len(tail)])
+    return web / "packages" / package / target if isinstance(target, str) else None
 
 
 def _closure(web: Path, roots: set[Path], refuses_unnamed: bool) -> set[Path] | None:

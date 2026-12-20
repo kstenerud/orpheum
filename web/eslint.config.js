@@ -328,7 +328,7 @@ export default tseslint.config(
           paths: [
             ...alternativeLibraries,
             {
-              name: "@orpheum/sdk",
+              name: "@orpheum/sdk/playback-report",
               importNames: ["sendReport"],
               message:
                 "A page's playback session reports (openPlaybackSession, @orpheum/player); an app posts no play report of its own.",
@@ -353,13 +353,13 @@ export default tseslint.config(
           paths: [
             ...alternativeLibraries,
             {
-              name: "@orpheum/sdk",
+              name: "@orpheum/sdk/playback-report",
               importNames: ["sendReport"],
               message:
                 "A page's playback session reports (openPlaybackSession, @orpheum/player); an app posts no play report of its own.",
             },
             {
-              name: "@orpheum/sdk",
+              name: "@orpheum/sdk/together-connection",
               importNames: ["createTogetherConnection"],
               message:
                 "Hold the page's one connection of the membership through session-connection.ts (D759); a connection made here shows as one more device.",

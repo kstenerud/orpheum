@@ -87,8 +87,8 @@ module.exports = {
       name: "not-into-another-package-by-path",
       severity: "error",
       comment:
-        "A workspace package is imported by its name (@orpheum/sdk), which resolves through its " +
-        "exports field; a relative path into another package's src/ bypasses its public entry. " +
+        "A workspace package is imported by its name (@orpheum/player, @orpheum/sdk/session), which " +
+        "resolves through its exports field; a relative path into another package's src/ bypasses it. " +
         "An import by name is also typed local once resolved, so it is told apart as aliased-workspace.",
       from: { path: "^(packages|apps)/([^/]+)/" },
       to: {

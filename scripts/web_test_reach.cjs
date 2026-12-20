@@ -7,8 +7,9 @@
 // writes {reached: [...]}, the files whose running may differ, tests among them, or {wide: why}; with
 // attribute, also {by: {test: [changed...]}}, the changes that reach each test.
 //
-// vitest related follows files: every test importing @orpheum/sdk imports its index.ts, which
-// re-exports every module, so a change to almost any module ran 400 of 540 tests (2026-11-21). This
+// vitest related follows files: every test importing @orpheum/sdk imported its index.ts, which
+// re-exported every module, so a change to almost any module ran 400 of 540 tests (2026-11-21; the
+// barrel is gone since 2026-12-20, but a package's index.ts still re-exports its modules). This
 // follows top-level names instead. A test sees a module in two ways, and each is followed apart:
 //
 // - By what it uses. In a changed file, the declarations whose text changed, and the imports bound
