@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { fromTheStart, resumes } from "./router.ts";
+import { fromTheStart, itemRoute, resumes, type Route } from "./router.ts";
+import { useServices } from "./services.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import "./continue-watching.css";
 
@@ -151,12 +152,25 @@ export function ContinueWatchingView(props: {
   );
 }
 
+/** Where a row's card leads: its file played, resumed or from the beginning, or else its page. */
+function rowRoute(row: ContinueWatchingRow, isResumed: boolean): Route {
+  return row.unavailable === undefined
+    ? {
+        screen: "play",
+        fileId: row.fileId,
+        itemId: row.id,
+        start: isResumed ? resumes : fromTheStart,
+      }
+    : { screen: "title", itemId: row.id };
+}
+
 /**
  * One row: its file played at once when chosen, from where its person stopped in Continue Watching
  * and from the beginning in Next Up (D743 §4), or, when it cannot be played now, its page, which
- * says why (D241 §3); and Hide in the card's own "…" (poster-card.tsx, D597): a badge over its
- * poster where a pointer or a finger presses, a long press of OK where a remote does, and no stop of
- * its own above the card, so Down leaves the row in one press (ui-audit-2026-11-04.md §3, Home).
+ * says why (D241 §3); and Go to title and Hide in the card's own "…" (poster-card.tsx, D597, D755
+ * §3): a badge over its poster where a pointer or a finger presses, a long press of OK where a
+ * remote does, and no stop of its own above the card, so Down leaves the row in one press
+ * (ui-audit-2026-11-04.md §3, Home).
  */
 function ContinueWatchingRowView(props: {
   readonly row: ContinueWatchingRow;
@@ -166,20 +180,12 @@ function ContinueWatchingRowView(props: {
   readonly onHide: (row: ContinueWatchingRow) => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const { navigation } = useServices();
   const { row } = props;
   const percent = watchedPercent(row);
   return (
     <PosterCard
-      to={
-        row.unavailable === undefined
-          ? {
-              screen: "play",
-              fileId: row.fileId,
-              itemId: row.id,
-              start: props.isResumed ? resumes : fromTheStart,
-            }
-          : { screen: "title", itemId: row.id }
-      }
+      to={rowRoute(row, props.isResumed)}
       posterSha256={row.posterSha256}
       noPosterStillSha256={row.noPosterStillSha256}
       name={props.name}
@@ -200,6 +206,14 @@ function ContinueWatchingRowView(props: {
       more={{
         label: t("continueWatching.more", { name: props.name }),
         actions: [
+          // The row plays at once, so its ⋮ leads to its title's page (D755 §3).
+          {
+            key: "go-to-title",
+            label: t("continueWatching.goToTitle"),
+            onChoose: () => {
+              navigation.go(itemRoute(row.kind, row.id));
+            },
+          },
           {
             key: "hide",
             label: t("continueWatching.hide"),

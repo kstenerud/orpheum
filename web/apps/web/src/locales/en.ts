@@ -535,6 +535,8 @@ const enOwn = {
     episode: "{{seriesName}} · S{{seasonNumber}}E{{episodeNumber}} · {{episodeName}}",
     episodeInOrdering: "{{seriesName}} · {{place}} · {{episodeName}}",
     watched: "{{percent}}% watched",
+    // The ⋮'s way to the page of a row that plays at once (D755 §3).
+    goToTitle: "Go to title",
     hide: "Hide",
     more: "More for {{name}}",
     hidden: "{{name}} is hidden until you watch it again.",
