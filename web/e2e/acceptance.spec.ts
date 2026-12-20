@@ -19,7 +19,7 @@ import {
   type NetworkProfile,
 } from "./acceptance-server.ts";
 import { firefoxUserPrefs } from "./browsers.ts";
-import { playerVideo, signIn } from "./pages.ts";
+import { isPlaying, playerVideo, signIn } from "./pages.ts";
 import {
   endSession,
   expectVoiceMeasureWithinBounds,
@@ -262,10 +262,16 @@ async function runAndMeasure(
   guest: Page,
 ): Promise<void> {
   // Counted from the first moment the guest is in step: joining and loading hold no one up
-  // (D246 §6), and are not what the bound is about.
+  // (D246 §6), and are not what the bound is about. Both are to play by then: two players standing
+  // paused at 0 read as in step (the owner, 2026-12-20).
   await expect
     .poll(
       async () => {
+        const playing = await Promise.all([isPlaying(host), isPlaying(guest)]);
+        if (!playing.every(Boolean)) {
+          process.stdout.write(`${profile}: waiting for both to play\n`);
+          return Number.POSITIVE_INFINITY;
+        }
         const offset = Math.abs(await offsetMs(host, guest));
         process.stdout.write(
           `${profile}: waiting for the guest to be in step, ${offset.toFixed(0)} ms apart\n`,
