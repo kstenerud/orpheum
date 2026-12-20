@@ -79,7 +79,12 @@ describe("⁝'s data use (D488)", () => {
     const perHour = ["2.7", "1.4", "0.9", "0.6", "0.4", "0.2"].map((gb) => `${gb} GB per hour`);
     expect(places(mounted)).toEqual(expect.arrayContaining(["‹Quality", "Automatic", ...perHour]));
     const listed = places(mounted);
-    expect(listed.slice(listed.indexOf("‹Quality"))).toEqual(["‹Quality", "Automatic", ...perHour]);
+    expect(listed.slice(listed.indexOf("‹Quality"))).toEqual([
+      "‹Quality",
+      "Automatic",
+      ...perHour,
+      "This network is limited",
+    ]);
     expect(currentPlaces(mounted)).toContain("Automatic");
     await choosing(mounted, "0.6 GB per hour");
     expect(JSON.parse(window.localStorage.getItem(dataCapsKey) ?? "")).toEqual({ unknown: 1296 });
@@ -179,7 +184,7 @@ describe("⁝'s data use (D488)", () => {
       [...(mounted?.container.querySelectorAll('[aria-current="true"]') ?? [])].map(
         (place) => place.textContent,
       );
-    expect(entry()).toBe("Quality on mobile data: 0.2 GB per hour›");
+    expect(entry()).toBe("Quality on mobile data: 0.2 GB per hour · limited network›");
     await fire(
       mounted.container.querySelector(".list-box__submenu-entry"),
       new MouseEvent("click", { bubbles: true }),
@@ -191,6 +196,38 @@ describe("⁝'s data use (D488)", () => {
     });
     expect(heading()).toBe("‹Quality on Wi-Fi");
     expect(current()).toEqual(["Automatic"]);
+  });
+
+  it("plays a network the person says is limited by the limited one's cap, kept on the device, and says so on Quality's row (D754 §5, R63)", async () => {
+    const { storage } = heldStorage();
+    const caps = new DataCaps(storage, new FakeConnection("wifi"));
+    caps.choose(3096);
+    mounted = await mount(
+      <ListBox isFromItsTop>
+        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} />
+      </ListBox>,
+    );
+    const entry = (): string | null | undefined =>
+      mounted?.container.querySelector(".list-box__submenu-entry")?.textContent;
+    expect(entry()).toBe("Quality on Wi-Fi: 1.4 GB per hour›");
+    await fire(
+      mounted.container.querySelector(".list-box__submenu-entry"),
+      new MouseEvent("click", { bubbles: true }),
+    );
+    await fire(
+      [...mounted.container.querySelectorAll('[role="button"]')].find(
+        (button) => button.textContent === "This network is limited",
+      ),
+      new MouseEvent("click", { bubbles: true }),
+    );
+    expect(caps.kind()).toBe("mobile");
+    expect(new DataCaps(storage, new FakeConnection("wifi")).isMarkedLimited()).toBe(true);
+    expect(entry()).toBe("Quality: Automatic · limited network›");
+    caps.choose(496);
+    caps.markLimited(false);
+    expect(caps.capKbps()).toBe(3096);
+    caps.markLimited(true);
+    expect(caps.capKbps()).toBe(496);
   });
 
   it("lists the film's own picture as one more rung, and offers its original under a cap at or above the file's rate (D491)", async () => {

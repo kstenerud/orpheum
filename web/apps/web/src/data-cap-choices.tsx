@@ -16,14 +16,15 @@ import { ListOption, ListSubmenu } from "./list-box.tsx";
 import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
 
 /**
- * ⁝'s Quality (D538 §10), a submenu (D490) of the device's data use (D488): its entry names the cap,
+ * ⚙'s Quality (D538 §10), a submenu (D490) of the device's data use (D488): its entry names the cap,
  * for the network the device is on where its browser says which, and what it plays, "Quality on
- * Wi-Fi: 0.6 GB per hour ›"; its list Automatic, no cap, then one choice per rung the core offers
- * the film, highest first, each its video's and sound's GB per hour, the film's own picture among
- * them (D491), the one the cap plays marked, then what follows them (children): the original file,
- * a debug tool chosen for one playback. A cap chosen is kept for the network and the films after,
- * as Data use's always was. Nothing while the film plays its own file, which offers no rungs: a cap
- * is chosen on a film on its ladder.
+ * Wi-Fi: 0.6 GB per hour ›", "· limited network" after it on a limited one (R63); its list
+ * Automatic, no cap, then one choice per rung the core offers the film, highest first, each its
+ * video's and sound's GB per hour, the film's own picture among them (D491), the one the cap plays
+ * marked; then This network is limited, the device's switch, which plays by the limited network's
+ * cap, the mobile one (D754 §5); then what follows them (children). A cap chosen is kept for the
+ * network and the films after, as Data use's always was. Nothing while the film plays its own file,
+ * which offers no rungs: a cap is chosen on a film on its ladder.
  */
 export function QualityChoices(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
@@ -39,7 +40,7 @@ export function QualityChoices(props: {
   const { t } = useTranslation();
   const caps = props.caps ?? deviceDataCaps();
   const told = useOfferedRungs(props.videoRef);
-  const { kind, capKbps } = useCapNow(caps);
+  const { kind, capKbps, isMarkedLimited } = useCapNow(caps);
   const rungs = told ?? [];
   if (rungs.length === 0 && props.isChildShown !== true) {
     return null;
@@ -47,10 +48,12 @@ export function QualityChoices(props: {
   const playing = rungUnderCap(rungs, capKbps);
   const perHourOf = (rung: number): string =>
     t("play.quality.perHour", { gb: gbPerHourOf(rung).toFixed(1) });
+  const value = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
   return (
     <ListSubmenu
-      name={t(`play.quality.heading.${kind}`)}
-      value={playing === undefined ? t("play.quality.automatic") : perHourOf(playing)}
+      // Said limited, the network is named by that, not as mobile data it may not be.
+      name={t(`play.quality.heading.${isMarkedLimited ? "unknown" : kind}`)}
+      value={kind === "mobile" ? t("play.quality.onLimited", { value }) : value}
     >
       <ListOption
         isCurrent={playing === undefined}
@@ -71,6 +74,14 @@ export function QualityChoices(props: {
           {perHourOf(rung)}
         </ListOption>
       ))}
+      <ListOption
+        isCurrent={isMarkedLimited}
+        onChoose={() => {
+          caps.markLimited(!isMarkedLimited);
+        }}
+      >
+        {t("play.quality.networkLimited")}
+      </ListOption>
       {props.children}
     </ListSubmenu>
   );

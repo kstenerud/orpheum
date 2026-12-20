@@ -32,17 +32,25 @@ export function useOfferedRungs(
   );
 }
 
-/** The cap now and the network it is for, drawn again at each choice and change of network. */
+/**
+ * The cap now, the network it is for, and whether the person said that network is limited, drawn
+ * again at each choice and change of network.
+ */
 export function useCapNow(caps: DataCaps): {
   readonly kind: string;
   readonly capKbps: number | undefined;
+  readonly isMarkedLimited: boolean;
 } {
   const now = useSyncExternalStore(
     (listener) => caps.subscribe(listener),
-    () => `${caps.kind()} ${String(caps.capKbps() ?? "")}`,
+    () => `${caps.kind()} ${String(caps.isMarkedLimited())} ${String(caps.capKbps() ?? "")}`,
   );
-  const [kind = "unknown", kept = ""] = now.split(" ");
-  return { kind, capKbps: kept === "" ? undefined : Number(kept) };
+  const [kind = "unknown", marked = "", kept = ""] = now.split(" ");
+  return {
+    kind,
+    capKbps: kept === "" ? undefined : Number(kept),
+    isMarkedLimited: marked === "true",
+  };
 }
 
 /**

@@ -59,6 +59,9 @@ const clientKeys = new Set([
   "orpheum.postersARow",
   // This device's data caps, by kind of network (data-cap.ts, D488).
   "orpheum.dataCaps",
+  // That the person said this device's network is limited, so the mobile cap plays (data-cap.ts,
+  // D754 §5).
+  "orpheum.networkLimited",
   // Whether the tab sends a cast, so a film it plays goes on to its receiver (cast.ts).
   "orpheum.cast.sending",
   // That the tab receives a cast, for its page loaded again (cast-receiving-mark.ts).

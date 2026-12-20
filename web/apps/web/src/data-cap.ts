@@ -7,6 +7,9 @@
  * Android in practice) keeps two caps, one for Wi-Fi and one for mobile data, and plays by the one
  * for the network it is on, changing with it mid-film; where the browser does not say, it keeps one.
  * Its kind is never guessed from the link's speed. Each starts at No limit (the owner, 2026-11-14).
+ * Two defaults, then: an unlimited network's, and a limited one's, the mobile cap, which a phone's
+ * mobile data plays by and so does any network the person says is limited, a switch kept on this
+ * device alone (D754 §5, R63).
  * The film's own picture is one more rung, and its own file plays under a cap at or above its rate
  * (D491). The caps are the core's, kept with the device, which applies them at a start (D493); this
  * browser keeps a copy, refreshed at each read of who is signed in, for hls.js's ceiling and ⋯'s
@@ -20,6 +23,9 @@ import { latestWrite, type LatestWrite } from "./latest-write.ts";
 
 /** Where this browser keeps its caps, kbit/s by kind of network, as JSON. */
 export const dataCapsKey = "orpheum.dataCaps";
+
+/** Where this browser keeps the person's word that its network is limited: "1", else absent. */
+export const networkLimitedKey = "orpheum.networkLimited";
 
 /**
  * The kind of network a cap is for: Wi-Fi (a wired link with it), mobile data, or one the browser
@@ -156,9 +162,27 @@ export class DataCaps {
     this.#connection = connection;
   }
 
-  /** The kind of network the device is on now, which the cap chosen now is for. */
+  /**
+   * The kind of network the device is on now, which the cap chosen now is for: mobile data's where
+   * the person says this network is limited (isMarkedLimited), else what its browser says.
+   */
   kind(): NetworkKind {
-    return networkKindOf(this.#connection);
+    return this.isMarkedLimited() ? "mobile" : networkKindOf(this.#connection);
+  }
+
+  /** Whether the person says the network this device is on is limited (D754 §5). */
+  isMarkedLimited(): boolean {
+    return this.#storage().getItem(networkLimitedKey) === "1";
+  }
+
+  /** Keeps, on this device alone, whether its network is limited, and tells each listener. */
+  markLimited(isLimited: boolean): void {
+    if (isLimited) {
+      this.#storage().setItem(networkLimitedKey, "1");
+    } else {
+      this.#storage().removeItem(networkLimitedKey);
+    }
+    this.#tell();
   }
 
   /** The cap now, kbit/s, for the network the device is on; undefined for No limit. */
@@ -217,6 +241,11 @@ export class DataCaps {
   #keepHere(caps: CapsByKind): void {
     // JSON leaves a kind of No limit out.
     this.#storage().setItem(dataCapsKey, JSON.stringify(caps));
+    this.#tell();
+  }
+
+  /** Tells each listener the cap now may differ. */
+  #tell(): void {
     for (const listener of this.#listeners) {
       listener();
     }

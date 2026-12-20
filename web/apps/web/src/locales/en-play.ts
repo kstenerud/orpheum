@@ -124,6 +124,8 @@ export const enPlay = {
       },
       automatic: "Automatic",
       perHour: "{{gb}} GB per hour",
+      onLimited: "{{value}} · limited network",
+      networkLimited: "This network is limited",
     },
     soundOffset: {
       inStep: "Sound on this device: in step with the picture",
