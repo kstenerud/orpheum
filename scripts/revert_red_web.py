@@ -18,9 +18,10 @@ import json
 import re
 import threading
 from collections.abc import Callable
+from types import ModuleType
 from pathlib import Path
 
-from revert_red_attempts import Attempt
+from revert_red_attempts import TS_SOURCE, Attempt
 from revert_red_commands import vitest
 from revert_red_tags import TYPECHECK
 
@@ -277,3 +278,16 @@ def _inverted(by: dict[str, list[str]], changed: list[str]) -> dict[str, tuple[s
             for change in changes:
                 tests_of.setdefault(f"web/{change}", set()).add(test)
     return {path: tuple(sorted(tests)) for path, tests in tests_of.items()}
+
+
+def branch_reach(root: str, base: str, head: str, changed: list[str], web_tests: ModuleType) -> Reach:
+    """The tests using a name each changed web source (of changed, the branch's added and modified
+    paths) changed (name_reach), read from root's working tree, at head, by web_tests (the module,
+    passed in so that what imports this one does not reach it); None without a base, or TypeScript
+    to read with."""
+    typescript = Path(root, "web", "node_modules", "typescript")
+    if not (base and head and typescript.is_dir()):
+        return None
+    sources = [path for path in changed if TS_SOURCE.search(path) and web_tests.WEB_SOURCE.match(path)]
+    return name_reach(base, head, sources, lambda paths, by: web_tests.reached_tests(
+        base, paths, web_tests.UNIT, typescript, by=by))

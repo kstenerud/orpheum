@@ -82,6 +82,13 @@ IDLE_DISK = ["ionice", "-c", "3"]
 IN_BACKGROUND = "ORPHEUM_BACKGROUND_PROBE"
 
 
+def red_is_kept(began: float) -> bool:
+    """Whether a red found by a probe that began at began is kept: not the background probe's while
+    a session's run went beside it (gate_lock.ran_since), whose load can fake a red, never a green;
+    check-pr probes the file again."""
+    return os.environ.get(IN_BACKGROUND) != "1" or not gate_lock.ran_since(began)
+
+
 def folder(root: Path | None = None) -> Path | None:
     """`<git-common-dir>/revert-red`, or None outside a repository."""
     done = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root,

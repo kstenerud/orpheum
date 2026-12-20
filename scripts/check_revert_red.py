@@ -79,6 +79,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import background_probe
+from background_probe import red_is_kept
 import browser_map
 import revert_red_known as known_red
 import revert_red_reruns as reruns
@@ -111,7 +112,7 @@ from revert_red_units import MIGRATION_STEP, companions, query_source, restore, 
 import revert_red_repeat as repeat
 from revert_red_clean import clean_failure, clean_run, failed_pass_clean, probe_kind, runs_clean, sampled
 from revert_red_unreachable import is_unreachable_removal
-from revert_red_web import Reach, added_file_scope, direct_then_types, name_reach
+from revert_red_web import Reach, added_file_scope, branch_reach, direct_then_types
 from revert_red_timings import EVERY_STYLESHEET, Timings, kind_of, timed
 from revert_red_timings import keep as keep_timings, longest_first, summary as timings_summary
 
@@ -225,15 +226,9 @@ WIDE_LABEL = ", found by the tests its revert can reach"
 
 
 def web_reach(base: str, head: str) -> Reach:
-    """The tests using a name each web source the branch changed changed (revert_red_web.name_reach),
-    read from the root's working tree, at head; None without a base, or TypeScript to read with."""
-    typescript = Path(toplevel(), "web", "node_modules", "typescript")
-    if not (base and head and typescript.is_dir()):
-        return None
-    changed = [c.path for c in changed_sources(base, head) if c.status in ("M", "A") and TS_SOURCE.search(c.path)
-               and web_tests.WEB_SOURCE.match(c.path)]
-    return name_reach(base, head, changed, lambda paths, by: web_tests.reached_tests(
-        base, paths, web_tests.UNIT, typescript, by=by))
+    """The tests using what each web source the branch changed changed (revert_red_web.branch_reach)."""
+    changed = [c.path for c in changed_sources(base, head) if c.status in ("M", "A")]
+    return branch_reach(toplevel(), base, head, changed, web_tests)
 
 
 def attempts_for(change: Change, first: list[str], base: str = "", head: str = "") -> list[Attempt]:
@@ -294,15 +289,6 @@ def attempts_for(change: Change, first: list[str], base: str = "", head: str = "
 # (revert_red_known), and whether a claimed file takes only its cheap runs (probe); the nightly run,
 # trusting no record, sets it off (--trust-no-record), and probes a claimed file whole.
 TRUST_RECORD = True
-
-
-def red_is_kept(began: float) -> bool:
-    """Whether a red found by a probe that began at began is kept: not the background probe's while
-    a session's run went beside it (gate_lock.ran_since), whose load can fake a red, never a green;
-    check-pr probes the file again."""
-    import gate_lock  # noqa: PLC0415 (the background probe's alone)
-
-    return os.environ.get(background_probe.IN_BACKGROUND) != "1" or not gate_lock.ran_since(began)
 
 
 def probe(tree: str, base: str, head: str, change: Change, timeout: int,
