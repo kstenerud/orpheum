@@ -5,7 +5,7 @@ import "./together-viewer.css";
 import "./cast-words.ts";
 
 import type { Standing, TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
-import { useCallback, type JSX } from "react";
+import { useCallback, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
@@ -16,6 +16,10 @@ import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
 import { resumes } from "./router.ts";
 import { useServices, useToken } from "./services.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
+import {
+  FilmUnderTheMembership,
+  FilmUnderTheMembershipContext,
+} from "./together-film-membership.ts";
 import { useToldNoFilmHereWhileCasting } from "./together-film-session.ts";
 import { useFollowsTheGroupsFilm, useOverWhenEnded } from "./together-group-plays.ts";
 import { useGuestsCast, type GuestsCast } from "./together-guest-cast.tsx";
@@ -147,6 +151,8 @@ function ViewerSession(props: {
   const guestCast = useGuestsCast(props.membership, isByLink);
   const isCasting = useIsCastingTheGroupsFilm(snapshot, guestCast.castingTo !== undefined);
   const entries = { isByLink, cast: guestCast, snapshot, membership, onLeft: onOver };
+  // The film under the membership, which its Leave reports and quiets before it spends it.
+  const [film] = useState(() => new FilmUnderTheMembership());
   if (session === undefined) {
     return null;
   }
@@ -164,22 +170,24 @@ function ViewerSession(props: {
   // The player's overlay reaches the people's volumes and Talk from it (D440 §2, §3).
   return (
     <SessionVoiceContext value={voice}>
-      <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
-        <GuestTopBar {...entries} />
-        <ViewingArea
-          {...{ kept, connection, snapshot, guestCast }}
-          isVoiceWaiting={voice.tap.isWaiting}
-          credential={props.membership.credential}
-        />
-        <NewsOfOthers snapshot={snapshot} video={kept.video} />
-        <TogetherPanel isHomeHidden={isCasting}>
-          <TogetherNews snapshot={snapshot} />
-          <TogetherDebug snapshot={snapshot} />
-          <GuestsEntries place="panel" {...entries} />
-          {/* The voices' tap is asked for over the stage, with the film's (ViewingArea). */}
-          <VoiceControls {...voice} tap={{ ...voice.tap, isWaiting: false }} />
-        </TogetherPanel>
-      </ViewerPage>
+      <FilmUnderTheMembershipContext value={film}>
+        <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
+          <GuestTopBar {...entries} />
+          <ViewingArea
+            {...{ kept, connection, snapshot, guestCast }}
+            isVoiceWaiting={voice.tap.isWaiting}
+            credential={props.membership.credential}
+          />
+          <NewsOfOthers snapshot={snapshot} video={kept.video} />
+          <TogetherPanel isHomeHidden={isCasting}>
+            <TogetherNews snapshot={snapshot} />
+            <TogetherDebug snapshot={snapshot} />
+            <GuestsEntries place="panel" {...entries} />
+            {/* The voices' tap is asked for over the stage, with the film's (ViewingArea). */}
+            <VoiceControls {...voice} tap={{ ...voice.tap, isWaiting: false }} />
+          </TogetherPanel>
+        </ViewerPage>
+      </FilmUnderTheMembershipContext>
     </SessionVoiceContext>
   );
 }

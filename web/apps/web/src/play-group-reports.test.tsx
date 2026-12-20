@@ -100,6 +100,7 @@ async function playingTheGroupsFilm(
         ...iceOfSessionOne,
         "POST /together/playback": [200, directDecision({})],
         "POST /playback/t/report": [204, undefined],
+        "POST /together/leave": [204, undefined],
         // Its interest in the film's chunks, said by its playback session (§4 B6).
         "PUT /playback/t/wants": [204, null],
         // A signed-in guest's own sound, sent with their ask (D598 §2).
@@ -174,6 +175,30 @@ describe("a Watch Together viewer's play, reported as a person's own is (D191 §
 
   it("is reported by a guest's by link alone too, whose membership may be a person's by another device: the server decides", async () => {
     expectReportedAsOwnPlay(await watchedAlong(<GuestsWayIn />, undefined));
+  });
+});
+
+describe("a Watch Together guest's Leave, which spends the membership their reports go by", () => {
+  // Sent after, the film's last report needed a way to the core the spent membership's offer key
+  // could no longer open, and the page said it had lost its server, not that the guest left
+  // (staging at 390×844, 2026-12-20).
+  it("reports where the film stands before it leaves, and nothing after", async () => {
+    const { heard, mounted } = await playingTheGroupsFilm(<GuestsWayIn />, undefined);
+    const pressedAt = heard.length;
+    await click(buttonWithText(mounted.container, "Leave"));
+    await settleUntil(() => mounted.container.textContent.includes("You left the session."));
+    // The film's end, and its last report, as the page leaves it (FilmUnderTheMembership).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(reportEveryMs);
+    });
+    const order = heard.map((each) => each.methodAndPath);
+    const leftAt = order.indexOf("POST /together/leave");
+    expect(leftAt).toBeGreaterThan(pressedAt);
+    expect(order.slice(pressedAt, leftAt)).toContain("POST /playback/t/report");
+    expect(order.slice(leftAt + 1).filter((each) => each.startsWith("POST /playback/"))).toEqual(
+      [],
+    );
+    mounted.unmount();
   });
 });
 

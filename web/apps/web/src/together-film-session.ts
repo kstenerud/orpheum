@@ -13,12 +13,13 @@ import {
   type SoundChoice,
   type TogetherConnection,
 } from "@orpheum/sdk";
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 
 import { noteDecisionTimes } from "./decision-times.ts";
 import { useLatest } from "./latest.ts";
 import { pageReportContexts } from "./play-state-video-events.ts";
 import type { Resource } from "./resource.ts";
+import { FilmUnderTheMembershipContext } from "./together-film-membership.ts";
 import { useServices, type Services } from "./services.ts";
 import { playsAsViewer } from "./together-playback.ts";
 import type { GuestSound, GuestSoundKeeper } from "./together-sound.ts";
@@ -95,8 +96,10 @@ export function useGroupFilmPlayback(film: GroupFilmOfTheGuest): GroupFilmPlayba
   const { credential, keptVideo, sound } = film;
   const startOf = useLatest(film.startOf);
   const movedTo = useLatest(film.movedTo);
+  const underTheMembership = use(FilmUnderTheMembershipContext);
   useEffect(() => {
     let opened: PlaybackSession | undefined;
+    let letGo = (): void => undefined;
     let isGone = false;
     sound.read().then(
       (kept) => {
@@ -107,6 +110,7 @@ export function useGroupFilmPlayback(film: GroupFilmOfTheGuest): GroupFilmPlayba
         const asked = { credential, keptVideo, sound: kept, player };
         const started = openGroupFilmSession(given, asked, () => startOf.current());
         opened = started.session;
+        letGo = underTheMembership?.plays(opened) ?? letGo;
         setSession(opened);
         opened.subscribe(
           showing({ session: opened, keptVideo, player, movedTo, setShown }, started.lastStart),
@@ -120,9 +124,21 @@ export function useGroupFilmPlayback(film: GroupFilmOfTheGuest): GroupFilmPlayba
     );
     return () => {
       isGone = true;
+      letGo();
       opened?.end("left");
     };
-  }, [api, playableFormats, pathMoves, credential, keptVideo, sound, player, startOf, movedTo]);
+  }, [
+    api,
+    playableFormats,
+    pathMoves,
+    credential,
+    keptVideo,
+    sound,
+    player,
+    startOf,
+    movedTo,
+    underTheMembership,
+  ]);
   const chooseSound = useCallback(
     (choice: SoundChoice) => {
       session?.chooseSound(choice);

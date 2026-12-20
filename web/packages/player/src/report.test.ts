@@ -477,6 +477,24 @@ describe("reporting play state", () => {
     expect(sent).toEqual([]);
   });
 
+  it("sends nothing while held, and what was recorded meanwhile with the first report after its release", async () => {
+    const { reporter, sent } = fakeReporter();
+    reporter.recordStarted(0);
+    await settled();
+    const release = reporter.hold();
+    reporter.recordPaused(5000);
+    reporter.flush(5000);
+    await settled();
+    expect(sent).toHaveLength(1);
+    release();
+    reporter.flush(5000);
+    await settled();
+    expect(sent.map((report) => report.events.map((event) => event.kind))).toEqual([
+      ["started"],
+      ["paused"],
+    ]);
+  });
+
   it("says nothing when left before it played", async () => {
     const { reporter, sent } = fakeReporter();
     reporter.recordAbandoned(0);

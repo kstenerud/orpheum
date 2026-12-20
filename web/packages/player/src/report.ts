@@ -114,6 +114,8 @@ export class PlayReporter {
   /** Those waiting for the reports in flight and asked after them to be answered (settled). */
   private settledWaiters: (() => void)[] = [];
   private isRefused = false;
+  /** Whether reports wait for the release hold answered: what sends them may be ending (hold). */
+  private isHeld = false;
   /**
    * The report whose sending failed, sent again as it was, under its own reportSeq: if its answer
    * was only lost, the server drops it as seen twice (L2). What was gathered since waits for the
@@ -321,7 +323,7 @@ export class PlayReporter {
    * it is made when that one settles; after a report that failed, the first goes again as it was.
    */
   flush(positionMs: number, isLeaving = false): void {
-    if (this.isRefused) {
+    if (this.isRefused || this.isHeld) {
       return;
     }
     if (this.isSending) {
@@ -392,6 +394,18 @@ export class PlayReporter {
     await new Promise<void>((resolve) => {
       this.settledWaiters.push(resolve);
     });
+  }
+
+  /**
+   * Sends no report until the release it answers, what was recorded meanwhile kept for the first
+   * after it: what reports are sent by may be ending (a Watch Together guest's Leave spends the
+   * membership they go by), and one sent once it has would be refused. A report in flight goes on.
+   */
+  hold(): () => void {
+    this.isHeld = true;
+    return () => {
+      this.isHeld = false;
+    };
   }
 
   /** Answers those waiting for settled where nothing is in flight now. */

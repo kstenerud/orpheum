@@ -3,14 +3,17 @@
 /**
  * A guest's leaving of a Watch Together session (POST /together/leave): the membership ends, and
  * with it every device of it. A session the server no longer has, as after its restart, is over,
- * not a failure.
+ * not a failure. The film playing under the membership reports where it stands first, and sends
+ * nothing after under a membership spent (FilmUnderTheMembership).
  */
 
-import type { TogetherEndReason } from "@orpheum/sdk";
+import type { Api, TogetherEndReason } from "@orpheum/sdk";
+import { use } from "react";
 
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { FilmUnderTheMembershipContext } from "./together-film-membership.ts";
 import { membershipHeaders, type Membership } from "./together-storage.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
@@ -23,28 +26,45 @@ export interface TogetherLeaving extends RequestState {
 /** A guest's leaving of their session, a refusal said in describeFailure's words. */
 export function useTogetherLeaving(describeFailure: (cause: unknown) => string): TogetherLeaving {
   const { api } = useServices();
+  const film = use(FilmUnderTheMembershipContext);
   const request = useRequest(describeFailure);
   return {
     ...request,
     leave: (membership, onLeft) => {
       request.runRequest(async (idempotencyKey) => {
-        const answer = await api.POST("/together/leave", {
-          headers: {
-            ...idempotent(idempotencyKey).headers,
-            ...membershipHeaders(membership.credential),
-          },
-        });
+        const release = (await film?.beforeLeave()) ?? (() => undefined);
+        let reason: TogetherEndReason;
         try {
-          throwIfRefused(answer);
+          reason = await leftFor(api, membership, idempotencyKey);
         } catch (cause: unknown) {
-          if (cause instanceof ApiProblem && cause.code === "notFound") {
-            onLeft("gone");
-            return;
-          }
+          release(); // the membership outlived it: the film reports on
           throw cause;
         }
-        onLeft("left");
+        onLeft(reason);
       });
     },
   };
+}
+
+/** Ends membership by POST /together/leave: left, or gone where the server no longer has the session. */
+async function leftFor(
+  api: Api,
+  membership: Membership,
+  idempotencyKey: string,
+): Promise<TogetherEndReason> {
+  const answer = await api.POST("/together/leave", {
+    headers: {
+      ...idempotent(idempotencyKey).headers,
+      ...membershipHeaders(membership.credential),
+    },
+  });
+  try {
+    throwIfRefused(answer);
+  } catch (cause: unknown) {
+    if (cause instanceof ApiProblem && cause.code === "notFound") {
+      return "gone";
+    }
+    throw cause;
+  }
+  return "left";
 }

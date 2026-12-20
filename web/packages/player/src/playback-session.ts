@@ -390,6 +390,22 @@ export class PlaybackSession {
   }
 
   /**
+   * Sends a report now and waits for its answer, as reportedNow does, then holds every report of
+   * the session until the release it answers (PlayReporter.hold): what they are sent by is about to
+   * end, as a Watch Together guest's membership at their Leave, and the last, as the session ends
+   * after it, would be refused.
+   */
+  async reportedThenHeld(): Promise<() => void> {
+    await this.reportedNow();
+    const releases = [...this.attachments].map((each) => each.reports.reporter.hold());
+    return () => {
+      for (const release of releases) {
+        release();
+      }
+    };
+  }
+
+  /**
    * Where the video attached to the playback now last held media, in ms, as its reports say it;
    * undefined where none reports (D675 §9's receiver tells its cast's remote so as it ends the cast).
    */
