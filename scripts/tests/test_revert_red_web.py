@@ -103,6 +103,65 @@ class CommitsOwnTests(unittest.TestCase):
         self.assertEqual(runs[0], [*web.PROBE_RUN, "apps/web/src/sign-more.test.tsx"])
 
 
+class NameReach(unittest.TestCase):
+    """The tests using a name a file changed, which `vitest related`, following files, outnumbers: 501
+    test files for a change nine use (dependency-graph-audit-2026-12-20.md, step 3)."""
+
+    def test_the_tests_using_what_it_changed_run_after_the_type_check_and_before_related(self):
+        repo = Repo(FILES)
+        base = repo.commit("chore: the base of a change some tests use by name")
+        path = f"{SRC}/sign.tsx"
+        repo.commit("feat(web): a sign that says more\n\nIt said nothing.", {
+            path: "export function Sign() { return 'more'; }\n",
+            f"{SRC}/sign-more.test.tsx": 'import { Row } from "./row.tsx";\nRow;\n',
+            f"{SRC}/sign-named.test.tsx": 'import { Row } from "./list.tsx";\nRow;\n',
+        })
+        reach = {path: ("apps/web/src/list.test.tsx", "apps/web/src/sign-named.test.tsx",
+                        "apps/web/src/sign.browser.test.tsx", "packages/sdk/src/api.test.ts")}
+        with repo.cwd(), mock.patch.object(rr, "web_reach", return_value=reach):
+            runs = [attempt.command for attempt in rr.attempts_for(rr.Change(path, "M"), rr.scope_for(path),
+                                                                   base, "HEAD")]
+        # Its commits' tests by the names they use: sign-named uses Sign through the barrel, sign-more
+        # imports it and uses none of what changed.
+        self.assertEqual(runs[0], [*web.PROBE_RUN, "apps/web/src/sign-named.test.tsx"])
+        named = [*web.PROBE_RUN, "apps/web/src/list.test.tsx"]
+        self.assertIn(named, runs, "api.test.ts ran as importing it, the browser-mode one is left to its runs")
+        self.assertGreater(runs.index(named), runs.index(rr.TYPECHECK))
+        self.assertLess(runs.index(named), runs.index(rr.scope_for(path)), "related still after, for a green")
+
+    def test_a_reach_that_cannot_tell_or_reaches_every_test_leaves_the_runs_as_they_were(self):
+        for reach, first in ((None, "apps/web/src/sign-more.test.tsx"), (web.WIDE, "apps/web/src/sign-named.test.tsx")):
+            with self.subTest(reach):
+                own, _ = web.batch_tests_first(".", f"{SRC}/sign.tsx", ("apps/web/src/sign-more.test.tsx",
+                                                                        "apps/web/src/sign-named.test.tsx"), reach)
+                if reach is None:
+                    self.assertEqual(own, [])  # no tree here: nothing imports it
+                else:
+                    self.assertIn(first, own[0].command, "every batch test reaches it")
+                self.assertEqual(web.named_tests(f"{SRC}/sign.tsx", reach, set()), [])
+
+    def test_the_branchs_reach_is_read_once_and_given_by_file(self):
+        calls = []
+
+        def reached(paths, by):
+            calls.append(paths)
+            by.update({"apps/web/src/a.test.ts": ["apps/web/src/a.ts", "packages/sdk/src/b.ts"],
+                       "apps/web/src/c.test.ts": ["packages/sdk/src/b.ts"], "apps/web/src/a.ts": ["apps/web/src/a.ts"]})
+            return ["apps/web/src/a.test.ts", "apps/web/src/c.test.ts"], ""
+
+        changed = ["web/apps/web/src/a.ts", "web/packages/sdk/src/b.ts", "web/apps/web/src/d.ts",
+                   "web/apps/web/src/e.d.ts"]
+        reach = web.name_reach("the reach's base", "HEAD", changed, reached)
+        self.assertIs(web.name_reach("the reach's base", "HEAD", changed, reached), reach)
+        self.assertEqual(calls, [["apps/web/src/a.ts", "packages/sdk/src/b.ts", "apps/web/src/d.ts"]])
+        self.assertEqual(reach, {"web/apps/web/src/a.ts": ("apps/web/src/a.test.ts",),
+                                 "web/packages/sdk/src/b.ts": ("apps/web/src/a.test.ts", "apps/web/src/c.test.ts"),
+                                 "web/apps/web/src/d.ts": ()})
+        self.assertIsNone(web.name_reach("a base it cannot read", "HEAD", changed, lambda paths, by: (None, "no")))
+        self.assertEqual(web.name_reach("a base every test is reached from", "HEAD", changed,
+                                        lambda paths, by: ([web.WIDE], "a setup file")), web.WIDE)
+
+
 class ShippedSourceReaders(unittest.TestCase):
     """The Go tests that read every shipped source as text run for a web or shell file's revert:
     check-pr called en-lab.ts green on revert though the owner's-domains guard fails with it reverted

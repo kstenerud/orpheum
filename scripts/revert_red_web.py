@@ -15,6 +15,8 @@ widening to the whole suite, so this only ever makes a red come sooner.
 from __future__ import annotations
 
 import re
+import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from revert_red_attempts import Attempt
@@ -162,14 +164,18 @@ def added_file_scope(tree: str, path: str) -> list[str] | None:
 BROWSER_PROBE_RUN = vitest("run", browser=True)
 
 
-def batch_tests_first(tree: str, path: str, batch_tests: tuple[str, ...]) -> tuple[list[Attempt], list[Attempt]]:
+def batch_tests_first(tree: str, path: str, batch_tests: tuple[str, ...],
+                      reach: Reach = None) -> tuple[list[Attempt], list[Attempt]]:
     """A changed web file's runs of the tests its own commits added or changed (`batch_tests`,
     relative to web/, revert_red_changes.web_tests_beside) that reach it by imports: those outside
     browser mode, to run first, and those in it, to run after the type check. They are the likeliest
     to notice its revert, and a red there spares `vitest related`, 739 s of one run's 1,071 s of
     probing (revert-red-cost-2026-12-19.md, proposal 2; the owner's go the same day). A browser-mode
-    run costs minutes where the type check costs 30 s, so it waits on it (dependency-graph-audit-2026-12-20.md)."""
-    reaching = set(importing_tests(tree, path))
+    run costs minutes where the type check costs 30 s, so it waits on it (dependency-graph-audit-2026-12-20.md).
+    Given the branch's name-level reach (name_reach), a test reaches it when it uses a name it changed;
+    without one, or for a file the reach did not read, when it imports it, relative imports alone."""
+    named = reach.get(path) if isinstance(reach, dict) else None
+    reaching = set(batch_tests) if reach == WIDE else set(named) if named is not None else set(importing_tests(tree, path))
     own = [test for test in batch_tests if test in reaching]
     unit = [test for test in own if ".browser.test." not in test]
     browser = [test for test in own if ".browser.test." in test]
@@ -178,13 +184,66 @@ def batch_tests_first(tree: str, path: str, batch_tests: tuple[str, ...]) -> tup
             if browser else [])
 
 
-def direct_then_types(tree: str, path: str, batch_tests: tuple[str, ...] = ()) -> list[Attempt]:
+def direct_then_types(tree: str, path: str, batch_tests: tuple[str, ...] = (), reach: Reach = None) -> list[Attempt]:
     """A changed web file's first runs: the tests its commits wrote that reach it (batch_tests_first),
     then the tests importing it itself (browser-mode files left to their own runs), then the type
-    check, as other_builds makes it, then its commits' browser-mode tests, before every test that
-    reaches it."""
-    own, own_browser = batch_tests_first(tree, path, batch_tests)
+    check, as other_builds makes it, then its commits' browser-mode tests, then the tests using a name
+    it changed (named_tests), before every test that reaches it."""
+    own, own_browser = batch_tests_first(tree, path, batch_tests, reach)
     direct = [test for test in importing_tests(tree, path, depth=1) if ".browser.test." not in test]
     first = [Attempt([*PROBE_RUN, *direct], ", found by the tests that import it")] if direct else []
+    ran = {test for attempt in [*own, *first] for test in attempt.command[len(PROBE_RUN):]}
     return [*own, *(attempt for attempt in first if attempt not in own),
-            Attempt(TYPECHECK, ", found by the type check", None, True), *own_browser]
+            Attempt(TYPECHECK, ", found by the type check", None, True), *own_browser,
+            *named_tests(path, reach, ran)]
+
+
+# Where a name-level reach (name_reach) says every test is reached: a change no name can follow.
+WIDE = "*"
+# The branch's name-level reach: the tests, relative to web/, using a name each changed web source
+# (relative to the root) changed; WIDE when every test is reached; None when it cannot tell.
+Reach = dict[str, tuple[str, ...]] | str | None
+
+
+def named_tests(path: str, reach: Reach, ran: set[str]) -> list[Attempt]:
+    """The run of the tests outside browser mode that use a name path changed, those already run
+    left out, before `vitest related`: it follows files, and every test importing the SDK's barrel
+    imports all of it, 501 test files for a change nine use (dependency-graph-audit-2026-12-20.md,
+    step 3). A red there spares it; a green goes on to it, so a test the names missed still runs.
+    None to run when the reach cannot tell, or reaches every test."""
+    named = reach.get(path) if isinstance(reach, dict) else None
+    if named is None:
+        return []
+    tests = [test for test in named if ".browser.test." not in test and test not in ran]
+    return [Attempt([*PROBE_RUN, *tests], ", found by the tests using what it changed")] if tests else []
+
+
+_REACHES: dict[tuple[str, str], Reach] = {}
+_REACHING = threading.Lock()
+
+
+def name_reach(base: str, head: str, changed: list[str],
+               reached: Callable[[list[str], dict[str, list[str]]], tuple[list[str] | None, str]]) -> Reach:
+    """The tests using a name each of changed (web sources relative to the root) changed since base:
+    one call of reached (web_tests.reached_tests over them, relative to web/, filling the changes
+    reaching each test), 21 s for a branch's 241 files, made once per base and head however many
+    probes ask. A source the reach cannot read (a declaration file) is left out, and its file probed
+    as before."""
+    with _REACHING:
+        if (base, head) not in _REACHES:
+            readable = [path.removeprefix("web/") for path in changed if not path.endswith(".d.ts")]
+            by: dict[str, list[str]] = {}
+            tests, _ = reached(readable, by) if readable else ([], "")
+            _REACHES[(base, head)] = None if tests is None else WIDE if tests == [WIDE] else _inverted(by, readable)
+        return _REACHES[(base, head)]
+
+
+def _inverted(by: dict[str, list[str]], changed: list[str]) -> dict[str, tuple[str, ...]]:
+    """From the changes reaching each test, relative to web/, the tests each change reaches, by its
+    path relative to the root: none for one no test uses a name of."""
+    tests_of: dict[str, set[str]] = {f"web/{change}": set() for change in changed}
+    for test, changes in by.items():
+        if TEST_FILE.search(test):
+            for change in changes:
+                tests_of.setdefault(f"web/{change}", set()).add(test)
+    return {path: tuple(sorted(tests)) for path, tests in tests_of.items()}

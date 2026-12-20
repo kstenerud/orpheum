@@ -90,6 +90,7 @@ from revert_red_attempts import (BROWSER_MODE_RELATED, FIRST_RED_GO, FIRST_RED_V
                                  browser_mode_tests, browser_tier, browser_tier_command, is_browser_run,
                                  compiled_only_elsewhere, other_platforms)
 import revert_red_commands
+import web_tests
 from revert_red_commands import go_test, vitest, web_suite
 from revert_red_run import RUNNER_MISSING, Stopped, is_build_failure, run_whole_group, stop_every_run  # noqa: F401 (tests reach RUNNER_MISSING here)
 from revert_red_claims import VQ_FILE, refactor_only, unticked_items, verification_queue_problem, verified_out_of_suite  # noqa: F401 (tests reach VQ_FILE here)
@@ -110,7 +111,7 @@ from revert_red_units import MIGRATION_STEP, companions, query_source, restore, 
 import revert_red_repeat as repeat
 from revert_red_clean import clean_failure, clean_run, failed_pass_clean, probe_kind, runs_clean, sampled
 from revert_red_unreachable import is_unreachable_removal
-from revert_red_web import added_file_scope, direct_then_types
+from revert_red_web import Reach, added_file_scope, direct_then_types, name_reach
 from revert_red_timings import EVERY_STYLESHEET, Timings, kind_of, timed
 from revert_red_timings import keep as keep_timings, longest_first, summary as timings_summary
 
@@ -223,6 +224,18 @@ SHIPPED_SOURCE_LABEL = ", found by the Go test that reads every shipped source"
 WIDE_LABEL = ", found by the tests its revert can reach"
 
 
+def web_reach(base: str, head: str) -> Reach:
+    """The tests using a name each web source the branch changed changed (revert_red_web.name_reach),
+    read from the root's working tree, at head; None without a base, or TypeScript to read with."""
+    typescript = Path(toplevel(), "web", "node_modules", "typescript")
+    if not (base and head and typescript.is_dir()):
+        return None
+    changed = [c.path for c in changed_sources(base, head) if c.status in ("M", "A") and TS_SOURCE.search(c.path)
+               and web_tests.WEB_SOURCE.match(c.path)]
+    return name_reach(base, head, changed, lambda paths, by: web_tests.reached_tests(
+        base, paths, web_tests.UNIT, typescript, by=by))
+
+
 def attempts_for(change: Change, first: list[str], base: str = "", head: str = "") -> list[Attempt]:
     """The runs that may notice a file's revert, in order, the first that fails deciding: its own
     tests (`first`), the whole suite, the other builds, the browser-mode tests, the browser tier. A new stylesheet's revert
@@ -262,7 +275,7 @@ def attempts_for(change: Change, first: list[str], base: str = "", head: str = "
         # red in 30 s (the test-regime audit of 2026-10-31, R3). An added file's first run is already
         # the tests importing it (added_file_scope). Before all, the tests its own commits wrote that reach it.
         own = web_tests_beside(base, head, change.path) if base and head else ()
-        attempts = [*direct_then_types(toplevel(), change.path, own), *attempts]
+        attempts = [*direct_then_types(toplevel(), change.path, own, web_reach(base, head)), *attempts]
     if TS_SOURCE.search(change.path) or SHELL_SOURCE.search(change.path):
         # The Go tests that read every shipped source as text, a few seconds, before the wide run.
         attempts.extend(Attempt(go_test(package, tests=[test]), SHIPPED_SOURCE_LABEL)
