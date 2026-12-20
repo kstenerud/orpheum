@@ -12,7 +12,7 @@ import "./base.css";
 import "./i18n.ts";
 
 import { describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { AppShell } from "./app-shell.tsx";
 import { guardFormsOk } from "./form-ok.ts";
@@ -20,6 +20,10 @@ import { HouseholdList } from "./loader-at-loader-origin.tsx";
 import { RealmSignIn } from "./realm-sign-in.tsx";
 import { mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+
+/** The window a browser test opens with, a phone's, and a desktop's, whose rail has a panel. */
+const phone = { width: 414, height: 896 };
+const desktop = { width: 1280, height: 800 };
 
 const ignore = (): void => undefined;
 
@@ -76,6 +80,9 @@ describe("the realm's pages, laid out by a real browser", () => {
   });
 
   it("keeps the realm at the foot of the navigation's panel on one line, cut short where it is too long (D297 §5)", async () => {
+    // A panel is a rail's, opened by its chevron: a phone's three tabs have none, and say the
+    // household on You's page (slice 7 of the interface's revamp).
+    await page.viewport(desktop.width, desktop.height);
     const mounted = await mount(
       withServices(
         <AppShell
@@ -90,10 +97,14 @@ describe("the realm's pages, laid out by a real browser", () => {
         </AppShell>,
       ),
     );
-    const realm = mounted.container.querySelector(".navigation__panel .account-menu__realm");
-    expect(realm?.textContent).toBe("at karlnas");
-    expect(realm === null ? "" : getComputedStyle(realm).whiteSpace).toBe("nowrap");
-    mounted.unmount();
+    try {
+      const realm = mounted.container.querySelector(".navigation__panel .account-menu__realm");
+      expect(realm?.textContent).toBe("at karlnas");
+      expect(realm === null ? "" : getComputedStyle(realm).whiteSpace).toBe("nowrap");
+    } finally {
+      mounted.unmount();
+      await page.viewport(phone.width, phone.height);
+    }
   });
 
   it("lists each household with a small Forget at its row's end, level with its name (the owner, 2026-10-17)", async () => {
