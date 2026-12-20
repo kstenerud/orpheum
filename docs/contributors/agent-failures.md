@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A136 — Told the owner a page cannot tell a Document picture-in-picture window's close from its way back to the tab, from the source alone (2026-12-20)
+
+- **What happened:** asked how the film should end as a Document picture-in-picture window goes, the
+  lead said the page cannot tell its X from its back-to-tab button: both fire the same `pagehide`,
+  and Chrome keeps the reason to itself. That was read from Chromium's source and the spec threads,
+  never tried. Tried in Chrome, the two differ: back-to-tab brings the opener forward, made visible
+  or focused, a few milliseconds before the window's `pagehide`, and X never does
+  (idiosyncrasies.md).
+- **Caught by:** the owner: "why can't we tell the difference? That seems weird, considering they
+  are intended to do different things."
+- **Gate:** none; a claim that a browser cannot tell a page something is tried in the browser
+  before it reaches the owner, as A135's claim of something unknown is checked against the code.
+
 ### A135 — Relayed an agent's claim that the session store cannot know who is invited, without reading where invitations live (2026-12-19)
 
 - **What happened:** the slice 1 agent reported that the store "knows nothing of invitations: the

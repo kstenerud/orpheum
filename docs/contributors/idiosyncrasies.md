@@ -45,6 +45,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Chrome on a Mac gave up a film's own picture at a seek: the video errored, hls.js said `mediaSourceRequiresReset`, "The HTMLMediaElement.error attribute is not null". | [Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder](#chrome-on-a-mac-errors-the-video-on-an-h264-picture-coded-as-fields-where-elsewhere-it-plays-it-with-judder) |
 | On a phone upright, a row carried by a held finger snapped back as it crossed a line in its list, and the page scrolled or pulled to refresh. | [A touch whose element left the page tells the page nothing more, and the browser takes the gesture](#a-touch-whose-element-left-the-page-tells-the-page-nothing-more-and-the-browser-takes-the-gesture) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
+| A Document picture-in-picture window's X and its way back to the tab look alike to the page. | [Chrome tells a page no reason a Document picture-in-picture window went, but its way back to the tab brings the opener forward first](#chrome-tells-a-page-no-reason-a-document-picture-in-picture-window-went-but-its-way-back-to-the-tab-brings-the-opener-forward-first) |
 | On an Android phone in Chrome, closing the film's picture-in-picture window from the home screen took the person back into the player. | [Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video](#chrome-on-android-tells-a-picture-in-picture-windows-close-while-the-page-is-hidden-before-it-pauses-the-video) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
@@ -1292,6 +1293,24 @@ User-Agent (D263; the User-Agent is logged only).
   the tab always shows the page first ("fix(web): a picture-in-picture window closed with the
   browser elsewhere stops the film, and does not return to the player",
   `web/apps/web/src/picture-in-picture-kept.ts`; VQ523).
+
+### Chrome tells a page no reason a Document picture-in-picture window went, but its way back to the tab brings the opener forward first
+
+- **Seen:** 2026-12-20, Chrome for Testing 153 on Linux (Xvfb, no window manager), a page that put
+  its playing video in a Document picture-in-picture window, launched without automation. The
+  window's X and its back-to-tab button each fired the window's `pagehide` (`closed` still false),
+  its `visibilitychange` to hidden and `unload`. Neither paused the video. With the opener's tab
+  behind another, back-to-tab made the opener visible 7 ms before `pagehide`; X left it hidden.
+  With the opener's tab in front, back-to-tab gave the opener `focus` 2 ms before `pagehide`; X gave
+  it `focus` 80 ms after, as the window system moved focus on.
+- **Why:** Chromium's two buttons differ only in that back-to-tab activates the opener's tab
+  (`kCloseWindowAndFocusOpener`, `CloseAndFocusInitiator`) before closing; X closes alone
+  (`kCloseWindowOnly`) and pauses nothing. The reason goes to Chrome's own metrics
+  (`Media.DocumentPictureInPicture.CloseReason`), never to the page. `disallowReturnToOpener: true`
+  (Chrome 124) hides back-to-tab. Playwright cannot show any of this: it keeps a page it drives
+  visible and focused (`Emulation.setFocusEmulationEnabled`), so both buttons read alike under it.
+- **What we do:** nothing yet. Document picture-in-picture is not built; the order on Windows and
+  macOS, with a window manager, is untested.
 
 ### A phone freezes a page in the background, and hands it back with its WebRTC connection still saying connected
 
