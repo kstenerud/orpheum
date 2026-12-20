@@ -77,9 +77,19 @@
   background: var(--color-focus-fill);
 }
 
-/* The current place, a menu's (app-shell.tsx), in the accent as well. */
-.list-box__option[aria-current="page"] {
+/* The current place, a menu's (app-shell.tsx), and the current choice, in the accent as well. */
+.list-box__option[aria-current="page"],
+.list-box__option[aria-current="true"] {
   color: var(--color-accent);
+}
+
+/* A current choice has a ✓ as well as the accent: colour never carries a meaning alone (ui.md
+   §10). Drawn from aria-current, so the eye's mark and a screen reader's never disagree; its alt
+   text is empty, as aria-current already says it. At the row's end, beside its first line. */
+.list-box__option[aria-current]::after {
+  content: "✓" / "";
+  float: inline-end;
+  margin-inline-start: var(--space-3);
 }
 
 /* A submenu's list in its list's place (ListSubmenu, D490): its rows as the list's, the list

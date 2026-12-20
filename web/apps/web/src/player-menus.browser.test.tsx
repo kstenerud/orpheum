@@ -394,6 +394,37 @@ describe("Subtitles and Sound track, opened by a remote's OK", () => {
     expect(shown.showsNeighbours).toBe(true);
   });
 
+  // ui.md §10: a current choice has a ✓ as well as the accent, colour never alone.
+  it("marks 💬's current subtitle, and it alone, with a ✓ at its row's end, in the accent, its row no taller for it", async () => {
+    await openedByOk("Audio & subtitles", manyTracks({ subtitleKey: "s19", audioStreamId: 80 }));
+    const subtitles = [...document.querySelectorAll<HTMLElement>("dialog .list-box li")].find(
+      (place) => place.textContent.startsWith("Subtitles") && place.querySelector("li") === null,
+    );
+    (subtitles?.querySelector<HTMLElement>('[role="button"], button') ?? subtitles)?.click();
+    await expect.poll(() => document.activeElement?.textContent).toBe("English · Track 19");
+    const choices = [
+      ...document.querySelectorAll<HTMLElement>(
+        "dialog .list-box__submenu .list-box__option:not(.list-box__submenu-back)",
+      ),
+    ];
+    const marked = choices.filter((option) =>
+      getComputedStyle(option, "::after").content.includes("✓"),
+    );
+    expect(marked.map((option) => option.textContent)).toEqual(["English · Track 19"]);
+    const [current] = marked;
+    const other = choices.find((option) => option !== current);
+    if (current === undefined || other === undefined) {
+      throw new Error("no current and other choice");
+    }
+    const accent = document.createElement("span");
+    accent.style.color = "var(--color-accent)";
+    current.append(accent);
+    expect(getComputedStyle(current).color).toBe(getComputedStyle(accent).color);
+    accent.remove();
+    expect(getComputedStyle(other).color).not.toBe(getComputedStyle(current).color);
+    expect(Math.abs(boxOf(current).height - boxOf(other).height)).toBeLessThanOrEqual(roundingPx);
+  });
+
   it("opens the Sound menu's Sound track on its current choice, a choice above and below it in view", async () => {
     await openedByOk(
       "Audio & subtitles",
