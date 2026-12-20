@@ -10,9 +10,10 @@
 > build is the [plan](../../plans/ui-revamp-2026-12-19.md)'s.
 
 A design handoff for Orpheum's web client, made by the owner with a design agent after an audit of
-the client on staging (desktop and phone) and of its source at `1a764b3`. It settles how films are
-played, cast and watched together, what the player and the bar look like, who sees what, and how
-people get around. The owner has decided every ruling in it.
+the client on staging (desktop and phone) and of its source as of the commit "docs(verification):
+VQ503, a television's arrival in Manage and Switch user drawn at once, on the TCL TV and a Fire TV".
+It settles how films are played, cast and watched together, what the player and the bar look like,
+who sees what, and how people get around. The owner has decided every ruling in it.
 
 The working canvas, with the audit, the live inventory, the research and the mockups, is the
 owner's: https://claude.ai/artifact/Nfz8LvNsEmER6Q1F4jUKnj
