@@ -25,7 +25,7 @@ import { latestWrite, type LatestWrite } from "./latest-write.ts";
 export const dataCapsKey = "orpheum.dataCaps";
 
 /** Where this browser keeps the person's word that its network is limited: "1", else absent. */
-export const networkLimitedKey = "orpheum.networkLimited";
+const networkLimitedKey = "orpheum.networkLimited";
 
 /**
  * The kind of network a cap is for: Wi-Fi (a wired link with it), mobile data, or one the browser

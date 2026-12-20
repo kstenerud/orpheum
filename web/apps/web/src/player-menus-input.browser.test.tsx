@@ -255,7 +255,7 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       expect(capsKept()).toEqual([6096]);
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard("{Enter}");
-      await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
+      await expect.poll(() => focusedName()).toBe("Quality: 2.7 GB per hour›");
       await userEvent.keyboard("{Escape}");
       await closedOnto("Settings");
       expect(isRingShown()).toBe(true);

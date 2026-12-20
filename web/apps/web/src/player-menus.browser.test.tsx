@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { startInput } from "./input-commands.ts";
+import { IsAdminContext } from "./is-admin.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
@@ -196,8 +197,8 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     await page.viewport(960, 480);
     const input = startInput({ goBack: () => false });
     try {
-      // The file's own row sits below, so Down has a row to go to (D537 §4).
-      await openSound({ ...ways, fileSoundOffset: { soundOffsetMs: 0 } });
+      // The file's own row, an admin's, sits below, so Down has a row to go to (D537 §4, D754 §3).
+      await openSound({ ...ways, fileSoundOffset: { soundOffsetMs: 0 } }, true);
       forgetSoundOffsetSetInThisTab();
       let field = soundField();
       const focusAtEnd = (): void => {
@@ -457,15 +458,20 @@ function manyTracks(chosen: {
   };
 }
 
-/** Draws the Sound menu over the subtitled film's tracks, and opens it (D538 §8). */
-async function openSound(menusWays: PlayerMenusWays = ways): Promise<void> {
+/**
+ * Draws the Sound menu over the subtitled film's tracks, and opens it (D538 §8): an admin's where
+ * isAdmin, whose menu holds the file's offset too (D754 §3).
+ */
+async function openSound(menusWays: PlayerMenusWays = ways, isAdmin = false): Promise<void> {
   mounted = await mount(
     withServices(
-      <PlayerTracksContext value={subtitledTracks}>
-        <PlayerMenusContext value={menusWays}>
-          <PlayerMenus videoRef={createRef()} shown={["audio"]} onOpenChange={() => undefined} />
-        </PlayerMenusContext>
-      </PlayerTracksContext>,
+      <IsAdminContext value={isAdmin}>
+        <PlayerTracksContext value={subtitledTracks}>
+          <PlayerMenusContext value={menusWays}>
+            <PlayerMenus videoRef={createRef()} shown={["audio"]} onOpenChange={() => undefined} />
+          </PlayerMenusContext>
+        </PlayerTracksContext>
+      </IsAdminContext>,
     ),
   );
   await userEvent.click(page.getByRole("button", { name: "Sound", exact: true }));
