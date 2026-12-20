@@ -6380,3 +6380,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
      taken as the window closed: the film stops, its place kept).
   (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/kept-page.tsx`,
   `web/apps/web/src/player-back-press.ts`)
+- [ ] **VQ523** — The picture-in-picture window closed with Chrome on Android elsewhere (R41): the
+  window's X, with the home screen or another app showing, stops the film and leaves the page above
+  the player as it was. Chrome on Android tells the page the window left while the page is still
+  hidden and the film still playing, and the page reads that as closed; a test can only stand in
+  for that order. The owner, on staging, on an Android phone in Chrome:
+  1. Play a film alone, press ←, then go to the home screen: report whether the film plays on in
+     its window.
+  2. Close the window with its X: report whether the home screen stays, Chrome not coming forward.
+  3. Open Chrome again: report whether it shows the page above the player, the bar gone, and
+     whether Resume on the film's page starts where it stopped.
+  4. Press ← again, go to the home screen, and take the window's way back to the tab: report
+     whether the player shows with the film playing where it stood.
+  (`web/apps/web/src/picture-in-picture-kept.ts`)

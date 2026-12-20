@@ -195,6 +195,21 @@ describe("a film kept in picture-in-picture (R41)", () => {
     expect(mounted?.container.querySelector(".kept-player")).toBeNull();
   });
 
+  it("stops the film as its window is closed with the browser elsewhere, still playing, and stays on the page", async () => {
+    browserWithPictureInPicture();
+    const { video, services } = await playing();
+    await away();
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    try {
+      await windowLeft(video);
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+    expect(where(services).screen).toBe("title");
+    expect(video.isConnected).toBe(false);
+    expect(mounted?.container.querySelector(".kept-player")).toBeNull();
+  });
+
   it("stops the film where its hidden player would move on, the person left on their page", async () => {
     browserWithPictureInPicture();
     const { video, services } = await playing();

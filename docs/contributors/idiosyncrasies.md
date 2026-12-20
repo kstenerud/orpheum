@@ -45,6 +45,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Chrome on a Mac gave up a film's own picture at a seek: the video errored, hls.js said `mediaSourceRequiresReset`, "The HTMLMediaElement.error attribute is not null". | [Chrome on a Mac errors the video on an H.264 picture coded as fields, where elsewhere it plays it with judder](#chrome-on-a-mac-errors-the-video-on-an-h264-picture-coded-as-fields-where-elsewhere-it-plays-it-with-judder) |
 | On a phone upright, a row carried by a held finger snapped back as it crossed a line in its list, and the page scrolled or pulled to refresh. | [A touch whose element left the page tells the page nothing more, and the browser takes the gesture](#a-touch-whose-element-left-the-page-tells-the-page-nothing-more-and-the-browser-takes-the-gesture) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
+| On an Android phone in Chrome, closing the film's picture-in-picture window from the home screen took the person back into the player. | [Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video](#chrome-on-android-tells-a-picture-in-picture-windows-close-while-the-page-is-hidden-before-it-pauses-the-video) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
 | On an NVENC node a run decoded on the card took 3 s to its first picture, not half a second. | [scale_cuda compiles its kernel at every start unless CUDA_CACHE_PATH names a writable folder](#scale_cuda-compiles-its-kernel-at-every-start-unless-cuda_cache_path-names-a-writable-folder) |
@@ -1276,6 +1277,21 @@ User-Agent (D263; the User-Agent is logged only).
 ---
 
 ## Chrome and Android (getUserMedia and audio)
+
+### Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video
+
+- **Seen:** 2026-12-20, a Pixel 3a, Chrome, on staging: the film put in its window by the player's
+  ←, the home screen showing, the window's X closed it. The page heard `leavepictureinpicture`
+  with the video still playing and the page hidden, and its `pause` 120 ms later. The window's
+  own way back to the tab gave `visibilitychange` to visible first, then `leavepictureinpicture`
+  a millisecond later, the video playing. The owner saw the close take them back into the app.
+- **Why:** a desktop Chrome pauses the video before it tells the window closed, and the page read
+  "paused" as closed and "playing" as the way back to the tab; Chrome on Android pauses after, so
+  the close read as the way back, and the page went back to the player.
+- **What we do:** a window left while the page is hidden is read as closed too: the way back to
+  the tab always shows the page first ("fix(web): a picture-in-picture window closed with the
+  browser elsewhere stops the film, and does not return to the player",
+  `web/apps/web/src/picture-in-picture-kept.ts`; VQ523).
 
 ### A phone freezes a page in the background, and hands it back with its WebRTC connection still saying connected
 

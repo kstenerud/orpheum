@@ -113,9 +113,11 @@ function useEndsAsAPlayerShows(isPlay: boolean, now: KeptInPictureInPicture | un
 
 /**
  * Answers the window's leaving while the film is kept in it: its return to the tab shows its Play
- * page again, where it stands; closed, the browser paused it first, and it stops there. A film
- * paused in the window and then returned to the tab reads as closed: the browser tells the two
- * apart in no other way a page can read.
+ * page again, where it stands; closed, it stops there. Closed reads as the film paused, as a
+ * desktop browser pauses it first, or as the page hidden, as Chrome on Android tells the close
+ * before its pause, with the browser elsewhere, its return to the tab showing the page first
+ * (idiosyncrasies.md). A film paused in the window and then returned to the tab reads as closed:
+ * the browser tells the two apart in no other way a page can read.
  */
 function useAnswersTheWindowLeaving(
   now: KeptInPictureInPicture | undefined,
@@ -129,7 +131,7 @@ function useAnswersTheWindowLeaving(
       if (kept !== now) {
         return; // let go already, as its player showed again
       }
-      if (now.video.paused) {
+      if (now.video.paused || document.visibilityState === "hidden") {
         letPictureInPictureGo();
         return;
       }
