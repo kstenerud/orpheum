@@ -116,6 +116,23 @@ describe("the session's panel as its host has it (D740's slice 6)", () => {
     ]);
   });
 
+  it("names a member once where the host's note is their name or there is none", async () => {
+    const named = {
+      ...details,
+      members: [
+        { id: 1, name: "Karl", isHost: true },
+        { id: 5, name: "Gran", isHost: false, hostNote: "gran " },
+        { id: 6, name: "Ada", isHost: false },
+      ],
+      links: [],
+    } as unknown as SessionDetails;
+    mounted = await mount(
+      withServices(<HostsSessionPanel {...actions} details={named} />, servedBy({})),
+    );
+
+    expect(rows(mounted).map((row) => row.split(" | ")[0])).toEqual(["You", "Gran", "Ada"]);
+  });
+
   it("lights the chip of whoever talks now, and says so under their name (D745 §2)", async () => {
     mounted = await mount(
       withServices(

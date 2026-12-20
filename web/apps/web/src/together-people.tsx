@@ -389,6 +389,19 @@ function hostsRow(made: RowsMade, host: SessionMember, letters: string): PanelPe
 }
 
 /**
+ * A member's name, with the host's note in brackets only where it says something the name does not:
+ * a guest invited as "Anna" who joined as Anna is "Anna", never "Anna (Anna)" (the revamp's final
+ * measurement, 2026-12-20), and one with no note is never "Anna ()".
+ */
+function namedWithNote(made: RowsMade, member: SessionMember, name: string): string {
+  const note = (member.hostNote ?? "").trim();
+  if (note === "" || note.toLocaleLowerCase() === member.name.trim().toLocaleLowerCase()) {
+    return name;
+  }
+  return made.t("watchTogether.member", { name, note });
+}
+
+/**
  * A member's row: their name and the host's note, where they are, their voice's slider, their Can
  * control switch, which gives or takes every right at once (R24, D752 §7), and ⋮.
  */
@@ -397,7 +410,7 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
   const name = made.shown(member);
   return {
     key: `member-${String(member.id)}`,
-    name: t("watchTogether.member", { name, note: member.hostNote ?? "" }),
+    name: namedWithNote(made, member, name),
     detail: presenceOf(made, member),
     letters,
     joinOrder: joinOrderOf(made.props.roster, member),
