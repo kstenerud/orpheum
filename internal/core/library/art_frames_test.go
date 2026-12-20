@@ -189,3 +189,34 @@ func TestDetail_APosterlessOtherVideosPageShowsItsCardsPicture(t *testing.T) {
 		t.Errorf("with a poster: the other video's still %q; want none", art.NoPosterStillSha256)
 	}
 }
+
+// An episode, which never has a poster of its own, is shown by its series' poster wherever a poster
+// stands for what plays, as Home's rows show it: a Watch Together session's bar playing an episode
+// showed the mark of a missing poster (staging, 2026-12-20). A film keeps its own.
+func TestPosterOf_AnEpisodeIsShownByItsSeriesPoster(t *testing.T) {
+	t.Parallel()
+	world := newShelf(t)
+	series, _ := seriesWithEpisodes(t, world)
+	seriesPoster := storeArt(t, world, series, ArtPoster, "tmdb", 0x61)
+	episodes := storetest.QueryRaw(t, world.database.Path(),
+		fmt.Sprintf("SELECT work_id FROM position JOIN ordering ON ordering.id = position.ordering_id "+
+			"WHERE ordering.sequence_id = %d LIMIT 1", series))
+	if len(episodes) != 1 {
+		t.Fatalf("the series' episodes: %v; want one read", episodes)
+	}
+	var episode int64
+	if _, err := fmt.Sscan(episodes[0], &episode); err != nil {
+		t.Fatal(err)
+	}
+	film := librarytest.Item(t, world.database, librarytest.ItemSpec{LibraryID: 1})
+	filmPoster := storeArt(t, world, film, ArtPoster, "tmdb", 0x62)
+	for id, want := range map[int64]string{episode: seriesPoster, film: filmPoster} {
+		got, err := world.browser.PosterOf(t.Context(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("title %d's poster: %q; want %q", id, got, want)
+		}
+	}
+}

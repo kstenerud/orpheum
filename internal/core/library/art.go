@@ -7,9 +7,11 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
+	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
@@ -83,13 +85,29 @@ func shownImages(ctx context.Context, queries *sqlcgen.Queries, kind string, ite
 	return shownByItemID, nil
 }
 
-// PosterOf is the poster title shows, by its source SHA-256 in hex; "" for none.
+// PosterOf is the poster title shows, by its source SHA-256 in hex; an episode's, which never has its
+// own, its series' poster, as Home's rows show it (withSeriesPosters); "" for none. The bar of a
+// session playing an episode showed the mark of a missing poster (staging, 2026-12-20).
 func (browser *Browser) PosterOf(ctx context.Context, titleID int64) (string, error) {
 	sourceSha256ByItemID, err := browser.shownArtSourceSha256s(ctx, ArtPoster, []int64{titleID})
 	if err != nil {
 		return "", err
 	}
-	return sourceSha256ByItemID[titleID], nil
+	if poster := sourceSha256ByItemID[titleID]; poster != "" {
+		return poster, nil
+	}
+	place, err := store.OrNotFound(browser.database.Read().GetEpisodePlace(ctx, titleID))
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return "", nil
+	case err != nil:
+		return "", fmt.Errorf("read title %d's series: %w", titleID, err)
+	}
+	seriesPosters, err := browser.shownArtSourceSha256s(ctx, ArtPoster, []int64{place.SequenceID})
+	if err != nil {
+		return "", err
+	}
+	return seriesPosters[place.SequenceID], nil
 }
 
 // itemArt is one item's images.
