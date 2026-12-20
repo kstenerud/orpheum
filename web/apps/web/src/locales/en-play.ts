@@ -116,6 +116,7 @@ export const enPlay = {
       },
       automatic: "Automatic",
       perHour: "{{gb}} GB per hour",
+      atHeight: "{{value}} · {{height}}p",
       onLimited: "{{value}} · limited network",
       networkLimited: "This network is limited",
     },

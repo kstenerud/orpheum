@@ -230,6 +230,38 @@ describe("⁝'s data use (D488)", () => {
     expect(caps.capKbps()).toBe(496);
   });
 
+  it("names the height the film plays at on Quality's row, before the limited network (R63)", async () => {
+    const { storage } = heldStorage();
+    const caps = new DataCaps(storage, new FakeConnection("wifi"));
+    caps.markLimited(true);
+    mounted = await mount(
+      <ListBox isFromItsTop>
+        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} height={720} />
+      </ListBox>,
+    );
+    expect(mounted.container.querySelector(".list-box__submenu-entry")?.textContent).toBe(
+      "Quality: Automatic · 720p · limited network›",
+    );
+  });
+
+  it("is told the height the film plays at by the page's ways", async () => {
+    mounted = await mount(
+      withServices(
+        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+          <PlayerMenusContext value={{ ...ways, playingHeight: 1080 }}>
+            <PlayerMenus
+              videoRef={videoOnTheDefaultLadder()}
+              shown={everyMenu}
+              onOpenChange={() => undefined}
+            />
+          </PlayerMenusContext>
+        </PlayerTracksContext>,
+      ),
+    );
+    await opened(mounted, "Settings");
+    expect(places(mounted)).toContain("Quality: Automatic · 1080p›");
+  });
+
   it("lists the film's own picture as one more rung, and offers its original under a cap at or above the file's rate (D491)", async () => {
     const panel = debugPanelIf(true);
     mounted = await mount(

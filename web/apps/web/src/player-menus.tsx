@@ -60,6 +60,11 @@ export interface PlayerMenusWays {
   readonly originalWaitsAtHeight?: number | undefined;
   /** Whether the film moved up to the original chosen once the link carried it: ⁝ then says so (D501 §3). */
   readonly isOnTheOriginal?: boolean | undefined;
+  /**
+   * The height the film plays at on its ladder, the one its quality line names (heightOf), which ⚙'s
+   * Quality row names too (R63); undefined off a ladder.
+   */
+  readonly playingHeight?: number | undefined;
   readonly onBare?: (() => void) | undefined;
 }
 
@@ -304,7 +309,9 @@ function MoreMenu(props: {
   }
   return (
     <MoreMenuOf onOpenChange={props.onOpenChange}>
-      {ways === undefined ? null : <QualityChoices videoRef={videoRef} />}
+      {ways === undefined ? null : (
+        <QualityChoices videoRef={videoRef} height={ways.playingHeight} />
+      )}
       <SoundSettings tracks={props.tracks} timing={soundMenuTiming(ways)} videoRef={videoRef} />
       {onTesters === undefined ? null : (
         <ListOption onChoose={onTesters}>{t("play.forTesters.open")}</ListOption>

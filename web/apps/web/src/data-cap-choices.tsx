@@ -18,7 +18,8 @@ import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
 /**
  * ⚙'s Quality (D538 §10), a submenu (D490) of the device's data use (D488): its entry names the cap,
  * for the network the device is on where its browser says which, and what it plays, "Quality on
- * Wi-Fi: 0.6 GB per hour ›", "· limited network" after it on a limited one (R63); its list
+ * Wi-Fi: 0.6 GB per hour · 720p ›", the height the film plays at where given, "· limited network"
+ * after it on a limited one, "Quality: Automatic · 720p · limited network ›" (R63); its list
  * Automatic, no cap, then one choice per rung the core offers the film, highest first, each its
  * video's and sound's GB per hour, the film's own picture among them (D491), the one the cap plays
  * marked; then This network is limited, the device's switch, which plays by the limited network's
@@ -36,6 +37,8 @@ export function QualityChoices(props: {
    * never come: the original stays a way out of a ladder that will not load.
    */
   readonly isChildShown?: boolean;
+  /** The height the film's ladder plays at now, which the row names ("· 720p"); none where unknown. */
+  readonly height?: number | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const caps = props.caps ?? deviceDataCaps();
@@ -48,7 +51,11 @@ export function QualityChoices(props: {
   const playing = rungUnderCap(rungs, capKbps);
   const perHourOf = (rung: number): string =>
     t("play.quality.perHour", { gb: gbPerHourOf(rung).toFixed(1) });
-  const value = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
+  const chosen = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
+  const value =
+    props.height === undefined
+      ? chosen
+      : t("play.quality.atHeight", { value: chosen, height: props.height });
   return (
     <ListSubmenu
       // Said limited, the network is named by that, not as mobile data it may not be.

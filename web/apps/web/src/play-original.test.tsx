@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { heldUpright } from "./test-castee.tsx";
 
-import { openPlaybackSession } from "@orpheum/player";
+import { openPlaybackSession, tellOfferedRungs } from "@orpheum/player";
+import { act } from "react";
 import type { PlaybackDecision } from "@orpheum/sdk";
 
 import { dataCapsKey } from "./data-cap.ts";
@@ -283,6 +284,44 @@ describe("the player's How it plays (D444)", () => {
     expect(document.querySelector(".how-it-plays")).toBeNull();
   });
 });
+
+// R63: Quality's row says what plays, its height the one the film's quality line names.
+describe("⚙'s Quality row on the Play page", () => {
+  it("names the height the film's ladder plays at", async () => {
+    mounted = await onItsLadder(false);
+    rungsToldTo(mounted);
+    await fire(moreButton(mounted), new MouseEvent("click", { bubbles: true }));
+    const row = [...menuOpen(mounted).querySelectorAll(".list-box__submenu-entry")].find((each) =>
+      each.textContent.startsWith("Quality"),
+    );
+    expect(row?.textContent).toBe("Quality: Automatic · 480p›");
+  });
+});
+
+/** Tells the page's video the rungs its ladder offers, as hls.js does once it reads the playlist. */
+function rungsToldTo(on: Mounted): void {
+  const video = on.container.querySelector("video");
+  if (video === null) {
+    throw new Error("no video on the page");
+  }
+  let parsed: (() => void) | undefined = undefined;
+  tellOfferedRungs(
+    {
+      levels: [400, 1200].map((kbps) => ({
+        bitrate: kbps * 1500,
+        averageBitrate: (kbps + 96) * 1000,
+        uri: `q${String(kbps)}k/stream.m3u8`,
+      })),
+      on: (_, listener) => {
+        parsed = listener;
+      },
+    },
+    video,
+  );
+  act(() => {
+    parsed?.();
+  });
+}
 
 /** The button named text in the Debug drawer of the page last drawn, if there. */
 function inTheDrawer(text: string): Element | undefined {
