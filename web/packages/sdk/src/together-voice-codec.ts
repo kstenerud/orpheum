@@ -19,7 +19,7 @@ const opusVoiceParameters: Readonly<Record<string, string>> = {
  * shared with a film; the price is 40 ms more delay, and each packet lost is 60 ms missing, which
  * RED's copy and in-band FEC each cover.
  */
-export const voicePacketMs = 60;
+const voicePacketMs = 60;
 
 /** The payload type a description gives Opus, or undefined for one without it. */
 function opusPayloadType(lines: readonly string[]): string | undefined {

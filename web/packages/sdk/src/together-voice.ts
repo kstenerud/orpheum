@@ -47,7 +47,7 @@ import {
  * Whether this person talks: not, opening the microphone, talking, or stopped by a failure (the
  * snapshot's failure says which). They hear the others whatever it is, while isHearing (D281 §1).
  */
-export type VoiceStatus = "off" | "starting" | "on" | "failed";
+type VoiceStatus = "off" | "starting" | "on" | "failed";
 
 /** What voice knows now. */
 export interface VoiceSnapshot {

@@ -12,7 +12,7 @@ import type { VoiceCallDiagnosis } from "./together-voice-diagnosis.ts";
 export const voiceRelayAfterMs = 3_000;
 
 /** A browser's family, as the account of a call that asked the relay names it (D727 §5). */
-export type VoiceBrowser = "chrome" | "firefox" | "safari" | "other";
+type VoiceBrowser = "chrome" | "firefox" | "safari" | "other";
 
 /** What a voice call asks the relay by, and what its account says of the page (D727 §2, §5). */
 export interface VoiceRelay {

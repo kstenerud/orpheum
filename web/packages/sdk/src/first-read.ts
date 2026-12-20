@@ -53,7 +53,7 @@ export type FirstScreen =
     };
 
 /** What plays elsewhere as the page starts (D723 §6). */
-export interface PlaysElsewhere {
+interface PlaysElsewhere {
   /** The cast this device sends, as the live connection's first message says it; none undefined. */
   readonly sending?: CastSending | undefined;
   /** The person's Watch Together sessions, as GET /me/together answers them. */

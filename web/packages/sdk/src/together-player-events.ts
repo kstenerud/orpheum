@@ -240,7 +240,7 @@ function soundMovedOptionals(optionals: {
 }
 
 /** A playerMovedSoundEvent's move, or undefined when the event carries none. */
-export function soundMovedOf(event: Event): SoundMoved | undefined {
+function soundMovedOf(event: Event): SoundMoved | undefined {
   const { earlierFromMs, earlierMs, why, latencyMs, isFlushed, fromWhy, rememberedMs } =
     detailWith(event, ["earlierFromMs", "earlierMs", "why", "isFlushed"]) ?? {};
   return typeof earlierFromMs === "number" &&

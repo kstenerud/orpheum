@@ -78,7 +78,7 @@ export interface VoiceMicrophone {
 export type VoiceCallState = "connecting" | "connected" | "failed";
 
 /** What a call tells as it goes: each of its own ICE candidates, as JSON text, and its state. */
-export interface VoiceCallEvents {
+interface VoiceCallEvents {
   readonly onCandidate: (candidate: string) => void;
   readonly onState: (state: VoiceCallState) => void;
 }

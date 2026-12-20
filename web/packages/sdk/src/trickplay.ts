@@ -20,7 +20,7 @@ export interface ScrubPictures {
 }
 
 /** One sheet made: its index from the film's start and its image's address. */
-export type ScrubSheet = components["schemas"]["TrickplaySheetBody"];
+type ScrubSheet = components["schemas"]["TrickplaySheetBody"];
 
 /**
  * The scrub-bar pictures of the file fileId made so far; undefined while none is (the core's 404),

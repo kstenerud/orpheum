@@ -13,16 +13,16 @@
 export const compatPath = "/.well-known/orpheum/compat";
 
 /** The version of the answer this reader expects. */
-export const compatVersion = 1;
+const compatVersion = 1;
 
 /** What an asker is. */
 export type CompatRole = "web-client" | "loader" | "native" | "core";
 
 /** Which side, if either, is too old for the other: what the answering side judged. */
-export type CompatVerdict = "ok" | "askerTooOld" | "answererTooOld" | "unknown";
+type CompatVerdict = "ok" | "askerTooOld" | "answererTooOld" | "unknown";
 
 /** The versions of one boundary a side speaks, its oldest and its newest, both included. */
-export type CompatRange = readonly [oldest: number, newest: number];
+type CompatRange = readonly [oldest: number, newest: number];
 
 /** The range a side speaks on each boundary it names ("api", "loader", "discovery-core", …). */
 export type CompatSpeaks = Readonly<Record<string, CompatRange>>;
@@ -55,7 +55,7 @@ export interface CompatAnswered {
 }
 
 /** The question could not be asked, or what came back was no answer: an answerer older than it. */
-export interface CompatNotAsked {
+interface CompatNotAsked {
   readonly kind: "couldNotAsk";
   /** What happened, for a person to copy. */
   readonly reason: string;

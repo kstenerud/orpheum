@@ -102,7 +102,7 @@ export interface DirectOutcome {
 }
 
 /** The outcome of a name the race was decided without, still unanswered then. */
-export const notWaitedFor = "not waited for";
+const notWaitedFor = "not waited for";
 
 /** The longest a failure's words are kept for its outcome. */
 const failureMost = 200;

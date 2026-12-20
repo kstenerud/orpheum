@@ -16,7 +16,7 @@ import type { HasIpv6 } from "./discovery.ts";
  * once, while one whose packets are lost fails only at the wait's end; a failure after this is not
  * read either way.
  */
-export const ipv6ProbeFastMs = 1000;
+const ipv6ProbeFastMs = 1000;
 
 /**
  * Whether this network has IPv6, by fetching url, the discovery's probe name: "yes" when anything

@@ -18,7 +18,6 @@ import {
   seqOf,
   startingSnapshot,
   wholePlayback,
-  type ConnectionStatus,
   type TogetherConnectionOptions,
   type TogetherSnapshot,
 } from "./together-connection-snapshot.ts";
@@ -46,7 +45,7 @@ import {
 } from "./together.ts";
 
 export { expectedGroupPositionMs };
-export type { ConnectionStatus, TogetherConnectionOptions, TogetherSnapshot };
+export type { TogetherConnectionOptions, TogetherSnapshot };
 export type {
   RelaysVoiceSignals,
   CarriesPictureChoices,

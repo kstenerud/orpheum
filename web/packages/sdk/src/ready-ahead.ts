@@ -22,7 +22,7 @@ import { refillAheadMs } from "./together-media.ts";
  * refillAheadMs, with neither (bandwidth-sampling-2026-10-29.md P5). "firstSample" is a player's of
  * before 2026-10-29, which no player sends now.
  */
-export type NextChunkLoadFrom = NonNullable<components["schemas"]["SeekBody"]["nextChunkLoadFrom"]>;
+type NextChunkLoadFrom = NonNullable<components["schemas"]["SeekBody"]["nextChunkLoadFrom"]>;
 
 /**
  * How long a next chunk is expected to take to load, in ms, and what that rests on; and, where its
@@ -162,7 +162,7 @@ export function readyAheadOf(media: object): ReadyAhead {
  * mind several short stalls more than one long one (starts-chunks-remote-2026-10-29.md §1.3; D414
  * §2). A minute: low confidence, the research's, until the lab's run at 0.8× the lowest quality.
  */
-export const runAfterStallMs = 60_000;
+const runAfterStallMs = 60_000;
 
 /**
  * What media is ready to play on after a stall (D414 §2): the seek's rule (readyAheadOf) where its

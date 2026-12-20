@@ -148,8 +148,7 @@ export type Standing = "" | "needsTap";
  * loading its first buffer, catching up, buffering, suspended, or watching; undefined for a voice
  * device, or one waiting on nothing while the session plays nothing.
  */
-export type DeviceStatus =
-  "needsTap" | "loading" | "catchingUp" | "buffering" | "suspended" | "watching";
+type DeviceStatus = "needsTap" | "loading" | "catchingUp" | "buffering" | "suspended" | "watching";
 
 const deviceStatuses: readonly DeviceStatus[] = [
   "needsTap",

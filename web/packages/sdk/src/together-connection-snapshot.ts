@@ -33,7 +33,7 @@ const assumedClockSkewPpm = 50;
  * Whether the device is connected: connecting the first time, welcomed, connecting again after a
  * drop, or ended (the session is over for it, or it was closed).
  */
-export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "ended";
+type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "ended";
 
 /** The host moving the session to another device of theirs, as a guest is told it (D740 §4). */
 interface HostMoved {

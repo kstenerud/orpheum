@@ -222,7 +222,7 @@ function firstOf(body: unknown): unknown {
  * ErrCoreNotConnected, which the discovery passes on as the offer's refusal. A core restarting, off,
  * or without internet.
  */
-export const coreNotConnectedRefusal = "the core is not connected to its discovery";
+const coreNotConnectedRefusal = "the core is not connected to its discovery";
 
 /**
  * A core its discovery cannot reach now, as while it restarts: the page says so and tries again, not
@@ -579,7 +579,7 @@ async function answerOf(
 }
 
 /** An address family, as a discovery sees a request's source or a core's name reaches it. */
-export type Family = "ipv6" | "ipv4";
+type Family = "ipv6" | "ipv4";
 
 /**
  * The core's public names by address family, of the discovery's paths, and the family the discovery

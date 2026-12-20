@@ -70,7 +70,7 @@ export async function walkRekeyChain({
 }
 
 /** Where a discovery's client API serves a core's chain: discoveryproto.RekeysPath. */
-export function rekeysPath(coreId: string): string {
+function rekeysPath(coreId: string): string {
   return `/cores/${coreId}/rekeys`;
 }
 
@@ -109,12 +109,12 @@ export function rekeysOf(body: unknown): readonly SignedRekey[] | undefined {
 export type RekeySource = () => Promise<unknown>;
 
 /** The discovery as a source of the core's chain: its client API's rekeysPath. */
-export function discoveryRekeys(client: DiscoveryClient, coreId: string): RekeySource {
+function discoveryRekeys(client: DiscoveryClient, coreId: string): RekeySource {
   return async () => await getFromDiscovery(client, rekeysPath(coreId));
 }
 
 /** The core's own origin as a source of its chain: its GET /rekeys, asked over send (D618 §4). */
-export function coreRekeys(send: (request: Request) => Promise<Response>): RekeySource {
+function coreRekeys(send: (request: Request) => Promise<Response>): RekeySource {
   return async () => {
     const { data } = await createApi({ getToken: () => undefined, fetch: send }).GET("/rekeys");
     return data;

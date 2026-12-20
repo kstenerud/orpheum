@@ -18,6 +18,7 @@
     "apps/cast-receiver": {},
     "packages/sdk": {
       "ignore": ["src/gen/**"],
+      "includeEntryExports": true,
       "ignoreDependencies": ["openapi-typescript"]
     },
     "packages/*": {}
