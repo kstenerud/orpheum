@@ -167,6 +167,24 @@ describe("the page's caption follows the track's active cues (D612)", () => {
     expect(captionBeside(video).getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("draws nothing while the video is in the browser's picture-in-picture window, and again once back", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, { className: "test-caption" });
+    track.set([cueOf("Over here")]);
+    const caption = captionBeside(video);
+    Object.defineProperty(document, "pictureInPictureElement", {
+      value: video,
+      configurable: true,
+    });
+    video.dispatchEvent(new Event("enterpictureinpicture"));
+    expect(caption.hidden).toBe(true);
+    Reflect.deleteProperty(document, "pictureInPictureElement");
+    video.dispatchEvent(new Event("leavepictureinpicture"));
+    expect(caption.hidden).toBe(false);
+    expect(caption.textContent).toBe("Over here");
+  });
+
   it("is taken away with its listening", () => {
     const video = videoOnPage();
     const track = trackOf();

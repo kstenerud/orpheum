@@ -38,7 +38,7 @@ export type PausedFilm = Pick<HTMLMediaElement, "paused" | "pause" | "play"> &
  * Whether media, any element, typed as WebKit's or not, is shown in picture-in-picture now: the
  * page's, or Safari's presentation mode.
  */
-function isInPictureInPicture(
+export function isInPictureInPicture(
   media: object,
   page: Pick<HiddenPage, "pictureInPictureElement">,
 ): boolean {

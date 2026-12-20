@@ -1,8 +1,14 @@
+// @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FullscreenCaptions, type CaptionTimes, type CaptionTrack } from "./fullscreen-captions.ts";
+import {
+  addFullscreenCaptions,
+  FullscreenCaptions,
+  type CaptionTimes,
+  type CaptionTrack,
+} from "./fullscreen-captions.ts";
 
 /** A text track whose captions, once loaded, are at 10–12 s and 20–23 s. */
 function trackOf(): CaptionTrack & { load: () => void; cues: CaptionTimes[] | null } {
@@ -40,5 +46,43 @@ describe("captions for the browser's own fullscreen (D254)", () => {
     captions.setOffsetMs(-500);
     expect(track.cues?.[0]).toEqual({ startTime: 9.5, endTime: 11.5 });
     expect(track.cues?.[1]).toEqual({ startTime: 19.5, endTime: 22.5 });
+  });
+});
+
+/** Puts video in the page's picture-in-picture window, or takes it out, telling it as a browser does. */
+function inPictureInPicture(video: HTMLVideoElement, isIn: boolean): void {
+  Object.defineProperty(document, "pictureInPictureElement", {
+    value: isIn ? video : null,
+    configurable: true,
+  });
+  video.dispatchEvent(new Event(isIn ? "enterpictureinpicture" : "leavepictureinpicture"));
+}
+
+describe("captions in the browser's picture-in-picture window", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(document, "pictureInPictureElement");
+    document.body.replaceChildren();
+  });
+
+  it("are shown while the video is in it, and hidden again once it is back on the page", () => {
+    const video = document.createElement("video");
+    document.body.append(video);
+    // A browser's <track> keeps one text track; happy-dom makes a new one at each read.
+    const kept = trackOf();
+    vi.spyOn(HTMLTrackElement.prototype, "track", "get").mockReturnValue(
+      kept as unknown as TextTrack,
+    );
+    const { track, remove } = addFullscreenCaptions(
+      video,
+      { vttUrl: "https://core.test/subtitles/1.vtt", language: "en", label: "English" },
+      0,
+    );
+    expect(track.mode).toBe("hidden");
+    inPictureInPicture(video, true);
+    expect(track.mode).toBe("showing");
+    inPictureInPicture(video, false);
+    expect(track.mode).toBe("hidden");
+    remove();
   });
 });

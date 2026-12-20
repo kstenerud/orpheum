@@ -4,6 +4,7 @@ import type { PlacedLine, SimpleLines } from "./subtitle-styling.ts";
 import { earliest, waitForTimeOf, type TimeWake } from "./video-time-wait.ts";
 import { stepAtOrAfter } from "./animation-clock.ts";
 import { steadyTimeOf } from "./steady-time.ts";
+import { isInPictureInPicture } from "./hidden.ts";
 import { movedAt } from "./line-move.ts";
 import { sizeShape } from "./line-shape.ts";
 import { ranAt } from "./line-run.ts";
@@ -516,7 +517,8 @@ export interface PageCaption {
  * also while none is shown, and a cuechange draws it too, as cues load. It takes no pointer and no focus, and is
  * hidden from a screen reader: the page's caption repeats what the film says to those who cannot
  * hear it, as the browser's own captions are not read out either. In the video's own fullscreen
- * nothing the page draws is seen, and the browser shows the track instead (FullscreenCaptions). The
+ * nothing the page draws is seen, and the browser shows the track instead (FullscreenCaptions); so
+ * too in its picture-in-picture window, where the page's caption draws nothing. The
  * element has look's class, by which the page's stylesheet dresses it, its lines spans in it.
  *
  * With look.simple, a track drawn Simple (D616 §3): a cue placed by `\pos` is an element of its own, of
@@ -563,7 +565,11 @@ export function drawPageCaption(
   // syllable's (D708 §2).
   const draw = (wake: TimeWake | "cues"): void => {
     drawn.drawAt((now) => {
-      const shown = shownCuesOf(track, look.simple, now);
+      // In the browser's picture-in-picture window the browser shows the track (FullscreenCaptions),
+      // and the page's caption would stand alone over the place the video left.
+      const shown = isInPictureInPicture(video, video.ownerDocument)
+        ? { cues: [], nextChange: undefined }
+        : shownCuesOf(track, look.simple, now);
       lines = linesDrawn({ element, animations, placer }, shown, lines);
       const next = earliest(shown.nextChange, drawLinesAt(lines, now));
       // Only where the video's time and the wall's clock can part (D699 §2).
@@ -579,12 +585,18 @@ export function drawPageCaption(
     draw("cues");
   };
   track.addEventListener("cuechange", onCueChange);
+  video.addEventListener("enterpictureinpicture", onCueChange);
+  video.addEventListener("leavepictureinpicture", onCueChange);
+  video.addEventListener("webkitpresentationmodechanged", onCueChange);
   const stopFollowingSize = followSizeOf(video, placeAll);
   placeAll();
   onCueChange();
   return {
     remove: () => {
       track.removeEventListener("cuechange", onCueChange);
+      video.removeEventListener("enterpictureinpicture", onCueChange);
+      video.removeEventListener("leavepictureinpicture", onCueChange);
+      video.removeEventListener("webkitpresentationmodechanged", onCueChange);
       time.stop();
       drawn.stop();
       stopFollowingSize();

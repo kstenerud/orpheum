@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { isInPictureInPicture } from "./hidden.ts";
+
 /** A caption's times, in seconds of the video, as a TextTrackCue holds them. */
 export interface CaptionTimes {
   startTime: number;
@@ -71,9 +73,13 @@ export interface CaptionSource {
   readonly label: string;
 }
 
-/** Whether the video itself is in the browser's own fullscreen, not the page around it. */
-function isVideoFullscreen(video: HTMLVideoElement): boolean {
-  return video.ownerDocument.fullscreenElement === video;
+/**
+ * Whether the browser itself draws the video, where nothing the page draws is seen: the video, not the
+ * page around it, in the browser's own fullscreen, or in its picture-in-picture window.
+ */
+function isDrawnByTheBrowser(video: HTMLVideoElement): boolean {
+  const document = video.ownerDocument;
+  return document.fullscreenElement === video || isInPictureInPicture(video, document);
 }
 
 /**
@@ -88,8 +94,9 @@ export function canShowCaptions(video: HTMLVideoElement): boolean {
 /**
  * Adds source to video as a text track the browser shows only while the video is in its own
  * fullscreen (D254): the fullscreen of its controls on Android and a computer, and the iPhone's
- * player, which is always fullscreen. Each caption is moved by offsetMs. Returns its captions, the
- * text track itself, whose active cues the page's own caption reads (D612), and how to take them
+ * player, which is always fullscreen; and while it is in the browser's picture-in-picture window,
+ * where the page's own caption is not seen either. Each caption is moved by offsetMs. Returns its
+ * captions, the text track itself, whose active cues the page's own caption reads (D612), and how to take them
  * away.
  */
 export function addFullscreenCaptions(
@@ -114,7 +121,7 @@ export function addFullscreenCaptions(
     captions.loaded();
   };
   const onFullscreenChange = (): void => {
-    captions.fullscreenChanged(isVideoFullscreen(video));
+    captions.fullscreenChanged(isDrawnByTheBrowser(video));
   };
   // The iPhone's player is not the page's fullscreen: it says so on the video, prefixed.
   const onIPhoneBegin = (): void => {
@@ -127,7 +134,11 @@ export function addFullscreenCaptions(
   video.ownerDocument.addEventListener("fullscreenchange", onFullscreenChange);
   video.addEventListener("webkitbeginfullscreen", onIPhoneBegin);
   video.addEventListener("webkitendfullscreen", onIPhoneEnd);
-  captions.fullscreenChanged(isVideoFullscreen(video));
+  // Its picture-in-picture window is the browser's too: the page's caption stays behind on the page.
+  video.addEventListener("enterpictureinpicture", onFullscreenChange);
+  video.addEventListener("leavepictureinpicture", onFullscreenChange);
+  video.addEventListener("webkitpresentationmodechanged", onFullscreenChange);
+  captions.fullscreenChanged(isDrawnByTheBrowser(video));
   return {
     captions,
     track: element.track,
@@ -136,6 +147,9 @@ export function addFullscreenCaptions(
       video.ownerDocument.removeEventListener("fullscreenchange", onFullscreenChange);
       video.removeEventListener("webkitbeginfullscreen", onIPhoneBegin);
       video.removeEventListener("webkitendfullscreen", onIPhoneEnd);
+      video.removeEventListener("enterpictureinpicture", onFullscreenChange);
+      video.removeEventListener("leavepictureinpicture", onFullscreenChange);
+      video.removeEventListener("webkitpresentationmodechanged", onFullscreenChange);
       element.track.mode = "disabled";
       element.remove();
     },
