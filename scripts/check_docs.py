@@ -37,7 +37,10 @@ repo-hygiene gates this follows:
    compared with its parent, and nothing else is checked.
 7. **A commit is cited by its subject, not its hash.** A hash that names a commit of this
    repository changes when `yoloai apply` replays the commit and again in any rewrite, so it is
-   wrong everywhere but where it was written (agent-failures A64; ``commit_hashes.py``).
+   wrong everywhere but where it was written (agent-failures A64; ``commit_hashes.py``). Every
+   commit-like token fails, resolving here or not; an upstream commit is named by its URL or as
+   `project@hash`. ``scripts/commit_hashes.allow`` lists those written before the rule, and a
+   word that only looks like one.
 
 Deliberately not checked: external URLs (the network is not a gate), and bare ``Dn``
 mentions *resolving* (they are checked only against the archive list and the maximum).
@@ -51,7 +54,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from commit_hashes import candidates, cited_commits, subject_of
+from commit_hashes import candidates, hashes_allowed, problem
 
 ROOT = Path(__file__).resolve().parent.parent
 DECISIONS = "docs/contributors/decisions/"
@@ -334,21 +337,23 @@ def check(files: list[str], texts: dict[str, str]) -> list[str]:
     return errors
 
 
-def cited_hash_errors(files: list[str], texts: dict[str, str]) -> list[str]:
+def cited_hash_errors(files: list[str], texts: dict[str, str],
+                      allowed: set[tuple[str, str]] | None = None) -> list[str]:
     """Check 7: a document cites a commit by its subject, not its hash, which changes when the
-    commit leaves the sandbox (agent-failures A64)."""
-    found = set(cited_commits("\n".join(texts[rel] for rel in files)))
+    commit leaves the sandbox (agent-failures A64). allowed: (path, token) pairs that may stand,
+    a path of `*` for every file; by default ``commit_hashes.allow``'s."""
+    if allowed is None:
+        allowed = hashes_allowed(ROOT)
     errors: list[str] = []
-    if not found:
-        return errors
+    seen: set[tuple[str, str]] = set()
     for rel in files:
         for no, line in enumerate(texts[rel].split("\n"), 1):
             for token in candidates(line):
-                if token in found:
-                    errors.append(
-                        f"{rel}:{no}: cites commit {token} by its hash, which `yoloai apply` and any "
-                        f'rewrite change; cite its subject instead: "{subject_of(token)}"'
-                    )
+                seen.add((rel, token))
+                if (rel, token) not in allowed and ("*", token) not in allowed:
+                    errors.append(f"{rel}:{no}: {problem(token)}")
+    errors += [f"scripts/commit_hashes.allow: {path} {token} is no longer in that file; remove the entry"
+               for path, token in sorted(allowed - seen) if path != "*"]
     return errors
 
 

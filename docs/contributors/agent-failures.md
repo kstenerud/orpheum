@@ -1013,6 +1013,12 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   repository and give its subject to cite instead (`commit_hashes.py`, the owner: "all of that",
   2026-11-08). The docs' 210 such citations became subjects. A hash that no longer resolves (a
   commit rebased away) cannot be caught or mapped, and stays.
+- **Again (2026-12-20):** the gate asked the repository it ran in, so a hash of the owner's
+  repository, cited in the sandbox where it names nothing, passed there and failed in CI, where it
+  resolves (the revamp's handoff). The gate now refuses every commit-like
+  token, resolving or not; an upstream commit is named by its URL or as `project@hash`, and those
+  written before are listed in `scripts/commit_hashes.allow`, which only shrinks (the owner: "yes
+  check for commit-like hashes").
 
 ### A63 — Asked the owner three Watch Together questions the decisions already answer (2026-11-07)
 

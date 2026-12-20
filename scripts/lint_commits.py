@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from check_media_names import REGISTRY, find, machine_library, read_registry
-from commit_hashes import cited_commits, subject_of
+from commit_hashes import candidates, problem, words
 
 # The type set, from yoloAI's settled convention, with Conventional Commits' `style` for a change
 # of formatting alone, which `check_revert_red.py` already exempted (the owner, 2026-10-05).
@@ -151,12 +151,8 @@ def check_hashes(c: Commit) -> list[Problem]:
     """A commit is cited by its subject: its hash changes when it leaves the sandbox (A64)."""
     text = REVERTS_LINE_RE.sub("", f"{c.subject}\n{c.body}")
     return [
-        Problem(
-            c.sha, c.subject, "commit-hash",
-            f"cites commit {token} by its hash, which `yoloai apply` and any rewrite change; "
-            f'cite its subject instead: "{subject_of(token)}"',
-        )
-        for token in cited_commits(text)
+        Problem(c.sha, c.subject, "commit-hash", problem(token))
+        for token in candidates(text) if token not in words(Path(__file__).resolve().parent.parent)
     ]
 
 
