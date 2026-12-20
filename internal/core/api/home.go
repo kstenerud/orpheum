@@ -10,6 +10,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // homeNewestShown is how many of the newest films or series a row of Home shows, a best guess: three
@@ -59,7 +60,8 @@ type HomeOutputBody struct {
 	NewestFilms  []ItemEntryBody `maxItems:"18" json:"newestFilms"`
 	NewestSeries []ItemEntryBody `maxItems:"18" json:"newestSeries"`
 	// LastPlayed is the work the person most recently played, at any place, which the bar shows
-	// while nothing plays: library.Browser.LastPlayed (D763). Absent where they played none.
+	// while nothing plays: library.Browser.LastPlayed (D763). Absent where they played none, or none
+	// since they hid it (POST /home/last-played/hide, D766 §5).
 	LastPlayed *InProgressBody `json:"lastPlayed,omitempty"`
 }
 
@@ -88,6 +90,14 @@ func (server *Server) registerHome() {
 		Summary: "Undo hiding a work", Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.unmarkHidden)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "hideLastPlayed", Method: http.MethodPost, Path: "/home/last-played/hide",
+		Summary: "Hide the last thing played, which the bar shows while nothing plays, on every device " +
+			"until the person plays anything again (D766 §5)",
+		Tags:          []string{tagPlayback},
+		DefaultStatus: http.StatusNoContent,
+		Extensions:    callableBy(capabilitySignedIn),
+	}, server.hideLastPlayed)
 	// Marked watched by hand, a work leaves Continue Watching too (D370 §4).
 	server.registerWatched()
 }
@@ -123,9 +133,9 @@ func (server *Server) homeBody(
 	if err != nil {
 		return HomeOutputBody{}, server.libraryError(ctx, "list Next Up", err)
 	}
-	lastPlayed, err := dependencies.Browser.LastPlayed(ctx, principal.UserID, reach)
+	lastPlayed, err := server.lastPlayedShown(ctx, dependencies, principal.UserID, reach)
 	if err != nil {
-		return HomeOutputBody{}, server.libraryError(ctx, "read the last thing played", err)
+		return HomeOutputBody{}, err
 	}
 	body := HomeOutputBody{}
 	nodeName := server.nodeNamer(ctx, dependencies)
@@ -143,6 +153,25 @@ func (server *Server) homeBody(
 		return HomeOutputBody{}, err
 	}
 	return body, nil
+}
+
+// lastPlayedShown is the last thing userID played, as the bar offers it while nothing plays: none
+// while they have hidden it and played nothing since (D766 §5).
+func (server *Server) lastPlayedShown(
+	ctx context.Context, dependencies *Dependencies, userID int64, reach auth.Reach,
+) (*library.InProgress, error) {
+	isHidden, err := dependencies.Preferences.IsLastPlayedHidden(ctx, userID)
+	if err != nil {
+		return nil, server.logInternalError(ctx, "read whether the last thing played is hidden", err)
+	}
+	if isHidden {
+		return nil, nil //nolint:nilnil // none is shown: Home's lastPlayed is absent
+	}
+	lastPlayed, err := dependencies.Browser.LastPlayed(ctx, userID, reach)
+	if err != nil {
+		return nil, server.libraryError(ctx, "read the last thing played", err)
+	}
+	return lastPlayed, nil
 }
 
 // inProgressBodies are rows of Continue Watching or Next Up as GET /home sends them.
@@ -191,6 +220,20 @@ func (server *Server) markHidden(ctx context.Context, input *HideInput) (*struct
 	return &struct{}{}, nil
 }
 
+// hideLastPlayed keeps that the person hid their last thing played, and tells every page of theirs,
+// each of which reads Home again, so the bar of every device leaves it out (D766 §5).
+func (server *Server) hideLastPlayed(ctx context.Context, input *struct{ AuthorizationHeader }) (*struct{}, error) {
+	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	if err := dependencies.Preferences.HideLastPlayed(ctx, principal.UserID); err != nil {
+		return nil, server.logInternalError(ctx, "hide the last thing played", err)
+	}
+	dependencies.Live.TellLastPlayedChanged(principal.UserID)
+	return &struct{}{}, nil
+}
+
 func (server *Server) unmarkHidden(ctx context.Context, input *HideInput) (*struct{}, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
@@ -200,4 +243,23 @@ func (server *Server) unmarkHidden(ctx context.Context, input *HideInput) (*stru
 		return nil, server.playbackError(ctx, "unhide an item", err)
 	}
 	return &struct{}{}, nil
+}
+
+// showLastPlayedOnFirstPlay shows userID's last thing played again as a playback of theirs first plays,
+// hidden by the bar's × until then, and tells their devices (D766 §5). The playback the × closed played
+// before it, so its late reports never bring it back. A failure is logged: the report is kept.
+func (server *Server) showLastPlayedOnFirstPlay(ctx context.Context, dependencies *Dependencies, userID int64) {
+	if userID == 0 {
+		return
+	}
+	wasHidden, err := dependencies.Preferences.ShowLastPlayed(ctx, userID)
+	if err != nil {
+		// The report is kept: only the bar's last thing played stays hidden until the next play.
+		server.logger.WarnContext(ctx, "could not show the last thing played again",
+			slogx.EventKey, "lastPlayedNotShown", logKeyUserID, userID, "err", err)
+		return
+	}
+	if wasHidden {
+		dependencies.Live.TellLastPlayedChanged(userID)
+	}
 }

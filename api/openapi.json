@@ -997,6 +997,15 @@
         ],
         "type": "object"
       },
+      "CheckTogetherLinkOutputBody": {
+        "properties": {
+          "website": {
+            "description": "The project's site, where a guest who declines is sent; absent where this build suggests none",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ClaimDiscoveryInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -14696,6 +14705,36 @@
         "x-orpheum-capability": "signedIn"
       }
     },
+    "/home/last-played/hide": {
+      "post": {
+        "operationId": "hideLastPlayed",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Hide the last thing played, which the bar shows while nothing plays, on every device until the person plays anything again (D766 §5)",
+        "tags": [
+          "Playback"
+        ],
+        "x-orpheum-capability": "signedIn"
+      }
+    },
     "/interest/page": {
       "delete": {
         "operationId": "withdrawPageInterest",
@@ -21933,8 +21972,15 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckTogetherLinkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
           },
           "default": {
             "content": {

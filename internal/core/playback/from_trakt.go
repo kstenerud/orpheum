@@ -213,7 +213,7 @@ func KeepResumeFromTrakt(
 	for _, point := range points {
 		err := queries.MovePlayPosition(ctx, sqlcgen.MovePlayPositionParams{
 			UserID: userID, FileID: point.FileID, PositionMs: point.PositionMs, UpdatedAt: now,
-			PositionReadAt: now,
+			PositionReadAt: now, ReportSeq: 0, // no report numbered it: not played here (LastPlayed)
 		})
 		if err != nil {
 			return fmt.Errorf("keep user %d's resume point from Trakt in file %d: %w", userID, point.FileID, err)

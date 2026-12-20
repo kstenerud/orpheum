@@ -495,6 +495,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 		return nil, server.playbackError(ctx, "keep a play report", err)
 	}
 	reporter.playback = answer.Playback
+	server.showLastPlayedOnFirstPlay(ctx, reporter.dependencies, answer.FirstPlayOf)
 	if !answer.IsRepeat {
 		server.logEvents(ctx, reporter, input.Body.Events)
 		server.logPathMoves(ctx, reporter, input.Body.PathMoves)

@@ -237,7 +237,7 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 	}
 	noLibraryContent := []string{
 		// The caller's own rows, which say nothing of what a library holds.
-		"unmarkHidden", "restoreWatched",
+		"unmarkHidden", "restoreWatched", "hideLastPlayed",
 		"getMe", "freshLocator", "getOwnLink", "listMyDevices", "changeMyDevice", "removeMyDevice",
 		"signOutElsewhere", "enterPairingCode", "answerPairingCheck", "castToPairing", "changePassword",
 		"setMyPreferences", "getMyPreferences", "withdrawPageInterest", "withdrawTilesInterest",

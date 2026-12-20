@@ -658,6 +658,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/last-played/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide the last thing played, which the bar shows while nothing plays, on every device until the person plays anything again (D766 §5) */
+        post: operations["hideLastPlayed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/interest/page": {
         parameters: {
             query?: never;
@@ -3495,6 +3512,10 @@ export interface components {
         };
         CheckTogetherLinkInputBody: {
             secret: string;
+        };
+        CheckTogetherLinkOutputBody: {
+            /** @description The project's site, where a guest who declines is sent; absent where this build suggests none */
+            website?: string;
         };
         ClaimDiscoveryInputBody: {
             /** @description The key from the household's account: 16 letters and digits, as typed */
@@ -8967,6 +8988,33 @@ export interface operations {
             };
         };
     };
+    hideLastPlayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     sayPageInterest: {
         parameters: {
             query?: never;
@@ -14029,12 +14077,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CheckTogetherLinkOutputBody"];
+                };
             };
             /** @description Error */
             default: {

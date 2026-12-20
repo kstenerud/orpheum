@@ -55,7 +55,8 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 	isEveryLibrary, libraryIDsJSON := reach.QueryArgs()
 	rows, err := browser.database.Read().ListRecentPlayPositions(ctx, sqlcgen.ListRecentPlayPositionsParams{
 		UserID: userID, MaxRows: maxWorks * recentPositionsReadPerWork,
-		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
+		IsPlayedHereOnly: 0, // Trakt's resume points too: where its titles resume
+		IsEveryLibrary:   isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read the recent positions: %w", err)
@@ -110,15 +111,16 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 	return browser.withPostersAndFileNames(ctx, reach, userID, inProgress, partwayFileCountByTitle)
 }
 
-// LastPlayed is the work the person most recently played, at any place (D763): just started,
+// LastPlayed is the work the person most recently played here, at any place (D763): just started,
 // partway or finished, at the latest position of it, its file and length, or nil where they played
 // none. A work hidden since its last watching is passed over for the next (D188), as in Continue
 // Watching; a position watched before its work was last marked by hand is a fresh start, at 0 (D370
-// §4). The bar shows it while nothing plays.
+// §4). A resume point taken from their Trakt is not one played here (the owner, 2026-12-20: it
+// played another episode from the bar's ▶). The bar shows it while nothing plays.
 func (browser *Browser) LastPlayed(ctx context.Context, userID int64, reach auth.Reach) (*InProgress, error) {
 	isEveryLibrary, libraryIDsJSON := reach.QueryArgs()
 	rows, err := browser.database.Read().ListRecentPlayPositions(ctx, sqlcgen.ListRecentPlayPositionsParams{
-		UserID: userID, MaxRows: recentPositionsReadPerWork,
+		UserID: userID, MaxRows: recentPositionsReadPerWork, IsPlayedHereOnly: 1,
 		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 	})
 	if err != nil {

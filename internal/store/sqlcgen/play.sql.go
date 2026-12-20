@@ -617,20 +617,22 @@ LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN item_hidden ON item_hidden.user_id = play_position.user_id AND item_hidden.item_id = work.id
 LEFT JOIN work_watched ON work_watched.user_id = play_position.user_id AND work_watched.work_id = work.id
 WHERE play_position.user_id = ?3
+  AND (CAST(?4 AS INTEGER) = 0 OR play_position.report_seq > 0)
   AND EXISTS (
     SELECT 1 FROM version_library WHERE version_library.version_id = version.id
       AND version_library.file_id = own.file_id
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))))
 ORDER BY play_position.position_read_at DESC
-LIMIT ?4
+LIMIT ?5
 `
 
 type ListRecentPlayPositionsParams struct {
-	IsEveryLibrary int64
-	LibraryIdsJSON string
-	UserID         int64
-	MaxRows        int64
+	IsEveryLibrary   int64
+	LibraryIdsJSON   string
+	UserID           int64
+	IsPlayedHereOnly int64
+	MaxRows          int64
 }
 
 type ListRecentPlayPositionsRow struct {
@@ -655,12 +657,15 @@ type ListRecentPlayPositionsRow struct {
 // watched title a position is partway only short of both its finishes (D641). Extras are left out
 // (D162). A position is the file's, at
 // whichever place it was played (D363 section 10): it shows with each title a library the person
-// reaches lists the file in, named by the first of its places they reach (section 8).
+// reaches lists the file in, named by the first of its places they reach (section 8). Played here
+// only, it leaves out a position taken from the person's Trakt, which no report numbered: a report's
+// number starts at 1, and a resume point taken is kept as 0 (KeepResumeFromTrakt).
 func (q *Queries) ListRecentPlayPositions(ctx context.Context, arg ListRecentPlayPositionsParams) ([]ListRecentPlayPositionsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listRecentPlayPositions,
 		arg.IsEveryLibrary,
 		arg.LibraryIdsJSON,
 		arg.UserID,
+		arg.IsPlayedHereOnly,
 		arg.MaxRows,
 	)
 	if err != nil {
