@@ -218,14 +218,14 @@ export function arrivalOpenedFrom(
 }
 
 /**
- * The arrival of the page a frame shows beside its menu, a row of the menu chosen
- * (listed-pages-focus.ts): the page's own, marked or its first control, so choosing a row always
- * moves focus to its page (the owner, 2026-12-16). Where no page stands beside a menu, a phone's
- * whole page opened from its list, the page's marked arrival as any opened from within a page.
+ * The arrival of the page a row of a frame's menu opens (listed-pages-focus.ts): the page's own,
+ * marked or its first control, so choosing a row always moves focus to its page (the owner,
+ * 2026-12-16), whether it stands beside the menu or in its place: a phone's whole page opened from
+ * its list, or Switch user or sign out, a row of You's list that no frame draws (D755 §1, D725 §2),
+ * which marks no arrival and had left focus on nothing.
  */
 function arrivalBesideTheMenu(root: ParentNode): HTMLElement | undefined {
-  const page = pageBesideMenuIn(root);
-  return page === undefined ? arrivalIn(root) : pageOwnArrivalIn(page);
+  return pageOwnArrivalIn(pageBesideMenuIn(root) ?? root);
 }
 
 /**
