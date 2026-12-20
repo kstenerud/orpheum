@@ -109,6 +109,36 @@ class FailedAgain(unittest.TestCase):
         run = mock.Mock(side_effect=subprocess.TimeoutExpired(["go"], 1))
         self.assertEqual(clean.failed_pass_clean(self.runs(), run), (False, "it ran past its timeout"))
 
+    def test_a_failed_test_that_passed_at_the_same_commit_is_not_run_again_from_any_tree(self):
+        # dependency-graph-audit-2026-12-20.md, step 4: 191 such runs, 2,252 s, 189 passing.
+        tree = tempfile.mkdtemp(prefix="revert-red-clean-again-")
+        self.addCleanup(shutil.rmtree, tree, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", tree], check=True, env=os.environ | HERMETIC)
+        clean._CLEAN.clear()
+        self.addCleanup(clean._CLEAN.clear)
+        run = mock.Mock(return_value=done(0))
+        self.assertEqual(clean.failed_pass_clean(self.runs(), run, tree, "abc123", "{}"), (True, ""))
+        self.assertEqual(clean.failed_pass_clean(self.runs(), run, tree, "abc123", "{}"), (True, ""))
+        self.assertEqual(run.call_count, 2, "kept in memory")
+        clean._CLEAN.clear()
+        self.assertEqual(clean.failed_pass_clean(self.runs(), run, tree, "abc123", "{}"), (True, ""))
+        self.assertEqual(run.call_count, 2, "kept on disk")
+        # Another commit, or another environment, asks again.
+        clean.failed_pass_clean(self.runs(), run, tree, "def456", "{}")
+        clean.failed_pass_clean(self.runs(), run, tree, "def456", '{"FOO": "1"}')
+        self.assertEqual(run.call_count, 6)
+
+    def test_a_failed_test_that_failed_again_is_asked_again(self):
+        tree = tempfile.mkdtemp(prefix="revert-red-clean-fails-")
+        self.addCleanup(shutil.rmtree, tree, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", tree], check=True, env=os.environ | HERMETIC)
+        clean._CLEAN.clear()
+        self.addCleanup(clean._CLEAN.clear)
+        failing = mock.Mock(return_value=subprocess.CompletedProcess([], 1, "", "red"))
+        clean.failed_pass_clean(self.runs(), failing, tree, "abc123", "{}")
+        clean.failed_pass_clean(self.runs(), failing, tree, "abc123", "{}")
+        self.assertEqual(failing.call_count, 2)
+
     def test_with_no_failed_tests_named_the_kinds_clean_run_decides(self):
         self.assertEqual(clean.failed_pass_clean([], mock.Mock()), (None, ""))
 

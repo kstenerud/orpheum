@@ -134,13 +134,18 @@ def runs_clean(tree: str, kind: str, run: Callable[[], subprocess.CompletedProce
         if not passed:
             _FAILED_OUTPUT[(tree, kind)] = "\n".join(output.strip().splitlines()[-KEPT_LINES:])
         elif head and path is not None:
-            kept = _kept(path)
-            # Only this commit's: an older one's passes can serve no later run.
-            kept = {key: value for key, value in kept.items() if f"\0{head}\0" in key}
-            kept[_key(head, kind)] = True
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(kept, indent=1, sort_keys=True), encoding="utf-8")
+            _keep(path, head, kind)
     return passed
+
+
+def _keep(path: Path, head: str, kind: str) -> None:
+    """Keeps on disk a pass of kind at head, with the lock held."""
+    kept = _kept(path)
+    # Only this commit's: an older one's passes can serve no later run.
+    kept = {key: value for key, value in kept.items() if f"\0{head}\0" in key}
+    kept[_key(head, kind)] = True
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(kept, indent=1, sort_keys=True), encoding="utf-8")
 
 
 def clean_failure(tree: str, kind: str) -> str:
@@ -158,13 +163,29 @@ def clean_run(command: list[str], kind: str, build_failed: bool) -> tuple[list[s
     return command, kind
 
 
-def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.CompletedProcess[str]]) -> tuple[bool | None, str]:
+def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.CompletedProcess[str]],
+                      tree: str = "", head: str = "", context: str = "") -> tuple[bool | None, str]:
     """Whether the runs of a red's failed tests (failed, revert_red_known.runs_of's) all pass with
     nothing reverted, run by run, and the end of what a failing one printed (F8); None when there are
-    none to run, and the kind's clean run decides."""
+    none to run, and the kind's clean run decides.
+
+    A run that passed is kept as runs_clean keeps a kind's, given head (and the tree, to find where on
+    disk):
+    by the commit, the run's command and context (what else its environment sets) and the toolchain,
+    on disk for every tree, in memory for this one. One check-pr ran a red's tests again 191 times, 2,252 s, and 189 passed: most were
+    the same few tests a red of each file that uses them failed (dependency-graph-audit-2026-12-20.md,
+    step 4). A pass at head shows the test does not fail there, which is what the run asks; what it
+    no longer asks again for each red is whether the test fails under this moment's load, which one
+    run seldom showed. A failure is never kept."""
     if not failed:
         return None, ""
+    path = kept_path(tree) if tree and head else None
     for attempt in failed:
+        kind = f"the tests named, {context}: " + " ".join(attempt.command)
+        with _LOCK:
+            known = head and _CLEAN.get((f"{tree}@{head}", kind))
+        if known or (path is not None and _kept(path).get(_key(head, kind))):
+            continue
         try:
             done = run(attempt.command)
         except subprocess.TimeoutExpired:
@@ -172,6 +193,11 @@ def failed_pass_clean(failed: list, run: Callable[[list[str]], subprocess.Comple
         if done.returncode != 0:
             output = (done.stdout or "") + (done.stderr or "")
             return False, "\n".join(output.strip().splitlines()[-KEPT_LINES:])
+        with _LOCK:
+            if head:
+                _CLEAN[(f"{tree}@{head}", kind)] = True
+            if path is not None:
+                _keep(path, head, kind)
     return True, ""
 
 

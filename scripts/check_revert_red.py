@@ -435,7 +435,8 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
                 known_red.runs_of(sampled(known_red.failed_tests(combined, go_module(toplevel()), attempt.command), head))
             again, said = failed_pass_clean(failed_runs, lambda command: timed(
                 TIMINGS, change.path, f"{kind_of(command, '', env)}, nothing reverted", None,
-                functools.partial(run_whole_group, command, tree, timeout, env)))
+                functools.partial(run_whole_group, command, tree, timeout, env)), tree, head,
+                json.dumps(attempt.env or {}, sort_keys=True))
             if again is False:
                 return Outcome(change.path, "PROBE_BROKEN", f"the tests that failed{attempt.label} fail here with "
                                f"nothing reverted too, so its red says nothing; with nothing reverted:\n{said}")
