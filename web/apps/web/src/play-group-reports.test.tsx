@@ -249,7 +249,11 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision()],
-          "POST /playback/t/report": [200, { lowerQuality: offer }],
+          // The start's report is answered with no move, the stall's with the lower quality.
+          "POST /playback/t/report": [
+            [200, {}],
+            [200, { lowerQuality: offer }],
+          ],
           "PUT /playback/t/wants": [204, null],
         },
         heard,
@@ -277,9 +281,20 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
     // 2026-12-20) the playback is attached a turn after the video is drawn, and a stall fired before
     // it went unheard.
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /together/playback"));
-    await act(async () => {
-      await Promise.resolve();
-    });
+    // Answered is not yet listening: on a busier machine still (make check-pr, 2026-12-20) the stall
+    // fired after the answer went unheard too. The playback's stall watch is attached in the step
+    // that attaches its interest, which says the video's playing to the server: once a playing is
+    // heard said, the stall's watch is there.
+    const isInterestSaid = (): boolean =>
+      heard.some((each) => each.methodAndPath === "PUT /playback/t/wants");
+    const saysUntil = Date.now() + 12_000;
+    while (!isInterestSaid() && Date.now() < saysUntil) {
+      await act(async () => {
+        video.dispatchEvent(new Event("playing"));
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    await settleUntil(isInterestSaid);
     await act(async () => {
       // The stall's wait on fake time, not the real clock's (rule 16; the test audit, 2026-10-08).
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
