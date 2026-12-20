@@ -41134,6 +41134,11 @@ slice is planned in [bar-revision-2026-12-20.md](../design/plans/bar-revision-20
      made again reads it too, so a device away at the press catches up (Q5: the owner asked
      whether the heartbeat's pong could carry it; a pong waits for the device's next ping and is
      the session clock's echo, so the told message was chosen).
+   - **Played here only** (the owner, 2026-12-20, amending D763): the bar's last thing played is
+     the latest position a player here reported, never a resume point taken from the person's
+     Trakt (D622 §11), which still sets where its title resumes and shows in Continue Watching. And
+     a pause at Trakt is taken once: each read had taken the same pauses anew, as of the read, so
+     the bar's ▶ played whichever of them was read last.
 
 **Assumptions the owner accepted:** the pill says Together, not a count; × while casting alone
 stops the screen; Ends keeps moving while paused; a pause leaves an open window as it is; in Watch
@@ -41142,6 +41147,37 @@ Together closing the window leaves the session playing.
 **Unchanged:** on its own film's Play page the bar is Talk and the pill alone; R13's lit means blue;
 R24's rights on every surface; D764's window, its bare look, and how its two buttons are told apart.
 
-**Proven by:** nothing yet; the slice names its tests as it lands.
+**Proven by:**
+- 1: now-playing.test.tsx ("the bar of what plays, idle or playing, its four parts and its pill": its four parts in order, the × at a phone's right and a computer's left), VQ525
+- 2: control-set.test.ts (the bar's transport), now-playing.test.tsx (its ▶/⏸ in place), picture-in-picture-kept.test.tsx ("opens the last thing played in its own window by the idle bar's ▶…"; "…its Play page by the idle bar's ▶ where the browser has no window of the page's own"; "pauses the film as its window is closed…" and "…its own window is closed…"; "plays the film in a window again by the bar's ▶…"; "opens the film's own window again by the bar's ▶…"; "shows the film's Play page, playing, by the bar's ▶ where the browser refuses a window again"), film-window.test.ts ("opened before its film is placed…")
+- 3: now-playing.test.tsx (the pill's words), play-layout.browser.test.tsx ("are the bar's one pill on a computer whose navigation is the rail, the overlay drawing none"; "arrives at its foot, every control in sight, where the screen is too short even so": the Play page's controls kept clear of the pill)
+- 4: now-playing.test.tsx (the × stopping a cast, leaving a guest's session, asking a host with others first, ending a session the host is alone in)
+- 5: now-playing.test.tsx (the × emptying the idle bar to the pill), TestHome_TheLastPlayedHiddenIsGoneUntilAPlaybackFirstPlays, TestHome_HidingTheLastPlayedTellsEveryPageOfThePersonAndNoOther, TestHome_LastPlayedPassesOverAResumePointTakenFromTrakt, TestResume_APauseAtTraktIsTakenOnce, live-connection.test.ts
 
-**Status:** decided, not built.
+**Status:** built (2026-12-20). The bar of a film kept in picture-in-picture has ▶/⏸ alone: its ⏮ and
+⏭ wait on the owner (B7's note in the plan).
+
+## D767 — A link opens on what it is for, with no Connect click before it, as no visit spends one, amending the discovery protocol's §3.1
+
+**Decided by the owner** (2026-12-20: "the invite link brought me to this other page where the only
+option is to connect. I'm not sure what the point of it is", and "yes, go ahead" to dropping it for
+every link). The protocol's §3.1 had a link's `/locate` spent by a click on the discovery's page,
+never by its loading, so a mail or chat scanner opening the link spent nothing (U10). No core sends
+a locate hash with a number of uses (`linksOf`, `cmd/orpheum/discovery.go`): an invitation, a
+registration link and a Watch Together link are each found by any number of visits, and spent only
+by what is done on the core's page, the form sent or the Join pressed (D292 §4, A138). The click
+guarded nothing, and asked of every guest one more press than the link needs.
+
+1. **A link reaches its core as its page loads**, as a remembered core does, and lands on what it
+   is for: the join, the registration form or the invitation. The discovery's Connect page is gone.
+2. **What spends a link stays one press on the core's page**, so a scanner that opens it, scripts
+   and all, finds the core and spends nothing.
+3. **An in-app browser** still hears "Open in Safari" (U2-1) where the reach fails for want of a
+   service worker, as it did after the click.
+4. **A link a visit would spend** (a locate sent with a number of uses) is not made today; one that
+   is made has a click before its `/locate` again, decided with it.
+
+**Proven by:** §1 `discovery-gate.test.tsx` "reaches a link's core as the page loads, no click
+asked".
+
+**Status:** decided.

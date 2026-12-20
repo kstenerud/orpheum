@@ -9037,3 +9037,34 @@ finishes after the file's environment has started closing. The console write tha
 "pending" call. The fix is to find which test leaves the lazy screen loading, and have it wait until the
 screen has loaded (or unmount it inside `act`) before the test ends. Found during the check-pr batch of
 the slow-test journal. It was not fixed then: it never failed in check-pr itself.
+
+### Next batch: a guest on Firefox for Android now and then hears no voice after Join (the owner, 2026-12-20)
+
+The owner joined a Watch Together session by link on Firefox 162 for Android (Android 17, autoplay at
+the default "Block audio only"). The Mac's voice reached the phone, but it was not heard until the
+phone opened its mic or played the film. The phone's voice reports said `elementSuspended`: Web Audio
+stayed suspended after Join, and Firefox did not refuse the voice's audio element (it was not
+`elementRefused`, so no "Tap to hear" showed), yet nothing was heard through it. The Pixel (Android 12,
+same Firefox, same setting) heard the voice at Join every time, and the owner's next two sessions
+also did ("both times it just worked"). It is intermittent, and the cause is not known: the
+mic and the film's playing both have Android give Firefox its audio focus, which points away from a
+missing tap.
+
+The next step is diagnostics, not a fix. `voiceMeasured` should record whether the page has had a tap
+(`navigator.userActivation.hasBeenActive`) and whether the voice's element is playing or paused, so
+the next time it happens the report shows the cause. Whether a "Tap to hear" should also show while
+Web Audio stays suspended after Join is the owner's to decide once that is known.
+
+### Next batch: two web tests time out only under the commit hook's load (found 2026-12-20)
+
+Two tests, at their settleUntil's 12 s, failed in `make spot`'s run of about 170 related files at a
+commit. Each passed alone and beside the heaviest test files, and in `make check`:
+
+- `play-group-reports.test.tsx`, "reports a viewer's stall by the membership, and moves to the lower
+  quality offered (D247 §2)": no stall report was heard. Its waits were widened twice on 12-17 and
+  12-20, for the same load. The next step is to find which step a loaded run never reaches, and wait
+  on that step in place of another wait of time.
+- `loader-path-lost.test.tsx`, "waits out a discovery that never answers its first ask, and connects
+  on the next (D551)": this was fixed, its cause found. D767 had the page ask with no Connect click,
+  so the 15 s advance of the clock could come before the ask was out; the test now waits until the
+  ask is out.

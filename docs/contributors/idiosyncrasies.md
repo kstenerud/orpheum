@@ -46,6 +46,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a phone upright, a row carried by a held finger snapped back as it crossed a line in its list, and the page scrolled or pulled to refresh. | [A touch whose element left the page tells the page nothing more, and the browser takes the gesture](#a-touch-whose-element-left-the-page-tells-the-page-nothing-more-and-the-browser-takes-the-gesture) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | A Document picture-in-picture window's X and its way back to the tab look alike to the page. | [Chrome tells a page no reason a Document picture-in-picture window went, but its way back to the tab brings the opener forward first](#chrome-tells-a-page-no-reason-a-document-picture-in-picture-window-went-but-its-way-back-to-the-tab-brings-the-opener-forward-first) |
+| On an Android phone in Chrome, the player's ← "exits chrome": the film went to a small window over the home screen, the browser gone from sight. | [Chrome on Android's picture-in-picture takes the whole browser out to a floating window](#chrome-on-androids-picture-in-picture-takes-the-whole-browser-out-to-a-floating-window) |
 | On an Android phone in Chrome, closing the film's picture-in-picture window from the home screen took the person back into the player. | [Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video](#chrome-on-android-tells-a-picture-in-picture-windows-close-while-the-page-is-hidden-before-it-pauses-the-video) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On an NVENC node a run failed at once with exit status 234, "OpenEncodeSessionEx failed", while other runs played. | [A consumer NVIDIA card opens only a few NVENC sessions at once](#a-consumer-nvidia-card-opens-only-a-few-nvenc-sessions-at-once) |
@@ -1278,6 +1279,20 @@ User-Agent (D263; the User-Agent is logged only).
 ---
 
 ## Chrome and Android (getUserMedia and audio)
+
+### Chrome on Android's picture-in-picture takes the whole browser out to a floating window
+
+- **Seen:** 2026-12-20, the owner's Android phone, Chrome, on staging: the player's ← put the
+  film in picture-in-picture and the phone went to its home screen, the film in a small window
+  over it; the owner read it as the ← leaving Chrome. They had expected the window to float
+  over the browser, so they could go about the app while the film played.
+- **Why:** on Android, picture-in-picture is the system's mode for a whole activity: Chrome's
+  activity itself shrinks into the window, so there is no browser left under it to use. iOS's is
+  the system's too, and neither has Document picture-in-picture, the one kind that floats over a
+  browser that stays usable (a desktop Chrome's or Edge's).
+- **What we do:** the player's ← asks for no picture-in-picture on a phone or a tablet (touch
+  points and a coarse main pointer, `isThisHandheld`); it leaves the player, the film stopped and
+  its place kept for Resume (`hasPictureInPicture`, `web/apps/web/src/player-back-press.ts`).
 
 ### Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video
 

@@ -49,6 +49,55 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A141 — Typed a staging password into a phone's search bar, which sent it to Google (2026-12-20)
+
+- **What happened:** reproducing a signed-in join on the test Pixel, the lead typed the lead-tests
+  password with `adb shell input text`, assuming the sign-in form's password field held the focus.
+  It did not: Firefox's address bar did, and the password went out as a search. The lead had dumped
+  the screen's layout to find the field but sent the text without checking the focus first.
+- **Caught by:** the lead, from the next screenshot. The password was rotated at once.
+- **Gate:** none (A8). The rule: before typing a secret on a device, read from a layout dump that the
+  focused node is a password field (`password="true"`), and type nothing if not.
+
+### A140 — Held a staging deploy so as not to end the owner's session, which the standing order says to deploy anyway (2026-12-20)
+
+- **What happened:** with the microphone's new glow ready, the lead told the owner it had not
+  deployed it because a deploy restarts the server and would end the owner's Watch Together session.
+  The owner's standing order is that staging is the lead's to redeploy unasked, saying afterwards if a
+  session ended; holding it made the owner wait to see the change.
+- **Caught by:** the owner: "just deploy whenever ready. I'll deal with it if it interrupts me".
+- **Gate:** none (A8): the order is in the lead's memory, which the lead read and weighed against a
+  guess at the owner's wish. The rule: a standing order is not re-weighed per case; follow it and say
+  what it cost.
+
+### A139 — Told the owner the microphone radiated with the voice, from the CSS, unseen (2026-12-20)
+
+- **What happened:** the lead told the owner that while they talked, a blue outline pushed out from
+  the bar's microphone, growing with the voice. It had read that off its CSS and never seen it run:
+  the outline was drawn the moment the mic was on, and the voice moved it a fraction of a rem. The
+  next two versions read the owner's words as a ring round the icon; the owner had asked for a glow
+  in the microphone's own shape, falling off from its edge.
+- **Caught by:** the owner, on staging: "The microphone button incorrectly gets an outline when
+  activated, and doesn't radiate", then twice more on the shape.
+- **Gate:** none (A8): a look that needs a live voice has no browser test. The rule: an effect not
+  seen running is reported as unseen, and an ambiguous look is asked about with a sketch before it
+  is built.
+
+### A138 — Told the owner the discovery's Connect page guards links a visit uses up, when no link is (2026-12-20)
+
+- **What happened:** asked what the Connect page an invite link opens is for, the lead said it keeps
+  a mail or chat scanner from spending a one-use link by opening it. It proposed dropping the page
+  for Watch Together links only, and keeping it for registration links, which it said a visit uses
+  up. The lead had read the discovery's support for a locate limited to some number of uses
+  (`discoveryproto.LocateHash.Uses`) and taken it to be in use. No core sets it
+  (`cmd/orpheum/discovery.go` `linksOf`): an invitation, a registration link and a Watch Together
+  link alike are found by any number of visits until the form or the Join is submitted. The lead
+  had even noted that a registration link's locate was reusable earlier in the same session.
+- **Caught by:** the owner: "Does a registration link actually use it up? I thought it would only do
+  so if you filled out the form?"
+- **Gate:** none (A8). The rule: a claim that something guards against a risk names the code that
+  makes the risk real, read before the claim is made.
+
 ### A137 — Proposed to the owner a per-file cache of revert-red's verdicts, which it already had (2026-12-20)
 
 - **What happened:** asked why check-pr's revert-red ran so long, the lead told the owner it
