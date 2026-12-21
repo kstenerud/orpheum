@@ -141,7 +141,7 @@ func (hub *Hub) RemoveLink(ctx context.Context, sessionID, hostUserID, linkID in
 	if _, found := hosted.links[linkID]; !found {
 		return ErrNoLink
 	}
-	delete(hosted.links, linkID)
+	hosted.endLink(linkID)
 	hosted.touch(hub.clock.Now())
 	return nil
 }
@@ -159,9 +159,13 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	now := hub.clock.Now()
-	joined, used := hub.admittingLink(secret, now)
-	if used == nil {
+	joined, used, standing := hub.admittingLink(secret, now)
+	switch standing {
+	case LinkUnknown:
 		return Joined{}, ErrNoSession
+	case LinkSpent:
+		return Joined{}, ErrLinkSpent
+	case LinkAdmitting:
 	}
 	if others := hub.placesOf(person, leaving.HeldCredential, joined.id); len(others) > 0 {
 		if !leaving.ShouldLeave {
@@ -178,7 +182,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 		// the guest came in on are cut off; one ejected or gone since admits no one.
 		taking = joined.members[used.forMember]
 		if taking == nil {
-			return Joined{}, ErrNoSession
+			return Joined{}, ErrLinkSpent
 		}
 		taking.moveTo(name, person)
 		joined.leaderStillHere(now, false, goneRemoved)
@@ -194,7 +198,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 	// The first of a place's links used ends the others (D318 §2).
 	for id, other := range joined.links {
 		if other != used && other.placeID == used.placeID {
-			delete(joined.links, id)
+			joined.endLink(id)
 		}
 	}
 	taking.addCredential(made)
@@ -235,43 +239,83 @@ func (each *member) cutOff(toDevice string) {
 func (current *session) endLinksOf(gone *member) {
 	for id, each := range current.links {
 		if each.placeID == gone.placeID || each.forMember == gone.id {
-			delete(current.links, id)
+			current.endLink(id)
 		}
 	}
 }
 
-// LinkAdmits is whether a link's secret would admit its holder now, as Join takes it: asked before
-// the join's form, so a link refused, as one used already in another browser, says so at once rather
-// than after its person filled the form in (the owner, 2026-10-30, VQ172(3)). It says nothing of the
-// session, and nothing Join's refusal would not.
-func (hub *Hub) LinkAdmits(secret string) bool {
+// endLink takes a link out of the session, withdrawn, ended by another of its place's, its place
+// gone, or past its lifetime, and keeps its secret's hash: the session still knows it as one of its
+// own, which admits no one, until the session itself ends and forgets it (D780 §1).
+func (current *session) endLink(id int64) {
+	ended, found := current.links[id]
+	if !found {
+		return
+	}
+	if current.endedLinks == nil {
+		current.endedLinks = map[[sha256.Size]byte]struct{}{}
+	}
+	current.endedLinks[ended.secretHash] = struct{}{}
+	delete(current.links, id)
+}
+
+// LinkStanding is what a link's secret is to the core now, as the API answers it (D780 §1): a link
+// that admits its holder, one the core holds that admits no one, or a secret no link has, which
+// alone is a wrong secret. Its holder is told no more than whether it admits; which of the others it
+// is decides only whether its address waits.
+type LinkStanding int
+
+const (
+	// LinkUnknown is a secret no link of a live session has: a wrong secret, or a link whose session
+	// ended, which is forgotten with it.
+	LinkUnknown LinkStanding = iota
+	// LinkAdmitting is a link that would admit its holder now.
+	LinkAdmitting
+	// LinkSpent is a link of a live session's that admits no one: used, withdrawn, ended by another
+	// of its place's, past its lifetime (D346), or giving a place whose guest has gone.
+	LinkSpent
+)
+
+// StandingOfLink is what a link's secret is now, as Join takes it: asked before the join's form, so
+// a link refused, as one used already in another browser, says so at once rather than after its
+// person filled the form in (the owner, 2026-10-30, VQ172(3)). It says nothing of the session.
+func (hub *Hub) StandingOfLink(secret string) LinkStanding {
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
-	_, admitting := hub.admittingLink(secret, hub.clock.Now())
-	return admitting != nil
+	_, _, standing := hub.admittingLink(secret, hub.clock.Now())
+	return standing
 }
 
 // admittingLink is the session and link a link's secret names, while the link would admit someone
-// at now; nils for one used, withdrawn, past its lifetime (D346), its session over, or giving a place
-// whose guest has gone.
-func (hub *Hub) admittingLink(secret string, now time.Time) (*session, *link) {
-	joined, used := hub.sessionByLink(secret)
-	if used == nil || !used.waits(now) {
-		return nil, nil
+// at now, and the secret's standing; nils for any other.
+func (hub *Hub) admittingLink(secret string, now time.Time) (*session, *link, LinkStanding) {
+	hash := secretHashOf(secret)
+	joined, used := hub.sessionByLink(hash)
+	if used == nil {
+		for _, each := range hub.sessions {
+			if _, ended := each.endedLinks[hash]; ended {
+				return nil, nil, LinkSpent
+			}
+		}
+		return nil, nil, LinkUnknown
 	}
-	if used.forMember != 0 && joined.members[used.forMember] == nil {
-		return nil, nil
+	if !used.waits(now) || (used.forMember != 0 && joined.members[used.forMember] == nil) {
+		return nil, nil, LinkSpent
 	}
-	return joined, used
+	return joined, used, LinkAdmitting
 }
 
-// sessionByLink is the session and link a link's secret names, as typed or copied, in either case
-// and its confusables folded (safe32code.ReadSecret), or nils.
-func (hub *Hub) sessionByLink(secret string) (*session, *link) {
+// secretHashOf is the hash a link keeps of its secret, as typed or copied, in either case and its
+// confusables folded (safe32code.ReadSecret).
+func secretHashOf(secret string) [sha256.Size]byte {
 	if canonical, err := safe32code.ReadSecret(secret); err == nil {
 		secret = canonical
 	}
-	hash := sha256.Sum256([]byte(secret))
+	return sha256.Sum256([]byte(secret))
+}
+
+// sessionByLink is the session and link of a live session's whose secret hashes to hash, or nils.
+func (hub *Hub) sessionByLink(hash [sha256.Size]byte) (*session, *link) {
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
 			if subtle.ConstantTimeCompare(candidate.secretHash[:], hash[:]) == 1 {

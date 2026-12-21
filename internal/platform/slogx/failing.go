@@ -24,9 +24,32 @@ type Failing struct {
 	SaidEvery time.Duration
 	mutex     sync.Mutex
 	// since is when the failure began, zero while none is going on; saidAt is when it was last
-	// said; failures is how many times it failed since it began.
-	since, saidAt time.Time
-	failures      int
+	// said; failures is how many times it failed since it began, unsaid how many recurrences (Recur)
+	// since one was last said.
+	since, saidAt    time.Time
+	failures, unsaid int
+}
+
+// Recur records at now a failure that has no end to say, a refusal of a request (D780 §3): the first
+// is said at once, then one line at most each FailingSaidEvery, or its own SaidEvery, whoever's it
+// is, and count is how many failures that line stands for since the last, itself among them.
+func (failing *Failing) Recur(now time.Time) (isSaid bool, count int) {
+	failing.mutex.Lock()
+	defer failing.mutex.Unlock()
+	failing.failures++
+	failing.unsaid++
+	saidEvery := failing.SaidEvery
+	if saidEvery <= 0 {
+		saidEvery = FailingSaidEvery
+	}
+	if !failing.since.IsZero() && now.Sub(failing.saidAt) < saidEvery {
+		return false, 0
+	}
+	if failing.since.IsZero() {
+		failing.since = now
+	}
+	failing.saidAt, count, failing.unsaid = now, failing.unsaid, 0
+	return true, count
 }
 
 // Fail records a failure at now, and says whether the loop logs it, with the attributes that say
@@ -59,6 +82,6 @@ func (failing *Failing) Succeed(now time.Time) (isEnded bool, attributes []any) 
 		return false, nil
 	}
 	attributes = []any{"failedForMs", now.Sub(failing.since).Milliseconds(), "failureCount", failing.failures}
-	failing.since, failing.saidAt, failing.failures = time.Time{}, time.Time{}, 0
+	failing.since, failing.saidAt, failing.failures, failing.unsaid = time.Time{}, time.Time{}, 0, 0
 	return true, attributes
 }

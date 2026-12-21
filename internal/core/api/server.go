@@ -251,6 +251,9 @@ type Server struct {
 	// togetherSilence is how long a Watch Together device may send nothing, in nanoseconds:
 	// silenceLimit, which a test shortens.
 	togetherSilence atomic.Int64
+	// togetherRefusals are the Watch Together links refused, checked or joined by, said at debug one
+	// line a minute at most across the process (logTogetherRefusal; D780 §3).
+	togetherRefusals slogx.Failing
 }
 
 // documentConfig is the API's configuration as its document says it: its description and who may

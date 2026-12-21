@@ -33,6 +33,9 @@
 //     SaidEvery a slower loop gives it, with how often it failed, then as it ends; each loop logs it
 //     with its own constant message. Enforced by TestFailing_SaysAFailureOnceAMinuteAndItsEnd and
 //     TestFailing_SaysAFailureAgainAtItsOwnInterval.
+//   - A failure with no end, a refusal (Recur), is said at once, then one line at most each
+//     FailingSaidEvery, with how many it stands for since the last (D780 §3). Enforced by
+//     TestFailing_SaysARecurringFailureOnceAMinuteWithHowManySinceTheLast.
 //   - A logger built with a Recent keeps every line in it, at any level, the written level unchanged:
 //     each line 30 minutes, those at info and above 24 hours, and those at info and above of a
 //     playback's own, carrying a PlaybackIDKey not zero, 7 days (D761 §7), each kind within its

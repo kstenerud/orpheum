@@ -85,14 +85,19 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, person, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
 	})
+	if errors.Is(err, together.ErrNoSession) {
+		isWrongSecret := !errors.Is(err, together.ErrLinkSpent)
+		server.logTogetherRefusal(ctx, dependencies, "join", isWrongSecret, err)
+		if !isWrongSecret { // one the core holds: no wrong secret (D780 §1)
+			return nil, wrongLink()
+		}
+		return nil, linkSecretRefused(dependencies, input.clientAddress)
+	}
 	if err != nil {
 		server.logger.InfoContext(ctx, "watch together: a join was refused",
 			append([]any{slogx.EventKey, "togetherJoinRefused", "err", err}, signedInAttributes(signedIn)...)...)
 		server.logger.DebugContext(ctx, "watch together: the refused join's name",
 			slogx.EventKey, "togetherJoinRefusedName", "name", name)
-		if errors.Is(err, together.ErrNoSession) {
-			return nil, linkSecretRefused(dependencies, input.clientAddress)
-		}
 		return nil, server.togetherError(ctx, "join a session", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: someone joined by a link", append([]any{
@@ -112,10 +117,10 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 }
 
 // checkTogetherLink answers whether a link would admit its holder now, 200 with the website a guest
-// who declines is sent to, or refuses it as the join would, 404 notFound: a guest opening a link
-// used already in another browser was shown the join's form, and told only once they had filled it
-// in (the owner, 2026-10-30, VQ172(3)). It tells the link's holder no more than the join's refusal
-// does, and anyone without the link nothing.
+// who declines is sent to, or refuses it as the join would, 404 notFound, a secret no link has alone
+// making its address wait (D780 §1): a guest opening a link used already in another browser was shown
+// the join's form, and told only once they had filled it in (the owner, 2026-10-30, VQ172(3)). It
+// tells the link's holder no more than the join's refusal does, and anyone without the link nothing.
 func (server *Server) checkTogetherLink(
 	ctx context.Context, input *CheckTogetherLinkInput,
 ) (*CheckTogetherLinkOutput, error) {
@@ -126,12 +131,38 @@ func (server *Server) checkTogetherLink(
 	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
 		return nil, waits
 	}
-	if !dependencies.Together.LinkAdmits(input.Body.Secret) {
-		server.logger.InfoContext(ctx, "watch together: a link opened would admit no one",
-			slogx.EventKey, "togetherLinkAdmitsNone")
-		return nil, linkSecretRefused(dependencies, input.clientAddress)
+	if standing := dependencies.Together.StandingOfLink(input.Body.Secret); standing != together.LinkAdmitting {
+		server.logTogetherRefusal(ctx, dependencies, "check", standing == together.LinkUnknown, nil)
+		// Only a secret no link of the core's has is a wrong one, whose address waits and is counted;
+		// a link used, withdrawn or expired is refused alike, as its holder may well open it again
+		// (D780 §1).
+		if standing == together.LinkUnknown {
+			return nil, linkSecretRefused(dependencies, input.clientAddress)
+		}
+		return nil, wrongLink()
 	}
 	output := &CheckTogetherLinkOutput{}
 	output.Body.Website = discovery.Suggested().Website
 	return output, nil
+}
+
+// logTogetherRefusal says a Watch Together link refused, by a check or a join (way), at debug and one
+// line a minute at most across the process, whatever address it came from (D780 §3): a refusal is no
+// fault of the core's, and a flood of them would flood the log, but a problem that leads to refusals
+// must still be one a person can follow. The line says how many refusals it stands for since the one
+// before it, and of this one its way, whether its secret was a wrong one, and the join's error.
+func (server *Server) logTogetherRefusal(
+	ctx context.Context, dependencies *Dependencies, way string, isWrongSecret bool, err error,
+) {
+	isSaid, count := server.togetherRefusals.Recur(dependencies.Clock.Now())
+	if !isSaid {
+		return
+	}
+	attributes := []any{
+		slogx.EventKey, "togetherLinkRefused", "refusalCount", count, "way", way, "isWrongSecret", isWrongSecret,
+	}
+	if err != nil {
+		attributes = append(attributes, "err", err)
+	}
+	server.logger.DebugContext(ctx, "watch together: links were refused", attributes...)
 }

@@ -87,11 +87,11 @@ func (current *session) touch(now time.Time) {
 	current.lastActiveAt = now
 }
 
-// dropExpiredLinks removes the links not used within their lifetime: they admit no one now.
+// dropExpiredLinks ends the links not used within their lifetime: they admit no one now.
 func (current *session) dropExpiredLinks(now time.Time) {
 	for id, each := range current.links {
 		if each.usedBy == 0 && !each.waits(now) {
-			delete(current.links, id)
+			current.endLink(id)
 		}
 	}
 }

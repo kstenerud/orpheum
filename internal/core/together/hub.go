@@ -34,6 +34,9 @@ const (
 var (
 	// ErrNoSession is a session, link or credential that is not, or no longer, a live one.
 	ErrNoSession = errors.New("no such Watch Together session, or the link was used or withdrawn")
+	// ErrLinkSpent is a link of a live session's that admits no one now (LinkSpent): ErrNoSession to
+	// every caller that asks only that, and no wrong secret (D780 §1).
+	ErrLinkSpent = fmt.Errorf("the link admits no one now: %w", ErrNoSession)
 	// ErrNotHost is something only the host may do.
 	ErrNotHost = errors.New("only the session's host may do that")
 	// ErrNoMember is a member the session does not hold.
@@ -177,7 +180,10 @@ type session struct {
 	// setting's, as the last device to attach brought it.
 	snapSeeksBeyond time.Duration
 	links           map[int64]*link
-	members         map[int64]*member
+	// endedLinks are the hashes of the secrets of its links ended unused or withdrawn (endLink): still
+	// its own, admitting no one, so their holders are not taken for guessers (D780 §1).
+	endedLinks map[[sha256.Size]byte]struct{}
+	members    map[int64]*member
 	// admitted is how many places in its join order it has given, to members and to links for new
 	// people, those since gone or ended unused among them: the next's (nextJoinOrder, D742 §2).
 	admitted int

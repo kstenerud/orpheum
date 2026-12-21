@@ -94,7 +94,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     expect(server.heard[0]).toMatchObject({ type: "hello", credential: "viewer-credential" });
-    expect(heard).toEqual([]); // no join: the spent link is not used again
+    expect(heard).toEqual([]); // no check and no join: the spent link is not asked of (D780 §2)
     expect(services.navigation.fragment()).toBe("");
     mounted.unmount();
   });

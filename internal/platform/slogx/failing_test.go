@@ -3,6 +3,7 @@
 package slogx_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -36,6 +37,27 @@ func TestFailing_SaysAFailureOnceAMinuteAndItsEnd(t *testing.T) {
 	}
 	if isSaid, _ := failing.Fail(start.Add(126 * time.Second)); !isSaid {
 		t.Error("a new failure after the end was not said at once")
+	}
+}
+
+// A failure with no end, a refusal, is said at once, then one line at most a minute, each with how
+// many refusals it stands for since the line before it (D780 §3).
+func TestFailing_SaysARecurringFailureOnceAMinuteWithHowManySinceTheLast(t *testing.T) {
+	t.Parallel()
+	var failing slogx.Failing
+	start := time.Date(2026, 12, 21, 20, 0, 0, 0, time.UTC)
+	var said []int
+	for _, after := range []time.Duration{
+		0, time.Second, 30 * time.Second, 59 * time.Second, time.Minute,
+		90 * time.Second, 3 * time.Minute,
+	} {
+		if isSaid, count := failing.Recur(start.Add(after)); isSaid {
+			said = append(said, count)
+		}
+	}
+	if fmt.Sprint(said) != "[1 4 2]" {
+		t.Errorf("refusals at 0, 1, 30, 59, 60, 90 and 180 s were said with counts %v; want [1 4 2], at 0, 60 "+
+			"and 180 s", said)
 	}
 }
 

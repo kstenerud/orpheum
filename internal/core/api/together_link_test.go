@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // The host sees when each waiting link stops admitting anyone, an hour after it was made, both as
@@ -97,6 +98,113 @@ func TestTogether_ALinkSaysWhetherItAdmitsBeforeItsForm(t *testing.T) {
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/together/join/check", "",
 		map[string]string{"secret": "no-such-link"}), http.StatusNotFound, api.CodeNotFound)
+}
+
+// Only a secret no link the core holds has is a wrong one (D780 §1): a link used, withdrawn or past
+// its lifetime is refused 404 at the check and the join alike, but its address does not wait, so a
+// live link from it straight after is admitted, and the System page counts none of them; an unknown
+// secret still makes its address wait, and is counted. The refusal is logged at debug (D780 §3).
+func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	path := fmt.Sprintf("/together/%d", opened.Body.SessionID)
+	makeLink := func(note string) api.TogetherLinkOutput {
+		var made api.TogetherLinkOutput
+		answer := harness.do(t, http.MethodPost, path+"/links", admin, map[string]string{"hostNote": note})
+		if err := json.Unmarshal([]byte(answer.body), &made.Body); err != nil {
+			t.Fatalf("POST %s/links = %d %s", path, answer.status, answer.body)
+		}
+		return made
+	}
+	check := func(secret string) response {
+		return harness.do(t, http.MethodPost, "/together/join/check", "", map[string]string{"secret": secret})
+	}
+	join := func(secret, name string) response {
+		return harness.do(t, http.MethodPost, "/together/join", "", map[string]any{"secret": secret, "name": name})
+	}
+	wantAdmitted := func(why string) {
+		t.Helper()
+		if answer := check(makeLink("next").Body.Secret); answer.status != http.StatusOK {
+			t.Errorf("a live link's check after %s = %d %s; want 200, its address not made to wait", why,
+				answer.status, answer.body)
+		}
+	}
+
+	expired := makeLink("a cousin")
+	harness.clock.Advance(time.Hour)
+	wantError(t, check(expired.Body.Secret), http.StatusNotFound, api.CodeNotFound)
+	wantError(t, join(expired.Body.Secret, "Kim"), http.StatusNotFound, api.CodeNotFound)
+	wantAdmitted("an expired link")
+	harness.logs.AwaitEvent(t, "togetherLinkRefused", `"level":"DEBUG"`, `"way":"check"`, `"isWrongSecret":false`)
+
+	used := makeLink("a friend")
+	if joined := join(used.Body.Secret, "Lee"); joined.status != http.StatusOK {
+		t.Fatalf("POST /together/join = %d %s", joined.status, joined.body)
+	}
+	wantError(t, check(used.Body.Secret), http.StatusNotFound, api.CodeNotFound)
+	wantError(t, join(used.Body.Secret, "Lee"), http.StatusNotFound, api.CodeNotFound)
+	wantAdmitted("a used link")
+
+	withdrawn := makeLink("an aunt")
+	if removed := harness.do(t, http.MethodDelete, fmt.Sprintf("%s/links/%d", path, withdrawn.Body.LinkID), admin,
+		nil); removed.status >= http.StatusBadRequest {
+		t.Fatalf("DELETE the link = %d %s", removed.status, removed.body)
+	}
+	wantError(t, check(withdrawn.Body.Secret), http.StatusNotFound, api.CodeNotFound)
+	wantError(t, join(withdrawn.Body.Secret, "Ash"), http.StatusNotFound, api.CodeNotFound)
+	wantAdmitted("a withdrawn link")
+
+	if system := harness.do(t, http.MethodGet, "/system", admin, nil); !strings.Contains(system.body,
+		`"wrongLinkSecretsLastHour":0`) {
+		t.Errorf("GET /system = %s; want no wrong link secret counted for links the core holds", system.body)
+	}
+
+	wantError(t, check("no-such-link"), http.StatusNotFound, api.CodeNotFound)
+	if waited := check(makeLink("later").Body.Secret); waited.status != http.StatusNotFound {
+		t.Errorf("a live link's check straight after an unknown secret = %d %s; want 404, its address waiting",
+			waited.status, waited.body)
+	}
+	harness.clock.Advance(auth.LinkWait)
+	if system := harness.do(t, http.MethodGet, "/system", admin, nil); !strings.Contains(system.body,
+		`"wrongLinkSecretsLastHour":1`) {
+		t.Errorf("GET /system = %s; want the unknown secret counted", system.body)
+	}
+}
+
+// A refused Watch Together link, checked or joined by, is logged at debug one line a minute at most
+// across the process, each line with how many refusals it stands for since the last (D780 §3): two
+// refusals inside a minute log one line, and one a minute later a second.
+func TestTogether_RefusedLinksAreLoggedAtDebugOneLineAMinute(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	opened := harness.openTogether(t, admin)
+	var expired api.TogetherLinkOutput
+	answer := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", opened.Body.SessionID), admin,
+		map[string]string{"hostNote": "a cousin"})
+	if err := json.Unmarshal([]byte(answer.body), &expired.Body); err != nil {
+		t.Fatalf("POST the link = %d %s", answer.status, answer.body)
+	}
+	harness.clock.Advance(time.Hour)
+	refuse := func(path string, body map[string]any) {
+		t.Helper()
+		body["secret"] = expired.Body.Secret
+		wantError(t, harness.do(t, http.MethodPost, path, "", body), http.StatusNotFound, api.CodeNotFound)
+	}
+	refuse("/together/join/check", map[string]any{})
+	refuse("/together/join", map[string]any{"name": "Kim"})
+	event := testutil.EventInJSON("togetherLinkRefused")
+	if got := harness.logs.CountLines(event); got != 1 {
+		t.Errorf("two refusals inside a minute logged %d lines; want 1:\n%s", got, harness.logs.String())
+	}
+	harness.clock.Advance(time.Minute)
+	refuse("/together/join", map[string]any{"name": "Kim"})
+	if got := harness.logs.CountLines(event); got != 2 {
+		t.Errorf("a refusal a minute later made %d lines in all; want 2:\n%s", got, harness.logs.String())
+	}
+	harness.logs.AwaitEvent(t, "togetherLinkRefused", `"level":"DEBUG"`, `"refusalCount":2`, `"way":"join"`)
 }
 
 // Joining another session while in one is refused, in_another_session, its detail whose the other
