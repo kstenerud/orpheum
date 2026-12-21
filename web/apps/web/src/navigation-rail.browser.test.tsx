@@ -733,7 +733,13 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => panel()?.hidden).toBe(true);
     expect(document.activeElement?.textContent).toBe("first");
-    expect(document.activeElement?.matches(":focus-visible")).toBe(true);
+    // Whether the frame had the window's focus, which Firefox takes from it as another page opens
+    // and with it the ring (flakes.md F10; idiosyncrasies.md, "A page opening in Firefox takes the
+    // focus from the test frame opened before it").
+    expect(
+      document.activeElement?.matches(":focus-visible"),
+      `the frame has the window's focus: ${String(document.hasFocus())}`,
+    ).toBe(true);
     // A press, in a window short enough to scroll: focus back on what had it, the page where the
     // person scrolled it and no ring.
     await page.viewport(1280, 240);

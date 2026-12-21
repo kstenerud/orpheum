@@ -240,7 +240,16 @@ The rail closed at Escape and focus was back on "first", but Firefox did not cou
 - 2026-12-21 13:52 UTC, the lead's end-of-turn browser steps on main (line 736 now, the same
   assertion), with the D776 web agent working in its worktree; 830 of 831 browser tests passed, and
   the file passed alone in Firefox at once after, 20 tests.
+- 2026-12-21 14:21 UTC, the lead's end-of-turn browser steps on main again, line 736, two agents
+  working in their worktrees.
 
-**Next step:** whether Firefox's focus-visible heuristic, after a key press that a loaded machine
-delivers late, sees the focus as a script's rather than the keyboard's; run the file under load (two
-browser runs at once) to reproduce.
+**Suspected cause:** the panel gives focus back at Escape with the browser's own rule
+(`focusWithTheBrowsersRing`), so the ring is Firefox's to draw, and Firefox draws none in a frame
+that lost the window's focus to another page opening mid-run (idiosyncrasies.md, "A page opening in
+Firefox takes the focus from the test frame opened before it"). The assertion's message now says
+whether the frame had the window's focus (`document.hasFocus()`), which the next failure settles.
+If it did not, the fix the idiosyncrasy's entry names is `television-arrival-ring`'s: read the
+focus call's options rather than the ring, which changes what the test asserts and is the owner's
+to allow (AGENTS.md rule 5).
+
+**Next step:** read the failure's message the next time it fails (above).
