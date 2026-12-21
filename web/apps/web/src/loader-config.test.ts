@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { linkLocateHash, linkRoot } from "@orpheum/sdk/link";
 import { describe, expect, it } from "vitest";
 
 import { clientOriginOf, coreIdOfOrigin, loaderConfigOf } from "./loader-config.ts";
-import { bindOneOrigin, coreIdAt, keptCoreKey } from "./loader-one-origin.ts";
+import { bindOneOrigin, coreIdAt, keptCoreKey, locatedByLinkAt } from "./loader-one-origin.ts";
 
 /** A page whose head holds meta elements of these names and contents. */
 function pageWith(metas: Record<string, string>): Document {
@@ -132,5 +133,74 @@ describe("a household's own discovery's one client origin (D603)", () => {
     expect(localStorage.getItem("orpheum.core.m4pz9.token")).toBeNull();
     expect(localStorage.getItem("orpheum.core.k7xq2.token")).toBe("this one's");
     expect(localStorage.getItem("orpheum.loader.households")).toBe("[]");
+  });
+});
+
+describe("a link opened at the one client origin, its core found by the link alone (D776 §9)", () => {
+  const one = "https://discovery.example";
+  const secret = "0123456789abcdefghjkmnpqrstvw";
+  const located = {
+    coreId: "k7xq2",
+    bootstrapToken: "a-bootstrap-token",
+    iceServers: [],
+    paths: [{ kind: "ipv4", url: "https://v4.k7xq2.zone.example" }],
+  };
+
+  /** A discovery answering each locate with answer, each body it is asked kept in asked. */
+  function discovery(asked: unknown[], answer: () => Response = () => Response.json(located)) {
+    return {
+      clientApi: "https://api.example/client/v1",
+      fetch: (_url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        asked.push(typeof init?.body === "string" ? JSON.parse(init.body) : init?.body);
+        return Promise.resolve(answer());
+      },
+    };
+  }
+
+  it("locates by the link's hash, read in either case, and by no core's id", async () => {
+    const hash = await linkLocateHash(await linkRoot({ origin: one, secret }));
+    const asked: unknown[] = [];
+    const client = discovery(asked);
+    for (const hashOf of [`#${secret}`, `#${secret.toUpperCase()}`]) {
+      const location = { origin: one, pathname: "/t", hash: hashOf };
+      expect(await locatedByLinkAt(location, { clientOrigins: one, client })).toMatchObject({
+        coreId: "k7xq2",
+      });
+    }
+    expect(asked).toEqual([{ hash }, { hash }]);
+  });
+
+  it("asks nothing for an address of another form, at a core's own origin or at another origin", async () => {
+    const asked: unknown[] = [];
+    const client = discovery(asked);
+    const found = await Promise.all([
+      locatedByLinkAt({ origin: one, pathname: "/", hash: "" }, { clientOrigins: one, client }),
+      locatedByLinkAt(
+        { origin: one, pathname: "/t", hash: "#too-short" },
+        { clientOrigins: one, client },
+      ),
+      locatedByLinkAt(
+        { origin: one, pathname: "/x", hash: `#${secret}` },
+        { clientOrigins: one, client },
+      ),
+      locatedByLinkAt(
+        { origin: "https://k7xq2.client.example", pathname: "/t", hash: `#${secret}` },
+        { clientOrigins: "https://{core}.client.example", client },
+      ),
+      locatedByLinkAt(
+        { origin: "https://elsewhere.example", pathname: "/t", hash: `#${secret}` },
+        { clientOrigins: one, client },
+      ),
+    ]);
+    expect(found).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(asked).toEqual([]);
+  });
+
+  it("finds nothing where the discovery finds no core by the link", async () => {
+    const asked: unknown[] = [];
+    const client = discovery(asked, () => new Response(null, { status: 404 }));
+    const location = { origin: one, pathname: "/t", hash: `#${secret}` };
+    expect(await locatedByLinkAt(location, { clientOrigins: one, client })).toBeUndefined();
+    expect(asked).toHaveLength(1);
   });
 });

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { compatPath } from "@orpheum/sdk/compat";
-import type { KeyFollowing } from "@orpheum/sdk/discovery";
+import { fromBase64, NotFound, type KeyFollowing } from "@orpheum/sdk/discovery";
+import { directProofOf, linkLocateHash, linkRoot, type Link } from "@orpheum/sdk/link";
 import { forgetSteps, stepsSoFar } from "@orpheum/sdk/steps";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { describe, expect, it } from "vitest";
@@ -373,5 +374,144 @@ describe("the core's client, from the core's one start (D723)", () => {
     }
     expect(outcomes).toEqual(["unsigned", "pageChanged", "refusedVersion", "incompatible"]);
     expect(heard.told).toEqual([]);
+  });
+});
+
+/** The link a core is reached by directly, at its own origin (D776 §2). */
+const directLink: Link = {
+  origin: "https://k7xq2.client.example",
+  kind: "t",
+  secret: "abcdefghjkmnpqrstvwxyz0123456",
+};
+
+/**
+ * served, answering POST /link-proof as a core whose id is coreId: with proof of its key, or with
+ * what answer says in its stead; each body asked kept in asked.
+ */
+function provingByLink(
+  served: Awaited<ReturnType<typeof coreServing>>,
+  by: {
+    readonly coreId: string;
+    readonly asked?: unknown[];
+    readonly answer?: (proven: { coreId: string; publicKey: string; proof: string }) => Response;
+  },
+): FetchRequest {
+  const { coreId, asked = [], answer = (proven) => Response.json(proven) } = by;
+  return async (request) => {
+    if (new URL(request.url).pathname !== "/api/v1/link-proof") {
+      return await served.send(request);
+    }
+    const body = (await request.json()) as { hash: string; nonce: string };
+    asked.push(body);
+    const publicKey = served.manifestBody.publicKey;
+    const proof = await directProofOf(await linkRoot(directLink), {
+      coreId,
+      nonce: fromBase64(body.nonce),
+      publicKey: fromBase64(publicKey),
+    });
+    return answer({ coreId, publicKey, proof });
+  };
+}
+
+describe("a core reached directly by a link, which proves its key by it first (D776 §10, §11)", () => {
+  it("takes the key the core proves by the link, asked with the link's hash and a fresh nonce", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const asked: { hash: string; nonce: string }[] = [];
+    const send = provingByLink(served, { coreId: "k7xq2", asked });
+    const checked = await checkedClient({
+      ...partsOf({ send, fingerprint: "" }, heard),
+      byLink: { link: directLink, coreId: "k7xq2" },
+    });
+    expect(checked.fingerprint).toBe(served.fingerprint);
+    const hash = await linkLocateHash(await linkRoot(directLink));
+    expect(asked.map((body) => body.hash)).toEqual([hash]);
+    expect(fromBase64(asked[0]?.nonce ?? "")).toHaveLength(32);
+    expect(heard.told.map((message) => message.files.map((file) => file.path))).toEqual([
+      ["index.html"],
+    ]);
+  });
+
+  it("refuses a core that proves another key, under another id or not at all, and runs none of it", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const other = await coreServing(clientPage);
+    const refusals: string[] = [];
+    for (const send of [
+      provingByLink(served, {
+        coreId: "k7xq2",
+        answer: (proven) =>
+          Response.json({
+            ...proven,
+            proof: proven.proof.replace(/^./, (c) => (c === "A" ? "B" : "A")),
+          }),
+      }),
+      provingByLink(served, {
+        coreId: "k7xq2",
+        answer: (proven) => Response.json({ ...proven, publicKey: other.manifestBody.publicKey }),
+      }),
+      provingByLink(served, { coreId: "zz9zz" }),
+      provingByLink(served, { coreId: "k7xq2", answer: () => new Response("", { status: 500 }) }),
+    ]) {
+      try {
+        await checkedClient({
+          ...partsOf({ send, fingerprint: "" }, heard),
+          byLink: { link: directLink, coreId: "k7xq2" },
+        });
+        refusals.push("ran");
+      } catch (problem: unknown) {
+        refusals.push(problem instanceof ClientRefused ? problem.reason : "failed");
+      }
+    }
+    expect(refusals).toEqual(["unsigned", "unsigned", "unsigned", "unsigned"]);
+    expect(heard.told).toEqual([]);
+  });
+
+  it("tells a core that finds no link by its hash as not found (D778 §3)", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const send = provingByLink(served, {
+      coreId: "k7xq2",
+      answer: () => new Response("", { status: 404 }),
+    });
+    await expect(
+      checkedClient({
+        ...partsOf({ send, fingerprint: "" }, heard),
+        byLink: { link: directLink, coreId: "k7xq2" },
+      }),
+    ).rejects.toThrow(NotFound);
+    expect(heard.told).toEqual([]);
+  });
+
+  it("never asks again for a key it holds, nor takes another core's in its stead (§11)", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const other = await coreServing(clientPage);
+    const asked: unknown[] = [];
+    const checked = await checkedClient({
+      ...partsOf(
+        {
+          send: provingByLink(served, { coreId: "k7xq2", asked }),
+          fingerprint: served.fingerprint,
+        },
+        heard,
+      ),
+      byLink: { link: directLink, coreId: "k7xq2" },
+    });
+    expect(checked.fingerprint).toBe(served.fingerprint);
+    // Another core, proving its own key by the link, is refused under the one held.
+    await expect(
+      checkedClient({
+        ...partsOf(
+          {
+            send: provingByLink(other, { coreId: "k7xq2", asked }),
+            fingerprint: served.fingerprint,
+          },
+          heard,
+        ),
+        byLink: { link: directLink, coreId: "k7xq2" },
+      }),
+    ).rejects.toThrow(ClientRefused);
+    expect(asked).toEqual([]);
   });
 });

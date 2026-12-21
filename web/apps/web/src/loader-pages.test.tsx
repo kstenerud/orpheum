@@ -401,6 +401,30 @@ describe("the loader at a core's client origin (D308)", () => {
     });
   });
 
+  it("starts a link at one origin with the core its locate found, and the key kept for it (D776 §9, §11)", () => {
+    const storage = memoryStorage();
+    const one = "https://discovery.example";
+    keepCore(storage, { coreId: "k7xq2", fingerprint, realm: undefined });
+    const located = {
+      coreId: "k7xq2",
+      bootstrapToken: "a-bootstrap-token",
+      iceServers: [],
+      directUrls: [],
+      lanUrls: [],
+      families: { ipv6Urls: [], ipv4Urls: [], seenOver: undefined },
+    };
+    const at = clientAt(`/t#${secret.toUpperCase()}`, storage, []);
+    expect(
+      startAtClient({ ...at, location: { ...at.location, origin: one }, locatedByLink: located }),
+    ).toStrictEqual({
+      kind: "link",
+      link: { origin: one, kind: "t", secret },
+      coreId: "k7xq2",
+      fingerprint,
+      located,
+    });
+  });
+
   it("reloads once in a tab no worker controlled once it found its core, telling the core's log each time", async () => {
     const tab = memoryStorage();
     const told: string[] = [];
