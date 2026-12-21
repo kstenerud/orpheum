@@ -267,8 +267,10 @@
 //     a visit renews the person's own link. TestLiveLocators_EachSessionHasOneFreshOnEachVisitEndingWithTheSession,
 //     TestFreshLocator_RenewsThePersonsOwnLink.
 //
-//   - An offer's key is its live session's hash, by its locator, or its live link's offer key; an
-//     ended one has none. TestOfferKey_IsALiveSessionsHashByItsLocatorOrALiveLinksKeyByItsHash.
+//   - An offer's key is its live session's hash, by its locator; a link has none, its offer proven
+//     under its root key, which the core finds by its locate hash while the link lives (D776 §11,
+//     §12); an ended one has neither. TestOfferKey_IsALiveSessionsHashByItsLocatorAndNoLinksKey,
+//     TestLinkRoot_IsTheLiveLinksRootByItsLocateHash.
 //
 //   - Every credential is checked for what it is, never for being there: a session, an invitation
 //     link, a paired device's secret and a hand-off's code each refuse one empty, well formed but
