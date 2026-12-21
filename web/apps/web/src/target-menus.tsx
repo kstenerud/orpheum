@@ -59,8 +59,8 @@ export function TargetMenus(props: {
 
 /**
  * 🔈 over a castee while this page is in a Watch Together session with others' voices to mix: the
- * castee's film level, then each person's voice, the row the player's 🔈 opens over the video here
- * (VolumeMenu, D440 §2), so the people's volumes are in the bar's volume button, not under the stage
+ * castee's film level, then the Voices ↔ Film slider (D768 §5), the row the player's 🔈 opens over
+ * the video here (VolumeMenu, D440 §2), so the voices' volume is in the bar's volume button, not under the stage
  * (the owner, 2026-11-26: "merged into the volume button in the bottom bar"). Nothing outside a
  * session, with no one else's voice, or while the castee says no film level (useReceiverFilmSound).
  */

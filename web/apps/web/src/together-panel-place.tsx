@@ -12,9 +12,10 @@ export const PanelInTheDialogContext: Context<boolean> = createContext(false);
 /**
  * What a session's panel shows only while it is on its page, left out while it is in Watch Together's
  * dialog: the host's line that the session is on, which the dialog's controls above it already say
- * (the owner, staging, 2026-11-07: "another copy of the dialog below the first"). The volumes, the
- * film's and the people's, are in the player's 🔈 alone, never in the panel (the owner, 2026-11-26:
- * "merged into the volume button in the bottom bar"; D440 §2).
+ * (the owner, staging, 2026-11-07: "another copy of the dialog below the first"). Over the film the
+ * volumes, the film's and the Voices ↔ Film slider, are in the player's 🔈 (the owner, 2026-11-26:
+ * "merged into the volume button in the bottom bar"; D440 §2, D768 §5); each person's own is in their
+ * ⋮ (D768 §4).
  */
 export function OnlyOnThePanelsPage(props: { readonly children: ReactNode }): JSX.Element | null {
   return use(PanelInTheDialogContext) ? null : <>{props.children}</>;

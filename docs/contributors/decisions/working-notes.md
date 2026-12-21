@@ -41198,9 +41198,24 @@ their ⋮, but named neither what the slider replaces nor where the film's volum
    change (R60).
 5. **🔈's slider per voice goes**, replaced by the one slider. **Amends D440 §2.**
 
-**Proven by:** nothing yet; the commit that builds it names its tests and a VQ item for the iPhone.
+**Proven by:** §1 `together-guest-voice.test.tsx` "puts the Voices ↔ Film slider in Your sound,
+which moves the voices and never the film (D768 §1, §2)" and `watch-together.test.tsx` "runs voice
+and the Voices ↔ Film slider beside the people, which moves the voices and never the film, and each
+person's voice volume in their ⋮ (D281 §4, D768)"; §2 `voices-balance.test.ts` "silences the voices
+at the Film end, plays them as they arrive at the middle, and at their loudest at the Voices end
+(D768 §2)" and "scales the voices and never the film (D768 §2)", `together-voice-gain.test.ts`
+"scales every voice as the balance moves, each person's own gain kept, and follows it no more once
+left" and "plays every call at the balance from its start", and on the iPhone VQ527; §3
+`voices-balance.test.ts` "is kept on the device, for the page loaded again (D768 §3)"; §4
+`together-guest-voice.test.tsx` "opens Adjust volume, with Reset, from another person's ⋮, and
+gives no ⋮ to the guest's own row (D768 §4)" and `together-people.test.tsx` "puts each member's
+voice volume in their ⋮ as Adjust volume, with Reset, and no slider in any row (D768 §4)"; §5
+`volume-row.test.tsx` "draws the film's, then the one Voices ↔ Film slider, at the balance kept, in
+no person's place (D768 §5)" and `together-voice.test.tsx` "talks by one toggle, closing the
+microphone and opening it again, still hearing, and scales every voice by the Voices ↔ Film slider
+in 🔈 (D768 §5)".
 
-**Status:** decided, not built.
+**Status:** decided.
 
 ## D769 — One quality for limited networks, kept on the server for each person, with each person's limited networks remembered by address, amending D488, D491, D493, D754 §5 and R63
 

@@ -21,6 +21,7 @@ import { withServices } from "./test-services.tsx";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherOnTheRemote } from "./together-on-the-remote.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
+import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
 
@@ -87,28 +88,31 @@ function Remote(props: {
 
 const onLabel = "Watch Together is on: its controls";
 
-it("shows each other person's slider on the remote, which sets how loud their voice plays here (D440 §2, §5)", async () => {
+it("shows the one Voices ↔ Film slider on the remote, which sets how loud every voice plays here and no one's own (D440 §5, D768 §5)", async () => {
   const set: [number, number][] = [];
   mounted = await mount(withServices(<Remote voice={voiceNoting(set)} />, hosting()));
   const row = document.querySelector(".cast-remote .volume-row");
   if (row === null) {
     throw new Error("no slider row on the remote");
   }
-  const [dan, kim, ...others] = row.querySelectorAll<HTMLInputElement>("input[type=range]");
-  if (dan === undefined || kim === undefined) {
-    throw new Error("no slider for Dan or Kim");
+  const [balance, ...others] = row.querySelectorAll<HTMLInputElement>("input[type=range]");
+  if (balance === undefined) {
+    throw new Error("no Voices ↔ Film slider");
   }
   expect(others).toEqual([]);
-  expect(dan.getAttribute("aria-label")).toBe("Dan's voice");
-  expect(row.querySelector(".volume-row__letters")?.textContent).toBe("D");
-  // Part of the page, not a pop-up's one control: each slider takes the browser's focus.
-  expect(dan.tabIndex).not.toBe(-1);
+  expect(balance.getAttribute("aria-label")).toBe("Voices ↔ Film");
+  expect(row.querySelector('[aria-label="Dan\'s voice"]')).toBeNull();
+  // Part of the page, not a pop-up's one control: it takes the browser's focus.
+  expect(balance.tabIndex).not.toBe(-1);
   act(() => {
-    dan.focus();
+    balance.focus();
   });
-  expect(row.querySelector(".volume-row__name")?.textContent).toBe("Dan");
-  await enter(kim, "2");
-  expect(set.at(-1)?.[0]).toBe(3);
+  expect(document.activeElement).toBe(balance);
+  // Upright, Voices at its top: up toward Voices, to the loudest.
+  await enter(balance, "100");
+  expect(voicesGainAt(voicesBalance())).toBe(4);
+  expect(set).toEqual([]);
+  setVoicesBalance(0.5);
 });
 
 it("opens the host's Watch Together dialog from the remote, the people, Invite and End, and no volume the row carries (D440 §6, §8)", async () => {
@@ -132,7 +136,7 @@ it("opens the host's Watch Together dialog from the remote, the people, Invite a
   }
   await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
   expect(dialog.textContent).toContain("People");
-  // The row carries each person's volume and the film's: the dialog repeats neither.
+  // The row carries the voices' volume: the dialog repeats it not, nor any person's beside their name.
   expect(dialog.querySelector("input[type=range]")).toBeNull();
   expect(dialog.textContent).not.toContain("Dan's voice");
 });

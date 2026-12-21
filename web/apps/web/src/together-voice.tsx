@@ -2,11 +2,8 @@
 
 import "./together-voice.css";
 
-import {
-  partnerGainMost,
-  type TogetherVoice,
-  type VoiceSnapshot,
-} from "@orpheum/sdk/together-voice";
+import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk/together-voice";
+import { partnerGainMost } from "@orpheum/sdk/together-voice-gain";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import type { TFunction } from "i18next";
 import {
@@ -24,7 +21,6 @@ import { useTranslation } from "react-i18next";
 import { useHasMicrophone } from "./has-microphone.ts";
 import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
-import { volumeAfter } from "./volume-step.ts";
 import { useToken } from "./services.ts";
 import { useHostLeavesAsTheSessionEnds } from "./together-session-end.ts";
 import { movesSoundToTheEarpiece, useTalkRing } from "./together-talk.ts";
@@ -373,56 +369,52 @@ function talkClassOf(props: { readonly isOverVideo: boolean; readonly isBare?: b
 }
 
 /** How loud memberId's voice plays now, 1 as it came for one not set (D281 §4). */
-export function partnerGainOf(
-  snapshot: Pick<VoiceSnapshot, "partnerGains">,
-  memberId: number,
-): number {
+function partnerGainOf(snapshot: Pick<VoiceSnapshot, "partnerGains">, memberId: number): number {
   return snapshot.partnerGains[memberId] ?? 1;
 }
 
 /**
- * A person's voice's gain a step towards direction, as a remote's Up and Down move it in the
- * overlay's row (D440 §2): the film's volume step (volumeAfter), over the voice's span to
- * partnerGainMost.
+ * Adjust volume, in another person's ⋮ (D768 §4): their voice's slider, from silent to
+ * partnerGainMost, 1 as it came, the one way it is set, and Reset, back to as it came. It is their
+ * voice for you alone, on top of the Voices ↔ Film slider, which scales every voice (D768 §2).
  */
-export function partnerGainAfter(gain: number, direction: -1 | 1): number {
-  return volumeAfter(gain / partnerGainMost, direction) * partnerGainMost;
-}
-
-/**
- * The slider of one person's voice, from silent to partnerGainMost (D281 §4): the one way it is set,
- * in its person's row of the session's panel (session-panel.tsx) and upright in the overlay's
- * row (volume-row.tsx).
- */
-export function PersonVoiceRange(
-  props: Omit<VoiceInUse, "credential"> & {
-    readonly memberId: number;
-    readonly label?: string | undefined;
-    readonly isUpright?: boolean | undefined;
-    readonly isFocusable?: boolean | undefined;
-  },
-): JSX.Element {
+export function AdjustVolume(props: {
+  readonly voice: Pick<VoiceInUse, "voice" | "snapshot">;
+  readonly memberId: number;
+  /** Their name as shown, which the slider's label carries. */
+  readonly name: string;
+}): JSX.Element {
+  const { t } = useTranslation();
   const { voice, memberId } = props;
   return (
-    <VolumeRange
-      value={partnerGainOf(props.snapshot, memberId)}
-      most={partnerGainMost}
-      {...(props.label === undefined ? {} : { label: props.label })}
-      isUpright={props.isUpright}
-      isFocusable={props.isFocusable}
-      onChange={(value) => {
-        voice.setPartnerGain(memberId, value);
-      }}
-    />
+    <section className="together-voice__adjust" aria-label={t("together.voice.adjustVolume")}>
+      <h3 className="together-voice__adjust-heading">{t("together.voice.adjustVolume")}</h3>
+      <VolumeRange
+        value={partnerGainOf(voice.snapshot, memberId)}
+        most={partnerGainMost}
+        label={t("together.voice.personVolume", { name: props.name })}
+        onChange={(value) => {
+          voice.voice.setPartnerGain(memberId, value);
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          voice.voice.setPartnerGain(memberId, 1);
+        }}
+      >
+        {t("together.voice.resetVolume")}
+      </button>
+    </section>
   );
 }
 
 /**
  * Voice in a Watch Together session, for the host and every viewer (watch-together.md, Voice;
  * D281): everyone is heard from the start; Talk, one toggle, opens the microphone and closes it
- * again; each person's volume, apart from the film's, is set in the player's 🔈 (D440 §2) and in
- * their row of the session's panel (session-panel.tsx), not here. A call that fails is said, with a button to
- * connect again. Headphones are the supported way to keep the film out of the microphone (D63), so
+ * again; the voices against the film are the Voices ↔ Film slider's, beside it in Your sound and in
+ * the player's 🔈 (D768 §1, §5), and each person's own in their ⋮ (AdjustVolume, D768 §4), not here.
+ * A call that fails is said, with a button to connect again. Headphones are the supported way to keep the film out of the microphone (D63), so
  * the controls say so, and an iPhone's first Talk warns that only they carry the film and the
  * voices together: no one is asked whether theirs are on (D336 §4). A microphone that cannot open
  * says why in the tab's notice (useVoice, D758).

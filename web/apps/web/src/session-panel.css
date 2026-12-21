@@ -28,7 +28,7 @@
   font-size: var(--font-size-small);
 }
 
-/* A row each: chip and name, then their voice's slider, then ⋮ at the end. */
+/* A row each: chip and name, then a guest's Can control switch for the host, then ⋮ at the end. */
 .session-panel__people {
   display: grid;
   justify-self: stretch;
@@ -47,33 +47,6 @@
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-}
-
-/* A guest's row on the host's panel adds its Can control switch before the ⋮ (R24, D752 §7). */
-.session-panel .session-panel__person:has(.session-panel__voice):has(.session-panel__control) {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-}
-
-/* The slider takes the row's middle; on a narrow panel, the line under the name. */
-.session-panel__voice {
-  display: block;
-  width: 9rem;
-}
-
-@container (max-width: 24rem) {
-  .session-panel .session-panel__person:has(.session-panel__voice) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .session-panel .session-panel__person:has(.session-panel__voice):has(.session-panel__control) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-
-  .session-panel__voice {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    width: auto;
-  }
 }
 
 /* Ending the session, or leaving it, stands apart under a line, so it is never pressed for another. */

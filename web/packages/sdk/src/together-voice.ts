@@ -33,6 +33,7 @@ import {
   type VoiceSignal,
 } from "./together.ts";
 import type { IceServer } from "./rtc-types.ts";
+import { followVoicesGain, ownGainOf, playedGain, type VoicesGain } from "./together-voice-gain.ts";
 import type { VoiceCallDiagnosis, VoiceCallReading } from "./together-voice-diagnosis.ts";
 import {
   attemptOf,
@@ -59,7 +60,8 @@ export interface VoiceSnapshot {
   readonly isMuted: boolean;
   /**
    * How loud each other person's voice plays, by their member id, from 0 to partnerGainMost, 1 as
-   * it came: apart from the film's volume, and 1 for one not set (D281 §4).
+   * it came: apart from the film's volume, and 1 for one not set (D281 §4); the voices' balance
+   * scales it as it plays, up to partnerGainMost (TogetherVoiceOptions.voicesGain, D768 §2).
    */
   readonly partnerGains: Readonly<Record<number, number>>;
   /** Whether the voice device's own connection to the session is up. */
@@ -139,6 +141,8 @@ export interface TogetherVoiceOptions<Microphone extends VoiceMicrophone> extend
    * says of the page (§5); absent, or without credentials, every call is made as ever.
    */
   readonly relay?: VoiceRelay | undefined;
+  /** What every other person's voice is scaled by (D768 §2); 1, as they came, where absent. */
+  readonly voicesGain?: VoicesGain | undefined;
 }
 
 /** A diagnosis of a call that could not read itself: its account still goes (D727 §5). */
@@ -149,13 +153,6 @@ const unreadCall: VoiceCallReading = {
   candidatePairs: "unread",
   carriedBy: "none",
 };
-
-/**
- * The most the others' voices are made louder than they came: a microphone with no gain control
- * (no processing at all) came through too quiet beside the film even at 1 (the owner's
- * test, 2026-10-06).
- */
-export const partnerGainMost = 4;
 
 const offSnapshot: VoiceSnapshot = {
   status: "off",
@@ -337,17 +334,20 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   };
 
   readonly setPartnerGain = (memberId: number, gain: number): void => {
-    const partnerGain = Math.min(partnerGainMost, Math.max(0, gain));
-    for (const entry of this.#calls.values()) {
-      if (entry.memberId === memberId) {
-        entry.call?.setGain(partnerGain);
-      }
-    }
+    const partnerGain = ownGainOf(gain);
     this.#change({
       ...this.#snapshot,
       partnerGains: { ...this.#snapshot.partnerGains, [memberId]: partnerGain },
     });
+    this.#regain();
   };
+
+  /** Plays every call at its gain again, a gain or the voices' balance having moved (D768 §2). */
+  #regain(): void {
+    for (const entry of this.#calls.values()) {
+      entry.call?.setGain(this.#gainOf(entry.memberId));
+    }
+  }
 
   readonly readMicrophoneLevel = (): number =>
     this.#microphone === undefined || this.#snapshot.isMuted
@@ -357,9 +357,9 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   readonly readHeardLevels = async (): Promise<ReadonlyMap<number, number>> =>
     await heardLevelsOf(this.#calls.values());
 
-  /** How loud memberId's voice plays: as set, else as it came. */
+  /** How loud memberId's voice plays: as set, else as it came, scaled by the balance (playedGain). */
   #gainOf(memberId: number): number {
-    return this.#snapshot.partnerGains[memberId] ?? 1;
+    return playedGain(this.#snapshot.partnerGains[memberId] ?? 1, this.#options.voicesGain);
   }
 
   #change(next: VoiceSnapshot): void {
@@ -390,6 +390,9 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       }),
       connection.subscribeToVoiceSignals((fromDeviceId, signal) => {
         this.#hear(fromDeviceId, signal);
+      }),
+      followVoicesGain(this.#options.voicesGain, () => {
+        this.#regain();
       }),
     ];
     this.#follow(connection);

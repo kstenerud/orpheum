@@ -20,6 +20,7 @@ import { noteTalking } from "./session-store.ts";
 import { showNotice } from "./notice.ts";
 import { useConnectionOf } from "./use-together.ts";
 import { useOthersTalkingNoted } from "./voice-talking.ts";
+import { balancedVoicesGain } from "./voices-balance.ts";
 
 // A person's voice in their Watch Together session (D281), made, heard and left by the page that
 // shows it: the behaviour together-voice.tsx's controls draw.
@@ -72,6 +73,8 @@ export function useVoice(
           browser: browserFamily(navigator.userAgent),
           network: () => connectionOf(navigator),
         },
+        // Every voice scaled by the device's Voices ↔ Film balance, the film untouched (D768 §2).
+        voicesGain: balancedVoicesGain,
       }),
     [fetchIceServers, of, devices],
   );

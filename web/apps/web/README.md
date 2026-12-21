@@ -771,8 +771,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/ladder-playback.test.tsx`, `src/together-guest-airplay.test.tsx`; on a device, VQ315,
   VQ361, VQ367 and VQ368.
 - **Voice starts only from Talk**, the press the microphone needs, on the viewer's page and with
-  the host's player; then mute, Leave voice and the partner's volume, apart from the film's; a
-  microphone that cannot open says why. `src/together-voice.test.tsx`.
+  the host's player; then mute, Leave voice, each person's own volume in their ⋮ and the Voices ↔
+  Film balance, which scales every voice and never the film (D768); a microphone that cannot open
+  says why. `src/together-voice.test.tsx`, `src/together-guest-voice.test.tsx`.
 - **The host's player leads their session while this tab hosts one, and is as before without
   one**: the film goes on for everyone, the host's player playing as it would alone and the guests
   catching up to it (D371 §1, §6), and goes on as the host leaves the player (D364 §15, D246
@@ -1484,17 +1485,21 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   or where the page cannot set the volume only while a session's voices play with the film; it opens one row of sliders
   (`src/volume-row.tsx`, D440 §2): the film's, marked by a film icon, or where the page cannot set
   the film's volume (an iPhone) the word that the phone's buttons do in its place; then, in a Watch
-  Together session (`SessionVoiceContext`), one per other person, the same per-person gain the
-  session's controls set (`PersonVoiceRange`, D281 §4), carrying their chip's letter (`chipLetter`,
-  D757) and a colour of `--color-person-1`…`6` by their member id, the focused one their
-  name above it; Left and Right move along it and close it past either end, Up and Down step the
-  focused slider, a finger drags each. The host's dialog for a person drops their volume while the
-  film plays under it (D440 §2, amending D281 §5). Talk sits beside 🔈 in a session on a device with
-  a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3). The per-person volumes and the
-  film's leave the session's panel while it is in Watch Together's dialog, the row carrying them
-  (`OnlyOnThePanelsPage`, `src/together-panel-place.tsx`, D440 §8 amending D281 §5); the panel at
-  home, where no row is drawn, and the dialog opened off a film keep them. `src/volume-row.test.tsx`,
-  `src/has-microphone.test.ts`, `src/together-over-the-film.test.tsx`. A television's player opens full screen; on every other
+  Together session (`SessionVoiceContext`) with others' voices, the one Voices ↔ Film slider
+  (D768 §5), upright, Voices at its top, marked by Watch Together's icon: it scales every other
+  person's voice and never the film (`src/voices-balance.ts`, the SDK's `voicesGain`), silent at the
+  Film end, as they come at its middle, at `partnerGainMost` at the Voices end (D768 §2), and it is
+  kept on the device (`src/kept-level.ts`, D768 §3), so it moves the voices on an iPhone too, where
+  the film's volume is the buttons'. Left and Right move along the row and close it past either end,
+  Up and Down step the focused slider, a finger drags each. Each person's own volume is in their ⋮
+  as Adjust volume, with Reset, on the host's panel and a guest's alike (`AdjustVolume`, D768 §4);
+  the session's Your sound has the same balance as a level slider, Voices at its left, in the film's
+  volume's place (`src/voices-balance-slider.tsx`, D768 §1). Talk sits beside 🔈 in a session on a
+  device with a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3). The balance leaves the
+  session's panel while it is in Watch Together's dialog over the film, the row carrying it
+  (`OnlyOnThePanelsPage`, `src/together-panel-place.tsx`, D440 §8 amending D281 §5).
+  `src/volume-row.test.tsx`, `src/voices-balance.test.ts`, `src/has-microphone.test.ts`,
+  `src/together-over-the-film.test.tsx`. A television's player opens full screen; on every other
   device the stage fills the window only in full screen, the page's top bar shown above it out of
   it (D555 §9, `src/play-layout.browser.test.tsx`). On a phone held upright out of full screen
   (`src/upright.ts`) nothing lies over the film (D407 §9, D555 §8, `src/page-controls.tsx`): the
@@ -1775,7 +1780,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   their Play page), `play-group.tsx` and `play-group-film.tsx` (the Play page of the group's film, a guest's), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and
   `together-events.ts` (who is here and the named events), `use-together.ts` (the session's
-  connection), `together-voice.tsx` (voice's controls), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `together-storage.ts` (the memberships this tab keeps, its casts' too),
+  connection), `together-voice.tsx` (voice's controls, and each person's Adjust volume), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `kept-level.ts` (a level kept on the device: the film's volume, the voices' balance), `voices-balance.ts` and `voices-balance-slider.tsx` (the Voices ↔ Film balance and its level slider, D768), `together-storage.ts` (the memberships this tab keeps, its casts' too),
   `subtitles.tsx` (the subtitle menu and offset) and `subtitle-search.tsx` (finding and fetching a
   subtitle a file lacks, from OpenSubtitles, D224), `this-device.tsx` (the This device page: its
   name, poster size, controller and subtitle style), `magnification.ts` (the device's poster size,

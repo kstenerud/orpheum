@@ -2,17 +2,18 @@
 
 import type { PlaybackRights } from "@orpheum/sdk/together";
 import type { TFunction } from "i18next";
-import type { JSX, ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { FilmVolumeSlider } from "./film-volume-slider.tsx";
 import { Cluster } from "./layout.tsx";
 import { chipLetter } from "./person-chip.tsx";
 import { resumes } from "./router.ts";
 import { useServices } from "./services.ts";
 import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
 import type { SessionPerson, SessionState } from "./session-store.ts";
-import { VoiceControls } from "./together-voice.tsx";
+import { ActionDialog } from "./together-people.tsx";
+import { AdjustVolume, VoiceControls } from "./together-voice.tsx";
+import { VoicesBalanceSlider } from "./voices-balance-slider.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 
 /** What a guest may do for everyone, as their own row says it (GuestOverlay's board). */
@@ -29,11 +30,18 @@ function youMayText(t: TFunction, rights: PlaybackRights | undefined): string {
   return t("watchTogether.panel.youMay.none");
 }
 
-/** A person's row as a guest sees it: the host, themselves with what they may do, or another. */
-function guestsRow(t: TFunction, person: SessionPerson, letters: string): PanelPerson {
+/**
+ * A person's row as a guest sees it: the host, themselves with what they may do, or another, whose
+ * ⋮ opens their voice's volume (D768 §4) where onOptions is given, the session's voice being on.
+ */
+function guestsRow(
+  t: TFunction,
+  person: SessionPerson,
+  made: { readonly letters: string; readonly onOptions: ((memberId: number) => void) | undefined },
+): PanelPerson {
   const row = {
     key: `member-${String(person.memberId)}`,
-    letters,
+    letters: made.letters,
     joinOrder: person.joinOrder,
     isTalking: person.isTalking,
     isLinkPoor: person.isLinkPoor,
@@ -41,14 +49,20 @@ function guestsRow(t: TFunction, person: SessionPerson, letters: string): PanelP
   if (person.isYou) {
     return { ...row, name: t("watchTogether.panel.you"), detail: youMayText(t, person.rights) };
   }
-  const voiceOf = {
-    memberId: person.memberId,
-    label: t("together.voice.personVolume", { name: person.name }),
-  };
   const detail = person.isHost
     ? t("watchTogether.panel.host")
     : t(person.isTalking === true ? "watchTogether.panel.hereTalking" : "watchTogether.panel.here");
-  return { ...row, name: person.name, detail, voiceOf };
+  const { onOptions } = made;
+  const options =
+    onOptions === undefined
+      ? undefined
+      : {
+          label: t("watchTogether.panel.options", { name: person.name }),
+          onOpen: () => {
+            onOptions(person.memberId);
+          },
+        };
+  return { ...row, name: person.name, detail, options };
 }
 
 /** The way back to the session's film, fileId, or that nothing plays yet (0). */
@@ -85,8 +99,9 @@ function hostFirst(one: SessionPerson, other: SessionPerson): number {
 /**
  * The session's panel as a guest has it (SessionPanel, D740's slice 6): whose session it is and that
  * they choose what plays, then its people, the host first, the guest as You with what their link
- * lets them do for everyone, each other's chip lit while they talk (D745 §2) and their voice's slider
- * beside them; the guest's own sound; and Leave where the host's End stands. A guest invites no one.
+ * lets them do for everyone, each other's chip lit while they talk (D745 §2) and their ⋮ holding how
+ * loud their voice plays (D768 §4); the guest's own sound, Talk and the Voices ↔ Film slider (D768
+ * §1); and Leave where the host's End stands. A guest invites no one.
  */
 export function GuestsSessionPanel(props: {
   readonly session: SessionState | undefined;
@@ -96,8 +111,11 @@ export function GuestsSessionPanel(props: {
   readonly leave: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
+  const [openedId, setOpenedId] = useState<number | undefined>(undefined);
+  const { voice } = props;
   const people = [...(props.session?.people ?? [])].sort(hostFirst);
   const host = props.session?.host;
+  const opened = people.find((person) => !person.isYou && person.memberId === openedId);
   return (
     <SessionPanel
       layout="page"
@@ -109,15 +127,32 @@ export function GuestsSessionPanel(props: {
           <Onward fileId={props.fileId} />
         </>
       }
-      people={people.map((person) => guestsRow(t, person, chipLetter(person.name)))}
-      voice={props.voice}
+      people={people.map((person) =>
+        guestsRow(t, person, {
+          letters: chipLetter(person.name),
+          onOptions: voice === undefined ? undefined : setOpenedId,
+        }),
+      )}
       sound={
-        <>
-          {props.voice === undefined ? null : <VoiceControls {...props.voice} />}
-          <FilmVolumeSlider />
-        </>
+        voice === undefined ? null : (
+          <>
+            <VoiceControls {...voice} />
+            <VoicesBalanceSlider />
+          </>
+        )
       }
       end={props.leave}
-    />
+    >
+      {opened === undefined || voice === undefined ? null : (
+        <ActionDialog
+          heading={opened.name}
+          onClose={() => {
+            setOpenedId(undefined);
+          }}
+        >
+          <AdjustVolume voice={voice} memberId={opened.memberId} name={opened.name} />
+        </ActionDialog>
+      )}
+    </SessionPanel>
   );
 }

@@ -16,6 +16,7 @@ import { tracksNoting, ways } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 import { PlayerTracksContext } from "./player-tracks-context.ts";
+import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
 
@@ -113,14 +114,17 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
     expect(buttonNamed(menus, "Settings")).toBeDefined();
   });
 
-  it("draws 🔈 over a castee in a Watch Together session with others' voices, each person's volume in it (the owner, 2026-11-26)", async () => {
+  it("draws 🔈 over a castee in a Watch Together session with others' voices, the Voices ↔ Film slider in it (the owner, 2026-11-26; D768 §5)", async () => {
     const set: [number, number][] = [];
     const menus = await drawn(targetOf(castee), voiceWith([{ memberId: 2, name: "Dan" }], set));
 
     await click(buttonNamed(menus, "Volume"));
-    await enter(document.querySelector('input[aria-label="Dan\'s voice"]'), "40");
-    expect(set.at(-1)?.[0]).toBe(2);
-    expect(set.at(-1)?.[1]).toBeGreaterThan(0);
+    expect(document.querySelector('input[aria-label="Dan\'s voice"]')).toBeNull();
+    await enter(document.querySelector('input[aria-label="Voices ↔ Film"]'), "40");
+    expect(voicesBalance()).toBeCloseTo(0.4);
+    expect(voicesGainAt(voicesBalance())).toBeGreaterThan(0);
+    expect(set).toEqual([]);
+    setVoicesBalance(0.5);
   });
 
   it("draws no 🔈 over a castee in a session where no one else's voice is to be mixed", async () => {

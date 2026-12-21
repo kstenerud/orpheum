@@ -6446,3 +6446,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. Start Watch Together with another device in it, press the bar's ⏸ then ▶: report whether
      both devices pause and play, and no window opens.
   (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/now-playing-idle.tsx`)
+- [ ] **VQ527** — The Voices ↔ Film slider moves the voices and never the film on an iPhone
+  (D768 §2). The tests fake the voice's calls; only Safari on an iPhone says the film does not dip
+  as the voices are scaled, where a page cannot set the film's volume (D754 §1). The lead, on
+  staging, the iPhone in Safari as a guest and a computer in Chrome as the host, both in voice:
+  1. Play a film on the computer, join Watch Together on the iPhone, turn voice on at both, and
+     talk at the computer: on the iPhone, open Watching with › Your sound and drag the slider to
+     the Film end. Report whether the computer's voice falls silent and the film plays on at the
+     loudness it had.
+  2. Drag it to the Voices end: report whether the voice is louder than at the middle, and the film
+     neither dips nor rises.
+  3. Reload the page on the iPhone: report whether the slider is where it was left.
+  4. On the iPhone, open the host's ⋮ › Adjust volume, move it down, then Reset: report whether
+     only that voice moves, and Reset brings it back.
+  (`web/apps/web/src/voices-balance.ts`, `web/packages/sdk/src/together-voice-gain.ts`)

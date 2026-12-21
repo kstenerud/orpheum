@@ -19,9 +19,9 @@ import {
   callRetryWaitsMs,
   createTogetherVoice,
   iceServersFreshForMs,
-  partnerGainMost,
   type TogetherVoice,
 } from "./together-voice.ts";
+import { partnerGainMost } from "./together-voice-gain.ts";
 import { heldAlone } from "./test-held-connection.ts";
 import type {
   MicrophoneProcessing,

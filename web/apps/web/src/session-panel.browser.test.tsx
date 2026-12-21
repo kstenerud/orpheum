@@ -2,9 +2,8 @@
 
 /**
  * The session's panel as a real browser lays it out (session-panel.css): a guest's row on the host's
- * panel holds the name, the voice's slider, the Can control switch and ⋮, and the switch and ⋮ stay on
- * the name's line, on a wide panel and on a narrow one where the slider takes the line under it (R24,
- * D752 §7).
+ * panel holds the name, the Can control switch and ⋮, and the switch and ⋮ stay on the name's line,
+ * on a wide panel and on a narrow one (R24, D752 §7).
  */
 
 import "./tokens.css";
@@ -16,14 +15,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { type PanelPerson, SessionPanel } from "./session-panel.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import type { VoiceInUse } from "./use-voice.ts";
-
-const voice = {
-  credential: "host-credential",
-  voice: { setPartnerGain: () => undefined },
-  snapshot: { partnerGains: {} },
-  tap: { isWaiting: false, play: () => undefined },
-} as unknown as VoiceInUse;
 
 const guest: PanelPerson = {
   key: "member-2",
@@ -31,7 +22,6 @@ const guest: PanelPerson = {
   detail: "Here",
   letters: "A",
   joinOrder: 1,
-  voiceOf: { memberId: 2, label: "Anna's voice" },
   control: { label: "Can control", isOn: false, onSwitch: () => undefined },
   options: { label: "Options for Anna", onOpen: () => undefined },
 };
@@ -55,14 +45,7 @@ async function mountPanelOfWidth(width: string): Promise<HTMLElement> {
   mounted = await mount(
     withServices(
       <div style={{ width }}>
-        <SessionPanel
-          layout="page"
-          lead={null}
-          people={[guest]}
-          voice={voice}
-          sound={null}
-          end={null}
-        />
+        <SessionPanel layout="page" lead={null} people={[guest]} sound={null} end={null} />
       </div>,
     ),
   );

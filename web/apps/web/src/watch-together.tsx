@@ -8,7 +8,6 @@ import { useTranslation } from "react-i18next";
 import { tabStorage } from "./browser-storage.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
-import { FilmVolumeSlider } from "./film-volume-slider.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ApiProblem, fieldProblemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
@@ -26,6 +25,7 @@ import type { Membership } from "./together-storage.ts";
 import { HostVoiceControls, useHostVoice } from "./together-voice.tsx";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
+import { VoicesBalanceSlider } from "./voices-balance-slider.tsx";
 import {
   useClosedOnJoining,
   useHostedDetailsRead,
@@ -244,12 +244,15 @@ function usePanelConnection(membership: Membership): ReturnType<typeof useTogeth
   return useTogether({ credential: membership.credential, sessionToken: token, role: "panel" });
 }
 
-/** Talk, each person's voice volume and the film's volume, for the host (D281 §4, §5). */
+/**
+ * Talk, then the Voices ↔ Film slider in the film's volume's place, for the host (D281 §4, D768 §1);
+ * each person's own volume is in their ⋮ (D768 §4).
+ */
 function HostSound(): JSX.Element {
   return (
     <>
       <HostVoiceControls />
-      <FilmVolumeSlider />
+      <VoicesBalanceSlider />
     </>
   );
 }
@@ -286,9 +289,9 @@ function useSessionDialog(details: SessionDetails): {
 
 /**
  * A session as its host runs it, in Watch Together's dialog (D281 §5, D364 §15, D384 §2): what plays,
- * the way back to it (no Stop for everyone, which is pause: R25), voice and each person's volume, the
- * film's volume, the people with a dialog each, Invite, drawn in their place until done, and ending
- * it.
+ * the way back to it (no Stop for everyone, which is pause: R25), voice and the Voices ↔ Film slider
+ * (D768 §1), the people with a dialog each, their voice's volume in it (D768 §4), Invite, drawn in
+ * their place until done, and ending it.
  */
 function SessionView(props: {
   readonly membership: Membership;

@@ -624,8 +624,8 @@ const galleryPartners: readonly VoicePartner[] = [
 ];
 
 /**
- * A Watch Together session's voice for the gallery's overlay: its people, whose volumes its 🔈 row
- * sets here alone, heard by no one; voice off, so Talk shows where the device has a microphone.
+ * A Watch Together session's voice for the gallery's overlay: its people, whose voices its 🔈 row's
+ * Voices ↔ Film slider scales here alone (D768 §5), heard by no one; voice off, so Talk shows where the device has a microphone.
  */
 function useGalleryVoice(): VoiceInUse {
   const [partnerGains, setPartnerGains] = useState<Readonly<Record<number, number>>>({});

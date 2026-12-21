@@ -237,11 +237,10 @@ it("opens the tray's Watch Together dialog over the film, the host's controls wi
   expect(plays.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   expect(people.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   expect(end.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_PRECEDING).not.toBe(0);
-  // The panel's are Talk and the volumes: the controls draw no second film volume.
-  const volumes = [...controls.querySelectorAll("label")].filter((label) =>
-    label.textContent.startsWith("Film volume"),
-  );
-  expect(volumes).toEqual([]);
+  // The panel's is Talk: over the film the controls draw no Voices ↔ Film slider, which the
+  // player's 🔈 carries there (D768 §5).
+  expect(controls.querySelector('input[aria-label="Voices ↔ Film"]')).toBeNull();
+  expect(controls.querySelector(".voices-balance")).toBeNull();
 });
 
 it("ends the session from the dialog over the film, closing it, as the tray's does, the page staying on the film (D433 §3, R25)", async () => {

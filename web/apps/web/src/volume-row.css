@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* 🔈's row of sliders (volume-row.tsx, D440 §2): the film's, then each person's, side by side, each
-   upright, its mark at its foot level with the film's mute, a name line above them all. */
+/* 🔈's row of sliders (volume-row.tsx, D440 §2): the film's, then the Voices ↔ Film one (D768 §5),
+   side by side, each upright, the voices' mark at its foot level with the film's mute. */
 .volume-row {
   display: flex;
   gap: var(--space-1);
@@ -23,7 +23,7 @@
   padding-block-start: 0;
 }
 
-.volume-row__film .film-volume__buttons {
+.volume-row__buttons {
   max-width: 8rem;
   margin: 0;
   font-size: var(--font-size-small);
@@ -38,36 +38,23 @@
   color: var(--color-muted);
 }
 
-.volume-row__person {
+.volume-row__voices {
   padding: var(--space-2) var(--space-1);
 }
 
-.volume-row__person .volume-range {
+.volume-row__voices .volume-range {
   width: var(--size-control);
 }
 
-/* A person's chip (person-chip.css) at the foot of their slider, as the film's mute is at its, and
-   the colour it gives (data-colour) on their slider's track. */
-.volume-row__person .volume-range {
-  accent-color: var(--person-colour);
-}
-
-/* The focused person's full name, above their slider, over its neighbours' empty name lines. */
-.volume-row__name {
-  min-height: calc(var(--font-size-small) * var(--line-height-body));
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-}
-
 /* The browser's focus stays on the film's mute (volume-row.tsx): its ring shows while the film's
-   slider is the one Up and Down move, and a person's ring while theirs is. Where the browser asks
-   for more contrast, the mute's ring shows always (focus-ring-contrast.test.ts). */
+   slider is the one Up and Down move, and the voices' slider's ring while it is. Where the browser
+   asks for more contrast, the mute's ring shows always (focus-ring-contrast.test.ts). */
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
   .volume-row__film:not([data-focused]) .player-controls__mute button:focus-visible {
     outline: none;
   }
 }
 
-.volume-row__person[data-focused] {
-  outline: var(--focus-ring-width) solid var(--person-colour, var(--focus-ring-outer-color));
+.volume-row__voices[data-focused] {
+  outline: var(--focus-ring-width) solid var(--focus-ring-outer-color);
 }

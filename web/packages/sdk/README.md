@@ -603,5 +603,5 @@ for Watch Together:
   `src/shown-check.ts`; who its roster says leads and follows, `src/together-roster.ts`; following
   the group with a video element,
   `src/together-follow.ts`, by where the group is and what a drift calls for,
-  `src/together-drift.ts`, or leading it, `src/together-leader.ts`, its film put on by `src/together-put-on.ts`; voice's calls, `src/together-voice.ts`, over the
+  `src/together-drift.ts`, or leading it, `src/together-leader.ts`, its film put on by `src/together-put-on.ts`; voice's calls, `src/together-voice.ts`, each voice played at its own gain scaled by the device's Voices ↔ Film balance (`src/together-voice-gain.ts`, D768 §2), over the
   browser's microphone, RTCPeerConnection and Web Audio in `src/together-voice-browser.ts`.

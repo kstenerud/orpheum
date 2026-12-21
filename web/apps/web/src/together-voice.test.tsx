@@ -51,6 +51,7 @@ import {
 } from "./together-voice.tsx";
 import { movesSoundToTheEarpiece, talkRingEveryMs, talkRingOf } from "./together-talk.ts";
 import { useVoice } from "./use-voice.ts";
+import { setVoicesBalance } from "./voices-balance.ts";
 
 /** A call as a test sees it. */
 interface FakeCall extends VoiceCall {
@@ -204,7 +205,7 @@ const unsetSound: PlayerSound = {
   setMuted: () => undefined,
 };
 
-/** The voice controls, and the player's 🔈 beside them, which holds each person's volume (D440 §2). */
+/** The voice controls, and the player's 🔈 beside them, which holds the Voices ↔ Film slider (D768 §5). */
 function VoiceBesideTheVolume(): JSX.Element {
   const voice = useVoice(membership, undefined);
   return (
@@ -391,7 +392,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     mounted.unmount();
   });
 
-  it("talks by one toggle, closing the microphone and opening it again, still hearing, and sets each person's voice volume", async () => {
+  it("talks by one toggle, closing the microphone and opening it again, still hearing, and scales every voice by the Voices ↔ Film slider in 🔈 (D768 §5)", async () => {
     const devices = fakeDevices();
     const { services, server } = voiceServices(devices);
     const mounted = await mount(withServices(<VoiceBesideTheVolume />, services));
@@ -410,13 +411,15 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       await new Promise((resolve) => setTimeout(resolve, talkRingEveryMs + 50));
     });
     expect((talk() as HTMLElement | undefined)?.style.getPropertyValue("--level")).toBe("1");
-    // Each person's volume is in 🔈 alone, not under the stage with Talk (the owner, 2026-11-26).
-    const voiceSlider = 'input[aria-label="Karl\'s voice"]';
-    expect(mounted.container.querySelector(`.together-voice ${voiceSlider}`)).toBeNull();
-    expect(mounted.container.textContent).not.toContain("Karl's voice");
+    // The voices' slider is in 🔈 alone, not under Talk (the owner, 2026-11-26; D768 §5).
+    const balanceSlider = 'input[aria-label="Voices ↔ Film"]';
+    expect(mounted.container.querySelector(`.together-voice ${balanceSlider}`)).toBeNull();
     await click(buttonNamed(mounted.container, "Volume"));
-    await enter(document.querySelector(voiceSlider), "40");
-    expect(devices.calls[0]!.gain).toBe(0.4);
+    expect(document.querySelector('input[aria-label="Karl\'s voice"]')).toBeNull();
+    // 40 of the way up from the Film end: every voice at 0.8 of how it arrives.
+    await enter(document.querySelector(balanceSlider), "40");
+    expect(devices.calls[0]!.gain).toBeCloseTo(0.8);
+    setVoicesBalance(0.5);
     // The second press closes the microphone, rather than muting it, and the call stays up.
     await click(talk());
     expect(devices.stoppedTracks()).toBe(1);

@@ -104,6 +104,13 @@ export const enTogether = {
       stopTalking: "Stop talking",
       talking: "The others hear you.",
       personVolume: "{{name}}'s voice",
+      // The one slider between everyone's voices and the film, on this device alone (D768).
+      balance: "Voices ↔ Film",
+      balanceFilm: "Film",
+      balanceVoices: "Voices",
+      // In a person's ⋮: how loud their voice plays for you alone (D768 §4).
+      adjustVolume: "Adjust volume",
+      resetVolume: "Reset",
       connecting: "Voice: connecting…",
       connectingTo: "Voice: connecting to {{names, list}}…",
       connectedTo: "Voice: hearing {{names, list}}",
@@ -216,7 +223,6 @@ export const enTogether = {
     makeLinkHeading: "Invite someone",
     // The invite's dialog (D740's slice 5): who the link is for; a link gives no control (D752 §7).
     inviteHeading: "Invite someone to watch with you",
-    filmVolume: "Film volume",
     whoFor: "Who is it for?",
     // The field's name inside a sentence, as "Enter who it is for".
     whoForName: "who it is for",
@@ -256,7 +262,6 @@ export const enTogether = {
     // The session's panel (session-panel.tsx, D740's slice 6).
     panel: {
       playsForEveryone: "Play, pause and moving happen for everyone.",
-      slidersHint: "Each slider sets how loud that person is for you only.",
       yourSound: "Your sound",
       you: "You",
       host: "Host",

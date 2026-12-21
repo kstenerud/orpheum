@@ -146,18 +146,49 @@ describe("the session's panel as its host has it (D740's slice 6)", () => {
     expect(you?.hasAttribute("data-talking")).toBe(false);
   });
 
-  it("gives each member a slider for their voice in their row on the page, and none in the player's panel, whose 🔈 holds it (D440 §2)", async () => {
-    mounted = await mount(
-      withServices(<HostsSessionPanel {...actions} voice={voice} />, servedBy({})),
-    );
-    const onThePage = [...mounted.container.querySelectorAll(".session-panel__voice input")];
-    expect(onThePage.map((range) => range.getAttribute("aria-label"))).toEqual(["Gran's voice"]);
-    mounted.unmount();
+  it("puts each member's voice volume in their ⋮ as Adjust volume, with Reset, and no slider in any row (D768 §4)", async () => {
+    const set: [number, number][] = [];
+    const granLouder = {
+      ...voice,
+      voice: {
+        setPartnerGain: (memberId: number, gain: number) => {
+          set.push([memberId, gain]);
+        },
+      },
+      snapshot: { partnerGains: { 5: 2 } },
+    } as unknown as VoiceInUse;
+    for (const layout of ["page", "player"] as const) {
+      mounted = await mount(
+        withServices(
+          <HostsSessionPanel {...actions} voice={granLouder} layout={layout} />,
+          servedBy({}),
+        ),
+      );
+      expect(mounted.container.querySelector(".session-panel input[type=range]")).toBeNull();
+      mounted.unmount();
+    }
 
     mounted = await mount(
-      withServices(<HostsSessionPanel {...actions} voice={voice} layout="player" />, servedBy({})),
+      withServices(<HostsSessionPanel {...actions} voice={granLouder} />, servedBy({})),
     );
-    expect(mounted.container.querySelector(".session-panel__voice")).toBeNull();
+    await click(document.querySelector('[role="button"][aria-label="Options for Gran"]'));
+    const adjust = document.querySelector('dialog section[aria-label="Adjust volume"]');
+    expect(adjust?.querySelector("h3")?.textContent).toBe("Adjust volume");
+    const range = adjust?.querySelector<HTMLInputElement>('input[aria-label="Gran\'s voice"]');
+    // Her own gain, 2 of partnerGainMost's 4, in hundredths.
+    expect([range?.value, range?.max]).toEqual(["200", "400"]);
+    const reset = [...(adjust?.querySelectorAll("button") ?? [])].find(
+      (button) => button.textContent === "Reset",
+    );
+    await click(reset);
+    expect(set).toEqual([[5, 1]]);
+  });
+
+  it("draws no Adjust volume in a member's ⋮ while the session's voice is off", async () => {
+    mounted = await mount(withServices(<HostsSessionPanel {...actions} />, servedBy({})));
+    await click(document.querySelector('[role="button"][aria-label="Options for Gran"]'));
+    expect(document.querySelector("dialog .modal-dialog__head")?.textContent).toContain("Gran");
+    expect(document.querySelector('dialog section[aria-label="Adjust volume"]')).toBeNull();
   });
 
   it("opens what is done with a member by the ⋮ in their row", async () => {

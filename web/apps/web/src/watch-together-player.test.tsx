@@ -82,9 +82,9 @@ describe("the host's player in a session (D246 §5)", () => {
     expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(
       "Watch Together is on",
     );
-    // The film's volume is the player's 🔈's, beside each person's voice, never under the stage (the
-    // owner, 2026-11-26: "merged into the volume button in the bottom bar").
-    expect(mounted.container.querySelector(".film-volume")).toBeNull();
+    // The Voices ↔ Film slider is the player's 🔈's over the film, never under the stage (the owner,
+    // 2026-11-26: "merged into the volume button in the bottom bar"; D768 §5).
+    expect(mounted.container.querySelector(".voices-balance")).toBeNull();
     mounted.unmount();
     // Leaving the player stops nothing for the group: Stop, or another film, does (D246 §5 withdrawn).
     expect(server.heard.filter((message) => message["command"] === "stop")).toEqual([]);
@@ -160,7 +160,7 @@ describe("the host's player in a session (D246 §5)", () => {
       roster: [{ ...karl, devices: [{ id: 9, role: "video" }] }],
     });
     // Nor on its page under the stage: 🔈 carries it there too (the owner, 2026-11-26).
-    expect(mounted.container.querySelector(".together-panel .film-volume")).toBeNull();
+    expect(mounted.container.querySelector(".together-panel .voices-balance")).toBeNull();
     const hostLine = "this plays for everyone in your session";
     expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(hostLine);
     await click(
@@ -173,7 +173,7 @@ describe("the host's player in a session (D246 §5)", () => {
         document.querySelector("dialog[open]")?.textContent.includes("End session for everyone") ===
         true,
     );
-    expect(document.querySelector("dialog[open] .film-volume")).toBeNull();
+    expect(document.querySelector("dialog[open] .voices-balance")).toBeNull();
     // Nor the host's line that the session is on, which the controls above say: it read as a
     // second dialog under the first (the owner, staging, 2026-11-07).
     expect(document.querySelector("dialog[open]")?.textContent).not.toContain(hostLine);

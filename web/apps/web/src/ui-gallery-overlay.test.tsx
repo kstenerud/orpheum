@@ -80,14 +80,15 @@ it("shows the player's real overlay rows over a film, each of whose menus opens 
   expect(await submenuOf("Subtitles: Off")).toEqual(["‹Subtitles", "Off", "English", "French"]);
 });
 
-it("opens 🔈's row of sliders in its session: the film's, then each person's letter (D440 §2, D757)", async () => {
+it("opens 🔈's row of sliders in its session: the film's, then the one Voices ↔ Film slider, no person's own (D440 §2, D768 §5)", async () => {
   mounted = await mount(withServices(<UiGallery />));
   await popUpOf("Volume");
-  const letters = [...galleryOverlay().querySelectorAll("dialog[open] .volume-row__letters")].map(
-    (mark) => mark.textContent,
-  );
-  expect(letters).toEqual(["G", "G", "D"]);
-  expect(galleryOverlay().querySelectorAll("dialog[open] input[type=range]")).toHaveLength(4);
+  const ranges = [...galleryOverlay().querySelectorAll("dialog[open] input[type=range]")];
+  expect(ranges.map((range) => range.getAttribute("aria-label"))).toEqual([
+    "Volume",
+    "Voices ↔ Film",
+  ]);
+  expect(galleryOverlay().querySelector("dialog[open] .volume-row__letters")).toBeNull();
 });
 
 it("opens What it is for in a pop-up with nothing to press, its default named (the owner, 2026-11-23, revamp question 16; 2026-11-28)", async () => {

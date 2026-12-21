@@ -78,6 +78,8 @@ const clientKeys = new Set([
   "orpheum.start.neededMs",
   // The film's volume on this device, which every film plays at (film-volume.ts).
   "orpheum.sound.filmVolume",
+  // The Voices ↔ Film balance on this device, which every voice plays at (voices-balance.ts, D768).
+  "orpheum.sound.voicesBalance",
   // Which of Home's rows this device last showed, by kind alone (home-rows-shown.ts).
   "orpheum.home.rowsShown",
   // How many tabs showed a card's "Hold OK for more", or that a long press was used, and that this

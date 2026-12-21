@@ -223,7 +223,8 @@ function soundMenuTiming(ways: PlayerMenusWays | undefined): SoundMenuTiming | u
 
 /**
  * 🔈 (D407 §10, Q11, D440 §2): a pop-up with the row of volume sliders (VolumeRow), the film's first,
- * upright with its mute, then, in a Watch Together session, each other person's, all keeping it open
+ * upright with its mute, then, while another person's voice plays in a Watch Together session, the
+ * one Voices ↔ Film slider (D768 §5), all keeping it open
  * (keepsOpenAttribute), as + and − move the film's volume from anywhere (player-commands.ts). A
  * pop-up of its own, not a list: as wide as its sliders (the owner, 2026-11-02: "The volume control
  * popup is far too wide"; D408 §2). It grows out of its button: the film's mute, a speaker as 🔈 is,
@@ -265,7 +266,7 @@ export function VolumeMenu(props: {
       }}
     >
       <div {...{ [keepsOpenAttribute]: "" }}>
-        <VolumeRow sound={sound} voice={voice} row={row} filmTitle={props.filmTitle} />
+        <VolumeRow sound={sound} row={row} filmTitle={props.filmTitle} />
       </div>
     </PopoverButton>
   );

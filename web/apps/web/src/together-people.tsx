@@ -19,6 +19,7 @@ import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useInviteFocused } from "./together-invite-focus.ts";
 import type { Issued } from "./together-inviting.ts";
 import { SubmitButton } from "./submit-button.tsx";
+import { AdjustVolume } from "./together-voice.tsx";
 import type { SessionDetails } from "./hosted-details.ts";
 import { rosterNamesShown, type SessionState } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
@@ -33,9 +34,10 @@ type SessionLink = NonNullable<SessionDetails["links"]>[number];
  * A dialog over the session's controls (D281 §5): what is done to one person, a link made or one to
  * pass on, opened from the list and gone once done, or on a press outside it. Its heading stays at
  * its top and its foot at its bottom while its body scrolls (D538 §2): Done, where it is not told
- * another foot, and no cross. One opened from the session's dialog replaces it (D538 §5).
+ * another foot, and no cross. One opened from the session's dialog replaces it (D538 §5). A guest's
+ * ⋮ on another's row opens one too (together-guest-panel.tsx).
  */
-function ActionDialog(props: {
+export function ActionDialog(props: {
   readonly heading: string;
   readonly onClose: () => void;
   /** Its foot's buttons, the main one last; Done where undefined. */
@@ -203,9 +205,9 @@ function RelinkButton(props: PeopleActions & { readonly member: SessionMember })
 }
 
 /**
- * What the host does with one member, from ⋮ on their row (D281 §5): the link they joined by to
- * show again, which brings them back on the browser that joined (D267 §5), a new link (§4), or
- * removing them. How loud their voice plays is their row's slider (SessionPanel).
+ * What the host does with one member, from ⋮ on their row (D281 §5): how loud their voice plays,
+ * Adjust volume (D768 §4), where the session's voice is on; the link they joined by to show again,
+ * which brings them back on the browser that joined (D267 §5), a new link (§4), or removing them.
  */
 function PersonDialog(
   props: PeopleActions & {
@@ -213,6 +215,8 @@ function PersonDialog(
     /** The name the member is shown by (shownName). */
     readonly name: string;
     readonly joinedBy: SessionLink | undefined;
+    /** The session's voice, whose gain for the member Adjust volume sets; none drawn where undefined. */
+    readonly voice?: VoiceInUse | undefined;
     readonly onClose: () => void;
   },
 ): JSX.Element {
@@ -222,6 +226,9 @@ function PersonDialog(
   return (
     <ActionDialog heading={props.name} onClose={props.onClose}>
       {member.hostNote === undefined ? null : <p>{member.hostNote}</p>}
+      {props.voice === undefined ? null : (
+        <AdjustVolume voice={props.voice} memberId={member.id} name={props.name} />
+      )}
       <p>{t("watchTogether.relinkExplain", { name: props.name })}</p>
       <div className="watch-together__actions">
         {joinedBy === undefined ? null : (
@@ -320,6 +327,7 @@ export type HostsPanelProps = Omit<PeopleActions, "sessionId"> & {
   /** The session as its one store has it: who talks now (D742 §1); undefined until known. */
   readonly session?: SessionState | undefined;
   readonly layout?: PanelLayout | undefined;
+  /** The session's voice, each member's in their ⋮ (Adjust volume, D768 §4); undefined while off. */
   readonly voice?: VoiceInUse | undefined;
   readonly lead?: ReactNode;
   readonly onInvite?: (() => void) | undefined;
@@ -402,8 +410,8 @@ function namedWithNote(made: RowsMade, member: SessionMember, name: string): str
 }
 
 /**
- * A member's row: their name and the host's note, where they are, their voice's slider, their Can
- * control switch, which gives or takes every right at once (R24, D752 §7), and ⋮.
+ * A member's row: their name and the host's note, where they are, their Can control switch, which
+ * gives or takes every right at once (R24, D752 §7), and ⋮, which holds their voice's volume (D768 §4).
  */
 function membersRow(made: RowsMade, member: SessionMember, letters: string): PanelPerson {
   const { t } = made;
@@ -416,7 +424,6 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
     joinOrder: joinOrderOf(made.props.roster, member),
     isTalking: isTalkingIn(made.props.session, member.id),
     isLinkPoor: isLinkPoorIn(made.props.session, member.id),
-    voiceOf: { memberId: member.id, label: t("together.voice.personVolume", { name }) },
     control: {
       label: t("watchTogether.panel.canControl"),
       isOn: canControl(made.props.roster, member),
@@ -495,9 +502,9 @@ function rowsOf(made: RowsMade): PanelPerson[] {
 /**
  * The session's panel as its host has it (SessionPanel, D740's slice 6): you, the host, first; each
  * member who joined, their chip lit while they talk (D745 §2), said away while they have no device
- * on the session's page (D372 §9), their voice's slider beside them; each link not used yet, its
- * chip the dashed one of someone not here yet (D740 §2); each with ⋮, which opens its own dialog
- * (D281 §5).
+ * on the session's page (D372 §9); each link not used yet, its chip the dashed one of someone not
+ * here yet (D740 §2); each with ⋮, which opens its own dialog (D281 §5), a member's with their voice's
+ * volume (D768 §4).
  */
 export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
   const { t } = useTranslation();
@@ -540,7 +547,6 @@ export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
       lead={props.lead}
       people={people}
       nobody={links.length === 0 && members.length === 0 ? t("watchTogether.nobody") : undefined}
-      voice={props.voice}
       onInvite={props.onInvite}
       sound={props.sound}
       end={props.end}

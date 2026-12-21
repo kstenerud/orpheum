@@ -14,10 +14,10 @@ import type { PlayerSound } from "./playback-target.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { personColourOf } from "./person-chip.tsx";
-import { feedSession, noteOthersTalking } from "./session-store.ts";
+import { feedSession } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 import { SessionTalk } from "./together-voice.tsx";
+import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
 let detach: (() => void) | undefined;
@@ -27,13 +27,10 @@ afterEach(() => {
   mounted = undefined;
   detach?.();
   detach = undefined;
-  noteOthersTalking(voiceCredential, undefined);
+  setVoicesBalance(0.5);
 });
 
-/**
- * The store fed, for the test's voice's membership, a roster where Kim joined before Dan: their
- * join orders, not their member ids, give their colours (D740 §2).
- */
+/** The store fed, for the test's voice's membership, a roster of Ann, Dan and Kim. */
 function rosterHeard(): void {
   const snapshot = {
     status: "connected",
@@ -148,7 +145,8 @@ describe("🔈's row of sliders (D440 §2)", () => {
     expect(mark?.getAttribute("title")).toBe("The film's volume");
   });
 
-  it("draws the film's, then one per other person, with their letters and the colour of their join order", async () => {
+  it("draws the film's, then the one Voices ↔ Film slider, at the balance kept, in no person's place (D768 §5)", async () => {
+    setVoicesBalance(0.7);
     const on = await openedRow(soundNoting([]), voiceNoting([]));
     // Heard once mounted: a mount starts the store afresh.
     await act(async () => {
@@ -156,39 +154,20 @@ describe("🔈's row of sliders (D440 §2)", () => {
       await Promise.resolve();
     });
     const row = sliders(on);
-    expect(row).toHaveLength(3);
+    expect(row).toHaveLength(2);
     expect(row[0]?.classList.contains("volume-row__film")).toBe(true);
-    expect(
-      row.slice(1).map((slider) => slider.querySelector(".volume-row__letters")?.textContent),
-    ).toEqual(["D", "K"]);
-    expect(row.slice(1).map((slider) => slider.dataset["colour"])).toEqual([
-      String(personColourOf(4)),
-      String(personColourOf(1)),
-    ]);
-    expect(
-      row
-        .slice(1)
-        .map((slider) => slider.querySelector<HTMLElement>(".person-chip")?.dataset["colour"]),
-    ).toEqual([String(personColourOf(4)), String(personColourOf(1))]);
-    const kims = row[2]?.querySelector<HTMLInputElement>("input[type=range]");
-    expect(kims?.getAttribute("aria-label")).toBe("Kim's voice");
-    expect(kims?.tabIndex).toBe(-1);
+    expect(row[1]?.classList.contains("volume-row__voices")).toBe(true);
+    expect(row[1]?.querySelector(".volume-row__mark svg")).not.toBeNull();
+    const balance = row[1]?.querySelector<HTMLInputElement>("input[type=range]");
+    expect(balance?.getAttribute("aria-label")).toBe("Voices ↔ Film");
+    // Upright, Voices at its top: the balance as it is kept.
+    expect(balance?.value).toBe("70");
+    expect(balance?.tabIndex).toBe(-1);
+    expect(on.container.querySelector('[aria-label="Kim\'s voice"]')).toBeNull();
+    expect(on.container.querySelector(".person-chip")).toBeNull();
   });
 
-  it("rings the chip of another this tab hears talking, and only theirs (D742 §1)", async () => {
-    const on = await openedRow(soundNoting([]), voiceNoting([]));
-    await act(async () => {
-      rosterHeard();
-      noteOthersTalking(voiceCredential, [3]);
-      await Promise.resolve();
-    });
-    const chips = sliders(on)
-      .slice(1)
-      .map((slider) => slider.querySelector<HTMLElement>(".person-chip"));
-    expect(chips.map((chip) => chip?.hasAttribute("data-talking"))).toEqual([false, true]);
-  });
-
-  it("moves along the row at Left and Right, Up and Down stepping the focused slider, closing past its end", async () => {
+  it("moves along the row at Left and Right, Up and Down stepping the focused slider, the voices' balance and never a person's own, closing past its end", async () => {
     const filmSet: (number | boolean)[] = [];
     const gainSet: [number, number][] = [];
     const told: boolean[] = [];
@@ -199,17 +178,15 @@ describe("🔈's row of sliders (D440 §2)", () => {
 
     expect(offered(mute, "right")).toBe(true);
     expect(sliders(on)[1]?.hasAttribute("data-focused")).toBe(true);
-    expect(sliders(on)[1]?.querySelector(".volume-row__name")?.textContent).toBe("Dan");
+    expect(sliders(on)[0]?.hasAttribute("data-focused")).toBe(false);
     expect(offered(mute, "up")).toBe(true);
-    expect(offered(mute, "right")).toBe(true);
-    expect(sliders(on)[2]?.querySelector(".volume-row__name")?.textContent).toBe("Kim");
-    expect(sliders(on)[1]?.querySelector(".volume-row__name")?.textContent).toBe("");
+    expect(offered(mute, "up")).toBe(true);
+    expect(voicesBalance()).toBeCloseTo(0.6);
     expect(offered(mute, "down")).toBe(true);
-    // Dan from 1 a step up, Kim from 2 a step down, each a step of the film's over the voice's span.
-    expect(gainSet).toEqual([
-      [2, 1.2],
-      [3, 1.8],
-    ]);
+    // From the middle two steps up and one down, each the film's volume's step.
+    expect(voicesBalance()).toBeCloseTo(0.55);
+    expect(voicesGainAt(voicesBalance())).toBeCloseTo(1.3);
+    expect(gainSet).toEqual([]);
     expect(filmSet).toEqual([0.45]);
 
     expect(on.container.querySelector("dialog")).not.toBeNull();
@@ -228,7 +205,7 @@ describe("🔈's row of sliders (D440 §2)", () => {
   it("shows the phone's buttons' word in the film's slider's place where the page cannot set it", async () => {
     const sound = { ...soundNoting([]), canSetVolume: false };
     const on = await openedRow(sound, voiceNoting([]));
-    expect(sliders(on)[0]?.querySelector(".film-volume__buttons")).not.toBeNull();
+    expect(sliders(on)[0]?.querySelector(".volume-row__buttons")).not.toBeNull();
     expect(sliders(on)[1]?.querySelector("input[type=range]")).not.toBeNull();
   });
 });

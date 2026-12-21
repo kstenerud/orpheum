@@ -39,7 +39,7 @@ function noOverlay(): void {
 
 /**
  * Watch Together on a guest's page while it casts the group's film, the phone showing no film
- * (D440 §5): as over the film (§2, §3, §6), the slider row, each other person's in the session; Talk
+ * (D440 §5): as over the film (§2, §3, §6), the slider row, the Voices ↔ Film slider (D768 §5); Talk
  * beside it; and Watch Together's one button, the session's panel moved into the dialog it opens,
  * the guest's Leave; then what lies behind the remote (TogetherBehindTheRemote). The cast's own
  * remote draws the overlay's 🔈, Talk and Watch Together's sign instead (D444), and the part behind.

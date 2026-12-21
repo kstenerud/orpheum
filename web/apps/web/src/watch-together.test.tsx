@@ -29,6 +29,7 @@ import { LiveProvider } from "./live.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { keepMembership } from "./together-storage.ts";
 import { filmVolume, setFilmVolume } from "./film-volume.ts";
+import { setVoicesBalance, voicesBalance } from "./voices-balance.ts";
 import { useMembership } from "./together-membership.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { TogetherDialog } from "./together-dialog.tsx";
@@ -380,7 +381,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     mounted.unmount();
   });
 
-  it("runs voice, each person's voice volume and the film's volume beside the people (D281 §4, §5)", async () => {
+  it("runs voice and the Voices ↔ Film slider beside the people, which moves the voices and never the film, and each person's voice volume in their ⋮ (D281 §4, D768)", async () => {
     hostSession();
     const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
     const services = servedBy(
@@ -403,22 +404,29 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       mounted.container.querySelector('.together-voice__talk[aria-label="Talk"]'),
     ).not.toBeNull();
     setFilmVolume(1);
-    const film = [...mounted.container.querySelectorAll("label")].find((label) =>
-      label.textContent.startsWith("Film volume"),
+    // In the film's volume's place, Voices at its left end (D768 §1): a third along is toward Voices.
+    const balance = mounted.container.querySelector(
+      '.voices-balance input[aria-label="Voices ↔ Film"]',
     );
-    await enter(film?.querySelector("input"), "30");
-    expect(filmVolume()).toBe(0.3);
-    // Each person's voice volume in their row, beside their name (D740's slice 6).
+    expect(balance?.closest(".voices-balance")?.textContent).toBe("VoicesFilm");
+    await enter(balance, "30");
+    expect(voicesBalance()).toBeCloseTo(0.7);
+    expect(filmVolume()).toBe(1);
+    // No person's volume in their row (D768 §4): it is in their ⋮.
     expect(
-      rowStarting(mounted.container, "Gran (Grandma)")?.querySelector(
-        '.session-panel__voice input[aria-label="Gran\'s voice"]',
-      ),
-    ).not.toBeNull();
+      rowStarting(mounted.container, "Gran (Grandma)")?.querySelector("input[type=range]"),
+    ).toBeNull();
     await click(optionsOf(mounted.container, "Gran (Grandma)"));
     const dialog = mounted.container
       .querySelector(".watch-together__dialog")
       ?.closest<HTMLElement>('dialog[aria-label="Gran"]');
     expect(dialog).not.toBeNull();
+    const adjust = dialog?.querySelector<HTMLElement>('section[aria-label="Adjust volume"]');
+    if (adjust === null || adjust === undefined) {
+      throw new Error("no Adjust volume in Gran's ⋮");
+    }
+    expect(adjust.querySelector('input[aria-label="Gran\'s voice"]')).not.toBeNull();
+    expect(buttonWithText(adjust, "Reset")).toBeDefined();
     // Closed as Escape closes it, the dialog having no cross (D538 §2).
     await act(async () => {
       dialog?.dispatchEvent(new Event("cancel", { cancelable: true }));
@@ -426,6 +434,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     });
     expect(mounted.container.querySelector(".watch-together__dialog")).toBeNull();
     setFilmVolume(1);
+    setVoicesBalance(0.5);
     mounted.unmount();
   });
 
@@ -484,12 +493,12 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     // the details asked for again never answered, so they draw from those its start gave.
     await click(buttonWithText(document.body, "Done"));
     expect(firstFrame).toHaveLength(1);
-    expect(firstFrame[0]).toContain("Film volume");
+    expect(firstFrame[0]).toContain("VoicesFilm");
     expect(firstFrame[0]).toContain("Voice: connecting…");
     mounted.unmount();
   });
 
-  it("drops each person's voice volume from their dialog over the film, whose 🔈 holds it (D440 §2)", async () => {
+  it("keeps each person's voice volume in their ⋮ over the film too, and no slider in their row or the panel (D768 §4, §5)", async () => {
     hostSession();
     const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
     const services = servedBy(
@@ -514,9 +523,12 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     await click(optionsOf(mounted.container, "Gran (Grandma)"));
     const dialog = mounted.container.querySelector<HTMLElement>('dialog[aria-label="Gran"]');
     expect(dialog?.textContent).toContain("Gran");
-    expect(dialog?.textContent).not.toContain("Gran's voice");
-    // Nor in their row of the player's panel (D740's slice 6).
-    expect(mounted.container.querySelector(".session-panel__voice")).toBeNull();
+    expect(dialog?.querySelector('input[aria-label="Gran\'s voice"]')).not.toBeNull();
+    // Nor in their row of the player's panel, nor the Voices ↔ Film slider, which 🔈 holds there.
+    expect(
+      rowStarting(mounted.container, "Gran (Grandma)")?.querySelector("input[type=range]"),
+    ).toBeNull();
+    expect(mounted.container.querySelector(".voices-balance")).toBeNull();
     mounted.unmount();
   });
 

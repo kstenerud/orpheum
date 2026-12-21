@@ -175,3 +175,20 @@
     animation: none;
   }
 }
+
+/* Adjust volume in a person's ⋮ (D768 §4): its heading, the slider across the dialog, then Reset. */
+.together-voice__adjust {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.together-voice__adjust-heading {
+  margin: 0;
+  font-size: var(--font-size-h3);
+}
+
+.together-voice__adjust .volume-range {
+  justify-self: stretch;
+}
