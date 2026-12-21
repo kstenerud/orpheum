@@ -103,6 +103,10 @@ The guest plays the second episode but never comes within 200 ms of the host in 
 - 2026-12-20 ~23:15 UTC, `make check-pr`'s whole browser tier after the D766 batch; passed alone four
   times of four on the same commit.
 
+**Named falsely:** 2026-12-21 05:12 UTC, `make check-pr` named F4 for a failure of
+`TestReferenceScale` (stale statistics after step 0122): the test had passed, and its **Seen as** was
+in the passing line Playwright prints for it. The same cause as F3's false naming.
+
 **Next step:** at the next failure note the load beside it and whether the offset was shrinking when
 the poll ended (a slow catch-up) or held steady (a correction never sent); that says whether the
 player or the test's 30 s guesses wrong.
