@@ -6508,3 +6508,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
      going black or loading again.
   3. On the Mac, pause and play from the bottom bar: report whether the Chromecast pauses and plays.
   (`internal/core/together/cast.go`, `web/apps/cast-receiver/src/device.ts`)
+- [ ] **VQ532** — The bar's ⏭ plays the next episode in the film's own window, the page staying
+  (D772 §1). The tests fake the browser's Document picture-in-picture window; only Chrome says the
+  window stays open and plays the next episode in it. The owner, on staging, the Mac in Chrome:
+  1. Play an episode of a series that has a next one, then go Home.
+  2. On the bottom bar, press ▶: report whether the episode's own window opens and plays it.
+  3. On the bar, press ⏭: report whether the same window plays the next episode from its start, and
+     whether the page behind stays on Home.
+  4. On the bar, press ⏮: report whether the window plays the first episode again, the page staying.
+  (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/now-playing-bar.tsx`)

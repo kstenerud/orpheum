@@ -17,7 +17,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/picture-in-picture-kept.ts`): the Play page stays mounted, hidden and inert, under the page
   the ← went to, so returning, by the bar or the window's way back to the tab, shows the same video,
   never loaded again; a move the hidden page makes itself stops the film instead of moving the
-  person, and its keys and commands are the shown page's. `picture-in-picture-kept.test.tsx`.
+  person, and its keys and commands are the shown page's. The bar's ⏮ and ⏭ of an episode kept in
+  the film's own window play the one before or after it in that window, the page staying (D772 §1).
+  `picture-in-picture-kept.test.tsx`.
 - **Every dangerous action asks first, in the one confirm** (`src/confirm-button.tsx`, ui.md rule 8,
   D538 §4, D278 §4): `ConfirmButton`, outlined in the irreversible red, sends nothing and opens
   `ConfirmDialog`, which says what will happen, its foot "Cancel", first and focused (the owner,

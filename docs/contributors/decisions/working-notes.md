@@ -41401,7 +41401,12 @@ google.com for now.").
 4. **The overlay's two chips** become D766 §3's one pill in the revamp's Stage F, not before.
 
 **Proven by:**
-- 1: none yet
+- 1: `picture-in-picture-kept.test.tsx`'s "shows ⏮ and ⏭ on the bar of an episode kept in its
+  window, beside its ⏸", "plays the next episode in the same window by the kept bar's ⏭, the page
+  staying", "plays the previous episode in the same window by the kept bar's ⏮, the page staying",
+  "shows the next episode's Play page by the kept bar's ⏭ where only the video's own
+  picture-in-picture holds it" and "shows ▶/⏸ alone on the bar of a film kept in its window, nothing
+  around it"; VQ532
 - 2: none yet
 - 3: none yet
 

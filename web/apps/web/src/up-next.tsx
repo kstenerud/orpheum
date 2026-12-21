@@ -19,10 +19,9 @@ import {
 import { isNearItsEnd, type Ending, creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import { isPlayableNext } from "@orpheum/sdk/up-next-offer";
 
-import { fromTheStart } from "./router.ts";
 import { CasteeUpNext } from "./castee-up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
-import { useAroundFile, type Previous, type UpNext } from "./around-file.ts";
+import { sequenceRouteOf, useAroundFile, type Previous, type UpNext } from "./around-file.ts";
 import { useCastMoves, type Receiving } from "./cast-receiver-moves.ts";
 import { useWarmsUpNext } from "./film-warm-up.ts";
 import type { FilmPiece } from "./film-player.tsx";
@@ -168,16 +167,13 @@ function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
   const previous = offered?.previous;
   const receiving = offered?.receiving;
   return useMemo(() => {
-    const isPlayable = (episode: Previous | undefined): episode is Previous =>
-      isPlayableNext(episode);
     const playing = (episode: Previous | undefined): (() => void) | undefined => {
-      if (!isPlayable(episode)) {
-        return undefined;
-      }
-      return () => {
-        const { fileId, itemId } = episode;
-        navigation.replace({ screen: "play", fileId, itemId, start: fromTheStart });
-      };
+      const to = sequenceRouteOf(episode);
+      return to === undefined
+        ? undefined
+        : () => {
+            navigation.replace(to);
+          };
     };
     if (receiving === undefined) {
       return { previous: playing(previous), next: playing(upNext) };
@@ -189,8 +185,8 @@ function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
       castMoves.moveBack(receiving);
     };
     return {
-      previous: isPlayable(previous) ? movingBack : undefined,
-      next: isPlayable(upNext) ? movingOn : undefined,
+      previous: isPlayableNext(previous) ? movingBack : undefined,
+      next: isPlayableNext(upNext) ? movingOn : undefined,
     };
   }, [castMoves, navigation, upNext, previous, receiving]);
 }

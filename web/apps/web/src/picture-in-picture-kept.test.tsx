@@ -15,7 +15,15 @@ import { letPictureInPictureGo, useVideoMadeForIt } from "./picture-in-picture-k
 import { BackArrow } from "./player-back.tsx";
 import type { Route } from "./router.ts";
 import { useRoute, useServices } from "./services.ts";
-import { click, fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
+import {
+  click,
+  fire,
+  mount,
+  servedBy,
+  settleUntil,
+  type Answers,
+  type Mounted,
+} from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
 import { titleCrumb } from "./upward.ts";
@@ -143,8 +151,13 @@ async function filmWindowGone(how: "toTheTab" | "closed"): Promise<void> {
   });
 }
 
+/** The page of route, the Play page one for each file and title as app.tsx keys it. */
 const screenOf = (route: Route): JSX.Element =>
-  route.screen === "play" ? <Player /> : <p className="title-page">title</p>;
+  route.screen === "play" ? (
+    <Player key={`${String(route.fileId)}/${String(route.itemId)}`} />
+  ) : (
+    <p className="title-page">title</p>
+  );
 
 function Shown(): JSX.Element {
   return <WithKeptPage route={useRoute()} screenOf={screenOf} />;
@@ -182,14 +195,21 @@ async function windowLeft(video: HTMLVideoElement): Promise<void> {
   await fire(video, new Event("leavepictureinpicture"));
 }
 
-/** The page /play/5 with the bar, its film playing 30 seconds in; its video and its navigation. */
-async function playing(): Promise<{
+/**
+ * The page /play/5 with the bar, its film playing 30 seconds in, nothing around it unless around
+ * says what plays around it; its video and its navigation.
+ */
+async function playing(around: Answers = { "GET /files/5/up-next": [200, {}] }): Promise<{
   readonly video: HTMLVideoElement;
   readonly services: ReturnType<typeof servedBy>;
 }> {
   playersMade = 0;
   const services = servedBy(
-    { "GET /me/casts": [200, { casts: [] }], "GET /me/devices": [200, { devices: [] }] },
+    {
+      "GET /me/casts": [200, { casts: [] }],
+      "GET /me/devices": [200, { devices: [] }],
+      ...around,
+    },
     [],
     "token",
   );
@@ -230,8 +250,11 @@ const barsPlay = (): HTMLElement | null =>
     ".now-playing [aria-label='Play'], .now-playing [aria-label='Pause']",
   ) ?? null;
 
-/** The title's page with the idle bar, the last thing played film 3, the Play page kept videos. */
-async function idle(): Promise<ReturnType<typeof servedBy>> {
+/**
+ * The title's page with the idle bar, the last thing played file 3, a film with nothing around it
+ * unless around says what plays around it, the Play page kept videos.
+ */
+async function idle(around: Answers = filmsAround): Promise<ReturnType<typeof servedBy>> {
   playersMade = 0;
   isKeptVideo = true;
   const lastPlayed = {
@@ -259,6 +282,7 @@ async function idle(): Promise<ReturnType<typeof servedBy>> {
           extras: [],
         },
       ],
+      ...around,
     },
     [],
     "token",
@@ -279,6 +303,70 @@ async function idle(): Promise<ReturnType<typeof servedBy>> {
   await settleUntil(() => mounted?.container.querySelector(".now-playing__play") !== null);
   return services;
 }
+
+/** What plays around a film: nothing. */
+const filmsAround: Answers = { "GET /files/3/up-next": [200, {}] };
+
+/** A title's read, id's, as far as the bar reads it. */
+const titleRead = (id: number): Answers[string] => [
+  200,
+  {
+    id,
+    kind: "episode",
+    name: "Metropolis",
+    identificationState: "identified",
+    art: {},
+    versions: [],
+    extras: [],
+  },
+];
+
+/** The episode of fileId and title itemId, numberInGroup in season 1, not yet begun. */
+const episodeOf = (fileId: number, itemId: number, numberInGroup: number): object => ({
+  fileId,
+  itemId,
+  groupNumber: 1,
+  numberInGroup,
+  isPartway: false,
+});
+
+/**
+ * What plays around file 3 as an episode, the second of its season: file 2 (title 9) before it and
+ * file 4 (title 11) after it, each with nothing around it of its own.
+ */
+const episodesAround: Answers = {
+  "GET /files/3/up-next": [
+    200,
+    { upNext: { episode: episodeOf(4, 11, 3), ordering: "aired" }, previous: episodeOf(2, 9, 1) },
+  ],
+  "GET /files/4/up-next": [200, {}],
+  "GET /files/2/up-next": [200, {}],
+  "GET /items/11": titleRead(11),
+  "GET /items/9": titleRead(9),
+};
+
+/** The kept film's bar's ⏮ or ⏭. */
+const barsMove = (which: "Previous" | "Next"): HTMLElement | null =>
+  mounted?.container.querySelector<HTMLElement>(`.now-playing [aria-label='${which} episode']`) ??
+  null;
+
+/** The idle bar's ▶ pressed, the last thing played opened in its window, its video in it. */
+async function openedInItsWindow(): Promise<HTMLVideoElement> {
+  await click(mounted?.container.querySelector(".now-playing__play"));
+  await settleUntil(() => thePlayer() !== null);
+  const stage = (): Element | null | undefined =>
+    filmWindows[0]?.document.querySelector(".film-player__stage--window");
+  await settleUntil(() => stage()?.firstElementChild instanceof HTMLVideoElement);
+  const video = stage()?.firstElementChild;
+  if (!(video instanceof HTMLVideoElement)) {
+    throw new Error("no video in the window");
+  }
+  return video;
+}
+
+/** The video in the film's first window now, if any. */
+const inTheWindow = (): Element | null | undefined =>
+  filmWindows[0]?.document.querySelector(".film-player__stage--window")?.firstElementChild;
 
 const thePlayer = (): HTMLElement | null =>
   mounted?.container.querySelector<HTMLElement>(".kept-player") ?? null;
@@ -506,5 +594,75 @@ describe("a film kept in picture-in-picture (R41)", () => {
     await click(mounted?.container.querySelector(".now-playing__play"));
     await settleUntil(() => where(services).screen === "play");
     expect([filmWindows.length, thePlayer()?.inert ?? false]).toEqual([0, false]);
+  });
+
+  it("shows ⏮ and ⏭ on the bar of an episode kept in its window, beside its ⏸ (D772 §1)", async () => {
+    browserWithDocumentPictureInPicture();
+    await idle(episodesAround);
+    await openedInItsWindow();
+    await settleUntil(() => barsMove("Next") !== null);
+    expect([barsMove("Previous") !== null, barsPlay() !== null]).toEqual([true, true]);
+  });
+
+  it("plays the next episode in the same window by the kept bar's ⏭, the page staying (D772 §1)", async () => {
+    browserWithDocumentPictureInPicture();
+    const services = await idle(episodesAround);
+    const video = await openedInItsWindow();
+    await settleUntil(() => barsMove("Next") !== null);
+    await click(barsMove("Next"));
+    await settleUntil(() => mounted?.container.querySelector(".play[data-made='2']") !== null);
+    await settleUntil(() => inTheWindow() === video);
+    expect(where(services).screen).toBe("title");
+    expect([filmWindows.length, filmWindows[0]?.closes, playersMade]).toEqual([1, 0, 2]);
+    expect(thePlayer()?.inert).toBe(true);
+    expect(mounted?.container.querySelector(".now-playing__open")?.getAttribute("href")).toContain(
+      "/play/4",
+    );
+  });
+
+  it("plays the previous episode in the same window by the kept bar's ⏮, the page staying (D772 §1)", async () => {
+    browserWithDocumentPictureInPicture();
+    const services = await idle(episodesAround);
+    const video = await openedInItsWindow();
+    await settleUntil(() => barsMove("Previous") !== null);
+    await click(barsMove("Previous"));
+    await settleUntil(() => mounted?.container.querySelector(".play[data-made='2']") !== null);
+    await settleUntil(() => inTheWindow() === video);
+    expect(where(services).screen).toBe("title");
+    expect([filmWindows.length, filmWindows[0]?.closes, playersMade]).toEqual([1, 0, 2]);
+    expect(thePlayer()?.inert).toBe(true);
+    expect(mounted?.container.querySelector(".now-playing__open")?.getAttribute("href")).toContain(
+      "/play/2",
+    );
+  });
+
+  it("shows the next episode's Play page by the kept bar's ⏭ where only the video's own picture-in-picture holds it (D772 §1)", async () => {
+    browserWithPictureInPicture();
+    const { video, services } = await playing({
+      "GET /files/5/up-next": [
+        200,
+        { upNext: { episode: episodeOf(4, 11, 3), ordering: "aired" } },
+      ],
+      "GET /files/4/up-next": [200, {}],
+      "GET /items/11": titleRead(11),
+    });
+    await away();
+    await settleUntil(() => barsMove("Next") !== null);
+    await click(barsMove("Next"));
+    await settleUntil(() => where(services).screen === "play");
+    expect(where(services)).toMatchObject({ screen: "play", fileId: 4, itemId: 11 });
+    expect([video.isConnected, thePlayer()?.inert ?? false, playersMade]).toEqual([
+      false,
+      false,
+      2,
+    ]);
+  });
+
+  it("shows ▶/⏸ alone on the bar of a film kept in its window, nothing around it (D766 §B6)", async () => {
+    browserWithDocumentPictureInPicture();
+    await idle();
+    await openedInItsWindow();
+    await settleUntil(() => barsPlay() !== null);
+    expect([barsMove("Previous"), barsMove("Next")]).toEqual([null, null]);
   });
 });

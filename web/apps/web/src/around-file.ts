@@ -9,11 +9,13 @@
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
+import { isPlayableNext } from "@orpheum/sdk/up-next-offer";
 import { createContext, use, useMemo, useState, type Context } from "react";
 
 import { firstPlayableFile } from "./first-playable.ts";
 import { titleKey } from "./item-detail.ts";
 import { dataOrThrow } from "./problem.ts";
+import { fromTheStart, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
 import { heldAnswer, useResource } from "./use-resource.ts";
 
@@ -112,3 +114,17 @@ function aroundOfTitle(fileId: number, openedAs: number | undefined): AroundFile
 
 /** What is around a file whose sequence cannot be read: nothing. */
 const nothingAround: AroundFile = { upNext: undefined, previous: undefined };
+
+/**
+ * The Play page's route of episode, the one before or after a file, played the way Up next plays
+ * it: from 0:00, wherever the person left it (D407 §2, §10); none where there is none, or it cannot
+ * be read now (isPlayableNext).
+ */
+export function sequenceRouteOf(
+  episode: Previous | undefined,
+): Extract<Route, { screen: "play" }> | undefined {
+  if (episode === undefined || !isPlayableNext(episode)) {
+    return undefined;
+  }
+  return { screen: "play", fileId: episode.fileId, itemId: episode.itemId, start: fromTheStart };
+}

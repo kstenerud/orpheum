@@ -32,8 +32,13 @@ and the owner's answers recorded in D766.
    handling, D764 §4); inside it, only this device's window goes.
    *As built (2026-12-20):* ▶ opens the window, on a computer alone, in Chrome and Edge, and in
    Safari while the film is still loaded; elsewhere it opens the Play page. The bar of a film kept
-   in the window has ▶/⏸ alone, as before: its ⏮ and ⏭ would open the next film's Play page out of
-   sight, and whether the window should follow it there is the owner's to say. In Watch Together
+   in the window has ▶/⏸ alone. *As built (2026-12-21, D772 §1):* the bar of an episode kept in the
+   film's own window shows ⏮ ▶/⏸ ⏭; ⏮ or ⏭ plays the one before or after it in that window, which
+   stays open and follows, the page behind it staying. Its hidden Play page gives way to the next
+   one's, which plays in the very video the window holds. With the window closed, ⏮ or ⏭ opens it
+   again on the next episode, as ▶ does. Where only the video's own picture-in-picture holds it
+   (Safari), the video cannot follow, as it leaves with its Play page, so ⏮ or ⏭ shows the
+   next episode's Play page. A film's bar keeps ▶/⏸ alone. In Watch Together
    the bar works the session alone and opens no window.
 
 ## Delete

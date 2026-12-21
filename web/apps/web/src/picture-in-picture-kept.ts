@@ -7,12 +7,14 @@
  * keep its place go on as they were, and showing it again is showing the same page, the film never
  * loaded again. The bar shows it while it is away (now-playing-bar.tsx); the bar's press, or the
  * window's own way back to the tab, returns to it; the window closed pauses it, the bar staying with
- * ▶, which opens the window again (D766 §2, amending D753 §2 and D764 §4–§5); the bar's × stops it,
- * its place kept for Resume, as leaving a player does.
+ * ▶, which opens the window again (D766 §2, amending D753 §2 and D764 §4–§5); the bar's ⏮ and ⏭
+ * play the one before or after it in that same window, the page staying (D772 §1); the bar's × stops
+ * it, its place kept for Resume, as leaving a player does.
  */
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { sequenceRouteOf, type AroundFile } from "./around-file.ts";
 import {
   documentPictureInPictureOf,
   keptSlotOf,
@@ -22,6 +24,7 @@ import {
 import { isThisHandheld } from "./handheld.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import type { Navigation } from "./navigation.ts";
+import type { SequenceMoves } from "./player-control.ts";
 import type { Route } from "./router.ts";
 import { useServices, type Services } from "./services.ts";
 
@@ -48,8 +51,10 @@ const listeners = new Set<() => void>();
 function setKept(now: KeptInPictureInPicture | undefined): void {
   if (now !== kept) {
     // The film's own window closes as its film stops being kept, its nodes back in its Play page
-    // before that page shows again or goes.
-    kept?.filmWindow?.close();
+    // before that page shows again or goes; it stays as it follows the next film (playMovedInItsWindow).
+    if (now?.filmWindow !== kept?.filmWindow) {
+      kept?.filmWindow?.close();
+    }
     kept = now;
     for (const listener of listeners) {
       listener();
@@ -203,6 +208,47 @@ export function openInItsWindow(route: PlayRoute, navigation: Navigation): void 
       navigation.go(route);
     },
   );
+}
+
+/**
+ * The bar's ⏮ or ⏭ for the film kept in now (D772 §1): plays to, the one before or after it, in the
+ * same window, which stays open and follows, the page behind it staying where it is. Its Play page,
+ * kept hidden, gives way to to's, which plays it in the very video the window holds
+ * (useVideoMadeForIt). With its window closed, or in the browser's picture-in-picture, whose video
+ * goes with its Play page, the press opens to in a window of its own as the idle bar's ▶ does
+ * (openInItsWindow), and where none can open, shows to's Play page.
+ */
+function playMovedInItsWindow(
+  now: KeptInPictureInPicture,
+  to: PlayRoute,
+  navigation: Navigation,
+): void {
+  if (now.filmWindow === undefined) {
+    openInItsWindow(to, navigation);
+    return;
+  }
+  setKept({ route: to, video: now.video, filmWindow: now.filmWindow, isMadeForIt: true });
+}
+
+/**
+ * The bar's ⏮ and ⏭ for the film kept in now (D772 §1), from what plays around it: each plays the
+ * one before or after it in its window (playMovedInItsWindow), where there is one; none for a film.
+ */
+export function keptMovesOf(
+  now: KeptInPictureInPicture,
+  around: AroundFile | undefined,
+  navigation: Navigation,
+): SequenceMoves {
+  const moving = (to: PlayRoute | undefined): (() => void) | undefined =>
+    to === undefined
+      ? undefined
+      : () => {
+          playMovedInItsWindow(now, to, navigation);
+        };
+  return {
+    previous: moving(sequenceRouteOf(around?.previous)),
+    next: moving(sequenceRouteOf(around?.upNext?.episode)),
+  };
 }
 
 /**

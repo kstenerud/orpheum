@@ -15,6 +15,7 @@ import type { CastSending } from "@orpheum/sdk/live-connection";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { OpenedAsContext, useAroundFile } from "./around-file.ts";
 import { useNotesTheBarPlays } from "./bar-plays.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { CastFilm } from "./cast.ts";
@@ -39,6 +40,7 @@ import {
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
 import {
+  keptMovesOf,
   playKeptInItsWindow,
   useKeptInPictureInPicture,
   type KeptInPictureInPicture,
@@ -124,16 +126,33 @@ function GuestBar(props: {
 }
 
 /**
- * The bar of the film kept in picture-in-picture: its ▶ plays it in its window, opening the window
- * again once it was closed, or shows its Play page where none can open (playKeptInItsWindow, D766 §2).
+ * The bar of the film kept in picture-in-picture, what plays around it read as its Play page reads
+ * it, as the title it was opened from (OpenedAsContext).
  */
 function PictureInPictureBar(props: {
+  readonly kept: KeptInPictureInPicture;
+  readonly place: BarPlace;
+}): JSX.Element {
+  return (
+    <OpenedAsContext value={props.kept.route.itemId}>
+      <KeptsBar kept={props.kept} place={props.place} />
+    </OpenedAsContext>
+  );
+}
+
+/**
+ * The kept film's bar: its ▶ plays it in its window, opening the window again once it was closed, or
+ * shows its Play page where none can open (playKeptInItsWindow, D766 §2); its ⏮ and ⏭, an episode's,
+ * play the one before or after it in that window, the page staying (keptMovesOf, D772 §1).
+ */
+function KeptsBar(props: {
   readonly kept: KeptInPictureInPicture;
   readonly place: BarPlace;
 }): JSX.Element {
   const { kept } = props;
   const { navigation } = useServices();
   const playing = usePictureInPicturePlaying(kept);
+  const around = useAroundFile(kept.route.fileId, true);
   const { source } = playing;
   const inItsWindow: Playing = {
     ...playing,
@@ -143,6 +162,7 @@ function PictureInPictureBar(props: {
         playKeptInItsWindow(kept, source.playOrPause, navigation);
       },
     },
+    moves: keptMovesOf(kept, around, navigation),
   };
   return <Bar playing={inItsWindow} place={props.place} />;
 }
