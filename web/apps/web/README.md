@@ -603,7 +603,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   the receiver keeps a television's controls** (D364, revising D337, D338 and D358;
   plans/cast-to-device.md): every signed-in page holds a live connection (`src/live.tsx`) that says
   whether its tab is in front and is told the cast its device sends. The session sheet's Playing on,
-  the one place a screen is chosen (D752 §4; `src/session-sheet-only.test.ts`), lists the person's other devices open now, by name and last use, saying of one with no Orpheum tab
+  the one place a screen is chosen (D752 §4), lists the person's other devices open now, by name and last use, saying of one with no Orpheum tab
   in front that one must be brought to the front, and showing one receiving a cast unavailable, its
   button disabled, a cast to it refused as "‹Device› is showing another cast" (D386 §1: no device
   takes a receiving one over, the same sender's included), and listing none in the Watch Together

@@ -230,12 +230,13 @@ function HostSound(): JSX.Element {
  * The invite in the place of the host's session's controls (InviteInline), at the link dialog shows
  * where it is one; each link made shown by showIssued, and the session read again (onChanged).
  */
-function HostsInvite(
-  props: {
-    readonly dialog: NonNullable<SessionDialog>;
-    readonly onChanged: () => void;
-  } & Pick<ReturnType<typeof useSessionDialog>, "invite" | "showIssued" | "close">,
-): JSX.Element {
+function HostsInvite(props: {
+  readonly dialog: NonNullable<SessionDialog>;
+  readonly onChanged: () => void;
+  readonly invite: () => void;
+  readonly showIssued: (issued: Issued) => void;
+  readonly close: () => void;
+}): JSX.Element {
   const { dialog, invite, showIssued, onChanged } = props;
   return (
     <InviteInline
