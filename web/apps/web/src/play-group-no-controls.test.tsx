@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
-import { buttonWithText, click, fire, mount, servedBy } from "./test-dom.tsx";
+import { buttonWithText, click, fire, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
@@ -150,6 +150,71 @@ describe("a Watch Together guest given control as they watch (R24, D752 §7)", (
     if (told !== undefined) {
       dismissNotice(told);
     }
+    mounted.unmount();
+  });
+});
+
+/** A guest's page by link, their link giving rights, the group's film 5 paused under it. */
+async function onTheGuestsFilm(rights: {
+  canPlayPause: boolean;
+  canSeek: boolean;
+}): Promise<Mounted> {
+  window.localStorage.setItem(
+    "orpheum.together.viewer",
+    JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+  );
+  const server = fakeTogetherServer();
+  const services = {
+    ...servedBy(
+      {
+        ...iceOfSessionOne,
+        "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+      },
+      [],
+    ),
+    navigation: createNavigation(fakePlace("/together")),
+    openTogetherSocket: server.openSocket,
+  };
+  const mounted = await mount(withServices(<GuestsWayIn />, services));
+  await click(buttonWithText(mounted.container, "Tap to continue"));
+  await server.accept();
+  await server.say({ ...welcome, rights: { canNext: false, ...rights } });
+  await server.say({
+    type: "group",
+    seq: 2,
+    group: { state: "paused", positionMs: 0, rate: 1, fileId: 5, event: "paused", byMemberId: 1 },
+  });
+  if (mounted.container.querySelector("video") === null) {
+    throw new Error("the guest's page drew no player");
+  }
+  return mounted;
+}
+
+// D774 §7: a guest's player is the one player, its notes for testing in ⚙'s For testers as the Play
+// page's are, and a line saying who controls it where the guest's link gives no play and pause.
+describe("a Watch Together guest's player, the one player (D774 §7)", () => {
+  const hostControls = "The host controls the film for everyone.";
+
+  it("says the host controls the film where the guest's link gives no play and pause", async () => {
+    const mounted = await onTheGuestsFilm({ canPlayPause: false, canSeek: false });
+    expect(mounted.container.textContent).toContain(hostControls);
+    mounted.unmount();
+  });
+
+  it("says nothing of who controls it where the guest's link gives play and pause", async () => {
+    const mounted = await onTheGuestsFilm({ canPlayPause: true, canSeek: false });
+    expect(mounted.container.textContent).not.toContain(hostControls);
+    mounted.unmount();
+  });
+
+  it("keeps the film's tracks in For testers, out of view under the film", async () => {
+    const mounted = await onTheGuestsFilm({ canPlayPause: false, canSeek: false });
+    const heading = [...mounted.container.querySelectorAll("p")].find(
+      (each) => each.textContent === "Tracks:",
+    );
+    expect(heading).toBeDefined();
+    expect(heading?.closest(".for-testers")).not.toBeNull();
+    expect(heading?.closest("[hidden]")).not.toBeNull();
     mounted.unmount();
   });
 });

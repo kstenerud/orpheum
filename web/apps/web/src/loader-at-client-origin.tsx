@@ -31,11 +31,14 @@ import {
   type AtClientOrigin,
 } from "./client-origin-run.ts";
 import { reloadPage } from "./screen-code-load.ts";
+import { isEndedHere } from "./together-storage.ts";
 
 /**
  * Once kept's server refused the page's way back for good, shows the person over the client
  * (PathRefusedNote): a reload, or signing in again, which forgets what was refused as a refusal at
- * the gate does (forgetRefusedKey) and, for a core reached by a link alone, reloads.
+ * the gate does (forgetRefusedKey) and, for a core reached by a link alone, reloads. Nothing is shown
+ * over a guest by link whose session ended here: their membership was spent with it, so its refusal
+ * is what they asked for, and their page says the session is over, with somewhere to go (D774 §4).
  */
 export function showWhenPathRefused(
   kept: Pick<KeptPath, "onPathRefused">,
@@ -47,6 +50,9 @@ export function showWhenPathRefused(
 ): void {
   const { at, core } = shown;
   kept.onPathRefused(() => {
+    if (isEndedHere(tabStorage())) {
+      return;
+    }
     at.showFailure(
       <PathRefusedNote
         onReload={reload}

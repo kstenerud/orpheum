@@ -14,7 +14,7 @@ import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
-import { GroupFilmPage } from "./play-group.tsx";
+import { GuestsWayIn } from "./play-join.tsx";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -88,7 +88,13 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
     }
   });
 
+  // A guest by link alone, whose page that is; a signed-in guest waits where they are (D774 §2,
+  // play-group-shell.test.tsx).
   it("takes a guest's Play page to the page they had before the host played anything", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+    );
     const server = fakeTogetherServer();
     const services = {
       ...servedBy(
@@ -98,17 +104,11 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
           "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
         },
         [],
-        "token",
       ),
-      navigation: createNavigation(fakePlace("/play/5")),
+      navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(
-      withServices(
-        <GroupFilmPage membership={{ sessionId: 1, credential: "viewer-credential" }} />,
-        services,
-      ),
-    );
+    const mounted = await mount(withServices(<GuestsWayIn />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say({

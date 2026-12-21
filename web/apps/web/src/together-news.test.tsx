@@ -83,6 +83,28 @@ describe("what everyone in a session is told", () => {
     expect(at("paused")).toContain("Kim");
   });
 
+  it("says where the leading screen plays from to the host, and nothing of it to a guest, their player following it (D774 §7)", () => {
+    const leading = {
+      ...snapshot,
+      group: {
+        state: "playing" as const,
+        positionMs: 2_472_000,
+        rate: 1,
+        fileId: 7,
+        event: "leaderPlays" as const,
+        byMemberId: 1,
+        seekedFromMs: 0,
+        isHeldPlaying: false,
+      },
+    };
+    expect(renderToStaticMarkup(<TogetherNews snapshot={leading} />)).toContain(
+      "screen plays from 41:12",
+    );
+    expect(renderToStaticMarkup(<TogetherNews snapshot={leading} isAGuests />)).not.toContain(
+      "plays from",
+    );
+  });
+
   it("names who cannot keep up even at the lowest quality, with both numbers (D247 §8)", () => {
     const shown = renderToStaticMarkup(<TogetherNews snapshot={snapshot} />);
     expect(shown).toContain(

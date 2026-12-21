@@ -4,11 +4,14 @@ import { overReason, type TogetherEndReason } from "@orpheum/sdk/together";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { tabStorage } from "./browser-storage.ts";
 import { problemText } from "./problem.ts";
+import { useServices, useToken } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import type { EndedSession } from "./together-ended-session.ts";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
+import { forgetEndedHere } from "./together-storage.ts";
 import { ViewerPage } from "./together-viewer-tap.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -46,7 +49,8 @@ export function NoSessionHere(props: {
  * because the host's connection could not carry everyone, a way back in (D286 §5). Words, where
  * given, say why in place of the reason's own sentence (D675 §10). Ended by its host, as read when it
  * ended, the guest by link alone is told so first by the session's pop-up (board 38), Close alone in
- * it, over this page.
+ * it, over this page. A guest by link alone, signed in to nothing, has somewhere to go from it, the
+ * server's sign-in (D774 §4); a signed-in guest has the shell's navigation around it.
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
@@ -73,7 +77,34 @@ export function SessionOver(props: {
         <button type="button" onClick={props.onAgain}>
           {t("together.over.joinAgain")}
         </button>
-      ) : null}
+      ) : (
+        <ToTheSignIn />
+      )}
     </ViewerPage>
+  );
+}
+
+/**
+ * The way on from a guest by link's ended session, signed in to nothing: the server's sign-in, in
+ * place, the session no longer noted as ended here, so a reload shows the sign-in and what fails
+ * there is said (D774 §4). None for a signed-in guest, whose shell is around the page.
+ */
+function ToTheSignIn(): JSX.Element | null {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const token = useToken();
+  if (token !== undefined) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        forgetEndedHere(tabStorage());
+        navigation.replace({ screen: "home" });
+      }}
+    >
+      {t("together.over.toSignIn")}
+    </button>
   );
 }

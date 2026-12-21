@@ -9,9 +9,12 @@ import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abiliti
 import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import type { PlayerSeen } from "@orpheum/player";
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { FilmParts } from "./film-parts.ts";
 import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
+import { ForTestersContext, ForTestersHome } from "./for-testers.tsx";
+import { usePanel } from "./for-testers-panel.ts";
 import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
 import { useShowsAFilm } from "./film-showing.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -206,6 +209,7 @@ function GuestsPage(props: {
     () => (isOnAReceiver ? undefined : { crumbs: [], here: titleName ?? "" }),
     [isOnAReceiver, titleName],
   );
+  const panel = usePanel("for-testers");
   const name =
     props.titleName === undefined ? null : (
       <p className="together-viewer__title">{props.titleName}</p>
@@ -214,7 +218,14 @@ function GuestsPage(props: {
     <>
       {name}
       <IsGuestContext value={true}>
-        <PlayUpwardContext value={upward}>{props.children}</PlayUpwardContext>
+        <PlayUpwardContext value={upward}>
+          {/* The notes for testing in ⚙'s For testers, as the Play page's own player keeps them
+              (play.tsx's PlayArea), none under the film; a receiver's in place (D774 §7). */}
+          <ForTestersContext value={isOnAReceiver ? undefined : panel}>
+            {props.children}
+            <ForTestersHome />
+          </ForTestersContext>
+        </PlayUpwardContext>
       </IsGuestContext>
     </>
   );
@@ -324,13 +335,17 @@ function FollowingGroup(props: FilmParts): JSX.Element {
 
 /**
  * Under the guest's film: the Play page's bar on a device held upright out of full screen
- * (PageControls, D555 §8), with what the guest's link gives; then its stalls and its own tracks.
+ * (PageControls, D555 §8), with what the guest's link gives; where it gives no play and pause, a
+ * line saying the host controls the film (D774 §7); then its stalls and its own tracks.
  */
 function UnderTheGuestsFilm(props: FilmParts): JSX.Element {
+  const { t } = useTranslation();
   const moves = useGuestsMoves();
+  const { canPlayPause } = use(CommandRightsContext);
   return (
     <>
       <PageControls {...props} offer={GuestsUpNext} moves={moves} />
+      {canPlayPause ? null : <p>{t("together.hostControls")}</p>}
       <GuestStalls {...props} />
     </>
   );

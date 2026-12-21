@@ -219,4 +219,16 @@ describe("a Watch Together guest's page as their session ends", () => {
     );
     mounted.unmount();
   });
+
+  it.each<TogetherEndReason>(["hostEnded", "ejected", "gone"])(
+    "offers a guest by link alone the server's sign-in from the page as the session ends (%s), and a reload shows the sign-in (D774 §4)",
+    async (reason) => {
+      const { mounted, services } = await endedFor(reason, undefined);
+      expect(window.sessionStorage.getItem("orpheum.together.endedHere")).not.toBeNull();
+      await click(buttonWithText(mounted.container, "Go to the sign-in page"));
+      expect(services.navigation.route()).toEqual({ screen: "home" });
+      expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
+      mounted.unmount();
+    },
+  );
 });

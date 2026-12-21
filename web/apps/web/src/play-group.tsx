@@ -49,8 +49,9 @@ import { useTogether, useToldStanding } from "./use-together.ts";
  * The group's film on its Play page, for a guest in a session that plays it (D384 §2): the one page
  * every film plays on, here as a guest's, the film following the group, with who is here, voice,
  * their own volume and Leave; it moves to the Play page of the next film the group plays, as it does
- * from the guest's own page (/together), where it waits while the group plays nothing, and goes as the
- * group's film stops (the owner, 2026-11-17). A guest by link's is the bare page (D372 §10), casting
+ * from the guest's own page (/together). As the group's film stops, a guest by link goes back to
+ * their page (/together) to wait (the owner, 2026-11-17); a signed-in guest waits where they are, the
+ * stage saying so (D774 §2). A guest by link's is the bare page (D372 §10), casting
  * as the membership (D518), its end and tap the page's around it (useLinkGuest); a signed-in
  * guest's is MembersFilmPage.
  */
@@ -58,11 +59,12 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
   const { navigation } = useServices();
   const linkGuest = useLinkGuest();
   useNotesTheGroupsFilmShown(); // a cast from over it follows the group (D371 §4)
+  const isByLink = linkGuest !== undefined;
   const toFilm = useCallback(
     (fileId: number) => {
       const shown = navigation.route();
       if (fileId === 0) {
-        if (shown.screen === "play") {
+        if (isByLink && shown.screen === "play") {
           navigation.replace({ screen: "together" });
         }
         return;
@@ -71,7 +73,7 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
         navigation.replace({ screen: "play", fileId, start: resumes });
       }
     },
-    [navigation],
+    [navigation, isByLink],
   );
   if (linkGuest === undefined) {
     return <MembersFilmPage membership={props.membership} toFilm={toFilm} />;
@@ -181,7 +183,7 @@ function ViewerSession(props: {
           />
           <NewsOfOthers snapshot={snapshot} video={kept.video} />
           <TogetherPanel isHomeHidden={isCasting}>
-            <TogetherNews snapshot={snapshot} />
+            <TogetherNews snapshot={snapshot} isAGuests />
             <TogetherDebug snapshot={snapshot} />
             <GuestsEntries place="panel" {...entries} />
             {/* The voices' tap is asked for over the stage, with the film's (ViewingArea). */}

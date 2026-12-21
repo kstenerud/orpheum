@@ -427,6 +427,23 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
+  it("waits on the Play page where they are as the group's film stops, never sent to /together, the stage saying so (D774 §2)", async () => {
+    const { services, sockets, opened, mounted } = await onTheGroupsFilm();
+    const open = opened.filter((socket) => !socket.isClosed);
+    await sockets.session.say({
+      type: "group",
+      seq: 2,
+      group: { state: "idle", positionMs: 0, rate: 1, fileId: 0, event: "stopped", byMemberId: 1 },
+    });
+    await settleUntil(() =>
+      mounted.container.textContent.includes("Waiting for the host to start a film."),
+    );
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
+    expect(mounted.container.querySelector("video")).toBeNull();
+    expect(open.every((socket) => !socket.isClosed)).toBe(true);
+    mounted.unmount();
+  });
+
   // A member still, the guest elsewhere has the bar read the session (D752 §2): the page's one
   // connection stays (D759), no longer a player's or a voice's.
   it("keeps the session's one connection as the guest goes elsewhere from the group's film, its voice still and its role the bar's", async () => {

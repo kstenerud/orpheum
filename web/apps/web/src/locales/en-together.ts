@@ -41,6 +41,8 @@ export const enTogether = {
     viewerHeading: "Watching together",
     stage: "The film",
     waitsForAFilm: "Waiting for the host to start a film.",
+    // Under a guest's film where their link gives no play and pause (D774 §7).
+    hostControls: "The host controls the film for everyone.",
     invitedBy: "{{host}} invited you to watch together.",
     invitedBySomeone: "You were invited to watch together.",
     tapToContinue: "Tap to continue",
@@ -148,6 +150,8 @@ export const enTogether = {
       stopped: "Casting stopped. You can close this page.",
       receiverGone: "The device that played was gone too long. You can close this page.",
       joinAgain: "Join again",
+      // A guest by link's way on from the page, signed in to nothing (D774 §4).
+      toSignIn: "Go to the sign-in page",
     },
     // A guest's pop-up as their host ends the session (together-ended.tsx, the playback batch's
     // board 38); theFilm names a film whose title the guest cannot read, signed in to nothing.

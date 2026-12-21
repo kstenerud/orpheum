@@ -519,9 +519,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   catching up. Their way in, `/together`, where their join lands, goes to that Play page once
   joined, or, while the group plays nothing, waits on that page, saying so, for the host to start a
   film, then moves to its Play page; no dialog opens there (`ToTheGroupsFilm`;
-  the owner, 2026-10-30; VQ193). A member with no device on the session's page is said away, in
+  the owner, 2026-10-30; VQ193). As the group's film stops, a signed-in guest waits on its Play page,
+  saying so, never sent back to `/together`, which stays a guest by link's landing (D774 §2). A member with no device on the session's page is said away, in
   who is here and on the host's list of people. A guest by link alone comes back by the same link in
-  the same browser (D267 §1). `src/play-group-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page; a
+  the same browser (D267 §1). `src/play-group-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page,
+  with Go to the sign-in page as their way on, and a spent membership's refused way back to the
+  server shows nothing over it (D774 §4; `src/loader-path-refused.test.tsx`); a
   signed-in guest is taken home and told why there, in the shell's one notice (`src/notice.ts`, a
   pop-up, the shared modal dialog, closed by its OK, a press outside it or Back, or gone at the next
   screen; the owner, 2026-10-29), but for one sent away for the host's connection, who
@@ -542,8 +545,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   stop (§1.2 item 3), and is told by the page's player its link and its failure, a failed player's
   page reporting no stall (D533 §3, B8). A sound the guest keeps is the session's to carry out
   (`chooseSound`): a dynamic range other than the one playing, or the boost turned on over a film
-  off its ladder, asks for the film again.
-  `src/play-group.test.tsx`, `src/together-guest-play.test.tsx`, `src/play-group-shell.test.tsx`,
+  off its ladder, asks for the film again. A guest's player is the one player (D774 §7): the controls
+  their link does not give are not drawn, a line under the film says the host controls it where it
+  gives no play and pause, its notes for testing (its tracks among them) are in ⚙'s For testers as
+  the Play page's are, and their news says nothing of where the leading screen plays.
+  `src/play-group-no-controls.test.tsx`, `src/together-news.test.tsx`, `src/play-group.test.tsx`, `src/together-guest-play.test.tsx`, `src/play-group-shell.test.tsx`,
   `src/play-group-over.test.tsx`, `src/play-group-reports.test.tsx`,
   `src/notice-note.test.tsx`.
 - **The session a person hosts stays on the device that started it** (D442, amending D267 §2;
@@ -1206,8 +1212,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   next or its autoplay, does not stop their Watch Together session: the next player puts its film on
   for everyone. A group's film ending on its leader's player, the host's or a guest's, with nothing
   next, the server stops as Stop does, the player's state saying it ended (`isAtTheEnd`), and a
-  guest's Play page then goes to Watch Together's own, as before the host played anything (the
-  owner, 2026-11-17; D516; `src/together-end.test.tsx`). `src/up-next.test.tsx`,
+  guest by link's Play page then goes to their own page, `/together`, as before the host played
+  anything, a signed-in guest's waiting where it is (the owner, 2026-11-17; D516; D774 §2; `src/together-end.test.tsx`). `src/up-next.test.tsx`,
   `src/watch-together.test.tsx`; on devices, VQ69 and VQ70.
 - **A Watch Together invitation is short-term** (D346): the host's list says until when each
   waiting link admits; a guest whose link no longer works is told invitations are short-lived and

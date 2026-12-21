@@ -15,21 +15,20 @@ import { rosterNamesShown } from "./session-store.ts";
  * What is happening in the session, for everyone in it: a drop as a state ("reconnecting"), the
  * group's last change as a named event where it is no one's deed, as waiting for a player (a deed
  * someone did is an action's notice, isAction), and who is here, by the names they chose (D188,
- * watch-together.md: What each person sees). Never the host's notes.
+ * watch-together.md: What each person sees). Never the host's notes. A guest's says nothing of where
+ * the leading screen plays, their own player following it (D774 §7).
  */
 export function TogetherNews(props: {
   readonly snapshot: TogetherSnapshot | undefined;
+  /** Whether it is a guest's, beside the one player, which follows the group (D774 §7). */
+  readonly isAGuests?: boolean | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { snapshot } = props;
   if (snapshot === undefined) {
     return null;
   }
-  const group = snapshot.group;
-  const event =
-    group?.event === undefined || isAction(group.event)
-      ? undefined
-      : groupEventText(t, group, { roster: snapshot.roster, youId: snapshot.memberId });
+  const event = eventText(t, snapshot, props.isAGuests === true);
   const shown = rosterNamesShown(t, snapshot.roster, snapshot.memberId);
   return (
     <div className="together-news">
@@ -61,6 +60,25 @@ export function TogetherNews(props: {
       })}
     </div>
   );
+}
+
+/**
+ * The group's last change in words where it is said: no one's deed (a deed is its notice's,
+ * isAction), and to a guest nothing of where the leading screen plays (D774 §7).
+ */
+function eventText(
+  t: TFunction,
+  snapshot: TogetherSnapshot,
+  isAGuests: boolean,
+): string | undefined {
+  const group = snapshot.group;
+  if (group?.event === undefined || isAction(group.event)) {
+    return undefined;
+  }
+  if (isAGuests && group.event === "leaderPlays") {
+    return undefined;
+  }
+  return groupEventText(t, group, { roster: snapshot.roster, youId: snapshot.memberId });
 }
 
 /**
