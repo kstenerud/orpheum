@@ -113,6 +113,8 @@ export const enPlay = {
       onLimitedNetworks: "On limited networks",
       automatic: "Automatic",
       perHour: "{{gb}} GB per hour",
+      // A rung's row, its picture's height first (D774 §5).
+      rung: "{{height}}p · {{perHour}}",
       atHeight: "{{value}} · {{height}}p",
       onLimited: "{{value}} · limited network",
       networkLimited: "This network is limited",

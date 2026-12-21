@@ -150,7 +150,6 @@ export async function choosing(on: Mounted, text: string): Promise<void> {
 export function videoOnTheDefaultLadder(
   ownPictureKbps?: number,
 ): RefObject<HTMLVideoElement | null> {
-  const video = document.createElement("video");
   const levels = [400, 700, 1200, 2000, 3000, 6000].map((kbps) => ({
     bitrate: kbps * 1500,
     averageBitrate: (kbps + 96) * 1000,
@@ -163,6 +162,19 @@ export function videoOnTheDefaultLadder(
       uri: "picture/stream.m3u8",
     });
   }
+  return videoOnTheLadder(levels);
+}
+
+/** A video whose player told it the rungs of levels, as its master playlist would say them. */
+export function videoOnTheLadder(
+  levels: readonly {
+    readonly bitrate: number;
+    readonly averageBitrate: number;
+    readonly uri: string;
+    readonly height?: number;
+  }[],
+): RefObject<HTMLVideoElement | null> {
+  const video = document.createElement("video");
   let parsed: (() => void) | undefined = undefined;
   tellOfferedRungs(
     {

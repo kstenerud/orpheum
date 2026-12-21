@@ -2,6 +2,7 @@
 
 import "./play-words.ts";
 
+import type { OfferedRung } from "@orpheum/player";
 import type { JSX, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -20,8 +21,9 @@ import { type CapNow, useCapNow, useOfferedRungs } from "./quality-choices.ts";
  * entry says what plays and why, "Quality: 0.6 GB per hour · 720p · limited network ›", the height
  * the film plays at where given, "Automatic" on an unlimited network, which plays with no cap (R63);
  * its list, under "On limited networks", Automatic, no limit, then one choice per rung the core
- * offers the film, highest first, each its video's and sound's GB per hour, the film's own picture
- * among them (D491), the one the person's quality plays marked; then This network is limited, the
+ * offers the film, highest first, each its picture's height with its video's and sound's GB per
+ * hour, "1080p · 0.9 GB per hour", and of two that say the same one row (rowsOf, D774 §5), the
+ * film's own picture among them (D491), the one the person's quality plays marked; then This network is limited, the
  * person's override either way (D769 §2), and where the core remembers their word for this network,
  * "Remembered for this network · Forget" (D769 §3); then what follows them (children). The quality
  * chosen is the person's, on every device of theirs and the films after. Nothing while the film
@@ -44,32 +46,32 @@ export function QualityChoices(props: {
   const caps = props.caps ?? deviceDataCaps();
   const told = useOfferedRungs(props.videoRef);
   const now = useCapNow(caps);
-  const rungs = told ?? [];
-  const { perHourOf, value } = useQualityEntry(rungs, now, props.height);
+  const rungs = (told ?? []).map((rung) => rung.kbps);
+  const { rungWordsOf, value } = useQualityEntry(rungs, now, props.height);
   if (rungs.length === 0 && props.isChildShown !== true) {
     return null;
   }
-  const chosen = rungUnderCap(rungs, now.limitedKbps);
+  const rows = rowsOf(told ?? [], rungUnderCap(rungs, now.limitedKbps), rungWordsOf);
   return (
     <ListSubmenu name={t("play.quality.heading")} value={value}>
       <ListNote>{t("play.quality.onLimitedNetworks")}</ListNote>
       <ListOption
-        isCurrent={chosen === undefined}
+        isCurrent={!rows.some((row) => row.isCurrent)}
         onChoose={() => {
           caps.choose(undefined);
         }}
       >
         {t("play.quality.automatic")}
       </ListOption>
-      {[...rungs].reverse().map((rung) => (
+      {rows.map((row) => (
         <ListOption
-          key={rung}
-          isCurrent={rung === chosen}
+          key={row.words}
+          isCurrent={row.isCurrent}
           onChoose={() => {
-            caps.choose(rung);
+            caps.choose(row.kbps);
           }}
         >
-          {perHourOf(rung)}
+          {row.words}
         </ListOption>
       ))}
       <ListOption
@@ -94,22 +96,58 @@ export function QualityChoices(props: {
   );
 }
 
+/** One of Quality's rows: what it says, the rung it chooses, and whether the person's quality plays it. */
+interface QualityRow {
+  readonly words: string;
+  readonly kbps: number;
+  readonly isCurrent: boolean;
+}
+
+/**
+ * Quality's rows of rungs, highest first, each said by wordsOf (its height with its GB per hour,
+ * D774 §5): of rungs that say the same, one row, choosing the highest of them, and marked where
+ * chosen is any of them.
+ */
+function rowsOf(
+  rungs: readonly OfferedRung[],
+  chosen: number | undefined,
+  wordsOf: (rung: OfferedRung) => string,
+): readonly QualityRow[] {
+  const rows: QualityRow[] = [];
+  for (const rung of [...rungs].reverse()) {
+    const words = wordsOf(rung);
+    const index = rows.findIndex((row) => row.words === words);
+    const alike = rows[index];
+    if (alike === undefined) {
+      rows.push({ words, kbps: rung.kbps, isCurrent: rung.kbps === chosen });
+    } else if (rung.kbps === chosen) {
+      rows[index] = { ...alike, isCurrent: true };
+    }
+  }
+  return rows;
+}
+
 /**
  * Quality's entry: what plays among rungs under the cap now, Automatic where nothing caps it, with
- * the height where given, and "· limited network" where the network is (R63); and how a rung is said.
+ * the height where given, and "· limited network" where the network is (R63); and how a rung's row
+ * is said, its height first where its playlist gives one ("1080p · 0.9 GB per hour", D774 §5).
  */
 function useQualityEntry(
   rungs: readonly number[],
   now: CapNow,
   height: number | undefined,
-): { readonly perHourOf: (rung: number) => string; readonly value: string } {
+): { readonly rungWordsOf: (rung: OfferedRung) => string; readonly value: string } {
   const { t } = useTranslation();
   const perHourOf = (rung: number): string =>
     t("play.quality.perHour", { gb: gbPerHourOf(rung).toFixed(1) });
+  const rungWordsOf = (rung: OfferedRung): string =>
+    rung.height === undefined
+      ? perHourOf(rung.kbps)
+      : t("play.quality.rung", { height: rung.height, perHour: perHourOf(rung.kbps) });
   const playing = rungUnderCap(rungs, now.capKbps);
   const said = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
   const value = height === undefined ? said : t("play.quality.atHeight", { value: said, height });
-  return { perHourOf, value: now.isLimited ? t("play.quality.onLimited", { value }) : value };
+  return { rungWordsOf, value: now.isLimited ? t("play.quality.onLimited", { value }) : value };
 }
 
 /**

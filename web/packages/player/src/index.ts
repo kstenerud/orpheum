@@ -48,7 +48,12 @@ export type { OwnAudioTrack, OwnAudioTracks } from "./own-tracks.ts";
 export { shapeChunkLoads } from "./link-shaping.ts";
 export type { LinkShaping } from "./link-shaping.ts";
 export { playChunked, playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
-export { offeredRungsOf, playerOfferedRungsEvent, tellOfferedRungs } from "./offered-rungs.ts";
+export {
+  offeredRungsOf,
+  playerOfferedRungsEvent,
+  tellOfferedRungs,
+  type OfferedRung,
+} from "./offered-rungs.ts";
 export { LinkOutages, pageLinkOutages, type Outage } from "./link-outage.ts";
 export {
   ownSoundGivenUpOf,

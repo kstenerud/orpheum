@@ -452,8 +452,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   rung whose average rate, its sound's with it, is within it, or the lowest where none is
   (`underDataCap`), the film's own picture one more rung (D491). A cap that appears mid-film
   lowers the ceiling at the next chunk with its step note; one lifted is climbed back by the
-  step-up. The rungs a cap is chosen from are the master playlist's (`offeredRungsOf`,
-  `playerOfferedRungsEvent`). `src/abr-ceiling.ts`, `src/offered-rungs.ts`; `abr-data-cap.test.ts`;
+  step-up. The rungs a cap is chosen from are the master playlist's, each with its picture's
+  height where its RESOLUTION says one (`offeredRungsOf`, `playerOfferedRungsEvent`; D774 §5). `src/abr-ceiling.ts`, `src/offered-rungs.ts`; `abr-data-cap.test.ts`;
   only a device shows the data a film uses: VQ334–VQ336.
 - **The server's ceiling (`Orpheum-Ceiling-Kbps`, D286 §5) is read from each chunk's answer, and
   from a 425 that names one** (D662 §2): the core answers a chunk whose run is slower than playback

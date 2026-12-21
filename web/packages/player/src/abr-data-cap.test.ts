@@ -100,7 +100,23 @@ describe("the device's data cap (D488)", () => {
 
 describe("the rungs offered for a cap (D488)", () => {
   it("are the qualities the core made and the film's own picture, each with its sound, lowest first (D491)", () => {
-    expect(rungsOf([...withOwnPictureLow].reverse())).toEqual([496, 900, 1296, 3096]);
-    expect(rungsOf(levels)).toEqual([496, 1296, 3096, 5117]);
+    const kbpsOf = (rungs: ReturnType<typeof rungsOf>): number[] => rungs.map((rung) => rung.kbps);
+    expect(kbpsOf(rungsOf([...withOwnPictureLow].reverse()))).toEqual([496, 900, 1296, 3096]);
+    expect(kbpsOf(rungsOf(levels))).toEqual([496, 1296, 3096, 5117]);
+  });
+
+  // Quality's rows name each rung's height (D774 §5).
+  it("each say its picture's height where its playlist gives one, none where it does not", () => {
+    expect(
+      rungsOf([
+        { bitrate: 4_596_000, averageBitrate: 3_096_000, height: 1080 },
+        { bitrate: 696_000, averageBitrate: 496_000, height: 0 },
+        { bitrate: 1_896_000, averageBitrate: 1_296_000 },
+      ]),
+    ).toEqual([
+      { kbps: 496, height: undefined },
+      { kbps: 1296, height: undefined },
+      { kbps: 3096, height: 1080 },
+    ]);
   });
 });

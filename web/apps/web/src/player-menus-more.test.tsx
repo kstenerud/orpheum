@@ -26,6 +26,7 @@ import {
   places,
   choosing,
   videoOnTheDefaultLadder,
+  videoOnTheLadder,
   drawnOnTheLadder,
   focusedText,
   currentPlaces,
@@ -97,6 +98,55 @@ describe("⁝'s data use (D488, D769)", () => {
     expect(currentPlaces(mounted)).toEqual(["0.4 GB per hour"]);
     // A capped device plays a rung, never the film's own file (the owner, 2026-11-14).
     expect(places(mounted)).not.toContain("Play the original file");
+  });
+
+  it("names each rung's height with its GB per hour, and of two rungs that say the same lists one, the higher (D774 §5)", async () => {
+    // The film's own 1080p picture at 2100 kb/s and the core's 1080p at 2096 kb/s both use 0.9 GB an hour.
+    const ladder = [
+      { kbps: 496, height: 360 },
+      { kbps: 1296, height: 720 },
+      { kbps: 2096, height: 1080 },
+      { kbps: 2100, height: 1080 },
+      { kbps: 6096, height: 2160 },
+    ].map(({ kbps, height }) => ({
+      bitrate: kbps * 1500,
+      averageBitrate: kbps * 1000,
+      uri: `q${String(kbps)}k/stream.m3u8`,
+      height,
+    }));
+    mounted = await mount(
+      withInputLayer(
+        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
+          <PlayerMenusContext value={ways}>
+            <PlayerMenus
+              videoRef={videoOnTheLadder(ladder)}
+              shown={everyMenu}
+              onOpenChange={() => undefined}
+            />
+          </PlayerMenusContext>
+        </PlayerTracksContext>,
+      ),
+    );
+    await opened(mounted, "Settings");
+    await choosing(mounted, "Quality: Automatic›");
+    const listed = places(mounted);
+    expect(
+      listed.slice(listed.indexOf("Automatic") + 1, listed.indexOf("This network is limited")),
+    ).toEqual([
+      "2160p · 2.7 GB per hour",
+      "1080p · 0.9 GB per hour",
+      "720p · 0.6 GB per hour",
+      "360p · 0.2 GB per hour",
+    ]);
+    await choosing(mounted, "1080p · 0.9 GB per hour");
+    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("2100");
+    // The lower of the two alike, chosen elsewhere, is the one row marked.
+    act(() => {
+      deviceDataCaps().choose(2096);
+    });
+    await opened(mounted, "Settings");
+    await choosing(mounted, "Quality: Automatic›");
+    expect(currentPlaces(mounted)).toEqual(["1080p · 0.9 GB per hour"]);
   });
 
   it("offers the original in the Debug drawer only while the person shows debug tools, and plays it for this playback (R72; D538 §10)", async () => {

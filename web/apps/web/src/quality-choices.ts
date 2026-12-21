@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { offeredRungsOf, playerOfferedRungsEvent } from "@orpheum/player";
+import { offeredRungsOf, playerOfferedRungsEvent, type OfferedRung } from "@orpheum/player";
 import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from "react";
 
 import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
@@ -17,7 +17,7 @@ import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
  */
 export function useOfferedRungs(
   videoRef: RefObject<HTMLVideoElement | null>,
-): readonly number[] | undefined {
+): readonly OfferedRung[] | undefined {
   return useSyncExternalStore(
     (told) => {
       const video = videoRef.current;
