@@ -7,17 +7,15 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
 // deviceSettingsNow are the settings the core keeps for the device asking (D493): how far it moves
-// its sound from its picture, and its data caps.
+// its sound from its picture.
 type deviceSettingsNow struct {
 	soundOffsetMs int64
-	dataCaps      auth.DataCaps
 }
 
 // deviceSettings are a person's device's settings; none when there is no device, as for a Watch
@@ -35,16 +33,12 @@ func (service *Service) deviceSettings(ctx context.Context, userID, deviceID int
 	if err != nil {
 		return deviceSettingsNow{}, fmt.Errorf("read device %d: %w", deviceID, err)
 	}
-	return deviceSettingsNow{
-		soundOffsetMs: device.SoundOffsetMs,
-		dataCaps:      auth.DataCapsOf(device.DataCapWifiKbps, device.DataCapMobileKbps, device.DataCapUnknownKbps),
-	}, nil
+	return deviceSettingsNow{soundOffsetMs: device.SoundOffsetMs}, nil
 }
 
 // onDevice is what a start takes from the device it is for, read from the core's own record of it
-// (D493): its sound offset, the data cap of the kind of network the start says, which chooses the
-// delivery the request prefers, whether it gave the film's own picture up (D266), and the range it
-// plays sound at (D336 §2, §5).
+// (D493): its sound offset, the cap it plays under, which chooses the delivery the request prefers,
+// whether it gave the film's own picture up (D266), and the range it plays sound at (D336 §2, §5).
 func (service *Service) onDevice(
 	ctx context.Context, userID int64, request *Request, probe nodeproto.Probe, fileID int64,
 ) (Started, bool, error) {
@@ -56,8 +50,12 @@ func (service *Service) onDevice(
 	if err != nil {
 		return Started{}, false, err
 	}
+	capKbps, err := service.dataCapOf(ctx, userID, *request)
+	if err != nil {
+		return Started{}, false, err
+	}
 	started := Started{
-		SoundOffsetMs: device.soundOffsetMs, DataCapKbps: device.dataCaps.Of(request.NetworkKind),
+		SoundOffsetMs: device.soundOffsetMs, DataCapKbps: capKbps,
 		FileBitRateBps: probe.Format.BitRateBps, SoundRange: soundRange,
 	}
 	request.PreferredDelivery = deliveryUnderCap(request.PreferredDelivery, started.DataCapKbps,
@@ -67,4 +65,14 @@ func (service *Service) onDevice(
 		return Started{}, false, err
 	}
 	return started, isOwnPictureUnplayable, nil
+}
+
+// dataCapOf is the cap a start plays under (D769): its person's quality for limited networks where
+// its player says it is on a limited network, 0 for none where they chose no limit, and none on a
+// network not limited.
+func (service *Service) dataCapOf(ctx context.Context, userID int64, request Request) (int64, error) {
+	if !request.IsNetworkLimited {
+		return 0, nil
+	}
+	return service.preferences.LimitedKbpsOf(ctx, service.database.Read(), userID)
 }

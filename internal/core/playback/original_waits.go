@@ -17,8 +17,8 @@ import (
 // it plays at once (startOnLadder).
 
 // isOriginalWaiting is whether a start that asked for the film's own file, and kept the ask past its
-// device's data cap (deliveryUnderCap), started on its ladder instead: its link was short of the file
-// (startOnLadder), so it waits for the link to carry it.
+// person's quality for limited networks (deliveryUnderCap, D769), started on its ladder instead:
+// its link was short of the file (startOnLadder), so it waits for the link to carry it.
 func isOriginalWaiting(request Request, onLadder *chunks.Offer) bool {
 	return request.PreferredDelivery == decide.Direct && onLadder != nil
 }

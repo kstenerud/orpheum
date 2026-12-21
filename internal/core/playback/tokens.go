@@ -115,8 +115,8 @@ type tokenPlayback struct {
 	// film's own picture as one its device cannot play (D266): it is not offered
 	// (own_picture_given_up).
 	isOwnPictureUnplayable bool
-	// dataCapKbps is its device's data cap on the network its start said, which its start on the
-	// ladder keeps under (D493); 0 for none.
+	// dataCapKbps is the cap its start was under, its person's quality for limited networks where its
+	// start said it is on one (D769), which its start on the ladder keeps under; 0 for none.
 	dataCapKbps int64
 	// ownSoundTracks are its film's audio tracks, by place, its device plays as they are: the top of
 	// its ladder, the film's own picture, plays them copied (D368 §1).

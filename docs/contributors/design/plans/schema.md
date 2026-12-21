@@ -905,11 +905,8 @@ CREATE TABLE device (                                      -- class A
   sound_offset_ms INTEGER NOT NULL DEFAULT 0 CHECK (sound_offset_ms BETWEEN -2000 AND 2000),  -- migration 0056 (0055's sound_delay_ms): the sound moved later (+) or earlier (-) than its picture
   added_at    INTEGER NOT NULL,
   last_signed_in_at     INTEGER NOT NULL,
-  removed_at    INTEGER,
-  data_cap_wifi_kbps    INTEGER CHECK (data_cap_wifi_kbps > 0),     -- migration 0088 (D493): the most a film may use on each
-  data_cap_mobile_kbps  INTEGER CHECK (data_cap_mobile_kbps > 0),   -- kind of network, chosen on the device; NULL is No limit;
-  data_cap_unknown_kbps INTEGER CHECK (data_cap_unknown_kbps > 0)   -- its browser keeps a copy and says the kind at a start
-);
+  removed_at    INTEGER
+);  -- 0088's data_cap_wifi_kbps, data_cap_mobile_kbps and data_cap_unknown_kbps (D493) dropped by 0122: a person's one quality for limited networks replaced them (D769)
 CREATE INDEX device_owner ON device(user_id) WHERE removed_at IS NULL;  -- a person's devices (0015)
 
 CREATE TABLE own_picture_given_up (                         -- class A (migration 0088, D493)
@@ -1317,7 +1314,9 @@ CREATE TABLE preference (                                  -- class A (D24, D57,
                                            -- series' 'episode_ordering' (the ordering's name
                                            -- as a JSON string); a device's 'sound_range',
                                            -- 'subtitle_style' (its default, D658); a person's
-                                           -- own 'dialogue_boost', 'levelling'
+                                           -- own 'dialogue_boost', 'levelling',
+                                           -- 'limited_kbps' (their quality for limited
+                                           -- networks, kbit/s; 0 is no limit, D769)
   value_json  TEXT NOT NULL,               -- JSON; a switch is true or false, and unset is not false
   set_at      INTEGER NOT NULL,
   PRIMARY KEY (user_id, scope, scope_id, axis)
@@ -1328,6 +1327,14 @@ CREATE TABLE file_sound_offset (                           -- class A (migration
   offset_ms INTEGER NOT NULL CHECK (offset_ms BETWEEN -2000 AND 2000 AND offset_ms <> 0),
   set_at    INTEGER NOT NULL                               -- every person's, an admin's: later when
 ) STRICT;                                                  -- positive; a person's own overrides it
+
+CREATE TABLE limited_network (                             -- class A (migration 0122, D769)
+  user_id   INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  network   TEXT NOT NULL CHECK (network <> ''),           -- clientnet.Of of the public address the core saw:
+                                                           -- an IPv4 address whole, an IPv6 one's /64; 'home'
+  marked_at INTEGER NOT NULL,                              -- from home; none kept through a relay
+  PRIMARY KEY (user_id, network)
+) WITHOUT ROWID, STRICT;
 
 -- subtitle_quota was here; migration 0017 drops it: the count of downloads left is the
 -- provider's own (D224 §4).
@@ -1748,6 +1755,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `preference` | persistent.db | `internal/core/preferences` | |
 | `file_sound_offset` | persistent.db | `internal/core/preferences` | a file's sound offset for every person, an admin's (D537) |
 | `item_hidden` | persistent.db | `internal/core/playback` | |
+| `limited_network` | persistent.db | `internal/core/preferences` | the networks a person said are limited (D769), deleted with the person (`ForgetPreferencesOf`) |
 | `provider_response` | persistent.db | `internal/core/identify` | |
 | `refresh_request` | persistent.db | `internal/core/identify` | |
 | `resource_use` | cache.db | `internal/core/resourceuse` | what the core and each node used of their machines each minute, beside what they did; kept a month (toolkit.md) |
@@ -1804,6 +1812,7 @@ rows. Each class that would grow with no bound but time is kept to a limit a set
 | Watching | `play_event`, `play_span`, `play_position`, `item_hidden`, `purged_watching`, `work_watched`, `work_play` | every play of the files there are; a deleted file's plays fold into one `purged_watching` row a person a version (D306 §8); one `work_watched` row a person a title they watched or marked (D370); one `work_play` row a play a person holds of a title, as many as Trakt holds for a linked person (D622); all deleted with the person who watched (`ForgetWatchingOf`) |
 | Scans | `root_scan`, `root_mount`, `root_state`, `unavailable_place` | one row a root or a disk in it, deleted with the root |
 | Folders' ids | `node_folder` | one row a folder path a node ever had as a root or library folder; never deleted, so an id is never reused (proposals-2026-12-02 E1) |
+| Limited networks | `limited_network` | one row a person a network they said is limited; deleted when they say it is not, or with the person (D769) |
 | Files' sound offsets | `file_sound_offset` | one row a file an admin moved the sound of; deleted with the file (D537) |
 | Pictures given up | `own_picture_given_up` | one row a device a film whose own picture it could not play; deleted with the device or the file (D493) |
 | Failures of unknown cause | `unknown_failure` | one row a kind of work a subject it failed on; deleted when the work succeeds (D511) |

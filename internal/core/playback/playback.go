@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/clientnet"
 	"github.com/kstenerud/orpheum/internal/core/decide"
@@ -162,10 +161,11 @@ type Request struct {
 	// IsWebAudioLate is the player's word that its device's sound through Web Audio plays later than
 	// D436's bound, so it raises no sound itself: a sound levelling raises is the ladder's (D436).
 	IsWebAudioLate bool
-	// NetworkKind is the kind of network the device's browser says it is on, which only it knows:
-	// the core applies the device's data cap for that kind (D493). Empty where none is said, as a
-	// cast's receiver says none, which plays uncapped (D489).
-	NetworkKind auth.NetworkKind
+	// IsNetworkLimited is the player's word that it is on a limited network (D769): mobile data, a
+	// network its person said is limited, or the switch its device keeps where the core cannot name
+	// the network. The core plays it under the person's quality for limited networks. A start that
+	// says nothing, as a cast's receiver's, plays uncapped (D489).
+	IsNetworkLimited bool
 	// IsAheadForUpNext is whether the playback is asked ahead, for the film after the one its player
 	// plays, as its Up next offer shows: the player is still on that film, so its playbacks of
 	// other films stay as they are and their runs go on (the owner, 2026-11-27). The player lets
@@ -207,8 +207,9 @@ type Started struct {
 	// SoundOffsetMs is how far the device asking moves its sound from its picture, later when
 	// positive and earlier when negative; 0 for none, and for a viewer with no device.
 	SoundOffsetMs int64
-	// DataCapKbps is the device's data cap on the network its request says, which the playback was
-	// decided and started under (D493): kbit/s, a picture's average with its sound's; 0 for none.
+	// DataCapKbps is the cap the playback was decided and started under: its person's quality for
+	// limited networks where its request says it is on one (D769), kbit/s, a picture's average with
+	// its sound's; 0 for none.
 	DataCapKbps int64
 	// Levelling is what brings the starting track's sound, played as it is, to the level (D226); each
 	// of its sounds says its own beside it (Tracks), which a player levels the sound it hears by.

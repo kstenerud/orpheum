@@ -14,95 +14,121 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// setDataCaps keeps a device's data caps on the core, as its browser does when its person chooses one.
-func (harness testHarness) setDataCaps(t *testing.T, token string, deviceID int64, caps map[string]any) {
+// setMyPreferences changes the signed-in person's preferences, as their browser does.
+func (harness testHarness) setMyPreferences(t *testing.T, token string, change map[string]any) {
 	t.Helper()
-	answer := harness.do(t, http.MethodPut, "/me/devices/"+strconv.FormatInt(deviceID, 10), token,
-		map[string]any{"dataCaps": caps})
-	if answer.status != http.StatusNoContent {
-		t.Fatalf("PUT the device's data caps = %d %s", answer.status, answer.body)
+	answer := harness.do(t, http.MethodPut, "/me/preferences", token, change)
+	if answer.status != http.StatusNoContent && answer.status != http.StatusOK {
+		t.Fatalf("PUT /me/preferences %v = %d %s", change, answer.status, answer.body)
 	}
 }
 
-// meDataCaps are the data caps GET /me says for the session's device.
-func (harness testHarness) meDataCaps(t *testing.T, token string) api.DataCapsBody {
-	t.Helper()
-	answer := harness.do(t, http.MethodGet, "/me", token, nil)
-	var signedIn struct {
-		Device *struct {
-			DataCaps api.DataCapsBody `json:"dataCaps"`
-		} `json:"device"`
-	}
-	if err := json.Unmarshal([]byte(answer.body), &signedIn); err != nil || signedIn.Device == nil {
-		t.Fatalf("GET /me = %d %s", answer.status, answer.body)
-	}
-	return signedIn.Device.DataCaps
+// limitedPreferences are what GET /me/preferences says of limited networks.
+type limitedPreferences struct {
+	LimitedKbps      int64 `json:"limitedKbps"`
+	IsNetworkLimited *bool `json:"isNetworkLimited"`
 }
 
-// A device's data caps, one for each kind of network, are kept by the core, and told with who is
-// signed in, where its browser refreshes its copy, and in the list of devices; a kind left out is
-// No limit (D493).
-func TestDevices_ADevicesDataCapsAreKeptByTheCoreAndToldWithWhoIsSignedIn(t *testing.T) {
+// myLimitedPreferences are the person's quality for limited networks and whether the network they
+// ask from is one, as GET /me/preferences says.
+func (harness testHarness) myLimitedPreferences(t *testing.T, token string) limitedPreferences {
+	t.Helper()
+	answer := harness.do(t, http.MethodGet, "/me/preferences", token, nil)
+	var said limitedPreferences
+	if err := json.Unmarshal([]byte(answer.body), &said); err != nil || answer.status != http.StatusOK {
+		t.Fatalf("GET /me/preferences = %d %s", answer.status, answer.body)
+	}
+	return said
+}
+
+// A person's quality for limited networks is kept by the core, one for every device they use,
+// Data saver's until they choose one, and 0 for no limit (D769).
+func TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
-	deviceID := harness.thisDeviceID(t, user)
-	if got := harness.meDataCaps(t, user); got != (api.DataCapsBody{}) {
-		t.Errorf("a new device's caps are %+v; want No limit on every network", got)
+	if got := harness.myLimitedPreferences(t, user).LimitedKbps; got != 1296 {
+		t.Errorf("a new person's quality for limited networks is %d kbit/s; want Data saver's, 1296", got)
 	}
-	harness.setDataCaps(t, user, deviceID, map[string]any{"mobileKbps": 400, "wifiKbps": 5000})
-	want := api.DataCapsBody{WifiKbps: 5000, MobileKbps: 400}
-	if got := harness.meDataCaps(t, user); got != want {
-		t.Errorf("GET /me says the caps %+v; want %+v", got, want)
+	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 3000})
+	other := harness.signIn(t, "owner", "owner-password")
+	if got := harness.myLimitedPreferences(t, other).LimitedKbps; got != 3000 {
+		t.Errorf("on another device, the person's quality is %d kbit/s; want the 3000 they chose", got)
 	}
-	listed := harness.do(t, http.MethodGet, "/me/devices", user, nil)
-	if !strings.Contains(listed.body, `"dataCaps":{"wifiKbps":5000,"mobileKbps":400}`) {
-		t.Errorf("the list of devices does not say the caps: %s", listed.body)
+	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 0})
+	if got := harness.myLimitedPreferences(t, user).LimitedKbps; got != 0 {
+		t.Errorf("after No limit was chosen, the quality is %d kbit/s; want 0", got)
 	}
-	harness.setDataCaps(t, user, deviceID, map[string]any{})
-	if got := harness.meDataCaps(t, user); got != (api.DataCapsBody{}) {
-		t.Errorf("after every cap was set to No limit, GET /me says %+v", got)
+	if answer := harness.do(t, http.MethodPut, "/me/preferences", user,
+		map[string]any{"limitedKbps": -1}); answer.status != http.StatusUnprocessableEntity &&
+		answer.status != http.StatusBadRequest {
+		t.Errorf("a quality below 0 = %d %s; want it refused", answer.status, answer.body)
 	}
-	harness.logs.AwaitEvent(t, "dataCapsSet", `"mobileKbps":400`)
+	harness.logs.AwaitEvent(t, "limitedQualityChosen", `"limitedKbps":3000`)
 }
 
-// A capped device's start says the kind of network it is on, and the core applies that kind's cap
-// itself: the film plays from its ladder, starting on the highest rung under the cap, where it began
-// at the top and made the own picture's chunks while the player dropped (staging, 2026-11-15); on a
-// network with no cap, or a start that says none, as a cast's, it plays as before (D493, D489).
-func TestPlayback_ACappedDeviceStartsOnItsLadderUnderItsCap(t *testing.T) {
+// A network the person said is limited is kept for them by the core, so it is limited on every
+// device of theirs there, and Forget makes it unlimited again (D769).
+func TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	if got := harness.myLimitedPreferences(t, user).IsNetworkLimited; got == nil || *got {
+		t.Fatalf("a network never said limited is %v; want said not limited", got)
+	}
+	harness.setMyPreferences(t, user, map[string]any{"isNetworkLimited": true})
+	other := harness.signIn(t, "owner", "owner-password")
+	if got := harness.myLimitedPreferences(t, other).IsNetworkLimited; got == nil || !*got {
+		t.Errorf("on another device on the same network, it is %v; want remembered as limited", got)
+	}
+	harness.setMyPreferences(t, other, map[string]any{"isNetworkLimited": false})
+	if got := harness.myLimitedPreferences(t, user).IsNetworkLimited; got == nil || *got {
+		t.Errorf("after Forget, the network is %v; want it unlimited again", got)
+	}
+	harness.logs.AwaitEvent(t, "networkLimitedSet", `"isNetworkLimited":true`)
+}
+
+// A start on a limited network says so, and the core keeps it under the person's quality for limited
+// networks: the film plays from its ladder, starting on the highest rung under it, where it began at
+// the top and made the own picture's chunks while the player dropped (staging, 2026-11-15); a start
+// that does not say so, as a cast's, plays with no cap (D769, D489).
+func TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	harness.keepFilmOnesTimeline(t)
-	harness.setDataCaps(t, user, harness.thisDeviceID(t, user), map[string]any{"mobileKbps": 1000})
-	onMobile := chrome(1)
-	onMobile["networkKind"] = "mobile"
-	capped := harness.playFor(t, user, onMobile)
+	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 1000})
+	limited := chrome(1)
+	limited["isNetworkLimited"], limited["networkKind"] = true, "mobile"
+	capped := harness.playFor(t, user, limited)
 	if capped.Delivery != "hls" || !slices.Equal(capped.NotDirectReasons, []string{"userChoice"}) ||
 		capped.OnLadder == nil || capped.OnLadder.QualityKbps > 1000 {
-		t.Errorf("on mobile data under a 1000 kbit/s cap, film 1 started %+v (on its ladder: %+v); want its "+
-			"ladder, at a rung under the cap", capped, capped.OnLadder)
+		t.Errorf("on a limited network under a 1000 kbit/s quality, film 1 started %+v (on its ladder: %+v); "+
+			"want its ladder, at a rung under the quality", capped, capped.OnLadder)
 	}
-	harness.logs.AwaitEvent(t, "playbackStarted", `"networkKind":"mobile"`, `"dataCapKbps":1000`,
+	harness.logs.AwaitEvent(t, "playbackStarted", `"isNetworkLimited":true`, `"dataCapKbps":1000`,
 		`"ladderQuality":"q700k432p"`, `"ladderStartBound":"startAtMost"`,
 		// every rung offered, highest first, and why the lowest is the lowest (D761 §5)
 		`"ladderRungs":["picture",`, `"q700k432p"`, `"ladderLowestBecause":"ladderLowest"`)
-	for _, kind := range []string{"wifi", ""} {
-		body := chrome(1)
-		if kind != "" {
-			body["networkKind"] = kind
-		}
-		if uncapped := harness.playFor(t, user, body); uncapped.Delivery != "direct" {
-			t.Errorf("on %q, with no cap, film 1 started %+v; want it played as it is", kind, uncapped)
-		}
+	notLimited := chrome(1)
+	notLimited["isNetworkLimited"], notLimited["networkKind"] = false, "wifi"
+	if uncapped := harness.playFor(t, user, notLimited); uncapped.Delivery != "direct" {
+		t.Errorf("on a network not said limited, film 1 started %+v; want it played as it is", uncapped)
 	}
-	// The film's own file, chosen, plays from the ladder still under a cap below its rate (D491 §4).
+	if uncapped := harness.playFor(t, user, chrome(1)); uncapped.Delivery != "direct" {
+		t.Errorf("a start that says nothing of its network, as a cast's, started %+v; want no cap", uncapped)
+	}
+	// The film's own file, chosen, plays from the ladder still under a quality below its rate (D491 §4).
 	original := chrome(1)
-	original["networkKind"], original["preferredDelivery"] = "mobile", "direct"
+	original["isNetworkLimited"], original["preferredDelivery"] = true, "direct"
 	if chosen := harness.playFor(t, user, original); chosen.Delivery != "hls" {
-		t.Errorf("the original chosen under a cap below its rate started %+v; want the ladder", chosen)
+		t.Errorf("the original chosen under a quality below its rate started %+v; want the ladder", chosen)
+	}
+	// No limit chosen plays as it is, even on a limited network.
+	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 0})
+	if unlimited := harness.playFor(t, user, limited); unlimited.Delivery != "direct" {
+		t.Errorf("with No limit chosen, a limited network's start was %+v; want it played as it is", unlimited)
 	}
 }
 

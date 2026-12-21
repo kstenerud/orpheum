@@ -49,6 +49,11 @@ type MyPreferencesBody struct {
 	LeftOutOfHomeLibraryIDs []int64 `doc:"The libraries left out of Home, whose rows draw on every other library the person reaches" json:"leftOutOfHomeLibraryIds"` //nolint:lll // one struct tag
 	// LibraryOrder is the person's order of the libraries they reach, every one of them (D722 §4).
 	LibraryOrder LibraryOrderBody `json:"libraryOrder"`
+	// LimitedKbps is the person's quality for limited networks, on every device they use (D769).
+	LimitedKbps int64 `doc:"The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit" json:"limitedKbps" minimum:"0"` //nolint:lll // one struct tag
+	// IsNetworkLimited is whether the person said the network the request came from is limited
+	// (D769); absent where the core cannot name it, through a relay, so the device keeps its own.
+	IsNetworkLimited *bool `doc:"Whether the person said this network is limited; absent where the core cannot name the network, as through a relay, so the device keeps its own switch" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
 }
 
 // LibraryOrderBody is a person's order of libraries: the first favoriteCount of libraryIds are their
@@ -128,7 +133,8 @@ func (server *Server) registerPreferences() {
 		OperationID: "setMyPreferences", Method: http.MethodPut, Path: "/me/preferences",
 		Summary: "Keep a person's own choices, which hold in every file they play: the boost and " +
 			"autoplay; the sound range and subtitle style of the device asking; the libraries left " +
-			"out of Home; and their order of libraries",
+			"out of Home; their order of libraries; their quality for limited networks, and whether " +
+			"the network asking is one",
 		Tags: []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilitySignedIn),
 	}, server.setMyPreferences)
@@ -178,11 +184,19 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, err
 	}
+	limitedKbps, err := dependencies.Preferences.LimitedKbps(ctx, userID)
+	if err != nil {
+		return MyPreferencesBody{}, server.playbackError(ctx, "read a person's quality for limited networks", err)
+	}
+	isNetworkLimited, err := server.isNetworkLimitedOf(ctx, dependencies, principal)
+	if err != nil {
+		return MyPreferencesBody{}, err
+	}
 	return MyPreferencesBody{
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsAutoplayOn: switches.IsAutoplayOn,
 		SoundRange:              string(soundRange),
 		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
-		LibraryOrder: libraryOrder,
+		LibraryOrder: libraryOrder, LimitedKbps: limitedKbps, IsNetworkLimited: isNetworkLimited,
 	}, nil
 }
 
@@ -259,6 +273,13 @@ type SetMyPreferencesInput struct {
 		// LibraryOrder, when given, is the person's order of libraries, whole (D722 §4): a library it
 		// does not name is unplaced, and stands at the foot of the favourites.
 		LibraryOrder *LibraryOrderBody `json:"libraryOrder,omitempty" required:"false"`
+		// LimitedKbps, when given, is the person's quality for limited networks, on every device they
+		// use (D769); 0 is no limit.
+		LimitedKbps *int64 `doc:"The person's quality for limited networks, kbit/s; 0 for no limit" json:"limitedKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		// IsNetworkLimited, when given, is whether the network the request came from is limited: true
+		// keeps it as one of the person's limited networks, false forgets it (D769). Refused where the
+		// core cannot name the network, as through a relay: the device keeps its own switch there.
+		IsNetworkLimited *bool `doc:"Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
@@ -291,6 +312,12 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 		}
 	}
 	if err := server.setLibraryOrder(ctx, dependencies, principal, input.Body.LibraryOrder); err != nil {
+		return nil, err
+	}
+	if err := server.setLimitedKbps(ctx, dependencies, principal, input.Body.LimitedKbps); err != nil {
+		return nil, err
+	}
+	if err := server.setNetworkLimited(ctx, dependencies, principal, input.Body.IsNetworkLimited); err != nil {
 		return nil, err
 	}
 	return &struct{}{}, nil

@@ -75,7 +75,10 @@ func tablesAPersonDid() map[string]TableInADiscard {
 			KeptAsAPersonsDoing, "", "an admin entered a file's sound offset for every person (D537)",
 			provenByTheRescansStart,
 		},
-		"item_hidden":   {KeptAsAPersonsDoing, "", "a person hid the item", provenByTheRescansStart},
+		"item_hidden": {KeptAsAPersonsDoing, "", "a person hid the item", provenByTheRescansStart},
+		"limited_network": {
+			KeptAsAPersonsDoing, "", "a person said a network is limited (D769)", provenByTheRescansStart,
+		},
 		"play_event":    {KeptAsAPersonsDoing, "", "a person's playing (D165)", provenByTheRescansStart},
 		"play_position": {KeptAsAPersonsDoing, "", "where a person stopped (D81, D157)", provenByTheRescansStart},
 		"play_span":     {KeptAsAPersonsDoing, "", "what a person played (D165)", provenByTheRescansStart},

@@ -4,7 +4,8 @@
 // and F6): the subtitle and audio language last chosen in each work, what was last used in each
 // started file, a file's subtitle offset, a file's sound offset, every person's and a person's own
 // (D537), and the switches that hold in every file, the dialogue
-// boost and autoplay (plans/up-next.md), and whether the person's pages show the tools
+// boost and autoplay (plans/up-next.md), a person's quality for limited networks and which networks
+// they said are limited (D769), and whether the person's pages show the tools
 // marked as debug tools; and the ordering a person watches each series
 // in (D159 §1), which internal/core/library resolves (ViewingOrdering). A choice is worked out
 // against a file's tracks when it plays, never copied between files (D230). Playback lists a
@@ -21,8 +22,18 @@
 //     forbidigo rule tagged [core-fs].
 //   - Imports no database/sql or SQLite driver; it calls internal/store. Enforced by the depguard
 //     rule sql-only-in-store and TestArch_OnlyStoreImportsDatabaseSQL.
-//   - It is the only package that writes the preference and file_sound_offset tables. Enforced by
-//     TestArch_EachTableHasOneWritingPackage.
+//   - It is the only package that writes the preference, file_sound_offset and limited_network
+//     tables. Enforced by TestArch_EachTableHasOneWritingPackage.
+//   - A person plays at one quality on a limited network, on every device they use: Data saver's,
+//     1296 kbit/s, until they choose one, 0 for no limit, below 0 refused, and a kept value this build
+//     cannot read is the default. A network they said is limited is kept for them alone, by the
+//     network the core saw them on (an IPv4 address whole, an IPv6 one by its /64, "home" from home,
+//     none through a relay), until they say it is not, and goes with them when they are removed
+//     (D769). Enforced by TestLimitedKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing,
+//     TestSetNetworkLimited_IsKeptForThePersonUntilForgottenOrRemoved,
+//     TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore,
+//     TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten and
+//     TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndNoneThroughARelay (internal/core/api).
 //   - A file's sound offset is an admin's alone, every person's; a person keeps none of their own,
 //     and an old row of one is read by nothing; 0 leaves no row. A copy's fold gives the file kept
 //     every person's where it has none (D537, D754 §3). Enforced by

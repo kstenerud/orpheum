@@ -903,10 +903,6 @@
       "ChangeDeviceInputBody": {
         "additionalProperties": false,
         "properties": {
-          "dataCaps": {
-            "$ref": "#/components/schemas/DataCapsBody",
-            "description": "The device's data caps, all three at once: a kind absent is No limit"
-          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
@@ -1612,9 +1608,6 @@
       },
       "CurrentDeviceBody": {
         "properties": {
-          "dataCaps": {
-            "$ref": "#/components/schemas/DataCapsBody"
-          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -1631,36 +1624,8 @@
         "required": [
           "id",
           "name",
-          "soundOffsetMs",
-          "dataCaps"
+          "soundOffsetMs"
         ],
-        "type": "object"
-      },
-      "DataCapsBody": {
-        "additionalProperties": false,
-        "properties": {
-          "mobileKbps": {
-            "description": "The cap on mobile data, kbit/s; absent for No limit",
-            "format": "int64",
-            "maximum": 10000000,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "unknownKbps": {
-            "description": "The cap on a network the browser does not say the kind of, kbit/s; absent for No limit",
-            "format": "int64",
-            "maximum": 10000000,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "wifiKbps": {
-            "description": "The cap on Wi-Fi or a wired link, kbit/s; absent for No limit",
-            "format": "int64",
-            "maximum": 10000000,
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
         "type": "object"
       },
       "DatabaseBody": {
@@ -1740,9 +1705,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "dataCaps": {
-            "$ref": "#/components/schemas/DataCapsBody"
-          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -1788,8 +1750,7 @@
           "isSignedIn",
           "isByCode",
           "isThisDevice",
-          "soundOffsetMs",
-          "dataCaps"
+          "soundOffsetMs"
         ],
         "type": "object"
       },
@@ -5012,6 +4973,10 @@
             "description": "Whether they play with the dialogue boost (D83)",
             "type": "boolean"
           },
+          "isNetworkLimited": {
+            "description": "Whether the person said this network is limited; absent where the core cannot name the network, as through a relay, so the device keeps its own switch",
+            "type": "boolean"
+          },
           "leftOutOfHomeLibraryIds": {
             "description": "The libraries left out of Home, whose rows draw on every other library the person reaches",
             "items": {
@@ -5025,6 +4990,12 @@
           },
           "libraryOrder": {
             "$ref": "#/components/schemas/LibraryOrderBody"
+          },
+          "limitedKbps": {
+            "description": "The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "soundRange": {
             "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
@@ -5050,7 +5021,8 @@
           "isAutoplayOn",
           "soundRange",
           "leftOutOfHomeLibraryIds",
-          "libraryOrder"
+          "libraryOrder",
+          "limitedKbps"
         ],
         "type": "object"
       },
@@ -8984,6 +8956,10 @@
           "isDialogueBoostOn": {
             "type": "boolean"
           },
+          "isNetworkLimited": {
+            "description": "Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay",
+            "type": "boolean"
+          },
           "leftOutOfHomeLibraryIds": {
             "items": {
               "format": "int64",
@@ -8997,6 +8973,13 @@
           },
           "libraryOrder": {
             "$ref": "#/components/schemas/LibraryOrderBody"
+          },
+          "limitedKbps": {
+            "description": "The person's quality for limited networks, kbit/s; 0 for no limit",
+            "format": "int64",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "integer"
           },
           "soundRange": {
             "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
@@ -9629,6 +9612,10 @@
             "description": "Whether the player gave the film's own picture up as unplayable here",
             "type": "boolean"
           },
+          "isNetworkLimited": {
+            "description": "Whether this device is on a limited network, so the playback is kept under the person's quality for limited networks",
+            "type": "boolean"
+          },
           "isWebAudioLate": {
             "description": "Whether this device's sound through Web Audio plays later than D436's bound, so its player raises no sound itself",
             "type": "boolean"
@@ -9640,7 +9627,7 @@
             "type": "integer"
           },
           "networkKind": {
-            "description": "The kind of network this device is on, as its browser says, whose data cap the core applies: wifi (a wired link too), mobile, or unknown where the browser does not say",
+            "description": "The kind of network this device is on, as its browser says, for the log: wifi (a wired link too), mobile, or unknown where the browser does not say",
             "enum": [
               "wifi",
               "mobile",
@@ -18417,7 +18404,7 @@
             "session": []
           }
         ],
-        "summary": "Keep a person's own choices, which hold in every file they play: the boost and autoplay; the sound range and subtitle style of the device asking; the libraries left out of Home; and their order of libraries",
+        "summary": "Keep a person's own choices, which hold in every file they play: the boost and autoplay; the sound range and subtitle style of the device asking; the libraries left out of Home; their order of libraries; their quality for limited networks, and whether the network asking is one",
         "tags": [
           "Playback"
         ],

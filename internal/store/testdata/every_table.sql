@@ -21,8 +21,8 @@ INSERT INTO user (id, name, role_id, password_hash, admin_note, created_at)
          (2, 'partner', 2, NULL, 'Anna, from the bus station', 1790000000000);
 INSERT INTO role_library (role_id, library_id, may_rebroadcast) VALUES (2, 1, 0);
 INSERT INTO node_unconfined_leave (node_id, accepted_by_user_id, accepted_at) VALUES (1, 1, 1790000200000);
-INSERT INTO device (id, user_id, name, platform, added_at, last_signed_in_at, data_cap_mobile_kbps)
-  VALUES (1, 2, 'Living room TV', 'webos', 1790000000000, 1790000100000, 1200);
+INSERT INTO device (id, user_id, name, platform, added_at, last_signed_in_at)
+  VALUES (1, 2, 'Living room TV', 'webos', 1790000000000, 1790000100000);
 
 INSERT INTO item (id, kind, filing_library_id, added_at, year, released_on, followed_source, followed_source_id,
     identification_state) VALUES
@@ -161,7 +161,9 @@ INSERT INTO item_hidden (user_id, item_id, hidden_at) VALUES (1, 1, 179000000000
 INSERT INTO work_watched (user_id, work_id, watched_at, marked_at) VALUES (1, 1, 1790000000000, 1790000000000);
 INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
   VALUES (2, 'file', 1, 'subtitle_offset_ms', '-250', 1790000000000),
-         (2, 'item', 3, 'audio_language', '{"language":"en","kind":"plain"}', 1790000000000);
+         (2, 'item', 3, 'audio_language', '{"language":"en","kind":"plain"}', 1790000000000),
+         (2, 'user', 0, 'limited_kbps', '1296', 1790000000000);
+INSERT INTO limited_network (user_id, network, marked_at) VALUES (2, '198.51.100.7', 1790000000000);
 INSERT INTO provider_response (item_id, provider, part, fetched_at, last_asked_at, body_gzip)
   VALUES (1, 'tmdb', '', 1790000000000, 1790000300000, X'1F8B0800');
 INSERT INTO provider_response (item_id, provider, part, fetched_at, last_asked_at, body_gzip)
