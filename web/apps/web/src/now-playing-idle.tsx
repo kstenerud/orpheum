@@ -66,10 +66,12 @@ export function barClassOf(form: BarForm, state: BarState): string {
 }
 
 /**
- * What the bar's element carries in both its forms: it stands fixed over the page's foot, and a
- * control focused under it is scrolled clear of it (coversBottomAttribute), so the page's last
- * controls never sit behind it, level with its pill: Down from the last of them reaches the pill,
- * and Right at a row's end there stays in the row.
+ * What the bar's element carries in each of its forms, a computer's, a phone's and a television's:
+ * it stands fixed over the page's foot, and a control focused under it is scrolled clear of it
+ * (coversBottomAttribute), so the page's last controls never sit behind it; its controls are the
+ * page's in the arrows, Down from the last of them reaching the bar's control nearest below
+ * (focus-navigation.ts's levelOnThePage; D775 §1, D777 §1), and Right at a row's end there stays in
+ * the row.
  */
 export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute, "">> = {
   [coversBottomAttribute]: "",

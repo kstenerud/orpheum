@@ -2,7 +2,7 @@
 
 /**
  * The Play page's sound controls as one panel a cast's remote reads and works (playback-sound.ts in
- * the SDK): the dialogue boost's switch, levelling's, the audio track's menu and the sound's timing
+ * the SDK): the dialogue boost's switch, the audio track's menu and the sound's timing
  * (the owner, 2026-11-06: "Put a control in ... cast"), the film's level and mute on a cast's
  * receiver (D440 §2) and the device's dynamic range (D598 §3) each say here how they stand, which
  * the receiver tells its session for the remote to show, and each carries out the

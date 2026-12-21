@@ -17,7 +17,8 @@ import { useRovingTabStop } from "./roving-tab-stop.ts";
  * arrived (the late-redraws audit, 2026-11-28). A list Z to A lists its letters Z to A, # last
  * (D366 §4).
  * It is one Tab stop, as a poster grid is (useRovingTabStop; the owner, 2026-11-11): Tab enters it at
- * the letter last focused and leaves it with the next, the arrows moving from letter to letter.
+ * the focused poster's letter (useRailStand, D775 §5) and leaves it with the next, the arrows moving
+ * from letter to letter.
  * Its letters are buttons by role (ButtonByRole), not <button>s: Silk on a Fire TV lays the whole
  * page out each time a key focuses a <button>, and a move onto the rail took 300 ms, the first 5 s.
  */

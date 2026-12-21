@@ -175,7 +175,7 @@ export async function connectAndClaim(
 }
 
 /**
- * A link's locate hash, as the client makes it (proof.LinkRoot.LocateHash, D776 §5): HKDF of its
+ * A link's locate hash, as the client makes it (proof.LinkRoot.LocateHash, D776 §12): HKDF of its
  * secret at its origin, extracted with the origin as context, expanded for the locate.
  */
 function locateHash(link: string): string {

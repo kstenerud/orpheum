@@ -2,9 +2,11 @@
 
 /**
  * The client's side of the discovery protocol (docs/contributors/design/discovery-protocol.md §2.5,
- * §3): reading a link, the hashes a discovery finds a core by, an offer's proof, and the core's signed
- * answer checked against the link's fingerprint. Each derivation is the Go one in
- * discovery/link and discovery/proof, byte for byte; the tests hold vectors the Go code made.
+ * §3): the hashes a discovery finds a core by, an offer's proof, and the core's signed answer, its
+ * key taken when its fingerprint is the one held, or, for an offer by a link, when the link's HMAC
+ * proves it (keyProofOf, isProvenByLink) and then pinned on that first contact (KeyPins; D776 §11,
+ * §12). Reading a link is link.ts's. Each derivation is the Go one in discovery/link and
+ * discovery/proof, byte for byte; the tests hold vectors the Go code made.
  */
 
 import { discoveryPrefix } from "./discovery-message.ts";
@@ -191,7 +193,7 @@ export interface KeyFollowing {
 /** A signed answer to check: the core's key as the answer carried it, and the fingerprint held. */
 export interface AnswerToCheck {
   readonly publicKey: Uint8Array<ArrayBuffer>;
-  /** The fingerprint the client holds: its link's, or the key it remembers. */
+  /** The fingerprint the client holds: the key it pinned or remembers. */
   readonly fingerprint: string;
   readonly answer: SignedAnswer;
   readonly signature: Uint8Array<ArrayBuffer>;

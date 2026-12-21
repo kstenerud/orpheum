@@ -53,8 +53,11 @@ function realmProblemOf(phase: Phase, cause: DeadEndCause): RealmProblem | undef
 }
 
 /**
- * The phases that offer what happened to copy and send (K16): the core found but not reached, or
- * reached and refusing the device's key.
+ * The phases that offer what happened to copy and send (K16), by a link or a remembered core and by
+ * a realm's sign-in alike: the core found but not reached (deadEnd, realmUnreached), its reach
+ * failed for other than the network (failed, realmFailed; D779 §2), or its path lost (pathLost); and
+ * the core reached but this browser running no service worker to carry its media (noWorker), or
+ * refusing the device's key (keyRefused, realmKeyRefused).
  */
 const phasesTellingWhatHappened: ReadonlySet<Phase> = new Set<Phase>([
   "deadEnd",

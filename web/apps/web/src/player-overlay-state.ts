@@ -46,7 +46,7 @@ export interface PressContext {
    */
   readonly isFocusOutside?: boolean;
   /**
-   * Whether one of the overlay's menus is open (💬, 🎧, ⁝; player-menus.tsx): its presses are the
+   * Whether one of the overlay's menus is open (🔊, 💬, ⚙; player-menus.tsx): its presses are the
    * menu's, Back closing it before anything else (D407 §6, §8).
    */
   readonly isMenuOpen?: boolean;

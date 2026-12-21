@@ -38,9 +38,9 @@ import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./pl
 
 /**
  * What the page playing gives the overlay's menus beside the film's tracks (PlayerTracksContext):
- * the file, the device's sound timing it started with, how the film plays here (⁝'s How it plays,
- * D444), and what follows a subtitle fetched, the original chosen and the bare player asked for
- * (the last two where they are offered).
+ * the file, the device's sound timing it started with, how the film plays here (the Debug drawer's
+ * How it plays, D444, R72), and what follows a subtitle fetched, the original chosen and the bare
+ * player asked for (the last two where they are offered).
  */
 export interface PlayerMenusWays {
   readonly fileId: number;
@@ -56,11 +56,14 @@ export interface PlayerMenusWays {
   readonly onOriginalChosen?: (() => void) | undefined;
   /**
    * The height of the rung the film plays while the original chosen waits on the ladder for the link
-   * to carry it (the decision's isOriginalWaitingForTheLink): ⁝ then says so in place of offering it
-   * (D501 §3). Undefined while it does not wait.
+   * to carry it (the decision's isOriginalWaitingForTheLink): the Debug drawer then says so in place
+   * of offering it (D501 §3). Undefined while it does not wait.
    */
   readonly originalWaitsAtHeight?: number | undefined;
-  /** Whether the film moved up to the original chosen once the link carried it: ⁝ then says so (D501 §3). */
+  /**
+   * Whether the film moved up to the original chosen once the link carried it: the Debug drawer then
+   * says so (D501 §3).
+   */
   readonly isOnTheOriginal?: boolean | undefined;
   /**
    * The height the film plays at on its ladder, the one its quality line names (heightOf), which ⚙'s

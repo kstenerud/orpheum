@@ -18,7 +18,7 @@ export interface SessionSheetOpen {
 
 /**
  * Whether the session sheet is open over the page, and at which section (D752 §4): the one sheet,
- * opened by the bar's chips (now-playing-chips.tsx) at their section, which never moves the page;
+ * opened by the bar's pill (now-playing-chips.tsx) at its top, which never moves the page;
  * an old address of the pages it replaces opens it at Watching with (old-address-leaving.ts). One
  * for the tab, kept apart from the bar whose place draws it (now-playing.tsx), so the bar's turn
  * from idle to playing keeps it open.

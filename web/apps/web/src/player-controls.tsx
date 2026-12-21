@@ -53,7 +53,7 @@ export function PlayerControls(props: {
   readonly isPlayLarger?: boolean | undefined;
   /** What previous and next play, where the controls hold them. */
   readonly moves?: SequenceMoves | undefined;
-  /** The overlay row's menus' openers, 💬 🎧 ⁝ (player-menus.tsx), the film's group. */
+  /** The overlay row's menus' openers, Talk 🔊 💬 ⚙ (player-menus.tsx), the film's group. */
   readonly menus?: ReactNode | undefined;
   /**
    * The overlay row's where and with whom, Watch together and Play on, after a line that parts them

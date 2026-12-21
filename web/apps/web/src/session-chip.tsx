@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /*
- * The session's two chips (R13; components.md's SessionChip): the output chip, where the film plays,
- * and the company chip, who watches with this person. Each reads its state aloud and lights in the
- * status blue away from its default, since either way the film is live beyond this screen (D740 §2's
- * colour roles; D752 §3). Either opens the session's sheet at its own section. The bar, the pad's
- * chip row and full screen draw them; they read the session from what is passed in.
+ * The session's chip (R13; components.md's SessionChip), which the bar's one pill draws, where the
+ * film plays and who watches with this person in one (D766 §B9; now-playing-chips.tsx's
+ * NowPlayingPill), in the bar and over the film in full screen (D772 §4); the output and the company
+ * alone are kinds of it the gallery shows. It reads its state aloud and lights in the status blue
+ * away from its default, since either way the film is live beyond this screen (D740 §2's colour
+ * roles; D752 §3), and opens the session's sheet when pressed. It reads the session from what is
+ * passed in.
  */
 
 import "./session-chip.css";

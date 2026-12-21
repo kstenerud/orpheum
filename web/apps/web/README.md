@@ -46,7 +46,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   question 16). A section's page arrives on the setting its address names, else on its first
   setting (revamp question 20). `src/settings.test.tsx`, `src/settings-pages.browser.test.tsx`.
 - **Anyone signed in reports a problem to the household's admin, who alone reads it** (D524 §2,
-  §4): _Report a problem_ is among the person's own rows for a person signed in and in the player's ⁝, which
+  §4): _Report a problem_ is among the person's own rows for a person signed in and in the player's ⚙, which
   adds where the film stood as it was chosen; it sends their words, the page, the device's facts
   and the page's own recent failures (`recentFailures`, D590 §2) (`src/problem-report.tsx`). The System page lists the reports, and each downloads shareable or
   full at a press of one or the other, neither the default, the other library's names only in the
@@ -190,31 +190,31 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (R31); its triangle alone, but "▶ Resume from ‹position›" in words where its person stopped
   partway (D774 §6), and no From the start
   (`src/title-starts.tsx`, `src/play-goes.ts`; `src/title-starts.test.tsx`). Where it plays and
-  with whom are chosen in the session sheet the bar's chips open. A cast this device sends ending
+  with whom are chosen in the session sheet the bar's pill opens. A cast this device sends ending
   reads the page again, so Play says where it stood (`src/read-again-as-cast-ends.ts`;
   `src/read-again-as-cast-ends.test.tsx`). Continue watching's and Next up's "…" hold Go to title
   before Hide (`src/continue-watching-menu.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
-  drawn on every page but a guest's `/together` and a television's Play page (on the Play page of the film it
-  plays, its chips alone: the player's controls are the bar expanded, R40). A television's is the computer's, inside
+  drawn on every page, a guest by link's too (none while the join is asked, `src/app.tsx`), but a
+  screen standing alone and a television's Play page, whose overlay holds the pill (D752 §14, D777
+  §2; `src/app-shell.tsx`); on the Play page of the film it plays, Talk and the pill alone: the
+  player's controls are the bar expanded, R40. A television's is the computer's, inside
   the safe margins beside the rail and sized in shares of the width: ×, what plays, the transport and
   the pill, idle the film last played with ▶, each control in the page's arrows as any, Down from the
   page reaching it and Up leaving it, and Talk only where the television has a microphone (D777,
   amending D774 §1; `src/now-playing.test.tsx`, `src/now-playing-talk.test.tsx`,
   `src/navigation-television.test.tsx`, `src/navigation-television.browser.test.tsx`). It shows while this device
   sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one, in
-  three zones (D740's slice 7): on the left the film's poster, its name and a blue line of where, with
-  whom and how far ("On ‹device› · with ‹names› · ‹position›"), one press that leads to its Play
-  page, the player or the cast's remote; in the middle back 10, play and forward 10, the same
-  `PlayerControls` over the same source as the Play page's remote (`src/now-playing-read.tsx`,
-  `src/castee-film.tsx`, `remote-source.ts`), so a press there is a press here, and nothing for a
-  session playing nothing (the middle is chosen by medium; music's is designed for and not built);
-  on the right the session's people as chips, the voice, the cast button, blue while casting, which
-  opens Cast's dialog, the main button, unless the page has its own (`src/page-main-button.ts`),
-  and Session ▴, which opens the session's panel, the session sheet's Watching with (D752 §4), over the page, which
-  never moves (`src/session-panel-open.ts`, one for the tab, closed as the page moves to another
-  address): Invite and Leave or End are there. A phone's is a card with the poster, the name, the
-  blue line and Play or Pause, one press to the player or the remote, over a thin accent line of how
-  far the film is. A cast the live connection does not vouch for now (down, or not yet
+  four parts, in one order (D766 §1): ×, which closes what plays (`src/now-playing-close.tsx`); what
+  plays, its poster, its title and under it where it stands, its length and when it ends, one press
+  that leads to its Play page, or the cast's remote; the transport, ⏮, play or pause and ⏭ for an
+  episode, play or pause alone for a film (D766 §2), the same `PlayerControls` over the same source
+  as the Play page's remote (`src/now-playing-read.tsx`, `src/castee-film.tsx`, `remote-source.ts`),
+  so a press there is a press here; then Talk while in a session, and the pill, "On ‹screen› ·
+  Alone" or "· Together" (D766 §3, `src/now-playing-chips.tsx`), which opens the session sheet over
+  the page, which never moves (`src/session-panel-open.ts`, one for the tab, closed as the page
+  moves to another address): Invite and Leave or End are there. On a computer it is one row, the
+  transport centred on the window; a phone's is two, ×, the poster and the title over the transport,
+  Talk and the pill, with a thin accent line of how far the film is. A cast the live connection does not vouch for now (down, or not yet
   told again on the socket open now, `useLive().isSendingToldNow`) is drawn faint after a second's
   wait and named as last heard (VQ477; `src/now-playing-last-heard.test.tsx`). The bar's
   code and words are a chunk of their own, asked for only once a cast or a session is on
@@ -481,7 +481,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   choice reloads no one's player, and a cast's receiver follows its remote's by the same path
   (audio-switch-and-retiming-2026-11-01.md §1.2; the owner's answers of 2026-10-31).
   `src/audio-switch.test.tsx`, `packages/player/src/ladder-sound.test.ts`.
-- **A film measured while it plays is levelled at once** (`useMeasuredLevel`, `src/levelling.tsx`):
+- **A film measured while it plays is levelled at once** (`useMeasuredLevel`, `src/level-gain.ts`):
   while the sound playing is not measured and carries no gain, the player asks its file's waits, as
   it does for the measuring's wait, and takes up the track's levelling as soon as the waits say it,
   then stops asking. It said "not measured yet" until the film was played again (VQ50, 2026-11-02).
@@ -702,7 +702,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   the episode's end, with a ✕ that puts it away on this device (D548 §3), the signs over the film (Watch Together's, and Cast's, whose dialog holds Stop
   casting, the one way to bring the film back, D388: the page has no Stop of its own); the timeline
   and the bar (`useRemoteSource`, `src/session-remote.tsx`), working the session the tab hosts while
-  Watch Together is on too; Talk, Subtitles, Sound track and ⁝ over the receiver's, ⁝ with no
+  Watch Together is on too; Talk, 🔊, 💬 Audio & subtitles and ⚙ over the receiver's, ⚙ with no
   Start over, and in the Debug drawer How it plays read-only (`src/how-it-plays.tsx`, which shows
   this device's own playback there too, R72). The Play page's keys work the castee as its
   buttons do, by the one handler the video's are (`useStageCommands`, its `PlayerStage` the castee's
@@ -879,7 +879,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   alongside the manifest, is taken as not reached. A page a worker controls under a loader asks it, once, for an address
   only the worker answers (`workerProbePath`); answered by the network, or not at all, developer
   tools bypass the worker, and the page says so above every screen, "Developer tools are bypassing
-  the service worker; media won't load", and tells the core's log once (`worker-bypassed-note.tsx`;
+  the service worker; media won't load", and tells the core's log once (`worker-bypassed-note.ts`;
   posters 404'd for an afternoon with nothing said, agent-failures A51).
   `loader-config.test.ts`, `loader-households.test.ts`,
   `loader-pages.test.tsx`, `loader-run-client.test.ts`, `loader-client-failed.test.tsx`,
@@ -1390,13 +1390,14 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   puts its list in the list's place, a back row first, focused on its current choice; the back
   row, Left, Back or the browser's Back returns, the pop-up open, focus on the entry; the list's
   other lines are hidden, not unmounted, and the pop-up is laid at its button again
-  (`tellPopoverContentChanged`), inside the screen. ⁝'s Quality is one, and the Sound menu's track.
+  (`tellPopoverContentChanged`), inside the screen. ⚙'s Quality is one, and 💬's audio track, subtitles and subtitle style.
   `src/player-menus.test.tsx`, `src/player-menus-input.browser.test.tsx`,
   `src/drop-down.test.tsx`, `src/drop-down.browser.test.tsx`; on devices, VQ338, VQ339.
-- **The player's ⁝ keeps no sound setting, in the menu spec's order** (D538 §8, §10, the
-  revamp's menu spec): Start over, Quality, the subtitles' timing, Report a problem and For
-  testers; How it plays, the bare player and Play the original file are in the Debug drawer (R72).
-  Every sound setting is in the Sound menu (`src/sound-menu.tsx`). Quality is the person's one
+- **The player's ⚙ keeps no sound setting** (D538 §8, §10, the revamp's menu spec, D754 §7, D774
+  §8, §12): Quality, For testers and Report a problem, its last row; no Start over, which the
+  timeline does; How it plays, the bare player and Play the original file are in the Debug drawer
+  (R72); the subtitles' timing is 💬 Audio & subtitles'. Every sound setting is in 🔊
+  (`src/sound-menu.tsx`). Quality is the person's one
   quality for limited networks, Automatic or a rung by its height and GB per hour, "1080p · 0.9 GB
   per hour", two rungs that say the same one row, the higher (D774 §5;
   `src/player-menus-more.test.tsx`), with This network is limited
@@ -1502,8 +1503,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   computer, and on a phone on its side, the controls are the overlay (`src/player-overlay.tsx`, D407
   §1, §5, D555 §8), its play and pause larger than the rest: its rows, Up and the
   convenience area (Up next, Still watching, when the film ends), the timeline, whose arrows are
-  commands (`data-focus-arrows-are-commands`), and the buttons, ⏮ ⏪ ▶ ⏩ ⏭ and 🔊 💬 🎧 ⁝ ⤢, with
-  the subtitle, audio and more menus (`src/player-menus.tsx`, D407 §8), which hold the film's
+  commands (`data-focus-arrows-are-commands`), and the buttons, ⏮ ⏪ ▶ ⏩ ⏭ and Talk 🔊 💬 ⚙ ⤢, with
+  the 🔊, 💬 Audio & subtitles and ⚙ menus (`src/player-menus.tsx`, D407 §8, R61), which hold the film's
   choices in every layout, nothing of them under the film (the owner, 2026-11-26). Held upright out
   of full screen, the controls under the film are the remote's pad (`src/page-controls.tsx`'s
   `ControlsBar`, `src/remote-pad.tsx`): the timeline, its track a step under the picture, the pad
@@ -1695,7 +1696,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   A remote moves through its field as through every one-line field, Up and Down leaving the row
   and never stepping it, Left and Right moving the caret and, past its ends, to − and +, which OK
   presses; in a pop-up the control moves along by Left and Right before they close it
-  (`rowAttribute`, `popover.tsx`), ⁝'s "Sound on this device" and "Subtitle timing" among them. At a bound the sign that
+  (`rowAttribute`, `popover.tsx`), 🔊's file timing and 💬's subtitle timing among them. At a bound the sign that
   can go no further is `aria-disabled`, a press doing nothing, and stays in the focus order
   (`IconButton`'s `isUnavailable`), so a television never loses its focus. What is typed applies
   on Enter or on leaving the field, held at its bounds; what is no number is refused, a whole one,
@@ -1710,8 +1711,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   field (the owner, 2026-11-23: "The OS stepper component is inconsistent, so we can't use it";
   VQ382): the gallery's Form parts draw a wide one as Settings does. `src/stepper.test.tsx`,
   "steps a whole number, narrow or wide" in `src/settings.test.tsx`,
-  `src/stepper.browser.test.tsx` (its look in "draws − and + the same square"), "reaches ⁝'s sound timing by a remote" and "reaches ⁝'s
-  subtitle timing's Later by a remote's Right" in `src/player-menus.browser.test.tsx`, and the gallery's "shows a stepper among the buttons" and "shows a number with wide bounds as a stepper alone" in
+  `src/stepper.browser.test.tsx` (its look in "draws − and + the same square"), "reaches 🔊's file timing by a remote" and "reaches the Subtitles
+  menu's timing's Later by a remote's Right" in `src/player-menus.browser.test.tsx`, and the gallery's "shows a stepper among the buttons" and "shows a number with wide bounds as a stepper alone" in
   `src/ui-gallery.test.tsx`.
 - **A form is made of the parts, never of what they replace** (D538, interface rules 1 and 14): no
   native `<select>`, no `type="number"`, no `placeholder=` but a search box's, no `<p role="alert">`
@@ -1722,8 +1723,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   (`src/switch.tsx`), one `<button role="switch">` whose `aria-checked` is its state, its label
   leading and its track at its end, the knob changing side as well as colour; a click, a tap, Space,
   Enter and a remote's OK toggle it, one focus stop. A setting and no choice, it keeps a pop-up
-  holding it open (`keepsOpenAttribute`). ⁝'s Level loudness and Dialogue boost
-  (`OwnChoiceBox`, `src/sound.tsx`) and the castee's (`src/cast-remote-choices.tsx`) are
+  holding it open (`keepsOpenAttribute`). 🔊's Dialogue boost
+  (`OwnChoiceBox`, `src/sound.tsx`; D774 §8) and the castee's (`src/cast-remote-choices.tsx`) are
   switches. `src/switch.test.tsx`, `src/choices.browser.test.tsx`, `src/play-castee-choices.test.tsx`.
 - **A yes or no a form confirms is a checkbox, and one choice of a few is radio rows** (D538,
   interface rules 7 and 14): `Checkbox` and `RadioRows` (`src/checkbox.tsx`), native inputs
@@ -1798,16 +1799,16 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
 - The screens: `browse.tsx` (films and series), `title.tsx`, `series.tsx`, `library-browse.tsx`
   (the Libraries page, D349, with `alphabet-rail.tsx`; a list's Sort and filter is
   `listing-tools.tsx`, D417), `identify.tsx` (needs a match), `libraries.tsx` (the admin's list of libraries and "Rescan everything", D361 §1, D357), `library-manage.tsx` (one library's page: its folders, scans, its "Rescan", retiring a folder and deleting the library, each confirmed by `confirm-button.tsx`, D361 §2), `create-library.tsx` (the page creating one; its form's fields and defaults are `library-draft.ts`'s), `welcome.tsx` (the first admin's first-time pages after being made, at /welcome and /welcome/discovery: libraries, then what a discovery gives, ending in a link home and one to Remote access, D528 §1; posters have no page, Orpheum ships its own TMDB key, D527 §1.3, §3), `library-offer.tsx` and `library-offer-kinds.ts` (the first of them offers a library for each folder of a media folder, its kind guessed from the folder's name), `file-browser.tsx` (the file browser's rows, path bar and states, D539 §1) with `file-browser-choose.tsx` (its Choose dialog, D539 §2) and `library-folders.tsx` (its Browse of a library's folders, D539 §3), `match-correction.tsx` (an admin's "Identified incorrectly" on a film's, an episode's or a series' page, and its dialog of Enter manually and Report this, D301 §2, D306 §3), `rescan-action.tsx` (an admin's Rescan in a video page's "…", D535 §3, §5), `more-actions.tsx` (a page's "…" of rarely used actions), `files.tsx` (what
-  the scanner saw), `settings.tsx` (keys, passwords and server settings), `jobs.tsx` (the job view), `system.tsx` (the System page: the server's facts, doctor's findings, and each machine's software, sandbox, hardware encoding, disks and recent prepares, D225), `remote-access.tsx` (the Remote access page, `system-discovery.tsx`'s section on a page of its own, which System links to, D528 §1), `node-confinement.tsx` (a machine's FFmpeg sandbox, on the System page), `about.tsx`,
+  the scanner saw), `settings.tsx` (keys, passwords and server settings), `jobs.tsx` (the job view), `system.tsx` (the System page: the server's facts, doctor's findings, and each machine's software, sandbox, hardware encoding, disks and recent prepares, D225), `network.tsx` (the Network page, `system-discovery.tsx`'s section on a page of its own, which System links to, D528 §1), `node-confinement.tsx` (a machine's FFmpeg sandbox, on the System page), `about.tsx`,
   `sign-in.tsx`, `play.tsx` (the player, with `play-opened.ts`, how it opens its playback,
   `player-tracks.tsx`, the track and sound choices every piece over or under the film reads,
   `player-commands.ts`, its answers to a remote, and
   `up-next.tsx`, what plays next; its controls are `player-controls.tsx`, the buttons, in
   `player-overlay.tsx` over the film in full screen and `page-controls.tsx` under it otherwise, with
-  `player-menus.tsx` (the overlay's 🔊 and its subtitle, audio and more menus),
+  `player-menus.tsx` (the overlay's 🔊, 💬 Audio & subtitles and ⚙ menus),
   `convenience-area.tsx` (the offers and when the film ends), `play-up.tsx` (Up and the trail),
   `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
-  and letting go of the last film's playbacks, D258), `sound.tsx` (the switches of the person's own choices: the boost, levelling),
+  and letting go of the last film's playbacks, D258), `sound.tsx` (the person's own sound choices: the boost's switch and the dynamic range),
   `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
   controls, in the session sheet's Watching with: links with notes, members, ending it), `play-join.tsx` (a guest's way in by their link, around
   their Play page), `play-group.tsx` and `play-group-film.tsx` (the Play page of the group's film, a guest's), `together-what-plays.tsx` (asking a guest's session what it plays),
@@ -1818,7 +1819,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   subtitle a file lacks, from OpenSubtitles, D224), `this-device.tsx` (the This device page: its
   name, poster size, controller and subtitle style), `magnification.ts` (the device's poster size,
   the owner, 2026-12-12),
-  `people.tsx` (the People page, D399: three buttons, three sections), `people-dialogs.tsx` (the
+  `users.tsx` (the Users page, D399: three buttons, three sections), `people-dialogs.tsx` (the
   dialogs that make an account or an invitation), `invitations-section.tsx` (the invitations and
   their dialog), `roles-section.tsx` (the roles' rows),
   `role-dialog.tsx` (the one dialog that makes a role and shows one, each change saved at once, D403), `system-reachability.tsx` and `system-work.tsx`

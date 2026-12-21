@@ -65,11 +65,7 @@ export function readSecret(typed: string): string | undefined {
 
 const defaultPorts: Readonly<Record<string, string>> = { "https:": "443", "http:": "80" };
 
-/**
- * origin in its one canonical form, `scheme://host[:port]` in lower case, its default port dropped;
- * undefined when it is not an http or https origin alone, with no user, path, query or fragment:
- * proof.CanonicalOrigin.
- */
+/** Whether parsed is an origin alone: no user, password, path, query or fragment. */
 function isBare(parsed: URL): boolean {
   return (
     parsed.username === "" &&
@@ -80,6 +76,11 @@ function isBare(parsed: URL): boolean {
   );
 }
 
+/**
+ * origin in its one canonical form, `scheme://host[:port]` in lower case, its default port dropped;
+ * undefined when it is not an http or https origin alone, with no user, path, query or fragment:
+ * proof.CanonicalOrigin.
+ */
 export function canonicalOrigin(origin: string): string | undefined {
   let parsed: URL;
   try {

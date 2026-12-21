@@ -14,12 +14,13 @@ import { SubmitButton } from "./submit-button.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { RealmCredentials } from "./discovery-reach.ts";
 
-/** What a person typed to sign in by realm, and whether this device keeps the realm (D297 §5). */
 /**
  * What a realm sign-in says went wrong: a part wrong, said as one as the discovery does; the server
  * found but not reached from this network, and when this network has no IPv6 for a server with no
- * IPv4 way in, or this browser's secure connection to it never completed, said so (D398 §3); or a
- * server this device reached before not reached now.
+ * IPv4 way in, or this browser's secure connection to it never completed, said so (D398 §3); the
+ * server found but the connection failed for other than the network, which is not blamed (D779 §2);
+ * this device turned away, the server not connected, a server this device reached before not reached
+ * as it was, or the server no longer knowing this device's sign-in.
  */
 export type RealmProblem =
   | "wrong"
