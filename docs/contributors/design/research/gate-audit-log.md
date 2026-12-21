@@ -94,3 +94,29 @@ leaves none and does not spend the day's mark.
 - **Built** (the instrumenting the owner asked for, 2026-12-21, as at the other steps that choose how
   much to run): `web_tests.py` and `e2e_reached.py` say their choice through `gate_audit.decided`,
   and a whole run now says why (`every test: no record of a pass`). No gate's behaviour changed.
+
+### 2026-12-21: make check
+
+- **Runs:** 39 in the day to 06:00 UTC (12 in agents' worktrees), median 108 s, 31 failed, 6584 s in
+  all. The slowest, 587 s against a budget of 90 s in an agent's worktree, started at a load of 13.7:
+  the web lint 243 s, the browser-mode tests 159 s, the end-to-end specs reached 178 s, `go vet` 142 s,
+  each several times its usual length. The load, not a lost verdict, made it slow; the record of
+  decisions began after it, so no skip of its shows.
+- **Needed, or tossed?** No verdict was seen thrown away. What the day shows is the failures: 31 of 39
+  runs, each stopped at its first failing step (`--fail-fast`, the owner, 2026-10-06: a lint error is
+  reported in seconds, not after the test suites). From 21:19 to 22:18 the main checkout ran it 15
+  times, each failing on one quick static step (`check-claims` twice, `web-unused-check` four times,
+  `check-docs`, `check-source` four times, `go-lint`, `go-test`, `web-test`, `web-format-check`),
+  782 s in all before the run that passed. Each fix uncovered the next fault only on the next run.
+  Whether a step failed twice on one fault cannot be told: make check records no tree, and no step's
+  failure text is kept in the record. An agent's worktree failed `web-test-browser-run` four runs in
+  a row (05:38–06:20, 131–388 s each), a fix loop on the browser tests.
+- **Proposals, for the owner:**
+  1. make check and check-turn record the working tree they ran on, as spot now does, so `make
+     gate-audit` counts their repeats and a fix loop's runs can be told apart from re-runs of one
+     fault. A few lines; saves nothing itself.
+  2. Keep `--fail-fast`, but let the quick static steps (`check-source`, `check-claims`,
+     `check-docs`, `check-media-names`, `web-unused-check`, seconds each) all finish before it
+     stops the run, so one run names every static fault at once. In the 21:19 burst, eight of the
+     fifteen runs failed on these alone; perhaps four of those runs, a few minutes, would have been
+     saved. It amends the owner's 2026-10-06 choice, hence asked, not built.

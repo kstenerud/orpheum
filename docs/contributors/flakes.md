@@ -62,6 +62,34 @@ then find what the overlay waits on that a loaded machine delays.
 **Next step:** find what the test waits on that a loaded machine delays (a poster's measure, a
 scroll's end), and whether the code under test or the test guesses at it.
 
+**Named falsely:** 2026-12-21 04:56 UTC, `make check` named F3 for a failure of F5's: its **Seen as**
+is also in the stderr headers vitest prints for this file's passing tests ("goes Down from a long
+row's 7th poster…"). A test's name is printed for passing tests too, so no name alone is "in no
+passing run"; `known_flakes.py` matching only the output's failure lines would end it (put to the
+owner, 2026-12-21).
+
+### F5 — `input-pages.browser.test.tsx`, "opens Switch user or sign out from You's list", in Firefox
+
+**Seen as:** `opens Switch user or sign out from You's list by OK with focus on the page`
+
+`AssertionError: expected false to be true` at `input-pages.browser.test.tsx:133`: pressing Left
+until focus is in `.listed-pages__list` never got it there.
+
+**Occurrences:**
+- Before 2026-12-21, in CI (the lead's handoff, "input-pages Switch user (Firefox, CI)"); no log kept.
+- 2026-12-21 04:56 UTC, `make check`'s browser-mode tests in the main checkout, at a load of 8.4
+  falling to 6.4; the one failure of 124 files. The screenshot is in
+  `.dev/browser-mode-results/failure-screenshots/input-pages.browser.test.tsx/`.
+
+**Seen 2026-12-21 (the screenshot):** the You page drawn with its five rows, and the focus ring still
+on **You** in the rail. OK on You opened the page but left focus on the rail, which the test allows
+for (`if (!isFocusIn(".listed-pages__list"))`); its fallback then presses Left, which from the rail
+cannot reach the page, so once OK leaves focus behind the test can only fail.
+
+**Next step:** find why OK on You sometimes leaves focus on the rail: whether the page moves focus
+into the list only if the list is drawn by then (a race a loaded machine loses), against D755 §1's
+"with focus on the page". If the code is right to leave it, the fallback's key is Right, not Left.
+
 ### F4 — `together.spec.ts`, "the group plays on from one episode into the next together" (D339), in Chromium
 
 **Seen as:** `plays on from one episode into the next together`
