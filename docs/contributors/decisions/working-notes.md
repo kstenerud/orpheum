@@ -6012,6 +6012,8 @@ does not need any of this ([shared-core.md](../design/research/shared-core.md)).
 
 > **Revised by [D371](#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part)** (2026-10-28): a cast is still a session, but its receiver is its leader, which plays as the device plays a film alone; the group follows it, and the remote's play, pause and seek are carried out by the receiver as its own press. A session of one is not steered by group sync.
 
+> **Amended by [D771](#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)** (2026-12-21): a cast is no session of its own: its castee takes part in its controller's session, which every directly controlled device runs by default.
+
 **Decided** (2026-09-19). Audit: [audit-2026-09-19.md](../design/research/audit-2026-09-19.md) §10.
 
 Chromecast appears once in the design, as a "v2 client". The demand is real — Swiftfin
@@ -24219,6 +24221,8 @@ test).
 
 ## D372 — A session's lead passes to its longest-present player while the host's screen is gone, and a person is in one session at most
 
+> **Amended by [D771](#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)** (2026-12-21): §8's one session per person is one per device, and starting Watch Together opens the device's own session; §9's wandering guest leaves the session first.
+
 **Decided** (2026-10-28), by the project owner, amending D371 the day it was built, before any device
 had tried it. The owner asked: "Can we make it so that leadership (the clock master) passes down the
 line (longest-running participant wins) until the leader comes back and catches up? [...] A guest can
@@ -24257,12 +24261,14 @@ an intent to end the old one."
    stays a member but cannot lead.
 7. **With everyone gone, the session pauses where it stands** and ends by its idle end
    (`togetherIdleSessionEndHours`, D346), as before.
-8. **A person is in one session at most**, as host or as guest. Starting a new session ends the one
+8. ~~**A person is in one session at most**, as host or as guest.~~ A device is in one session at a
+   time, and each runs its own by default (D771 §1, §2). ~~Starting a new session ends the one
    the person hosts (the owner: it "signals an intent to end the old one"); its guests are told it
-   ended. Joining another session as a guest asks first: "Leave ‹session› to join this one?".
-9. **A signed-in guest may wander** (next batch): they stay a member while elsewhere in the app, even
-   playing another film, which only they see; the roster shows them away; opening the session's page
-   again catches them up to the shared film.
+   ended.~~ (D771 §4: starting Watch Together opens the device's own session.) Joining another session as a guest asks first: "Leave ‹session› to join this one?".
+9. ~~**A signed-in guest may wander** (next batch): they stay a member while elsewhere in the app,
+   even playing another film, which only they see; the roster shows them away; opening the session's
+   page again catches them up to the shared film.~~ (D771 §7: a signed-in guest has a guest by link's
+   interface, and leaves the session to play anything else.)
 10. **A guest by link alone may leave and come back** (next batch): their link keeps them a member
     while the session lasts and they are not removed; opening its page again catches them up.
 
@@ -26967,6 +26973,8 @@ the production NAS: the ThinkPad's Firefox 158 never signed in to orpheum.cc. Am
 
 ## D442 — The session a person hosts stays on the device that started it; their other devices say where it is and may move it here
 
+> **Amended by [D771](#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)** (2026-12-21): §2's Host from here (D740 §4) becomes a delegated control role: the other device joins the session with the control role, nothing moves and no device is cut off.
+
 > **§2 amended by [D740](#d740--playing-here-casting-and-watch-together-are-one-set-of-parts-a-guests-rights-start-at-none-and-then-at-the-hosts-last-and-host-from-here-keeps-the-guests-amending-d271-d471-and-d442)** (2026-12-17): Move it here is Host from here; the guests stay and are told, and the device moved from stays usable and says where the session is hosted now.
 
 > **§2 amended by [D443](#d443--the-device-the-session-a-person-hosts-is-cast-to-offers-to-move-it-here-which-ends-the-cast-first-and-makes-it-the-host)** (2026-11-07): the device the session is cast to offers Move it here too, which ends the cast first and then moves the session, the device that cast told its cast ended and the session moved.
@@ -26998,6 +27006,8 @@ it"*, surviving a reload there; the person's other devices do not host it. Amend
 **Status:** decided.
 
 ## D443 — The device the session a person hosts is cast to offers to move it here, which ends the cast first and makes it the host
+
+> **Amended by [D771](#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)** (2026-12-21): a device the session is cast to is given the control role with the cast going on, not ending it.
 
 **Decided** (2026-11-07), by the project owner, answering the 11-20 batch's finding 3 ("Agreed"): *"a
 device being cast to offers Move it here, which ends the cast and makes it the host, playing on its
@@ -32118,6 +32128,8 @@ Play page works the castee as it works the video (plans/playing-casting-together
 
 > **Amended by [D753](#d753--the-ui-revamps-player-and-full-screen-the-bar-expanded-one-way-out-the-pad-as-the-remote-and-controls-that-stay-while-paused-amending-d701-1-and-3-d548-and-d555-8)** (2026-12-19): §8's Play page draws the cast remote's controls as the Pad, from the one control set; the picture card and the offers stand.
 
+> **Amended by [D771](#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)** (2026-12-21): §2's hidden session of one goes: a castee takes part in its controller's own session, which every directly controlled device runs. §7's outcomes stand, reached without a move: the castee is already in its controller's session, and a guest's is removed with the guest as Watch Together closes.
+
 **Decided** (2026-11-25), by the project owner, after two casts in a day that showed a black
 screen and a week of rules laid on the cast remote's ends (D550 §3, D552, D553, D554): *"I'm
 worried that we've developed independent code paths that do much of the same thing when it comes
@@ -32137,7 +32149,7 @@ main, each walked on staging as the plan records, and each point below cites its
    belongs to the device. To a Watch Together session it is a detail of how a member plays: the
    castee has no effect on the session beyond what the caster would have, playing itself.
 2. **On the server there is one mechanism: a member with a playing device and, while casting, a
-   remote.** Casting alone is a hidden session of one. In a Watch Together session the caster's
+   remote.** ~~Casting alone is a hidden session of one.~~ (D771 §2) In a Watch Together session the caster's
    page is the remote and the castee the playing device in that same session under the one
    membership, with no second session for the cast. The live registry keeps which devices are
    connected and the hand-off, and no cast's control.
@@ -40297,6 +40309,8 @@ every time; with the look out of the idle class it passed.
 
 ## D740 — Playing here, casting and Watch Together are one set of parts, a guest's rights start at none and then at the host's last, and Host from here keeps the guests, amending D271, D471 and D442
 
+> **Amended by [D771](#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)** (2026-12-21): §4's Host from here becomes a delegated control role (D771 §10).
+
 > **Amended by [D752](#d752--the-ui-revamps-session-bar-and-sheet-one-session-object-the-bar-on-every-page-one-sheet-behind-two-chips-a-guests-control-off-at-every-join-and-a-hand-over-that-keeps-playing-amending-d722-7-and-12-d740-1-and-3-and-d743-1)** (2026-12-19): §1's session panel is one sheet, at the side on a computer and at the bottom on a phone (D752 §4); §3 is struck: a guest's control starts off at every join and nothing is remembered between invites (D752 §7).
 
 **Date:** 2026-12-17. **Status:** the owner's decision (2026-12-17), on a design handoff the owner
@@ -41306,3 +41320,64 @@ proposed and left for now (the owner, 2026-12-21).
 (`internal/core/rtcapi/relayed_why_internal_test.go`).
 
 **Status:** decided.
+
+## D771 — Each controlling device runs its own play session, a cast is its delegate, and Watch Together opens that session to others, amending D88, D372 §8 and §9, and D555 §2 and §7
+
+**Decided by the owner** (2026-12-21), after two cast bugs in a day, both in the moves of a cast
+between its own session of one and its person's Watch Together part: asked "Is the logic for
+chromecast playback bespoke or part of the session playback model we normally use?", gave the model
+below, then answered each question of the proposal
+([session-model-2026-12-21.md](../design/research/session-model-2026-12-21.md)).
+
+1. **Every device a person controls directly, a browser or an app, runs its own play session by
+   default.** A TV and a computer of one person each run their own, and play different films at the
+   same time. Playing alone is that session with one device in it, led as D371 leads.
+2. **A device joins another session only when its person makes it:** by accepting a cast, or by
+   joining a Watch Together session. A cast is its controller delegating playback: the castee takes
+   part in the controller's session as one of its devices, under the controller's membership, and
+   plays what that session plays. A cast has no session of its own and never moves: whatever its
+   controller's session does, the castee is already in it, and where the controller joins another
+   session, its delegates go with it.
+3. **A device's own session is suspended while it takes part in another's,** and taken back as it
+   leaves: a device whose own session was playing a film shows that film, paused where it stood; a
+   device with nothing of its own, a Google Cast device among them, goes home.
+4. **Starting Watch Together opens the host's session to others;** nothing restarts and nothing
+   moves.
+5. **Ending Watch Together closes it again:** every other person's devices, and their delegates,
+   are removed, every link and invite is void, and every membership given to another person is
+   refused from that moment. A guest and their devices reach the session's films only while they are
+   welcome in it. The host's own devices play on untouched.
+6. **A session ends only with its device,** by its idle end (D346) once no one is attached. While the
+   host is gone, the session survives and the others play on, led as D372 §1 leads; the host's
+   rights stay the person's, and a device of the host's that returns takes back ownership and the
+   lead.
+7. **In a Watch Together session, a signed-in guest has the restricted interface a guest by link
+   has.** To play anything else they first leave the session, and may rejoin by its link while it is
+   open to them.
+8. **A session is found again by its device's registered id,** so a page loaded again, or a
+   connection made again after a loss, finds it; a guest by link by the membership their browser
+   keeps, as now.
+9. **A device whose own session is open to others closes it before joining another** (the owner,
+   2026-12-21: suspended, it could no longer be controlled). Accepting the invite first asks, in a
+   confirmation that says the device's own Watch Together session will close and its guests be
+   removed; accepting closes it as §5 does, then suspends it as §3 does. Declining leaves both
+   sessions as they were.
+10. **Control from here is a delegated role, as a cast is** (the owner, 2026-12-21: "we would be
+    delegating a role (control) to another device"). Another device of the host's offers to control
+    the session from there: it suspends its own session (§3) and joins the host's with the control
+    role. The session stays the device's that opened it, so nothing moves and no device is cut off:
+    both are the host's, and both control. A device the session is cast to is already in it, and is
+    given the control role without the cast ending. With the opening device gone, the session goes
+    on (§6), and the device controlling from elsewhere carries on.
+
+**Amends** D88 and D555 §2, a cast alone as a hidden session of one; D555 §7, a cast going along
+between sessions; D372 §8, one session per person, now one per device; and D372 §9, a signed-in
+guest wandering, now leaving first; D442 §2, D443 and D740 §4, Host from here moving the session to
+another device and ending a cast first, now a delegated control role (§10).
+
+**Status:** decided.
+
+Its build, in the proposal's order (solo playback through the session
+first; then casts as delegates, the moves removed; then open and close; then suspended sessions), is
+the owner's to schedule. Until then the code is D372 §8–9's, D442's and D555 §2's, and the plans and
+verification items citing them describe the code; each is chased as the build changes it.
