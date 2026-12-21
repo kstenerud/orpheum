@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A143 — Read "my last push failed, as did CI" as GitHub refusing a push, and told the owner so (2026-12-21)
+
+- **What happened:** given two CI logs and "My last push to github failed, as did CI", the lead
+  told the owner that GitHub had refused a push, that main there was 63 commits behind for it, and
+  asked for the push's error text. The push had landed: "failed" meant the CI run the push started,
+  and "as did CI" the nightly run after it. The 63 commits were only those not yet taken out of the
+  sandbox, which is how every commit leaves it (AGENTS.md rule 14).
+- **Caught by:** the owner: "I meant that the CI run that resulted from my git push failed, and then
+  the nightly CI run failed".
+- **Gate:** none (A8). The rule: read what the evidence handed over shows before adding a failure it
+  does not; two CI logs, one of a push's run, say the push landed. And commits here that GitHub lacks
+  are the sandbox's ordinary state, never a sign that a push failed.
+
 ### A142 — Told the owner the UI revamp waited to start at Stage P, when its slices were all on main (2026-12-21)
 
 - **What happened:** asked where things stood, the lead said the revamp "starts at Stage P on the
