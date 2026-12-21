@@ -3,11 +3,13 @@
 /**
  * A Watch Together guest by link's top bar as a real browser lays it out, with the stylesheets the
  * viewer loads (D555 §9): the product's mark and the session's name, then Cast and Leave at its end.
- * The guest's ⏮ and ⏭ are the Play page's overlay's (player-overlay-layout.browser.test.tsx).
+ * The guest's ⏮ and ⏭ are the Play page's overlay's (player-overlay-layout.browser.test.tsx); the
+ * line that the host controls the film sits in that overlay's heading (D774 §7).
  */
 
 import "./tokens.css";
 import "./base.css";
+import "./player-overlay.css";
 import "./together-viewer.css";
 import "./i18n.ts";
 
@@ -70,6 +72,41 @@ describe("a Watch Together guest by link's top bar, laid out by a real browser",
       expect(after.left - before.right).toBeCloseTo(12, 0);
       expect(box.right - after.right).toBeLessThan(24);
       expect(before.left).toBeGreaterThan(name.right);
+    } finally {
+      mounted.unmount();
+    }
+  });
+});
+
+// D774 §7: where the guest's link gives no play and pause, the line saying so sits in the overlay's
+// heading, close under its way up and drawing no paragraph's foot under it, over the picture's shade.
+describe("a Watch Together guest's word that the host controls the film, in the overlay's heading", () => {
+  it("sits close under the way up, the heading ending where the line does", async () => {
+    // As the guest's player draws it (player-overlay.tsx, play-group-film.tsx).
+    const mounted = await mount(
+      <div className="together-viewer" style={{ width: "900px" }}>
+        <div className="player-overlay__heading">
+          <a className="player-overlay__up" href="/">
+            Back
+          </a>
+          <p className="together-viewer__host-controls">The host controls the film for everyone.</p>
+        </div>
+      </div>,
+    );
+    try {
+      const heading = mounted.container.querySelector<HTMLElement>(".player-overlay__heading");
+      const up = mounted.container.querySelector<HTMLElement>(".player-overlay__up");
+      const line = mounted.container.querySelector<HTMLElement>(".together-viewer__host-controls");
+      if (heading === null || up === null || line === null) {
+        throw new Error("the heading drew no way up or no line");
+      }
+      const [box, way, said] = [heading, up, line].map((each) => each.getBoundingClientRect());
+      if (box === undefined || way === undefined || said === undefined) {
+        throw new Error("no boxes");
+      }
+      expect(said.height).toBeGreaterThan(0);
+      expect(said.top - way.bottom).toBeCloseTo(0, 0);
+      expect(box.bottom - said.bottom).toBeCloseTo(0, 0);
     } finally {
       mounted.unmount();
     }

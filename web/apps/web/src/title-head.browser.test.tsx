@@ -542,6 +542,35 @@ describe("a title page's picture, synopsis, fold and Play", () => {
     expect(icon.height).toBeCloseTo(24, 0);
   });
 
+  // "▶ Resume from ‹time›" (D774 §6): the triangle a line's height, the page's small room before its words.
+  it("draws Resume from's triangle at 1.25rem, its words after it by the page's small room", async () => {
+    await page.viewport(1366, 768);
+    const resuming = {
+      ...film,
+      versions: [
+        { id: 1, files: [{ id: 1030, path: "/m/a.mkv", streams: [], resumePositionMs: 61_000 }] },
+      ],
+    };
+    walking = await mountApp(
+      walkServices({ ...signedIn, "GET /items/103": resuming }, "/titles/103"),
+    );
+    await expect
+      .poll(() => document.querySelector("a.title__play")?.textContent)
+      .toBe("Resume from 1:01");
+    const play = document.querySelector<HTMLElement>("a.title__play");
+    const icon = play?.querySelector("svg")?.getBoundingClientRect() ?? new DOMRect();
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    expect(icon.width).toBeCloseTo(1.25 * rem, 0);
+    expect(icon.height).toBeCloseTo(1.25 * rem, 0);
+    const words = document.createRange();
+    const text = [...(play?.childNodes ?? [])].find((node) => node.nodeType === Node.TEXT_NODE);
+    if (text === undefined) {
+      throw new Error("Resume from drew no words");
+    }
+    words.selectNodeContents(text);
+    expect(words.getBoundingClientRect().left - icon.right).toBeCloseTo(tokenPx("--space-2"), 0);
+  });
+
   it("lays Play out in the actions row itself, its holder drawing no box of its own", async () => {
     await watchedFilmPage();
     const main = document.querySelector<HTMLElement>(".title-head__main");
