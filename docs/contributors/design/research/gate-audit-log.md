@@ -152,3 +152,6 @@ leaves none and does not spend the day's mark.
   forgotten: 288 s and a re-run this time.
 - **Agreed** (the owner, 2026-12-21), with `known_flakes.py` matching only a run's failure lines
   (flakes.md, F3's **Named falsely**).
+- **Built:** both. Spot runs `TestReferenceScale` (14 s warm) when a path under
+  `internal/store/migrations/` or `internal/store/statistics/` changed; `known_flakes.py` leaves out
+  vitest's printed blocks and each runner's line for a pass.

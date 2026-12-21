@@ -110,6 +110,15 @@ class Planning(unittest.TestCase):
         spot = spot_check.plan([f"{spot_check.DOMAIN_TEST_PACKAGE}/suggested.go"], MODULE, {})
         self.assertNotIn(domain, [run.command for run in spot_check.runs(spot, MODULE)])
 
+    def test_a_migration_or_the_statistics_runs_the_reference_scale_test(self):
+        """D769's stale statistics were met only at check-pr (the gate audit of make check-pr, 2026-12-21)."""
+        for changed in ("internal/store/migrations/0123_x.sql", "internal/store/statistics/persistent.tsv"):
+            commands = [run.command for run in spot_check.runs(spot_check.plan([changed], MODULE, {}), MODULE)]
+            self.assertIn(spot_check.REFERENCE_SCALE, commands, changed)
+        for other in ("internal/store/statistics.go", "internal/store/queries/a.sql", "docs/a.md"):
+            commands = [run.command for run in spot_check.runs(spot_check.plan([other], MODULE, {}), MODULE)]
+            self.assertNotIn(spot_check.REFERENCE_SCALE, commands, other)
+
     def test_the_runs_are_the_planned_commands(self):
         spot = spot_check.plan(["internal/a/x.go", "web/apps/web/src/a.tsx", "scripts/x.py"], MODULE, IMPORTERS,
                                python_reach=lambda paths: None)

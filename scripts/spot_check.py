@@ -40,6 +40,9 @@ the working tree's uncommitted and untracked files), and runs, at once:
 * **Documentation:** the docs gate (`scripts/check_docs.py`), when Markdown changed.
 * **The owner's domains:** the test that only suggested.go names them, when a shipped source changed
   and its package is not already run whole.
+* **The planner's statistics:** `TestReferenceScale`, of the integration tier, when a migration or the
+  committed statistics changed, the only changes that make it fail: D769's stale statistics were met
+  only at check-pr (the gate audit of make check-pr, 2026-12-21; the owner agreed).
 
 What it cannot run in the time (the dev build's Go lint, generated code, the integration and browser
 tiers) it names, so a green is never read as `make check`'s.
@@ -100,6 +103,11 @@ SHIPPED_SOURCE = re.compile(r"\.(go|ts|tsx|mts|js|mjs|sh|html|yaml|toml)$")
 UNSHIPPED_TEST = re.compile(r"(_test\.go|\.test\.|\.spec\.)")
 GO_TEST_ONE = ["go", "test", "-run"]
 
+# The test that the planner's committed statistics still fit the migrated schema: about 30 s, so only
+# when a migration or the statistics changed (the gate audit of make check-pr, 2026-12-21).
+REFERENCE_SCALE_READS = re.compile(r"^internal/store/(migrations|statistics)/")
+REFERENCE_SCALE = ["go", "test", "-tags", "integration", "-run", "^TestReferenceScale$", "./internal/store"]
+
 # A Go test naming a path out of its package: filepath.Join, its leading string literals, the first "..".
 CLIMBING_JOIN = re.compile(r'filepath\.Join\(\s*((?:"[^"\n]*"\s*,\s*)*"[^"\n]*")')
 STRING_LITERAL = re.compile(r'"([^"\n]*)"')
@@ -131,6 +139,8 @@ class Plan:
     named_all: bool = False
     # Whether a shipped source changed, so the domain test runs (DOMAIN_TEST).
     shipped: bool = False
+    # Whether a migration or the planner's statistics changed, so TestReferenceScale runs.
+    reference_scale: bool = False
     not_run: list[str] = field(default_factory=list)
 
 
@@ -163,6 +173,7 @@ def plan(paths: list[str], module: str, importers: dict[str, set[str]],
     python_paths = []
     result.named, result.named_all = list(paths), bool(MEDIA_NAMES_GATE & set(paths))
     result.shipped = any(SHIPPED_SOURCE.search(path) and not UNSHIPPED_TEST.search(Path(path).name) for path in paths)
+    result.reference_scale = any(REFERENCE_SCALE_READS.match(path) for path in paths)
     changed_packages: set[str] = set()
     styles = []
     result.web_changes = [path for path in paths if path.startswith("web/") and "node_modules/" not in path]
@@ -315,6 +326,8 @@ def runs(spot: Plan, module: str, base: str = "HEAD") -> list[Run]:
     # The whole package's run, when it is planned, runs the domain test with the rest.
     if spot.shipped and f"{module}/{DOMAIN_TEST_PACKAGE}" not in spot.go_packages:
         out.append(Run("the owner's-domains test", [*GO_TEST_ONE, f"^{DOMAIN_TEST}$", f"./{DOMAIN_TEST_PACKAGE}"]))
+    if spot.reference_scale:
+        out.append(Run("the reference-scale test", REFERENCE_SCALE))
     return out
 
 
