@@ -298,6 +298,10 @@ time the interest is said is the code's to answer.
   `focus-run.ts` in `.git/revert-red/wt-4` with nothing reverted, five probe worktrees running at
   once. The same timeout at `play-group-reports.test.tsx:317`; the run's output beside it held a
   `rate_limited` problem from `problem-report-send.ts:42`, which may be another test's.
+- 2026-12-21, about 21:25 UTC, the lead's pre-commit `make spot` on main (vitest related, 100
+  files, 59 s), a documentation agent working in its worktree beside it. The same timeout at line
+  317; the file passed alone at once after, 5 tests. The spot of the commit's retry, minutes later,
+  failed it the same way.
 
 **Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
 (`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one
