@@ -129,7 +129,6 @@ export function Popover(props: PopoverProps): JSX.Element {
   const isGrown = props.tab !== undefined;
   usePlacedAtOpener(ref, props.openerRef, {
     isFromItsTop: props.isFromItsTop,
-    partOverOpener: props.partOverOpener,
     isGrownFromOpener: isGrown,
   });
   useGrownTabCloses(ref, isGrown, onClose);

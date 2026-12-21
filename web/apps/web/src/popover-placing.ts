@@ -8,7 +8,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
-import { grownPlace, listPlace, overOpenerPlace, type ScreenBox } from "./drop-down-place.ts";
+import { grownPlace, listPlace, type ScreenBox } from "./drop-down-place.ts";
 import { useLatest } from "./latest.ts";
 import { isPhoneWidth } from "./phone-width.ts";
 
@@ -51,59 +51,10 @@ export interface Placing {
    */
   readonly isFromItsTop: boolean;
   /**
-   * A selector of its part laid over the button, centre on centre, so that it looks like the button
-   * grown, where it fits (layPartOverOpener; the owner, 2026-11-03). Undefined for none: since 🔊
-   * became a menu (D774 §8), no pop-up names one.
-   */
-  readonly partOverOpener?: string | undefined;
-  /**
    * Whether it grows out of its button as a tab at its foot, laid on the button and showing what the
    * button shows (Popover's tab, grownPlace): the player's menus over the film.
    */
   readonly isGrownFromOpener?: boolean | undefined;
-}
-
-/**
- * Lays dialog, an open pop-up, with its part that partSelector finds, if it names one, over the
- * button that opened it, centre on centre (overOpenerPlace), so that it looks like the button grown,
- * where it fits there inside the room at the screen's edges; says whether it did. Its `data-placed`
- * says `grown`.
- */
-function layPartOverOpener(
-  dialog: HTMLDialogElement,
-  at: {
-    readonly partSelector: string | undefined;
-    readonly opener: DOMRect;
-    readonly box: DOMRect;
-    readonly room: ScreenBox;
-  },
-): boolean {
-  const part =
-    at.partSelector === undefined
-      ? undefined
-      : dialog.querySelector(at.partSelector)?.getBoundingClientRect();
-  if (part === undefined) {
-    return false;
-  }
-  const { box } = at;
-  const place = overOpenerPlace({
-    opener: at.opener,
-    popUp: box,
-    part: {
-      left: part.left - box.left,
-      top: part.top - box.top,
-      width: part.width,
-      height: part.height,
-    },
-    room: at.room,
-  });
-  if (place === undefined) {
-    return false;
-  }
-  dialog.setAttribute("data-placed", "grown");
-  dialog.style.setProperty("left", `${String(place.left)}px`);
-  dialog.style.setProperty("top", `${String(place.top)}px`);
-  return true;
 }
 
 /**
@@ -186,8 +137,8 @@ function layGrown(
 }
 
 /**
- * Lays the pop-up where its placing puts it other than at its button as a list is: grown out of the
- * button, beside it, or a part of it over the button. Says whether it did.
+ * Lays the pop-up where its placing puts it other than at its button as a list is, grown out of the
+ * button (layGrown), where it says so. Says whether it did.
  */
 function layAwayFromOpener(
   dialog: HTMLDialogElement,
@@ -198,13 +149,13 @@ function layAwayFromOpener(
     layGrown(dialog, boxes);
     return true;
   }
-  return layPartOverOpener(dialog, { partSelector: at.partOverOpener, ...boxes });
+  return false;
 }
 
 /**
  * Lays dialog, an open pop-up, at opener (drop-down-place.ts), inside the room at the screen's edges
- * (roomOf): its part over the button where it names one and that fits (layPartOverOpener), else as
- * a list is; on a big screen, where the room's edge cuts it, cuts it to the height shown, its content
+ * (roomOf): grown out of it where its placing says so (layAwayFromOpener), else as a list is; on a
+ * big screen, where the room's edge cuts it, cuts it to the height shown, its content
  * scrolling within it (a list, list-box.css), and brings what has focus in it, its current choice,
  * to the button (scrollFocusedToOpener). A pop-up shown from its top (isFromItsTop) has no choice to
  * lay over the button: its top is the button's, as a phone's is, and its content is not scrolled to
@@ -251,14 +202,14 @@ function layAtOpener(
  * Lays the open pop-up at the button that opened it (layAtOpener), as it opens (a layout effect,
  * so it is never drawn unplaced), again after what it holds has focused its current choice, and again as the screen changes size and as what it holds changes
  * in its place (tellPopoverContentChanged). The dialog's `data-placed`
- * says how: `at` a big screen's button, `over` a phone's, or `grown` out of it (layPartOverOpener).
+ * says how: `at` a big screen's button, `over` a phone's, or `grown` out of it (layGrown).
  */
 export function usePlacedAtOpener(
   ref: RefObject<HTMLDialogElement | null>,
   openerRef: RefObject<HTMLElement | null>,
   placing: Placing,
 ): void {
-  const { isFromItsTop, partOverOpener, isGrownFromOpener } = placing;
+  const { isFromItsTop, isGrownFromOpener } = placing;
   const layRef = useRef<() => void>(() => undefined);
   // Laid as it opens, in the same commit the modal layer opens it in (modal-layer.ts), so no frame is
   // drawn with it at its unplaced spot: a render from a hover may be painted before passive effects
@@ -273,7 +224,6 @@ export function usePlacedAtOpener(
         layAtOpener(dialog, {
           opener: openerRef.current,
           isFromItsTop,
-          partOverOpener,
           isGrownFromOpener,
         });
       }
@@ -298,12 +248,12 @@ export function usePlacedAtOpener(
       dialog.removeEventListener(contentChangedEvent, lay);
       sized?.disconnect();
     };
-  }, [ref, openerRef, isFromItsTop, partOverOpener, isGrownFromOpener]);
+  }, [ref, openerRef, isFromItsTop, isGrownFromOpener]);
   // Laid again once what it holds has focused its current choice, in its own passive effects, which
   // run before these: the choice is brought to the button.
   useEffect(() => {
     layRef.current();
-  }, [isFromItsTop, partOverOpener, isGrownFromOpener]);
+  }, [isFromItsTop, isGrownFromOpener]);
 }
 
 /**
