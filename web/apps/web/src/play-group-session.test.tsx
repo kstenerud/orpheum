@@ -156,7 +156,8 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   // The playback batch's board 38: a guest by link alone has no library to keep watching from.
-  it("tells a guest by link who ended the session, offering Close alone, over the page that it is over", async () => {
+  // D778 §4: its one button is OK, which leaves for where every dead end goes (play-group-over.test.tsx).
+  it("tells a guest by link who ended the session, offering OK alone, over the page that it is over", async () => {
     window.localStorage.setItem(
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
@@ -172,8 +173,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const dialog = mounted.container.querySelector('dialog[role="alertdialog"]');
     expect(dialog?.querySelector("h2")?.textContent).toBe("Karl ended the session");
     expect(buttonWithText(mounted.container, "Keep watching on your own")).toBeUndefined();
-    await click(buttonWithText(mounted.container, "Close"));
-    expect(mounted.container.querySelector("dialog")).toBeNull();
+    expect(buttonWithText(mounted.container, "Close")).toBeUndefined();
+    expect(dialog?.querySelectorAll("button")).toHaveLength(1);
+    expect(buttonWithText(mounted.container, "OK")).toBeDefined();
     expect(mounted.container.textContent).toContain("The host ended the session.");
     mounted.unmount();
   });

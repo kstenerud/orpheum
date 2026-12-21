@@ -150,17 +150,17 @@ export const enTogether = {
       stopped: "Casting stopped. You can close this page.",
       receiverGone: "The device that played was gone too long. You can close this page.",
       joinAgain: "Join again",
-      // A guest by link's way on from the page, signed in to nothing (D774 §4).
-      toSignIn: "Go to the sign-in page",
     },
     // A guest's pop-up as their host ends the session (together-ended.tsx, the playback batch's
-    // board 38); theFilm names a film whose title the guest cannot read, signed in to nothing.
+    // board 38); theFilm names a film whose title the guest cannot read, signed in to nothing, and
+    // ok is a guest by link's one button, which leaves for where every dead end goes (D778 §4).
     ended: {
       heading: "{{host}} ended the session",
       watchedUpTo: "You watched {{film}} together up to {{position}}.",
       theFilm: "the film",
       keepWatching: "Keep watching on your own",
       close: "Close",
+      ok: "OK",
     },
     // Said on the home page a signed-in guest is taken to as their session ends (notice.ts); sent
     // away for the host's connection (uploadFull), they stay on the session's page with Join again.

@@ -15,22 +15,28 @@ import { useTitleReadIfAny } from "./title-read.ts";
 import type { EndedSession } from "./together-ended-session.ts";
 
 /**
- * The pop-up that tells a guest their host ended the session (board 38): the host's chip and name,
- * and how far the group watched its film. A guest signed in here may keep watching the film on their
- * own from there, played as their own (WhoseFilm), the membership forgotten already; a guest by link
- * alone has no library to play it from, and has Close alone (the playback batch's plan, §1).
+ * The pop-up that tells a guest their session ended: their host ending it (board 38), the host's chip
+ * and name and how far the group watched its film; else, where no host is known (ended undefined),
+ * why, in the words told. A guest signed in here may keep watching the film on their own from there,
+ * played as their own (WhoseFilm), the membership forgotten already; a guest by link alone has no
+ * library to play it from, and has one button (the playback batch's plan, §1): Close, or, where
+ * onOk is given, OK, which does it (D778 §4: where every dead end goes).
  */
 export function SessionEndedDialog(props: {
-  readonly ended: EndedSession;
+  readonly ended: EndedSession | undefined;
+  /** What the pop-up says where no host is known (ended undefined): why the session is over. */
+  readonly told?: string | undefined;
   /** Whether the guest is signed in here, with a library to play the film from and read its title by. */
   readonly isSignedIn: boolean;
   readonly onClose: () => void;
+  /** Where given, the one button is OK, which does this in place of closing (D778 §4). */
+  readonly onOk?: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { navigation } = useServices();
-  const { ended, onClose } = props;
-  const heading = t("together.ended.heading", { host: ended.hostName });
-  const { film } = ended;
+  const { ended, onClose, onOk } = props;
+  const heading = useEndedHeading(ended, props.told);
+  const film = ended?.film;
   const keepWatching =
     film !== undefined && props.isSignedIn ? (
       <button
@@ -58,21 +64,44 @@ export function SessionEndedDialog(props: {
       onClose={onClose}
       footer={
         <>
-          <button type="button" {...(keepWatching === null ? arrivalMark : {})} onClick={onClose}>
-            {t("together.ended.close")}
+          <button
+            type="button"
+            {...(keepWatching === null ? arrivalMark : {})}
+            onClick={onOk ?? onClose}
+          >
+            {onOk === undefined ? t("together.ended.close") : t("together.ended.ok")}
           </button>
           {keepWatching}
         </>
       }
     >
       <Stack space="3">
-        <Cluster space="3">
-          <PersonChip letters={chipLetter(ended.hostName)} joinOrder={ended.hostJoinOrder} />
-          <h2>{heading}</h2>
-        </Cluster>
+        <EndedHeading ended={ended} heading={heading} />
         {film === undefined ? null : <WatchedUpTo film={film} isSignedIn={props.isSignedIn} />}
       </Stack>
     </ModalDialog>
+  );
+}
+
+/** What the pop-up is headed: who ended the session, else, no host known, why it is over (told). */
+function useEndedHeading(ended: EndedSession | undefined, told: string | undefined): string {
+  const { t } = useTranslation();
+  return ended === undefined ? (told ?? "") : t("together.ended.heading", { host: ended.hostName });
+}
+
+/** The pop-up's heading, after the chip of the host who ended the session where one is known. */
+function EndedHeading(props: {
+  readonly ended: EndedSession | undefined;
+  readonly heading: string;
+}): JSX.Element {
+  const { ended } = props;
+  return (
+    <Cluster space="3">
+      {ended === undefined ? null : (
+        <PersonChip letters={chipLetter(ended.hostName)} joinOrder={ended.hostJoinOrder} />
+      )}
+      <h2>{props.heading}</h2>
+    </Cluster>
   );
 }
 

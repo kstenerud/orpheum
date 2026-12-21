@@ -72,10 +72,11 @@ export interface LinkRead {
 }
 
 /**
- * Where Decline sends a guest where the server names no project site, until there is one to send
- * them to (D772 §3).
+ * Where every dead end sends its person, until the Orpheum home page is up to send them to (D778
+ * §4): Decline where the server names no project site (D772 §3), and a guest by link's OK as their
+ * session ends (together-viewer-outside.tsx).
  */
-const declinedToWhereNoSite = "https://www.google.com";
+export const deadEndsDestination = "https://www.google.com";
 
 /**
  * Whether the link of secret would admit its holder now, asked before its form shows where it may
@@ -94,7 +95,7 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
   const [read, setRead] = useState<{ readonly secret: string } & LinkRead>({
     secret,
     state: "asking",
-    declinedTo: declinedToWhereNoSite,
+    declinedTo: deadEndsDestination,
   });
   useEffect(() => {
     if (!isJoinShown) {
@@ -106,7 +107,7 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
         setRead({
           secret,
           state: answer.isAdmitted ? "admits" : "refused",
-          declinedTo: answer.website ?? declinedToWhereNoSite,
+          declinedTo: answer.website ?? deadEndsDestination,
         });
       }
     });
@@ -114,5 +115,5 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
       isCurrent = false;
     };
   }, [checkLink, secret, isJoinShown]);
-  return read.secret === secret ? read : { state: "asking", declinedTo: declinedToWhereNoSite };
+  return read.secret === secret ? read : { state: "asking", declinedTo: deadEndsDestination };
 }

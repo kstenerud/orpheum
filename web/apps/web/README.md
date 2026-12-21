@@ -524,9 +524,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   the owner, 2026-10-30; VQ193). As the group's film stops, a signed-in guest waits on its Play page,
   saying so, never sent back to `/together`, which stays a guest by link's landing (D774 §2). A member with no device on the session's page is said away, in
   who is here and on the host's list of people. A guest by link alone comes back by the same link in
-  the same browser (D267 §1). `src/play-group-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page,
-  with Go to the sign-in page as their way on, and a spent membership's refused way back to the
-  server shows nothing over it (D774 §4; `src/loader-path-refused.test.tsx`); a
+  the same browser (D267 §1). `src/play-group-shell.test.tsx`; on devices, VQ172. Their session ended, a guest by link alone is told so on that page
+  and in a dialog over it, whose OK goes where every dead end goes (`deadEndsDestination`,
+  `https://www.google.com` today, as Decline with no site; D778 §4, amending D774 §4's sign-in;
+  `src/play-group-over.test.tsx`), and a spent membership's refused way back to the server shows
+  nothing over it (D774 §4; `src/loader-path-refused.test.tsx`); a
   signed-in guest is taken home and told why there, in the shell's one notice (`src/notice.ts`, a
   pop-up, the shared modal dialog, closed by its OK, a press outside it or Back, or gone at the next
   screen; the owner, 2026-10-29), but for one sent away for the host's connection, who

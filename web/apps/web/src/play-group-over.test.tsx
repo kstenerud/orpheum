@@ -13,6 +13,7 @@ import { currentNotice, dismissNotice } from "./notice.ts";
 import {
   buttonWithText,
   click,
+  fire,
   mount,
   refusal,
   servedBy,
@@ -59,15 +60,20 @@ beforeEach(() => {
 async function endedFor(
   reason: TogetherEndReason,
   token: string | undefined,
-): Promise<{ readonly mounted: Mounted; readonly services: Services }> {
+): Promise<{
+  readonly mounted: Mounted;
+  readonly services: Services;
+  readonly place: ReturnType<typeof fakePlace>;
+}> {
   window.localStorage.setItem(
     "orpheum.together.viewer",
     JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
   );
   const server = fakeTogetherServer();
+  const place = fakePlace(token === undefined ? "/together" : "/play/5");
   const services = {
     ...servedBy({ ...iceOfSessionOne, "GET /me/together": [200, { sessions: [] }] }, [], token),
-    navigation: createNavigation(fakePlace(token === undefined ? "/together" : "/play/5")),
+    navigation: createNavigation(place),
     openTogetherSocket: server.openSocket,
   };
   const mounted = await mount(
@@ -78,7 +84,7 @@ async function endedFor(
   await server.accept();
   await server.say(welcome);
   await server.say({ type: "ended", reason });
-  return { mounted, services };
+  return { mounted, services, place };
 }
 
 // A page that said only "You can close this page" stopped a signed-in guest's app as their session
@@ -220,15 +226,38 @@ describe("a Watch Together guest's page as their session ends", () => {
     mounted.unmount();
   });
 
-  it.each<TogetherEndReason>(["hostEnded", "ejected", "gone"])(
-    "offers a guest by link alone the server's sign-in from the page as the session ends (%s), and a reload shows the sign-in (D774 §4)",
-    async (reason) => {
-      const { mounted, services } = await endedFor(reason, undefined);
+  it.each<[TogetherEndReason, string]>([
+    ["hostEnded", "Karl ended the session"],
+    ["ejected", "The host removed you from the session. You can close this page."],
+    ["gone", "This session is over. You can close this page."],
+  ])(
+    "tells a guest by link alone in a dialog that the session ended (%s), whose OK goes where every dead end goes (D778 §4)",
+    async (reason, told) => {
+      const { mounted, place } = await endedFor(reason, undefined);
+      await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+      expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(told);
       expect(window.sessionStorage.getItem("orpheum.together.endedHere")).not.toBeNull();
-      await click(buttonWithText(mounted.container, "Go to the sign-in page"));
-      expect(services.navigation.route()).toEqual({ screen: "home" });
+      await click(buttonWithText(document.body, "OK"));
+      expect(place.left).toEqual(["https://www.google.com"]);
       expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
       mounted.unmount();
     },
   );
+
+  it("goes on as OK does where a guest by link closes the dialog by Escape, the page under it having nowhere to go (D778 §4)", async () => {
+    const { mounted, place } = await endedFor("hostEnded", undefined);
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+    await fire(document.querySelector("dialog"), new Event("cancel", { cancelable: true }));
+    expect(place.left).toEqual(["https://www.google.com"]);
+    expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
+    mounted.unmount();
+  });
+
+  it("keeps Join again, and no dialog, for a guest by link sent away for the host's connection (D778 §4)", async () => {
+    const { mounted, place } = await endedFor("uploadFull", undefined);
+    expect(buttonWithText(mounted.container, "Join again")).toBeDefined();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(place.left).toEqual([]);
+    mounted.unmount();
+  });
 });

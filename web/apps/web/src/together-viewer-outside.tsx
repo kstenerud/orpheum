@@ -11,6 +11,7 @@ import { SessionEndedDialog } from "./together-ended-code.tsx";
 import type { EndedSession } from "./together-ended-session.ts";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
+import { deadEndsDestination } from "./together-joining.ts";
 import { forgetEndedHere } from "./together-storage.ts";
 import { ViewerPage } from "./together-viewer-tap.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -47,10 +48,11 @@ export function NoSessionHere(props: {
 /**
  * Why the session is over for this viewer, and that the page has nothing more to show; or, sent away
  * because the host's connection could not carry everyone, a way back in (D286 §5). Words, where
- * given, say why in place of the reason's own sentence (D675 §10). Ended by its host, as read when it
- * ended, the guest by link alone is told so first by the session's pop-up (board 38), Close alone in
- * it, over this page. A guest by link alone, signed in to nothing, has somewhere to go from it, the
- * server's sign-in (D774 §4); a signed-in guest has the shell's navigation around it.
+ * given, say why in place of the reason's own sentence (D675 §10). A guest by link alone, signed in
+ * to nothing, is told it in the session's pop-up over this page (SessionEndedDialog): their host
+ * ending it, as read when it ended (board 38), else why; its OK goes where every dead end goes
+ * (deadEndsDestination), the session no longer noted as ended here (D778 §4, amending D774 §4's
+ * sign-in). A signed-in guest has the shell's navigation around it, and goes home from it.
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
@@ -59,52 +61,42 @@ export function SessionOver(props: {
   readonly onAgain: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const { navigation } = useServices();
+  const token = useToken();
   const [isEndedShown, setIsEndedShown] = useState(true);
+  const told = props.words ?? t(`together.over.${overReason(props.reason)}`);
+  const isSentAway = props.reason === "uploadFull";
+  const isLinkGuest = token === undefined;
+  const isDialogShown = isEndedShown && !isSentAway && (isLinkGuest || props.ended !== undefined);
+  // A guest by link's one way on: closed by Escape, Back or a press outside, the pop-up goes on as
+  // its OK does, since the page under it has nowhere to go (D778 §4).
+  const goOn = (): void => {
+    forgetEndedHere(tabStorage());
+    navigation.leave(deadEndsDestination);
+  };
   return (
     <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
-      <output>{props.words ?? t(`together.over.${overReason(props.reason)}`)}</output>
-      {props.ended === undefined || !isEndedShown ? null : (
+      <output>{told}</output>
+      {isDialogShown ? (
         <SessionEndedDialog
           ended={props.ended}
+          told={told}
           isSignedIn={false}
-          onClose={() => {
-            setIsEndedShown(false);
-          }}
+          onClose={
+            isLinkGuest
+              ? goOn
+              : () => {
+                  setIsEndedShown(false);
+                }
+          }
+          onOk={isLinkGuest ? goOn : undefined}
         />
-      )}
-
-      {props.reason === "uploadFull" ? (
+      ) : null}
+      {isSentAway ? (
         <button type="button" onClick={props.onAgain}>
           {t("together.over.joinAgain")}
         </button>
-      ) : (
-        <ToTheSignIn />
-      )}
+      ) : null}
     </ViewerPage>
-  );
-}
-
-/**
- * The way on from a guest by link's ended session, signed in to nothing: the server's sign-in, in
- * place, the session no longer noted as ended here, so a reload shows the sign-in and what fails
- * there is said (D774 §4). None for a signed-in guest, whose shell is around the page.
- */
-function ToTheSignIn(): JSX.Element | null {
-  const { t } = useTranslation();
-  const { navigation } = useServices();
-  const token = useToken();
-  if (token !== undefined) {
-    return null;
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        forgetEndedHere(tabStorage());
-        navigation.replace({ screen: "home" });
-      }}
-    >
-      {t("together.over.toSignIn")}
-    </button>
   );
 }
