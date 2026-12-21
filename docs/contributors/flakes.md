@@ -308,6 +308,12 @@ while held (`isHeld`, a Leave's `hold()`); a `pause` or `seeking` between the te
 the stall's timer settles it (`waitsWhilePlaying`); or the playback is attached again after the
 interest, the stall fired at the watch being stopped. The file passed three runs of three alone.
 
+**Tried 2026-12-21, about 19:35 UTC:** eight runs of the file alone with every core held busy by
+spinning shells: eight passed. CPU load alone does not bring it back; each failure so far came with
+other web test runs beside it (spot's, revert-red's probes), so what they share (the vitest pool,
+the fake server's rate limit, which the `rate_limited` beside the last one hints at) is the next
+suspect.
+
 **Next step:** run the file under load (two web test runs at once) until it fails, with the count of
 `attachOn` calls and of reports in flight when the stall fires logged; that names which of the three
 it is.
