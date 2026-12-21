@@ -364,6 +364,9 @@ export function drawnAll<E extends Element = Element>(selector: string): E[] {
 export const anAdmin: WalkAnswers = {
   "GET /me": { ...viewer, role: "admin", isAdmin: true },
   "GET /client-settings": {},
+  // /r#…'s link, an invitation, so the page draws its form, not the notice of a link that does not
+  // work (D778 §3).
+  "POST /registration/link": { isInvitation: true, isReset: false },
   // The first-time pages (D527 §3): one media folder holding three folders to offer.
   "GET /nodes": {
     nodes: [{ name: "local", isConnected: true, rootPaths: ["/media"] }],
