@@ -1,9 +1,0 @@
-/* SPDX-License-Identifier: MPL-2.0 */
-
-/* Watch Together on the cast's remote (together-on-the-remote.tsx, D440 §5): the slider row, then
-   Talk and Watch Together's button side by side, in a Stack (layout.tsx). */
-.together-on-the-remote__buttons {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-}

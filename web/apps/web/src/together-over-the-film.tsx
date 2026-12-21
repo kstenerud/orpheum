@@ -1,182 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import "./together-over-the-film.css";
-
 import {
   expectedGroupPositionMs,
   type TogetherSnapshot,
 } from "@orpheum/sdk/together-connection-snapshot";
 import type { TFunction } from "i18next";
-import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes, type NoteTold } from "./corner-notes.tsx";
 import { clockText } from "./date-time-text.ts";
 import { chipLetter } from "./person-chip.tsx";
 import { useLinkGuest } from "./play-guest.ts";
 import { useFilmsStageAround } from "./drawn-film-stage.ts";
-import { IconButton } from "./icon-button.tsx";
-import { TogetherIcon } from "./icons.tsx";
-import { GrownFromOpener } from "./popover.tsx";
-import { LaterScreen } from "./screen-load.tsx";
-import { signMark } from "./sign-mark.tsx";
-import { TogetherDialog } from "./together-dialog-code.tsx";
-import { CanStartTogetherContext } from "./together-can-start.ts";
-import { useMembership, useSessionHere } from "./together-membership.ts";
-import { useHostedElsewhereHere } from "./together-mine.ts";
-import { PanelInTheDialogContext } from "./together-panel-place.tsx";
-import {
-  forgetDialogBody,
-  placeDialogBody,
-  useClosedAsThePanelGoes,
-  useForgetsTheDialogBodyAsItGoes,
-  useHasPanel,
-  usePanelsBox,
-} from "./together-panel-move.ts";
+import { useSessionHere } from "./together-membership.ts";
 import { eventText, isAction } from "./together-events.ts";
 import { useTellsYourPoorLink } from "./together-poor-link.ts";
-import {
-  rosterNamesShown,
-  shownName,
-  useCastReceived,
-  type SessionState,
-} from "./session-store.ts";
+import { rosterNamesShown, shownName, type SessionState } from "./session-store.ts";
 
 /**
- * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens
- * while that is open. Its children are drawn once, into a box of their own, which is what moves, and
- * are told whether it is in the dialog (PanelInTheDialogContext). Where isHomeHidden, as on the
- * cast's remote, whose Watch Together button holds the rest (D440 §5, §6), it shows only in the
- * dialog: on its page it stays drawn, unseen, so what it holds goes on.
+ * A session's panel, drawn where it stands on its page. Where isHomeHidden, as on a guest's page
+ * while it casts the group's film (play-group.tsx), it stays drawn, unseen, so what it holds goes on.
  */
 export function TogetherPanel(props: {
   readonly children: ReactNode;
   readonly isHomeHidden?: boolean | undefined;
 }): JSX.Element {
-  const { box, homeRef, isInTheDialog } = usePanelsBox();
   return (
-    <div ref={homeRef} className="together-panel" hidden={props.isHomeHidden === true}>
-      {createPortal(
-        <PanelInTheDialogContext value={isInTheDialog}>{props.children}</PanelInTheDialogContext>,
-        box,
-      )}
+    <div className="together-panel" hidden={props.isHomeHidden === true}>
+      {props.children}
     </div>
-  );
-}
-
-/**
- * What Watch Together's button offers with no session here: the start, to one who may host, or the
- * session the person hosts on another device, said to be on there and offered to move here (D442 §2),
- * never the start then, which would end it. A device receiving a cast offers no start: it plays the
- * cast's session, not one of its own (PlaysAlong, D88), nor a move here, even of the session its
- * person hosts: a receiver is passive, and takes no cast over (D446 §4).
- */
-function useWhatTheButtonOffers(canStart: boolean): {
-  readonly showsStart: boolean;
-  readonly showsElsewhere: boolean;
-  /** How many are in the session this page is in, this page's person among them; 0 in none. */
-  readonly count: number;
-} {
-  const hosting = useMembership(tabStorage, "host");
-  const viewing = useMembership(browserStorage, "viewer");
-  const session = useSessionHere();
-  const isReceiving = useCastReceived() !== undefined;
-  const elsewhere = useHostedElsewhereHere();
-  const isFree = hosting === undefined && viewing === undefined && !isReceiving;
-  const showsElsewhere = isFree && elsewhere !== undefined;
-  return {
-    showsStart: canStart && isFree && !showsElsewhere,
-    showsElsewhere,
-    count: session?.people.length ?? 0,
-  };
-}
-
-/**
- * Watch Together's one button (D440 §6), on the cast's remote (together-on-the-remote.tsx), or
- * over a film (isOverVideo), its sign struck from the player for the chips (D753): the panel moved
- * into the dialog it opens, or, with no session, the start to one who may host. In a session it
- * carries how many are in it, you among them (D740, board 22).
- */
-export function TogetherButton(props: {
-  readonly isOverVideo: boolean;
-  readonly onOpenChange: (isOpen: boolean) => void;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const isOn = useHasPanel();
-  const canStart = use(CanStartTogetherContext);
-  const { showsStart, showsElsewhere, count } = useWhatTheButtonOffers(canStart);
-  const [isOpen, setIsOpen] = useState(false);
-  const openerRef = useRef<HTMLDivElement>(null);
-  const { onOpenChange } = props;
-  const openOrClose = useCallback(
-    (isNowOpen: boolean): void => {
-      if (!isNowOpen) {
-        forgetDialogBody();
-      }
-      setIsOpen(isNowOpen);
-      onOpenChange(isNowOpen);
-    },
-    [onOpenChange],
-  );
-  useForgetsTheDialogBodyAsItGoes();
-  useClosedAsThePanelGoes(isOpen, openOrClose);
-  // Open, it stays while the session it started is had back and its panel drawn.
-  if (!isOn && !showsStart && !showsElsewhere && !isOpen) {
-    return null;
-  }
-  return (
-    <span className={props.isOverVideo ? "player-overlay__together" : "together-button"}>
-      <IconButton
-        ref={openerRef}
-        label={t(buttonLabel(isOn, showsElsewhere))}
-        icon={<TogetherIcon />}
-        mark={signMark(isOn)}
-        isOverVideo={props.isOverVideo}
-        onClick={() => {
-          openOrClose(true);
-        }}
-      />
-      {isOn && count > 0 ? (
-        // How many watch, you among them, on the button (D740, board 22); the panel names them.
-        <span className="together-button__count" aria-hidden="true">
-          {count}
-        </span>
-      ) : null}
-      {isOpen ? (
-        <GrownFromOpener
-          openerRef={props.isOverVideo ? openerRef : undefined}
-          tab={<TogetherIcon />}
-        >
-          <TogetherDialogOverTheFilm
-            onClose={() => {
-              openOrClose(false);
-            }}
-          />
-        </GrownFromOpener>
-      ) : null}
-    </span>
-  );
-}
-
-/** What the button says: the session on here, on another device of the host's, or none. */
-function buttonLabel(isOn: boolean, isElsewhere: boolean): string {
-  if (isOn) {
-    return "status.togetherOn";
-  }
-  return isElsewhere ? "status.togetherElsewhere" : "status.together";
-}
-
-/**
- * Watch Together's dialog, the tray's (TogetherDialog, its code loaded as the tray's is), opened over
- * the film with a place under its controls the session's panel is moved into (D433 §2).
- */
-function TogetherDialogOverTheFilm(props: { readonly onClose: () => void }): JSX.Element {
-  return (
-    <LaterScreen resetKey="together-dialog">
-      <TogetherDialog onClose={props.onClose} panelPlace={<div ref={placeDialogBody} />} />
-    </LaterScreen>
   );
 }
 

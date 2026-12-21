@@ -53,7 +53,7 @@ export function NowPlayingPlace(props: {
 }
 
 /**
- * Watch Together's dialog while the tab's session panel is open (session-panel-open.ts): the company
+ * The session sheet while the tab's session panel is open (session-panel-open.ts): either chip's
  * chip's press, or an old address of the pages it replaced. Drawn beside the bar, not in it, so a
  * session started in it, which turns the idle bar to the playing one, keeps it where it stood.
  */

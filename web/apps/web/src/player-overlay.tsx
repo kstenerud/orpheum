@@ -122,7 +122,7 @@ function OverlayOver(props: {
     pictureRef: props.pictureRef,
     convenienceRef,
   };
-  // Watch Together's dialog, opened by the company chip through the tab's panel, holds it too.
+  // The session sheet, opened by either chip through the tab's panel, holds it too.
   const isPanelOpen = useSessionPanelOpen();
   const overlay = useOverlay(refs, {
     hasOffer,

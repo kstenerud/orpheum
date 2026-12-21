@@ -79,18 +79,6 @@ export function usePrefetchedHostedDetails(): void {
   }, [api, sessionId]);
 }
 
-/**
- * Reads the session's details again, by onChanged, once the group plays a film they do not name,
- * isNamedElse: its name and length, which the details carry (TogetherPlays).
- */
-export function useReadAgainWhenNamedElse(isNamedElse: boolean, onChanged: () => void): void {
-  useEffect(() => {
-    if (isNamedElse) {
-      onChanged(); // its name and length, which the details carry
-    }
-  }, [isNamedElse, onChanged]);
-}
-
 /** Whether a failure to read the session means it is over: ended, or no longer the host's. */
 function isSessionOver(cause: unknown): boolean {
   return cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden");

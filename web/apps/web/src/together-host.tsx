@@ -17,7 +17,6 @@ import { useGoesToAFilmPutOnForTheGroup, useLeadingPlayer } from "./together-lea
 import { useHostsSessionOver, usePausesAsTheSessionMovesAway } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { NewsOfOthers, OnTheFilmsStage, TogetherPanel } from "./together-over-the-film.tsx";
-import { OnlyOnThePanelsPage } from "./together-panel-place.tsx";
 import { HostVoiceControls } from "./together-voice.tsx";
 import { useTogether, useToldCannotKeepUp } from "./use-together.ts";
 
@@ -114,9 +113,7 @@ function HostLeading(
       </OnTheFilmsStage>
       <NewsOfOthers snapshot={snapshot} video={video} />
       <TogetherPanel>
-        <OnlyOnThePanelsPage>
-          <p>{t("together.hostPlaying")}</p>
-        </OnlyOnThePanelsPage>
+        <p>{t("together.hostPlaying")}</p>
         <TogetherNews snapshot={snapshot} />
         <HostVoiceControls />
       </TogetherPanel>

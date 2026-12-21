@@ -126,8 +126,6 @@
   /* The name under an icon of the navigation's rail (D722 §2): the smallest text the app draws. */
   --font-size-rail-label: 0.75rem;
   --font-size-small: 0.875rem;
-  /* A count on a button, as Watch Together's how many watch (D740, board 22). */
-  --font-size-badge: 0.6875rem;
   --font-size-body: 1rem;
   --font-size-h3: 1.0625rem;
   --font-size-h2: 1.25rem;
@@ -155,8 +153,6 @@
 
   /* A control is at least a fingertip tall (44 pixels). */
   --size-control: 2.75rem;
-  /* A count's pill on a button, its height and least width (--font-size-badge). */
-  --size-badge: 1.125rem;
 
   /*
    * The player's controls (the UI revamp's components.md, the owner's values): each surface's button,

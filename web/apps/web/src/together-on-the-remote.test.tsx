@@ -8,17 +8,8 @@ import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk/together-voice";
 import { act, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
-import {
-  buttonNamed,
-  buttonWithText,
-  enter,
-  mount,
-  servedBy,
-  settleUntil,
-  type Mounted,
-} from "./test-dom.tsx";
+import { buttonWithText, enter, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { CanStartTogetherContext } from "./together-can-start.ts";
 import { TogetherOnTheRemote } from "./together-on-the-remote.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
 import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
@@ -71,22 +62,15 @@ function hosting(): ReturnType<typeof servedBy> {
   return servedBy({ "GET /together/3": [200, hostedSession] }, [], "token");
 }
 
-function Remote(props: {
-  readonly voice: VoiceInUse | undefined;
-  readonly canStart?: boolean;
-}): JSX.Element {
+function Remote(props: { readonly voice: VoiceInUse | undefined }): JSX.Element {
   return (
-    <CanStartTogetherContext value={props.canStart ?? false}>
-      <section className="cast-remote">
-        <SessionVoiceContext value={props.voice}>
-          <TogetherOnTheRemote />
-        </SessionVoiceContext>
-      </section>
-    </CanStartTogetherContext>
+    <section className="cast-remote">
+      <SessionVoiceContext value={props.voice}>
+        <TogetherOnTheRemote />
+      </SessionVoiceContext>
+    </section>
   );
 }
-
-const onLabel = "Watch Together is on: its controls";
 
 it("shows the one Voices ↔ Film slider on the remote, which sets how loud every voice plays here and no one's own (D440 §5, D768 §5)", async () => {
   const set: [number, number][] = [];
@@ -115,45 +99,9 @@ it("shows the one Voices ↔ Film slider on the remote, which sets how loud ever
   setVoicesBalance(0.5);
 });
 
-it("opens the host's Watch Together dialog from the remote, the people, Invite and End, and no volume the row carries (D440 §6, §8)", async () => {
-  mounted = await mount(withServices(<Remote voice={voiceNoting([])} />, hosting()));
-  const button = document.querySelector<HTMLButtonElement>(
-    `.cast-remote :is(button, [role=button])[aria-label="${onLabel}"]`,
-  );
-  if (button === null) {
-    throw new Error("no Watch Together button on the remote");
-  }
-  // The host's panel is drawn for the dialog alone: nothing of it shows on the remote's page.
-  expect(document.querySelector(".cast-remote .together-panel")?.hasAttribute("hidden")).toBe(true);
-  await act(async () => {
-    button.click();
-    await Promise.resolve();
-  });
-  await settleUntil(() => document.querySelector("dialog[open] .together-voice") !== null);
-  const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
-  if (dialog === null) {
-    throw new Error("no dialog");
-  }
-  await settleUntil(() => buttonWithText(dialog, "End session for everyone") !== undefined);
-  expect(dialog.textContent).toContain("People");
-  // The row carries the voices' volume: the dialog repeats it not, nor any person's beside their name.
-  expect(dialog.querySelector("input[type=range]")).toBeNull();
-  expect(dialog.textContent).not.toContain("Dan's voice");
-});
-
-it("offers the voices' tap on the remote's page where they wait for one, not in the hidden panel", async () => {
+it("offers the voices' tap on the remote's page where they wait for one, and in no panel (D752 §4)", async () => {
   mounted = await mount(withServices(<Remote voice={voiceNoting([], true)} />, hosting()));
   const tap = buttonWithText(document.body, "Tap to hear everyone's voices");
   expect(tap).toBeDefined();
   expect(tap?.closest(".together-panel")).toBeNull();
-});
-
-it("offers Watch Together's button with no session to one who may start one, and nothing else, on the remote (D440 §6)", async () => {
-  mounted = await mount(withServices(<Remote voice={undefined} canStart />));
-  expect(buttonNamed(document.body, "Watch Together")).toBeDefined();
-  expect(document.querySelector(".cast-remote .volume-row")).toBeNull();
-  expect(document.querySelector(".cast-remote .together-panel")).toBeNull();
-  mounted.unmount();
-  mounted = await mount(withServices(<Remote voice={undefined} />));
-  expect(buttonNamed(document.body, "Watch Together")).toBeUndefined();
 });

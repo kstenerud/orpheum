@@ -7,9 +7,6 @@
  */
 export const enStatus = {
   status: {
-    together: "Watch Together",
-    togetherOn: "Watch Together is on: its controls",
-    togetherElsewhere: "Watch Together is on, on another of your devices",
     cast: "Play on",
     castingReady: "Casting to {{name}}, ready",
     castingFilm: "Casting {{film}} to {{name}}",

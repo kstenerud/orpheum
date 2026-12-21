@@ -219,7 +219,6 @@ export const enTogether = {
     hostHere: "Host from here",
     nothingPlays: "Nothing is playing",
     backToTheFilm: "Back to the film",
-    castingTo: "Casting to {{name}}.",
     makeLinkHeading: "Invite someone",
     // The invite's dialog (D740's slice 5): who the link is for; a link gives no control (D752 §7).
     inviteHeading: "Invite someone to watch with you",

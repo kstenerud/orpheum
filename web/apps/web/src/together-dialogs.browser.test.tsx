@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The tray's Watch Together dialog (together-dialog.tsx, together-people.tsx) as a real browser runs
- * it, by the dialogs' rules (dialogs-spec, D538 §2–§4): Invite someone is drawn in the place of the
+ * The session sheet's Watching with (together-watching-with.tsx, together-people.tsx), Watch
+ * Together's one place (D752 §4), as a real browser runs it, by the dialogs' rules (dialogs-spec, D538 §2–§4): Invite someone is drawn in the place of the
  * session's controls, inside the dialog (D752 §4), and starts on its one field, the ring showing;
  * Cancel brings the controls back, focus on Invite someone; a click, a tap, the keyboard and a
  * remote's arrows and OK reach it alike; and it stays inside the screen at each width.
@@ -21,7 +21,8 @@ import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { onTelevision } from "./test-television.ts";
-import { TogetherDialog } from "./together-dialog.tsx";
+import { theSheetsDevices } from "./test-together.ts";
+import { SessionSheet } from "./session-sheet.tsx";
 
 const karl = { id: 1, name: "Karl", isHost: true };
 
@@ -37,13 +38,13 @@ beforeEach(async () => {
   input = startInput({ goBack: () => false });
   await page.viewport(1280, 800);
   const services = servedBy(
-    {
-      "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
-    },
+    { ...theSheetsDevices, "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }] },
     [],
     "token",
   );
-  mounted = await mount(withInputLayer(<TogetherDialog onClose={() => undefined} />, services));
+  mounted = await mount(
+    withInputLayer(<SessionSheet section="watchingWith" onClose={() => undefined} />, services),
+  );
   await settleAnswers();
 });
 
@@ -66,14 +67,13 @@ function button(text: string): HTMLElement {
   return found;
 }
 
-/** The heading shown: the invite's where it is drawn, else the dialog's. */
+/** The heading shown: the invite's where it is drawn, else the sheet's name. */
 function shownHeading(): string | undefined {
   const shown = document.querySelector("dialog[open]:not([data-replaced])");
   return (
-    (
-      shown?.querySelector(".watch-together__invite > h3") ??
-      shown?.querySelector(".modal-dialog__head")
-    )?.textContent ?? undefined
+    shown?.querySelector(".watch-together__invite > h3")?.textContent ??
+    shown?.getAttribute("aria-label") ??
+    undefined
   );
 }
 
@@ -89,7 +89,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
     expect(document.querySelectorAll("dialog[open]:not([data-replaced])")).toHaveLength(1);
     expect(isOnTheField()).toBe(true);
     await userEvent.click(button("Cancel"));
-    expect(shownHeading()).toBe("Watch Together");
+    expect(shownHeading()).toBe("Playing on and watching with");
     expect(document.activeElement).toBe(button("Invite someone"));
   });
 
@@ -97,7 +97,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
     tapOn(button("Invite someone"));
     await expect.poll(shownHeading).toBe("Invite someone to watch with you");
     tapOn(button("Cancel"));
-    await expect.poll(shownHeading).toBe("Watch Together");
+    await expect.poll(shownHeading).toBe("Playing on and watching with");
     expect(document.activeElement).toBe(button("Invite someone"));
   });
 
@@ -108,7 +108,7 @@ describe("Watch Together's Invite someone, by every way of pressing it", () => {
     expect(isRingShown()).toBe(true);
     button("Cancel").focus();
     await userEvent.keyboard("{Enter}");
-    expect(shownHeading()).toBe("Watch Together");
+    expect(shownHeading()).toBe("Playing on and watching with");
     expect(document.activeElement).toBe(button("Invite someone"));
   });
 
@@ -160,15 +160,21 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     );
   }
 
-  /** Whether the shown dialog is on the screen with its body whole, none of it scrolled away. */
+  /**
+   * Whether the shown sheet is on the screen with the invite whole in its body's view, none of it
+   * scrolled away. The sheet holds Playing on above Watching with, so its body may scroll; the
+   * invite is what must be seen whole (D752 §4).
+   */
   function isShownWhole(): boolean {
     const shown = document.querySelector("dialog[open]:not([data-replaced])");
-    const body = shown?.querySelector(".modal-dialog__body");
+    const body = shown?.querySelector(".modal-dialog__body")?.getBoundingClientRect();
+    const invite = shown?.querySelector(".watch-together__invite")?.getBoundingClientRect();
     return (
       isOnScreen(shown) &&
-      body !== null &&
       body !== undefined &&
-      body.scrollHeight <= body.clientHeight
+      invite !== undefined &&
+      invite.top >= body.top &&
+      invite.bottom <= body.bottom
     );
   }
 
@@ -178,6 +184,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     await page.viewport(960, 540);
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
         "POST /together/3/links": [
           201,
@@ -187,7 +194,9 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
       [],
       "token",
     );
-    mounted = await mount(withInputLayer(<TogetherDialog onClose={() => undefined} />, services));
+    mounted = await mount(
+      withInputLayer(<SessionSheet section="watchingWith" onClose={() => undefined} />, services),
+    );
     await settleAnswers();
     await userEvent.click(button("Invite someone"));
     await userEvent.keyboard("Grandma");

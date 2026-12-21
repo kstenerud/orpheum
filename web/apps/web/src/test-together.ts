@@ -3,7 +3,21 @@
 import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { act } from "react";
 
-import type { Answers } from "./test-dom.tsx";
+import type { Answers, Heard } from "./test-dom.tsx";
+
+/**
+ * The answer the session sheet's Playing on reads as it opens (PlayOnTargets, cast-dialog.tsx): the
+ * person's devices, none but this one; spread into the answers of a test that opens the sheet.
+ */
+export const theSheetsDevices: Answers = { "GET /me/devices": [200, { devices: [] }] };
+
+/**
+ * What heard says was asked, method and path, but the session sheet's reading of the devices
+ * (theSheetsDevices): what Watching with asked.
+ */
+export function askedOfWatchingWith(heard: readonly Heard[]): string[] {
+  return heard.map((each) => each.methodAndPath).filter((each) => each !== "GET /me/devices");
+}
 
 /**
  * A stand-in for the server's end of the Watch Together socket: what a screen's sockets said, and

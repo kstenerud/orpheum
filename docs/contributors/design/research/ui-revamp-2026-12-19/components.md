@@ -78,7 +78,10 @@ Each slice brief lists the files. The whole set, so nothing is left behind:
   *Done: `CastDialog` is gone; the hand-over card's Try again and Pick another open the sheet at
   Playing on (`player-hand-over.test.tsx`, `cast-dialog.test.tsx`).*
 - The Watch Together pop-up, its sign over the film and on the cast remote, and the bar's
-  "Session ▴".
+  "Session ▴". *Done: `TogetherDialog`, `TogetherButton` and the host's hidden panel behind the
+  remote are gone; `<SessionSheet section="watchingWith">` is the one place, opening at Watching with
+  and never straight onto the invite (D752 §4; `watch-together.test.tsx`, `together-invite.test.tsx`,
+  `together-elsewhere.test.tsx`).*
 - The invite dialog chain (two invite components). *Done: `InviteInline` is the one invite, the
   host's controls' too (`watch-together.test.tsx`).*
 - The session panel as its own surface (its contents become Watching with).

@@ -160,13 +160,3 @@
   border-radius: var(--radius-card);
   background: var(--color-surface);
 }
-
-/* What plays for the group, on the session's page (together-plays.tsx, D364 §15). */
-.together-plays {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.together-plays h2 {
-  margin: 0;
-}

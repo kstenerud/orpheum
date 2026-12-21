@@ -28,7 +28,7 @@ export function useHostedElsewhereHere(): HostedElsewhere | undefined {
 }
 
 /**
- * Moving elsewhere here, as Watch Together's dialog offers it (together-dialog.tsx): the session the
+ * Moving elsewhere here, as Watching with offers it (together-watching-with.tsx): the session the
  * person hosts on another device (moveHostingHere), or, isGuest, their part as a guest there
  * (moveGuestPartHere), asked under a press's idempotencyKey; says whether it moved.
  */

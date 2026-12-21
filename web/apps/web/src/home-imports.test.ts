@@ -167,7 +167,6 @@ describe("what the tests' shared helpers load", () => {
       return [
         "./later-screens.tsx",
         "./start-dialog-code.tsx",
-        "./together-dialog-code.tsx",
         "./now-playing-code.tsx",
         "./switch-user-code.tsx",
       ]
@@ -628,13 +627,20 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // takes it as it is) and link.tsx (the press that opens a window rather than a page). They load with
 // the entry, as the kept film's page does, since the window opens only within the press. No
 // dependency came with it. Meant: on a computer, ▶ plays the film in its window, the page staying.
+// Then, 2026-12-21, the entry 321 to 322 kB and every other page 393 to 394, by 1.3 kB gzipped at
+// the entry, though it carries less: Watch Together's dialog gone (D752 §4), its loader
+// together-dialog-code.tsx with it, the entry's modules are the same less that loader, 8 kB fewer
+// unzipped. Measured chunk by chunk against the commit before: the bundler now puts the voice's
+// modules (together-voice.tsx, use-voice.ts, volume-range.tsx and their SDK half, 12.5 kB gzipped)
+// in a chunk of their own beside the entry, which the entry still loads first, and the two compress
+// apart worse than as one. No module and no dependency came with it. Meant: the dialog's copies go.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 135,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 321,
+  "apps/web/src/client-main.tsx": 322,
   /** Every other page that plays nothing. */
-  other: 393,
+  other: 394,
   /** A page that plays: it carries hls.js and the player. */
   playing: 730,
 } as const;

@@ -7,21 +7,21 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { browserStorage } from "./browser-storage.ts";
 import { LiveProvider } from "./live.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
 import { buttonWithText, mount, servedBy } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { liveAndSession } from "./test-together.ts";
-import { TogetherDialog } from "./together-dialog.tsx";
+import { liveAndSession, theSheetsDevices } from "./test-together.ts";
 import { keepMembership } from "./together-storage.ts";
 
-/** Watch Together's dialog, open over the page, as the tray's sign opens it (D384 §2). */
+/** The session sheet open at Watching with, Watch Together's one place (D752 §4). */
 function WatchTogether(): JSX.Element {
-  return <TogetherDialog onClose={() => undefined} />;
+  return <SessionSheet section="watchingWith" onClose={() => undefined} />;
 }
 
 /** A link's rights with moving the position and the episode withheld. */
 const pauseOnly = { canPlayPause: true, canSeek: false, canNext: false };
 
-describe("a guest's Watch Together dialog (D740's slice 6)", () => {
+describe("a guest's Watching with, in the session sheet (D740's slice 6; D752 §4)", () => {
   /** What each row of the session's panel says: its name, then what is said of them. */
   function panelRows(container: Element): string[] {
     return [...container.querySelectorAll(".session-panel__person")].map(
@@ -48,7 +48,10 @@ describe("a guest's Watch Together dialog (D740's slice 6)", () => {
         <LiveProvider>
           <WatchTogether />
         </LiveProvider>,
-        { ...servedBy({}, [], "token"), openTogetherSocket: sockets.openSocket },
+        {
+          ...servedBy({ ...theSheetsDevices }, [], "token"),
+          openTogetherSocket: sockets.openSocket,
+        },
       ),
     );
     await sockets.live.accept();

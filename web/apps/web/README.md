@@ -205,7 +205,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   session playing nothing (the middle is chosen by medium; music's is designed for and not built);
   on the right the session's people as chips, the voice, the cast button, blue while casting, which
   opens Cast's dialog, the main button, unless the page has its own (`src/page-main-button.ts`),
-  and Session ▴, which opens the session's panel, Watch Together's dialog, over the page, which
+  and Session ▴, which opens the session's panel, the session sheet's Watching with (D752 §4), over the page, which
   never moves (`src/session-panel-open.ts`, one for the tab, closed as the page moves to another
   address): Invite and Leave or End are there. A phone's is a card with the poster, the name, the
   blue line and Play or Pause, one press to the player or the remote, over a thin accent line of how
@@ -223,13 +223,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   the group's film, else home (a guest's `/together` waits for the group's film), and `/casting` to
   the Play page of the cast's film, else home (`src/old-addresses.tsx`).
   `src/now-playing.test.tsx`, `src/now-playing-returned.test.tsx`, `src/cast-start-sign.test.tsx`,
-  `src/app.test.tsx`, `src/player-widgets.browser.test.tsx`. Over a film in full screen,
-  which draws neither rail nor bar, Watch Together's sign is in the overlay's buttons row, after the menus and
-  before Cast's and full screen (D538 §7), and opens the same dialog
-  over the film (`src/together-over-the-film.tsx`, D433): blue while a session's panel is drawn,
-  which moves in under the controls, and, with no session, white to a person who may host and is
-  not receiving a cast, so a session starts from full screen and the dialog stays open as the
-  host's (D440 §6). `src/together-over-the-film.test.tsx`.
+  `src/app.test.tsx`, `src/player-widgets.browser.test.tsx`. Watch Together has no sign over the film nor dialog of its own: the session sheet's
+  Watching with is its one place (D752 §4).
 - **Every page's freezes of a second or more are told to the core's log** (`src/page-freezes.ts`,
   started once in `client-main.tsx`), found the one way the player finds a playback's (the SDK's
   `watchFreezes`, which loads no player: the browser's long tasks, else a timer's lateness on a shown page), with the
@@ -557,7 +552,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   over (D446 §4); its home offers Move it here once the cast ends. A page left open reads the
   person's sessions again each time its live connection says their part changed (`src/live.tsx`),
   so what it offers follows a start, a move or an end on another device with no reload.
-  `src/together-mine.test.ts`, `src/together-over-the-film.test.tsx`, `src/together-voice.test.tsx`.
+  `src/together-mine.test.ts`, `src/together-elsewhere.test.tsx`, `src/together-voice.test.tsx`.
 - **A page holds one Watch Together connection per membership** (D759; `src/session-connection.ts`): the
   server counts each socket as a device, so a page that opened one for its bar, one for what plays
   and one for its voice showed as three of its person's devices. Every reader (`useTogether`) and the
@@ -594,8 +589,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   moment the link is made (`noteLinkMade`) and moved to joined as the roster names someone in their
   place, before the details are read again. `src/session-output.test.ts`.
 - **A host's command is never held for a reconnect, and never dropped unsaid:**
-  `TogetherConnection.command` says whether it went, and Stop the film (`src/together-plays.tsx`)
-  and the remote's buttons (`src/session-remote.tsx`) wait, saying the connection reconnects, while
+  `TogetherConnection.command` says whether it went, and the remote's buttons
+  (`src/session-remote.tsx`) wait, saying the connection reconnects, while
   it is not up; a press held until the welcome could play long after it was made.
   `src/watch-together.test.tsx`.
 - **Casting is a session with a device: whatever the person plays goes there while it lasts, and
@@ -699,9 +694,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   buttons do, by the one handler the video's are (`useStageCommands`, its `PlayerStage` the castee's
   with its stage as the picture, the overlay's too): Space plays or pauses, Left and Right step
   10 s, + and − step the castee's level 10 % (D548 §6) and M mutes it where it says one, F does
-  nothing (`src/play-castee-keys.test.tsx`). Watch Together's dialog is the session's
-  panel tuned to the role (the guest's Leave; the host's people, grants and End,
-  `TogetherBehindTheRemote`), the voice the page's and so unbroken as the page turns to the remote;
+  nothing (`src/play-castee-keys.test.tsx`). The session sheet's Watching with is the session's
+  panel tuned to the role (the guest's Leave; the host's people, grants and End; D752 §4), the voice the page's and so unbroken as the page turns to the remote;
   full screen stays with a film on the castee, its key frame filling the screen (D555 §9); with
   none, the sign _Ready on ‹Device›_, which leaves full screen (`useLeavesFullScreen`, D440 §5). Every end of the cast swaps the target back
   to the video here, once and with no note (D555 §5): at where this tab's own Stop's answer says the
@@ -778,8 +772,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **The host's player leads their session while this tab hosts one, and is as before without
   one**: the film goes on for everyone, the host's player playing as it would alone and the guests
   catching up to it (D371 §1, §6), and goes on as the host leaves the player (D364 §15, D246
-  §5's stop on leaving withdrawn); Watch Together's dialog holds the way back to the film, whose Play
-  page holds its controls, and Stop for everyone, and Stop casting while the host casts too.
+  §5's stop on leaving withdrawn); the session sheet holds End for everyone in its Watching with, and Stop
+  casting in its Playing on while the host casts (D752 §4).
   `src/watch-together.test.tsx`.
 - **On a discovery's origin the page reaches its core through the discovery** (webrtc-transport.md
   W4c): the discovery names its client API in the page (`<meta name="orpheum-discovery-client-api">`;
@@ -1499,11 +1493,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   as Adjust volume, with Reset, on the host's panel and a guest's alike (`AdjustVolume`, D768 §4);
   the session's Your sound has the same balance as a level slider, Voices at its left, in the film's
   volume's place (`src/voices-balance-slider.tsx`, D768 §1). Talk sits beside 🔈 in a session on a
-  device with a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3). The balance leaves the
-  session's panel while it is in Watch Together's dialog over the film, the row carrying it
-  (`OnlyOnThePanelsPage`, `src/together-panel-place.tsx`, D440 §8 amending D281 §5).
-  `src/volume-row.test.tsx`, `src/voices-balance.test.ts`, `src/has-microphone.test.ts`,
-  `src/together-over-the-film.test.tsx`. A television's player opens full screen; on every other
+  device with a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3).
+  `src/volume-row.test.tsx`, `src/voices-balance.test.ts`, `src/has-microphone.test.ts`. A television's player opens full screen; on every other
   device the stage fills the window only in full screen, the page's top bar shown above it out of
   it (D555 §9, `src/play-layout.browser.test.tsx`). On a phone held upright out of full screen
   (`src/upright.ts`) nothing lies over the film (D407 §9, D555 §8, `src/page-controls.tsx`): the
@@ -1780,7 +1771,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the switches of the person's own choices: the boost, levelling),
   `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
-  controls, in Watch Together's dialog: links with notes, members, ending it), `play-join.tsx` (a guest's way in by their link, around
+  controls, in the session sheet's Watching with: links with notes, members, ending it), `play-join.tsx` (a guest's way in by their link, around
   their Play page), `play-group.tsx` and `play-group-film.tsx` (the Play page of the group's film, a guest's), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and
   `together-events.ts` (who is here and the named events), `use-together.ts` (the session's

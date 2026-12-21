@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
 import { fieldProblemText } from "./problem.ts";
-import { useServices } from "./services.ts";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useMembership } from "./together-membership.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
@@ -65,32 +64,23 @@ async function started(requests: HostRequests, idempotencyKey: string): Promise<
   return opened.sessionId;
 }
 
-/** Whether the invite shows in place of Watch Together's dialog, and the ways to show and hide it. */
+/** Whether the invite shows in place of the session sheet's Watching with, and the ways to show and hide it. */
 export interface InviteShown {
   readonly isShown: boolean;
   readonly show: () => void;
-  /** Back from a pressed invite to what opened it (the session sheet's Watching with). */
+  /** Back from the invite to Watching with. */
   readonly hide: () => void;
 }
 
 /**
- * Opened with no session on, the invite shows at once (D740's slice 5), until a session is had back
- * from another device; a browser that cannot host is told so by the dialog instead. Once it makes a
- * link, or Invite someone is pressed, it stays through the session its link starts, until Done or
- * Cancel closes Watch Together's dialog, the session left on.
+ * The invite, shown as Invite someone is pressed, never at once: the session sheet opens at Watching
+ * with, Invite one of its buttons (D752 §4). Once it makes a link it stays through the session its
+ * link starts, until Done or Cancel brings Watching with back, the session left on.
  */
-export function useInviteShown(on: {
-  readonly isHosting: boolean;
-  readonly isGuest: boolean;
-  readonly isElsewhere: boolean;
-  readonly hasPanel: boolean;
-}): InviteShown {
-  const { canFollowAGroup } = useServices();
-  const hasNoSession = !on.isHosting && !on.isGuest && !on.isElsewhere;
-  const [isOpenedOnInvite] = useState(() => hasNoSession && !on.hasPanel && canFollowAGroup());
+export function useInviteShown(): InviteShown {
   const [isInviting, setIsInviting] = useState(false);
   return {
-    isShown: isInviting || (isOpenedOnInvite && hasNoSession),
+    isShown: isInviting,
     show: () => {
       setIsInviting(true);
     },

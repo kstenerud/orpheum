@@ -12,7 +12,6 @@
 import "./tokens.css";
 import "./base.css";
 import "./cast.css";
-import "./together-on-the-remote.css";
 import "./i18n.ts";
 
 import type { JSX } from "react";
@@ -85,16 +84,6 @@ const rows: readonly Row[] = [
         </RescanEverything>,
         servedBy({}),
       ),
-  },
-  // As TogetherOnTheRemote draws Talk and Watch Together's button.
-  {
-    name: "Watch Together's buttons on the remote",
-    second: "Two",
-    draw: () => (
-      <div className="together-on-the-remote__buttons">
-        <TwoButtons />
-      </div>
-    ),
   },
 ];
 

@@ -2,22 +2,18 @@
 
 import type { SessionSheet as SessionSheetComponent } from "./session-sheet.tsx";
 import { preloadableScreen, type ScreenOf } from "./screen-load.tsx";
-import { isTogetherDialogLoaded, preloadTogetherDialog } from "./together-dialog-code.tsx";
 import { resetOnEachTestMount } from "./screen-code-load.ts";
 
 /**
  * The session sheet (D752 §4), where a cast and a Watch Together session start, in a chunk of its own,
  * as a later screen's code is (later-screens.tsx), shown in a LaterScreen: the casting and Watch
- * Together code it holds is no part of the script every page loads first. Its code is loaded ahead,
- * with Watch Together's dialog's, once the first page has shown and the browser is idle
- * (useLoadsStartDialogsAhead, session-panel-open.ts), so a first press opens it at once: it had shown
- * "Loading…" in place of the sign until the code came (the owner, 2026-11-03, plans/toolkit.md item
- * 10). Kept apart from later-screens.tsx, whose screens draw the shell that loads them ahead.
+ * Together code it holds is no part of the script every page loads first. Its code is loaded ahead
+ * once the first page has shown and the browser is idle (useLoadsStartDialogsAhead,
+ * session-panel-open.ts), so a first press opens it at once: it had shown "Loading…" in place of the
+ * sign until the code came (the owner, 2026-11-03, plans/toolkit.md item 10). Kept apart from
+ * later-screens.tsx, whose screens draw the shell that loads them ahead.
  *
- * Watch Together's dialog is in together-dialog-code.tsx, which a title's page and the sign over the
- * film import (D433). The sheet put there took that file and screen-load.tsx out of the client's
- * entry into a chunk of their own, every page 2 kB heavier gzipped (2026-12-19). The sheet's is
- * `let`, not `const`, for resetStartDialogsForTests, as later-screens.tsx's are.
+ * The sheet's is `let`, not `const`, for resetStartDialogsForTests, as later-screens.tsx's are.
  */
 const loadSessionSheet = async (): Promise<{ default: typeof SessionSheetComponent }> => ({
   default: (await import("./session-sheet.tsx")).SessionSheet,
@@ -27,14 +23,14 @@ let sessionSheet = preloadableScreen("session-sheet", loadSessionSheet);
 /** The session sheet (session-sheet.tsx), which the bar's chips open (D752 §4). */
 export let SessionSheet: ScreenOf<typeof SessionSheetComponent> = sessionSheet.component;
 
-/** Loads the dialogs' and the sheet's code ahead, once per page load; a failure is left to the press. */
+/** Loads the sheet's code ahead, once per page load; a failure is left to the press. */
 export async function preloadStartDialogs(): Promise<void> {
-  await Promise.all([sessionSheet.preload(), preloadTogetherDialog()]);
+  await sessionSheet.preload();
 }
 
-/** Whether the dialogs' and the sheet's code has loaded, so a press opens any at once. */
+/** Whether the sheet's code has loaded, so a press opens it at once. */
 export function areStartDialogsLoaded(): boolean {
-  return sessionSheet.isLoaded() && isTogetherDialogLoaded();
+  return sessionSheet.isLoaded();
 }
 
 /**

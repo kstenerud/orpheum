@@ -154,7 +154,7 @@ function CasteePlayOf(props: {
           onAround={episodes.note}
         />
       )}
-      <TogetherBehindTheRemote hostedSnapshot={hosted?.snapshot} />
+      <TogetherBehindTheRemote />
     </>
   );
 }

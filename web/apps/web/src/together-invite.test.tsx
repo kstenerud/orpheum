@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Inviting someone in one step (D740's slice 5): with no session on, Watch Together opens on the
- * invite, whose Make link starts the session and makes the link; the link shown to pass on.
+ * Inviting someone in one step (D740's slice 5): with no session on, Invite someone in the session
+ * sheet's Watching with opens the invite, whose Make link starts the session and makes the link; the
+ * link shown to pass on.
  */
 
 import type { JSX } from "react";
@@ -11,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { timeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
+import { SessionSheet } from "./session-sheet.tsx";
 import {
   buttonWithText,
   click,
@@ -23,11 +25,21 @@ import {
 } from "./test-dom.tsx";
 import { atPhoneWidth } from "./test-phone-width.ts";
 import { withServices } from "./test-services.tsx";
-import { TogetherDialog } from "./together-dialog.tsx";
+import { askedOfWatchingWith, theSheetsDevices } from "./test-together.ts";
 
-/** Watch Together's dialog, open over the page, as the tray's sign opens it (D384 §2). */
-function WatchTogether(props: { readonly onClose?: () => void }): JSX.Element {
-  return <TogetherDialog onClose={props.onClose ?? (() => undefined)} />;
+/** The session sheet open at Watching with, Watch Together's one place (D752 §4). */
+function WatchTogether(props: { readonly onClose: () => void }): JSX.Element {
+  return <SessionSheet section="watchingWith" onClose={props.onClose} />;
+}
+
+/** The sheet at Watching with, its invite opened by Invite someone, with no session on. */
+async function invite(
+  services: ReturnType<typeof servedBy>,
+  onClose: () => void = () => undefined,
+): Promise<Awaited<ReturnType<typeof mount>>> {
+  const mounted = await mount(withServices(<WatchTogether onClose={onClose} />, services));
+  await click(buttonWithText(document.body, "Invite someone"));
+  return mounted;
 }
 
 const karl = { id: 1, name: "Karl", isHost: true };
@@ -47,11 +59,12 @@ function hostSession(): void {
 }
 
 describe("inviting someone to watch together (D740's slice 5)", () => {
-  it("opens on the invite with no session on, and Make link starts the session and makes the link in one step (D740's slice 5)", async () => {
+  it("opens the invite with no session on, and Make link starts the session and makes the link in one step (D740's slice 5)", async () => {
     const heard: Heard[] = [];
     let closed = 0;
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "POST /together": [
           200,
           {
@@ -74,16 +87,9 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       heard,
       "token",
     );
-    const mounted = await mount(
-      withServices(
-        <WatchTogether
-          onClose={() => {
-            closed += 1;
-          }}
-        />,
-        services,
-      ),
-    );
+    const mounted = await invite(services, () => {
+      closed += 1;
+    });
     expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
       "Invite someone to watch with you",
     );
@@ -92,16 +98,15 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "Your session starts when you make the link. Cancel leaves Watch together off.",
     );
     // Nothing is started by opening it: Cancel leaves Watch Together off.
-    expect(heard).toEqual([]);
+    expect(askedOfWatchingWith(heard)).toEqual([]);
     expect(window.sessionStorage.getItem("orpheum.together.host")).toBeNull();
     await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     await submit(document.querySelector(".watch-together__invite form"));
-    expect(heard.map((each) => each.methodAndPath)).toEqual([
-      "POST /together",
-      "POST /together/3/links",
-    ]);
+    expect(askedOfWatchingWith(heard)).toEqual(["POST /together", "POST /together/3/links"]);
     // A link gives no control (R24, D752 §7): only who it is for.
-    expect(heard[1]?.body).toEqual({ hostNote: "Grandma" });
+    expect(heard.find((each) => each.methodAndPath === "POST /together/3/links")?.body).toEqual({
+      hostNote: "Grandma",
+    });
     expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("host-credential");
     // The link to pass on replaces the invite: its QR code, Copy link, and the text folded away.
     expect(document.querySelector(".watch-together__invite > h3")?.textContent).toBe(
@@ -119,13 +124,17 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(document.body.textContent).toContain(
       `It works once, for Grandma, until ${timeText(expiresAt, i18n.language)}.`,
     );
-    // Done closes Watch Together's dialog, the host back to what they were doing: the session stays
-    // on, and nothing more is asked (the owner, 2026-12-17).
+    // Done brings Watching with back, the session's controls in it, the sheet open: the session
+    // stays on, nothing more asked of it than the controls' reading of its details (the owner,
+    // 2026-12-17; D752 §4).
     await click(buttonWithText(document.body, "Done"));
-    expect(closed).toBe(1);
-    expect(heard.map((each) => each.methodAndPath)).toEqual([
+    expect(document.querySelector(".watch-together__invite")).toBeNull();
+    expect(buttonWithText(document.body, "End session for everyone")).toBeDefined();
+    expect(closed).toBe(0);
+    expect(askedOfWatchingWith(heard)).toEqual([
       "POST /together",
       "POST /together/3/links",
+      "GET /together/3",
     ]);
     expect(window.sessionStorage.getItem("orpheum.together.host")).toContain("host-credential");
     mounted.unmount();
@@ -134,20 +143,16 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
   it("leaves Watch Together off when the invite is cancelled (D740's slice 5)", async () => {
     const heard: Heard[] = [];
     let closed = 0;
-    const services = servedBy({}, heard, "token");
-    const mounted = await mount(
-      withServices(
-        <TogetherDialog
-          onClose={() => {
-            closed += 1;
-          }}
-        />,
-        services,
-      ),
-    );
+    const services = servedBy({ ...theSheetsDevices }, heard, "token");
+    const mounted = await invite(services, () => {
+      closed += 1;
+    });
     await click(buttonWithText(document.body, "Cancel"));
-    expect(closed).toBe(1);
-    expect(heard).toEqual([]);
+    // Back to Watching with, Invite someone in it, the sheet open and nothing started.
+    expect(document.querySelector(".watch-together__invite")).toBeNull();
+    expect(buttonWithText(document.body, "Invite someone")).toBeDefined();
+    expect(closed).toBe(0);
+    expect(askedOfWatchingWith(heard)).toEqual([]);
     mounted.unmount();
   });
 
@@ -155,6 +160,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "POST /together": [
           200,
           {
@@ -172,7 +178,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       heard,
       "token",
     );
-    const mounted = await mount(withServices(<WatchTogether />, services));
+    const mounted = await invite(services);
     await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     await submit(document.querySelector(".watch-together__invite form"));
     await click(buttonWithText(document.body, "Invite someone else"));
@@ -185,7 +191,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(note?.value).toBe("");
     await enter(note, "a cousin");
     await submit(document.querySelector(".watch-together__invite form"));
-    expect(heard.map((each) => each.methodAndPath)).toEqual([
+    expect(askedOfWatchingWith(heard)).toEqual([
       "POST /together",
       "POST /together/3/links",
       "POST /together/3/links",
@@ -201,13 +207,16 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
         "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
       },
       heard,
       "token",
     );
-    const mounted = await mount(withServices(<WatchTogether />, services));
+    const mounted = await mount(
+      withServices(<WatchTogether onClose={() => undefined} />, services),
+    );
     await click(buttonWithText(mounted.container, "Invite someone"));
     await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     expect(
@@ -225,6 +234,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "POST /together": [
           200,
           {
@@ -242,7 +252,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       heard,
       "token",
     );
-    const mounted = await mount(withServices(<WatchTogether />, services));
+    const mounted = await invite(services);
     await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     await submit(document.querySelector(".watch-together__invite form"));
     expect(document.querySelector('.watch-together__invite [role="alert"]')).not.toBeNull();
@@ -250,7 +260,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "Invite someone to watch with you",
     );
     await submit(document.querySelector(".watch-together__invite form"));
-    expect(heard.map((each) => each.methodAndPath)).toEqual([
+    expect(askedOfWatchingWith(heard)).toEqual([
       "POST /together",
       "POST /together/3/links",
       "POST /together/3/links",
@@ -276,6 +286,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     });
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "POST /together": [
           200,
           {
@@ -291,7 +302,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       "token",
     );
     try {
-      const mounted = await mount(withServices(<WatchTogether />, services));
+      const mounted = await invite(services);
       await enter(document.querySelector(".watch-together__invite input"), "Grandma");
       await submit(document.querySelector(".watch-together__invite form"));
       await click(buttonWithText(document.body, "Share…"));
@@ -311,6 +322,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
   it("offers no Share… where the browser cannot share", async () => {
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "POST /together": [
           200,
           {
@@ -325,7 +337,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       [],
       "token",
     );
-    const mounted = await mount(withServices(<WatchTogether />, services));
+    const mounted = await invite(services);
     await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     await submit(document.querySelector(".watch-together__invite form"));
     expect(buttonWithText(document.body, "Copy link")).toBeDefined();
@@ -343,6 +355,7 @@ describe("the link to pass on, on a phone (the boards' PhoneFlowLink)", () => {
   it("says the phone's own words: the person beside it scans, or the link is sent", async () => {
     const services = servedBy(
       {
+        ...theSheetsDevices,
         "POST /together": [
           200,
           {
@@ -357,7 +370,7 @@ describe("the link to pass on, on a phone (the boards' PhoneFlowLink)", () => {
       [],
       "token",
     );
-    const mounted = await mount(withServices(<WatchTogether />, services));
+    const mounted = await invite(services);
     await enter(document.querySelector(".watch-together__invite input"), "Grandma");
     await submit(document.querySelector(".watch-together__invite form"));
     expect(document.querySelector(".watch-together__link-text > p")?.textContent).toBe(

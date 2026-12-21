@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useSessionVoice } from "./session-voice.ts";
-import "./together-on-the-remote.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
@@ -15,7 +14,6 @@ import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { tabStorage } from "./browser-storage.ts";
 import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
@@ -24,35 +22,29 @@ import { MoreMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
 import { SessionRemote } from "./session-remote.tsx";
 import { SoundRangeEntries, SoundSubmenu } from "./sound-menu.tsx";
-import { useMembership } from "./together-membership.ts";
 import { keepCastSoundRange } from "./together-sound.ts";
-import { TogetherNews } from "./together-news.tsx";
-import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
-import { SessionTalk, VoiceControls } from "./together-voice.tsx";
+import { SessionTalk } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
 import { useCastSent } from "./session-store.ts";
 
-/** Leaves the dialog's opening and closing to the dialog: nothing over the remote waits on it. */
+/** Leaves a menu's opening and closing to the menu: nothing over the remote waits on it. */
 function noOverlay(): void {
   // The cast's remote has no overlay to hold shown, as the film's has.
 }
 
 /**
  * Watch Together on a guest's page while it casts the group's film, the phone showing no film
- * (D440 §5): as over the film (§2, §3, §6), the slider row, the Voices ↔ Film slider (D768 §5); Talk
- * beside it; and Watch Together's one button, the session's panel moved into the dialog it opens,
- * the guest's Leave; then what lies behind the remote (TogetherBehindTheRemote). The cast's own
- * remote draws the overlay's 🔈, Talk and Watch Together's sign instead (D444), and the part behind.
+ * (D440 §5): as over the film (§2, §3), the slider row, the Voices ↔ Film slider (D768 §5), and Talk
+ * under it; then what lies behind the remote (TogetherBehindTheRemote). The rest of the session, the
+ * guest's Leave among it, is the session sheet's Watching with, which the bar's chip opens (D752 §4).
+ * The cast's own remote draws the overlay's 🔈 and Talk instead (D444), and the part behind.
  */
 export function TogetherOnTheRemote(): JSX.Element {
   const voice = useSessionVoice();
   return (
     <Stack space="2" align="start">
       <RemoteVolumeRow voice={voice} />
-      <div className="together-on-the-remote__buttons">
-        <SessionTalk isOverVideo={false} />
-        <TogetherButton isOverVideo={false} onOpenChange={noOverlay} />
-      </div>
+      <SessionTalk isOverVideo={false} />
       <TogetherBehindTheRemote />
     </Stack>
   );
@@ -207,36 +199,18 @@ function CastingSound(props: {
 
 /**
  * What of Watch Together lies behind a remote: the voices' tap, where they wait for one, on the
- * page, and, for a host, the session's panel. The voice is the page's, the host's tab-wide
- * (SessionVoiceProvider) or the guest's page's (play-group.tsx), so it plays on as the page turns
- * from the player to the remote and back: nothing here holds it. The host's player, whose panel
- * Watch Together's button moves into its dialog (the host's people, grants and End), is not drawn
- * while casting, so the host's panel is drawn here (hostedSnapshot, the session this tab hosts as
- * the remote reads it), on the page unseen; the guest's page draws its own, and hides it on its page
- * while casting. With no session, the button's dialog starts one from the remote.
+ * page. The voice is the page's, the host's tab-wide (SessionVoiceProvider) or the guest's page's
+ * (play-group.tsx), so it plays on as the page turns from the player to the remote and back: nothing
+ * here holds it.
  */
-export function TogetherBehindTheRemote(props: {
-  readonly hostedSnapshot?: TogetherSnapshot | undefined;
-}): JSX.Element {
+export function TogetherBehindTheRemote(): JSX.Element | null {
   const { t } = useTranslation();
   const voice = useSessionVoice();
-  // The host's session voice is the tab's (SessionVoiceProvider), the one this page holds.
-  const isHosting = useMembership(tabStorage, "host") !== undefined;
-  return (
-    <>
-      {voice !== undefined && voice.snapshot.isHearing && voice.tap.isWaiting ? (
-        <button type="button" className="together-voice__tap" onClick={voice.tap.play}>
-          {t("together.voice.tapToHear")}
-        </button>
-      ) : null}
-      {!isHosting || voice === undefined ? null : (
-        <TogetherPanel isHomeHidden>
-          <TogetherNews snapshot={props.hostedSnapshot} />
-          <VoiceControls {...voice} tap={{ ...voice.tap, isWaiting: false }} />
-        </TogetherPanel>
-      )}
-    </>
-  );
+  return voice !== undefined && voice.snapshot.isHearing && voice.tap.isWaiting ? (
+    <button type="button" className="together-voice__tap" onClick={voice.tap.play}>
+      {t("together.voice.tapToHear")}
+    </button>
+  ) : null;
 }
 
 /**

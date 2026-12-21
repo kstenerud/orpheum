@@ -20,7 +20,6 @@ import { withServices } from "./test-services.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { fakeTogetherServer } from "./test-together.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
-import { TogetherButton } from "./together-over-the-film.tsx";
 import { useSequenceCommands } from "./up-next.tsx";
 
 const karl = { id: 1, name: "Karl", isHost: true };
@@ -127,7 +126,7 @@ describe("the host's player in a session (D246 §5)", () => {
     mounted.unmount();
   });
 
-  it("leaves the film's volume out of the panel in Watch Together's dialog over the film, the slider row carrying it (D440 §8)", async () => {
+  it("leaves the film's volume out of the host's panel under the film, the slider row carrying it (D440 §8)", async () => {
     hostSession();
     const server = fakeTogetherServer();
     const services = {
@@ -140,10 +139,7 @@ describe("the host's player in a session (D246 §5)", () => {
     };
     const mounted = await mount(
       withServices(
-        <>
-          <TogetherButton isOverVideo onOpenChange={() => undefined} />
-          <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />
-        </>,
+        <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />,
         services,
       ),
     );
@@ -163,20 +159,6 @@ describe("the host's player in a session (D246 §5)", () => {
     expect(mounted.container.querySelector(".together-panel .voices-balance")).toBeNull();
     const hostLine = "this plays for everyone in your session";
     expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(hostLine);
-    await click(
-      mounted.container.querySelector(
-        ':is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
-      ),
-    );
-    await settleUntil(
-      () =>
-        document.querySelector("dialog[open]")?.textContent.includes("End session for everyone") ===
-        true,
-    );
-    expect(document.querySelector("dialog[open] .voices-balance")).toBeNull();
-    // Nor the host's line that the session is on, which the controls above say: it read as a
-    // second dialog under the first (the owner, staging, 2026-11-07).
-    expect(document.querySelector("dialog[open]")?.textContent).not.toContain(hostLine);
     mounted.unmount();
   });
 
