@@ -4945,7 +4945,7 @@ export interface components {
              * Format: int64
              * @description The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit
              */
-            limitedKbps: number;
+            limitedNetworkCapKbps: number;
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
@@ -6294,7 +6294,7 @@ export interface components {
              */
             startedAt: number;
             /** Format: int64 */
-            wrongLinksLastHour: number;
+            wrongLinkSecretsLastHour: number;
         };
         SessionDescriptionBody: {
             sdp: string;
@@ -6342,7 +6342,7 @@ export interface components {
              * Format: int64
              * @description The person's quality for limited networks, kbit/s; 0 for no limit
              */
-            limitedKbps?: number;
+            limitedNetworkCapKbps?: number;
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}

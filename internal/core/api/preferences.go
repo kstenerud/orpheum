@@ -49,8 +49,8 @@ type MyPreferencesBody struct {
 	LeftOutOfHomeLibraryIDs []int64 `doc:"The libraries left out of Home, whose rows draw on every other library the person reaches" json:"leftOutOfHomeLibraryIds"` //nolint:lll // one struct tag
 	// LibraryOrder is the person's order of the libraries they reach, every one of them (D722 §4).
 	LibraryOrder LibraryOrderBody `json:"libraryOrder"`
-	// LimitedKbps is the person's quality for limited networks, on every device they use (D769).
-	LimitedKbps int64 `doc:"The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit" json:"limitedKbps" minimum:"0"` //nolint:lll // one struct tag
+	// LimitedNetworkCapKbps is the person's quality for limited networks, on every device they use (D769).
+	LimitedNetworkCapKbps int64 `doc:"The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit" json:"limitedNetworkCapKbps" minimum:"0"` //nolint:lll // one struct tag
 	// IsNetworkLimited is whether the person said the network the request came from is limited
 	// (D769); absent where the core cannot name it, as through a relay whose client named no
 	// server-reflexive address (D770), so the device keeps its own.
@@ -185,7 +185,7 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, err
 	}
-	limitedKbps, err := dependencies.Preferences.LimitedKbps(ctx, userID)
+	limitedNetworkCapKbps, err := dependencies.Preferences.LimitedNetworkCapKbps(ctx, userID)
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read a person's quality for limited networks", err)
 	}
@@ -197,7 +197,7 @@ func (server *Server) myPreferencesBody(
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsAutoplayOn: switches.IsAutoplayOn,
 		SoundRange:              string(soundRange),
 		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
-		LibraryOrder: libraryOrder, LimitedKbps: limitedKbps, IsNetworkLimited: isNetworkLimited,
+		LibraryOrder: libraryOrder, LimitedNetworkCapKbps: limitedNetworkCapKbps, IsNetworkLimited: isNetworkLimited,
 	}, nil
 }
 
@@ -274,9 +274,9 @@ type SetMyPreferencesInput struct {
 		// LibraryOrder, when given, is the person's order of libraries, whole (D722 §4): a library it
 		// does not name is unplaced, and stands at the foot of the favourites.
 		LibraryOrder *LibraryOrderBody `json:"libraryOrder,omitempty" required:"false"`
-		// LimitedKbps, when given, is the person's quality for limited networks, on every device they
+		// LimitedNetworkCapKbps, when given, is the person's quality for limited networks, on every device they
 		// use (D769); 0 is no limit.
-		LimitedKbps *int64 `doc:"The person's quality for limited networks, kbit/s; 0 for no limit" json:"limitedKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		LimitedNetworkCapKbps *int64 `doc:"The person's quality for limited networks, kbit/s; 0 for no limit" json:"limitedNetworkCapKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
 		// IsNetworkLimited, when given, is whether the network the request came from is limited: true
 		// keeps it as one of the person's limited networks, false forgets it (D769). Refused where the
 		// core cannot name the network, as through a relay whose client named no server-reflexive
@@ -316,7 +316,9 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 	if err := server.setLibraryOrder(ctx, dependencies, principal, input.Body.LibraryOrder); err != nil {
 		return nil, err
 	}
-	if err := server.setLimitedKbps(ctx, dependencies, principal, input.Body.LimitedKbps); err != nil {
+	if err := server.setLimitedNetworkCapKbps(
+		ctx, dependencies, principal, input.Body.LimitedNetworkCapKbps,
+	); err != nil {
 		return nil, err
 	}
 	if err := server.setNetworkLimited(ctx, dependencies, principal, input.Body.IsNetworkLimited); err != nil {

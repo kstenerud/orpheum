@@ -58,7 +58,7 @@ const report: SystemReport = {
     host: { platform: "linux/amd64" },
     goVersion: "go1.26.1",
     startedAt: 1_790_000_000_000,
-    wrongLinksLastHour: 0,
+    wrongLinkSecretsLastHour: 0,
     isMultipathTcpOn: false,
     addressAtHome: { address: "", origin: "", isGuessDoubted: false },
     disks: [],

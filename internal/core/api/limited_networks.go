@@ -133,18 +133,18 @@ func (server *Server) setNetworkLimited(
 	return nil
 }
 
-// setLimitedKbps keeps principal's quality for limited networks, when it is given (D769).
-func (server *Server) setLimitedKbps(
+// setLimitedNetworkCapKbps keeps principal's quality for limited networks, when it is given (D769).
+func (server *Server) setLimitedNetworkCapKbps(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal, kbps *int64,
 ) error {
 	if kbps == nil {
 		return nil
 	}
-	if err := dependencies.Preferences.SetLimitedKbps(ctx, principal.UserID, *kbps); err != nil {
+	if err := dependencies.Preferences.SetLimitedNetworkCapKbps(ctx, principal.UserID, *kbps); err != nil {
 		return server.playbackError(ctx, "keep a person's quality for limited networks", err)
 	}
 	server.logger.InfoContext(ctx, "a person's quality for limited networks was chosen",
 		slogx.EventKey, "limitedQualityChosen", "userId", principal.UserID, "deviceId", principal.DeviceID,
-		"limitedKbps", *kbps)
+		"limitedNetworkCapKbps", *kbps)
 	return nil
 }

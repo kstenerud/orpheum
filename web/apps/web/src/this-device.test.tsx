@@ -48,7 +48,7 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
     hasNoLibrary: false,
     preferences: {
       isDialogueBoostOn: false,
-      limitedKbps: 1296,
+      limitedNetworkCapKbps: 1296,
       isAutoplayOn: true,
       soundRange: "full",
       leftOutOfHomeLibraryIds: [],

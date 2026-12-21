@@ -225,7 +225,9 @@ describe("a playback asked for again because its link now carries the original i
 
 describe("a playback asked for on a limited network (D488, D769)", () => {
   afterEach(() => {
-    deviceDataCaps().settleWithCore({ limitedKbps: defaultLimitedKbps }, () => Promise.resolve());
+    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedKbps }, () =>
+      Promise.resolve(),
+    );
     unlimitedHere();
   });
 
@@ -260,7 +262,7 @@ describe("a playback asked for on a limited network (D488, D769)", () => {
     const heard: Heard[] = [];
     const { watching } = watchingServed(heard);
     const kept: { release: () => void; caps: unknown[] } = { release: () => undefined, caps: [] };
-    deviceDataCaps().settleWithCore({ limitedKbps: defaultLimitedKbps }, async (caps) => {
+    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedKbps }, async (caps) => {
       kept.caps.push(caps);
       await new Promise<void>((resolve) => {
         kept.release = resolve;
@@ -270,7 +272,7 @@ describe("a playback asked for on a limited network (D488, D769)", () => {
     const deciding = watching.decide(7, playableFormats, { cause: "dataCapStarted" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(heard.filter((request) => request.methodAndPath === "POST /playback")).toEqual([]);
-    expect(kept.caps).toEqual([{ limitedKbps: 796 }]);
+    expect(kept.caps).toEqual([{ limitedNetworkCapKbps: 796 }]);
     kept.release();
     await deciding;
     expect(heard.filter((request) => request.methodAndPath === "POST /playback")).toHaveLength(1);

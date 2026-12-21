@@ -95,7 +95,7 @@ func TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds(t 
 		t.Errorf("a right secret once the wait is over = %d %s, want it answered", right.status, right.body)
 	}
 	if system := harness.do(t, http.MethodGet, "/system", admin, nil); !strings.Contains(system.body,
-		`"wrongLinksLastHour":1`) {
+		`"wrongLinkSecretsLastHour":1`) {
 		t.Errorf("GET /system = %s, want the one wrong link secret counted, not the requests that waited",
 			system.body)
 	}

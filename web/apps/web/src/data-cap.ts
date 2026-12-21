@@ -36,7 +36,8 @@ export const networkLimitedKey = "orpheum.networkLimited";
 
 /**
  * The quality for limited networks a person has until they choose one, kbit/s: Data saver's, 480p
- * with its sound, about 0.6 GB per hour; the core's DefaultLimitedKbps, here until the core is read.
+ * with its sound, about 0.6 GB per hour; the core's DefaultLimitedNetworkCapKbps, here until the
+ * core is read.
  */
 export const defaultLimitedKbps = 1296;
 
@@ -95,13 +96,13 @@ export function isWithinCap(fileKbps: number, capKbps: number | undefined): bool
  * is limited, absent where its address names no network.
  */
 export interface CoreLimits {
-  readonly limitedKbps: number;
+  readonly limitedNetworkCapKbps: number;
   readonly isNetworkLimited?: boolean | undefined;
 }
 
 /** A change to the person's limits kept on the core: a PUT of /me/preferences (putMyPreferences). */
 export type KeepOnCore = (change: {
-  readonly limitedKbps?: number;
+  readonly limitedNetworkCapKbps?: number;
   readonly isNetworkLimited?: boolean;
 }) => Promise<void>;
 
@@ -218,7 +219,7 @@ export class DataCaps {
     const heard = { kept: () => undefined, failed: reportFailure };
     this.#qualityWrites = latestWrite(
       async (kbps) => {
-        await keepOnCore({ limitedKbps: kbps ?? 0 });
+        await keepOnCore({ limitedNetworkCapKbps: kbps ?? 0 });
       },
       0,
       heard,
@@ -232,7 +233,7 @@ export class DataCaps {
     );
     const before = `${String(this.capKbps())} ${String(this.isRemembered())}`;
     this.#isLimitedOnCore = core.isNetworkLimited;
-    const kbps = core.limitedKbps > 0 ? core.limitedKbps : undefined;
+    const kbps = core.limitedNetworkCapKbps > 0 ? core.limitedNetworkCapKbps : undefined;
     if (kbps !== this.limitedKbps()) {
       this.#keepQualityHere(kbps);
     } else if (before !== `${String(this.capKbps())} ${String(this.isRemembered())}`) {

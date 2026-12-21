@@ -290,7 +290,7 @@ describe("⁝'s data use (D488, D769)", () => {
   it("says a network the core remembers as limited, and forgets it for the person at Forget (D769 §3, R63)", async () => {
     const caps = new DataCaps(heldStorage().storage, new FakeConnection("wifi"));
     const sent: unknown[] = [];
-    caps.settleWithCore({ limitedKbps: 796, isNetworkLimited: true }, (change) => {
+    caps.settleWithCore({ limitedNetworkCapKbps: 796, isNetworkLimited: true }, (change) => {
       sent.push(change);
       return Promise.resolve();
     });

@@ -409,7 +409,7 @@ describe("App", () => {
   });
 
   it("takes the person's quality for limited networks, and the core's word on this network, from who is signed in, and keeps a choice on the core (D769)", async () => {
-    const preferences = { limitedKbps: 496, isNetworkLimited: true }; // only what this test reads
+    const preferences = { limitedNetworkCapKbps: 496, isNetworkLimited: true }; // only what this test reads
     const heard: Heard[] = [];
     const served = servedBy(
       {
@@ -430,10 +430,12 @@ describe("App", () => {
     deviceDataCaps().choose(796);
     await deviceDataCaps().written();
     expect(heard.find((each) => each.methodAndPath === "PUT /me/preferences")?.body).toEqual({
-      limitedKbps: 796,
+      limitedNetworkCapKbps: 796,
     });
     mounted.unmount();
-    deviceDataCaps().settleWithCore({ limitedKbps: defaultLimitedKbps }, () => Promise.resolve());
+    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedKbps }, () =>
+      Promise.resolve(),
+    );
     unlimitedHere();
   });
 

@@ -74,5 +74,5 @@ func (service *Service) dataCapOf(ctx context.Context, userID int64, request Req
 	if !request.IsNetworkLimited {
 		return 0, nil
 	}
-	return service.preferences.LimitedKbpsOf(ctx, service.database.Read(), userID)
+	return service.preferences.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID)
 }

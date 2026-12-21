@@ -98,7 +98,7 @@ function report(node: SystemNode): SystemReport {
       host: { platform: "linux/amd64", kernel: "6.12.107" },
       goVersion: "go1.26.1",
       startedAt: 1_790_000_000_000,
-      wrongLinksLastHour: 0,
+      wrongLinkSecretsLastHour: 0,
       isMultipathTcpOn: false,
       addressAtHome: { address: "", origin: "", isGuessDoubted: false },
       disks: [
@@ -152,7 +152,10 @@ it("the System page says how many links did not work in the last hour (D778 §2)
     withServices(
       <System />,
       servedBy({
-        "GET /system": [200, { ...counted, server: { ...counted.server, wrongLinksLastHour: 7 } }],
+        "GET /system": [
+          200,
+          { ...counted, server: { ...counted.server, wrongLinkSecretsLastHour: 7 } },
+        ],
         "GET /backups": noBackups,
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,

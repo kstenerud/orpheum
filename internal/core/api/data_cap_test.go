@@ -25,8 +25,8 @@ func (harness testHarness) setMyPreferences(t *testing.T, token string, change m
 
 // limitedPreferences are what GET /me/preferences says of limited networks.
 type limitedPreferences struct {
-	LimitedKbps      int64 `json:"limitedKbps"`
-	IsNetworkLimited *bool `json:"isNetworkLimited"`
+	LimitedNetworkCapKbps int64 `json:"limitedNetworkCapKbps"`
+	IsNetworkLimited      *bool `json:"isNetworkLimited"`
 }
 
 // myLimitedPreferences are the person's quality for limited networks and whether the network they
@@ -47,24 +47,24 @@ func TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore(t *testing
 	t.Parallel()
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
-	if got := harness.myLimitedPreferences(t, user).LimitedKbps; got != 1296 {
+	if got := harness.myLimitedPreferences(t, user).LimitedNetworkCapKbps; got != 1296 {
 		t.Errorf("a new person's quality for limited networks is %d kbit/s; want Data saver's, 1296", got)
 	}
-	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 3000})
+	harness.setMyPreferences(t, user, map[string]any{"limitedNetworkCapKbps": 3000})
 	other := harness.signIn(t, "owner", "owner-password")
-	if got := harness.myLimitedPreferences(t, other).LimitedKbps; got != 3000 {
+	if got := harness.myLimitedPreferences(t, other).LimitedNetworkCapKbps; got != 3000 {
 		t.Errorf("on another device, the person's quality is %d kbit/s; want the 3000 they chose", got)
 	}
-	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 0})
-	if got := harness.myLimitedPreferences(t, user).LimitedKbps; got != 0 {
+	harness.setMyPreferences(t, user, map[string]any{"limitedNetworkCapKbps": 0})
+	if got := harness.myLimitedPreferences(t, user).LimitedNetworkCapKbps; got != 0 {
 		t.Errorf("after No limit was chosen, the quality is %d kbit/s; want 0", got)
 	}
 	if answer := harness.do(t, http.MethodPut, "/me/preferences", user,
-		map[string]any{"limitedKbps": -1}); answer.status != http.StatusUnprocessableEntity &&
+		map[string]any{"limitedNetworkCapKbps": -1}); answer.status != http.StatusUnprocessableEntity &&
 		answer.status != http.StatusBadRequest {
 		t.Errorf("a quality below 0 = %d %s; want it refused", answer.status, answer.body)
 	}
-	harness.logs.AwaitEvent(t, "limitedQualityChosen", `"limitedKbps":3000`)
+	harness.logs.AwaitEvent(t, "limitedQualityChosen", `"limitedNetworkCapKbps":3000`)
 }
 
 // A network the person said is limited is kept for them by the core, so it is limited on every
@@ -98,7 +98,7 @@ func TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	harness.keepFilmOnesTimeline(t)
-	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 1000})
+	harness.setMyPreferences(t, user, map[string]any{"limitedNetworkCapKbps": 1000})
 	limited := chrome(1)
 	limited["isNetworkLimited"], limited["networkKind"] = true, "mobile"
 	capped := harness.playFor(t, user, limited)
@@ -126,7 +126,7 @@ func TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality
 		t.Errorf("the original chosen under a quality below its rate started %+v; want the ladder", chosen)
 	}
 	// No limit chosen plays as it is, even on a limited network.
-	harness.setMyPreferences(t, user, map[string]any{"limitedKbps": 0})
+	harness.setMyPreferences(t, user, map[string]any{"limitedNetworkCapKbps": 0})
 	if unlimited := harness.playFor(t, user, limited); unlimited.Delivery != "direct" {
 		t.Errorf("with No limit chosen, a limited network's start was %+v; want it played as it is", unlimited)
 	}

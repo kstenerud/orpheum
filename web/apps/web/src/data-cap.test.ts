@@ -90,7 +90,7 @@ describe("the cap a film plays under (D769)", () => {
   it("on mobile data is lifted only by the person's word on this device", () => {
     const { storage, held } = heldStorage();
     const caps = new DataCaps(storage, new FakeConnection("cellular"));
-    caps.settleWithCore({ limitedKbps: 796, isNetworkLimited: false }, keptOnCore().keep);
+    caps.settleWithCore({ limitedNetworkCapKbps: 796, isNetworkLimited: false }, keptOnCore().keep);
     expect(caps.capKbps()).toBe(796); // mobile data, whatever the core says of its address
     expect(caps.isRemembered()).toBe(false);
     caps.markLimited(false);
@@ -133,13 +133,13 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
       told += 1;
     });
     const { keep, sent } = keptOnCore();
-    caps.settleWithCore({ limitedKbps: 2096 }, keep);
+    caps.settleWithCore({ limitedNetworkCapKbps: 2096 }, keep);
     expect(caps.capKbps()).toBe(2096);
     expect(held.get(limitedKbpsKey)).toBe("2096");
     expect(told).toBe(1);
-    caps.settleWithCore({ limitedKbps: 2096 }, keep);
+    caps.settleWithCore({ limitedNetworkCapKbps: 2096 }, keep);
     expect(told).toBe(1); // the same read again changes nothing
-    caps.settleWithCore({ limitedKbps: 0 }, keep); // the core's 0 is no limit
+    caps.settleWithCore({ limitedNetworkCapKbps: 0 }, keep); // the core's 0 is no limit
     expect(caps.capKbps()).toBeUndefined();
     expect(sent).toEqual([]);
   });
@@ -147,22 +147,22 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
   it("keep the latest quality chosen on the core, one write at a time, no limit as 0", async () => {
     const caps = new DataCaps(heldStorage().storage, new FakeConnection("cellular"));
     const { keep, sent } = keptOnCore();
-    caps.settleWithCore({ limitedKbps: 1296 }, keep);
+    caps.settleWithCore({ limitedNetworkCapKbps: 1296 }, keep);
     caps.choose(2096);
     await caps.written();
-    expect(sent).toEqual([{ limitedKbps: 2096 }]);
+    expect(sent).toEqual([{ limitedNetworkCapKbps: 2096 }]);
     caps.choose(796);
     caps.choose(undefined);
     await caps.written();
     // The latest asked for, as the sound offset's latestWrite keeps (D493, rule 11).
-    expect(sent).toEqual([{ limitedKbps: 2096 }, { limitedKbps: 0 }]);
+    expect(sent).toEqual([{ limitedNetworkCapKbps: 2096 }, { limitedNetworkCapKbps: 0 }]);
   });
 
   it("play a network as the core remembers it, and keep the person's word for it on the core, Forget too", async () => {
     const { storage, held } = heldStorage();
     const caps = new DataCaps(storage, new FakeConnection("wifi"));
     const { keep, sent } = keptOnCore();
-    caps.settleWithCore({ limitedKbps: 796, isNetworkLimited: true }, keep);
+    caps.settleWithCore({ limitedNetworkCapKbps: 796, isNetworkLimited: true }, keep);
     expect(caps.capKbps()).toBe(796); // marked on another device of the person's
     expect(caps.isRemembered()).toBe(true);
     caps.markLimited(false); // Forget
@@ -179,7 +179,7 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
     const { storage, held } = heldStorage();
     const caps = new DataCaps(storage, undefined);
     const { keep, sent } = keptOnCore();
-    caps.settleWithCore({ limitedKbps: 796 }, keep); // through the relay: no isNetworkLimited
+    caps.settleWithCore({ limitedNetworkCapKbps: 796 }, keep); // through the relay: no isNetworkLimited
     expect(caps.capKbps()).toBeUndefined();
     caps.markLimited(true);
     expect(caps.capKbps()).toBe(796);
@@ -191,7 +191,9 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
 
   it("keep a failed write's choice here, never throwing it", async () => {
     const caps = new DataCaps(heldStorage().storage, new FakeConnection("cellular"));
-    caps.settleWithCore({ limitedKbps: 1296 }, () => Promise.reject(new Error("the core is away")));
+    caps.settleWithCore({ limitedNetworkCapKbps: 1296 }, () =>
+      Promise.reject(new Error("the core is away")),
+    );
     caps.choose(796);
     await caps.written(); // the failure is reported, never thrown
     expect(caps.capKbps()).toBe(796);

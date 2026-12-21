@@ -18,26 +18,29 @@ import (
 // address it saw them at, or, where that address names no network, the switch the device keeps.
 // An unlimited network plays with no cap.
 
-// axisLimitedKbps is a person's own axis: their quality for limited networks, kbit/s; 0 is no limit.
-const axisLimitedKbps = "limited_kbps"
+// axisLimitedNetworkCapKbps is a person's own axis: their cap on a limited network, kbit/s; 0 is no
+// limit (D780 §4).
+const axisLimitedNetworkCapKbps = "limited_network_cap_kbps"
 
-// DefaultLimitedKbps is a person's quality for limited networks until they choose one: the default
-// ladder's 480p rung with its sound, 1200 and 96 kbit/s, about 0.6 GB an hour (D488 §1), so an hour
-// on mobile data costs what a person would expect of a data saver.
-const DefaultLimitedKbps int64 = 1296
+// DefaultLimitedNetworkCapKbps is a person's quality for limited networks until they choose one: the
+// default ladder's 480p rung with its sound, 1200 and 96 kbit/s, about 0.6 GB an hour (D488 §1), so
+// an hour on mobile data costs what a person would expect of a data saver.
+const DefaultLimitedNetworkCapKbps int64 = 1296
 
 // ErrNoLimitedQuality is a quality for limited networks below 0.
 var ErrNoLimitedQuality = errors.New("a quality for limited networks is 0, for no limit, or more")
 
-// LimitedKbps is userID's quality for limited networks (LimitedKbpsOf).
-func (service *Service) LimitedKbps(ctx context.Context, userID int64) (int64, error) {
-	return service.LimitedKbpsOf(ctx, service.database.Read(), userID)
+// LimitedNetworkCapKbps is userID's quality for limited networks (LimitedNetworkCapKbpsOf).
+func (service *Service) LimitedNetworkCapKbps(ctx context.Context, userID int64) (int64, error) {
+	return service.LimitedNetworkCapKbpsOf(ctx, service.database.Read(), userID)
 }
 
-// LimitedKbpsOf is userID's quality for limited networks, read through queries: DefaultLimitedKbps
-// until they choose one, and 0 where they chose no limit. A kept value this build cannot read is
-// the default.
-func (service *Service) LimitedKbpsOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) (int64, error) {
+// LimitedNetworkCapKbpsOf is userID's quality for limited networks, read through queries:
+// DefaultLimitedNetworkCapKbps until they choose one, and 0 where they chose no limit. A kept value
+// this build cannot read is the default.
+func (service *Service) LimitedNetworkCapKbpsOf(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64,
+) (int64, error) {
 	personal, err := queries.ListPreferencesAtScope(ctx, sqlcgen.ListPreferencesAtScopeParams{
 		UserID: userID, Scope: scopeUser, ScopeID: 0,
 	})
@@ -45,23 +48,23 @@ func (service *Service) LimitedKbpsOf(ctx context.Context, queries *sqlcgen.Quer
 		return 0, fmt.Errorf("read user %d's preferences: %w", userID, err)
 	}
 	for _, preference := range personal {
-		if preference.Axis != axisLimitedKbps {
+		if preference.Axis != axisLimitedNetworkCapKbps {
 			continue
 		}
 		if kbps, err := strconv.ParseInt(preference.ValueJSON, 10, 64); err == nil && kbps >= 0 {
 			return kbps, nil
 		}
 	}
-	return DefaultLimitedKbps, nil
+	return DefaultLimitedNetworkCapKbps, nil
 }
 
-// SetLimitedKbps keeps userID's quality for limited networks, kbit/s; 0 is no limit.
-func (service *Service) SetLimitedKbps(ctx context.Context, userID, kbps int64) error {
+// SetLimitedNetworkCapKbps keeps userID's quality for limited networks, kbit/s; 0 is no limit.
+func (service *Service) SetLimitedNetworkCapKbps(ctx context.Context, userID, kbps int64) error {
 	if kbps < 0 {
 		return ErrNoLimitedQuality
 	}
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		where := place{userID: userID, scope: scopeUser, axis: axisLimitedKbps}
+		where := place{userID: userID, scope: scopeUser, axis: axisLimitedNetworkCapKbps}
 		return service.setRaw(ctx, queries, replacing, where, strconv.FormatInt(kbps, 10))
 	})
 	if err != nil {

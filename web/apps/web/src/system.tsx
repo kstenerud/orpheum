@@ -135,7 +135,7 @@ export function SystemView(props: {
           <dd>{dateTimeText(server.startedAt, i18n.language)}</dd>
           {/* Each a guess, or a link that expired or was withdrawn: the server cannot tell (D778 §2). */}
           <dt>{t("system.wrongLinks")}</dt>
-          <dd>{tenthsText(server.wrongLinksLastHour, i18n.language)}</dd>
+          <dd>{tenthsText(server.wrongLinkSecretsLastHour, i18n.language)}</dd>
           {server.certificate === undefined ? null : (
             <CertificateFacts certificate={server.certificate} />
           )}

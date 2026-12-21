@@ -5036,7 +5036,7 @@
           "libraryOrder": {
             "$ref": "#/components/schemas/LibraryOrderBody"
           },
-          "limitedKbps": {
+          "limitedNetworkCapKbps": {
             "description": "The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit",
             "format": "int64",
             "minimum": 0,
@@ -5067,7 +5067,7 @@
           "soundRange",
           "leftOutOfHomeLibraryIds",
           "libraryOrder",
-          "limitedKbps"
+          "limitedNetworkCapKbps"
         ],
         "type": "object"
       },
@@ -8867,7 +8867,7 @@
             "format": "int64",
             "type": "integer"
           },
-          "wrongLinksLastHour": {
+          "wrongLinkSecretsLastHour": {
             "format": "int64",
             "type": "integer"
           }
@@ -8881,7 +8881,7 @@
           "databases",
           "isMultipathTcpOn",
           "addressAtHome",
-          "wrongLinksLastHour"
+          "wrongLinkSecretsLastHour"
         ],
         "type": "object"
       },
@@ -9024,7 +9024,7 @@
           "libraryOrder": {
             "$ref": "#/components/schemas/LibraryOrderBody"
           },
-          "limitedKbps": {
+          "limitedNetworkCapKbps": {
             "description": "The person's quality for limited networks, kbit/s; 0 for no limit",
             "format": "int64",
             "maximum": 10000000,

@@ -1315,8 +1315,8 @@ CREATE TABLE preference (                                  -- class A (D24, D57,
                                            -- as a JSON string); a device's 'sound_range',
                                            -- 'subtitle_style' (its default, D658); a person's
                                            -- own 'dialogue_boost', 'levelling',
-                                           -- 'limited_kbps' (their quality for limited
-                                           -- networks, kbit/s; 0 is no limit, D769)
+                                           -- 'limited_network_cap_kbps' (their cap on a
+                                           -- limited network, kbit/s; 0 is no limit, D769)
   value_json  TEXT NOT NULL,               -- JSON; a switch is true or false, and unset is not false
   set_at      INTEGER NOT NULL,
   PRIMARY KEY (user_id, scope, scope_id, axis)

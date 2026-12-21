@@ -14,27 +14,30 @@ import (
 
 // A person's quality for limited networks is Data saver's until they choose one, 0 where they chose
 // no limit, and below 0 refused; a kept value this build cannot read is the default (D769).
-func TestLimitedKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing(t *testing.T) {
+func TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
 	service := NewService(database, clocktest.NewFake(time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)))
 	userID := storetest.InsertUser(t, database, "alice", "admin")
-	if got, err := service.LimitedKbps(t.Context(), userID); err != nil || got != DefaultLimitedKbps {
-		t.Errorf("before a choice: %d, %v; want %d", got, err, DefaultLimitedKbps)
+	if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil ||
+		got != DefaultLimitedNetworkCapKbps {
+		t.Errorf("before a choice: %d, %v; want %d", got, err, DefaultLimitedNetworkCapKbps)
 	}
 	for _, kbps := range []int64{2500, 0} {
-		if err := service.SetLimitedKbps(t.Context(), userID, kbps); err != nil {
+		if err := service.SetLimitedNetworkCapKbps(t.Context(), userID, kbps); err != nil {
 			t.Fatal(err)
 		}
-		if got, err := service.LimitedKbps(t.Context(), userID); err != nil || got != kbps {
+		if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil || got != kbps {
 			t.Errorf("after %d was chosen: %d, %v", kbps, got, err)
 		}
 	}
-	if err := service.SetLimitedKbps(t.Context(), userID, -1); !errors.Is(err, ErrNoLimitedQuality) {
+	if err := service.SetLimitedNetworkCapKbps(t.Context(), userID, -1); !errors.Is(err, ErrNoLimitedQuality) {
 		t.Errorf("a quality below 0: %v; want ErrNoLimitedQuality", err)
 	}
-	storetest.ExecRaw(t, database.Path(), `UPDATE preference SET value_json = '"fast"' WHERE axis = 'limited_kbps'`)
-	if got, err := service.LimitedKbps(t.Context(), userID); err != nil || got != DefaultLimitedKbps {
+	storetest.ExecRaw(t, database.Path(),
+		`UPDATE preference SET value_json = '"fast"' WHERE axis = 'limited_network_cap_kbps'`)
+	if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil ||
+		got != DefaultLimitedNetworkCapKbps {
 		t.Errorf("a kept value this build cannot read: %d, %v; want the default", got, err)
 	}
 }
