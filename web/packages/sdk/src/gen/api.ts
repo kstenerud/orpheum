@@ -4845,9 +4845,9 @@ export interface components {
             realm?: string;
         };
         LinkProofInputBody: {
-            /** @description The link's locate hash, base64url unpadded (D776 §12) */
+            /** @description The link's locate hash (D776 §12) */
             hash: string;
-            /** @description A fresh nonce of 32 bytes, base64url unpadded (D776 §10) */
+            /** @description A fresh 32-byte nonce (D776 §10) */
             nonce: string;
         };
         LinkProofOutputBody: {

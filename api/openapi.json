@@ -4725,13 +4725,13 @@
         "additionalProperties": false,
         "properties": {
           "hash": {
-            "description": "The link's locate hash, base64url unpadded (D776 §12)",
+            "description": "The link's locate hash (D776 §12)",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
           },
           "nonce": {
-            "description": "A fresh nonce of 32 bytes, base64url unpadded (D776 §10)",
+            "description": "A fresh 32-byte nonce (D776 §10)",
             "maxLength": 64,
             "minLength": 1,
             "type": "string"
