@@ -42026,3 +42026,45 @@ owner, 2026-12-21: "requiring users to clear the browser's storage is not great 
 - 4: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose membership was kept before its join named a site to the dead ends' fallback (D781)"); web/apps/web/src/client-keys.test.ts
 
 **Status:** built (2026-12-21), "fix(together): a guest's ended session goes to the site their join named, kept with the membership (D781)".
+
+## D782 — The 2026-12-21 design round: ⚙'s Quality becomes Data saver, a pop-up; nothing of a session beside the film; no tabs on a guest's page; the rail's foot moves no poster, amending D769 §2, D752 §4 and D775
+
+**Date:** 2026-12-21. **Amends:** D769 §2, D752 §4, D775.
+
+A round of looks the owner judged on staging (docs/contributors/standards/design-cycle.md).
+
+1. **⚙'s Quality is Data saver, a pop-up of its own** (the owner: "It belongs on a pop-up, and should
+   be openable from the gear menu, called data saver"). ⚙'s row reads "Data saver: Off" on an
+   unlimited network, else "Data saver: On · " and the choice the pop-up marks, by its height where
+   the rung has one ("720p"), else its GB per hour. The pop-up holds the switch "This network is
+   limited", "Remembered for this network · Forget" where the core remembers it, and under "On
+   limited networks" one radio row for Automatic and each rung, then Done. The row no longer names
+   the height the film plays at: the row said one value and the pop-up marked another, which the
+   owner met as "it suddenly shows another value selected". **Amends D769 §2**, whose switch stood on
+   the player's Quality page, a submenu mixing a switch into a list.
+2. **Nothing of a session stands on the page beside the film,** the host's or a signed-in guest's:
+   no panel of who is present, no "Watch Together is on", no voice controls. The bar's pill opens the
+   session's sheet, which has them (**D752 §4**); the bar carries Talk, a signed-in guest's too, and
+   the overlay's menus draw no second Talk where the bar stands under the film. A guest by link has
+   no bar, so their page keeps its panel. A signed-in guest's page heading is said to a screen
+   reader, not shown.
+3. **A Watch Together guest's page (/together) has no tabs nor rail,** joined or not. The owner
+   asked the bar of what plays hidden there too; it stays until the owner rules, since a signed-in
+   guest's pill and Talk are in it and, by §2, nowhere else on their film's page (asked of the owner,
+   2026-12-21).
+4. **The upright player draws no pad where no button of it applies:** a guest whose link gives no
+   control had an empty box under the film.
+5. **The rail's foot moves no poster.** Focus moving to what is fixed to the window scrolls no page,
+   and an arrow that finds nothing that way from the rail ends there, the browser's own scroll
+   withheld. **Refines D775:** an arrow out of the rail goes to the nearest control shown whole (in
+   the window and above the bar of what plays) before any the window's edge or the bar cuts: Right
+   from You went to a poster hanging off the screen.
+
+**Proven by:**
+- 1: web/apps/web/src/player-menus-more.test.tsx ("⚙'s Data saver (D488, D769; the owner, 2026-12-21)")
+- 2: web/apps/web/src/play-group-shell.test.tsx ("has Talk in the bar on the group's film, the guest's own voice, and none of the menus' beside it (the owner, 2026-12-21)"); web/apps/web/src/volume-row.test.tsx ("leaves Talk to the bar of what plays where the shell draws it under the film")
+- 3: web/apps/web/src/play-group-shell.test.tsx ("waits on their page, in the shell, while the group plays nothing, no dialog opened, and moves to the Play page of the film the host starts (VQ193)")
+- 4: web/apps/web/src/play-group-no-controls.test.tsx ("draws no pad under the picture held upright where the guest's link gives no button to press, and the pad where it gives play and pause (the owner, 2026-12-21)")
+- 5: web/apps/web/src/focus-navigation.browser.test.tsx ("the rail's foot under the bar of what plays (the owner, 2026-12-21)")
+
+**Status:** decided.
