@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { IceCandidateErrorEvent, RtcConfig } from "./rtc-types.ts";
+import type { IceCandidateErrorEvent, IceServer, RtcConfig } from "./rtc-types.ts";
 
 /**
  * What a WebRTC offer's candidates are, told by kind and family and never by address, the errors
  * its gathering met, and which of its ICE servers relay (rtc-connect.ts makes the offers).
  */
 
-/** Whether url names a TURN server, through which a relayed candidate will come. */
-function isRelayUrl(url: string): boolean {
+/**
+ * Whether url names a TURN server, through which a relayed candidate will come: the one test of a
+ * TURN URL, its scheme read in any case, as a URL's scheme is (RFC 3986 §3.1, D780 §5).
+ */
+export function isRelayUrl(url: string): boolean {
   return /^turns?:/i.test(url);
 }
 
@@ -20,11 +23,14 @@ function isUdpRelayUrl(url: string): boolean {
   return /^turn:/i.test(url) && !/[?&]transport=tcp(?:&|$)/i.test(url);
 }
 
+/** Every URL an ICE server names, one or many. */
+export function urlsOfServer(server: IceServer): string[] {
+  return Array.isArray(server.urls) ? server.urls : [server.urls];
+}
+
 /** Every ICE server URL a configuration names. */
 function urlsOf(rtcConfig: RtcConfig): string[] {
-  return (rtcConfig.iceServers ?? []).flatMap((server) =>
-    Array.isArray(server.urls) ? server.urls : [server.urls],
-  );
+  return (rtcConfig.iceServers ?? []).flatMap(urlsOfServer);
 }
 
 /**

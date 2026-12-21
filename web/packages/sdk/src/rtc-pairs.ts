@@ -10,6 +10,7 @@
 
 import { firstCharacters } from "./characters.ts";
 import { isReachableFromOutside } from "./relayed-offer.ts";
+import { isRelayUrl, urlsOfServer } from "./rtc-candidates.ts";
 import type { IceServer } from "./rtc-types.ts";
 
 /** One candidate pair: its state, each end by type, protocol and address, and whether it is selected. */
@@ -155,10 +156,8 @@ function addressOf(candidate: object): string {
 
 /** Which relay the TURN server at url is, by its credential; or the one relay iceServers hold. */
 function relayOf(url: string, iceServers: readonly IceServer[]): RouteSeen {
-  const relays = iceServers.filter((server) =>
-    [server.urls].flat().some((each) => /^turns?:/u.test(each)),
-  );
-  const named = relays.filter((server) => [server.urls].flat().includes(url));
+  const relays = iceServers.filter((server) => urlsOfServer(server).some(isRelayUrl));
+  const named = relays.filter((server) => urlsOfServer(server).includes(url));
   const [only, ...others] = named.length > 0 ? named : relays;
   if (only === undefined || others.length > 0) {
     return "relay";

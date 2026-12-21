@@ -213,6 +213,15 @@ describe("the route a WebRTC connection's selected pair takes, for a problem rep
     expect(routeOf(relayed(), [{ urls: "turn:other.example", username: "someone" }])).toBe("relay");
   });
 
+  it("takes a TURN URL's scheme in any case, as the configuration's own test of a relay does (D780 §5)", () => {
+    const relayed = selectedBetween(
+      { candidateType: "relay", address: "198.51.100.4", url: "TURN:relay.home.example:3478" },
+      outside,
+    );
+    const shouted = { urls: "TURN:relay.home.example:3478", username: "1900000000:found" };
+    expect(routeOf(relayed, [stun, shouted, paid])).toBe("householdRelay");
+  });
+
   it("cannot tell which relay the core asked, and says none where no pair is selected", () => {
     const viaCore = selectedBetween(outside, { candidateType: "relay", address: "198.51.100.4" });
     expect(routeOf(viaCore, [household])).toBe("relay");
