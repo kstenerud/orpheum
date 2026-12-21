@@ -64,6 +64,22 @@ class Summary(unittest.TestCase):
         self.assertNotIn("F3", shown)
         self.assertNotIn("known flake", qg.summary("error 1\n", Path("/log"), flakes=register))
 
+    def test_a_flakes_name_in_a_passing_tests_lines_does_not_name_it(self):
+        register = "### F3 — rows.test.tsx\n\n**Seen as:** `goes Down from a row`\n"
+        passing = ("stderr | apps/web/src/rows.test.tsx > rows > goes Down from a row's 7th poster\n"
+                   "warning: goes Down from a row, printed by the test\n\n"
+                   "     ✓ goes Down from a row's 7th poster 405ms\n"
+                   "  ✓  4 [chromium] › e2e/rows.spec.ts:3:1 › goes Down from a row (20.9s)\n"
+                   "--- PASS: TestGoes Down from a row (0.01s)\n"
+                   "=== RUN   goes Down from a row\n")
+        failing = "FAIL other.test.tsx > something else\nAssertionError: expected 0 to be 1\n"
+        self.assertNotIn("known flake", qg.summary(passing + failing, Path("/log"), flakes=register))
+        for failure in (" × rows > goes Down from a row's 7th poster 3021ms\n",
+                        " FAIL  apps/web/src/rows.test.tsx > rows > goes Down from a row's 7th poster\n",
+                        "  ✘  4 [chromium] › e2e/rows.spec.ts:3:1 › goes Down from a row (20.9s)\n"):
+            shown = qg.summary(passing + failure, Path("/log"), flakes=register)
+            self.assertIn("A known flake, F3 (rows.test.tsx)", shown, failure)
+
     def test_the_flake_register_names_a_signature_for_each_entry_that_knows_one(self):
         entries = known_flakes.register(known_flakes.REGISTER.read_text(encoding="utf-8"))
         self.assertTrue(entries, "docs/contributors/flakes.md has an entry the gate can recognise")

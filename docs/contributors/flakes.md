@@ -67,6 +67,8 @@ is also in the stderr headers vitest prints for this file's passing tests ("goes
 row's 7th poster…"). A test's name is printed for passing tests too, so no name alone is "in no
 passing run"; `known_flakes.py` matching only the output's failure lines would end it (put to the
 owner, 2026-12-21). Again 2026-12-21 06:49 UTC, for F6's failure, from the same passing headers.
+Ended the same day: `known_flakes.py` reads only failure lines, leaving out vitest's printed blocks
+and each runner's line for a pass; on the 06:49 log it names F6 alone.
 
 ### F5 — `input-pages.browser.test.tsx`, "opens Switch user or sign out from You's list", in Firefox
 
