@@ -80,7 +80,7 @@ export interface ClosedAtRight {
 }
 
 /** Where Right, pressed now in open, closes it from: the row in it with focus; undefined where none. */
-export function closedAtRight(open: Element | null): ClosedAtRight | undefined {
+function closedAtRight(open: Element | null): ClosedAtRight | undefined {
   const row = document.activeElement;
   if (row === null || open?.contains(row) !== true) {
     return undefined;

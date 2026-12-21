@@ -143,3 +143,35 @@ outruns. If the Firefox pair recurs, give them entries of their own.
 
 **Next step:** find what calls `CloseIdleConnections` while the test's request is still open: a
 client torn down by a cleanup racing the request, or a shared transport another test closes.
+
+### F9 — `loader-main-one-origin.test.tsx`: React's scheduler runs after the file's environment is gone
+
+**Seen as:** `ReferenceError: window is not defined` at `react-dom-client.development.js:19555`, from
+`performWorkUntilDeadline`
+
+All 2761 tests in 373 files passed; vitest failed the run on one unhandled error, an uncaught
+exception from React's scheduler, which ran work in a `setImmediate` after the file's jsdom was torn
+down. The file passed alone (1 test, 909 ms).
+
+**Occurrences:**
+- 2026-12-21 09:28 UTC, the D775 agent's `make check` in its worktree (`web-test`), just after
+  another worktree's test run had released the test lock.
+
+**Next step:** read the file for a render it does not unmount or await before it ends (a root left
+mounted, an effect scheduling an update), and whether the loader under test renders on import.
+
+### F10 — `navigation-rail.browser.test.tsx`, "opens on the place the person is at and closes at Escape", in Firefox
+
+**Seen as:** `navigation-rail.browser.test.tsx:725:63`, `expect(document.activeElement?.matches(":focus-visible")).toBe(true)`
+received false
+
+The rail closed at Escape and focus was back on "first", but Firefox did not count it as
+`:focus-visible`. The first of F7's Firefox pair, kept this time.
+
+**Occurrences:**
+- 2026-12-21 09:36 UTC, the D775 agent's `make check` in its worktree (the browser steps), after the
+  run before it had hit F9; the file passed three runs alone in Firefox, 19 tests each.
+
+**Next step:** whether Firefox's focus-visible heuristic, after a key press that a loaded machine
+delivers late, sees the focus as a script's rather than the keyboard's; run the file under load (two
+browser runs at once) to reproduce.
