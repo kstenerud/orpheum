@@ -41726,5 +41726,14 @@ it holds it (§4).
    together (the orpheum repo and orpheum-connect).
 6. **A device check:** that the cameras of an iPhone and of an Android phone open an upper-case
    `HTTPS://` QR. Where one does not, the QR falls back to byte mode in lower case, 37×37.
-7. **Order:** this record; a security review of §2 and §4 against both repos' code; the owner's
-   word on what it finds; then the build.
+7. **Order:** this record; a security review of §2, §4 and §8 against both repos' code; the
+   owner's word on what it finds; then the build.
+8. **A failed answer is slowed, a right one never** (the owner, the same day: "Another defense
+   against this would be a limit of how often invite links are answered. Say one every 5 seconds,
+   with the server making the caller wait. Since it's per-core, answering an invite link will be
+   very rare"). Where a wrong secret is refused, the discovery for a hash it does not hold and the
+   core on its own origin, a failed answer is given at most one every few seconds per core and per
+   source, the caller made to wait; a right secret is answered at once, so one sending wrong
+   secrets cannot keep a guest waiting. It bounds guessing online only, so §2's bits, set by a
+   search offline, stay as they are; nor would fewer bits make the QR smaller, which at level M is
+   the origin's size (§3). The interval and where each limit is kept are the review's to settle.
