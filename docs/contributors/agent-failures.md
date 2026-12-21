@@ -49,6 +49,22 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A144 — Told the owner WebRTC reaches a core only through a discovery outside the tests, when the direct mode is theirs (2026-12-21)
+
+- **What happened:** choosing where a link asked for over WebRTC is made (A, the public name or a
+  refusal), the lead said that outside the tests a WebRTC connection comes only through a
+  discovery's signalling, so the e2e's failure was the test's, and recommended moving the e2e to an
+  HTTP tab. The direct mode (`?transport=webrtc`, transport-wanted.ts: "which tests and the owner
+  use to exercise it") offers through the core's own `POST /rtc/offer`, with no discovery: under A
+  a LAN-only server refused every link there, and moving the test would have hidden it.
+- **Caught by:** the owner's "Double check this and your recommendation", on which the lead read
+  transport-wanted.ts and rtc.go.
+- **Gate:** none (A8). The fix carries the offer's page origin on the connection (`fix(api): a link
+  asked for over direct WebRTC is made at the page that offered the connection`), and its test is
+  over the direct path. The rule: before calling a path test-only, read who reaches it, from the
+  client's code, not from memory; a recommendation to change a test that a change broke first
+  proves the test, not the change, wrong.
+
 ### A143 — Asked the owner whether Right from the rail goes into the bar, which D775 had already answered (2026-12-21)
 
 - **What happened:** building D777, an agent found `levelOnThePage` (focus-navigation.ts) leaving
