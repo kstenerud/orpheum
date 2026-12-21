@@ -41869,8 +41869,9 @@ answered "Yes, as worded".
 1. **The network is blamed only where it is to blame.** A dead end whose cause the page does not know
    (D398 §3's `unknown`) keeps today's words, "Can't reach the server from this network" with mobile
    data and a VPN to try, only where the failure, or any cause behind it, is the network's: no path
-   through (WebRTC never connected), a fetch that never got through, the discovery unanswered, a
-   channel that closed, a request unanswered, a timeout. A known cause keeps its own words (D398 §3,
+   through (WebRTC never connected, no name reached), a fetch that never got through, the discovery
+   unanswered, a channel that closed, a request unanswered, a timeout, tries given up while the page
+   was hidden or the browser came back online (dead-end-reason's `isTheNetworks`). A known cause keeps its own words (D398 §3,
    D441). **Amends D398 §3**, whose "every other cause keeps today's words" took every unknown
    failure for the network's.
 2. **Any other such failure says something went wrong, and that the network isn't to blame:**
@@ -41880,13 +41881,13 @@ answered "Yes, as worded".
    page (K16). A realm's sign-in says the same, opening "Your server was found, but" and ending "to
    whoever runs your server".
 3. **What stays:** a lost path is waited out first, as the loader says (the path's loss before this);
-   the discovery is told of every dead end, its cause unchanged (no new word in its protocol); a
-   remembered core is forgotten as at a dead end.
+   the discovery is told of every dead end, its cause unchanged (no new word in its protocol); at a
+   discovery with realms, a remembered core is forgotten as at a dead end.
 
 **Proven by:**
 - 1: web/apps/web/src/dead-end-reason.test.ts ("blames the network for a failure of the network, however deep behind another"); web/apps/web/src/discovery-gate.test.tsx ("says when nothing reaches the server, and tells the discovery so")
 - 2: web/apps/web/src/discovery-gate.test.tsx ("says a failure the network is not to blame for without blaming it, and tries again when asked"); web/apps/web/src/dead-end-reason.test.ts ("does not blame the network for anything else"); web/apps/web/src/discovery-gate-realms.test.tsx ("keeps the realm sign-in when the server was found but its own sign-in failed")
 - 3: web/apps/web/src/loader-path-lost.test.tsx ("loads the core's client on a new connection once a lost channel ended its manifest, with no reload")
 
-**Status:** decided (2026-12-21); its code is "fix(web): a reach that failed for other than the
-network no longer blames the network".
+**Status:** built (2026-12-21), "fix(web): a reach that failed for other than the network no longer
+blames the network"; its clauses read back against the code the same day.
