@@ -1832,8 +1832,8 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `input-pads.ts` (a controller's layout and stick), `input-pad-poll.ts` (the pads polled once for
   every listener, 15 times a second, and the polls' cost), `controller-choice.ts` (the OK chosen on This device), `focus-engine.ts` (where an
   arrow moves focus, within containers), `focus-own-arrows.ts` (which arrows a text field, a range
-  or a marked element keeps for itself), `focus-navigation.ts` (moving, starting,
-  pressing), `scroll-into-view.ts` (scrolling what focus moved to into view) and `focus-memory.ts` (what a history entry remembers for Back) and `focus-run.ts` (the straight run
+  or a marked element keeps for itself), `focus-navigation.ts` (moving,
+  starting), `focus-press.ts` (pressing), `scroll-into-view.ts` (scrolling what focus moved to into view) and `focus-memory.ts` (what a history entry remembers for Back) and `focus-run.ts` (the straight run
   of arrows whose place across an arrow keeps, D775 §2).
 - The sound timing test: `sound-timing.tsx`, This device's page (D555 §12); `tone-wav.ts`, a
   tone as a WAV, for a test's sound.

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Moving real DOM focus by an arrow, and pressing what has it (controller-input-2026-10-25.md §6.1
- * item 2): within the region a person can reach now (a full-screen element, else an open modal
+ * Moving real DOM focus by an arrow (controller-input-2026-10-25.md §6.1 item 2; pressing what has
+ * it is focus-press.ts): within the region a person can reach now (a full-screen element, else an open modal
  * dialog, else the page), by the focus engine bounded by containers, to the nearest in the arrow's
  * line, a straight run keeping its place across (D775), and the element moved to scrolled into view
  * no further than it must be.
@@ -26,6 +26,7 @@ import {
   sideAttribute,
   type Box,
   type FocusEngine,
+  type Placed,
 } from "./focus-engine.ts";
 import { caretOf, holdsArrowsAttribute } from "./focus-own-arrows.ts";
 import { isFocusMovedOn, watchWhileDrawn } from "./focus-memory.ts";
@@ -33,7 +34,7 @@ import { measuredFrom, runsOnTo } from "./focus-run.ts";
 import type { Direction } from "./input-buttons.ts";
 import { leavingThePage, menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
 import { isOnTelevision } from "./input-mode.ts";
-import { scrollIntoViewGently } from "./scroll-into-view.ts";
+import { scrollIntoViewGently, shownToThePx } from "./scroll-into-view.ts";
 
 /**
  * The region an arrow moves within: the element shown full screen, else the open modal dialog,
@@ -496,10 +497,36 @@ export function levelOnThePage(
     ...fixed.filter((bar) => !page.contains(bar) && !bar.contains(page)),
   ].flatMap((part) => candidatesFor(from, part, undefined));
   return (
-    nearestThatCanTakeFocus(candidates, (pool) => nearestInDirection(measured, pool, direction)) ??
-    nearestThatCanTakeFocus(candidates, (pool) => nearestOffTheLine(measured, pool, direction)) ??
+    nearestOf(candidates.filter(isShownWhole), measured, direction) ??
+    nearestOf(candidates, measured, direction) ??
     pageOwnArrivalIn(page)
   );
+}
+
+/** The nearest of candidates in line with measured that way, else the nearest off the line. */
+function nearestOf(
+  candidates: readonly Placed<HTMLElement>[],
+  measured: Box,
+  direction: Direction,
+): HTMLElement | undefined {
+  return (
+    nearestThatCanTakeFocus(candidates, (pool) => nearestInDirection(measured, pool, direction)) ??
+    nearestThatCanTakeFocus(candidates, (pool) => nearestOffTheLine(measured, pool, direction))
+  );
+}
+
+/**
+ * Whether a candidate shows whole on the screen: inside the window, and above the bar of what plays
+ * where it is not the bar's. Right from the rail's foot, level with a row the window's edge cuts,
+ * went to the poster hanging off the screen rather than the lowest row shown (the owner, 2026-12-21);
+ * one shown whole is taken first, any other only where none is.
+ */
+function isShownWhole({ item, box }: Placed<HTMLElement>): boolean {
+  const bottomEdge =
+    item.closest(`[${coversBottomAttribute}]`) === null
+      ? shownToThePx()
+      : document.documentElement.clientHeight;
+  return box.top >= 0 && box.bottom <= bottomEdge;
 }
 
 /**
@@ -600,11 +627,13 @@ function moveFocusFrom(
 
 /**
  * Where an arrow from from, which has focus, finds nothing that way: from's focus shown, and whether
- * the press ends there, inside what holds its arrows (holdsArrowsAttribute).
+ * the press ends there: inside what holds its arrows (holdsArrowsAttribute), and on what stands at a
+ * side of the screen (sideAttribute, the navigation's rail), fixed over the page, where the browser's
+ * own scroll moved the posters beside it while focus stayed on You (the owner, 2026-12-21).
  */
 function staysOn(from: HTMLElement): boolean {
   showFocusOn(from);
-  return from.closest(`[${holdsArrowsAttribute}]`) !== null;
+  return from.closest(`[${holdsArrowsAttribute}], [${sideAttribute}]`) !== null;
 }
 
 /**
@@ -701,98 +730,4 @@ function isReadThrough(from: HTMLElement, direction: Direction): boolean {
   const before = scroller.scrollTop;
   scroller.scrollBy({ top: step });
   return scroller.scrollTop !== before;
-}
-
-/** The input types whose value is typed. */
-const typedInputTypes: readonly string[] = [
-  "text",
-  "search",
-  "url",
-  "tel",
-  "email",
-  "password",
-  "number",
-];
-
-/** The input types whose Enter is the browser's own: a typed one's submits its form, a button's presses. */
-const enterOwnInputTypes: readonly string[] = [
-  ...typedInputTypes,
-  "submit",
-  "button",
-  "reset",
-  "image",
-];
-
-/** Whether a key's Enter on element is the browser's own to act on: a link's, a button's, a form's. */
-function isEntersOwn(element: HTMLElement): boolean {
-  if (element instanceof HTMLInputElement) {
-    return enterOwnInputTypes.includes(element.type);
-  }
-  return (
-    element instanceof HTMLAnchorElement ||
-    element instanceof HTMLButtonElement ||
-    element instanceof HTMLTextAreaElement ||
-    element.tagName === "SUMMARY"
-  );
-}
-
-/**
- * Presses what has focus, as OK on a remote or a controller does: a list's choices opened by a key,
- * its next chosen by a controller, anything else clicked. A key's Enter is left to the browser where it acts on its own (a link, a button, a
- * text field submitting its form), and a controller's OK does nothing to a text field, whose typing
- * is the keyboard's; a checkbox, which a browser's Enter does not tick, is clicked. Whether it
- * pressed anything.
- */
-export function pressFocused(isFromAController: boolean): boolean {
-  const focused = document.activeElement;
-  if (!(focused instanceof HTMLElement) || focused === document.body) {
-    return false;
-  }
-  if (focused instanceof HTMLSelectElement) {
-    return isFromAController ? chooseNext(focused) : openChoices(focused);
-  }
-  if (!isFromAController && isEntersOwn(focused)) {
-    return false;
-  }
-  if (focused instanceof HTMLTextAreaElement || isTextInput(focused)) {
-    return false;
-  }
-  focused.click();
-  return true;
-}
-
-/** Whether element is an input whose value is typed. */
-function isTextInput(element: HTMLElement): boolean {
-  return element instanceof HTMLInputElement && typedInputTypes.includes(element.type);
-}
-
-/**
- * Opens a list's choices, where the browser lets a page (showPicker, which wants a key's press): a
- * remote's OK is the only way a TV opens one; else chooses the next.
- */
-function openChoices(select: HTMLSelectElement): boolean {
-  try {
-    select.showPicker();
-    return true;
-  } catch {
-    return chooseNext(select);
-  }
-}
-
-/**
- * Chooses select's next choice, after the last the first, telling the page as a choice made does;
- * whether it could. A controller's OK does this in place of opening the choices: its press is no
- * activation a browser opens them by (the HTML standard's are keys and pointers), and a list a key's
- * recent press let open would stay open, its own popup out of the controller's reach.
- */
-function chooseNext(select: HTMLSelectElement): boolean {
-  const count = select.options.length;
-  if (count < 2) {
-    return false;
-  }
-  // eslint-disable-next-line no-param-reassign -- choosing is what the press asks of the list
-  select.selectedIndex = (select.selectedIndex + 1) % count;
-  select.dispatchEvent(new Event("input", { bubbles: true }));
-  select.dispatchEvent(new Event("change", { bubbles: true }));
-  return true;
 }

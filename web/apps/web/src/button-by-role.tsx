@@ -12,7 +12,7 @@ import type { ComponentPropsWithRef, JSX, KeyboardEvent } from "react";
  * idiosyncrasies.md, "Silk lays the page out each time a key focuses a button").
  *
  * It is pressed by a click, as a `<button>` is: a pointer's; OK's and a key's Enter, which the input
- * layer's pressFocused clicks (focus-navigation.ts), a `<button>`'s Enter being the browser's own;
+ * layer's pressFocused clicks (focus-press.ts), a `<button>`'s Enter being the browser's own;
  * and Space, here. It takes everything a `<div>` takes but its role and its keys; tabIndex is 0
  * unless given, -1 for one a roving Tab stop leaves out. Its look is a `<button>`'s
  * (base.css's `button, :where([role="button"])`).

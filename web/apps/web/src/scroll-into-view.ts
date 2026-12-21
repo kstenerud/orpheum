@@ -43,6 +43,11 @@ export function shownToThePx(): number {
  * top where element shows whole there.
  */
 function scrollClear(element: HTMLElement, isMovedTo: boolean): void {
+  // Fixed to the window, nothing to scroll brings it clear, and the browser's own scroll moved the
+  // page under it all the same.
+  if (isFixedToTheWindow(element)) {
+    return;
+  }
   const from = window.scrollY;
   scrollNoFurtherThanItMust(element, isMovedTo);
   if (window.scrollY < from) {
@@ -207,6 +212,26 @@ function scrollNoFurtherThanItMust(element: HTMLElement, isMovedTo: boolean): vo
   if (top < hiddenBy) {
     window.scrollBy({ top: top - hiddenBy });
   }
+}
+
+/**
+ * Whether element stands on what is fixed to the window (position: fixed, the navigation's rail)
+ * with nothing between that scrolls: scrolling the page never moves it, so no scroll brings it clear
+ * of anything. Its foot, You, under the line the bar of what plays draws across the window, scrolled
+ * the posters up a step at every arrow to it (the owner, 2026-12-21). An open dialog's list, fixed
+ * too, scrolls within itself, and is scrolled.
+ */
+function isFixedToTheWindow(element: HTMLElement): boolean {
+  for (let at: HTMLElement | null = element; at !== null; at = at.parentElement) {
+    const style = getComputedStyle(at);
+    if (at.scrollHeight > at.clientHeight && /auto|scroll/u.test(style.overflowY)) {
+      return false;
+    }
+    if (style.position === "fixed") {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

@@ -15,7 +15,8 @@ import { noteForTheLog } from "@orpheum/sdk/problem";
 
 import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";
 import { guardFormsOk } from "./form-ok.ts";
-import { moveFocus, pressFocused } from "./focus-navigation.ts";
+import { moveFocus } from "./focus-navigation.ts";
+import { pressFocused } from "./focus-press.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import {
   commandOf,

@@ -11,9 +11,11 @@ import "./base.css";
 
 import type { CSSProperties, JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { measuredAtRest } from "./test-at-rest.ts";
 import { page, userEvent } from "vitest/browser";
 
-import { growsAttribute, sideAttribute } from "./focus-engine.ts";
+import { coversBottomAttribute, growsAttribute, sideAttribute } from "./focus-engine.ts";
 import { arrivalMark, beforeArrivalMark, readThroughMark } from "./focus-navigation.ts";
 import { PosterRow } from "./poster-row.tsx";
 import { scrollIntoViewGently } from "./scroll-into-view.ts";
@@ -215,6 +217,77 @@ describe("an arrow towards what stands at a side of the screen (D722 §11)", () 
     document.querySelector<HTMLElement>('a[href="#two"]')?.focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(document.activeElement?.textContent).toBe("two");
+  });
+});
+
+/**
+ * The navigation's rail fixed down the window's left, its foot (you) under the line the bar of what
+ * plays draws across the window's bottom, beside a page taller than the window whose third poster
+ * the bar cuts: a computer's shell (navigation-rail.tsx, now-playing.tsx).
+ */
+const railBesideTallPage = (
+  <>
+    <nav
+      data-focus-container=""
+      {...{ [sideAttribute]: "left" }}
+      style={{ position: "fixed", left: 0, top: 0, width: "120px", height: "480px" }}
+    >
+      <a href="#home" style={placedAt(0, 0)}>
+        home
+      </a>
+      <a href="#you" style={placedAt(0, 400)}>
+        you
+      </a>
+    </nav>
+    <main style={{ position: "relative", height: "1400px" }}>
+      <ul data-focus-container="">
+        {[
+          ["first", 40],
+          ["second", 250],
+          ["third", 400],
+        ].map(([name, top]) => (
+          <li key={name} style={placedAt(200, Number(top))}>
+            <a href={`#${String(name)}`}>{name}</a>
+          </li>
+        ))}
+      </ul>
+    </main>
+    <div
+      {...{ [coversBottomAttribute]: "" }}
+      style={{ position: "fixed", left: 0, bottom: 0, width: "100%", height: "60px" }}
+    />
+  </>
+);
+
+describe("the rail's foot under the bar of what plays (the owner, 2026-12-21)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    window.scrollTo(0, 0);
+  });
+
+  it("moves no poster as Down goes to it, nor at Down on it, where nothing is below", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withInputLayer(railBesideTallPage));
+    document.querySelector<HTMLElement>('a[href="#home"]')?.focus();
+    // A test before left the browser's own smooth scroll of its page running on into this page.
+    await measuredAtRest(expect, () => window.scrollY);
+    window.scrollTo(0, 0);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("you");
+    expect(await measuredAtRest(expect, () => window.scrollY)).toBe(0);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("you");
+    expect(await measuredAtRest(expect, () => window.scrollY)).toBe(0);
+  });
+
+  it("goes Right to the lowest poster shown whole, not the one the bar cuts level with it", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withInputLayer(railBesideTallPage));
+    document.querySelector<HTMLElement>('a[href="#you"]')?.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement?.textContent).toBe("second");
   });
 });
 
