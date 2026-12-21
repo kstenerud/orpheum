@@ -41597,3 +41597,37 @@ or else it would look weird.").
     together is done only in that sheet.
 
 **Status:** decided.
+
+## D775 — An arrow goes to the nearest control in its line, keeping its place across a straight run, never to what a container remembers, amending D730 §1, §2 and §5 and D732 §3
+
+**Decided** (2026-12-21), by the owner, while answering the revamp's Stage F findings. The owner: "We
+should make sure that going left-right moves to the nearest (in the vertical sense) control. I know
+that this will override a previous decision about moving off the alphabet rail, but the more I use
+it, the more I think it makes more sense to the user if movement stays as axis-aligned as
+possible." Asked whether Up and Down should too, and whether the rail and a frame's menu should, the
+owner took the lead's recommendation: "let's go with your recommendation. We make the side rail and
+menu also follow the rule".
+
+1. **Every arrow goes to the nearest control in its line,** by the engine's measure (focus-engine.ts),
+   on every device. Nothing a container remembers of what it last held sends an arrow elsewhere, for
+   any of the four arrows.
+2. **A straight run keeps its place across.** While arrows go on in one axis, the position across it
+   is the one the run started from, not that of a control passed through: Up from a row's fifth
+   poster to a wide bar of tools and Down again comes back to the fifth poster; Left from a letter
+   to a poster and Right again comes back to the letter. An arrow of the other axis starts a new
+   run from where focus is; so does any focus that no arrow moved (a press, a pointer, a page
+   opened).
+3. **The alphabet rail is no exception.** An arrow into it from the tools goes to the letter level
+   with them, not its first; the arrow back goes by §1 and §2, not "the way it came". **Amends D730
+   §5**, whose arrows between posters and letters already went to the nearest in height.
+4. **The navigation and a frame's menu are no exception.** Right from the rail, or from its open
+   panel, goes to the page's control level with where focus was, not the topmost poster nor what the
+   page last held; where nothing is level, to the nearest off the line, never nowhere. **Amends D730
+   §1 and §2.** Right from a row of Server's or Manage's menu goes the same way. **Amends D732 §3.**
+   What takes focus as a page opens (D730 §7, D732 §1, D733) is unchanged: no arrow moves it.
+5. **What stays:** an arrow that a control holds (a slider, a text field, holdsArrowsAttribute), Tab
+   into the rail at the focused poster's letter, and Down from the way up never passing the page's
+   arrival (a fix of the engine's measure over a title's head, not a memory). The television's bar
+   (D774 §1) stays out of the page's arrows, reached from the navigation panel alone.
+
+**Status:** decided.
