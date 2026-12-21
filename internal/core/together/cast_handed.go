@@ -82,9 +82,21 @@ func (hub *Hub) CastHandedOf(castID, userID int64) (CastHanded, error) {
 	return told, nil
 }
 
-// playsOn is whether where's group plays the film handed and has moved on since it was put.
+// playsOn is whether where's group plays the film handed and has moved on since it was put, or had it
+// on already as it was handed (isGroups): the group's place is the cast's then.
 func (kept *handed) playsOn(where *session) bool {
-	return kept.video.FileID != 0 && where.group.fileID == kept.video.FileID && where.group.seq != kept.putSeq
+	return kept.isGroups(where) ||
+		(kept.video.FileID != 0 && where.group.fileID == kept.video.FileID && where.group.seq != kept.putSeq)
+}
+
+// isGroups is whether the film handed is the one where's group had on already as it was handed: the
+// host casting the film their session plays, or a cast handed the session's film to follow. Its castee
+// then joins the group with it, as any player of its member's would, and puts nothing on: the cast is
+// no one else's concern (D555 §1; the owner, 2026-12-21, whose guest stood still from the cast's
+// press until the Chromecast played, and was taken back to where it was pressed).
+func (kept *handed) isGroups(where *session) bool {
+	return kept.video.FileID != 0 && where.group.fileID == kept.video.FileID &&
+		where.group.putOnSeq <= kept.putSeq
 }
 
 // standsIn is where the cast whose film kept handed stands in where, its group, at now, and whether it

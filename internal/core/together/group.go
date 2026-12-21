@@ -33,6 +33,9 @@ func (current *session) command(now time.Time, sender *member, from *device, mes
 			return
 		}
 		put := Played{FileID: message.FileID, ItemID: message.ItemID, named: message.named}
+		if current.castJoins(now, sender, from, put) {
+			return
+		}
 		current.changeItem(now, sender, from, put, time.Duration(message.PositionMs)*time.Millisecond)
 	case CommandNext, CommandPrevious:
 		current.moveAlong(now, sender, from, message, refuse)
@@ -155,6 +158,26 @@ func (current *session) playingState() GroupState {
 		return GroupWaiting
 	}
 	return GroupPlaying
+}
+
+// castJoins takes a castee's put-on of the film its group already had on as its cast was handed
+// (handed.isGroups) as its player joining the group with it, nothing put on: the group neither moves
+// to where the castee started nor waits for it, and plays on for everyone else (D555 §1). Its player
+// has the film, so it contends, and the lead comes to it only as a contender arriving would: where no
+// one leads, or, the host's, once it plays in step with the group (takeLeadInStep, D372 §3). Its
+// follower brings it to the group. Whether it joined.
+func (current *session) castJoins(now time.Time, sender *member, from *device, on Played) bool {
+	if from.cast == nil || !from.role.plays() || on.FileID != current.group.fileID ||
+		!from.cast.handed.isGroups(current) {
+		return false
+	}
+	wasContender := current.contends(from)
+	from.playerFileID = on.FileID
+	from.hasContended = true // not the newest of the host's players to lead at once (arrived)
+	if !wasContender {
+		current.arrived(now, sender, from, false)
+	}
+	return true
 }
 
 // changeItem puts the film on for everyone, as the title it plays as, from position, as the host

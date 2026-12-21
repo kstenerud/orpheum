@@ -368,3 +368,47 @@ func (stage sessionStage) wantStands(t *testing.T, castID int64, what string, wa
 		t.Fatalf("%s stands at %d; want %d", what, *stands, wantMs)
 	}
 }
+
+// The host casting the film their session plays hands the castee the session's place, and the
+// castee, started where it was handed seconds before, joins the group: the group neither goes back
+// there nor waits for it, so a guest plays on throughout, and the castee leads once in step (D555 §1;
+// the owner, 2026-12-21: the guest stood still until the Chromecast played, taken back 7.5 s).
+func TestCast_TheHostCastingTheSessionsFilmJoinsTheGroupNeitherMovingItNorHoldingIt(t *testing.T) {
+	t.Parallel()
+	stage := withGuests(t, 1)
+	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	stage.clock.Advance(30 * time.Second)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	film := CastFilm{FileID: 7, ItemID: 70, ItemName: "synthetic film", DurationMs: 3_600_000}
+	pressedMs := stage.groupPositionMs(stage.opened.SessionID)
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, stage.owner.UserID, film, &pressedMs, false); err != nil {
+		t.Fatal(err)
+	}
+	stage.noPlayer(t, stage.host) // its film handed to the castee
+	stage.clock.Advance(7_500 * time.Millisecond)
+	stage.wantHanded(t, cast.CastID, "the host's cast of the session's film", CastHanded{
+		Film: film, PositionMs: new(stage.groupPositionMs(stage.opened.SessionID)),
+	})
+	castee, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)
+	seq := watchBox.last(MessageGroup).Seq
+	stage.hub.Handle(t.Context(), castee, Inbound{
+		Type: MessageCommand, Command: CommandChangeItem, FileID: film.FileID, PositionMs: pressedMs,
+	})
+	if group := watchBox.last(MessageGroup); group.Seq != seq {
+		t.Fatalf("the castee's put-on of the film the session plays changed the group: %+v", group.Group)
+	}
+	if leader := rosterLeader(watchBox); leader != stage.guests[0].DeviceID {
+		t.Fatalf("device %d leads as the castee starts; want the guest's, %d, until the castee is in step",
+			leader, stage.guests[0].DeviceID)
+	}
+	stage.report(t, castee, stage.groupPositionMs(stage.opened.SessionID)-100, true, false)
+	if leader := rosterLeader(watchBox); leader != castee.DeviceID {
+		t.Errorf("device %d leads, the castee playing in step; want it, %d", leader, castee.DeviceID)
+	}
+	if group := watchBox.last(MessageGroup); group.Seq != seq {
+		t.Errorf("the group changed as the castee took the lead: %+v", group.Group)
+	}
+}

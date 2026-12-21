@@ -6487,3 +6487,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Whenever the phone hears nothing of the Mac, tap once on an empty part of the phone's page,
      not on Talk: report whether the Mac's voice comes then.
   (`web/packages/sdk-web/src/together-voice-browser.ts`)
+- [ ] **VQ530** — A guest plays on while the host casts the session's film (D555 §1). The tests fake
+  the receiver's put-on; only a Chromecast's load time says the guest neither waits nor jumps back.
+  The owner, on staging, the Mac in Chrome as the host and the Android phone in Firefox as the guest:
+  1. On the Mac, play a film and start Watch Together; on the phone, join, and let both play a
+     minute.
+  2. On the Mac, cast to the Chromecast. While it loads, watch the phone: report whether it plays on
+     without stopping or going back.
+  3. Once the Chromecast plays: report whether it is at the phone's place, within a second or two.
+  (`internal/core/together/group.go`, `internal/core/together/cast_handed.go`)
