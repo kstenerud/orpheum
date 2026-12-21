@@ -32,12 +32,37 @@ const libraries = [
   { id: 3, name: "Documentaries", kind: "film" },
 ];
 
-/** The server of these tests: it lists reached each time the shell asks, and answers nothing else. */
-function answering(reached: readonly unknown[]): (request: Request) => Promise<Response> {
-  return (request) =>
-    new URL(request.url).pathname.endsWith("/libraries")
-      ? Promise.resolve(Response.json({ libraries: reached }))
-      : Promise.reject(new TypeError("Failed to fetch: a test has no network"));
+/** Home as the server answers it: one film played last, partway (D763). */
+const homeWithLastPlayed = {
+  continueWatching: [],
+  lastPlayed: {
+    id: 10,
+    kind: "movie",
+    name: "Metropolis",
+    fileId: 3,
+    positionMs: 500_000,
+    durationMs: 1_000_000,
+  },
+};
+
+/**
+ * The server of these tests: it lists reached each time the shell asks, Home as home where given,
+ * and answers nothing else.
+ */
+function answering(
+  reached: readonly unknown[],
+  home?: object,
+): (request: Request) => Promise<Response> {
+  return (request) => {
+    const path = new URL(request.url).pathname;
+    if (path.endsWith("/libraries")) {
+      return Promise.resolve(Response.json({ libraries: reached }));
+    }
+    if (home !== undefined && path.endsWith("/home")) {
+      return Promise.resolve(Response.json(home));
+    }
+    return Promise.reject(new TypeError("Failed to fetch: a test has no network"));
+  };
 }
 
 /** How many things the shell says need an admin: one, so Server carries its mark. */
@@ -45,11 +70,14 @@ const attentionCount = 1;
 
 let pagePresses = 0;
 
-/** A television's shell at Home over reached, a button at the top left of its page. */
+/**
+ * A television's shell at Home over reached, a button at the top left of its page: its first read
+ * as read says, Home answered as home where given.
+ */
 function shell(
   props: Partial<AppShellProps> = {},
   reached: readonly unknown[] = libraries,
-  read: "waiting" | "read" = "read",
+  { read = "read", home }: { readonly read?: "waiting" | "read"; readonly home?: object } = {},
 ): JSX.Element {
   return withInputLayer(
     <ShellReadContext
@@ -78,7 +106,7 @@ function shell(
         </button>
       </AppShell>
     </ShellReadContext>,
-    testServices("token", "/", answering(reached)),
+    testServices("token", "/", answering(reached, home)),
   );
 }
 
@@ -202,33 +230,51 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     { name: "a Fire TV's page", width: 960, height: 480 },
     { name: "a set's own 1920", width: 1920, height: 1080 },
   ])(
-    "draws the bar of what plays beside the rail inside the safe margins on $name, the page kept clear of it and its arrows never reaching it (D774 §1)",
+    "draws the bar of what plays as the computer's beside the rail inside the safe margins on $name, in the television's unit, the page kept clear of it (D777 §2)",
     async ({ width, height }) => {
       await page.viewport(width, height);
-      mounted = await mount(shell());
-      await expect.poll(() => document.querySelector(".now-playing--television")).not.toBeNull();
+      mounted = await mount(shell({}, libraries, { home: homeWithLastPlayed }));
+      await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
       const bar = boxOf(".now-playing--television");
       // Beside the rail; a fortieth of the width at the side and a twentieth of the height below
       // are a set's to cut off (D722 §11).
       expect(bar.left).toBeGreaterThanOrEqual(boxOf(".navigation__rail").right - 0.5);
       expect(bar.right).toBeLessThanOrEqual(width * 0.975 + 0.5);
       expect(bar.bottom).toBeLessThanOrEqual(height * 0.95 + 0.5);
-      // Slim: no taller than a row of the panel and a half.
-      expect(bar.height).toBeLessThanOrEqual(96 * (width / 1920) + 0.5);
-      expect(bar.top).toBeGreaterThan(height * 0.8);
+      // The computer's 64 and its ▶ of 44, in a unit of 20 of 1920 for the rem's 16.
+      const share = width / 1920;
+      expect(bar.height).toBeCloseTo(80 * share, 0);
+      expect(boxOf(".now-playing__play").height).toBeCloseTo(55 * share, 0);
       // The page's foot stands clear of the bar, so nothing of it ends behind the bar.
       const shellElement = document.querySelector(".app-shell--television") ?? document.body;
       const room = Number.parseFloat(getComputedStyle(shellElement).paddingBottom);
       expect(room).toBeGreaterThanOrEqual(height - bar.top - 0.5);
-      // Down from the page's last control stays on it: the bar's pill is no arrow's.
-      const onThePage = [...document.querySelectorAll("main button")].find(
-        (each) => each.textContent === "On the page",
-      );
-      (onThePage as HTMLElement | undefined)?.focus();
-      await userEvent.keyboard("{ArrowDown}");
-      expect(document.activeElement).toBe(onThePage);
     },
   );
+
+  // D777 §1: the bar's controls are the arrows' as any other's, by D775's rule.
+  it("reaches the bar's controls by the arrows: Down from the page into it, Right and Left along it, Up back to the page (D777 §1)", async () => {
+    await page.viewport(1920, 1080);
+    mounted = await mount(shell({}, libraries, { home: homeWithLastPlayed }));
+    await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+    const bar = document.querySelector(".now-playing--television");
+    const onThePage = [...document.querySelectorAll<HTMLElement>("main button")].find(
+      (each) => each.textContent === "On the page",
+    );
+    onThePage?.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const entered = document.activeElement;
+    expect(entered !== bar && bar?.contains(entered) === true).toBe(true);
+    await userEvent.keyboard("{ArrowRight}");
+    const along = document.activeElement;
+    expect(along).not.toBe(entered);
+    expect(bar?.contains(along)).toBe(true);
+    expect(boxOf(along).left).toBeGreaterThan(boxOf(entered).left);
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(entered);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(onThePage);
+  });
 
   // The owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately." While
   // the first read is waited on, the navigation keeps its room and shows none of its places (D476 §3).
@@ -239,7 +285,7 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     const drawnWidth = boxOf(".navigation__rail").width;
     const pageLeft = boxOf("main").left;
     mounted.unmount();
-    mounted = await mount(shell({}, libraries, "waiting"));
+    mounted = await mount(shell({}, libraries, { read: "waiting" }));
     const home = railItems()[0];
     expect(home === undefined ? "" : getComputedStyle(home).visibility).toBe("hidden");
     expect(boxOf(".navigation__rail").width).toBeCloseTo(drawnWidth, 0);

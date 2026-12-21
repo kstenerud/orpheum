@@ -250,7 +250,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
 /**
  * The bar on every page, the Play page's and a guest's own among them (D752; the revamp's slice 2),
  * a television's too but its Play page, whose overlay draws the pill in its top row (D752 §14,
- * D774 §1); never under a screen standing alone: the page's one connection is the session's too
+ * D777 §2); never under a screen standing alone: the page's one connection is the session's too
  * (D759).
  */
 function ShellBar(

@@ -27,8 +27,6 @@ import { useCompany } from "./together-membership.ts";
 export function NowPlayingPill(props: {
   readonly isCompact: boolean;
   readonly film?: CastFilm | undefined;
-  /** Out of the page's arrows, a television's (isPillOutOfArrows). */
-  readonly isOutOfArrows?: boolean | undefined;
 }): JSX.Element {
   const output = outputChipOf(useSessionOutput().where);
   const company = companyChipOf(useCompany());
@@ -38,7 +36,6 @@ export function NowPlayingPill(props: {
       state={{ kind: "both", output: output.output, company: company.company }}
       isCompact={props.isCompact}
       isLastHeard={isLastHeard}
-      isOutOfArrows={props.isOutOfArrows}
       onPress={() => {
         openSessionSheet("playingOn", props.film);
       }}

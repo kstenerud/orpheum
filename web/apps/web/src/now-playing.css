@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The bar of what plays (D722 §6, D752, D766), on every page, in four parts in one order (B1): ×, what plays, the transport, the pill. On a computer one row along the window's
- * foot beside the rail, 64 px, the transport centred on the window (B2); on a phone, over its tabs,
+ * The bar of what plays (D722 §6, D752, D766), on every page, in four parts in one order (B1): ×,
+ * what plays, the transport, the pill. On a computer one row along the window's foot beside the rail, 64 px, the transport centred on the window (B2); on a phone, over its tabs,
  * ×, poster and title in a row of 56 px over the transport and the pill (B3). With nothing to show,
  * the pill alone in a row of 48 px (B13). The frame keeps the page clear of it: what it takes of the
  * window's foot is --now-playing-room, which the page, Admin's frame and the alphabet rail
- * (listed-pages-frame.css, browse.css) keep clear of. On a television a slim bar inside the safe
- * margins (D722 §11): what plays and the pill, no transport (D774 §1).
+ * (listed-pages-frame.css, browse.css) keep clear of. On a television the computer's, inside the
+ * safe margins (D722 §11, D777 §2), its sizes shares of the width as the television's navigation's.
  */
 
 /* What the bar takes of the window's foot, set on the root so the frame and the root's scroll
@@ -25,13 +25,23 @@
   --now-playing-room: var(--size-bar-idle);
 }
 
-/* A television's bar stands inside the screen's safe margin, 5% of its height (D722 §11). */
+/* A television's bar stands inside the screen's safe margin, 5% of its height (D722 §11): the page
+   keeps clear the bar and the margin under it. Its sizes are the computer's in a unit of a share of
+   the width, not the rem (navigation-television.css): 20 of 1920. */
 :root:has(.now-playing--television) {
-  --now-playing-room: calc(
-    var(--now-playing-television-height) + 2 * var(--now-playing-television-below)
-  );
-  --now-playing-television-height: 4.167vw;
+  --now-playing-television-unit: 1.042vw;
+  --now-playing-television-height: calc(4 * var(--now-playing-television-unit));
+  --now-playing-television-idle: calc(3 * var(--now-playing-television-unit));
   --now-playing-television-below: 5vh;
+  --now-playing-room: calc(
+    var(--now-playing-television-height) + var(--now-playing-television-below)
+  );
+}
+
+:root:has(.now-playing--television.now-playing--pill) {
+  --now-playing-room: calc(
+    var(--now-playing-television-idle) + var(--now-playing-television-below)
+  );
 }
 
 /* The frame round the bar: the shell, the Play page's own, and a guest by link's page (app.tsx). */
@@ -302,22 +312,39 @@
   background: var(--color-accent);
 }
 
-/* A television's: slim, beside its rail and inside the safe margins at the side, 2.5% of the
-   width, and below (D722 §11); what plays at the left, the pill at the right, nothing else. */
+/* A television's: the computer's (D777 §2), beside its rail and inside the safe margins at the
+   side, 2.5% of the width, and below (D722 §11), its sizes in the television's unit. */
 .now-playing.now-playing--television {
-  --now-playing-height: var(--now-playing-television-height);
+  --size-bar-desktop: var(--now-playing-television-height);
+  --size-bar-idle: var(--now-playing-television-idle);
+  --size-bar-button: calc(2.75 * var(--now-playing-television-unit));
+  --size-bar-icon: calc(1.5 * var(--now-playing-television-unit));
+  --size-control: calc(2.75 * var(--now-playing-television-unit));
+  --size-chip: calc(2.25 * var(--now-playing-television-unit));
+  --space-1: calc(0.25 * var(--now-playing-television-unit));
+  --space-2: calc(0.5 * var(--now-playing-television-unit));
+  --space-3: calc(0.75 * var(--now-playing-television-unit));
+  --space-4: var(--now-playing-television-unit);
+  --font-size-body: var(--now-playing-television-unit);
+  --font-size-small: calc(0.875 * var(--now-playing-television-unit));
   --now-playing-inset: var(--navigation-rail-width, 0px);
 
   inset: auto 2.5vw var(--now-playing-television-below) var(--navigation-rail-width, 2.5vw);
-  gap: 1.25vw;
-  overflow: hidden;
-  padding: 0 1.25vw;
   border: 1px solid var(--color-border);
-  border-radius: 0.833vw;
-  font-size: 1.042vw;
+  border-radius: calc(0.833 * var(--now-playing-television-unit));
+  font-size: var(--font-size-body);
 }
 
-.now-playing.now-playing--television > .now-playing__film-row {
-  flex: 1 1 auto;
-  max-width: none;
+.now-playing--television.now-playing--pill {
+  --now-playing-height: var(--size-bar-idle);
+}
+
+/* The rem sizes of what it holds, in the unit: an icon of the transport, and the pill's widest. */
+.now-playing--television .icon-button:not(.icon-button--bar) > .icon {
+  width: var(--size-bar-icon);
+  height: var(--size-bar-icon);
+}
+
+.now-playing--television .now-playing__end .session-chip__face {
+  max-width: min(calc(14 * var(--now-playing-television-unit)), 100%);
 }

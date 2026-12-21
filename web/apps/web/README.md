@@ -195,9 +195,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/read-again-as-cast-ends.test.tsx`). Continue watching's and Next up's "…" hold Go to title
   before Hide (`src/continue-watching-menu.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
   drawn on every page but a guest's `/together` and a television's Play page (on the Play page of the film it
-  plays, its chips alone: the player's controls are the bar expanded, R40). A television's is slim, inside
-  the safe margins beside the rail: what plays and the pill, no transport and no ×, and nothing on it
-  in the page's arrows, the pill a pointer's press alone (D774 §1; `src/now-playing.test.tsx`,
+  plays, its chips alone: the player's controls are the bar expanded, R40). A television's is the computer's, inside
+  the safe margins beside the rail and sized in shares of the width: ×, what plays, the transport and
+  the pill, idle the film last played with ▶, each control in the page's arrows as any, Down from the
+  page reaching it and Up leaving it, and Talk only where the television has a microphone (D777,
+  amending D774 §1; `src/now-playing.test.tsx`, `src/now-playing-talk.test.tsx`,
   `src/navigation-television.test.tsx`, `src/navigation-television.browser.test.tsx`). It shows while this device
   sends a cast a receiver has taken, or its tab hosts a session or its person is a guest in one, in
   three zones (D740's slice 7): on the left the film's poster, its name and a blue line of where, with

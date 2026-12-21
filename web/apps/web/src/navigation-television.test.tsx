@@ -153,14 +153,14 @@ describe("a television's rail (D722 §11)", () => {
   });
 });
 
-describe("a television's bar of what plays (D774 §1)", () => {
-  it("stands at the foot of a page with the navigation, its pill out of the page's arrows, and on no Play page, whose overlay has the pill", async () => {
+describe("a television's bar of what plays (D777)", () => {
+  it("stands at the foot of a page with the navigation, its pill in the page's arrows, and on no Play page, whose overlay has the pill", async () => {
     const { shown } = await shownAt("/browse?library=1");
     await settleUntil(() => shown.container.querySelector(".now-playing") !== null);
     const bar = shown.container.querySelector(".now-playing");
     expect(bar?.classList.contains("now-playing--television")).toBe(true);
     expect(bar?.hasAttribute("data-focus-covers-bottom")).toBe(true);
-    expect(bar?.querySelector<HTMLElement>(".session-chip")?.tabIndex).toBe(-1);
+    expect(bar?.querySelector<HTMLElement>(".session-chip")?.tabIndex).toBe(0);
     mounted?.unmount();
     const onPlay = await shownAt("/play/4", { currentScreen: "play" });
     await act(async () => {
@@ -389,6 +389,8 @@ describe("a television's note of an update (D722 §11)", () => {
       "GET /libraries": [200, { libraries }],
       "GET /needs-attention": [200, attention],
       "GET /system/update": [200, newer],
+      // The bar's last thing played, read as on a computer (D777 §2).
+      "GET /home": [200, { continueWatching: [] }],
     });
     mounted = await mount(shellFor(services, { isAdmin: true }));
     const shown = mounted;

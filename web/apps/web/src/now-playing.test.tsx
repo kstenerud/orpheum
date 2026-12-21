@@ -634,36 +634,36 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("draws a television's bar as what plays and the pill, no transport and no ×, its pill out of the page's arrows and opening the session sheet (D774 §1)", async () => {
-    await casting({}, "television");
+  it("draws a television's bar as the computer's: ×, what plays one press to the remote, the transport and the pill, each in the page's arrows (D777 §1, §2)", async () => {
+    const { services } = await casting({}, "television");
     expect(within().classList.contains("now-playing--television")).toBe(true);
     expect(isIdle()).toBe(false);
-    expect(opener()?.tagName).toBe("SPAN");
+    expect(buttonNamed(within(), "Close")).toBeDefined();
     expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
     expect(wordsOf(within(), ".now-playing__state")).toMatch(/^1:01 \/ 10:00 · Ends /u);
-    const progress = within().querySelector<HTMLProgressElement>("progress.now-playing__progress");
-    expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
-    expect(within().querySelector(".now-playing__transport")).toBeNull();
-    // Nothing on it an arrow or a press reaches but the pill, and no arrow reaches that.
-    expect([...within().querySelectorAll("a, button, [role=button], input")]).toEqual([pill()]);
-    expect(pill()?.tabIndex).toBe(-1);
+    const transport = within().querySelector(".now-playing__transport");
+    expect(transport?.contains(buttonNamed(within(), "Play") ?? null)).toBe(true);
+    // Every control on it is the page's arrows' to reach, none held out.
+    const controls = [...within().querySelectorAll<HTMLElement>("a, button, [role=button]")];
+    expect(controls.length).toBeGreaterThan(2);
+    expect(controls.filter((control) => control.tabIndex < 0)).toEqual([]);
     expect(pillSays()).toBe("On Fire TV · Alone");
-    const sheet = await opened(pill());
-    expect(sheet.getAttribute("aria-label")).toBe("Playing on and watching with");
+    await click(opener() ?? undefined);
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
-  it("draws a television's idle bar as its pill alone, out of the page's arrows, reading no last thing played (D774 §1)", async () => {
-    const { heard, sockets } = await place(homeServed(), "television", { hasLastPlayed: true });
+  it("shows the last thing played on a television's idle bar, with ▶, its pill in the page's arrows (D777 §2)", async () => {
+    const { sockets } = await place(homeServed(), "television", { hasLastPlayed: true });
     await sockets.live.say({
       type: "sending",
       sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
     });
-    await settleUntil(() => pillSays() === "On Fire TV · Alone");
+    await settleUntil(() => playOfIdle() !== null && pillSays() === "On Fire TV · Alone");
     expect(within().classList.contains("now-playing--television")).toBe(true);
-    expect(within().classList.contains("now-playing--pill")).toBe(true);
-    expect(within().querySelector(".now-playing__title")).toBeNull();
-    expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /home");
-    expect(pill()?.tabIndex).toBe(-1);
+    expect(within().classList.contains("now-playing--lastPlayed")).toBe(true);
+    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
+    expect(playOfIdle()?.getAttribute("href")).toContain("/play/3");
+    expect(pill()?.tabIndex).toBe(0);
   });
 
   it("keeps a computer's pill in the page's arrows, as Down from the page's last control reaches it", async () => {

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { LiveProvider } from "./live.tsx";
+import type { NavigationForm } from "./navigation-places.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { SessionVoiceContext } from "./session-voice.ts";
 import { filmReads, welcome } from "./test-castee.tsx";
@@ -35,8 +36,14 @@ const voice: VoiceInUse = {
   tap: { isWaiting: false, play: () => undefined },
 };
 
-/** The bar of session 7, hosted by this tab on a device with a microphone, its group playing group. */
-async function hostedBar(group: typeof welcome.group): Promise<HTMLElement | null> {
+/**
+ * Talk on the bar of session 7, hosted by this tab on a device with a microphone, its group playing
+ * group, the bar in form.
+ */
+async function hostedBar(
+  group: typeof welcome.group,
+  form: NavigationForm = "rail",
+): Promise<HTMLElement | null> {
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
     value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
@@ -48,6 +55,7 @@ async function hostedBar(group: typeof welcome.group): Promise<HTMLElement | nul
       "GET /me/casts": [200, { casts: [] }],
       "GET /me/devices": [200, { devices: [] }],
       "GET /together/7": [200, { sessionId: 7, links: [], members: [], fileId: 0 }],
+      "GET /files/4/up-next": [200, {}],
       ...filmReads,
     },
     [],
@@ -57,7 +65,7 @@ async function hostedBar(group: typeof welcome.group): Promise<HTMLElement | nul
     withServices(
       <LiveProvider>
         <SessionVoiceContext value={voice}>
-          <NowPlayingPlace form="rail" hasLastPlayed={false} />
+          <NowPlayingPlace form={form} hasLastPlayed={false} />
         </SessionVoiceContext>
       </LiveProvider>,
       { ...services, openTogetherSocket: sockets.openSocket },
@@ -82,4 +90,18 @@ describe("Talk on the now-playing bar", () => {
     expect(talk).not.toBeNull();
     expect(talk?.closest(".now-playing")?.classList.contains("now-playing--idle")).toBe(true);
   });
+
+  // D777 §3: a television's bar is the computer's, Talk on it where the television has a microphone.
+  it.each([
+    ["before its first film", 0],
+    ["while its film plays", welcome.group.fileId],
+  ])(
+    "shows on a television's bar, %s, where the television has a microphone (D777 §3)",
+    async (_, fileId) => {
+      const talk = await hostedBar({ ...welcome.group, fileId }, "television");
+      expect(talk?.closest(".now-playing")?.classList.contains("now-playing--television")).toBe(
+        true,
+      );
+    },
+  );
 });
