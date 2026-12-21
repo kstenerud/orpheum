@@ -170,6 +170,20 @@ down. The file passed alone (1 test, 909 ms).
 **Next step:** read the file for a render it does not unmount or await before it ends (a root left
 mounted, an effect scheduling an update), and whether the loader under test renders on import.
 
+### F12 — `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces` (internal/node/probe): the five places out of order under load
+
+**Seen as:** `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces`, failing with the places
+come back in another order (90 first)
+
+**Occurrences:**
+- 2026-12-21 ~12:00 UTC, the Together guest agent's `make check` in its worktree, other runs
+  queued beside it; the test took 29 s there, and passed alone in 0.06 s. The failed log's lines
+  were not kept, and the gate was re-run blind (against rule 3).
+
+**Next step:** read whether the five looks run concurrently and their results are gathered in the
+order they finish rather than the order asked; if so the code, not the test, is wrong, and the fix
+gathers them by place.
+
 ### F11 — `play-group-reports.test.tsx`, "reports a viewer's stall by the membership, and moves to the lower quality offered", in CI
 
 **Seen as:** `settleUntil: this never held within about 12 s: () => stallReport() !== undefined`
