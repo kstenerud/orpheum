@@ -6572,5 +6572,6 @@ item, and the owner is given only the steps that table says the lead cannot do (
      page that opens joins the session.
   2. Do the same with the iPhone 11 Pro Max's camera (the lead's, on the NUC7's desk).
   3. Where either does not offer it, or opens a page that does not join, say which: the QR then
-     falls back to byte mode in lower case, 37×37 (§6).
+     falls back to byte mode in lower case, 41×41 for the production origin (§6 says 37×37;
+     `qr-code.test.ts` measures 41), against mixed mode's 33×33.
   (`web/apps/web/src/qr-code.tsx`)

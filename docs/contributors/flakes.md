@@ -175,9 +175,13 @@ down. The file passed alone (1 test, 909 ms).
 the start goes on: a dynamic `import()` of the client origin's role, then a render. Under load that
 render lands after the file's environment is torn down.
 
-**Done (2026-12-21, the D776 web half):** the test waits with `vi.waitFor` for the binding, which now
-follows the discovery's locate, and then for the page the start draws in `#root`, before it ends.
-Watch for a recurrence before closing the entry.
+**Tried (2026-12-21, the D776 web half):** the test waits with `vi.waitFor` for the binding, which
+now follows the discovery's locate, and then for the page the start draws in `#root`, before it
+ends. It recurred the same day, in the QR commit's `make spot` under load: the page goes on rendering
+after its first draw (its own fetches answering), so waiting for a draw is not enough.
+
+**Next step:** let the test unmount what the loader drew before it ends (the loader handing its
+root to a test, or the test owning the root it renders into), so no React work outlives the file.
 
 ### F12 — `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces` (internal/node/probe): the five places out of order under load
 
