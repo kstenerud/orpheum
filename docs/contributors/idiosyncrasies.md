@@ -118,6 +118,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A test that waited for a failed video's `error` found the page not yet told: its play button still named Pause (Firefox only). | [Firefox sets a failed video's `error` a task before it fires the `error` event](#firefox-sets-a-failed-videos-error-a-task-before-it-fires-the-error-event) |
 | Firefox came back about 45 s after the Mac's Wi-Fi did; Chrome at once. | [Firefox on the desktop fires no `online` event when the network returns](#firefox-on-the-desktop-fires-no-online-event-when-the-network-returns) |
 | `RTCRtpReceiver.getCapabilities("audio")` lists no `audio/red`, so plain Opus is negotiated and voice has less loss protection. | [Firefox offers no RED (redundant audio) for Opus](#firefox-offers-no-red-redundant-audio-for-opus) |
+| A Watch Together guest's bar showed no Talk in a Firefox browser test, its microphone there; Chromium's did. | [Firefox lists no devices to a page without the focus](#firefox-lists-no-devices-to-a-page-without-the-focus) |
 | Voice hung at "Asking for your microphone" because opening the microphone awaited the context's resume. | [Firefox keeps `AudioContext.resume()` pending until it lets the page play sound](#firefox-keeps-audiocontextresume-pending-until-it-lets-the-page-play-sound) |
 | A tab throttled to "Slow 4G" in DevTools still loaded a film at full speed, and its player never stepped down. | [Chrome DevTools' network throttling does not slow a service worker's requests](#chrome-devtools-network-throttling-does-not-slow-a-service-workers-requests) |
 | With voice on, the film was turned down and the volume buttons stopped changing its volume. | [Firefox on Android makes a "call" of gain control and noise suppression, even with echo cancelling off](#firefox-on-android-makes-a-call-of-gain-control-and-noise-suppression-even-with-echo-cancelling-off) |
@@ -702,6 +703,26 @@ User-Agent (D263; the User-Agent is logged only).
   once it ships. Related: [Mozilla bug 1886010](https://bugzilla.mozilla.org/show_bug.cgi?id=1886010), DRED
   and LACE/NoLACE with Opus 1.5, NEW.
 
+
+### Firefox lists no devices to a page without the focus
+
+- **Technology:** Firefox, `navigator.mediaDevices.enumerateDevices()`.
+- **Symptom:** in the firefox browser test of a signed-in guest who joins by the link, the guest's
+  bar never drew Talk: its promise from `enumerateDevices()` was still pending 3 s on, though
+  `document.hasFocus()` said true; the host's page, brought forward first, listed its microphone.
+  The bar's Talk shows only where a microphone is listed (`useHasMicrophone`,
+  `web/apps/web/src/has-microphone.ts`); the session panel's Talk it replaced (D782 §2) never asked.
+- **Cause:** the spec lets a browser wait to list devices until the document is fully active and
+  has focus, and Firefox does; `media.devices.unfocused.enabled` turns the wait off, a pref for
+  test harnesses. Playwright's emulated focus is not the focus Firefox waits for.
+- **What we do:** the browser test brings the page forward before it presses Talk
+  (`turnVoiceOn`, `web/e2e/together-pages.ts`), as a person looks at the page they press on. A real
+  page in the background lists its devices once it has the focus, and Talk shows then.
+- **Evidence:** [measured] browser tier (Playwright Firefox), 2026-12-21: pending without, passing
+  with `bringToFront`. **[web]** [Mozilla bug 1859732](https://bugzilla.mozilla.org/show_bug.cgi?id=1859732)
+  (the wait is the spec's foreground step; the pref avoids it);
+  [Mozilla bug 1740824](https://bugzilla.mozilla.org/show_bug.cgi?id=1740824) (the pref, added for
+  testing) (read 2026-12-21).
 
 ### Firefox keeps `AudioContext.resume()` pending until it lets the page play sound
 

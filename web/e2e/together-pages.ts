@@ -373,6 +373,10 @@ export function expectVoiceMeasureWithinBounds(
  * two acceptance runs on 2026-10-07.
  */
 async function turnVoiceOn(page: Page): Promise<void> {
+  // Looked at, as the person pressing it looks at their page: Firefox lists a page's devices only
+  // once it has the focus, so the bar's Talk, shown where a microphone is listed, waits for it
+  // (idiosyncrasies.md, "Firefox lists no devices to a page without the focus").
+  await page.bringToFront();
   await expect(async () => {
     const talk = talkInSight(page);
     if ((await talk.getAttribute("aria-pressed")) !== "true" && (await talk.isEnabled())) {

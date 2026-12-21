@@ -493,6 +493,39 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
+  it("keeps Talk in the bar as the group's film stops, the guest's Play page waiting for the next (the owner, 2026-12-21)", async () => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
+    });
+    try {
+      const { sockets, mounted } = await onTheGroupsFilm();
+      const talks = (): Element[] => [...document.querySelectorAll(".together-voice__talk")];
+      await settleUntil(() => talks().length > 0);
+      await sockets.session.say({
+        type: "group",
+        seq: 2,
+        group: {
+          state: "idle",
+          positionMs: 0,
+          rate: 1,
+          fileId: 0,
+          event: "stopped",
+          byMemberId: 1,
+        },
+      });
+      await settleUntil(() =>
+        mounted.container.textContent.includes("Waiting for the host to start a film."),
+      );
+      await settleUntil(() => talks().length > 0);
+      expect(talks()).toHaveLength(1);
+      expect(talks()[0]?.closest(".now-playing")).not.toBeNull();
+      mounted.unmount();
+    } finally {
+      Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  });
+
   // A member still, the guest elsewhere has the bar read the session (D752 §2): the page's one
   // connection stays (D759), no longer a player's or a voice's.
   it("keeps the session's one connection as the guest goes elsewhere from the group's film, its voice still and its role the bar's", async () => {
