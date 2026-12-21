@@ -125,7 +125,7 @@ describe("the loader's page at a link's core reached directly (D776 ยง10, D778 ย
     expect(ran).toEqual([]);
   });
 
-  it("runs nothing where the core's proof is not the link's", async () => {
+  it("says the link doesn't work, running nothing, where the core's proof is not the link's", async () => {
     const served = await coreServing(clientPage);
     const ran: string[] = [];
     const send = provingByLink(served, (proven) =>
@@ -136,13 +136,9 @@ describe("the loader's page at a link's core reached directly (D776 ยง10, D778 ย
     );
     mounted = await mount(<DiscoveryGate start={start} parts={loaderParts(send, ran)} />);
     const page = mounted.container;
-    // Which of the gate's endings a proof not the link's reads as is the owner's to say: the page
-    // ends, whichever it is, having run nothing.
-    await settleUntil(
-      () =>
-        page.textContent.includes("This link doesn't work") ||
-        page.textContent.includes("Can't reach the server from this network"),
-    );
+    // Told as a link that does not work, as one the core holds no more (the owner, 2026-12-21).
+    await settleUntil(() => page.textContent.includes("This link doesn't work"));
+    expect(page.textContent).toContain("Ask whoever sent it for a new one");
     expect(ran).toEqual([]);
     expect(page.textContent).not.toContain("Waiting for the network");
   });

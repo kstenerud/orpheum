@@ -111,7 +111,7 @@ const linkNonceBytes = 32;
  * any key was pinned, as over the core's own HTTPS name, the LAN or a native app's mDNS (D776 §10),
  * the key the core proves it holds the link's secret by: its MAC over a fresh nonce, the link's
  * origin, the core's id and the key, which must be the origin's core (§9, §12). A link the core holds
- * no more is NotFound (D778 §3); any other answer is ClientRefused.
+ * no more, or proves another's, is NotFound (D778 §3); an answer that is no proof is ClientRefused.
  */
 async function provenFingerprint(parts: RunParts): Promise<string> {
   const { byLink } = parts;
@@ -127,14 +127,20 @@ async function provenFingerprint(parts: RunParts): Promise<string> {
   if (response.status === 404) {
     throw new NotFound();
   }
-  const publicKey = data === undefined ? undefined : fromBase64(data.publicKey);
+  if (data === undefined) {
+    throw new ClientRefused(
+      "unsigned",
+      `the server answered ${String(response.status)} for its proof by the link`,
+    );
+  }
+  const publicKey = fromBase64(data.publicKey);
   const isProven =
-    data !== undefined &&
-    publicKey !== undefined &&
     data.coreId === byLink.coreId &&
     data.proof === (await directProofOf(root, { coreId: data.coreId, nonce, publicKey }));
   if (!isProven) {
-    throw new ClientRefused("unsigned", "the server did not prove its key by the link");
+    // A proof not the link's is a link this server cannot use, told as one it holds no more (the
+    // owner, 2026-12-21).
+    throw new NotFound();
   }
   noteStep("the server proved its key by the link");
   return await keyFingerprint(publicKey);

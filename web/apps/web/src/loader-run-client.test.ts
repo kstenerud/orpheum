@@ -413,6 +413,14 @@ function provingByLink(
   };
 }
 
+/** What a refused check reads as: a link that does not work, a refusal's reason, or another failure. */
+function refusalOf(problem: unknown): string {
+  if (problem instanceof NotFound) {
+    return "notFound";
+  }
+  return problem instanceof ClientRefused ? problem.reason : "failed";
+}
+
 describe("a core reached directly by a link, which proves its key by it first (D776 §10, §11)", () => {
   it("takes the key the core proves by the link, asked with the link's hash and a fresh nonce", async () => {
     const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
@@ -432,7 +440,7 @@ describe("a core reached directly by a link, which proves its key by it first (D
     ]);
   });
 
-  it("refuses a core that proves another key, under another id or not at all, and runs none of it", async () => {
+  it("tells a core that proves another key or another id as the link not working, one that answers no proof as refused, and runs none of it", async () => {
     const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
     const served = await coreServing(clientPage);
     const other = await coreServing(clientPage);
@@ -460,10 +468,11 @@ describe("a core reached directly by a link, which proves its key by it first (D
         });
         refusals.push("ran");
       } catch (problem: unknown) {
-        refusals.push(problem instanceof ClientRefused ? problem.reason : "failed");
+        refusals.push(refusalOf(problem));
       }
     }
-    expect(refusals).toEqual(["unsigned", "unsigned", "unsigned", "unsigned"]);
+    // A proof not the link's is told as a link that does not work (the owner, 2026-12-21).
+    expect(refusals).toEqual(["notFound", "notFound", "notFound", "unsigned"]);
     expect(heard.told).toEqual([]);
   });
 
