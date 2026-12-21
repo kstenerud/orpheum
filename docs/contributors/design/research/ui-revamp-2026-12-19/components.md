@@ -85,7 +85,10 @@ Each slice brief lists the files. The whole set, so nothing is left behind:
 - The invite dialog chain (two invite components). *Done: `InviteInline` is the one invite, the
   host's controls' too (`watch-together.test.tsx`).*
 - The session panel as its own surface (its contents become Watching with).
-- `/cast-ready` and `/together` as places a person is sent to.
+- ~~`/cast-ready` and `/together` as places a person is sent to.~~ *Kept (D774 §2, §3):
+  `/cast-ready` is the receiver's own page between videos (D364 §5), and `/together` an invited
+  guest's landing and waiting page (D767); a signed-in person is no longer sent there
+  (`play-group-shell.test.tsx`).*
 - The compact phone bar, "Back to video", the breadcrumb and "Back to…" in the player.
 - The player's own Play-on and Watch Together buttons, "How it plays", Start over, the per-file
   audio offset.
