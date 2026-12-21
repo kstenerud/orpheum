@@ -49,6 +49,20 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A143 — Asked the owner whether Right from the rail goes into the bar, which D775 had already answered (2026-12-21)
+
+- **What happened:** building D777, an agent found `levelOnThePage` (focus-navigation.ts) leaving
+  the bar out of Right from the rail's foot, by the owner's ruling of 2026-12-16, and stopped. The
+  lead put the choice to the owner as open: keep the ruling, reverse it, or a television-only case.
+  D775 §1 and §4 had reversed it that morning: every arrow to the nearest control in its line, the
+  navigation no exception. The owner: "We already decided this a few turns ago, that we don't make
+  any special rules anymore about where focus moves on arrow key".
+- **Caught by:** the owner.
+- **Gate:** none (A8). D775's build left the exclusion standing, so the code still read as a live
+  ruling. The rule: a question a code comment or an older ruling raises is first read against the
+  decisions since it; a later decision that covers it is the answer, and the code that contradicts
+  it is a bug of that decision's build, fixed without asking.
+
 ### A142 — Told the owner the UI revamp waited to start at Stage P, when its slices were all on main (2026-12-21)
 
 - **What happened:** asked where things stood, the lead said the revamp "starts at Stage P on the
