@@ -4310,6 +4310,10 @@
           "sessionId": {
             "format": "int64",
             "type": "integer"
+          },
+          "website": {
+            "description": "The project's site, where a guest by link is sent once their session ends; absent where this build suggests none",
+            "type": "string"
           }
         },
         "required": [

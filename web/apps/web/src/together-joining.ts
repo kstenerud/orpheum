@@ -9,11 +9,9 @@
 import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect, useMemo, useState } from "react";
 
-import { browserStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
-import { keepNamedSite } from "./together-storage.ts";
 
 /** What a join sends: the link's secret, the name, the membership held, and leaving another session. */
 type JoinAsked = components["schemas"]["JoinTogetherInputBody"];
@@ -80,9 +78,10 @@ export interface LinkRead {
 const deadEndsDestination = "https://www.google.com";
 
 /**
- * Where a guest's dead end sends them, the one place that is chosen (D780 §6): Decline, and a guest
- * by link's OK as their session ends (together-viewer-outside.tsx). The site the server names
- * (website), where it names one, else deadEndsDestination.
+ * Where a guest's dead end sends them, the one place that is chosen (D780 §6): Decline, by the site
+ * the link's check names, and a guest by link's OK as their session ends (together-viewer-outside.tsx),
+ * by the site their join named (D781). The site (website), where one is named, else
+ * deadEndsDestination.
  */
 export function deadEndOf(website: string | undefined): string {
   return website === undefined || website === "" ? deadEndsDestination : website;
@@ -114,8 +113,6 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
     let isCurrent = true;
     void checkLink(secret).then((answer) => {
       if (isCurrent) {
-        // Kept for the session's end, which asks the server nothing (D780 §6).
-        keepNamedSite(browserStorage(), answer.website);
         setRead({
           secret,
           state: answer.isAdmitted ? "admits" : "refused",

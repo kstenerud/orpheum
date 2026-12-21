@@ -24,10 +24,9 @@ const clientKeys = new Set([
   "orpheum.together.viewer",
   // The credential and session a tab was last handed for each of its casts (the owner, 2026-12-03).
   "orpheum.together.casts",
-  // That the session a guest by link alone was in ended in this tab, for its page loaded again.
+  // That the session a guest by link alone was in ended in this tab, for its page loaded again, and
+  // the site its join named, where the guest goes on (D781).
   "orpheum.together.endedHere",
-  // The project's site the server names, where a guest's dead ends go (D780 §6).
-  "orpheum.together.namedSite",
   // A guest by link's sound range and dialogue boost (together-sound.ts, D598 §2).
   "orpheum.together.sound",
   // A device being activated by a code (pairing.ts).

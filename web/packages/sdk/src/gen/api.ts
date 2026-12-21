@@ -4703,6 +4703,8 @@ export interface components {
             membershipCredential: string;
             /** Format: int64 */
             sessionId: number;
+            /** @description The project's site, where a guest by link is sent once their session ends; absent where this build suggests none */
+            website?: string;
         };
         LadderBody: {
             /** Format: int64 */

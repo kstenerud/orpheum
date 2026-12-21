@@ -13,6 +13,7 @@ import { currentNotice, dismissNotice } from "./notice.ts";
 import {
   buttonWithText,
   click,
+  enter,
   fire,
   mount,
   refusal,
@@ -244,25 +245,54 @@ describe("a Watch Together guest's page as their session ends", () => {
     },
   );
 
-  it("sends a guest by link whose session ended where their Decline would have, to the site the server named at their link's check (D780 §6)", async () => {
-    // The link's page, its check answering the project's site, as the guest opened it to join.
-    const opened = await mount(
+  it("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)", async () => {
+    // A guest joins by their link, whose join names the project's site; the check names an older one,
+    // as a browser kept from an earlier build's site would.
+    const server = fakeTogetherServer();
+    const place = fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123");
+    const mounted = await mount(
       withServices(<GuestsWayIn />, {
         ...servedBy(
-          { "POST /together/join/check": [200, { website: "https://project.example" }] },
+          {
+            ...iceOfSessionOne,
+            "POST /together/join/check": [200, { website: "https://old.example" }],
+            "POST /together/join": [
+              200,
+              {
+                sessionId: 1,
+                memberId: 2,
+                membershipCredential: "viewer-credential",
+                locator: "l",
+                website: "https://project.example",
+              },
+            ],
+          },
           [],
           undefined,
         ),
-        navigation: createNavigation(fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123")),
-        openTogetherSocket: fakeTogetherServer().openSocket,
+        navigation: createNavigation(place),
+        openTogetherSocket: server.openSocket,
       }),
     );
-    await settleUntil(() => buttonWithText(opened.container, "Decline") !== undefined);
-    opened.unmount();
+    await settleUntil(() => mounted.container.querySelector("input") !== null);
+    await enter(mounted.container.querySelector("input"), "Gran");
+    await click(buttonWithText(mounted.container, "Join"));
+    await server.accept();
+    await server.say(welcome);
+    await server.say({ type: "ended", reason: "hostEnded" });
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+    // The membership is gone as the session ends; the site went with it into the ended note.
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
+    await click(buttonWithText(document.body, "OK"));
+    expect(place.left).toEqual(["https://project.example"]);
+    mounted.unmount();
+  });
+
+  it("sends a guest by link whose membership was kept before its join named a site to the dead ends' fallback (D781)", async () => {
     const { mounted, place } = await endedFor("hostEnded", undefined);
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
     await click(buttonWithText(document.body, "OK"));
-    expect(place.left).toEqual(["https://project.example"]);
+    expect(place.left).toEqual(["https://www.google.com"]);
     mounted.unmount();
   });
 

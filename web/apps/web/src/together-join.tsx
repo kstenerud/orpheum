@@ -310,16 +310,21 @@ function JoinNameField(props: {
   );
 }
 
-/** The membership a join's answer gives: its session, its credential, and the locator a discovery finds it by. */
+/**
+ * The membership a join's answer gives: its session, its credential, the locator a discovery finds it
+ * by, and the site where its guest by link goes once the session ends (D781).
+ */
 function membershipOf(joined: {
   readonly sessionId: number;
   readonly membershipCredential: string;
   readonly locator: string;
+  readonly website?: string | undefined;
 }): Membership {
   return {
     sessionId: joined.sessionId,
     credential: joined.membershipCredential,
     locator: joined.locator,
+    ...(joined.website === undefined || joined.website === "" ? {} : { website: joined.website }),
   };
 }
 

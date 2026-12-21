@@ -59,6 +59,7 @@ type JoinTogetherOutput struct {
 		MemberID             int64  `json:"memberId"`
 		MembershipCredential string `json:"membershipCredential"`
 		Locator              string `doc:"What this device finds the server by through a discovery" json:"locator"`
+		Website              string `doc:"The project's site, where a guest by link is sent once their session ends; absent where this build suggests none" json:"website,omitempty"` //nolint:lll // one struct tag
 	}
 }
 
@@ -113,6 +114,8 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	output := &JoinTogetherOutput{}
 	output.Body.SessionID, output.Body.MemberID = joined.SessionID, joined.MemberID
 	output.Body.MembershipCredential, output.Body.Locator = joined.MembershipCredential, joined.Locator
+	// Kept with the membership, so the session's end goes there without asking the server (D781).
+	output.Body.Website = discovery.Suggested().Website
 	return output, nil
 }
 

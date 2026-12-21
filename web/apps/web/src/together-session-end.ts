@@ -83,8 +83,10 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         setEndReason(reason);
         return;
       }
-      // Read before the membership goes: who ended it, and how far the group watched (board 38).
+      // Read before the membership goes: who ended it, and how far the group watched (board 38), and
+      // the site its join named, where its guest goes on (D781).
       const ended = reason === "hostEnded" ? endedHereOf() : undefined;
+      const website = readMembership(browserStorage(), "viewer")?.website;
       forgetMembership(browserStorage(), "viewer");
       if (isSignedIn && reason === "left") {
         showNotice(t("together.overNotice.left")); // the page stays: their own leaving (R25)
@@ -94,7 +96,7 @@ export function useSessionEnd(isSignedIn: boolean, secret: string | undefined): 
         homeTold(navigation, t(`together.overNotice.${overReason(reason)}`), ended);
         return;
       }
-      noteEndedHere(tabStorage());
+      noteEndedHere(tabStorage(), website);
       setEnded(ended);
       setEndReason(reason);
     };
