@@ -13,10 +13,8 @@
 
 import { noteForTheLog } from "@orpheum/sdk/problem";
 
-import { isFocusTarget } from "./focus-engine.ts";
 import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";
 import { guardFormsOk } from "./form-ok.ts";
-import { createContainerMemory, type ContainerMemory } from "./focus-memory.ts";
 import { moveFocus, pressFocused } from "./focus-navigation.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import {
@@ -191,15 +189,14 @@ export interface Input {
   readonly dispatch: (command: Command, source: CommandSource, hold?: CommandHold) => boolean;
   /** Where the last command came from, for focus a page restores to be shown as a key's is. */
   readonly lastSource: () => CommandSource | undefined;
-  readonly memory: ContainerMemory;
   readonly stop: () => void;
 }
 
 /** What a command no one answered does: whether it did anything. */
-function actByDefault(detail: CommandDetail, ways: InputWays, memory: ContainerMemory): boolean {
+function actByDefault(detail: CommandDetail, ways: InputWays): boolean {
   const { command, source } = detail;
   if (isDirection(command)) {
-    return moveFocus(command, { memory }, source === "pad");
+    return moveFocus(command, {}, source === "pad");
   }
   if (command === "select") {
     return pressFocused(source === "pad");
@@ -466,13 +463,12 @@ function isRepeatSkipped(detail: CommandDetail, drawing: MoveDrawing): boolean {
 }
 
 /**
- * Starts the input layer: keys, controllers and each focus noted in its container's memory. A key the
+ * Starts the input layer: keys and controllers. A key the
  * layer acted on has the browser's own handling prevented, so on a TV's browser our navigation alone
  * moves focus (Silk's spatial mode stops its own move then, idiosyncrasies.md); one it did nothing
  * with is the browser's.
  */
 export function startInput(ways: InputWays): Input {
-  const memory = createContainerMemory(isFocusTarget);
   const drawing = createMoveDrawing();
   let lastSource: CommandSource | undefined;
   const offer = (detail: CommandDetail): boolean => {
@@ -490,7 +486,7 @@ export function startInput(ways: InputWays): Input {
     if (isRepeatSkipped(detail, drawing)) {
       return true;
     }
-    const isActed = actByDefault(detail, ways, memory);
+    const isActed = actByDefault(detail, ways);
     if (isActed && isDirection(detail.command)) {
       drawing.moved();
     }
@@ -498,13 +494,7 @@ export function startInput(ways: InputWays): Input {
   };
   const dispatch = (command: Command, source: CommandSource, hold?: CommandHold): boolean =>
     offer(hold === undefined ? { command, source } : { command, source, hold });
-  const focused = (event: FocusEvent): void => {
-    if (event.target instanceof Element) {
-      memory.noteFocused(event.target);
-    }
-  };
   const stopKeys = listenToKeys(offer);
-  document.addEventListener("focusin", focused);
   // OK on a form's checkbox ticks it before the layer hears it, and never submits (form-ok.ts).
   const stopFormsOk = guardFormsOk(
     { target: window, focused: () => document.activeElement },
@@ -514,10 +504,8 @@ export function startInput(ways: InputWays): Input {
   return {
     dispatch,
     lastSource: () => lastSource,
-    memory,
     stop: () => {
       stopKeys();
-      document.removeEventListener("focusin", focused);
       stopFormsOk();
       stopPads();
     },

@@ -413,11 +413,12 @@ describe("a section's settings, saving as they change (D538 §9)", () => {
       .toContain("Saved");
     tapOn(more());
     await expect.poll(() => savedValues(heard)).toHaveLength(2);
-    // A remote: Down from the trail into the Stepper's row, along it to "one more", OK.
-    trailUp().focus();
+    // A remote: Up from the time zone's field under it into the Stepper's row, along it to "one
+    // more", OK. Down from the trail keeps the trail's place across (D775 §2), left of the Stepper.
+    timeZoneField().focus();
     const isInRow = (): boolean =>
       (document.activeElement?.closest("#setting-continueWatchingMaxWorks") ?? null) !== null;
-    expect(await arrowUntil("ArrowDown", isInRow)).toBe(true);
+    expect(await arrowUntil("ArrowUp", isInRow)).toBe(true);
     const isOnMore = (): boolean => document.activeElement === more();
     expect(
       (await arrowUntil("ArrowRight", isOnMore, 3)) || (await arrowUntil("ArrowLeft", isOnMore, 3)),

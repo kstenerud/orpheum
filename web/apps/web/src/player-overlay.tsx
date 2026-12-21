@@ -40,8 +40,8 @@ import type { FilmParts } from "./film-parts.ts";
 
 /**
  * The player's full-screen overlay (D407 §1–§7; plans/player-overlay.md): over the film inside its
- * stage, so it stays in full screen, three rows a remote walks by Up and Down, each a focus
- * container that remembers its last focused control (focus-memory.ts): the way up and the
+ * stage, so it stays in full screen, three rows a remote walks by Up and Down, each arrow to the
+ * nearest control in its line, a straight run keeping its place across (D775): the way up and the
  * convenience area, where an offer (Up next, Still watching) shows, alone while the rest is hidden;
  * the scrub bar with where the film stands and its length; the buttons, ⏮ ⏪ ▶ ⏩ ⏭ at the start and
  * 🔈 💬 🎧 ⁝ ⤢ at the end. + and − move the volume from anywhere and show it a moment. Hidden, Left and Right seek and show the scrub bar alone, OK

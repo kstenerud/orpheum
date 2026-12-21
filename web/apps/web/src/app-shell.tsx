@@ -463,7 +463,6 @@ function ShellMain(props: {
   return (
     <main
       className="app-shell__main"
-      data-focus-memory=""
       inert={props.under === "inert"}
       aria-hidden={props.under === "hidden" ? true : undefined}
       onClickCapture={readsAhead}

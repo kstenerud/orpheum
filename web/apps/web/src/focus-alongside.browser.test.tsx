@@ -8,7 +8,7 @@
 import "./tokens.css";
 import "./base.css";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -29,14 +29,13 @@ const filling: CSSProperties = { display: "block", width: "100%", height: "100%"
 const letters = ["A", "B", "C", "D", "E", "F", "G"];
 
 /**
- * A list's tool at the top, level with the rail's first letter; under it a grid of three rows of two
- * posters, their middles 120, 260 and 400 pixels down; and at the right the rail, a letter every 60
- * pixels from the top, their middles 20, 80, 140, 200, 260, 320 and 380 down. The page remembers
- * what last had focus, as the app's does.
+ * A list's tool toolTop pixels down, at the top level with the rail's first letter; a grid of three
+ * rows of two posters, their middles 120, 260 and 400 pixels down; and at the right the rail, a
+ * letter every 60 pixels from the top, their middles 20, 80, 140, 200, 260, 320 and 380 down.
  */
-const listPage = (
-  <main data-focus-memory="" style={{ position: "relative", height: "470px" }}>
-    <button type="button" style={placedAt(400, 0, 40)}>
+const listPageWithTool = (toolTop: number): JSX.Element => (
+  <main style={{ position: "relative", height: "470px" }}>
+    <button type="button" style={placedAt(400, toolTop, 40)}>
       sort
     </button>
     <ul data-focus-container="" {...{ [listAttribute]: "" }}>
@@ -64,6 +63,9 @@ const listPage = (
     </ol>
   </main>
 );
+
+/** The page with its tool at the top, level with the rail's first letter. */
+const listPage = listPageWithTool(0);
 
 /** Gives focus to the page's control with this text. */
 function focusOn(text: string): void {
@@ -101,37 +103,48 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
     expect(focused()).toBe("E");
   });
 
-  it("goes from a letter to the poster nearest it in height, not the tools level with it nor the poster the grid last held", async () => {
+  it("goes from a letter to the poster nearest it in height, and Right again back to that letter, not the one nearest the poster's middle (D775 §2)", async () => {
     await page.viewport(960, 480);
     mounted = await mount(withInputLayer(listPage));
-    focusOn("poster 2 1");
+    focusOn("B");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("poster 0 1");
     await userEvent.keyboard("{ArrowRight}");
-    expect(focused()).toBe("G");
+    expect(focused()).toBe("B");
+    focusOn("G");
     await userEvent.keyboard("{ArrowLeft}");
     expect(focused()).toBe("poster 2 1");
     await userEvent.keyboard("{ArrowRight}");
-    await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}");
-    expect(focused()).toBe("A");
+    expect(focused()).toBe("G");
+  });
+
+  it("starts a new run at a turn: Down from the poster a letter led to, then Right, goes to the letter nearest that poster's middle (D775 §2)", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withInputLayer(listPage));
+    focusOn("B");
     await userEvent.keyboard("{ArrowLeft}");
     expect(focused()).toBe("poster 0 1");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focused()).toBe("poster 1 1");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("E");
   });
 
-  it("goes from the tools to the rail's first letter, and straight back the way it came", async () => {
+  it("starts a new run where focus was given, not moved by an arrow (D775 §2)", async () => {
     await page.viewport(960, 480);
     mounted = await mount(withInputLayer(listPage));
-    focusOn("poster 2 1");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(focused()).toBe("G");
-    focusOn("sort");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(focused()).toBe("A");
+    focusOn("B");
     await userEvent.keyboard("{ArrowLeft}");
-    expect(focused()).toBe("sort");
+    expect(focused()).toBe("poster 0 1");
+    focusOn("poster 0 0");
+    focusOn("poster 0 1");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("C");
   });
 
-  it("goes from the tools to the rail's first letter where the rail's tab stop stands at another, a focused poster's", async () => {
+  it("goes from the tools to the letter level with them, not the first nor the one the rail's tab stop stands at, and Left again back to the tools (D775 §3)", async () => {
     await page.viewport(960, 480);
-    mounted = await mount(withInputLayer(listPage));
+    mounted = await mount(withInputLayer(listPageWithTool(120)));
     const rail = document.querySelector("ol");
     const railLetters = [...(rail?.querySelectorAll("button") ?? [])];
     for (const letter of railLetters) {
@@ -145,21 +158,25 @@ describe("an arrow between a grid of posters and the alphabet rail beside it (th
     expect(stop.tabIndex).toBe(0);
     focusOn("sort");
     await userEvent.keyboard("{ArrowRight}");
-    expect(focused()).toBe("A");
+    expect(focused()).toBe("C");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("sort");
   });
 
-  it("goes to a poster from the rail's first letter once a letter was moved to or pressed there", async () => {
+  it("goes from the rail's first letter to the tools level with it, nearer than any poster, however focus came to the letter (D775 §3)", async () => {
     await page.viewport(960, 480);
     mounted = await mount(withInputLayer(listPage));
     focusOn("sort");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("A");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("sort");
     await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowUp}");
     expect(focused()).toBe("A");
     await userEvent.keyboard("{ArrowLeft}");
-    expect(focused()).toBe("poster 0 1");
-    focusOn("sort");
-    await userEvent.keyboard("{ArrowRight}{Enter}");
-    expect(focused()).toBe("A");
+    expect(focused()).toBe("sort");
+    focusOn("A");
     await userEvent.keyboard("{ArrowLeft}");
-    expect(focused()).toBe("poster 0 1");
+    expect(focused()).toBe("sort");
   });
 });

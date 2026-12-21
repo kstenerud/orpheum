@@ -16,12 +16,13 @@ import {
   type SetStateAction,
 } from "react";
 
-import { firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
+import { firstFocusTargetIn, isFocusTarget, searchBoxOf, type Box } from "./focus-engine.ts";
 import {
   arrivalIn,
   focusAndShow,
   focusRegion,
   focusWithNoRing,
+  levelOnThePage,
   startIn,
 } from "./focus-navigation.ts";
 import { useCommandAnswered } from "./input-told.ts";
@@ -69,19 +70,55 @@ export function useLinkPressCloses(bar: RefObject<HTMLElement | null>, close: ()
 }
 
 /**
- * Where focus goes as a panel closes back to the page it opened over, a television's and a rail's
- * alike: to what had it there, where that can still take it (which came from the page's top controls
- * goes back to them); else to the page's arrival, the topmost poster of Home and of a library (the
- * owner, 2026-12-16: "It should default to the topmost poster"); else to where the page's first
- * arrow would start, where that is on the page.
+ * Where a key's Right closed a panel from (D775 §4): the row focus was on, and the box the page is
+ * entered level with, the row's own measured as Right was pressed, its right edge brought to its
+ * left, for the panel stood over the page and what it covered lies that way once it closes.
  */
-function focusThePage(nav: Element | null, cameFrom: Element | null): void {
-  const isBack =
-    cameFrom instanceof HTMLElement && nav?.contains(cameFrom) !== true && isFocusTarget(cameFrom);
+export interface ClosedAtRight {
+  readonly row: Element;
+  readonly measured: Box;
+}
+
+/** Where Right, pressed now in open, closes it from: the row in it with focus; undefined where none. */
+export function closedAtRight(open: Element | null): ClosedAtRight | undefined {
+  const row = document.activeElement;
+  if (row === null || open?.contains(row) !== true) {
+    return undefined;
+  }
+  // Each side named: the box may be a DOMRect, whose sides a spread does not copy.
+  const { left, top, bottom } = searchBoxOf(row);
+  return { row, measured: { left, right: left, top, bottom } };
+}
+
+/** page's control level with where Right closed a panel from (levelOnThePage), where Right did. */
+function levelWithRight(
+  atRight: ClosedAtRight | undefined,
+  page: Element,
+): HTMLElement | undefined {
+  return atRight === undefined
+    ? undefined
+    : levelOnThePage(atRight.measured, { from: atRight.row, page, direction: "right" });
+}
+
+/**
+ * Where focus goes as a panel closes back to the page it opened over, a television's and a rail's
+ * alike. Closed by Right, to the page's control level with the row it was pressed at, as an arrow
+ * off the rail goes (levelOnThePage; D775 §4). Else to what had it there, where that can still take
+ * it; else to the page's arrival; else to where the page's first arrow would start, where that is on
+ * the page. The topmost poster the owner asked a Right close default to (2026-12-16: "It should
+ * default to the topmost poster") is amended by D775 §4.
+ */
+function focusThePage(
+  nav: Element | null,
+  { cameFrom, atRight }: { readonly cameFrom: Element | null; readonly atRight?: ClosedAtRight },
+): void {
   const region = focusRegion();
-  const place = isBack
-    ? cameFrom
-    : (arrivalIn(region.querySelector("main") ?? region) ?? startIn(region));
+  const page = region.querySelector("main") ?? region;
+  const place =
+    levelWithRight(atRight, page) ??
+    stillOnThePage(nav, cameFrom) ??
+    arrivalIn(page) ??
+    startIn(region);
   // Never to the navigation itself: a page that is still read has nothing to focus, and focus on a
   // television's rail opened the panel again, which stayed open as the page's own arrival took
   // focus (the owner, 2026-12-16: "somehow the rail stayed expanded"). The arrival is the page's.
@@ -121,13 +158,19 @@ export function useLastFocusOnPage(
  * mouse's or a finger's close onto a page scrolled down would else jump it to its topmost poster).
  */
 function focusBackUnshown(nav: Element | null, cameFrom: Element | null): void {
-  if (
-    cameFrom instanceof HTMLElement &&
+  const back = stillOnThePage(nav, cameFrom);
+  if (back !== undefined) {
+    focusWithNoRing(back, { preventScroll: true });
+  }
+}
+
+/** cameFrom, where it is on the page, outside nav, and can still take focus. */
+function stillOnThePage(nav: Element | null, cameFrom: Element | null): HTMLElement | undefined {
+  return cameFrom instanceof HTMLElement &&
     nav?.contains(cameFrom) !== true &&
     isFocusTarget(cameFrom)
-  ) {
-    focusWithNoRing(cameFrom, { preventScroll: true });
-  }
+    ? cameFrom
+    : undefined;
 }
 
 /** How a panel's focus is returned as it closes on the page it opened over. */
@@ -136,6 +179,29 @@ export interface PanelClosing {
   readonly cameFrom: () => Element | null;
   /** Whether a key closed it, not a pointer's press: asked once, as it closes. */
   readonly isByKey: () => boolean;
+  /** Where Right closed it from, where Right did (closedAtRight): asked once, as it closes. */
+  readonly atRight: () => ClosedAtRight | undefined;
+}
+
+/**
+ * Where Right closes a panel from, noted as Right is pressed (note) and asked once as the panel
+ * closes (asked), then forgotten: a rail's and a television's alike.
+ */
+export function useClosedAtRight(): {
+  readonly note: (open: Element | null) => void;
+  readonly asked: () => ClosedAtRight | undefined;
+} {
+  const atRightRef = useRef<ClosedAtRight | undefined>(undefined);
+  return {
+    note: (open) => {
+      atRightRef.current = closedAtRight(open);
+    },
+    asked: () => {
+      const atRight = atRightRef.current;
+      atRightRef.current = undefined;
+      return atRight;
+    },
+  };
 }
 
 /** The panel's row for the place the person is at, where it has one (navigation-place-items.tsx). */
@@ -151,8 +217,9 @@ function panelArrivalIn(panel: HTMLElement): HTMLElement | undefined {
 /**
  * Focus follows what is open, on every form alike (the owner, 2026-12-16: the panel behaves as a
  * television's does everywhere): into the panel as it opens over the page, on the row for the place
- * the person is at; back to the page as everything closes on the page it opened over, to what
- * had focus there, shown as a key's where a key closed it (focusThePage) and left unshown and
+ * the person is at; back to the page as everything closes on the page it opened over, level with
+ * the row where Right closed it, else to what had focus there, shown as a key's where a key closed
+ * it (focusThePage) and left unshown and
  * unscrolled where a press did (focusBackUnshown). Closed at a choice that went elsewhere, focus is
  * the new page's own arrival's; and the list of libraries takes and returns its own
  * (libraries-list-input.ts).
@@ -195,14 +262,18 @@ function focusBackFrom(
   closing: PanelClosing,
   isSamePage: boolean,
 ): void {
-  // Asked whatever the page: the asking is what forgets the key for the next close.
+  // Asked whatever the page: the asking is what forgets the key and the Right for the next close.
   const isByKey = closing.isByKey();
+  const atRight = closing.atRight();
   if (!isSamePage) {
     return;
   }
   const nav = panel?.closest("nav") ?? null;
   if (isByKey) {
-    focusThePage(nav, closing.cameFrom());
+    focusThePage(nav, {
+      cameFrom: closing.cameFrom(),
+      ...(atRight === undefined ? {} : { atRight }),
+    });
   } else {
     focusBackUnshown(nav, closing.cameFrom());
   }
@@ -320,8 +391,8 @@ interface RailPanelParts {
 /**
  * Everything the rail's open panel answers, a phone's too (navigation-panel.tsx): focus goes into it
  * as it opens, on the row of the place the person is at, which is shown; it closes at Back and at
- * Right, at a press on its backdrop or on a place in it, focus then on the page, on what last had
- * it there (usePanelFocus).
+ * Right, at a press on its backdrop or on a place in it, focus then on the page: at Right, on its
+ * control level with the row (D775 §4); else on what last had it there (usePanelFocus).
  */
 export function useRailPanel(
   parts: RailPanelParts,
@@ -333,6 +404,7 @@ export function useRailPanel(
   // A press closes it unless a key is known to have: the tab that opened it and the browser's own
   // Back close it too, and neither is a key on the page.
   const isClosedByKeyRef = useRef(false);
+  const atRight = useClosedAtRight();
   useEffect(() => {
     // A key's press of its Libraries row closed it for the list, not onto the page: forgotten here.
     if (isOpen) {
@@ -348,6 +420,7 @@ export function useRailPanel(
         isClosedByKeyRef.current = false;
         return isByKey;
       },
+      atRight: atRight.asked,
     },
     told.partOpen,
   );
@@ -355,8 +428,11 @@ export function useRailPanel(
   useCommandAnswered(
     panel,
     (command) => isOpen && (command === "back" || command === "right"),
-    () => {
+    (command) => {
       isClosedByKeyRef.current = true;
+      if (command === "right") {
+        atRight.note(panel.current);
+      }
       told.onClose();
     },
   );

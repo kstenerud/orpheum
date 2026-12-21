@@ -1054,7 +1054,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   set's own draw them alike. The rail is marked as the screen's left side (`data-focus-side`,
   `focus-engine.ts`): Left with nothing left of focus anywhere on the page goes to it, though no
   icon is level with the row left. Focus on the rail opens the panel, focus on the row of the place
-  the person is at and the page `inert` under it; Right closes it, focus back on what had it; a
+  the person is at and the page `inert` under it; Right closes it, focus on the page's control level with the row it was pressed at
+  (D775 §4); a
   choice closes it; a press on the dimmed page closes it and presses nothing. The app opens with
   focus on the page's own arrival and the panel closed. **Back** in a top-level page (Home, a
   library, Libraries) opens the panel; with the panel open it asks "Leave Orpheum?", Cancel
@@ -1437,8 +1438,11 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   row Up goes on to the top line (D719; `inNextRow`, `src/focus-engine.test.ts`,
   `src/poster-rows.browser.test.tsx`); a control standing between two rows, in a row's section and
   in no row itself (a See all), is passed, and takes the arrow only from a poster it stands over or
-  under (D720; `rowOfPostersPast`, `src/poster-rows.browser.test.tsx`); an arrow into a container or the main
-  content goes back to what last had focus there; the focused element is scrolled into view no
+  under (D720; `rowOfPostersPast`, `src/poster-rows.browser.test.tsx`); every arrow goes to the nearest
+  control in its line, no container remembering what last had focus in it, and a straight run of
+  arrows keeps its place across, so Up from a row's fifth poster to a wide bar and Down again comes
+  back to the fifth poster, a turn or any focus no arrow moved starting a new run (D775 §1, §2;
+  `src/focus-run.ts`, `src/focus-navigation.browser.test.tsx`); the focused element is scrolled into view no
   further than it must be, clear of the sticky banner, and Up or Down over more than half a screen
   of text scrolls through it a step at a time before the control past it takes focus, as Up or
   Down on a text that takes focus to be read (`readThroughMark`: a file's whole error in its
@@ -1794,7 +1798,8 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   every listener, 15 times a second, and the polls' cost), `controller-choice.ts` (the OK chosen on This device), `focus-engine.ts` (where an
   arrow moves focus, within containers), `focus-own-arrows.ts` (which arrows a text field, a range
   or a marked element keeps for itself), `focus-navigation.ts` (moving, starting,
-  pressing), `scroll-into-view.ts` (scrolling what focus moved to into view) and `focus-memory.ts` (what each container and history entry remembers).
+  pressing), `scroll-into-view.ts` (scrolling what focus moved to into view) and `focus-memory.ts` (what a history entry remembers for Back) and `focus-run.ts` (the straight run
+  of arrows whose place across an arrow keeps, D775 §2).
 - The sound timing test: `sound-timing.tsx`, This device's page (D555 §12); `tone-wav.ts`, a
   tone as a WAV, for a test's sound.
 - The look of plain elements everywhere: `src/base.css`; the skin's tokens: `src/tokens.css`

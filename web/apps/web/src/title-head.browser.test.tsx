@@ -327,12 +327,17 @@ describe("a title's genres, by a remote", () => {
     expect(focusedName()).toBe("Play");
     // The first Down reads its whole synopsis, scrolling, Play kept (focus-navigation.ts's reading
     // gap); the next reaches its cast, under Play's column, the genres standing left of it at the
-    // page's edge; Up from the cast's first reaches them.
+    // page's edge; Up from the cast's first, measured from it once Right and Left have ended the
+    // straight run down from Play (D775 §2), reaches them.
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedName()).toBe("Play");
     expect(window.scrollY).toBeGreaterThan(0);
     await userEvent.keyboard("{ArrowDown}");
     expect(isFocusIn(".credits")).toBe(true);
+    const castsFirst = document.activeElement;
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(castsFirst);
     await userEvent.keyboard("{ArrowUp}");
     expect(focusedName()).toBe("Crime");
     await userEvent.keyboard("{ArrowRight}");

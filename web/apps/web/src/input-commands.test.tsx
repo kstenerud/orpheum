@@ -3,7 +3,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createContainerMemory } from "./focus-memory.ts";
 import { moveFocus } from "./focus-navigation.ts";
 import type { Command } from "./input-buttons.ts";
 import {
@@ -228,7 +227,7 @@ describe("the input layer", () => {
     first.focus = (options?: FocusOptions): void => {
       asked.push(options);
     };
-    moveFocus("down", { memory: createContainerMemory(() => true) }, true);
+    moveFocus("down", {}, true);
     expect(asked).toEqual([expect.objectContaining({ focusVisible: true })]);
   });
 

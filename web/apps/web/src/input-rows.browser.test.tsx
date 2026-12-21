@@ -244,7 +244,7 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     vi.restoreAllMocks();
   });
 
-  it("goes back to the film it left in Continue Watching, and to the one it left in the newest films", async () => {
+  it("goes back to the film it left in Continue Watching by a straight run, and else to the film in its line, not the one it left (D775 §1, §2)", async () => {
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(() => isDrawn(`${newestFilms} .poster-card__link`)).toBe(true);
@@ -253,16 +253,15 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     await expect.poll(focusedCard).toBe("Metropolis");
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedCard()).toBe("Nosferatu");
+    // Down and Up again, one straight run: back at Nosferatu.
     expect(await pressUntil("{ArrowDown}", () => focusedNewest() !== "")).toBe(true);
-    expect(await pressUntil("{ArrowLeft}", () => focusedNewest() === "Film 1")).toBe(true);
-    // Up from under Metropolis, into the row at Nosferatu, where it was.
     expect(await pressUntil("{ArrowUp}", () => isFocusIn(".continue-watching"))).toBe(true);
     expect(focusedCard()).toBe("Nosferatu");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(focusedCard()).toBe("Sunrise");
-    // Down from over Film 3, into the newest films at Film 1, where it was.
     expect(await pressUntil("{ArrowDown}", () => focusedNewest() !== "")).toBe(true);
-    expect(focusedNewest()).toBe("Film 1");
+    expect(await pressUntil("{ArrowLeft}", () => focusedNewest() === "Film 1")).toBe(true);
+    // Up from under Metropolis, a new run: into the row at Metropolis, not Nosferatu, where it was.
+    expect(await pressUntil("{ArrowUp}", () => isFocusIn(".continue-watching"))).toBe(true);
+    expect(focusedCard()).toBe("Metropolis");
   });
 
   it("leaves Continue Watching by one Down, and hides a film from the card's own …, opened by the Menu key (D597)", async () => {

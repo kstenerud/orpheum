@@ -6527,3 +6527,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/now-playing-bar.tsx`)
   Withdrawn 2026-12-21, obsolete by D773 §1: picture-in-picture is off in every browser until its
   redesign, and its code with it; nothing is left to walk.
+- [ ] **VQ533** — The television's navigation panel closes at Right onto the page's control level
+  with the row Right was pressed at (D775 §4), and an arrow's straight run keeps its place across
+  (D775 §2). The browser tests drive a desktop's panel and fake the television's keys; only a Fire
+  TV's Silk says its remote's Right does the same. The lead, on staging, the Fire TV stick .150 by
+  adb keys, a screenshot after each:
+  1. Open a library of films. Press Left from the first poster until the panel opens.
+  2. Move Down to a row level with the posters, then press Right: report whether the panel closes
+     with focus on a poster level with that row, not on the library's top tools.
+  3. Press Left until the panel opens again, move Up to the panel's top row, and press Right:
+     report whether focus lands on the library's top tools, not on the poster that last had it.
+  4. From the fifth poster of a row, press Up to the tools above it and Down again: report whether
+     focus is back on the fifth poster.
+  (`web/apps/web/src/navigation-behaviour.ts`, `web/apps/web/src/focus-run.ts`)

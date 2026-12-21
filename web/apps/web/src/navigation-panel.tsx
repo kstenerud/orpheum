@@ -33,8 +33,9 @@ interface NavigationPanelProps {
  * which stay in reach (navigation-tabs.tsx). It has no button of its own to close it (the owner, 2026-12-15:
  * "On the wide rail, remove '<<'"). It opens and closes as a television's does (the owner,
  * 2026-12-16): with focus on the row of the place the person is at; and it closes at Escape or
- * Back, at Right, at a press on the backdrop and at any choice in it, focus then on the page, on
- * what last had it there, or the chosen page's own (usePanelFocus). Its wordmark is a link to the
+ * Back, at Right, at a press on the backdrop and at any choice in it, focus then on the page: at
+ * Right on its control level with the row Right was pressed at (D775 §4), else on what last had it
+ * there, or the chosen page's own (usePanelFocus). Its wordmark is a link to the
  * About page. It is drawn once and hidden while closed, and nothing slides or fades (D722 §12).
  */
 export function NavigationPanel(props: NavigationPanelProps): JSX.Element {

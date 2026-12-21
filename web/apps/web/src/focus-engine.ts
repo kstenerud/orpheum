@@ -160,12 +160,36 @@ function nearestBy<T>(
 }
 
 /**
- * Where an arrow searches: the region it moves within, and searched, inside region, a scope already
- * searched from the focused element that way and found empty, which an engine may leave out.
+ * Where an arrow searches: the region it moves within; searched, inside region, a scope already
+ * searched from the focused element that way and found empty, which an engine may leave out; and
+ * measuredBy, the box it measures from where that is not the focused element's own, a straight run's
+ * (focus-run.ts, D775 §2).
  */
 interface FocusSearch {
   readonly region: Element;
   readonly searched?: Element | undefined;
+  readonly measuredBy?: Box | undefined;
+}
+
+/**
+ * The box an arrow from own is measured by where a run measures it by measured (D775 §2): for Up and
+ * Down the run's whole, so a row of posters shorter than the run's start still leads back to its
+ * column; for Left and Right own's, with the run's top and bottom within own's, so the arrow keeps
+ * to own's line (nearestInDirection), and where they do not meet, the run's, an arrow off the line
+ * having led to own, so the arrow back finds where the run began.
+ */
+export function inLineBox(own: Box, measured: Box | undefined, direction: Direction): Box {
+  if (measured === undefined || direction === "up" || direction === "down") {
+    return measured ?? own;
+  }
+  // Each side named: own may be a DOMRect, whose sides a spread does not copy.
+  const { left, right } = own;
+  const top = Math.max(own.top, measured.top);
+  const bottom = Math.min(own.bottom, measured.bottom);
+  if (top <= bottom) {
+    return { left, right, top, bottom };
+  }
+  return { left, right, top: measured.top, bottom: measured.bottom };
 }
 
 /**
@@ -229,13 +253,6 @@ export const rovingAttribute = "data-focus-roving";
  * (popover-closing.ts's isAlongARow), so a remote reaches each of its controls (the owner, 2026-11-22).
  */
 export const rowAttribute = "data-focus-row";
-
-/**
- * The attribute on the control an arrow entering its container from outside goes to, before what last
- * had focus there: the alphabet rail's letter of the poster beside it (the owner, 2026-11-11), set
- * by standTabStopAt (roving-tab-stop.ts) and gone once focus moves in the container.
- */
-export const entryAttribute = "data-focus-entry";
 
 /**
  * The attribute on a place whose controls Tab, a pointer and a screen reader reach but no arrow
@@ -346,7 +363,8 @@ function searchBoxIn(element: Element, isCoveringTop: boolean): Box {
 
 /**
  * Our geometric engine over the region's elements that can take focus, but from and those in it, and
- * those in searched (the scope an arrow already searched in vain, nextInContainers): the nearest in
+ * those in searched (the scope an arrow already searched in vain, nextInContainers), measured from
+ * from's box or a straight run's (inLineBox): the nearest in
  * line (nearestInDirection); where none is, and from is in no focus container in the region, the
  * nearest off the line (nearestOffTheLine). A row's or a grid's control keeps to its line, so Right
  * at the end of a grid's short last row stays (Q3) and at a row's end goes nowhere; a page's loose
@@ -362,11 +380,11 @@ function searchBoxIn(element: Element, isCoveringTop: boolean): Box {
  */
 export const geometricFocus: FocusEngine = {
   name: "geometric",
-  next: (from, direction, { region, searched }) => {
+  next: (from, direction, { region, searched, measuredBy }) => {
     const candidates = candidatesFor(from, region, searched).filter(
       ({ item }) => !isAcrossASide(item, from, direction),
     );
-    const box = searchBoxOf(from);
+    const box = inLineBox(searchBoxOf(from), measuredBy, direction);
     const inLine = nearestThatCanTakeFocus(candidates, (pool) =>
       nearestInDirection(box, pool, direction),
     );
@@ -509,8 +527,8 @@ function isInAContainer(element: Element, region: Element): boolean {
  * item 2): the shell's banner, a page's main content, a row or grid of tiles, a menu, the player.
  * An arrow looks first inside the container that holds focus, and only where nothing lies that way
  * there, in the one around it, out to the whole region; so Right at a row's end does not leap to
- * whatever is to the right on the page while the row has more. Each container remembers what last
- * had focus in it (focus-memory.ts).
+ * whatever is to the right on the page while the row has more. A container remembers nothing of what
+ * last had focus in it: an arrow into it goes to its nearest in line (D775 §1).
  */
 export const focusContainerAttribute = "data-focus-container";
 

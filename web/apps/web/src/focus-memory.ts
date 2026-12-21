@@ -1,68 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Where focus was (controller-input-2026-10-25.md §6.1 item 2): the last element focused in each
- * focus container and in a page's main content, which an arrow coming into it from outside goes
- * back to, as a TV app's rows do; and a note of what had focus on a page, kept with its history entry, by which the
- * page's element is found again when Back returns to it, once the page has drawn it.
+ * Where focus was on a page (controller-input-2026-10-25.md §6.1 item 2): a note of what had focus,
+ * kept with the page's history entry, by which the page's element is found again when Back returns
+ * to it, once the page has drawn it. No container remembers what last had focus in it for an arrow
+ * to go back to: an arrow goes to the engine's nearest in its line (D775 §1).
  */
 
-import { focusableSelector, focusContainerAttribute, isFocusTarget } from "./focus-engine.ts";
-
-/**
- * The attribute that marks what remembers its last focused element without bounding an arrow's
- * search: a page's main content, from which Up to the banner must find the banner's link straight
- * above, not a control at the far side of the page that is nearer up.
- */
-const focusMemoryAttribute = "data-focus-memory";
-
-/** What remembers its last focused element: every focus container, and what is marked to. */
-const rememberingSelector = `[${focusContainerAttribute}], [${focusMemoryAttribute}]`;
-
-/** What remembers around element, inside root, the nearest first. */
-export function rememberingAround(element: Element, root: Element): Element[] {
-  const around: Element[] = [];
-  let container = element.parentElement?.closest(rememberingSelector);
-  while (container !== null && container !== undefined && root.contains(container)) {
-    around.push(container);
-    container = container.parentElement?.closest(rememberingSelector);
-  }
-  return around;
-}
-
-/** The last element focused inside each container. */
-export interface ContainerMemory {
-  /** Notes that element took focus, in every container around it. */
-  readonly noteFocused: (element: Element) => void;
-  /** What last had focus in container, where it is still there and can take focus again. */
-  readonly rememberedIn: (container: Element) => HTMLElement | undefined;
-}
-
-/** A memory of the containers' last focused elements, kept no longer than the elements are. */
-export function createContainerMemory(
-  canTakeFocus: (element: HTMLElement) => boolean,
-): ContainerMemory {
-  const lastFocused = new WeakMap<Element, HTMLElement>();
-  return {
-    noteFocused: (element) => {
-      if (!(element instanceof HTMLElement)) {
-        return;
-      }
-      for (const container of rememberingAround(element, document.documentElement)) {
-        lastFocused.set(container, element);
-      }
-    },
-    rememberedIn: (container) => {
-      const remembered = lastFocused.get(container);
-      return remembered !== undefined &&
-        remembered.isConnected &&
-        container.contains(remembered) &&
-        canTakeFocus(remembered)
-        ? remembered
-        : undefined;
-    },
-  };
-}
+import { focusableSelector, isFocusTarget } from "./focus-engine.ts";
 
 /**
  * What had focus on a page, as its history entry keeps it: a link by its address, anything else by

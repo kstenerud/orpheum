@@ -19,13 +19,10 @@ const pageAttribute = "data-listed-pages-page";
 export const listedPagesMenuMark: { readonly [menuAttribute]: "" } = { [menuAttribute]: "" };
 
 /**
- * The marks of the page a frame shows beside its menu, spread into its JSX: it is the menu's page,
- * and remembers what last had focus in it (focus-memory.ts), where Right from the menu returns.
+ * The mark of the page a frame shows beside its menu, spread into its JSX: Right from a row of the
+ * menu goes into it, to its control level with the row (focus-navigation.ts levelOnThePage, D775 §4).
  */
-export const listedPagesPageMark: {
-  readonly [pageAttribute]: "";
-  readonly "data-focus-memory": "";
-} = { [pageAttribute]: "", "data-focus-memory": "" };
+export const listedPagesPageMark: { readonly [pageAttribute]: "" } = { [pageAttribute]: "" };
 
 /**
  * Where focus lands as a frame drawn in root is entered: its menu's row of the page shown, the

@@ -3,30 +3,32 @@
 /**
  * Moving real DOM focus by an arrow, and pressing what has it (controller-input-2026-10-25.md §6.1
  * item 2): within the region a person can reach now (a full-screen element, else an open modal
- * dialog, else the page), by the focus engine bounded by containers, back into a container at what
- * last had focus there, and the element moved to scrolled into view no further than it must be.
+ * dialog, else the page), by the focus engine bounded by containers, to the nearest in the arrow's
+ * line, a straight run keeping its place across (D775), and the element moved to scrolled into view
+ * no further than it must be.
  */
 
-import { alongsideWay, firstAlongside, noteCameAlongside } from "./focus-alongside.ts";
+import { alongsideWay } from "./focus-alongside.ts";
 import { nextInContainers } from "./focus-containers.ts";
 import {
   awayFrom,
-  entryAttribute,
+  candidatesFor,
   firstFocusTargetIn,
   geometricFocus,
   growsAttribute,
+  inLineBox,
   isFocusTarget,
+  nearestInDirection,
+  nearestOffTheLine,
+  nearestThatCanTakeFocus,
   searchBoxOf,
   sideAttribute,
+  type Box,
   type FocusEngine,
 } from "./focus-engine.ts";
 import { caretOf, holdsArrowsAttribute } from "./focus-own-arrows.ts";
-import {
-  isFocusMovedOn,
-  rememberingAround,
-  watchWhileDrawn,
-  type ContainerMemory,
-} from "./focus-memory.ts";
+import { isFocusMovedOn, watchWhileDrawn } from "./focus-memory.ts";
+import { measuredFrom, runsOnTo } from "./focus-run.ts";
 import type { Direction } from "./input-buttons.ts";
 import { leavingThePage, menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -123,8 +125,7 @@ const stillLoading = `[${stillLoadingAttribute}], [aria-busy="true"], [${growsAt
 
 /**
  * Where focus goes as a page opens from the navigation (input-layer-run.ts), focus still on the
- * place that opened it, and where an arrow off the navigation enters a page that remembers nothing:
- * in Server's and Manage's frames, the menu's row of the page shown (menuRowIn; the owner,
+ * place that opened it: in Server's and Manage's frames, the menu's row of the page shown (menuRowIn; the owner,
  * 2026-12-16: "focus should land on the first item of the menu of each, not on the page that menu
  * entry represents"); else the page's own (pageOwnArrivalIn).
  */
@@ -397,133 +398,102 @@ export function focusAndShow(element: HTMLElement, isShownAsAKeys: boolean): voi
   scrollIntoViewGently(element, true);
 }
 
-/** How an arrow moves focus: by which engine, and with which containers' memory. */
+/** How an arrow moves focus: by which engine, ours where none is given. */
 export interface FocusMoving {
   readonly engine?: FocusEngine;
-  readonly memory: ContainerMemory;
 }
 
 /**
- * Where an arrow in direction goes from from within region: the engine's choice, unless that enters
- * a container from outside it which marks its entry (entryAttribute) or remembers what last had focus
- * in it, which is then where it goes, the entry first. From what stands at a side of the screen
- * (sideAttribute, the navigation's rail) into a page that remembers nothing, it goes to the page's
- * arrival, the topmost poster of Home and of a library, not to the controls over it that are nearer
- * (the owner, 2026-12-16: "It should default to the topmost poster"); one who came to the rail from
- * those controls goes back to them, the page remembering them. An arrow between a list and what
- * stands alongside it, the alphabet rail, is focus-alongside.ts's, before any of this. An arrow
- * that leaves the page beside a frame's menu is leavingThePage's.
+ * Where an arrow in direction goes from from within region, measured from the box measured (from's
+ * own, or a straight run's: focus-run.ts, D775 §2): the engine's nearest in line, bounded by the
+ * containers (nextInContainers), on every device and into every container alike, none of which
+ * remembers what it last held (D775 §1). An arrow between a list and what stands alongside it, the
+ * alphabet rail, is focus-alongside.ts's; one away from what stands at a side of the screen (the
+ * navigation's rail) or Right from a row of a frame's menu goes into the page, to its control level
+ * with it (levelOnThePage, D775 §4); one that leaves the page beside a frame's menu is
+ * leavingThePage's; and Down from the way up does not pass the page's arrival (arrivalPassedOver).
  */
 function destinationOf(
   from: HTMLElement,
   direction: Direction,
-  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
+  {
+    region,
+    engine,
+    measured,
+  }: { readonly region: HTMLElement; readonly engine: FocusEngine; readonly measured: Box },
 ): HTMLElement | undefined {
-  const engine = moving.engine ?? geometricFocus;
-  const alongside =
-    alongsideWay(from, direction, { region, engine }) ?? offTheMenu(from, direction, moving);
+  const alongside = alongsideWay(from, direction, { region, engine, measured });
   if (alongside !== undefined) {
     return alongside;
+  }
+  const page = pageEnteredFrom(from, direction, region);
+  const onThePage =
+    page === undefined
+      ? undefined
+      : levelOnThePage(inLineBox(searchBoxOf(from), measured, direction), {
+          from,
+          page,
+          direction,
+        });
+  if (onThePage !== undefined) {
+    return onThePage;
   }
   const next = leavingThePage(
     from,
     direction,
-    nextInContainers(from, direction, { root: region, engine }),
+    nextInContainers(from, direction, { root: region, engine, measuredBy: measured }),
   );
-  const across = isOnThePage(next, region)
-    ? undefined
-    : acrossFromTheSide(from, direction, { region, moving });
-  if (across !== undefined || next === undefined) {
-    return across;
+  if (next === undefined) {
+    return undefined;
   }
-  const first = firstAlongside(from, next);
-  if (first !== undefined) {
-    return first;
-  }
-  const passed = arrivalPassedOver(from, next, { direction, region });
-  if (passed !== undefined) {
-    return passed;
-  }
-  return enteringFrom(from, { next, direction }, { region, moving });
-}
-
-/** Where an arrow from from to next goes: what the remembering it enters keeps, if that way; or next. */
-function enteringFrom(
-  from: HTMLElement,
-  { next, direction }: { readonly next: HTMLElement; readonly direction: Direction },
-  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
-): HTMLElement {
-  const entered = rememberingAround(next, region)
-    .filter((around) => !around.contains(from))
-    .at(-1);
-  if (entered === undefined) {
-    return next;
-  }
-  const remembered = keptIn(entered, from, { region, moving });
-  return remembered !== undefined && liesThatWay(from, remembered, direction) ? remembered : next;
+  return arrivalPassedOver(from, next, { direction, region }) ?? next;
 }
 
 /**
- * Where Right goes from a row of a frame's menu (listed-pages-focus.ts): into the page beside it,
- * to what last had focus there, else where the page's focus arrives (the owner, 2026-12-16: "They
- * can also move focus to the page by pressing right"), whatever lies level with the row.
+ * The page an arrow in direction from from enters from beside it: the page's main content, from
+ * what stands at a side of the screen (sideAttribute, the navigation's rail) by the arrow away from
+ * that side; the page a frame's menu shows, by Right from a row of the menu (listed-pages-focus.ts).
+ * Undefined for any other arrow.
  */
-function offTheMenu(
+function pageEnteredFrom(
   from: HTMLElement,
   direction: Direction,
-  moving: FocusMoving,
+  region: HTMLElement,
 ): HTMLElement | undefined {
-  const page =
-    direction === "right" && menuRowOf(from) !== undefined ? pageBesideMenuOf(from) : undefined;
-  return page === undefined
-    ? undefined
-    : (moving.memory.rememberedIn(page) ?? pageOwnArrivalIn(page));
-}
-
-/** Whether the engine's next is one, and on region's page rather than fixed beside it. */
-function isOnThePage(next: HTMLElement | undefined, region: HTMLElement): next is HTMLElement {
-  return next !== undefined && (region.querySelector("main") ?? region).contains(next);
-}
-
-/**
- * Where an arrow sent to nothing or off the page goes from what stands at a side of the screen: into
- * the page all the same, to what it remembers, else its arrival (keptIn); else undefined. Right from
- * the rail's foot, level with the bar of what plays (D722 §6), went to its chips (the owner,
- * 2026-12-16, confirmed 2026-12-19).
- */
-function acrossFromTheSide(
-  from: HTMLElement,
-  direction: Direction,
-  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
-): HTMLElement | undefined {
+  if (direction === "right" && menuRowOf(from) !== undefined) {
+    return pageBesideMenuOf(from);
+  }
   const side = from.closest(`[${sideAttribute}]`)?.getAttribute(sideAttribute);
   if (side === undefined || side === null || awayFrom[side] !== direction) {
     return undefined;
   }
-  const page = region.querySelector("main") ?? region;
-  const kept = moving.memory.rememberedIn(page) ?? pageArrivalIn(page);
-  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : undefined;
+  return region.querySelector("main") ?? region;
 }
 
 /**
- * Where an arrow from from that enters entered goes, where that is not the engine's choice: its
- * entry, else what it remembers, else, from what stands at a side of the screen, its arrival.
+ * Where an arrow in direction from from, beside page, goes into it, measured from the box measured
+ * (D775 §4): to the page's control in line with it, the nearest; where none is, the nearest off the
+ * line; where nothing of the page lies that way at all, the page's own arrival; on a page with
+ * nothing to focus, undefined, the arrow then going by the engine as any other (an empty page's
+ * rail reaching the bar's pill, its one way there by the arrows). Not
+ * the topmost poster nor what the page last held (D730 §1, §2 and D732 §3, amended by D775), and
+ * never what is fixed beside the page, the bar of what plays (D722 §6): Right from the rail's foot,
+ * level with it, went to its chips (the owner, 2026-12-16, confirmed 2026-12-19). Right from the
+ * navigation's open panel, which closes as it goes, goes here too (navigation-behaviour.ts).
  */
-function keptIn(
-  entered: Element,
-  from: HTMLElement,
-  { region, moving }: { readonly region: HTMLElement; readonly moving: FocusMoving },
+export function levelOnThePage(
+  measured: Box,
+  {
+    from,
+    page,
+    direction,
+  }: { readonly from: Element; readonly page: Element; readonly direction: Direction },
 ): HTMLElement | undefined {
-  // An entry is its own container's, the nearest that remembers around it: a rail's entry is
-  // where an arrow entering the rail goes, not one entering the page around the rail, which goes
-  // back to what last had focus in the page (the list's tools, left for the banner).
-  const entry = [...entered.querySelectorAll<HTMLElement>(`[${entryAttribute}]`)].find(
-    (each) => rememberingAround(each, region)[0] === entered,
-  );
+  const candidates = candidatesFor(from, page, undefined);
   return (
-    (entry !== undefined && isFocusTarget(entry) ? entry : undefined) ??
-    moving.memory.rememberedIn(entered) ??
-    (from.closest(`[${sideAttribute}]`) === null ? undefined : arrivalIn(entered))
+    nearestThatCanTakeFocus(candidates, (pool) => nearestInDirection(measured, pool, direction)) ??
+    nearestThatCanTakeFocus(candidates, (pool) => nearestOffTheLine(measured, pool, direction)) ??
+    pageOwnArrivalIn(page)
   );
 }
 
@@ -549,12 +519,7 @@ function arrivalPassedOver(
   return isPassed ? arrival : undefined;
 }
 
-/**
- * Whether to's middle lies in direction from from's: a container's entry or what it remembers is
- * where an arrow goes only then. A phone's overlay holds the steps and play in the picture's middle
- * and its menus under the scrub bar in one container, and Up from the scrub bar went down to the
- * menu last focused (the owner, 2026-11-28: "it moves to unexpected positions").
- */
+/** Whether to's middle lies in direction from from's. */
 function liesThatWay(from: Element, to: Element, direction: Direction): boolean {
   const a = from.getBoundingClientRect();
   const b = to.getBoundingClientRect();
@@ -584,19 +549,47 @@ export function moveFocus(
 ): boolean {
   const region = focusRegion();
   const from = document.activeElement;
-  const isFromFocused = from instanceof HTMLElement && from !== region && region.contains(from);
-  if (isFromFocused && isReadThrough(from, direction)) {
+  if (from instanceof HTMLElement && from !== region && region.contains(from)) {
+    return moveFocusFrom(from, direction, { region, moving, isFromAController });
+  }
+  const start = startIn(region);
+  if (start === undefined) {
+    return false;
+  }
+  focusAndShow(start, isFromAController);
+  return true;
+}
+
+/** moveFocus from from, which has focus in region: on the run its arrows make (focus-run.ts). */
+function moveFocusFrom(
+  from: HTMLElement,
+  direction: Direction,
+  {
+    region,
+    moving,
+    isFromAController,
+  }: {
+    readonly region: HTMLElement;
+    readonly moving: FocusMoving;
+    readonly isFromAController: boolean;
+  },
+): boolean {
+  if (isReadThrough(from, direction)) {
     return true;
   }
-  const next = isFromFocused ? destinationOf(from, direction, { region, moving }) : startIn(region);
+  const next = destinationOf(from, direction, {
+    region,
+    engine: moving.engine ?? geometricFocus,
+    measured: measuredFrom(from, direction),
+  });
   if (next === undefined) {
-    return isFromFocused && staysOn(from);
+    return staysOn(from);
   }
-  if (isFromFocused && isReadOnTheWay(from, next, direction)) {
+  if (isReadOnTheWay(from, next, direction)) {
     return true;
   }
+  runsOnTo(next);
   focusAndShow(next, isFromAController);
-  noteCameAlongside(from, next, direction);
   return true;
 }
 

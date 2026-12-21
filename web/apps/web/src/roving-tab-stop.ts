@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from "react";
 
-import { entryAttribute, focusableSelector, rovingAttribute } from "./focus-engine.ts";
+import { focusableSelector, rovingAttribute } from "./focus-engine.ts";
 
 /** The roving controls in container: those its tab stop took out of Tab's order, and its stop. */
 function rovingIn(container: Element): HTMLElement[] {
@@ -18,16 +18,14 @@ function stopIn(container: Element): HTMLElement | undefined {
 function moveStopTo(container: Element, control: HTMLElement): void {
   for (const each of rovingIn(container)) {
     each.tabIndex = each === control ? 0 : -1;
-    each.removeAttribute(entryAttribute);
   }
 }
 
 /**
  * Makes control, one of a roving tab stop's container's, the stop, until focus moves in the
- * container: the alphabet rail's letter of the poster focused beside it (the owner, 2026-11-11). An
- * arrow into the rail goes to the letter nearest the poster instead, or from elsewhere to its first
- * (alongsideAttribute; the owner, 2026-12-16), so the stop is marked no arrow's entry: what stands
- * alongside a list is entered before any entry is read (focus-navigation.ts's destinationOf).
+ * container: the alphabet rail's letter of the poster focused beside it (the owner, 2026-11-11), where
+ * Tab enters the rail (D775 §5). An arrow into the rail is no Tab: it goes by the engine's measure to
+ * the letter level with where focus was (focus-alongside.ts, D775 §3), whatever the stop.
  */
 export function standTabStopAt(container: Element, control: HTMLElement): void {
   if (!control.hasAttribute(rovingAttribute) || control.contains(document.activeElement)) {

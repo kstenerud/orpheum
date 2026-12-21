@@ -370,19 +370,18 @@ describe("Down from a grid's last row while its next page loads (the owner, 2026
 });
 
 /**
- * A shell's banner across the top, its place straight above a list's alphabet rail, whose letter B
- * is where an arrow entering the rail goes (entryAttribute), as a poster focused beside it stands it
- * there; and the list's tools left of the rail, in the page, which remembers what last had focus.
+ * A shell's banner across the top, its place above both a list's alphabet rail and the list's
+ * tools left of the rail, the rail's first letter the nearer under it.
  */
 const railUnderTheBannerPage = (
   <div style={{ position: "relative", height: "460px" }}>
     <header data-focus-container="">
-      <a href="#home" style={placedAt(800, 0)}>
+      <a href="#home" style={placedAt(700, 0)}>
         home
       </a>
     </header>
-    <main data-focus-memory="">
-      <button type="button" style={placedAt(600, 80)}>
+    <main>
+      <button type="button" style={placedAt(600, 100)}>
         search
       </button>
       <ol data-focus-container="">
@@ -390,9 +389,7 @@ const railUnderTheBannerPage = (
           <button type="button">A</button>
         </li>
         <li style={placedAt(800, 130, 40)}>
-          <button type="button" data-focus-entry="">
-            B
-          </button>
+          <button type="button">B</button>
         </li>
       </ol>
     </main>
@@ -406,7 +403,7 @@ describe("an arrow entering the page from the banner over the alphabet rail", ()
     mounted = undefined;
   });
 
-  it("goes back to the list's tools it left, and only an arrow entering the rail goes to its letter", async () => {
+  it("comes back down to the list's tools it left by the straight run, not the nearer letter under the banner's place (D775 §2)", async () => {
     await page.viewport(960, 480);
     mounted = await mount(withInputLayer(railUnderTheBannerPage));
     document.querySelector<HTMLElement>("main > button")?.focus();
@@ -414,8 +411,55 @@ describe("an arrow entering the page from the banner over the alphabet rail", ()
     expect(document.activeElement?.textContent).toBe("home");
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toBe("search");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement?.textContent).toBe("B");
+    // Given focus, not reached by the run, the banner's place goes by its own measure.
+    document.querySelector<HTMLElement>('a[href="#home"]')?.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("A");
+  });
+});
+
+/** A wide bar of tools over a row of six posters, the fifth's left 560 pixels in. */
+const wideBarOverARowPage = (
+  <main style={{ position: "relative", height: "300px" }}>
+    <button type="button" style={placedAt(0, 0, 820)}>
+      tools
+    </button>
+    <ul data-focus-container="">
+      {[1, 2, 3, 4, 5, 6].map((poster) => (
+        <li key={poster} style={placedAt((poster - 1) * 140, 80)}>
+          <a href={`#poster-${String(poster)}`}>poster {poster}</a>
+        </li>
+      ))}
+    </ul>
+  </main>
+);
+
+describe("a straight run of arrows through a wide control (D775 §2)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("comes back Down to the fifth poster it went Up from, not the bar's first", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withInputLayer(wideBarOverARowPage));
+    document.querySelector<HTMLElement>('a[href="#poster-5"]')?.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement?.textContent).toBe("tools");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("poster 5");
+  });
+
+  it("starts a new run where focus was given to the bar, Down then going by the bar's own measure", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withInputLayer(wideBarOverARowPage));
+    document.querySelector<HTMLElement>('a[href="#poster-5"]')?.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    document.querySelector<HTMLElement>('a[href="#poster-1"]')?.focus();
+    document.querySelector<HTMLElement>("main > button")?.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("poster 1");
   });
 });
 

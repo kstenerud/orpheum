@@ -478,10 +478,11 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
       await press(key);
       walked.push(named());
     }
-    // The top row's first is its ←, named for where it goes (R51), then the chips after it (D752 §14).
+    // The straight run up keeps Full screen's place across (D775 §2), so it reaches the top row's
+    // control over it, the session chip at its end (D752 §14), not the row's first, its ← (R51).
     expect(walked).toEqual([
       "Where the film stands",
-      "Back to Film 3",
+      "Playing and watching: On This device · Alone",
       "Where the film stands",
       "Full screen",
     ]);

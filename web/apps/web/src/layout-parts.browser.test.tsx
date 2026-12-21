@@ -304,7 +304,8 @@ describe.each(widths)("the layout parts at %ipx (D538 §1)", (width) => {
     input = startInput({ goBack: () => false });
     // Each arrow and where it goes: down the column a phone's page is; on a wider one, down the
     // actions at the end of each heading's line, then along the action row, the way back before the
-    // main action; and onto an offer card, which has no ✕ (the owner, 2026-11-23).
+    // main action, the straight run down from Add keeping its place across, over Save (D775 §2); and
+    // onto an offer card, which has no ✕ (the owner, 2026-11-23).
     const walk: readonly (readonly [string, string])[] = isNarrow
       ? [
           ["{ArrowDown}", "Rescan"],
@@ -316,9 +317,9 @@ describe.each(widths)("the layout parts at %ipx (D538 §1)", (width) => {
         ]
       : [
           ["{ArrowDown}", "Rescan"],
-          ["{ArrowDown}", "Cancel"],
-          ["{ArrowRight}", "Save"],
+          ["{ArrowDown}", "Save"],
           ["{ArrowLeft}", "Cancel"],
+          ["{ArrowRight}", "Save"],
           ["{ArrowUp}", "Rescan"],
         ];
     button("Add").focus();

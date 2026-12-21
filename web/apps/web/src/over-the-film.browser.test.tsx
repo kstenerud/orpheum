@@ -512,33 +512,41 @@ describe("the offers at the film's bottom right (R56; D538 §1, player-spec's Of
         expect(pressed).toEqual([...named, ...named]);
       });
 
-      it(`reaches ${offer.name} by Up from the buttons under the scrub bar, before the way up, at ${at}`, async () => {
+      it(`reaches ${offer.name} by Up from the buttons under it, past the scrub bar, before the way up, at ${at}`, async () => {
         await drawnOn(screen, { offer: offer.piece([]) });
         await shown();
         const input = startInput({ goBack: () => false });
         try {
-          // Every button laid out under the card, so under the scrub bar too; a phone's steps and play
+          // Every button laid out under the card, so under the scrub bar too, and across it within the
+          // card's sides: the straight run up keeps its place across the scrub bar (D775 §2), so a
+          // button further left reaches what stands over it, not the card. A phone's steps and play
           // stand over the film's middle, above it.
-          const cardBottom = rectOf(offerButton(named[0]!)).bottom;
+          const card = document.querySelector(".convenience-area .offer-card")!;
+          const cardBox = rectOf(card);
           const row = [
             ...overlay().querySelectorAll<HTMLElement>(
               ".player-overlay__buttons :is(button, [role=button], a[href])",
             ),
-          ].filter((each) => each.checkVisibility() && rectOf(each).top >= cardBottom);
+          ].filter((each) => {
+            const box = rectOf(each);
+            return (
+              each.checkVisibility() &&
+              box.top >= cardBox.bottom &&
+              box.left < cardBox.right &&
+              cardBox.left < box.right
+            );
+          });
           expect(row.length).toBeGreaterThan(0);
           const walks: string[] = [];
+          const isOnTheCard = (): boolean => card.contains(document.activeElement);
           for (const start of row) {
             start.focus();
             const walked = [String(focusedName())];
-            for (
-              let ups = 0;
-              ups < 6 && document.activeElement !== offerButton(named[0]!);
-              ups += 1
-            ) {
+            for (let ups = 0; ups < 6 && !isOnTheCard(); ups += 1) {
               await userEvent.keyboard("{ArrowUp}");
               walked.push(String(focusedName()));
             }
-            if (document.activeElement !== offerButton(named[0]!)) {
+            if (!isOnTheCard()) {
               walks.push(walked.join(" → "));
             }
           }

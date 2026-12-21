@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   asFocusNote,
-  createContainerMemory,
   elementOfNote,
   noteOf,
   restoreWhenDrawn,
@@ -64,24 +63,6 @@ describe("focus memory", () => {
     expect(asFocusNote({ ordinal: 0 })).toBeUndefined();
     expect(asFocusNote("Hide")).toBeUndefined();
     expect(asFocusNote(undefined)).toBeUndefined();
-  });
-
-  it("remembers the last element focused in each container around it, while it is still there", () => {
-    const outer = document.createElement("main");
-    outer.dataset["focusMemory"] = "";
-    document.body.append(outer);
-    const container = row();
-    outer.append(container);
-    const memory = createContainerMemory(() => true);
-    const second = container.children[1];
-    if (second === undefined) {
-      throw new Error("the row is not drawn");
-    }
-    memory.noteFocused(second);
-    expect(memory.rememberedIn(container)).toBe(second);
-    expect(memory.rememberedIn(outer)).toBe(second);
-    second.remove();
-    expect(memory.rememberedIn(container)).toBeUndefined();
   });
 
   it("gives focus to the noted element once the page draws it, as a list read again does", async () => {

@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 
 import { AccountCircle, AccountWho } from "./account-menu.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
-import { entryAttribute } from "./focus-engine.ts";
 import { openingMark } from "./focus-navigation.ts";
 import { AccountIcon, HomeIcon, LibrariesIcon } from "./icons.tsx";
 import { opensLibrariesListAttribute } from "./libraries-list-input.ts";
@@ -51,11 +50,6 @@ interface PlaceLook {
   readonly isListed: boolean;
   /** Whether Home is where focus starts as the app opens (openingMark). */
   readonly isHomeOpening: boolean;
-  /**
-   * Whether an arrow entering the bar from the page lands on the place the person is at, as a
-   * television's panel opens on it (the owner, 2026-12-16: "the same ... behavior as the tv").
-   */
-  readonly isCurrentEntered: boolean;
 }
 
 const itemLook = {
@@ -71,10 +65,11 @@ const itemLook = {
  * (navigation-duplications.test.ts). A television's items are icons alone, its panel naming the
  * places as soon as focus is on its rail, and its Home is no start of the app's focus, which would
  * open the panel over the page the app opens on. A panel opens with focus on the place the person
- * is at by its own hand (usePanelFocus), and marks no entry.
+ * is at by its own hand (usePanelFocus). An arrow from the page into a desktop's rail goes to the
+ * place level with where focus was, not the place the person is at (D730 §1, amended by D775 §1).
  */
 const placeLooks: Readonly<Record<PlacesLook, PlaceLook>> = {
-  rail: { ...itemLook, isNamed: true, isHomeOpening: true, isCurrentEntered: true },
+  rail: { ...itemLook, isNamed: true, isHomeOpening: true },
   tabs: {
     ...itemLook,
     itemClass: "navigation__tab",
@@ -82,9 +77,8 @@ const placeLooks: Readonly<Record<PlacesLook, PlaceLook>> = {
     whoClass: "navigation__tab--who",
     isNamed: true,
     isHomeOpening: true,
-    isCurrentEntered: false,
   },
-  television: { ...itemLook, isNamed: false, isHomeOpening: false, isCurrentEntered: false },
+  television: { ...itemLook, isNamed: false, isHomeOpening: false },
   panel: {
     itemClass: "navigation__row",
     currentClass: "navigation__row navigation__row--current",
@@ -93,7 +87,6 @@ const placeLooks: Readonly<Record<PlacesLook, PlaceLook>> = {
     isNamed: true,
     isListed: true,
     isHomeOpening: false,
-    isCurrentEntered: false,
   },
 };
 
@@ -151,7 +144,6 @@ function PlaceItem(props: {
         to={props.to}
         className={placeClassOf(props.look, props.isCurrent)}
         isCurrent={props.isCurrent}
-        isEntry={props.isCurrent && look.isCurrentEntered}
         label={props.said ?? (look.isNamed ? undefined : name)}
       >
         <ItemContent look={props.look} icon={props.icon} name={name} />
@@ -264,7 +256,6 @@ function LibrariesPlace(props: PlacesProps & LibrariesPlaceProps): JSX.Element {
         aria-haspopup="true"
         onClick={props.onLibrariesPress ?? opensOrCloses}
         {...said}
-        {...(isCurrent && look.isCurrentEntered ? { [entryAttribute]: "" } : {})}
         {...{ [opensLibrariesListAttribute]: "" }}
       >
         <ItemContent look={props.look} icon={icon} name={name} />
@@ -323,7 +314,6 @@ export function YouPlace(props: PlacesProps): JSX.Element {
       to={{ screen: "manage" }}
       className={`${placeClassOf(props.look, isCurrent)} ${look.whoClass}`}
       isCurrent={isCurrent}
-      isEntry={isCurrent && look.isCurrentEntered}
       // Named by its words alone where an item is, not by the circle's initial beside them; a
       // panel's row is named by who is signed in, which it draws.
       label={look.isListed && said === name ? undefined : said}

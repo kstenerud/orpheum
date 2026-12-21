@@ -118,6 +118,29 @@ describe("focus in Manage's frame", () => {
     await expect.poll(() => document.activeElement, { message: focused() }).toBe(onThePage);
   });
 
+  it("moves at Right from the menu's top row to the page's control nearest its level, not the lowest that had focus there (D775 §4)", async () => {
+    walking = await enterManage();
+    await arrivesIn(menu);
+    await userEvent.keyboard("{Enter}");
+    await arrivesIn(beside);
+    await expect.poll(() => document.querySelector(`${beside} [data-still-loading]`)).toBeNull();
+    const controls = [...document.querySelectorAll<HTMLElement>(`${beside} :is(input, button, a)`)];
+    const lowest = controls[controls.length - 1];
+    lowest?.focus();
+    const topOf = (element: Element | null | undefined): number =>
+      element?.getBoundingClientRect().top ?? Number.NaN;
+    // Nothing of the page lies level with the menu's rows, all of them above its first control:
+    // Right goes to the nearest off the line, the highest of them.
+    const highest = Math.min(...controls.map(topOf));
+    const rows = document.querySelectorAll<HTMLElement>(`${menu} .listed-pages__row`);
+    expect(topOf(rows[rows.length - 1])).toBeLessThan(highest);
+    rows[0]?.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await arrivesIn(beside);
+    expect(document.activeElement, focused()).not.toBe(lowest);
+    expect(topOf(document.activeElement), focused()).toBeLessThan(topOf(lowest));
+  });
+
   it("lands on the menu's row of the page shown at Left from the page's lowest control (D751 §1)", async () => {
     walking = await enterManage();
     await arrivesIn(menu);

@@ -160,9 +160,12 @@ function isOverOrUnder(a: Box, b: Box): boolean {
 function fromARowOfPosters(
   from: HTMLElement,
   line: Element,
-  { direction, root }: { readonly direction: RowDirection; readonly root: Element },
+  {
+    direction,
+    root,
+    box,
+  }: { readonly direction: RowDirection; readonly root: Element; readonly box: Box },
 ): HTMLElement | undefined {
-  const box = searchBoxOf(from);
   const { row, between } = rowOfPostersPast(line, direction, root);
   const stop = between.find((control) => isOverOrUnder(box, searchBoxOf(control)));
   if (stop !== undefined || row === undefined) {
@@ -190,26 +193,25 @@ function placedAcross(candidates: readonly Placed<HTMLElement>[]): Placed<HTMLEl
  * Where an arrow in direction from from lands in the next row (D714 §2, D719), inside root: from a
  * page's top line, Down, the row under it, whatever it is; from a row of posters, Down or Up, the row
  * under or over it where that is a row of posters too (fromARowOfPosters); each on its nearest
- * control across (nearestInNextRow). Undefined where from is in no such line or no such row lies past it, the search
- * then made as for any arrow.
+ * control across (nearestInNextRow), measured from box. Undefined where from is in no such line or
+ * no such row lies past it, the search then made as for any arrow.
  */
 function inNextRow(
   from: HTMLElement,
   direction: Direction,
-  root: Element,
+  { root, box }: { readonly root: Element; readonly box: Box },
 ): HTMLElement | undefined {
   if (direction !== "down" && direction !== "up") {
     return undefined;
   }
   const line = lineLeftFrom(from, direction, root);
   if (line?.hasAttribute(posterRowAttribute) === true) {
-    return fromARowOfPosters(from, line, { direction, root });
+    return fromARowOfPosters(from, line, { direction, root, box });
   }
   const row = line === undefined ? undefined : rowPast(line, direction, root);
   if (row === undefined) {
     return undefined;
   }
-  const box = searchBoxOf(from);
   return nearestThatCanTakeFocus(candidatesFor(from, row, undefined), (pool) =>
     nearestInNextRow(box, pool, direction),
   );
@@ -232,21 +234,27 @@ function atTheSide(from: Element, direction: Direction, root: Element): HTMLElem
  * out to root; undefined where none lies that way in root. from itself where a container it searched
  * empty is still growing that way (growsAttribute): focus stays. Down from a page's top line, and
  * Down or Up from a row of posters, lands in the next row first (inNextRow). Where nothing lies that way
- * in root, what stands at that side of the screen takes the arrow (sideAttribute).
+ * in root, what stands at that side of the screen takes the arrow (sideAttribute). Every search is
+ * measured from measuredBy where it is given, a straight run's box (focus-run.ts, D775 §2), else
+ * from's own.
  */
 export function nextInContainers(
   from: HTMLElement,
   direction: Direction,
-  { root, engine }: { readonly root: Element; readonly engine: FocusEngine },
+  {
+    root,
+    engine,
+    measuredBy,
+  }: { readonly root: Element; readonly engine: FocusEngine; readonly measuredBy?: Box },
 ): HTMLElement | undefined {
-  const inRow = inNextRow(from, direction, root);
+  const inRow = inNextRow(from, direction, { root, box: measuredBy ?? searchBoxOf(from) });
   if (inRow !== undefined) {
     return inRow;
   }
   let scope = containerAround(from, root);
   let searched: Element | undefined;
   for (;;) {
-    const next = engine.next(from, direction, { region: scope, searched });
+    const next = engine.next(from, direction, { region: scope, searched, measuredBy });
     if (next !== undefined) {
       return next;
     }

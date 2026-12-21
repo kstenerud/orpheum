@@ -2,7 +2,6 @@
 
 import type { JSX, MouseEvent, ReactNode, Ref } from "react";
 
-import { entryAttribute } from "./focus-engine.ts";
 import { routeHref, type Route } from "./router.ts";
 import { useServices } from "./services.ts";
 
@@ -25,8 +24,6 @@ export function Link(props: {
    */
   readonly menu?:
     { readonly "aria-haspopup": "dialog"; readonly "aria-keyshortcuts": string } | undefined;
-  /** Whether an arrow entering its container from outside lands on it (entryAttribute). */
-  readonly isEntry?: boolean;
   readonly children: ReactNode;
   /** What a plain click does too, as it follows the link: a ▶ plays as it opens (play-button.tsx). */
   readonly onFollow?: (() => void) | undefined;
@@ -34,7 +31,7 @@ export function Link(props: {
   readonly ref?: Ref<HTMLAnchorElement> | undefined;
 }): JSX.Element {
   const { navigation } = useServices();
-  const { ref, to, className, label, isCurrent, isReplacing, isEntry, menu, children } = props;
+  const { ref, to, className, label, isCurrent, isReplacing, menu, children } = props;
   const follow = (event: MouseEvent<HTMLAnchorElement>): void => {
     const isPlain =
       event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
@@ -57,7 +54,6 @@ export function Link(props: {
       title={label}
       aria-current={isCurrent === true ? "page" : undefined}
       {...menu}
-      {...(isEntry === true ? { [entryAttribute]: "" } : {})}
       onClick={follow}
     >
       {children}

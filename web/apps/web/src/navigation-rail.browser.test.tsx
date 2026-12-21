@@ -522,6 +522,28 @@ function railItem(href: string): HTMLElement {
   return item;
 }
 
+/** The middle of a box from top to bottom. */
+function middleOf(box: DOMRect): number {
+  return box.top + box.height / 2;
+}
+
+/** The control in within matching controls whose middle is nearest in height to of's. */
+function levelIn(
+  within: Element,
+  of: Element,
+  controls = "a[href], button",
+): HTMLElement | undefined {
+  const middle = middleOf(of.getBoundingClientRect());
+  let nearest: { readonly item: HTMLElement; readonly away: number } | undefined;
+  for (const item of within.querySelectorAll<HTMLElement>(controls)) {
+    const away = Math.abs(middleOf(item.getBoundingClientRect()) - middle);
+    if (nearest === undefined || away < nearest.away) {
+      nearest = { item, away };
+    }
+  }
+  return nearest?.item;
+}
+
 /** The colour the browser makes of a token. */
 function colourOf(token: string): string {
   return computedAs("color", `var(${token})`);
@@ -553,12 +575,13 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     const here = railItem("/browse?library=2");
     expect(getComputedStyle(here).boxShadow).toBe(barsOf(colourOf("--color-accent")));
     expect(getComputedStyle(railItem("/")).boxShadow).toBe("none");
-    document.querySelector<HTMLElement>('a[href="#first"]')?.focus();
-    // Left enters the rail on the place the person is at, not on the item level with the poster.
+    const first = found(document.body, 'a[href="#first"]') as HTMLElement;
+    first.focus();
+    // Left enters the rail on the item level with the poster, not on the place the person is at
+    // (D775 §1).
     await userEvent.keyboard("{ArrowLeft}");
-    expect(document.activeElement).toBe(here);
-    await userEvent.keyboard("{ArrowUp}");
     const focused = document.activeElement as HTMLElement;
+    expect(focused).toBe(levelIn(found(document.body, ".navigation__rail"), first));
     expect(focused).not.toBe(here);
     expect(focused.matches(".navigation__item:focus-visible")).toBe(true);
     const drawn = getComputedStyle(focused);
@@ -567,19 +590,20 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     expect(drawn.backgroundColor).toBe(getComputedStyle(here).backgroundColor);
   });
 
-  it("leaves the rail for the topmost poster, and for the top controls only where it came from them", async () => {
+  it("leaves the rail for the page's control level with it, not the topmost poster, and comes back by the straight run (D775 §2, §4)", async () => {
     await shown();
-    // Nothing on the page has had focus: Home is level with Sort, which is the nearer.
+    const rail = found(document.body, ".navigation__rail");
+    const first = found(document.body, 'a[href="#first"]');
+    // Home is level with Sort.
     railItem("/").focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement?.textContent).toBe("first");
-    await userEvent.keyboard("{ArrowUp}");
     expect(document.activeElement?.textContent).toBe("Sort");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(first);
     await userEvent.keyboard("{ArrowLeft}");
-    expect(document.activeElement?.closest(".navigation__rail")).not.toBeNull();
-    // Nothing of the page is level with the place the person is at, where Left went.
+    expect(document.activeElement).toBe(levelIn(rail, first));
     await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement?.textContent).toBe("Sort");
+    expect(document.activeElement).toBe(first);
   });
 
   it("goes nowhere at Down from its last item, You, with the page running on below it (the owner, 2026-12-18)", async () => {
@@ -605,31 +629,53 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     expect(document.activeElement).toBe(last);
   });
 
-  it("closes its open panel at Right, focus on the topmost poster, or on what had it on the page", async () => {
+  it("closes its open panel at Right, focus on the page's control level with the row, not the topmost poster nor what had it (D775 §4)", async () => {
     await shown();
     const panel = (): HTMLElement | null => document.querySelector(".navigation__panel");
     const menu = document.querySelector<HTMLElement>('.navigation__rail [aria-label="Open menu"]');
     if (menu === null) {
       throw new Error("the rail has no Menu button");
     }
+    const sort = [...document.querySelectorAll<HTMLElement>("button")].find(
+      (button) => button.textContent === "Sort",
+    );
+    const first = found(document.body, 'a[href="#first"]');
+    if (sort === undefined) {
+      throw new Error("the page has no Sort");
+    }
+    const rowLevelWith = (of: Element): HTMLElement | undefined =>
+      levelIn(found(document.body, ".navigation__panel"), of, ".navigation__row");
     await userEvent.click(menu);
     await expect.poll(() => panel()?.hidden).toBe(false);
     // A row with focus is drawn as a television's: no ring, its ground raised, a white bar.
-    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowUp}");
     const row = document.activeElement as HTMLElement;
     expect(row.matches(".navigation__row:focus-visible")).toBe(true);
     expect(getComputedStyle(row).outlineStyle).toBe("none");
     expect(getComputedStyle(row).boxShadow).toBe("rgb(255, 255, 255) 3px 0px 0px 0px inset");
-    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Escape}");
     await expect.poll(() => panel()?.hidden).toBe(true);
-    expect(document.activeElement?.textContent).toBe("first");
-    await userEvent.keyboard("{ArrowUp}");
-    expect(document.activeElement?.textContent).toBe("Sort");
+    // A row level with the posters: focus goes to the first, though Sort had it last.
+    sort.focus();
     await userEvent.click(menu);
     await expect.poll(() => panel()?.hidden).toBe(false);
+    for (let press = 0; press < 12 && rowLevelWith(first) !== document.activeElement; press += 1) {
+      await userEvent.keyboard("{ArrowDown}");
+    }
+    expect(document.activeElement).toBe(rowLevelWith(first));
     await userEvent.keyboard("{ArrowRight}");
     await expect.poll(() => panel()?.hidden).toBe(true);
-    expect(document.activeElement?.textContent).toBe("Sort");
+    expect(document.activeElement).toBe(first);
+    // A row level with Sort: focus goes to it, though the poster had it last.
+    await userEvent.click(menu);
+    await expect.poll(() => panel()?.hidden).toBe(false);
+    for (let press = 0; press < 12 && rowLevelWith(sort) !== document.activeElement; press += 1) {
+      await userEvent.keyboard("{ArrowUp}");
+    }
+    expect(document.activeElement).toBe(rowLevelWith(sort));
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => panel()?.hidden).toBe(true);
+    expect(document.activeElement).toBe(sort);
   });
 
   // A key that closes the panel moves focus in the change that hides it: an effect a task later left
@@ -653,7 +699,9 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
       await expect.poll(() => panel.hidden).toBe(true);
     }
     watch.disconnect();
-    expect(focusedAsItHid).toEqual(["first", "first"]);
+    // Right, from the place the person is at, goes to Sort level with it (D775 §4); Escape back to
+    // what had focus, Sort.
+    expect(focusedAsItHid).toEqual(["Sort", "Sort"]);
   });
 
   // The owner, 2026-12-16: the panel behaves as the television's everywhere. What a pointer demands:

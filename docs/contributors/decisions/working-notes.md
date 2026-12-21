@@ -39940,10 +39940,10 @@ or manage or about, it doesn't move focus off the rail like it does on the TV."
    from within a page is as before: a marked arrival alone.
 
 **Proven by:**
-- 1, 2: web/apps/web/src/navigation-rail.browser.test.tsx ("leaves the rail for the topmost poster, and for the top controls only where it came from them"); web/apps/web/src/navigation-rail.browser.test.tsx ("closes its open panel at Right, focus on the topmost poster, or on what had it on the page"); web/apps/web/src/navigation-rail.browser.test.tsx ("marks where the person is with a bar of the accent at each side, and what has focus with white bars and no ring")
+- 1, 2, as amended by D775 §1 and §4: web/apps/web/src/navigation-rail.browser.test.tsx ("leaves the rail for the page's control level with it, not the topmost poster, and comes back by the straight run (D775 §2, §4)"); web/apps/web/src/navigation-rail.browser.test.tsx ("closes its open panel at Right, focus on the page's control level with the row, not the topmost poster nor what had it (D775 §4)"); web/apps/web/src/navigation-rail.browser.test.tsx ("marks where the person is with a bar of the accent at each side, and what has focus with white bars and no ring")
 - 3: web/apps/web/src/focus-navigation.browser.test.tsx ("goes to it from a row with none of it in line, and only once the row has nothing more that way")
 - 4: web/apps/web/src/navigation-television.test.tsx ("closes its panel where focus is on the page under it, focus staying where it went"); web/apps/web/src/navigation-television.test.tsx ("leaves its panel closed over a page that has nothing to focus yet, focus not on the rail")
-- 5: web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a poster to the letter nearest its middle, once the row has no more posters that way"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a letter to the poster nearest it in height, not the tools level with it nor the poster the grid last held"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from the tools to the rail's first letter, and straight back the way it came"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes to a poster from the rail's first letter once a letter was moved to or pressed there")
+- 5, as amended by D775 §3: web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a poster to the letter nearest its middle, once the row has no more posters that way"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a letter to the poster nearest it in height, and Right again back to that letter, not the one nearest the poster's middle (D775 §2)"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from the tools to the letter level with them, not the first nor the one the rail's tab stop stands at, and Left again back to the tools (D775 §3)")
 - 6: web/apps/web/src/navigation-rail.test.tsx ("marks the person's circle as where the person is, there and nowhere else")
 - 7: web/apps/web/src/input-pages.browser.test.tsx ("opens Switch user or sign out from the person's circle by OK with focus on the page, and Right from the rail goes back to it"); web/apps/web/src/input-pages.browser.test.tsx ("opens Server from the rail by OK with focus on the page, its address replaced by its first page's")
 
@@ -39952,7 +39952,11 @@ the owner agreed to (2026-12-16: "Collapsed desktop rail: agreed. Right from a r
 nothing level with it: Agreed."): a desktop's collapsed rail stays collapsed under arrows, its
 panel opening from Menu alone; and Right from a rail item with nothing level with it goes to what
 the page remembers, else its arrival. §7 is amended by D732 for Server's and Manage's frames. Not
-yet seen on a television by the owner after the last look.
+yet seen on a television by the owner after the last look. §1 and §2 amended by D775 (§4: Right
+from the rail or its open panel goes to the page's control level with focus, else the nearest off
+the line; §1: Left from the page enters the rail on its item level with focus), and §5 by D775 (§3:
+an arrow into the alphabet rail goes to the letter level with it, not its first, and back by the
+engine's measure, not the way it came).
 
 ## D731 — A desktop's and a phone's panel opens and closes as a television's does, amending D722 §1 and D730 §1
 
@@ -40016,8 +40020,11 @@ focus to the page for the pages that mark an arrival and left it on the row for 
 - 2, a page opened from a link in the page beside the menu: web/apps/web/src/listed-pages-focus.browser.test.tsx ("lands in the page opened from a link in the page shown, not on nothing (D732 §2)")
 - 3: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Right from a row of the menu, and back to it at Right again")
 - 1, 4, whatever the page had drawn when focus was given: web/apps/web/src/input-layer-run.browser.test.tsx ("is the menu's row, entered from a place of the navigation, and stays it as the page draws its line"; "is the page's marked arrival, opened by its address with focus on nothing, the line drawn with the menu")
+- 3, as amended by D775 §4: web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves at Right from the menu's top row to the page's control nearest its level, not the lowest that had focus there (D775 §4)")
 
-**Status:** decided. §1 to §3 have code. Not yet seen by the owner.
+**Status:** decided. §1 to §3 have code. Not yet seen by the owner. §3 amended by D775 (§4: Right
+from a row of the menu goes to the page's control level with it, else the nearest off the line, not
+what last had focus there).
 
 ## D733 — A page that marks no arrival takes focus past a dangerous action and past the way up, amending D730 §7
 
@@ -41648,4 +41655,23 @@ menu also follow the rule".
    arrival (a fix of the engine's measure over a title's head, not a memory). The television's bar
    (D774 §1) stays out of the page's arrows, reached from the navigation panel alone.
 
-**Status:** decided.
+**Proven by:**
+- 1: web/apps/web/src/navigation-rail.browser.test.tsx ("marks where the person is with a bar of the accent at each side, and what has focus with white bars and no ring"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a poster to the letter nearest its middle, once the row has no more posters that way")
+- 2: web/apps/web/src/focus-navigation.browser.test.tsx ("comes back Down to the fifth poster it went Up from, not the bar's first"); web/apps/web/src/focus-navigation.browser.test.tsx ("starts a new run where focus was given to the bar, Down then going by the bar's own measure"); web/apps/web/src/focus-navigation.browser.test.tsx ("comes back down to the list's tools it left by the straight run, not the nearer letter under the banner's place (D775 §2)"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from a letter to the poster nearest it in height, and Right again back to that letter, not the one nearest the poster's middle (D775 §2)"); web/apps/web/src/focus-alongside.browser.test.tsx ("starts a new run at a turn: Down from the poster a letter led to, then Right, goes to the letter nearest that poster's middle (D775 §2)"); web/apps/web/src/focus-alongside.browser.test.tsx ("starts a new run where focus was given, not moved by an arrow (D775 §2)"); web/apps/web/src/input-rows.browser.test.tsx ("goes back to the film it left in Continue Watching by a straight run, and else to the film in its line, not the one it left (D775 §1, §2)")
+- 3: web/apps/web/src/focus-alongside.browser.test.tsx ("goes from the tools to the letter level with them, not the first nor the one the rail's tab stop stands at, and Left again back to the tools (D775 §3)"); web/apps/web/src/focus-alongside.browser.test.tsx ("goes from the rail's first letter to the tools level with it, nearer than any poster, however focus came to the letter (D775 §3)")
+- 4: web/apps/web/src/navigation-rail.browser.test.tsx ("leaves the rail for the page's control level with it, not the topmost poster, and comes back by the straight run (D775 §2, §4)"); web/apps/web/src/navigation-rail.browser.test.tsx ("closes its open panel at Right, focus on the page's control level with the row, not the topmost poster nor what had it (D775 §4)"); web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves at Right from the menu's top row to the page's control nearest its level, not the lowest that had focus there (D775 §4)"); web/apps/web/src/listed-pages-focus.browser.test.tsx ("moves to the page at Right from a row of the menu, and back to it at Right again")
+- 5: web/apps/web/src/poster-grid.browser.test.tsx ("enters the alphabet rail by an arrow at the letter nearest the poster just left, and by Tab at that poster's letter (the owner, 2026-12-16, 2026-11-11)")
+
+**Status:** built (2026-12-21). Containers no longer remember what they last held (focus-memory.ts
+keeps only what a history entry remembers for Back); a straight run is focus-run.ts. The lead's
+readings, for the owner to overrule: Left from the page enters a desktop's rail on its item level
+with focus, no longer on the place the person is at (D730 §1's entry, under §1 here); out of the
+alphabet rail an arrow goes to the list's poster nearest in height unless a control outside the list
+lies nearer in its line, the tools level with the rail's first letter (§3); and where a straight run
+went off its line, to the nearest off it, the arrow back is measured by the run's line
+(focus-engine.ts inLineBox). A run past a wide control keeps its place too: Up from the player's
+play and its steps, past the scrub bar, reaches the way up over them, and only the buttons under an
+offer's card reach the card (R56's "Up alone from the scrub bar" stays, from the scrub bar itself);
+Down from a settings page's trail passes a Stepper right of it. A page with nothing to focus leaves
+Right from the rail to the engine, which reaches the bar's pill. The television panel's Right close
+is VQ533.

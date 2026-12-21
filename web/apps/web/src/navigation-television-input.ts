@@ -4,6 +4,7 @@ import { useEffect, type Dispatch, type RefObject, type SetStateAction } from "r
 
 import { useCommandAnswered } from "./input-told.ts";
 import {
+  useClosedAtRight,
   useLastFocusOnPage,
   usePanelFocus,
   useLinkPressCloses,
@@ -176,7 +177,7 @@ function isOutsideADialog(event: Event): boolean {
 
 /**
  * Everything a television's navigation answers (D722 §11). Focus on the rail opens the panel; Right
- * closes it, as does a press on a place in it or on the dimmed page; a link pressed anywhere in the
+ * closes it, focus then on the page's control level with the row it was pressed at (D775 §4), as does a press on a place in it or on the dimmed page; a link pressed anywhere in the
  * navigation closes what is open; Back is useBack's. The list of libraries closes back to the panel
  * it opened from, which is the caller's to tell it.
  */
@@ -189,11 +190,12 @@ export function useTelevisionNavigation(
   const closePanel = (): void => {
     onPartOpenChange((now) => (now === "panel" ? undefined : now));
   };
+  const atRight = useClosedAtRight();
   useFocusOpensPanel(parts.rail, onPartOpenChange);
   // A television's panel is the remote's: whatever closed it, focus is shown where it goes.
   usePanelFocus(
     parts.panel,
-    { cameFrom: () => lastOnPageRef.current, isByKey: () => true },
+    { cameFrom: () => lastOnPageRef.current, isByKey: () => true, atRight: atRight.asked },
     partOpen,
   );
   useFocusOnPageCloses(parts.nav, told);
@@ -201,7 +203,10 @@ export function useTelevisionNavigation(
   useCommandAnswered(
     parts.open,
     (command, event) => command === "right" && partOpen === "panel" && isOutsideADialog(event),
-    closePanel,
+    () => {
+      atRight.note(parts.open.current);
+      closePanel();
+    },
   );
   usePressCloses({ panel: parts.panel, backdrop: parts.backdrop }, closePanel);
   useLinkPressCloses(parts.nav, () => {
