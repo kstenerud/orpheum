@@ -166,9 +166,17 @@ down. The file passed alone (1 test, 909 ms).
 **Occurrences:**
 - 2026-12-21 09:28 UTC, the D775 agent's `make check` in its worktree (`web-test`), just after
   another worktree's test run had released the test lock.
+- 2026-12-21 ~13:10 UTC, the host-controls agent's commit (`make spot`'s web tests) in its
+  worktree, under load; the file and the two the commit changed passed together at 13:15 (27 tests,
+  4.5 s).
 
-**Next step:** read the file for a render it does not unmount or await before it ends (a root left
-mounted, an effect scheduling an update), and whether the loader under test renders on import.
+**Read 2026-12-21 (the code):** the loader renders on import (`loader-main.tsx` calls
+`startTheLoader` at the top level), and the test's one `it` asserts synchronously and ends, while
+the start goes on: a dynamic `import()` of the client origin's role, then a render. Under load that
+render lands after the file's environment is torn down.
+
+**Next step:** have the test wait for the page the start draws (as `loader-main.test.tsx` waits with
+`vi.waitFor`) before it ends; the D776 web half rewrites this start, so take it there.
 
 ### F12 — `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces` (internal/node/probe): the five places out of order under load
 
