@@ -131,3 +131,15 @@ player or the test's 30 s guesses wrong.
 **Next step:** at the next failure keep the failed log's lines here and set **Seen as** from them;
 then whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
 outruns. If the Firefox pair recurs, give them entries of their own.
+
+### F8 — `TestDeviceCode_ItsOutcomeOpensWithTheDevicesKeyAndARefusalSendsNone` (internal/core/discovery)
+
+**Seen as:** `connection broken: CloseIdleConnections called`
+
+**Occurrences:**
+- 2026-12-21 ~08:40 UTC, the Resume/Quality agent's `make check` in its worktree, other agents'
+  runs queued beside it; passed alone five times of five and in the next `make check`, the code
+  untouched by the change.
+
+**Next step:** find what calls `CloseIdleConnections` while the test's request is still open: a
+client torn down by a cleanup racing the request, or a shared transport another test closes.

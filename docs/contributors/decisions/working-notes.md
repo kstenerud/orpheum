@@ -41603,7 +41603,11 @@ or else it would look weird.").
     and playback mode the bar's session sheet has selected. Choosing a screen or starting Watch
     together is done only in that sheet.
 
-**Status:** decided.
+**Proven by:**
+- 5: web/apps/web/src/player-menus-more.test.tsx ("names each rung's height with its GB per hour, and of two rungs that say the same lists one, the higher (D774 §5)"); web/packages/player/src/abr-data-cap.test.ts ("each say its picture's height where its playlist gives one, none where it does not")
+- 6: web/apps/web/src/title-starts.test.tsx ("says Resume from the point, alone, where its person stopped partway"); web/apps/web/src/title-starts.test.tsx ("draws Resume from in words after Play's triangle where its person stopped partway")
+
+**Status:** §5 and §6 built (2026-12-21); §1, §2, §3, §4, §7, §8, §9, §10 and §11 not built (§3 and §11 keep what is built).
 
 ## D775 — An arrow goes to the nearest control in its line, keeping its place across a straight run, never to what a container remembers, amending D730 §1, §2 and §5 and D732 §3
 
