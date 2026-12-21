@@ -60,6 +60,23 @@ func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
 	}
 }
 
+// A link EndStale removes for its lifetime stays spent, not unknown: its holder opening it late is
+// no one guessing at secrets, and is neither made to wait nor counted as a wrong secret (D780 §1).
+func TestHub_ALinkPastItsLifetimeStaysSpentOnceEndStaleRemovesIt(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	late, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "an aunt", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.clock.Advance(StartingLinkLifetime)
+	stage.hub.EndStale(t.Context(), Lifetimes{Link: StartingLinkLifetime, Idle: StartingIdleEnd})
+	if standing := stage.hub.StandingOfLink(late.Secret); standing != LinkSpent {
+		t.Errorf("a link past its lifetime, removed, stands %v; want LinkSpent", standing)
+	}
+}
+
 // A session nothing plays in and no one does anything in for the idle end is ended as the host's end
 // would: each device is told "idle", and no credential nor link admits anyone. Playing to a player
 // keeps it on, and a member's command starts its idle time again; what a page sends by itself, its

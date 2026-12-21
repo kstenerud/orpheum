@@ -194,6 +194,21 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F16 — `acceptance.spec.ts:190`, "two browsers stay in step and talk under the home profile", in Chromium
+
+**Seen as:** `Error: the host's concealed share` at `together-pages.ts:372`
+
+**Occurrences:**
+- 2026-12-21 19:00 UTC, the lead's `make check-pr` on main (`test-acceptance-home`), with
+  revert-red's five probe worktrees running beside it. The host's voice concealed 0.0217 of its
+  samples against a bound under 0.02; it lost no packets (`packetsLost: 0`), and the picture was in
+  step (median 16 ms). A concealment with no loss is the receiving browser not being scheduled in
+  time, the machine's load rather than the network's. Nothing in the batch touches the voice.
+
+**Next step:** if it recurs, read whether it recurs only when revert-red's probes run beside the
+browser tier; if so, propose to the owner that the tier wait for them, never a wider bound without
+their say.
+
 ### F15 — `through-discovery.spec.ts:277`, "a guest signed in here joins Watch Together by its link on the discovery's page…", in Firefox
 
 **Seen as:** `expect(locator).toBeVisible() failed` for `getByText(/You'll join as /)` at
@@ -279,6 +294,10 @@ time the interest is said is the code's to answer.
   `check-everything`, at 09:11 UTC, passed it.
 - 2026-12-21, about 18:00 UTC, the D780 build agent's `make spot` in its worktree, under load (two
   more test runs waited on the lock): a timeout; it passed alone at once after.
+- 2026-12-21, about 19:20 UTC, the lead's `make check-pr` on main, in revert-red's probe of
+  `focus-run.ts` in `.git/revert-red/wt-4` with nothing reverted, five probe worktrees running at
+  once. The same timeout at `play-group-reports.test.tsx:317`; the run's output beside it held a
+  `rate_limited` problem from `problem-report-send.ts:42`, which may be another test's.
 
 **Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
 (`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one
