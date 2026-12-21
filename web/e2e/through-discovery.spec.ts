@@ -302,8 +302,7 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
     // The film goes on for the guest too, its loads carrying their membership.
     await expect.poll(() => isPlaying(guest), { timeout: 60_000 }).toBe(true);
     // That voice arrives through the discovery, not how well: together.spec.ts holds the bounds.
-    // Signed in, the guest joined by their account's name, which is who the host hears.
-    await talkBothWays(host, guest, { guestName });
+    await talkBothWays(host, guest);
     await expectHeard([
       ["the host", host],
       ["the guest", guest],

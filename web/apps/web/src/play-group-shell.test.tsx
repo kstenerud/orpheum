@@ -17,6 +17,7 @@ import {
   buttonWithText,
   click,
   mount,
+  refusal,
   servedBy,
   settleUntil,
   type Answers,
@@ -158,7 +159,13 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await sockets.session.say(welcome);
     expect(services.navigation.route()).toEqual({ screen: "together" });
     expect(container.textContent).toContain("Waiting for the host to start a film.");
-    expect(container.querySelector("nav.navigation")).not.toBeNull();
+    // No tabs on a guest's page (the owner, 2026-12-21), nor anything of the session beside the
+    // film: the bar's pill works it (D752 §4), and its heading is said, not shown.
+    expect(container.querySelector("nav.navigation")).toBeNull();
+    expect(container.querySelector(".together-panel")).toBeNull();
+    expect(container.querySelector("h1.together-viewer__heading--said")?.textContent).toBe(
+      "Watching together",
+    );
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect(container.querySelector("dialog")).toBeNull();
     expect(isSessionPanelOpen()).toBe(false);
@@ -248,6 +255,24 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
+  it("has Talk in the bar on the group's film, the guest's own voice, and none of the menus' beside it (the owner, 2026-12-21)", async () => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
+    });
+    try {
+      const { mounted } = await guestElsewhere();
+      await click(mounted.container.querySelector(toTheFilm));
+      const talks = (): Element[] => [...document.querySelectorAll(".together-voice__talk")];
+      await settleUntil(() => talks().length > 0);
+      expect(talks()).toHaveLength(1);
+      expect(talks()[0]?.closest(".now-playing")).not.toBeNull();
+      mounted.unmount();
+    } finally {
+      Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  });
+
   it("leaves from the session's panel, opened by the bar's pill: the page staying, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07; R25)", async () => {
     const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
     const { services, heard, sockets } = made;
@@ -272,6 +297,30 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     expect(isSessionPanelOpen()).toBe(false);
     expect(document.querySelector('dialog[aria-label="Watch Together"]')).toBeNull();
+    mounted.unmount();
+  });
+
+  // Moved from play-group-over.test.tsx: the Leave beside the film it pressed is gone (D782 §2).
+  it("takes a signed-in guest home whose Leave the server answers with no such session", async () => {
+    const { made, mounted } = await guestElsewhere({
+      "GET /me/together": [200, { sessions: [] }],
+      "POST /together/leave": refusal(404, "notFound"),
+    });
+    const { services, sockets } = made;
+    await click(
+      mounted.container.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
+    );
+    await settleUntil(() => isSessionPanelOpen());
+    await sockets.session.acceptEach();
+    await sockets.session.say({
+      ...welcome,
+      group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
+    });
+    await settleUntil(() => buttonWithText(document.body, "Leave") !== undefined);
+    await click(buttonWithText(document.body, "Leave"));
+    await settleUntil(() => services.navigation.route().screen === "home");
+    expect(currentNotice()?.text).toBe("The Watch Together session is over.");
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     mounted.unmount();
   });
 
@@ -531,8 +580,9 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(() => sockets.session.openedCount() > 0);
     await sockets.session.acceptEach();
     await sockets.session.say(welcome);
-    await settleUntil(() => container.querySelector("nav.navigation") !== null);
-    expect(container.querySelector(".now-playing")).not.toBeNull();
+    // The bar back, and no tabs: a guest's page has none (the owner, 2026-12-21).
+    await settleUntil(() => container.querySelector(".now-playing") !== null);
+    expect(container.querySelector("nav.navigation")).toBeNull();
     mounted.unmount();
   });
 

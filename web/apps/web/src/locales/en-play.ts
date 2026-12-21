@@ -108,16 +108,21 @@ export const enPlay = {
     originalWaitsForTheLink: "Plays {{height}}p until the link carries the original file",
     originalMovedTo: "Plays the original file, which the link now carries",
     quality: {
-      heading: "Quality",
       onLimitedNetworks: "On limited networks",
       automatic: "Automatic",
       perHour: "{{gb}} GB per hour",
       // A rung's row, its picture's height first (D774 §5).
       rung: "{{height}}p · {{perHour}}",
-      atHeight: "{{value}} · {{height}}p",
-      onLimited: "{{value}} · limited network",
       networkLimited: "This network is limited",
       remembered: "Remembered for this network · Forget",
+    },
+    // ⚙'s Data saver and its pop-up (the owner, 2026-12-21).
+    dataSaver: {
+      heading: "Data saver",
+      entry: "Data saver: {{value}}",
+      off: "Off",
+      on: "On · {{quality}}",
+      height: "{{height}}p",
     },
     soundOffset: {
       inStep: "Sound on this device: in step with the picture",

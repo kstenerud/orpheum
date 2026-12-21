@@ -127,8 +127,8 @@ describe("a signed-in guest's Play page of the group's film while their device c
     await sockets.session.say(welcome);
     const playing = { state: "playing", positionMs: 70_000, rate: 1, fileId: 5 };
     await sockets.session.say({ type: "group", seq: 2, group: playing });
-    const panel = mounted.container.querySelector(".together-panel");
-    expect(panel?.hasAttribute("hidden")).toBe(false);
+    // No session panel beside the film, playing here or cast (the owner, 2026-12-21; D782 §2).
+    expect(mounted.container.querySelector(".together-panel")).toBeNull();
     await sockets.live.say({
       type: "sending",
       sending: {
@@ -141,12 +141,10 @@ describe("a signed-in guest's Play page of the group's film while their device c
         isAccepted: true,
       },
     });
-    // The panel's Leave and volume no longer show on the page while the film plays on the
-    // receiver, and the cast's controls hold no copy of them: the bar's pill opens the session
+    // The cast's controls hold no Watch Together of their own: the bar's pill opens the session
     // sheet, which holds Leave (now-playing.test.tsx).
-    await settleUntil(
-      () => mounted.container.querySelector(".together-panel")?.hasAttribute("hidden") === true,
-    );
+    await settleUntil(() => mounted.container.querySelector(".together-viewer__viewing") !== null);
+    expect(mounted.container.querySelector(".together-panel")).toBeNull();
     const stage = mounted.container.querySelector(".together-viewer__viewing");
     expect(stage).not.toBeNull();
     expect(stage?.querySelector('[aria-label^="Watch Together"]')).toBeNull();

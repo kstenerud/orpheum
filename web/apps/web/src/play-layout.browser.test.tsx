@@ -27,7 +27,6 @@ import {
   type WalkAnswers,
 } from "./test-walk.tsx";
 import { uprightQuery } from "./input-mode.ts";
-import { isOverlapping } from "./test-parts.ts";
 
 /** Film 3's page and its file's playback, whose media the walk does not serve. */
 const filmToPlay: WalkAnswers = {
@@ -573,26 +572,14 @@ describe("the overlay's bottom row, at its end in every layout (the owner, 2026-
   });
 });
 
-/** Where each line of text in part is drawn: a box for each line of each of its texts. */
-function textLinesIn(part: Element): DOMRect[] {
-  const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
-  const lines: DOMRect[] = [];
-  for (let text = walker.nextNode(); text !== null; text = walker.nextNode()) {
-    const range = document.createRange();
-    range.selectNodeContents(text);
-    lines.push(...[...range.getClientRects()].filter((box) => box.width > 0 && box.height > 0));
-  }
-  return lines;
-}
-
 // The owner, staging, 2026-12-15, a phone about 412 wide held upright: "whenever I start a watch
 // together session, there's a bunch of text on top of the UI such that I can't tap anything".
-describe("a Watch Together host's panel on a phone held upright (the owner, 2026-12-15)", () => {
+describe("a Watch Together host's Play page on a phone held upright (the owner, 2026-12-15)", () => {
   afterEach(() => {
     window.sessionStorage.removeItem("orpheum.together.host");
   });
 
-  it("draws no line of the panel over any of the player's controls, but under them", async () => {
+  it("draws no panel of the session's, every one of the player's controls tappable (D782 §2)", async () => {
     window.sessionStorage.setItem(
       "orpheum.together.host",
       JSON.stringify({ sessionId: 3, credential: "host-credential" }),
@@ -602,22 +589,21 @@ describe("a Watch Together host's panel on a phone held upright (the owner, 2026
     // load, whose picture is drawn at its least.
     await playPageAt(412, 600);
     await expect
-      .poll(() => document.querySelector(".together-panel")?.textContent ?? "")
-      .toContain("this plays for everyone in your session");
-    const lines = textLinesIn(document.querySelector(".together-panel")!);
-    expect(lines.length).toBeGreaterThan(0);
+      .poll(
+        () =>
+          document.querySelectorAll(
+            '.page-controls :is(button, [role=button], input[type="range"])',
+          ).length,
+      )
+      .toBeGreaterThan(5);
+    // The session's place is the bar's pill and Talk, its panel under the film gone (the owner,
+    // 2026-12-21).
+    expect(document.querySelector(".together-panel")).toBeNull();
     const controls = [
       ...document.querySelectorAll<HTMLElement>(
         '.page-controls :is(button, [role=button], input[type="range"])',
       ),
     ];
-    expect(controls.length).toBeGreaterThan(5);
-    const covered = controls
-      .filter((control) =>
-        lines.some((line) => isOverlapping(line, control.getBoundingClientRect())),
-      )
-      .map((control) => control.getAttribute("aria-label") ?? control.tagName);
-    expect(covered).toEqual([]);
     // Each control is what a tap at its middle reaches.
     const untappable = controls
       .filter((control) => {
@@ -630,6 +616,5 @@ describe("a Watch Together host's panel on a phone held upright (the owner, 2026
       })
       .map((control) => control.getAttribute("aria-label") ?? control.tagName);
     expect(untappable).toEqual([]);
-    expect(boxOf(".together-panel").top).toBeGreaterThanOrEqual(boxOf(".page-controls").bottom);
   });
 });

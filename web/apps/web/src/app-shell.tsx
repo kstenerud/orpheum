@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import "./app-shell.css";
 
 import { createContext, useState, type Context, type JSX, type ReactNode } from "react";
@@ -198,19 +199,41 @@ function placesOf(shell: AppShellProps): (group: Destination["group"]) => JSX.El
       ));
 }
 
+/** Whether the screen has the navigation beside it: none on a Play page nor a guest's (/together). */
+function hasNavigationAround(props: Pick<AppShellProps, "currentScreen" | "isAlone">): boolean {
+  return (
+    props.currentScreen !== "play" && props.currentScreen !== "together" && props.isAlone !== true
+  );
+}
+
+/**
+ * Whether the bar of what plays is left out under the screen. It is drawn on every page, the Play page's and a
+ * guest's own among them (D752; the revamp's slice 2), a television's too but its Play page, whose
+ * overlay draws the pill in its top row (D752 §14, D777 §2); never under a screen standing alone:
+ * the page's one connection is the session's too (D759).
+ */
+function isBarHiddenUnder(
+  props: Pick<AppShellProps, "currentScreen" | "isAlone"> & { readonly form: NavigationForm },
+): boolean {
+  return props.isAlone === true || (props.form === "television" && props.currentScreen === "play");
+}
+
 /**
  * The frame with the navigation in the form's shape (D722 §1): the rail (navigation-rail.tsx), a
  * phone's tabs (navigation-tabs.tsx) or a television's rail (navigation-television.tsx), the screen
  * beside or over it, no bar over it. While the panel or the list of libraries is open the screen is
- * inert under it, so a key and a press stay in what is open. No Play page has any. Whoever has
+ * inert under it, so a key and a press stay in what is open. No Play page has any, nor a Watch
+ * Together guest's page (/together), joined or not: a signed-in guest saw the tabs under the session
+ * they had joined by its link (the owner, 2026-12-21). Whoever has
  * Admin, an admin or one away from home, has its frame around each of its pages (FramedScreen,
  * D722 §9), on a television too.
  */
 function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm }): JSX.Element {
   const [partOpen, setPartOpen] = useState<NavigationPartOpen>(undefined);
   const own = useOwnDialogs(props.onSignOut);
-  const hasNavigation = props.currentScreen !== "play" && props.isAlone !== true;
+  const hasNavigation = hasNavigationAround(props);
   const hasAdmin = props.isAdmin || props.administersFromHomeAt !== undefined;
+  const isBarDrawn = !isBarHiddenUnder(props);
   const moving = useLibraryOrderMoving(
     props.libraryOrder,
     useLibrariesSorted().map((library) => library.id),
@@ -238,27 +261,17 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
         under={hasNavigation && partOpen !== undefined ? underOf[props.form] : undefined}
       >
         <LibraryOrderMovingContext value={moving}>
-          <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
+          <NowPlayingBarDrawnContext value={isBarDrawn}>
+            <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
+          </NowPlayingBarDrawnContext>
         </LibraryOrderMovingContext>
       </ShellMain>
-      <ShellBar form={props.form} currentScreen={props.currentScreen} isAlone={props.isAlone} />
+      {isBarDrawn ? (
+        <NowPlayingPlace form={props.form} hasLastPlayed={props.currentScreen !== "play"} />
+      ) : null}
       {own.dialogs}
     </div>
   );
-}
-
-/**
- * The bar on every page, the Play page's and a guest's own among them (D752; the revamp's slice 2),
- * a television's too but its Play page, whose overlay draws the pill in its top row (D752 §14,
- * D777 §2); never under a screen standing alone: the page's one connection is the session's too
- * (D759).
- */
-function ShellBar(
-  props: Pick<AppShellProps, "currentScreen" | "isAlone"> & { readonly form: NavigationForm },
-): JSX.Element | null {
-  const isPlay = props.currentScreen === "play";
-  const isDrawn = props.isAlone !== true && !(props.form === "television" && isPlay);
-  return isDrawn ? <NowPlayingPlace form={props.form} hasLastPlayed={!isPlay} /> : null;
 }
 
 /**

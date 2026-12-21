@@ -110,7 +110,7 @@ export function PadTimeline(props: {
  * yet to say whether it has one: a castee's is its film's level
  * there, a phone playing itself has none (D555 §10). While the target is not reached (isDisabled)
  * every button is aria-disabled, a press doing nothing (§9). Play is playRef, which the page focuses
- * as full screen ends.
+ * as full screen ends. With no button to show and no volume's row, no pad is drawn at all.
  */
 export function RemotePad(props: {
   readonly source: PlayerSource;
@@ -126,29 +126,57 @@ export function RemotePad(props: {
   /** Whether the volume's row takes no press, as isDisabled where unsaid; a cast's start leaves it usable (D569 §2). */
   readonly isSoundDisabled?: boolean | undefined;
   readonly playRef?: RefObject<HTMLDivElement | null> | undefined;
-}): JSX.Element {
+}): JSX.Element | null {
   const { source, moves, shown, sound, isDisabled } = props;
+  const { previous, next } = shownMovesOf(moves, shown);
+  const canSeek = shown.includes("seekBack") && isSeekable(source);
+  const canPlay = shown.includes("play");
+  // Nothing to press, none drawn: a guest whose link gives no play nor pause had an empty box under
+  // the film (the owner, 2026-12-21).
+  const hasAButton = previous !== undefined || next !== undefined || canSeek || canPlay;
+  if (!hasAButton && sound === undefined) {
+    return null;
+  }
   return (
     <div className="remote-pad" data-focus-container="">
-      <MovesRow
-        previous={shown.includes("previous") ? moves?.previous : undefined}
-        next={shown.includes("next") ? moves?.next : undefined}
-        isDisabled={isDisabled}
-      />
+      <MovesRow previous={previous} next={next} isDisabled={isDisabled} />
       <PlayRow
         source={source}
-        canSeek={shown.includes("seekBack") && isSeekable(source)}
-        canPlay={shown.includes("play")}
+        canSeek={canSeek}
+        canPlay={canPlay}
         isDisabled={isDisabled}
         playRef={props.playRef}
       />
-      {sound === undefined ? null : (
-        <VolumeRow
-          sound={sound === "awaited" ? noSound : sound}
-          isDisabled={sound === "awaited" || (props.isSoundDisabled ?? isDisabled)}
-        />
-      )}
+      <PadSound sound={sound} isDisabled={props.isSoundDisabled ?? isDisabled} />
     </div>
+  );
+}
+
+/** Previous and Next as the page shows them: each undefined where it cannot move or is not shown. */
+function shownMovesOf(
+  moves: SequenceMoves | undefined,
+  shown: readonly Control[],
+): Pick<SequenceMoves, "previous" | "next"> {
+  return {
+    previous: shown.includes("previous") ? moves?.previous : undefined,
+    next: shown.includes("next") ? moves?.next : undefined,
+  };
+}
+
+/** The pad's volume row, drawn waiting while sound is "awaited"; none where the page sets no level. */
+function PadSound(props: {
+  readonly sound: RemoteSoundMoves | "awaited" | undefined;
+  readonly isDisabled: boolean;
+}): JSX.Element | null {
+  const { sound } = props;
+  if (sound === undefined) {
+    return null;
+  }
+  return (
+    <VolumeRow
+      sound={sound === "awaited" ? noSound : sound}
+      isDisabled={sound === "awaited" || props.isDisabled}
+    />
   );
 }
 

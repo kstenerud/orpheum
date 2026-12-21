@@ -36,11 +36,15 @@ interface EntriesProps {
 /**
  * A guest's page heading. A guest by link's is its top bar (D555 §9), who sees nothing of the app
  * (D246 §3): the product's mark and the session's name, then its Cast and Leave (GuestsEntries).
- * A signed-in guest's is the heading alone: the shell's banner is its top bar.
+ * A signed-in guest's is the heading alone, said and not shown: the shell's banner is its top bar,
+ * and the bar's pill says the session is on (the owner, 2026-12-21).
  */
 export function GuestTopBar(props: EntriesProps): JSX.Element {
   const { t } = useTranslation();
-  const heading = <h1 className="together-viewer__heading">{t("together.viewerHeading")}</h1>;
+  const said = props.isByLink ? "" : " together-viewer__heading--said";
+  const heading = (
+    <h1 className={`together-viewer__heading${said}`}>{t("together.viewerHeading")}</h1>
+  );
   if (!props.isByLink) {
     return heading;
   }

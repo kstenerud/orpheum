@@ -225,13 +225,6 @@ export function focusedText(): string | null | undefined {
   return document.activeElement?.textContent;
 }
 
-/** The places of the open list marked as its current choice, by their text. */
-export function currentPlaces(on: Mounted): string[] {
-  return [...on.container.querySelectorAll('dialog .list-box [aria-current="true"]')].map(
-    (place) => place.textContent,
-  );
-}
-
 /** A command offered at target, as the input layer offers one; whether something took it. */
 export function offered(target: Element | null, command: string): boolean {
   const event = new CustomEvent(commandEventName, {

@@ -223,6 +223,17 @@ describe("a Watch Together guest's player, the one player (D774 §7)", () => {
     mounted.unmount();
   });
 
+  it("draws no pad under the picture held upright where the guest's link gives no button to press, and the pad where it gives play and pause (the owner, 2026-12-21)", async () => {
+    vi.stubGlobal("matchMedia", heldUpright);
+    const none = await onTheGuestsFilm({ canPlayPause: false, canSeek: false });
+    expect(none.container.querySelector(".page-controls")).not.toBeNull();
+    expect(none.container.querySelector(".remote-pad")).toBeNull();
+    none.unmount();
+    const playing = await onTheGuestsFilm({ canPlayPause: true, canSeek: false });
+    expect(playing.container.querySelector(".remote-pad")).not.toBeNull();
+    playing.unmount();
+  });
+
   it("says nothing of who controls it where the guest's link gives play and pause, on its side or upright", async () => {
     const onItsSide = await onTheGuestsFilm({ canPlayPause: true, canSeek: false });
     expect(onItsSide.container.querySelector(".player-overlay")).not.toBeNull();

@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { commandEventName } from "./input-commands.ts";
 import type { PlayerSound } from "./playback-target.ts";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { PlayerMenus } from "./player-menus.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -248,6 +249,29 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
         await Promise.resolve();
       });
       expect(on.container.querySelector(".together-voice__talk--over-video")).not.toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  // The owner, 2026-12-21: the bar has Talk on the phone as on the computer, and the menus' second
+  // beside it was one too many.
+  it("leaves Talk to the bar of what plays where the shell draws it under the film", async () => {
+    const restore = withMicrophone(true);
+    try {
+      mounted = await mount(
+        withServices(
+          <NowPlayingBarDrawnContext value>
+            <SessionVoiceContext value={voiceNoting([])}>
+              <PlayerMenus videoRef={createRef()} shown={[]} onOpenChange={() => undefined} />
+            </SessionVoiceContext>
+          </NowPlayingBarDrawnContext>,
+        ),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mounted.container.querySelector(".together-voice__talk")).toBeNull();
     } finally {
       restore();
     }

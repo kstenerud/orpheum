@@ -3,10 +3,10 @@
 
 import "./i18n.ts";
 
-import { act, type JSX } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, useState, type JSX } from "react";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { QualityChoices } from "./data-cap-choices.tsx";
+import { DataSaverDialog, DataSaverOption } from "./data-cap-choices.tsx";
 import { DataCaps, deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
 
@@ -29,7 +29,6 @@ import {
   videoOnTheLadder,
   drawnOnTheLadder,
   focusedText,
-  currentPlaces,
   offered,
 } from "./test-player-menus.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
@@ -53,12 +52,96 @@ async function drawnLadder(services = testServices()): Promise<Mounted> {
   return mounted;
 }
 
-describe("⁝'s data use (D488, D769)", () => {
+/** Data saver's pop-up, open: its dialog. */
+function dataSaver(): HTMLDialogElement | null {
+  return document.querySelector<HTMLDialogElement>('dialog[aria-label="Data saver"]');
+}
+
+/** Data saver's choices on limited networks, by their words. */
+function choices(): string[] {
+  return [...(dataSaver()?.querySelectorAll(".checkbox__row") ?? [])].map((row) => row.textContent);
+}
+
+/** Data saver's choice now, by its words. */
+function chosenNow(): string[] {
+  return [...(dataSaver()?.querySelectorAll(".checkbox__row") ?? [])]
+    .filter((row) => row.querySelector<HTMLInputElement>("input")?.checked === true)
+    .map((row) => row.textContent);
+}
+
+/** Chooses Data saver's choice whose words are words. */
+async function choosingInDataSaver(words: string): Promise<void> {
+  const row = [...(dataSaver()?.querySelectorAll(".checkbox__row") ?? [])].find(
+    (each) => each.textContent === words,
+  );
+  await fire(row?.querySelector("input"), new MouseEvent("click", { bubbles: true }));
+}
+
+/** Data saver's switch, This network is limited. */
+function limitedSwitch(): HTMLElement | null | undefined {
+  return dataSaver()?.querySelector<HTMLElement>('[role="switch"]');
+}
+
+/** Data saver's Forget, where the core remembers the network. */
+function forget(): Element | undefined {
+  return [...(dataSaver()?.querySelectorAll('[role="button"]') ?? [])].find(
+    (button) => button.textContent === "Remembered for this network · Forget",
+  );
+}
+
+/** ⚙'s Data saver row and its pop-up over videoRef, by caps, the drawing afterEach unmounts. */
+async function drawnDataSaver(
+  caps: DataCaps,
+  videoRef = videoOnTheDefaultLadder(),
+): Promise<Mounted> {
+  function Here(): JSX.Element {
+    const [isOpen, setIsOpen] = useState(false);
+    return (
+      <>
+        <ListBox isFromItsTop>
+          <DataSaverOption
+            videoRef={videoRef}
+            caps={caps}
+            onOpen={() => {
+              setIsOpen(true);
+            }}
+          />
+        </ListBox>
+        {isOpen ? (
+          <DataSaverDialog
+            videoRef={videoRef}
+            caps={caps}
+            onClose={() => {
+              setIsOpen(false);
+            }}
+          />
+        ) : null}
+      </>
+    );
+  }
+  mounted = await mount(withInputLayer(<Here />));
+  return mounted;
+}
+
+/** Data saver's row's words. */
+function entry(): string | null | undefined {
+  return mounted?.container.querySelector(".list-box li")?.textContent;
+}
+
+/** Opens Data saver's pop-up from its row. */
+async function openDataSaver(): Promise<void> {
+  await fire(
+    mounted?.container.querySelector('.list-box [role="button"]'),
+    new MouseEvent("click", { bubbles: true }),
+  );
+}
+
+describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
   afterEach(() => {
     unlimitedHere();
   });
 
-  it("lists, under On limited networks, Automatic, then one choice per rung the film is offered, highest first, in GB per hour, and never the original (R72)", async () => {
+  it("opens, from ⚙, a pop-up listing under On limited networks Automatic, then one choice per rung the film is offered, highest first, in GB per hour, and never the original (R72)", async () => {
     mounted = await mount(
       withInputLayer(
         <DebugToolsContext value={debugPanelIf(true)}>
@@ -75,29 +158,23 @@ describe("⁝'s data use (D488, D769)", () => {
       ),
     );
     await opened(mounted, "Settings");
-    // The original is a debug tool, in the Debug drawer: neither ⁝'s nor Quality's (R72).
+    // The original is a debug tool, in the Debug drawer: neither ⚙'s nor Data saver's (R72).
     expect(places(mounted)).not.toContain("Play the original file");
-    await choosing(mounted, "Quality: Automatic›");
+    await choosing(mounted, "Data saver: Off");
     const perHour = ["2.7", "1.4", "0.9", "0.6", "0.4", "0.2"].map((gb) => `${gb} GB per hour`);
-    expect(places(mounted)).toEqual(expect.arrayContaining(["‹Quality", "Automatic", ...perHour]));
-    const listed = places(mounted);
-    expect(listed.slice(listed.indexOf("‹Quality"))).toEqual([
-      "‹Quality",
-      "On limited networks",
-      "Automatic",
-      ...perHour,
-      "This network is limited",
-    ]);
-    // The person's quality for limited networks is Data saver's until chosen (D769).
-    expect(currentPlaces(mounted)).toEqual(["0.6 GB per hour"]);
-    await choosing(mounted, "0.4 GB per hour");
+    expect(dataSaver()?.querySelector("legend")?.textContent).toBe("On limited networks");
+    expect(choices()).toEqual(["Automatic", ...perHour]);
+    expect(dataSaver()?.textContent).not.toContain("Play the original file");
+    // The person's quality for limited networks is Data saver's 480p until chosen (D769).
+    expect(chosenNow()).toEqual(["0.6 GB per hour"]);
+    await choosingInDataSaver("0.4 GB per hour");
     expect(window.localStorage.getItem(limitedKbpsKey)).toBe("796");
-    await opened(mounted, "Settings");
+    expect(chosenNow()).toEqual(["0.4 GB per hour"]);
+    await fire(buttonWithText(dataSaver()!, "Done"), new MouseEvent("click", { bubbles: true }));
+    expect(dataSaver()).toBeNull();
     // An unlimited network plays with no cap, whatever the quality for limited ones.
-    await choosing(mounted, "Quality: Automatic›");
-    expect(currentPlaces(mounted)).toEqual(["0.4 GB per hour"]);
-    // A capped device plays a rung, never the film's own file (the owner, 2026-11-14).
-    expect(places(mounted)).not.toContain("Play the original file");
+    await opened(mounted, "Settings");
+    expect(places(mounted)).toContain("Data saver: Off");
   });
 
   it("names each rung's height with its GB per hour, and of two rungs that say the same lists one, the higher (D774 §5)", async () => {
@@ -114,39 +191,45 @@ describe("⁝'s data use (D488, D769)", () => {
       uri: `q${String(kbps)}k/stream.m3u8`,
       height,
     }));
-    mounted = await mount(
-      withInputLayer(
-        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
-          <PlayerMenusContext value={ways}>
-            <PlayerMenus
-              videoRef={videoOnTheLadder(ladder)}
-              shown={everyMenu}
-              onOpenChange={() => undefined}
-            />
-          </PlayerMenusContext>
-        </PlayerTracksContext>,
-      ),
-    );
-    await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: Automatic›");
-    const listed = places(mounted);
-    expect(
-      listed.slice(listed.indexOf("Automatic") + 1, listed.indexOf("This network is limited")),
-    ).toEqual([
+    const caps = new DataCaps(heldStorage().storage, new FakeConnection("wifi"));
+    await drawnDataSaver(caps, videoOnTheLadder(ladder));
+    await openDataSaver();
+    expect(choices()).toEqual([
+      "Automatic",
       "2160p · 2.7 GB per hour",
       "1080p · 0.9 GB per hour",
       "720p · 0.6 GB per hour",
       "360p · 0.2 GB per hour",
     ]);
-    await choosing(mounted, "1080p · 0.9 GB per hour");
-    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("2100");
+    await choosingInDataSaver("1080p · 0.9 GB per hour");
+    expect(caps.limitedKbps()).toBe(2100);
     // The lower of the two alike, chosen elsewhere, is the one row marked.
     act(() => {
-      deviceDataCaps().choose(2096);
+      caps.choose(2096);
     });
-    await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: Automatic›");
-    expect(currentPlaces(mounted)).toEqual(["1080p · 0.9 GB per hour"]);
+    expect(chosenNow()).toEqual(["1080p · 0.9 GB per hour"]);
+  });
+
+  it("says on ⚙'s row the choice its pop-up marks, on a limited network, by its height (the owner, 2026-12-21)", async () => {
+    const ladder = [
+      { kbps: 496, height: 360 },
+      { kbps: 1296, height: 480 },
+      { kbps: 2096, height: 1080 },
+    ].map(({ kbps, height }) => ({
+      bitrate: kbps * 1500,
+      averageBitrate: kbps * 1000,
+      uri: `q${String(kbps)}k/stream.m3u8`,
+      height,
+    }));
+    const caps = new DataCaps(heldStorage().storage, new FakeConnection("cellular"));
+    caps.choose(1296);
+    await drawnDataSaver(caps, videoOnTheLadder(ladder));
+    expect(entry()).toBe("Data saver: On · 480p");
+    await openDataSaver();
+    expect(chosenNow()).toEqual(["480p · 0.6 GB per hour"]);
+    await choosingInDataSaver("Automatic");
+    expect(entry()).toBe("Data saver: On · Automatic");
+    expect(chosenNow()).toEqual(["Automatic"]);
   });
 
   it("offers the original in the Debug drawer only while the person shows debug tools, and plays it for this playback (R72; D538 §10)", async () => {
@@ -172,8 +255,8 @@ describe("⁝'s data use (D488, D769)", () => {
     mounted = await mount(withInputLayer(menus(panel)));
     expect(buttonWithText(mounted.container, "Play the original file")).toBeUndefined();
     await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: Automatic›");
-    expect(places(mounted)).not.toContain("Play the original file");
+    await choosing(mounted, "Data saver: Off");
+    expect(dataSaver()?.textContent).not.toContain("Play the original file");
     await fire(
       buttonWithText(panel!, "Play the original file"),
       new MouseEvent("click", { bubbles: true }),
@@ -183,7 +266,7 @@ describe("⁝'s data use (D488, D769)", () => {
     expect(window.localStorage.getItem(limitedKbpsKey)).toBeNull();
   });
 
-  it("orders ⚙ as the spec does: Quality, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)", async () => {
+  it("orders ⚙ as the spec does: Data saver, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)", async () => {
     const panel = debugPanelIf(true);
     mounted = await mount(
       withInputLayer(
@@ -207,7 +290,7 @@ describe("⁝'s data use (D488, D769)", () => {
     const shown = places(mounted);
     const at = (start: string): number => shown.findIndex((place) => place.startsWith(start));
     expect(at("Start over")).toBe(-1);
-    expect(at("Quality")).toBe(0);
+    expect(at("Data saver")).toBe(0);
     expect(at("Subtitle timing")).toBe(-1);
     expect(at("Report a problem")).toBe(1);
     expect(at("Playing:")).toBe(-1);
@@ -217,65 +300,37 @@ describe("⁝'s data use (D488, D769)", () => {
   it("offers nothing while the film plays no ladder, its own file", async () => {
     await drawn(tracksNoting({ subtitles: [], audio: [] }));
     await opened(mounted!, "Settings");
-    expect(places(mounted!).filter((place) => place.startsWith("Quality"))).toEqual([]);
+    expect(places(mounted!).filter((place) => place.startsWith("Data saver"))).toEqual([]);
   });
 
-  it("plays the person's quality on mobile data and none on Wi-Fi, says why on Quality's row, and follows the device's move (D769 §5, R63)", async () => {
+  it("plays the person's quality on mobile data and none on Wi-Fi, says so on ⚙'s row, and follows the device's move (D769 §5, R63)", async () => {
     const connection = new FakeConnection("cellular");
-    const { storage } = heldStorage();
-    const caps = new DataCaps(storage, connection);
+    const caps = new DataCaps(heldStorage().storage, connection);
     caps.choose(496);
-    mounted = await mount(
-      <ListBox isFromItsTop>
-        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} />
-      </ListBox>,
-    );
-    const entry = (): string | null | undefined =>
-      mounted?.container.querySelector(".list-box__submenu-entry")?.textContent;
-    const heading = (): string | null | undefined =>
-      mounted?.container.querySelector(".list-box__submenu-back")?.textContent;
-    const current = (): (string | null)[] =>
-      [...(mounted?.container.querySelectorAll('[aria-current="true"]') ?? [])].map(
-        (place) => place.textContent,
-      );
-    expect(entry()).toBe("Quality: 0.2 GB per hour · limited network›");
-    await fire(
-      mounted.container.querySelector(".list-box__submenu-entry"),
-      new MouseEvent("click", { bubbles: true }),
-    );
-    expect(heading()).toBe("‹Quality");
-    expect(current()).toEqual(["0.2 GB per hour", "This network is limited"]);
+    await drawnDataSaver(caps);
+    expect(entry()).toBe("Data saver: On · 0.2 GB per hour");
+    await openDataSaver();
+    expect(limitedSwitch()?.getAttribute("aria-checked")).toBe("true");
+    expect(chosenNow()).toEqual(["0.2 GB per hour"]);
     act(() => {
       connection.moveTo("wifi");
     });
-    expect(entry()).toBe("Quality: Automatic›");
-    expect(current()).toEqual(["0.2 GB per hour"]);
+    expect(entry()).toBe("Data saver: Off");
+    expect(limitedSwitch()?.getAttribute("aria-checked")).toBe("false");
+    expect(chosenNow()).toEqual(["0.2 GB per hour"]);
   });
 
-  it("plays a network the person says is limited, one the core cannot name, by their quality, kept on the device, and says so on Quality's row (D769 §4, R63)", async () => {
+  it("plays a network the person says is limited, one the core cannot name, by their quality, kept on the device, and says so on ⚙'s row (D769 §4, R63)", async () => {
     const { storage } = heldStorage();
     const caps = new DataCaps(storage, new FakeConnection("wifi"));
     caps.choose(3096);
-    mounted = await mount(
-      <ListBox isFromItsTop>
-        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} />
-      </ListBox>,
-    );
-    const entry = (): string | null | undefined =>
-      mounted?.container.querySelector(".list-box__submenu-entry")?.textContent;
-    expect(entry()).toBe("Quality: Automatic›");
-    await fire(
-      mounted.container.querySelector(".list-box__submenu-entry"),
-      new MouseEvent("click", { bubbles: true }),
-    );
-    await fire(
-      [...mounted.container.querySelectorAll('[role="button"]')].find(
-        (button) => button.textContent === "This network is limited",
-      ),
-      new MouseEvent("click", { bubbles: true }),
-    );
+    await drawnDataSaver(caps);
+    expect(entry()).toBe("Data saver: Off");
+    await openDataSaver();
+    await fire(limitedSwitch(), new MouseEvent("click", { bubbles: true }));
     expect(new DataCaps(storage, new FakeConnection("wifi")).isLimited()).toBe(true);
-    expect(entry()).toBe("Quality: 1.4 GB per hour · limited network›");
+    expect(entry()).toBe("Data saver: On · 1.4 GB per hour");
+    expect(limitedSwitch()?.getAttribute("aria-checked")).toBe("true");
     act(() => {
       caps.choose(496);
       caps.markLimited(false);
@@ -294,60 +349,14 @@ describe("⁝'s data use (D488, D769)", () => {
       sent.push(change);
       return Promise.resolve();
     });
-    mounted = await mount(
-      <ListBox isFromItsTop>
-        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} />
-      </ListBox>,
-    );
-    const entry = (): string | null | undefined =>
-      mounted?.container.querySelector(".list-box__submenu-entry")?.textContent;
-    const forget = (): Element | undefined =>
-      [...(mounted?.container.querySelectorAll('[role="button"]') ?? [])].find(
-        (button) => button.textContent === "Remembered for this network · Forget",
-      );
-    expect(entry()).toBe("Quality: 0.4 GB per hour · limited network›");
-    await fire(
-      mounted.container.querySelector(".list-box__submenu-entry"),
-      new MouseEvent("click", { bubbles: true }),
-    );
+    await drawnDataSaver(caps);
+    expect(entry()).toBe("Data saver: On · 0.4 GB per hour");
+    await openDataSaver();
     await fire(forget(), new MouseEvent("click", { bubbles: true }));
     await caps.written();
     expect(sent).toEqual([{ isNetworkLimited: false }]);
-    expect(entry()).toBe("Quality: Automatic›");
+    expect(entry()).toBe("Data saver: Off");
     expect(forget()).toBeUndefined();
-  });
-
-  it("names the height the film plays at on Quality's row, before the limited network (R63)", async () => {
-    const { storage } = heldStorage();
-    const caps = new DataCaps(storage, new FakeConnection("wifi"));
-    caps.markLimited(true);
-    caps.choose(undefined);
-    mounted = await mount(
-      <ListBox isFromItsTop>
-        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} height={720} />
-      </ListBox>,
-    );
-    expect(mounted.container.querySelector(".list-box__submenu-entry")?.textContent).toBe(
-      "Quality: Automatic · 720p · limited network›",
-    );
-  });
-
-  it("is told the height the film plays at by the page's ways", async () => {
-    mounted = await mount(
-      withInputLayer(
-        <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
-          <PlayerMenusContext value={{ ...ways, playingHeight: 1080 }}>
-            <PlayerMenus
-              videoRef={videoOnTheDefaultLadder()}
-              shown={everyMenu}
-              onOpenChange={() => undefined}
-            />
-          </PlayerMenusContext>
-        </PlayerTracksContext>,
-      ),
-    );
-    await opened(mounted, "Settings");
-    expect(places(mounted)).toContain("Quality: Automatic · 1080p›");
   });
 
   it("lists the film's own picture as one more rung, and offers its original under a cap at or above the file's rate (D491)", async () => {
@@ -374,19 +383,13 @@ describe("⁝'s data use (D488, D769)", () => {
       ),
     );
     await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: Automatic · limited network›");
-    const listed = places(mounted);
+    await choosing(mounted, "Data saver: On · Automatic");
     // The own picture's 8000 kb/s, its sound's with it, is 3.6 GB an hour.
-    expect(listed.slice(listed.indexOf("Automatic"), listed.indexOf("Automatic") + 3)).toEqual([
-      "Automatic",
-      "3.6 GB per hour",
-      "2.7 GB per hour",
-    ]);
-    await choosing(mounted, "3.6 GB per hour");
+    expect(choices().slice(0, 3)).toEqual(["Automatic", "3.6 GB per hour", "2.7 GB per hour"]);
+    await choosingInDataSaver("3.6 GB per hour");
     expect(window.localStorage.getItem(limitedKbpsKey)).toBe("8000");
-    await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: 3.6 GB per hour · limited network›");
-    expect(currentPlaces(mounted)).toEqual(["3.6 GB per hour", "This network is limited"]);
+    expect(chosenNow()).toEqual(["3.6 GB per hour"]);
+    expect(limitedSwitch()?.getAttribute("aria-checked")).toBe("true");
     // The file's own 9096 kb/s, every track of it, is over the cap.
     expect(buttonWithText(panel!, "Play the original file")).toBeUndefined();
     act(() => {
@@ -397,56 +400,46 @@ describe("⁝'s data use (D488, D769)", () => {
 });
 
 describe("⁝'s submenus (D490)", () => {
-  beforeEach(() => {
-    deviceDataCaps().choose(undefined); // no limit: Quality's list opens on Automatic
-  });
-
-  afterEach(() => {
-    unlimitedHere();
-  });
-
-  it("names Quality and its value on one entry, its list taking ⁝'s place at a click, the back row first, on its choice", async () => {
+  it("names a submenu and its value on one entry, its list taking the menu's place at a click, the back row first, on its choice", async () => {
     const on = await drawnLadder();
-    await opened(on, "Settings");
-    expect(places(on)).toEqual(expect.arrayContaining(["Quality: Automatic›", "Report a problem"]));
-    expect(places(on)).not.toContain("Automatic");
-    await choosing(on, "Quality: Automatic›");
-    expect(places(on)[0]).toBe("‹Quality");
-    expect(places(on)).not.toContain("Report a problem");
-    expect(focusedText()).toBe("Automatic");
+    await opened(on, "Audio & subtitles");
+    const entryText = places(on).find((place) => place.startsWith("Subtitles"))!;
+    expect(entryText).toMatch(/›$/u);
+    await choosing(on, entryText);
+    expect(places(on)[0]).toBe("‹Subtitles");
+    expect(places(on)).not.toContain(entryText);
     expect(on.container.querySelector(".list-box__submenu-back")?.getAttribute("aria-label")).toBe(
-      "Back to Quality",
+      "Back to Subtitles",
     );
-    await choosing(on, "‹Quality");
+    await choosing(on, "‹Subtitles");
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(places(on)).toEqual(expect.arrayContaining(["Quality: Automatic›", "Report a problem"]));
-    expect(places(on)).not.toContain("‹Quality");
-    expect(focusedText()).toBe("Quality: Automatic›");
+    expect(places(on)).toContain(entryText);
+    expect(places(on)).not.toContain("‹Subtitles");
+    expect(focusedText()).toBe(entryText);
   });
 
-  it("takes a TV's keys: OK or Right on the entry opens it, Left or Back in it returns to the entry, ⁝ open", async () => {
+  it("takes a TV's keys: OK or Right on the entry opens it, Left or Back in it returns to the entry, the menu open", async () => {
     const on = await drawnLadder();
-    await opened(on, "Settings");
-    const entry = on.container.querySelector<HTMLElement>(".list-box__submenu-entry");
+    await opened(on, "Audio & subtitles");
+    const entry = [...on.container.querySelectorAll<HTMLElement>(".list-box__submenu-entry")].find(
+      (each) => each.textContent.startsWith("Subtitles"),
+    );
     act(() => {
       entry?.focus();
     });
     await fire(entry, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(places(on)[0]).toBe("‹Quality");
-    expect(focusedText()).toBe("Automatic");
+    expect(places(on)[0]).toBe("‹Subtitles");
     expect(offered(document.activeElement, "left")).toBe(true);
-    expect(places(on)).toContain("Report a problem");
     expect(document.activeElement).toBe(entry);
-    expect(offered(entry, "right")).toBe(true);
-    expect(focusedText()).toBe("Automatic");
+    expect(offered(entry ?? null, "right")).toBe(true);
+    expect(places(on)[0]).toBe("‹Subtitles");
     expect(offered(document.activeElement, "back")).toBe(true);
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(places(on)).toContain("Report a problem");
     expect(document.activeElement).toBe(entry);
   });
 
   // Silk on a Fire TV sends its remote's Back as the browser's, never a key (modal-layer.ts).
-  it("returns at the browser's Back, held over ⁝'s own while its list is open", async () => {
+  it("returns at the browser's Back, held over the menu's own while its list is open", async () => {
     const services = testServices();
     const holds: (() => void)[] = [];
     const navigation: Navigation = {
@@ -457,14 +450,14 @@ describe("⁝'s submenus (D490)", () => {
       },
     };
     const on = await drawnLadder({ ...services, navigation });
-    await opened(on, "Settings");
-    await choosing(on, "Quality: Automatic›");
+    await opened(on, "Audio & subtitles");
+    const entryText = places(on).find((place) => place.startsWith("Subtitles"))!;
+    await choosing(on, entryText);
     expect(holds).toHaveLength(2);
     act(() => {
       holds[1]?.();
     });
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(places(on)).toContain("Report a problem");
-    expect(focusedText()).toBe("Quality: Automatic›");
+    expect(focusedText()).toBe(entryText);
   });
 });

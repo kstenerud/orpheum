@@ -142,7 +142,8 @@ export async function joinSignedIn(guest: Page, link: string): Promise<void> {
   await expect(guest.getByText(/You'll join as /)).toBeVisible();
   await expect(guest.getByLabel("Your name")).toHaveCount(0);
   await guest.getByRole("button", { name: "Join" }).click();
-  await expect(guest.getByText(/^Here:/)).toBeVisible();
+  // Joined, in the shell with the bar, no panel of the session's own (D782 §2).
+  await expect(barPill(guest)).toBeVisible();
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
@@ -155,20 +156,11 @@ export async function hostPlays(host: Page, film: string): Promise<void> {
 }
 
 /**
- * Opens the session sheet over the film by the bar's pill (D752 §4, D766 §3), the film
- * filling the window over the page that holds it (D418 §1, D433); a page whose film does not fill it
- * shows the panel where it stands.
+ * The page's one Talk in sight: the bar's, or the panel's on a page a guest by link holds alone
+ * (D782 §2); a hidden one, as the overlay's while it is down, is not pressed.
  */
-async function openPanelOverTheFilm(page: Page): Promise<void> {
-  const dialog = sessionSheet(page);
-  if (
-    (await dialog.count()) > 0 ||
-    (await page.locator(".film-player__stage--fills-window").count()) === 0
-  ) {
-    return;
-  }
-  await (await litPill(page)).click();
-  await expect(dialog).toBeVisible();
+function talkInSight(page: Page): ReturnType<Page["locator"]> {
+  return page.locator(".together-voice__talk:visible").first();
 }
 
 /** What one browser's voice call measures, from its own WebRTC statistics. */
@@ -381,56 +373,49 @@ export function expectVoiceMeasureWithinBounds(
  * two acceptance runs on 2026-10-07.
  */
 async function turnVoiceOn(page: Page): Promise<void> {
-  await openPanelOverTheFilm(page);
-  // The panel's own Talk: the overlay draws one beside 🔈 too (D440 §3).
-  const voice = page.getByRole("region", { name: "Voice" });
   await expect(async () => {
-    const talk = voice.getByRole("button", { name: "Talk" });
-    if (await talk.isVisible()) {
+    const talk = talkInSight(page);
+    if ((await talk.getAttribute("aria-pressed")) !== "true" && (await talk.isEnabled())) {
       await talk.click();
     }
-    await expect(voice.getByRole("button", { name: "Stop talking" })).toBeVisible({
-      timeout: 2000,
-    });
+    await expect(talkInSight(page)).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
 }
 
-/** How a call is waited for: how long its set-up may take, and the name the guest joined by. */
+/** How a call is waited for: how long its set-up may take. */
 interface Hearing {
   readonly connectsWithinMs?: number;
-  readonly guestName?: string;
 }
 
 /**
  * Both turn voice on, and each hears the other connected within connectsWithinMs: a call's set-up
- * retries through a lossy network, and took over 30 s under the congested profile. guestName is the
- * name the guest joined by: an account's own, for one signed in.
+ * retries through a lossy network, and took over 30 s under the congested profile.
  */
 export async function talkBothWays(
   host: Page,
   guest: Page,
-  { connectsWithinMs = 30_000, guestName = "Anna" }: Hearing = {},
+  { connectsWithinMs = 30_000 }: Hearing = {},
 ): Promise<void> {
   await turnVoiceOn(host);
   await turnVoiceOn(guest);
-  await expectHearing(host, guest, { connectsWithinMs, guestName });
+  await expectHearing(host, guest, { connectsWithinMs });
 }
 
 /**
  * Each page hears the other connected within connectsWithinMs: every page hears voice from the
- * start, whoever talks (D281 §1).
+ * start, whoever talks (D281 §1). Read from the page's own call, connected and carrying audio in:
+ * a film's page says nothing of the voice beyond Talk (D782 §2).
  */
 export async function expectHearing(
   host: Page,
   guest: Page,
-  { connectsWithinMs = 30_000, guestName = "Anna" }: Hearing = {},
+  { connectsWithinMs = 30_000 }: Hearing = {},
 ): Promise<void> {
-  await openPanelOverTheFilm(host);
-  await openPanelOverTheFilm(guest);
-  await expect(host.getByText(`Voice: hearing ${guestName}`)).toBeVisible({
-    timeout: connectsWithinMs,
-  });
-  await expect(guest.getByText(/Voice: hearing /)).toBeVisible({ timeout: connectsWithinMs });
+  for (const page of [host, guest]) {
+    await expect(async () => {
+      await voiceReports(page);
+    }).toPass({ timeout: connectsWithinMs });
+  }
 }
 
 /**
@@ -444,10 +429,9 @@ export async function expectTalkRingMoves(page: Page): Promise<void> {
     return;
   }
   await expect(async () => {
-    const level = await page
-      .getByRole("region", { name: "Voice" })
-      .locator(".together-voice__talk")
-      .evaluate((button: HTMLElement) => Number(button.style.getPropertyValue("--level")));
+    const level = await talkInSight(page).evaluate((button: HTMLElement) =>
+      Number(button.style.getPropertyValue("--level")),
+    );
     expect(level).toBeGreaterThan(0);
   }).toPass({ timeout: 10_000 });
 }

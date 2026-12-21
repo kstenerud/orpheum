@@ -144,36 +144,6 @@ describe("a Watch Together guest's page as their session ends", () => {
     mounted.unmount();
   });
 
-  it("takes a signed-in guest home whose Leave the server answers with no such session", async () => {
-    window.localStorage.setItem(
-      "orpheum.together.viewer",
-      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
-    );
-    const server = fakeTogetherServer();
-    const services = {
-      ...servedBy(
-        {
-          ...iceOfSessionOne,
-          "GET /me/together": [200, { sessions: [] }],
-          "POST /together/leave": refusal(404, "notFound"),
-        },
-        [],
-        "signed-in-token",
-      ),
-      navigation: createNavigation(fakePlace("/play/5")),
-      openTogetherSocket: server.openSocket,
-    };
-    const mounted = await mount(withServices(<GroupFilmPage {...viewer} />, services));
-    await click(buttonWithText(mounted.container, "Tap to continue"));
-    await server.accept();
-    await server.say(welcome);
-    await click(buttonWithText(mounted.container, "Leave"));
-    await settleUntil(() => services.navigation.route().screen === "home");
-    expect(currentNotice()?.text).toBe("The Watch Together session is over.");
-    expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
-    mounted.unmount();
-  });
-
   it("keeps a signed-in guest sent away for the host's connection on the page, with Join again (D286 §5)", async () => {
     const { mounted, services } = await endedFor("uploadFull", "signed-in-token");
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });

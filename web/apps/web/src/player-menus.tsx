@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { useIsFullScreen } from "./full-screen.ts";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { useSessionVoice } from "./session-voice.ts";
 import "./play-words.ts";
 
@@ -8,7 +10,7 @@ import { createContext, use, useState, type Context, type JSX, type RefObject } 
 import { useTranslation } from "react-i18next";
 
 import { ForTestersContext, ForTestersShown } from "./for-testers.tsx";
-import { QualityChoices, useIsWithinCap } from "./data-cap-choices.tsx";
+import { DataSaverDialog, DataSaverOption, useIsWithinCap } from "./data-cap-choices.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListOption } from "./list-box.tsx";
@@ -65,11 +67,6 @@ export interface PlayerMenusWays {
    * says so (D501 §3).
    */
   readonly isOnTheOriginal?: boolean | undefined;
-  /**
-   * The height the film plays at on its ladder, the one its quality line names (heightOf), which ⚙'s
-   * Quality row names too (R63); undefined off a ladder.
-   */
-  readonly playingHeight?: number | undefined;
   readonly onBare?: (() => void) | undefined;
 }
 
@@ -81,7 +78,7 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
 /**
  * The full-screen overlay's menus, the film's group of row 2's trailing one (D407 §1, §8; D740's two
  * groups): Talk first in a Watch Together session, on a device with a microphone (SessionTalk, D440
- * §3; board 22); 🔊, the film's volume and the voices' where the overlay shows it (D407 §10, D440
+ * §3; board 22), where the bar does not draw it (NowPlayingBarDrawnContext); 🔊, the film's volume and the voices' where the overlay shows it (D407 §10, D440
  * §2), then the Sound rows (D774 §8, §12), drawn wherever either applies (SoundMenu); 💬 Audio &
  * subtitles, the film's audio tracks and its subtitles in one menu (R61); ⚙ (Settings), the rest of
  * what lies under the film on a device held upright out of full screen, hidden there wherever these
@@ -116,14 +113,10 @@ export function PlayerMenus(props: {
     setOpen(menu);
   };
   const reportProblem = useReportOpeners(ways, props.videoRef, setOpen);
-  const isAdmin = use(IsAdminContext);
-  const rows =
-    props.shown.includes("sound") && tracks !== undefined
-      ? soundRowsOf(tracks, isAdmin, soundMenuTiming(ways))
-      : undefined;
+  const rows = useSoundRows(props.shown, tracks, ways);
   return (
     <>
-      <SessionTalk isOverVideo />
+      <TalkOverTheFilm />
       <SoundMenu
         volume={props.shown.includes("volume") ? sound : undefined}
         rows={rows}
@@ -140,11 +133,13 @@ export function PlayerMenus(props: {
           onFind={ways === undefined ? undefined : opens("find")}
           onReport={reportProblem.open}
           onTesters={hasTesters ? opens("testers") : undefined}
+          onDataSaver={opens("dataSaver")}
         />
       )}
       <MenuDialog
         open={open}
         ways={ways}
+        videoRef={props.videoRef}
         reported={reportProblem.reported}
         onClose={() => {
           // Report a problem's close ends it too, not full screen's alone (endFinding): left open
@@ -157,10 +152,33 @@ export function PlayerMenus(props: {
   );
 }
 
-/** The dialog a menu opened, if one did: Find subtitles, For testers or Report a problem. */
+/** 🔊's Sound rows, where the overlay shows Sound and the film has tracks. */
+function useSoundRows(
+  shown: readonly Control[],
+  tracks: PlayerTracks | undefined,
+  ways: PlayerMenusWays | undefined,
+): ReturnType<typeof soundRowsOf> | undefined {
+  const isAdmin = use(IsAdminContext);
+  return shown.includes("sound") && tracks !== undefined
+    ? soundRowsOf(tracks, isAdmin, soundMenuTiming(ways))
+    : undefined;
+}
+
+/**
+ * The session's Talk over the film, but where the shell's bar of what plays is drawn under it and
+ * the film is not full screen: the bar has it then, and one is enough (D782 §2).
+ */
+function TalkOverTheFilm(): JSX.Element | null {
+  const isFullScreen = useIsFullScreen();
+  const isTalkTheBars = use(NowPlayingBarDrawnContext) && !isFullScreen;
+  return isTalkTheBars ? null : <SessionTalk isOverVideo />;
+}
+
+/** The dialog a menu opened, if one did: Find subtitles, Data saver, For testers or Report a problem. */
 function MenuDialog(props: {
   readonly open: OpenMenu | undefined;
   readonly ways: PlayerMenusWays | undefined;
+  readonly videoRef: RefObject<HTMLVideoElement | null>;
   /** The player's state as Report a problem was chosen. */
   readonly reported: ReportedPlayback | undefined;
   readonly onClose: () => void;
@@ -174,6 +192,9 @@ function MenuDialog(props: {
         onClose={onClose}
       />
     );
+  }
+  if (open === "dataSaver") {
+    return <DataSaverDialog videoRef={props.videoRef} onClose={onClose} />;
   }
   if (open === "testers") {
     return <ForTestersDialog onClose={onClose} />;
@@ -195,6 +216,8 @@ function TrackMenus(props: {
   readonly onReport: (() => void) | undefined;
   /** Opens ⁝'s For testers, where the player gives the panel (ForTestersContext). */
   readonly onTesters: (() => void) | undefined;
+  /** Opens ⚙'s Data saver. */
+  readonly onDataSaver: () => void;
 }): JSX.Element {
   const { tracks, shown, toldOf } = props;
   return (
@@ -212,6 +235,7 @@ function TrackMenus(props: {
           videoRef={props.videoRef}
           onReport={props.onReport}
           onTesters={props.onTesters}
+          onDataSaver={props.onDataSaver}
           onOpenChange={toldOf("more")}
         />
       ) : null}
@@ -276,8 +300,8 @@ function openAfter(
 }
 
 /**
- * ⚙ (D407 §8, Q8; D754 §7; R61): Quality, a submenu of Automatic and the device's data use where the film
- * plays on its ladder; no Sound, which is 🔊's (D774 §8); For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
+ * ⚙ (D407 §8, Q8; D754 §7; R61): Data saver, which opens its pop-up, where the film plays on its
+ * ladder (the owner, 2026-12-21); no Sound, which is 🔊's (D774 §8); For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
  * every person's (D755 §4); and Report a problem, its last row. A guest's too (D754 §6), with what
  * of it their page gives; no Start over, which the timeline does (D754 §7). How it plays, the
  * original file and the bare player are debug tools, in the Debug drawer (PlayerDebugTools, R70,
@@ -289,6 +313,7 @@ function MoreMenu(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly onReport: (() => void) | undefined;
   readonly onTesters: (() => void) | undefined;
+  readonly onDataSaver: () => void;
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
@@ -299,7 +324,7 @@ function MoreMenu(props: {
   return (
     <MoreMenuOf onOpenChange={props.onOpenChange}>
       {ways === undefined ? null : (
-        <QualityChoices videoRef={videoRef} height={ways.playingHeight} />
+        <DataSaverOption videoRef={videoRef} onOpen={props.onDataSaver} />
       )}
       {onTesters === undefined ? null : (
         <ListOption onChoose={onTesters}>{t("play.forTesters.open")}</ListOption>

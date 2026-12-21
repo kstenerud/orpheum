@@ -3,8 +3,12 @@
 import "./play-words.ts";
 
 import type { OfferedRung } from "@orpheum/player";
-import type { JSX, ReactNode, RefObject } from "react";
+import type { TFunction } from "i18next";
+import type { JSX, RefObject } from "react";
 import { useTranslation } from "react-i18next";
+
+import { ButtonByRole } from "./button-by-role.tsx";
+import { RadioRows } from "./checkbox.tsx";
 
 import {
   deviceDataCaps,
@@ -13,90 +17,127 @@ import {
   rungUnderCap,
   type DataCaps,
 } from "./data-cap.ts";
-import { ListNote, ListOption, ListSubmenu } from "./list-box.tsx";
-import { type CapNow, useCapNow, useOfferedRungs } from "./quality-choices.ts";
+import { ListOption } from "./list-box.tsx";
+import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { Switch } from "./switch.tsx";
+import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
 
 /**
- * ⚙'s Quality (D538 §10), a submenu (D490) of the person's quality for limited networks (D769): its
- * entry says what plays and why, "Quality: 0.6 GB per hour · 720p · limited network ›", the height
- * the film plays at where given, "Automatic" on an unlimited network, which plays with no cap (R63);
- * its list, under "On limited networks", Automatic, no limit, then one choice per rung the core
- * offers the film, highest first, each its picture's height with its video's and sound's GB per
- * hour, "1080p · 0.9 GB per hour", and of two that say the same one row (rowsOf, D774 §5), the
- * film's own picture among them (D491), the one the person's quality plays marked; then This network is limited, the
- * person's override either way (D769 §2), and where the core remembers their word for this network,
- * "Remembered for this network · Forget" (D769 §3); then what follows them (children). The quality
- * chosen is the person's, on every device of theirs and the films after. Nothing while the film
- * plays its own file, which offers no rungs: a quality is chosen on a film on its ladder.
+ * ⚙'s Data saver (D538 §10, D769; the owner, 2026-12-21): one row, "Data saver: Off" where the
+ * network is not limited, "Data saver: On · 480p" where it is, with the quality chosen for limited
+ * networks, which opens the pop-up that sets them (DataSaverDialog). Before, a submenu mixed the
+ * choices with a toggle, and its entry said the cap now while its list marked the limited choice, so
+ * opening it showed another value chosen (the owner, 2026-12-21). Nothing while the film plays its
+ * own file, which offers no rungs: a quality is chosen on a film on its ladder.
  */
-export function QualityChoices(props: {
+export function DataSaverOption(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly caps?: DataCaps | undefined;
-  /** What follows the rungs: the original's entry, where the page offers it. */
-  readonly children?: ReactNode;
-  /**
-   * Whether children show, so Quality is offered before the film's rungs are known, or where they
-   * never come: the original stays a way out of a ladder that will not load.
-   */
-  readonly isChildShown?: boolean;
-  /** The height the film's ladder plays at now, which the row names ("· 720p"); none where unknown. */
-  readonly height?: number | undefined;
+  readonly onOpen: () => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const caps = props.caps ?? deviceDataCaps();
   const told = useOfferedRungs(props.videoRef);
   const now = useCapNow(caps);
-  const rungs = (told ?? []).map((rung) => rung.kbps);
-  const { rungWordsOf, value } = useQualityEntry(rungs, now, props.height);
-  if (rungs.length === 0 && props.isChildShown !== true) {
+  const rungs = told ?? [];
+  if (rungs.length === 0) {
     return null;
   }
-  const rows = rowsOf(told ?? [], rungUnderCap(rungs, now.limitedKbps), rungWordsOf);
+  const value = now.isLimited
+    ? t("play.dataSaver.on", { quality: limitedWordsOf(rungs, now.limitedKbps, t) })
+    : t("play.dataSaver.off");
+  return <ListOption onChoose={props.onOpen}>{t("play.dataSaver.entry", { value })}</ListOption>;
+}
+
+/** The quality for limited networks in a word: its rung's height, else its GB per hour, else Automatic. */
+function limitedWordsOf(
+  rungs: readonly OfferedRung[],
+  limitedKbps: number | undefined,
+  t: TFunction,
+): string {
+  const kbps = rungUnderCap(
+    rungs.map((rung) => rung.kbps),
+    limitedKbps,
+  );
+  const rung = rungs.find((each) => each.kbps === kbps);
+  if (limitedKbps === undefined || rung === undefined) {
+    return t("play.quality.automatic");
+  }
+  return rung.height === undefined
+    ? t("play.quality.perHour", { gb: gbPerHourOf(rung.kbps).toFixed(1) })
+    : t("play.dataSaver.height", { height: rung.height });
+}
+
+/** Automatic's value among Data saver's choices. */
+const automatic = "auto";
+
+/**
+ * Data saver's pop-up (DataSaverOption): a switch, This network is limited, the person's override
+ * either way (D769 §2), with "Remembered for this network · Forget" where the core remembers their
+ * word (D769 §3); then, one widget alone, the choices "On limited networks": Automatic, no limit, and
+ * one per rung the core offers the film, highest first, each its height with its GB per hour, of two
+ * that say the same one row (rowsOf, D774 §5). The quality chosen is the person's, on every device of
+ * theirs and the films after.
+ */
+export function DataSaverDialog(props: {
+  readonly videoRef: RefObject<HTMLVideoElement | null>;
+  readonly caps?: DataCaps | undefined;
+  readonly onClose: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const caps = props.caps ?? deviceDataCaps();
+  const told = useOfferedRungs(props.videoRef) ?? [];
+  const now = useCapNow(caps);
+  const rungWordsOf = useRungWords();
+  const rows = rowsOf(
+    told,
+    rungUnderCap(
+      told.map((rung) => rung.kbps),
+      now.limitedKbps,
+    ),
+    rungWordsOf,
+  );
+  const chosen = rows.find((row) => row.isCurrent);
   return (
-    <ListSubmenu name={t("play.quality.heading")} value={value}>
-      <ListNote>{t("play.quality.onLimitedNetworks")}</ListNote>
-      <ListOption
-        isCurrent={!rows.some((row) => row.isCurrent)}
-        onChoose={() => {
-          caps.choose(undefined);
+    <ModalDialog
+      label={t("play.dataSaver.heading")}
+      heading={t("play.dataSaver.heading")}
+      onClose={props.onClose}
+      footer={<DialogClose onClose={props.onClose} />}
+    >
+      <Switch
+        label={t("play.quality.networkLimited")}
+        isOn={now.isLimited}
+        onSwitch={(isOn) => {
+          caps.markLimited(isOn);
         }}
-      >
-        {t("play.quality.automatic")}
-      </ListOption>
-      {rows.map((row) => (
-        <ListOption
-          key={row.words}
-          isCurrent={row.isCurrent}
-          onChoose={() => {
-            caps.choose(row.kbps);
-          }}
-        >
-          {row.words}
-        </ListOption>
-      ))}
-      <ListOption
-        isCurrent={now.isLimited}
-        onChoose={() => {
-          caps.markLimited(!now.isLimited);
-        }}
-      >
-        {t("play.quality.networkLimited")}
-      </ListOption>
+      />
       {now.isRemembered ? (
-        <ListOption
-          onChoose={() => {
+        <ButtonByRole
+          onClick={() => {
             caps.markLimited(false);
           }}
         >
           {t("play.quality.remembered")}
-        </ListOption>
+        </ButtonByRole>
       ) : null}
-      {props.children}
-    </ListSubmenu>
+      <RadioRows
+        legend={t("play.quality.onLimitedNetworks")}
+        name="data-saver"
+        choices={[
+          { value: automatic, label: t("play.quality.automatic") },
+          ...rows.map((row) => ({ value: String(row.kbps), label: row.words })),
+        ]}
+        chosen={chosen === undefined ? automatic : String(chosen.kbps)}
+        onChoose={(value) => {
+          caps.choose(value === automatic ? undefined : Number(value));
+        }}
+      />
+    </ModalDialog>
   );
 }
 
-/** One of Quality's rows: what it says, the rung it chooses, and whether the person's quality plays it. */
+/** One of Data saver's rows: what it says, the rung it chooses, and whether the person's quality plays it. */
 interface QualityRow {
   readonly words: string;
   readonly kbps: number;
@@ -104,7 +145,7 @@ interface QualityRow {
 }
 
 /**
- * Quality's rows of rungs, highest first, each said by wordsOf (its height with its GB per hour,
+ * Data saver's rows of rungs, highest first, each said by wordsOf (its height with its GB per hour,
  * D774 §5): of rungs that say the same, one row, choosing the highest of them, and marked where
  * chosen is any of them.
  */
@@ -127,27 +168,15 @@ function rowsOf(
   return rows;
 }
 
-/**
- * Quality's entry: what plays among rungs under the cap now, Automatic where nothing caps it, with
- * the height where given, and "· limited network" where the network is (R63); and how a rung's row
- * is said, its height first where its playlist gives one ("1080p · 0.9 GB per hour", D774 §5).
- */
-function useQualityEntry(
-  rungs: readonly number[],
-  now: CapNow,
-  height: number | undefined,
-): { readonly rungWordsOf: (rung: OfferedRung) => string; readonly value: string } {
+/** How a rung's row is said, its height first where its playlist gives one ("1080p · 0.9 GB per hour", D774 §5). */
+function useRungWords(): (rung: OfferedRung) => string {
   const { t } = useTranslation();
-  const perHourOf = (rung: number): string =>
-    t("play.quality.perHour", { gb: gbPerHourOf(rung).toFixed(1) });
-  const rungWordsOf = (rung: OfferedRung): string =>
-    rung.height === undefined
-      ? perHourOf(rung.kbps)
-      : t("play.quality.rung", { height: rung.height, perHour: perHourOf(rung.kbps) });
-  const playing = rungUnderCap(rungs, now.capKbps);
-  const said = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
-  const value = height === undefined ? said : t("play.quality.atHeight", { value: said, height });
-  return { rungWordsOf, value: now.isLimited ? t("play.quality.onLimited", { value }) : value };
+  return (rung: OfferedRung): string => {
+    const perHour = t("play.quality.perHour", { gb: gbPerHourOf(rung.kbps).toFixed(1) });
+    return rung.height === undefined
+      ? perHour
+      : t("play.quality.rung", { height: rung.height, perHour });
+  };
 }
 
 /**

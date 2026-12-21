@@ -4,11 +4,9 @@ import type { CannotKeepUp, PlaybackReport, TogetherEndReason } from "@orpheum/s
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import { soundOnAtTap } from "@orpheum/sdk/together-sound";
 import { useCallback, type JSX } from "react";
-import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
 import { useToken } from "./services.ts";
-import { TogetherNews } from "./together-news.tsx";
 import { useMembership } from "./together-membership.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useMutedByTheBrowser } from "./played-muted.ts";
@@ -16,8 +14,7 @@ import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useGoesToAFilmPutOnForTheGroup, useLeadingPlayer } from "./together-leading.ts";
 import { useHostsSessionOver, usePausesAsTheSessionMovesAway } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
-import { NewsOfOthers, OnTheFilmsStage, TogetherPanel } from "./together-over-the-film.tsx";
-import { HostVoiceControls } from "./together-voice.tsx";
+import { NewsOfOthers, OnTheFilmsStage } from "./together-over-the-film.tsx";
 import { useTogether, useToldCannotKeepUp } from "./use-together.ts";
 
 /** What the host's player is given: the film, its video, and where it starts. */
@@ -75,7 +72,6 @@ function HostLeading(
     readonly onOver: (reason: TogetherEndReason, movedTo: string | undefined) => void;
   },
 ): JSX.Element {
-  const { t } = useTranslation();
   const token = useToken();
   const { connection, snapshot } = useTogether({
     credential: props.membership.credential,
@@ -111,12 +107,9 @@ function HostLeading(
       <OnTheFilmsStage video={video}>
         <SoundOn video={video} connection={connection} />
       </OnTheFilmsStage>
+      {/* The session is worked from the bar's pill, its sheet (D752 §4): nothing of it stands on
+          the page beside the film (R57; the owner, 2026-12-21). */}
       <NewsOfOthers snapshot={snapshot} video={video} />
-      <TogetherPanel>
-        <p>{t("together.hostPlaying")}</p>
-        <TogetherNews snapshot={snapshot} />
-        <HostVoiceControls />
-      </TogetherPanel>
     </div>
   );
 }

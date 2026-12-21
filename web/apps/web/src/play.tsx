@@ -422,12 +422,7 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
       askAgain={decideAgainFor(asked, "audioChosen")}
       onSoundRangeKept={decideAgainFor(asked, "soundRangeChosen")}
     >
-      <MenusOfPage
-        asked={asked}
-        isOnLadder
-        waitsAtHeight={waitsAtHeight}
-        playingHeight={heightOf(ladder)}
-      >
+      <MenusOfPage asked={asked} isOnLadder waitsAtHeight={waitsAtHeight}>
         {children}
       </MenusOfPage>
     </LadderTracks>
@@ -437,29 +432,25 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
 /**
  * Gives the overlay's menus the page's ways (menusWaysOf), around children, with how the film plays
  * here for ⁝'s How it plays (D444): converted on its ladder, else its file as it is (deliveryOf); and
- * the rung the original waits at (waitsAtHeight), or that it moved up to it (isOnTheOriginal; D501 §3),
- * and the height the ladder plays at, which ⚙'s Quality row names (playingHeight, R63).
+ * the rung the original waits at (waitsAtHeight), or that it moved up to it (isOnTheOriginal; D501 §3).
  */
 function MenusOfPage(props: {
   readonly asked: PlayProps & { readonly videoRef: RefObject<HTMLVideoElement | null> };
   readonly isOnLadder: boolean;
   readonly waitsAtHeight?: number | undefined;
-  /** The height the ladder plays at, which ⚙'s Quality row names (R63); undefined off a ladder. */
-  readonly playingHeight?: number | undefined;
   readonly isOnTheOriginal?: boolean | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
-  const { asked, isOnLadder, waitsAtHeight, playingHeight, isOnTheOriginal } = props;
+  const { asked, isOnLadder, waitsAtHeight, isOnTheOriginal } = props;
   const playback = usePlaybackHere(asked.videoRef, isOnLadder ? "converted" : "direct");
   const ways = useMemo(
     () => ({
       ...menusWaysOf(asked, isOnLadder),
       playback,
       originalWaitsAtHeight: waitsAtHeight,
-      playingHeight,
       isOnTheOriginal: isOnTheOriginal === true,
     }),
-    [asked, isOnLadder, playback, waitsAtHeight, playingHeight, isOnTheOriginal],
+    [asked, isOnLadder, playback, waitsAtHeight, isOnTheOriginal],
   );
   return (
     <PlayerMenusContext value={ways}>

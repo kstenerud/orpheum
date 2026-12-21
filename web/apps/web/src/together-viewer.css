@@ -40,6 +40,17 @@
   margin: 0;
 }
 
+/* A signed-in guest's heading, said and not shown: the bar's pill shows the session (the owner,
+   2026-12-21). */
+.together-viewer__heading--said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The film's name above the stage (film-player.css), which is black while nothing plays. */
 .together-viewer__viewing {
   display: grid;

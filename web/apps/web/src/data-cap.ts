@@ -2,9 +2,9 @@
 
 /**
  * The cap a film on this device plays under (D488, D769): none on an unlimited network; on a limited
- * one, the person's one quality for limited networks, chosen in ⚙'s Quality in GB per hour from the
- * rungs the core offers a film (offeredRungsOf), kept as the chosen rung's rate, kbit/s, its sound's
- * with it. The quality is the person's, kept by the core and holding on every device they use; this
+ * one, the person's one quality for limited networks, chosen in ⚙'s Data saver in GB per hour
+ * from the rungs the core offers a film (offeredRungsOf), kept as the chosen rung's rate, kbit/s, its
+ * sound's with it. The quality is the person's, kept by the core and holding on every device they use; this
  * browser keeps a copy, refreshed at each read of who is signed in, for hls.js's ceiling and ⚙'s
  * choices, and a choice changes both.
  * A network is limited where the browser says the device is on mobile data (navigator.connection's

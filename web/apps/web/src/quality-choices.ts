@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from 
 import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
 
 /**
- * What the player's quality choices (QualityChoices, data-cap-choices.tsx) follow: the rungs the
+ * What the player's quality choices (Data saver, data-cap-choices.tsx) follow: the rungs the
  * film's ladder offers, the person's limits on the network the device is on (D769), and the cap
  * falling under a file.
  */
@@ -33,7 +33,7 @@ export function useOfferedRungs(
   );
 }
 
-/** What ⚙'s Quality draws of the person's limits now (useCapNow). */
+/** What ⚙'s Data saver draws of the person's limits now (useCapNow). */
 export interface CapNow {
   /** The cap a film plays under now, kbit/s; undefined for none. */
   readonly capKbps: number | undefined;

@@ -9,7 +9,8 @@ import { useCallback, useEffect } from "react";
  * The menu open now, if one is: 🔊, Subtitles, Sound track, ⁝, or the dialog one opened (Find subtitles,
  * For testers, Report a problem).
  */
-export type OpenMenu = "volume" | "subtitles" | "audio" | "more" | "find" | "testers" | "report";
+export type OpenMenu =
+  "volume" | "subtitles" | "audio" | "more" | "find" | "testers" | "report" | "dataSaver";
 
 /**
  * Tells onOpenChange whether a menu is open (isOpen) as it changes, for the overlay to hold its time
@@ -22,14 +23,16 @@ export function useMenuOpenTold(isOpen: boolean, onOpenChange: (isOpen: boolean)
 }
 
 /**
- * Ends the dialog open from a menu (Find subtitles, For testers), as a change of full screen does;
+ * Ends the dialog open from a menu (Find subtitles, Data saver, For testers), as a change of full screen does;
  * returns the way to end it.
  */
 export function useDialogEndedAtFullScreen(
   setOpen: (open: (now: OpenMenu | undefined) => OpenMenu | undefined) => void,
 ): () => void {
   const endFinding = useCallback(() => {
-    setOpen((now) => (now === "find" || now === "testers" ? undefined : now));
+    setOpen((now) =>
+      now === "find" || now === "dataSaver" || now === "testers" ? undefined : now,
+    );
   }, [setOpen]);
   useEffect(() => {
     document.addEventListener("fullscreenchange", endFinding);

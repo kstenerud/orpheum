@@ -150,9 +150,40 @@ function row(text: string): HTMLElement {
   return found;
 }
 
-/** Whether the open menu lies wholly on the screen. */
+/** Data saver's pop-up, open (the owner, 2026-12-21). */
+function dataSaver(): HTMLDialogElement | null {
+  return document.querySelector<HTMLDialogElement>('dialog[open][aria-label="Data saver"]');
+}
+
+/** Data saver's choice whose words start with text: its row, whose press chooses it. */
+function choice(text: string): HTMLElement {
+  const found = [...(dataSaver()?.querySelectorAll<HTMLElement>("label") ?? [])].find((each) =>
+    each.textContent.startsWith(text),
+  );
+  if (found === undefined) {
+    throw new Error(`no choice ${text} in Data saver`);
+  }
+  return found;
+}
+
+/** The words of Data saver's choice that has focus, its radio's row's. */
+function focusedChoice(): string | undefined {
+  const focused = document.activeElement;
+  return focused instanceof HTMLInputElement && focused.type === "radio"
+    ? (focused.closest("label")?.textContent ?? undefined)
+    : undefined;
+}
+
+/** Moves focus by move, within a few, until it is on one of Data saver's choices. */
+async function focusChoice(move: () => Promise<void>): Promise<void> {
+  for (let tries = 0; tries < 4 && focusedChoice() === undefined; tries += 1) {
+    await move();
+  }
+}
+
+/** Whether the open menu, the last opened, lies wholly on the screen. */
 function isMenuOnScreen(): boolean {
-  const box = document.querySelector("dialog[open]")?.getBoundingClientRect();
+  const box = [...document.querySelectorAll("dialog[open]")].at(-1)?.getBoundingClientRect();
   return (
     box !== undefined &&
     box.left >= 0 &&
@@ -174,19 +205,20 @@ async function closedOnto(name: Opener): Promise<void> {
   await expect.poll(() => document.activeElement).toBe(opener(name));
 }
 
-describe("🔊's Sound, ⚙'s Quality and 💬, driven by each device (D538, R61, D774 §8)", () => {
+describe("🔊's Sound, ⚙'s Data saver and 💬, driven by each device (D538, R61, D774 §8, D782 §1)", () => {
   for (const screen of screens) {
     const at = `${String(screen.width)}×${String(screen.height)}`;
 
-    it(`chooses a Quality and an audio track by mouse at ${at}`, async () => {
+    it(`chooses a Data saver quality and an audio track by mouse at ${at}`, async () => {
       const noted = await drawnOn(screen);
       await userEvent.click(opener("Settings"));
-      await userEvent.click(row("Quality: Automatic"));
-      await expect.poll(() => focusedName()).toBe("Automatic");
-      expect(isMenuOnScreen()).toBe(true);
-      await userEvent.click(row("0.6 GB per hour"));
-      await expect.poll(() => document.querySelector("dialog[open]")).toBeNull();
-      expect(capsKept()).toEqual([1296]);
+      await userEvent.click(row("Data saver: Off"));
+      await expect.poll(() => dataSaver()).not.toBeNull();
+      await expect.poll(() => isMenuOnScreen()).toBe(true);
+      await userEvent.click(choice("0.6 GB per hour"));
+      await expect.poll(() => capsKept()).toEqual([1296]);
+      await userEvent.click(row("Done"));
+      await closedOnto("Settings");
       await userEvent.click(opener("Audio & subtitles"));
       expect(isMenuOnScreen()).toBe(true);
       await userEvent.click(row("Sound track: English"));
@@ -194,44 +226,16 @@ describe("🔊's Sound, ⚙'s Quality and 💬, driven by each device (D538, R61
       expect(noted.audio).toEqual([81]);
     });
 
-    // A press focuses its entry, and the list once brought a focused entry into view with an entry's
-    // room either side: the list moved under the pointer and the release chose nothing (2026-11-28).
-    it(`keeps its list still under a mouse's press on an entry at its end at ${at}`, async () => {
-      await drawnOn(screen);
-      await userEvent.click(opener("Settings"));
-      await userEvent.click(row("Quality: Automatic"));
-      await expect.poll(() => focusedName()).toBe("Automatic");
-      const entry = row("0.6 GB per hour");
-      const list = entry.closest<HTMLElement>(".list-box");
-      if (list === null) {
-        throw new Error("the entry is in no list");
-      }
-      // The entry's end at the list's end, where a press on it finds it.
-      list.scrollTop += entry.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
-      const before = list.scrollTop;
-      // A press's focus scrolls nothing of the browser's own, as preventScroll says.
-      entry.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-      entry.focus({ preventScroll: true });
-      expect(list.scrollTop).toBe(before);
-      entry.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-      // Focused with no press, the list still shows it with an entry's room.
-      row("Automatic").focus({ preventScroll: true });
-      list.scrollTop = before;
-      entry.focus({ preventScroll: true });
-      if (list.scrollHeight > list.clientHeight + 1) {
-        expect(list.scrollTop).toBeGreaterThan(before);
-      }
-    });
-
-    it(`chooses a Quality and switches the boost by touch at ${at}`, async () => {
+    it(`chooses a Data saver quality and switches the boost by touch at ${at}`, async () => {
       const noted = await drawnOn(screen);
       tapOn(opener("Settings"));
       await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
-      tapOn(row("Quality: Automatic"));
-      await expect.poll(() => focusedName()).toBe("Automatic");
-      tapOn(row("2.7 GB per hour"));
+      tapOn(row("Data saver: Off"));
+      await expect.poll(() => dataSaver()).not.toBeNull();
+      tapOn(choice("2.7 GB per hour"));
+      await expect.poll(() => capsKept()).toEqual([6096]);
+      tapOn(row("Done"));
       await expect.poll(() => document.querySelector("dialog[open]")).toBeNull();
-      expect(capsKept()).toEqual([6096]);
       tapOn(opener("Sound"));
       await expect
         .poll(() => page.getByRole("switch", { name: /^Dialogue boost/u }).query())
@@ -242,61 +246,50 @@ describe("🔊's Sound, ⚙'s Quality and 💬, driven by each device (D538, R61
       expect(noted.boost).toEqual([true]);
     });
 
-    it(`walks ⁝'s Quality by the keyboard's Tab, Space, Enter and Escape at ${at}`, async () => {
+    it(`walks ⁝'s Data saver by the keyboard's Tab, Space, arrows and Escape at ${at}`, async () => {
       await drawnOn(screen);
       opener("Audio & subtitles").focus();
       await userEvent.tab();
       expect(document.activeElement).toBe(opener("Settings"));
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard("{Enter}");
-      await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
+      await expect.poll(() => focusedName()).toBe("Data saver: Off");
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard(" ");
-      await expect.poll(() => focusedName()).toBe("Automatic");
+      await expect.poll(() => dataSaver()?.contains(document.activeElement)).toBe(true);
       expect(isRingShown()).toBe(true);
-      await userEvent.tab();
-      expect(focusedName()).toBe("2.7 GB per hour");
-      await userEvent.keyboard("{Enter}");
-      await closedOnto("Settings");
-      expect(capsKept()).toEqual([6096]);
+      await focusChoice(() => userEvent.tab());
+      expect(focusedChoice()).toBe("Automatic");
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focusedChoice()).toBe("2.7 GB per hour");
+      // An arrow moves focus among the choices, as among any controls; Space chooses.
+      expect(capsKept()).toEqual([]);
+      await userEvent.keyboard(" ");
+      await expect.poll(() => capsKept()).toEqual([6096]);
       expect(isRingShown()).toBe(true);
-      await userEvent.keyboard("{Enter}");
-      // This browser's network is not limited, so what plays is still Automatic (D769).
-      await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
       await userEvent.keyboard("{Escape}");
       await closedOnto("Settings");
       expect(isRingShown()).toBe(true);
     });
 
-    it(`walks ⁝'s Quality by a remote's arrows and OK, its Down leaving the row at ${at}`, async () => {
+    it(`walks ⁝'s Data saver by a remote's arrows and OK at ${at}`, async () => {
       await drawnOn(screen);
       const input = startInput({ goBack: () => false });
       try {
         opener("Settings").focus();
         await userEvent.keyboard("{Enter}");
-        await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
-        expect(isRingShown()).toBe(true);
-        // Report a problem sits below, so Down has a row to leave Quality's for.
-        await userEvent.keyboard("{ArrowDown}");
-        expect(focusedName()).toBe("Report a problem");
-        expect(isRingShown()).toBe(true);
-        await userEvent.keyboard("{ArrowUp}");
-        await userEvent.keyboard("{Enter}");
-        await expect.poll(() => focusedName()).toBe("Automatic");
-        expect(isRingShown()).toBe(true);
-        // Left returns to the entry, ⁝ still open.
-        await userEvent.keyboard("{ArrowLeft}");
-        await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
-        expect(document.querySelector("dialog[open]")).not.toBeNull();
-        await userEvent.keyboard("{ArrowRight}");
-        await expect.poll(() => focusedName()).toBe("Automatic");
-        await userEvent.keyboard("{ArrowDown}");
-        await userEvent.keyboard("{ArrowDown}");
-        expect(focusedName()).toBe("1.4 GB per hour");
+        await expect.poll(() => focusedName()).toBe("Data saver: Off");
         expect(isRingShown()).toBe(true);
         await userEvent.keyboard("{Enter}");
-        await closedOnto("Settings");
-        expect(capsKept()).toEqual([3096]);
+        await expect.poll(() => dataSaver()?.contains(document.activeElement)).toBe(true);
+        expect(isRingShown()).toBe(true);
+        await focusChoice(() => userEvent.keyboard("{ArrowDown}"));
+        expect(focusedChoice()).toBe("Automatic");
+        await userEvent.keyboard("{ArrowDown}");
+        await userEvent.keyboard("{ArrowDown}");
+        expect(focusedChoice()).toBe("1.4 GB per hour");
+        await userEvent.keyboard("{Enter}");
+        await expect.poll(() => capsKept()).toEqual([3096]);
         expect(isRingShown()).toBe(true);
       } finally {
         input.stop();

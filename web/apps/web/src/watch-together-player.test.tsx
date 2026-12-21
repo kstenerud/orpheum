@@ -76,11 +76,8 @@ describe("the host's player in a session (D246 §5)", () => {
       positionMs: 61_000,
       basedOnSeq: 1,
     });
-    expect(mounted.container.textContent).toContain("Watch Together is on");
-    // Drawn as the session's panel, which the sign over the film moves over it (D423).
-    expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(
-      "Watch Together is on",
-    );
+    // No session panel beside the film: the bar's pill opens the session (D782 §2).
+    expect(mounted.container.querySelector(".together-panel")).toBeNull();
     // The Voices ↔ Film slider is the player's 🔊's over the film, never under the stage (the owner,
     // 2026-11-26: "merged into the volume button in the bottom bar"; D768 §5).
     expect(mounted.container.querySelector(".voices-balance")).toBeNull();
@@ -123,42 +120,6 @@ describe("the host's player in a session (D246 §5)", () => {
     expect(server.heard).toContainEqual(
       expect.objectContaining({ command: "changeItem", fileId: 5, itemId: 50 }),
     );
-    mounted.unmount();
-  });
-
-  it("leaves the film's volume out of the host's panel under the film, the slider row carrying it (D440 §8)", async () => {
-    hostSession();
-    const server = fakeTogetherServer();
-    const services = {
-      ...servedBy(
-        { "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }] },
-        [],
-        "token",
-      ),
-      openTogetherSocket: server.openSocket,
-    };
-    const mounted = await mount(
-      withServices(
-        <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />,
-        services,
-      ),
-    );
-    await server.accept();
-    await server.say({
-      type: "welcome",
-      deviceId: 999,
-      rights: noRight,
-      tuning: startingTuning,
-      seq: 1,
-      memberId: 1,
-      isHost: true,
-      group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
-      roster: [{ ...karl, devices: [{ id: 9, role: "video" }] }],
-    });
-    // Nor on its page under the stage: 🔊 carries it there too (the owner, 2026-11-26).
-    expect(mounted.container.querySelector(".together-panel .voices-balance")).toBeNull();
-    const hostLine = "this plays for everyone in your session";
-    expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(hostLine);
     mounted.unmount();
   });
 

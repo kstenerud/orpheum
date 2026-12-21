@@ -73,7 +73,6 @@ export const enTogether = {
       leader: "device {{id}} ({{name}})",
       none: "none",
     },
-    hostPlaying: "Watch Together is on: this plays for everyone in your session.",
     cameIn: "{{name}} joined",
     wentOut: "{{name}} left",
     // Said to the guests as the host moves the session to another of their devices (D740 §4), the

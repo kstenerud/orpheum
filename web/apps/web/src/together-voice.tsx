@@ -106,6 +106,10 @@ export function GuestSessionHolder(props: {
   const sessionId = claimed?.membership.sessionId;
   const shown = held !== undefined && held.sessionId === sessionId ? held : undefined;
   const hold = useMemo(() => ({ held: shown, claim }), [shown, claim]);
+  // The guest's voice reaches every screen under it, the bar's Talk too, not their Play page's alone:
+  // a guest's phone showed no microphone in its bar where the host's computer did (the owner,
+  // 2026-12-21). A tab's own hosting comes first.
+  const outer = useSessionVoice();
   return (
     <>
       {claimed === undefined ? null : (
@@ -117,7 +121,9 @@ export function GuestSessionHolder(props: {
           onSession={setHeld}
         />
       )}
-      <GuestHoldContext value={hold}>{props.children}</GuestHoldContext>
+      <GuestHoldContext value={hold}>
+        <SessionVoiceContext value={outer ?? shown?.voice}>{props.children}</SessionVoiceContext>
+      </GuestHoldContext>
     </>
   );
 }

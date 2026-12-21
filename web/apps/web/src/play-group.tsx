@@ -6,7 +6,7 @@ import "./cast-words.ts";
 
 import type { Standing, TogetherEndReason } from "@orpheum/sdk/together";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { useCallback, useState, type JSX } from "react";
+import { useCallback, useState, type ComponentProps, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
@@ -41,6 +41,7 @@ import { TapToContinue, ViewerPage } from "./together-viewer-tap.tsx";
 import { GuestSessionHolder, VoiceControls } from "./together-voice.tsx";
 import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
 import { useTogether, useToldStanding } from "./use-together.ts";
+import type { VoiceInUse } from "./use-voice.ts";
 
 // The Play page of a Watch Together group's film for a guest (D384 §2; D740's slice 8): their
 // session around it, and the stage the film plays on (play-group-film.tsx).
@@ -125,6 +126,32 @@ function standingOf(kept: KeptVideo): Standing {
 }
 
 /**
+ * A guest by link's session panel under the film, none for a signed-in guest (they have the bar): who is here, Cast and Leave,
+ * and the voice; out of the way while their device casts the group's film.
+ */
+function ByLinkPanel(props: {
+  readonly entries: Omit<ComponentProps<typeof GuestsEntries>, "place">;
+  readonly voice: VoiceInUse;
+}): JSX.Element | null {
+  const { entries, voice } = props;
+  const isCasting = useIsCastingTheGroupsFilm(
+    entries.snapshot,
+    entries.cast.castingTo !== undefined,
+  );
+  if (!entries.isByLink) {
+    return null;
+  }
+  return (
+    <TogetherPanel isHomeHidden={isCasting}>
+      <TogetherNews snapshot={entries.snapshot} isAGuests />
+      <GuestsEntries place="panel" {...entries} />
+      {/* The voices' tap is asked for over the stage, with the film's (ViewingArea). */}
+      <VoiceControls {...voice} tap={{ ...voice.tap, isWaiting: false }} />
+    </TogetherPanel>
+  );
+}
+
+/**
  * A viewer in the session: the playback, with nothing asked of how they hear it (D336 §4); named
  * events and who is here; the volume and Leave. Until the player is ready it holds no one up
  * (D246 §6). The session, its connection and the voice, is the GuestSessionHolder's above it:
@@ -152,7 +179,6 @@ function ViewerSession(props: {
   // A guest by link, signed in to nothing, casts as the membership and has a top bar of its own.
   const isByLink = props.canCastAsTheMembership === true;
   const guestCast = useGuestsCast(props.membership, isByLink);
-  const isCasting = useIsCastingTheGroupsFilm(snapshot, guestCast.castingTo !== undefined);
   const entries = { isByLink, cast: guestCast, snapshot, membership, onLeft: onOver };
   // The film under the membership, which its Leave reports and quiets before it spends it.
   const [film] = useState(() => new FilmUnderTheMembership());
@@ -182,13 +208,11 @@ function ViewerSession(props: {
             credential={props.membership.credential}
           />
           <NewsOfOthers snapshot={snapshot} video={kept.video} />
-          <TogetherPanel isHomeHidden={isCasting}>
-            <TogetherNews snapshot={snapshot} isAGuests />
-            <TogetherDebug snapshot={snapshot} />
-            <GuestsEntries place="panel" {...entries} />
-            {/* The voices' tap is asked for over the stage, with the film's (ViewingArea). */}
-            <VoiceControls {...voice} tap={{ ...voice.tap, isWaiting: false }} />
-          </TogetherPanel>
+          <TogetherDebug snapshot={snapshot} />
+          {/* A signed-in guest works the session from the bar's pill, its sheet (D752 §4): nothing
+              of it stands on the page beside the film (R57; the owner, 2026-12-21). A guest by link
+              has no bar, so their page keeps its panel. */}
+          <ByLinkPanel entries={entries} voice={voice} />
         </ViewerPage>
       </FilmUnderTheMembershipContext>
     </SessionVoiceContext>
