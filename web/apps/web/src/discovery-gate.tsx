@@ -30,6 +30,7 @@ import {
 const realmProblems: Partial<Record<Phase, RealmProblem>> = {
   realmWrong: "wrong",
   realmUnreached: "unreached",
+  realmFailed: "failed",
   realmTurnedAway: "turnedAway",
   realmOffline: "offline",
   realmAgain: "again",
@@ -57,10 +58,12 @@ function realmProblemOf(phase: Phase, cause: DeadEndCause): RealmProblem | undef
  */
 const phasesTellingWhatHappened: ReadonlySet<Phase> = new Set<Phase>([
   "deadEnd",
+  "failed",
   "pathLost",
   "noWorker",
   "keyRefused",
   "realmUnreached",
+  "realmFailed",
   "realmKeyRefused",
 ]);
 

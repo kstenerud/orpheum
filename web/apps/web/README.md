@@ -803,7 +803,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   and whose secure connection never completed (the SDK's `isSecureUnfinished`) is said as that, with
   another browser to try, never as a network that cannot reach the server (the owner's Firefox 158,
   2026-11-07, where Chromium worked; D441), and its cause reaches the discovery as
-  `secureUnfinished`. Every page whose words say to copy what happened shows Copy what happened on
+  `secureUnfinished`. The network is blamed only where it is to blame (the owner, 2026-12-21;
+  `isTheNetworks`): a reach that failed, its path not lost, for anything but the network's failure
+  (no path through, a fetch that never got through, a channel that closed, a timeout) says that
+  something went wrong connecting to the server and this network isn't to blame, with a way to try
+  again, never that this network cannot reach it; at a realm's sign-in, so too. Every page whose
+  words say to copy what happened shows Copy what happened on
   the page itself, below its form (`CredentialsForm`'s `after`): after the page, it fell below a page
   a screen tall, out of sight. `discovery-gate.test.tsx`, `discovery-gate-realms.test.tsx`,
   `dead-end-reason.test.ts`, `system-discovery.test.tsx`.

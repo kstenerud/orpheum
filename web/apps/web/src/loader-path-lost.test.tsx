@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { compatPath } from "@orpheum/sdk/compat";
 import type { KeptCore } from "@orpheum/sdk/core-target";
 import { discoveryAnswerMs } from "@orpheum/sdk/discovery";
+import { ChannelClosedError } from "@orpheum/sdk/rtc-request";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { PageNotControlled } from "@orpheum/sdk-web";
 import { act, type JSX } from "react";
@@ -46,9 +47,9 @@ afterEach(() => {
 const manifestPath = "/api/v1/client-manifest";
 const startPath = "/api/v1/start";
 
-/** What rtc-request says of a channel closed before its answer ended. */
+/** What rtc-request throws for a channel closed before its answer ended. */
 function channelClosed(): Error {
-  return new Error(`the channel for ${manifestPath} closed before its response ended`);
+  return new ChannelClosedError(manifestPath, "closed");
 }
 
 /**
@@ -196,7 +197,11 @@ describe("the loader's page while its path is lost (§28)", () => {
     });
     mounted = await mount(<DiscoveryGate start={linkTo(anotherFingerprint)} parts={parts} />);
     const page = mounted.container;
-    await settleUntil(() => page.textContent.includes("Can't reach the server from this network"));
+    // A refusal is no network's: the page blames nothing (the owner, 2026-12-21).
+    await settleUntil(() =>
+      page.textContent.includes("Something went wrong connecting to the server"),
+    );
+    expect(page.textContent).not.toContain("Can't reach the server from this network");
     await vi.advanceTimersByTimeAsync(2 * pathLostRetryMostMs);
     expect(tries).toBe(1);
     expect(page.textContent).not.toContain(waitingWords);

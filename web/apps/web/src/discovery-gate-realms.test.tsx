@@ -7,19 +7,26 @@ import type { HeldSession, KeptCore } from "@orpheum/sdk/core-target";
 import { fromBase64, CoreOffline } from "@orpheum/sdk/discovery";
 import { realmKey, realmTag } from "@orpheum/sdk/realm";
 import { TurnedAway } from "@orpheum/sdk/rtc-connect";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import { whenSignedOut } from "./discovery-start.ts";
 import { buttonWithText, click, enter, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { offlineRetryAfterMs } from "./discovery-retry.ts";
 import type { GateParts } from "./discovery-reach.ts";
+import { NoPathConnects } from "./test-peer.ts";
 
 let mounted: Mounted | undefined;
+
+// A reach over WebRTC fails as one through no path would, unless a test says otherwise.
+beforeEach(() => {
+  vi.stubGlobal("RTCPeerConnection", NoPathConnects);
+});
 
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  vi.unstubAllGlobals();
 });
 
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
@@ -98,7 +105,9 @@ describe("a page at a discovery with realms leaves nothing kept in the way (the 
     await enter(page.querySelector('input[name="name"]'), "karl");
     await enter(page.querySelector('input[type="password"]'), "a password");
     await click(buttonWithText(page, "Sign in"));
-    await settleUntil(() => page.textContent.includes("can't be reached from this network"));
+    // The core's own sign-in failing is no network's: the page blames nothing (the owner, 2026-12-21).
+    await settleUntil(() => page.textContent.includes("this network isn't to blame"));
+    expect(page.textContent).not.toContain("can't be reached from this network");
     expect(page.querySelector('input[name="realm"]')).not.toBeNull();
   });
 

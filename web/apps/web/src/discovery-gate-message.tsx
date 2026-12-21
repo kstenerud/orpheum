@@ -31,6 +31,27 @@ function TurnedAway(props: { readonly onRetry: () => void }): JSX.Element {
 }
 
 /**
+ * The page a reach leaves that failed where the network is not to blame: it says so, blaming
+ * nothing, and tries again on its button (the owner, 2026-12-21); after comes below its form.
+ */
+function Failed(props: {
+  readonly onRetry: () => void;
+  readonly after: (heading: string) => ReactNode;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <CredentialsForm
+      heading={t("discovery.failed.heading")}
+      onSubmit={props.onRetry}
+      after={props.after}
+    >
+      <output>{t("discovery.failed.text")}</output>
+      <button type="submit">{t("discovery.failed.again")}</button>
+    </CredentialsForm>
+  );
+}
+
+/**
  * The page a server its discovery cannot reach leaves: restarting, switched off, or without
  * internet, never this device's network; it tries again by itself every few seconds, and on the
  * button (the owner's Fire TV, 2026-10-25: a restart read as "can't be reached from this network").
@@ -69,11 +90,12 @@ function PathLost(props: {
 }
 
 /**
- * A page of the gate that says how it stands, and, for a device turned away or a lost path, tries
- * again; after
+ * A page of the gate that says how it stands, and, for a device turned away, a lost path or a
+ * failure, tries again; after
  * comes below its form (CredentialsForm's after). A dead end says the cause the page knows (D398 §3):
  * a secure connection that never completed was no network's failure, and its page says so and to try
  * another browser (the owner's Firefox 158, 2026-11-07, where Chromium on the same laptop worked).
+ * A reach that failed for other than the network says so, never blaming it (the owner, 2026-12-21).
  */
 export function GateMessage(props: {
   readonly phase: Phase | "none";
@@ -88,6 +110,9 @@ export function GateMessage(props: {
   }
   if (props.phase === "turnedAway") {
     return <TurnedAway onRetry={props.onRetry} />;
+  }
+  if (props.phase === "failed") {
+    return <Failed onRetry={props.onRetry} after={props.after} />;
   }
   if (props.phase === "offline") {
     return <Offline onRetry={props.onRetry} />;

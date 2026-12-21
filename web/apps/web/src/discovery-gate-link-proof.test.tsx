@@ -147,8 +147,8 @@ function startPinning(fingerprint: string): Start {
   return { kind: "link", link, coreId: vectors.coreId, fingerprint };
 }
 
-/** The gate's dead end, which a reach it refused ends at. */
-const deadEnd = "Can't reach the server from this network";
+/** What the gate says of a reach it refused for other than the network (the owner, 2026-12-21). */
+const failed = "Something went wrong connecting to the server";
 
 /** What the gate says of an answer whose key the link does not prove (the owner, 2026-12-21). */
 const notTheLinks = "This link doesn't work";
@@ -192,7 +192,7 @@ describe("a discovery's gate reaching a link's core over WebRTC (D776 §11, §12
         <DiscoveryGate start={startPinning("")} parts={partsOf(answered, connected)} />,
       );
       const page = mounted.container;
-      await settleUntil(() => page.textContent.includes(deadEnd));
+      await settleUntil(() => page.textContent.includes(failed));
       expect(connected).toEqual([]);
       mounted.unmount();
       mounted = undefined;

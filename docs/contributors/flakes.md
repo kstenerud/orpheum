@@ -169,6 +169,11 @@ down. The file passed alone (1 test, 909 ms).
 - 2026-12-21 ~13:10 UTC, the host-controls agent's commit (`make spot`'s web tests) in its
   worktree, under load; the file and the two the commit changed passed together at 13:15 (27 tests,
   4.5 s).
+- 2026-12-21 16:26 UTC, the lead's vitest run of the gate, loader and realm files (26 files, 188
+  tests passed), in the sandbox with nothing else running.
+- 2026-12-21 ~16:30 UTC, the same change's commit (`make spot`'s 77 related files): the trace
+  showed the gate's reach, still going, setting the page's dead end (`discovery-gate.tsx`'s
+  `onDeadEnd`) after the environment was gone.
 
 **Read 2026-12-21 (the code):** the loader renders on import (`loader-main.tsx` calls
 `startTheLoader` at the top level), and the test's one `it` asserts synchronously and ends, while
@@ -180,8 +185,14 @@ now follows the discovery's locate, and then for the page the start draws in `#r
 ends. It recurred the same day, in the QR commit's `make spot` under load: the page goes on rendering
 after its first draw (its own fetches answering), so waiting for a draw is not enough.
 
-**Next step:** let the test unmount what the loader drew before it ends (the loader handing its
-root to a test, or the test owning the root it renders into), so no React work outlives the file.
+**Tried (2026-12-21, the "failed" notice's commit):** the reach was the work outliving the file, not
+the draw: unmounting would not have stopped it. The test stands in a peer through which no path
+works (`test-peer.ts`), so the reach ends as a lost path, which the loader waits out with its next
+try 5 s off, and it ends only once the discovery was told of the dead end and the page says it
+waits. Passed three runs alone.
+
+**Next step:** if it recurs, read which work its trace shows still running, and let the test wait
+for that to end too.
 
 ### F15 — `through-discovery.spec.ts:277`, "a guest signed in here joins Watch Together by its link on the discovery's page…", in Firefox
 

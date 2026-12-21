@@ -66,6 +66,12 @@ export const enDiscovery = {
         text: "The server answered, but the secure connection to it never completed in this browser. That can happen in one browser and not in another: try a different browser on this device, such as Chrome or Edge. If it keeps happening, copy what happened and send it to the person who sent you this link.",
       },
     },
+    // A reach that failed where the network is not to blame (the owner, 2026-12-21).
+    failed: {
+      heading: "Something went wrong connecting to the server",
+      text: "The server was found, but connecting to it didn't work, and this network isn't to blame. Try again; if it keeps happening, copy what happened and send it to the person who sent you this link.",
+      again: "Try again",
+    },
     noWorker: {
       heading: "This browser can't play from the server",
       text: "The server was reached, but this browser window can't play from it: a private window, or the browser built into another app, often can't. Open the link in an ordinary window of your browser instead. If it keeps happening, copy what happened and send it to the person who sent you this link.",
@@ -102,6 +108,8 @@ export const enDiscovery = {
         "Your server was found, but this network seems to have no IPv6, and your server has no IPv4 way in yet, so it can't be reached from here. Many mobile networks, travel eSIMs and VPNs have no IPv6. Try a Wi-Fi, or turn the VPN off. If it keeps happening, copy what happened and send it to whoever runs your server.",
       unreachedSecure:
         "Your server was found and answered, but the secure connection to it never completed in this browser. That can happen in one browser and not in another: try a different browser on this device, such as Chrome or Edge. If it keeps happening, copy what happened and send it to whoever runs your server.",
+      failed:
+        "Your server was found, but connecting to it didn't work, and this network isn't to blame. Try again; if it keeps happening, copy what happened and send it to whoever runs your server.",
       turnedAway:
         "This server is turning this device away: too many Orpheum pages are open on your network. Close some and try again.",
       offline:

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { deadEndReasonOf, deadEndReasonWith } from "./dead-end-reason.ts";
+import { deadEndReasonOf, deadEndReasonWith, isTheNetworks } from "./dead-end-reason.ts";
 import type { Target } from "@orpheum/sdk/core-target";
 import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
 
@@ -138,5 +138,32 @@ describe("why a page reached its core by no way (D398)", () => {
       { kind: "ipv6", ended: "answered" },
     ]);
     expect(deadEndReasonOf(targetOf([v6], [], "ipv6"), undefined).tried).toEqual([]);
+  });
+});
+
+describe("whether the network is to blame for a reach that failed (the owner, 2026-12-21)", () => {
+  it("blames the network for a failure of the network, however deep behind another", () => {
+    const noPath = new RtcUnconnected({ ice: "failed", connection: "failed" }, "failed");
+    for (const problem of [
+      noPath,
+      new TypeError("Failed to fetch"),
+      new DOMException("timed out", "TimeoutError"),
+      new Error("reaching the core", { cause: noPath }),
+      new AggregateError([new Error("refused"), new TypeError("Failed to fetch")]),
+    ]) {
+      expect(isTheNetworks(problem)).toBe(true);
+    }
+  });
+
+  it("does not blame the network for anything else", () => {
+    for (const problem of [
+      new Error("the answer is not the server's own"),
+      new ReferenceError("RTCPeerConnection is not defined"),
+      new DOMException("aborted", "AbortError"),
+      new AggregateError([new Error("refused"), new Error("refused again")]),
+      undefined,
+    ]) {
+      expect(isTheNetworks(problem)).toBe(false);
+    }
   });
 });

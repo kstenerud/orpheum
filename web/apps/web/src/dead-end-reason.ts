@@ -10,8 +10,10 @@
 
 import type { Target } from "@orpheum/sdk/core-target";
 import { endingOf, type DirectOutcome } from "@orpheum/sdk/direct-path";
-import type { DeadEndReason, HasIpv6 } from "@orpheum/sdk/discovery";
-import { isSecureUnfinished } from "@orpheum/sdk/rtc-connect";
+import { DiscoveryUnanswered, type DeadEndReason, type HasIpv6 } from "@orpheum/sdk/discovery";
+import { isSecureUnfinished, RtcUnconnected } from "@orpheum/sdk/rtc-connect";
+import { BackOnline, isAnyBehind, TriesNoMoreHidden, Unreached } from "@orpheum/sdk/rtc-reopen";
+import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk/rtc-request";
 
 /** One way tried at a dead end: its kind, and how it ended. */
 type Tried = DeadEndReason["tried"][number];
@@ -81,6 +83,38 @@ export function deadEndReasonOf(
  */
 export function deadEndReasonWith(reason: DeadEndReason, problem: unknown): DeadEndReason {
   return isSecureUnfinished(problem) ? { ...reason, cause: "secureUnfinished" } : reason;
+}
+
+/**
+ * Whether a reach that failed with problem failed for the network, so the page may say this network
+ * cannot reach the server: a request that reached nothing (fetch's TypeError, Unreached), went
+ * unanswered or timed out, a WebRTC connection that never connected, or a channel that closed or
+ * fell silent under its request, behind any cause or alternative. Anything else (an answer not the
+ * core's, a server's refusal, a failure of the page's own) is not the network's, and the page blames
+ * nothing (the owner, 2026-12-21).
+ */
+export function isTheNetworks(problem: unknown): boolean {
+  return isAnyBehind(problem, isNetworkFailure);
+}
+
+/** The failures of the network itself, as isTheNetworks finds them. */
+const networkFailures = [
+  TypeError,
+  Unreached,
+  DiscoveryUnanswered,
+  RtcUnconnected,
+  ChannelClosedError,
+  SilentRequestError,
+  TriesNoMoreHidden,
+  BackOnline,
+] as const;
+
+/** Whether each is a failure of the network itself: one of networkFailures, or a fetch's timeout. */
+function isNetworkFailure(each: unknown): boolean {
+  if (each instanceof DOMException) {
+    return each.name === "TimeoutError" || each.name === "NetworkError";
+  }
+  return networkFailures.some((kind) => each instanceof kind);
 }
 
 /** The reason of a dead end the page knows nothing of: the discovery itself not reached. */

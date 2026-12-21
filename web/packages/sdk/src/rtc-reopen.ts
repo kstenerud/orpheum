@@ -251,12 +251,17 @@ export class TriesNoMoreHidden extends Error {
   }
 }
 
-/** Whether problem, or any cause or alternative behind it, is a kind: the one such search. */
+/** Whether problem, or any cause or alternative behind it, is a kind. */
 export function isOrBehind(problem: unknown, kind: new (...given: never[]) => Error): boolean {
+  return isAnyBehind(problem, (each) => each instanceof kind);
+}
+
+/** Whether problem, or any cause or alternative behind it, is one isIt holds of: the one such search. */
+export function isAnyBehind(problem: unknown, isIt: (each: unknown) => boolean): boolean {
   const seen: unknown[] = [problem];
   for (let index = 0; index < seen.length && index < 32; index += 1) {
     const each = seen[index];
-    if (each instanceof kind) {
+    if (isIt(each)) {
       return true;
     }
     if (each instanceof AggregateError) {

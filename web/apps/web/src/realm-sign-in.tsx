@@ -26,6 +26,7 @@ export type RealmProblem =
   | "unreached"
   | "unreachedNoIpv6"
   | "unreachedSecure"
+  | "failed"
   | "turnedAway"
   | "offline"
   | "again"

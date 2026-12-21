@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   deadEndReasonOf,
   deadEndReasonWith,
+  isTheNetworks,
   racedHeard,
   unknownDeadEnd,
 } from "./dead-end-reason.ts";
@@ -53,6 +54,7 @@ export type Phase =
   | "connecting"
   | "notFound"
   | "deadEnd"
+  | "failed"
   | "pathLost"
   | "noWorker"
   | "turnedAway"
@@ -61,6 +63,7 @@ export type Phase =
   | "realm"
   | "realmWrong"
   | "realmUnreached"
+  | "realmFailed"
   | "realmTurnedAway"
   | "realmOffline"
   | "realmAgain"
@@ -167,7 +170,13 @@ async function reachByRealm(
   typed: RealmCredentials,
   isChangeAccepted = false,
 ): Promise<
-  "realmWrong" | "realmUnreached" | "realmTurnedAway" | "realmOffline" | Changed | undefined
+  | "realmWrong"
+  | "realmUnreached"
+  | "realmFailed"
+  | "realmTurnedAway"
+  | "realmOffline"
+  | Changed
+  | undefined
 > {
   const found = await findByRealm(parts, typed);
   if (typeof found === "string") {
@@ -190,7 +199,7 @@ async function reachByRealm(
     });
     return undefined;
   } catch (problem: unknown) {
-    return realmHeldBackBy(problem) ?? "realmUnreached";
+    return realmHeldBackBy(problem) ?? realmUnreachedOr(unknownDeadEnd.cause, problem);
   }
 }
 
@@ -264,7 +273,14 @@ function withoutLanIfSkipped(parts: GateParts, target: Target): Target {
 
 /** How a reach that did not connect ended. */
 type Ended =
-  "notFound" | "deadEnd" | "pathLost" | "noWorker" | "turnedAway" | "offline" | "keyRefused";
+  | "notFound"
+  | "deadEnd"
+  | "failed"
+  | "pathLost"
+  | "noWorker"
+  | "turnedAway"
+  | "offline"
+  | "keyRefused";
 
 /**
  * The fingerprint of the core a reach connected to: by a link, the key its answer proved, which is
@@ -323,16 +339,28 @@ async function reach(
 }
 
 /**
+ * How a reach whose problem no cause names ends where the network is not to blame: failed, said as
+ * no network's (the owner, 2026-12-21); undefined where it is, or a cause is known.
+ */
+function failedElsewhere(cause: DeadEndCause, problem: unknown): "failed" | undefined {
+  return cause === "unknown" && !isTheNetworks(problem) ? "failed" : undefined;
+}
+
+/**
  * How a dead end with problem ends: in the path's loss, which the page waits out, where its cause is
- * unknown and the parts say problem is one (GateParts.isPathLost); else in the dead end. A cause the
- * page knows is said as it is: waiting would not change it.
+ * unknown and the parts say problem is one (GateParts.isPathLost); else in a failure the network is
+ * not to blame for, where it is one (failedElsewhere); else in the dead end. A cause the page knows
+ * is said as it is: waiting would not change it.
  */
 function deadEndOrLost(
   parts: GateParts,
   cause: DeadEndCause,
   problem: unknown,
-): "deadEnd" | "pathLost" {
-  return cause === "unknown" && parts.isPathLost?.(problem) === true ? "pathLost" : "deadEnd";
+): "deadEnd" | "failed" | "pathLost" {
+  if (cause === "unknown" && parts.isPathLost?.(problem) === true) {
+    return "pathLost";
+  }
+  return failedElsewhere(cause, problem) ?? "deadEnd";
 }
 
 /**
@@ -526,7 +554,9 @@ async function reachFound(
   parts: GateParts,
   core: KeptCore,
   found: Target,
-): Promise<Reaching | "realmTurnedAway" | "realmOffline" | "realmWrong" | "realmUnreached"> {
+): Promise<
+  Reaching | "realmTurnedAway" | "realmOffline" | "realmWrong" | "realmUnreached" | "realmFailed"
+> {
   const raced = racedHeard();
   const target = { ...withLatest(parts, core, withoutLanIfSkipped(parts, found)), ...raced.told };
   try {
@@ -542,7 +572,7 @@ async function reachFound(
     );
     parts.onDeadEnd?.(deadEndOf(core.coreId, target, problem), reason.cause);
     await reportDeadEnd(parts.client, target.held, reason);
-    return "realmUnreached";
+    return realmUnreachedOr(reason.cause, problem);
   }
 }
 
@@ -553,7 +583,9 @@ async function reachFound(
 async function findByRealm(
   parts: GateParts,
   typed: RealmCredentials,
-): Promise<Awaited<ReturnType<typeof targetOfRealm>> | "realmWrong" | "realmUnreached"> {
+): Promise<
+  Awaited<ReturnType<typeof targetOfRealm>> | "realmWrong" | "realmUnreached" | "realmFailed"
+> {
   try {
     return await targetOfRealm(parts.client, typed);
   } catch (problem: unknown) {
@@ -561,8 +593,13 @@ async function findByRealm(
       return "realmWrong";
     }
     parts.onDeadEnd?.(deadEndOf(undefined, undefined, problem), unknownDeadEnd.cause);
-    return "realmUnreached";
+    return realmUnreachedOr(unknownDeadEnd.cause, problem);
   }
+}
+
+/** A realm sign-in's dead end: unreached where the network is to blame, else failed (failedElsewhere). */
+function realmUnreachedOr(cause: DeadEndCause, problem: unknown): "realmUnreached" | "realmFailed" {
+  return failedElsewhere(cause, problem) === undefined ? "realmUnreached" : "realmFailed";
 }
 
 /** A realm sign-in stopped at another server than before: what was typed, and when it was claimed. */

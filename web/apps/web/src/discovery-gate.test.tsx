@@ -7,10 +7,9 @@ import type { HeldSession, KeptCore, Target } from "@orpheum/sdk/core-target";
 import { fromBase64, sessionOfferKey } from "@orpheum/sdk/discovery";
 import { linkLocateHash, linkRoot, type Link } from "@orpheum/sdk/link";
 import { realmAsk, realmKey, realmPerson, realmTag } from "@orpheum/sdk/realm";
-import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
 import { stepsSoFar } from "@orpheum/sdk/steps";
 import { NoServiceWorker } from "@orpheum/sdk-web";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import { discoveryClientApiOf, discoveryHasRealms } from "./discovery-page.ts";
@@ -19,13 +18,20 @@ import type { StringStorage } from "./browser-storage.ts";
 import { buttonWithText, click, enter, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withLatest, type GateParts } from "./discovery-reach.ts";
 import { startAtClient } from "./client-origin-run.ts";
+import { NoPathConnects, StalledAfterIce } from "./test-peer.ts";
 
 let mounted: Mounted | undefined;
+
+// A reach over WebRTC fails as one through no path would, unless a test says otherwise.
+beforeEach(() => {
+  vi.stubGlobal("RTCPeerConnection", NoPathConnects);
+});
 
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
@@ -157,7 +163,6 @@ describe("the gate a discovery's page opens on", () => {
       bootstrapToken: "a-bootstrap-token",
       iceServers: [{ urls: ["stun:stun.example:3478"] }],
     };
-    // No RTCPeerConnection here: the connection fails as one through no path would.
     const fetched = discovery({ "/locate": [200, located], "/dead-end": [204, {}] }, heard);
     mounted = await mount(<DiscoveryGate start={linkStart} parts={partsOf(fetched)} />);
     const page = mounted.container;
@@ -166,6 +171,31 @@ describe("the gate a discovery's page opens on", () => {
     expect(heard.at(-1)).toBe(
       `/dead-end {"bootstrapToken":"a-bootstrap-token","ipv6":"unknown","tried":[{"kind":"webrtc","ended":"failed"}],"cause":"unknown"}`,
     );
+  });
+
+  // The owner (2026-12-21): a notice blaming this network, where the network is not to blame, reads
+  // as there being no connection at all.
+  it("says a failure the network is not to blame for without blaming it, and tries again when asked", async () => {
+    let made = 0;
+    vi.stubGlobal("RTCPeerConnection", function Refusing(): never {
+      made += 1;
+      throw new Error("the answer is not the server's own");
+    });
+    const heard: string[] = [];
+    const located = { coreId: "k7xq2", bootstrapToken: "a-bootstrap-token", iceServers: [] };
+    const fetched = discovery({ "/locate": [200, located], "/dead-end": [204, {}] }, heard);
+    mounted = await mount(<DiscoveryGate start={linkStart} parts={partsOf(fetched)} />);
+    const page = mounted.container;
+    await settleUntil(() =>
+      page.textContent.includes("Something went wrong connecting to the server"),
+    );
+    expect(page.textContent).toContain("this network isn't to blame");
+    expect(page.textContent).not.toContain("Can't reach the server from this network");
+    expect(page.textContent).not.toContain("A VPN");
+    expect(buttonWithText(page, "Copy what happened")).toBeDefined();
+    const tried = made;
+    await click(buttonWithText(page, "Try again"));
+    await settleUntil(() => made > tried);
   });
 
   // The owner's Firefox 158 on a ThinkPad (2026-11-07; D441): ICE got through, DTLS never began, and
@@ -726,16 +756,4 @@ async function reachedWithNoWorker(): Promise<{
   };
   mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
   return { container: mounted.container, heard, isTried: () => isTried };
-}
-
-/**
- * A browser's peer connection that got as far as the owner's Firefox 158 did (2026-11-07): its ICE
- * through on a host pair, its secure connection never completed. Its failure is thrown as it is made,
- * standing in for the signed answer the connection would need to get that far.
- */
-function StalledAfterIce(): never {
-  throw new RtcUnconnected(
-    { ice: "connected", connection: "connecting", pair: "host to host (udp)" },
-    "did not connect in time",
-  );
 }
