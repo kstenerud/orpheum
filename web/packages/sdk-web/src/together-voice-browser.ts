@@ -351,9 +351,19 @@ function sentLevelReader(sending: ReadonlySet<RTCRtpSender>): {
 }
 
 /**
- * Resumes context at the person's next tap anywhere on page while it does not run: iOS suspends or
- * interrupts it as the microphone opens, and resumes it only from a gesture (WebKit 273511). Its
- * voices play through their elements meanwhile (playVoice).
+ * The events at which a browser lets a page start its sound, each of which resumes Web Audio
+ * (resumeAtTaps): a finger's tap activates the page only as it lifts, so Firefox for Android refused
+ * a resume at its touch's start, and a guest who tapped around the page heard no voice until Talk
+ * (the owner's test, 2026-12-21; idiosyncrasies.md, "A finger's pointerdown does not let a page
+ * start its sound"). A mouse's press and a key, a remote's included, activate it as they go down.
+ */
+export const resumingEvents = ["pointerdown", "pointerup", "keydown"] as const;
+
+/**
+ * Resumes context at the person's next tap or key anywhere on page while it does not run: iOS
+ * suspends or interrupts it as the microphone opens, and resumes it only from a gesture (WebKit
+ * 273511), and Firefox for Android makes it suspended where no gesture came before. Its voices play
+ * through their elements meanwhile (playVoice).
  */
 export function resumeAtTaps(
   context: {
@@ -362,18 +372,27 @@ export function resumeAtTaps(
     readonly addEventListener: (type: "statechange", listener: () => void) => void;
   },
   page: {
-    readonly addEventListener: (type: "pointerdown", listener: () => void) => void;
-    readonly removeEventListener: (type: "pointerdown", listener: () => void) => void;
+    readonly addEventListener: (
+      type: (typeof resumingEvents)[number],
+      listener: () => void,
+    ) => void;
+    readonly removeEventListener: (
+      type: (typeof resumingEvents)[number],
+      listener: () => void,
+    ) => void;
   },
 ): void {
   const resume = (): void => {
     void context.resume().catch(() => undefined);
   };
   const follow = (): void => {
-    if (context.state === "running" || context.state === "closed") {
-      page.removeEventListener("pointerdown", resume);
-    } else {
-      page.addEventListener("pointerdown", resume);
+    const isPlaying = context.state === "running" || context.state === "closed";
+    for (const type of resumingEvents) {
+      if (isPlaying) {
+        page.removeEventListener(type, resume);
+      } else {
+        page.addEventListener(type, resume);
+      }
     }
   };
   context.addEventListener("statechange", follow);

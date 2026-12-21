@@ -136,6 +136,7 @@ User-Agent (D263; the User-Agent is logged only).
 | `element.volume = x` is ignored. | [iOS: an element's volume is read-only to the page, and Web Audio output follows the ring/silent switch](#ios-an-elements-volume-is-read-only-to-the-page-and-web-audio-output-follows-the-ringsilent-switch) |
 | IPhone Safari's native HLS cannot be routed through Web Audio, so it cannot be given a gain | [iPhone Safari's native HLS cannot be routed through Web Audio, so it cannot be given a gain](#iphone-safaris-native-hls-cannot-be-routed-through-web-audio-so-it-cannot-be-given-a-gain) |
 | Voice goes silent after getUserMedia. | [iOS suspends the AudioContext as the microphone opens](#ios-suspends-the-audiocontext-as-the-microphone-opens) |
+| A guest heard no voice, tapping around the page did not bring it, and Talk did. | [A finger's pointerdown does not let a page start its sound](#a-fingers-pointerdown-does-not-let-a-page-start-its-sound) |
 | Chrome on an Android phone drew the film black, one line of it left, as soon as a subtitle came up with the overlay hidden; the overlay brought it back. | [Chrome on Android draws a playing video black under a fully opaque canvas over it](#chrome-on-android-draws-a-playing-video-black-under-a-fully-opaque-canvas-over-it) |
 | Subtitles drawn by JASSUB over the video vanished in fullscreen ("they stop showing when I switch to full screen mode"). | [iPhone video fullscreen is not the Fullscreen API, and it leaves page overlays behind](#iphone-video-fullscreen-is-not-the-fullscreen-api-and-it-leaves-page-overlays-behind) |
 | An iPhone in iOS's own full screen dropped back into the page, paused, as the Play page asked again for its sound. | [iOS ends a video's full screen once it is out of the document across a task](#ios-ends-a-videos-full-screen-once-it-is-out-of-the-document-across-a-task) |
@@ -1085,6 +1086,25 @@ User-Agent (D263; the User-Agent is logged only).
   it works only sometimes and routes playback to the receiver. [WebKit bug
   273511](https://bugs.webkit.org/show_bug.cgi?id=273511), "AudioContext stuck on Interrupted" (`resume()`
   does not help): NEW (all checked 2026-10-08).
+
+### A finger's pointerdown does not let a page start its sound
+
+- **Technology:** Firefox for Android, Web Audio; the HTML standard's user activation.
+- **Symptom:** a Watch Together guest on Firefox for Android heard nothing of the host's voice, and
+  tapping around the page did not bring it; pressing Talk did. Its `voiceMeasured` lines read
+  `playback=elementSuspended playedLevel=0` while `receivedLevel` was 0.1 to 0.25, then
+  `playback=webAudio` from the Talk tap on. Trying it again a few minutes later, it did not happen.
+- **Cause:** the voice's `AudioContext` was made with no gesture just before, so Firefox made it
+  suspended. `resumeAtTaps` resumed it only at `pointerdown`, and the standard's activation-triggering
+  input events are `keydown`, `mousedown`, a mouse's `pointerdown`, any other pointer's `pointerup`,
+  and `touchend`: a finger's `pointerdown` is not among them, so its `resume()` was refused. Inferred
+  from the standard; the device's console was not read. Why the voice's audio element, unmuted and
+  not refused, played nothing meanwhile is unexplained.
+- **What we do:** resume at every event in `resumingEvents` (`pointerdown`, `pointerup`, `keydown`).
+  `web/packages/sdk-web/src/together-voice-browser.ts` (`resumeAtTaps`).
+- **Evidence:** [owner] 2026-12-21, Firefox on Android, staging, guest joined by a link; the same
+  symptom on 2026-12-20, answered then by one context for the page (`pageVoiceContext`).
+  **[web]** [HTML, "activation triggering input event"](https://html.spec.whatwg.org/multipage/interaction.html#activation-triggering-input-event).
 
 
 ### iPhone video fullscreen is not the Fullscreen API, and it leaves page overlays behind

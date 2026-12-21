@@ -82,6 +82,32 @@ describe("Web Audio stopped by the browser", () => {
     }
     expect(taps.size).toBe(0);
   });
+
+  it("is resumed as a finger lifts and at a key, not only as a touch starts (the owner, 2026-12-21)", () => {
+    const context = {
+      state: "suspended",
+      resumed: 0,
+      resume: async (): Promise<void> => {
+        context.resumed += 1;
+        await Promise.resolve();
+      },
+      addEventListener: (): void => undefined,
+    };
+    const listening = new Map<string, () => void>();
+    resumeAtTaps(context, {
+      addEventListener: (type, listener) => {
+        listening.set(type, listener);
+      },
+      removeEventListener: (type) => {
+        listening.delete(type);
+      },
+    });
+    // Firefox for Android refuses a resume at a finger's pointerdown; the tap activates the page at
+    // its pointerup, and a remote's key at its keydown.
+    listening.get("pointerup")?.();
+    listening.get("keydown")?.();
+    expect(context.resumed).toBe(2);
+  });
 });
 
 describe("one tap for the film's sound and the voices (the owner, 2026-10-13)", () => {

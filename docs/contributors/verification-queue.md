@@ -6477,3 +6477,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
      as unlimited on both.
   (`web/apps/web/src/data-cap.ts`, `web/apps/web/src/data-cap-choices.tsx`,
   `internal/core/api/limited_networks.go`)
+- [ ] **VQ529** — A guest whose voice waits for a tap hears it from any tap on the page, on Firefox
+  for Android (idiosyncrasies.md, "A finger's pointerdown does not let a page start its sound"). The
+  tests fake the browser's audio; only Firefox on an Android phone says a finger's lift resumes it,
+  and the silence came only now and then. The owner, on staging, the Mac in Chrome as the host and
+  the Android phone in Firefox as the guest:
+  1. On the Mac, play a film and start Watch Together; on the phone, open the link and join, and
+     turn voice on at the Mac only. Talk at the Mac: report whether the phone hears it.
+  2. Whenever the phone hears nothing of the Mac, tap once on an empty part of the phone's page,
+     not on Talk: report whether the Mac's voice comes then.
+  (`web/packages/sdk-web/src/together-voice-browser.ts`)
