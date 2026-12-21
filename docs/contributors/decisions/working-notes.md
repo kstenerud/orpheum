@@ -41792,3 +41792,27 @@ two of them blocking. The owner: "I agree with your proposal", which is §9–§
 
 The review's record of what reads today's form (both parsers, the fragment's readers, the writers,
 the test vectors, safe32's dashed writer) is the build's checklist, kept in its brief.
+
+## D777 — A television's bar is the computer's, its controls in the arrows, amending D774 §1
+
+**Decided by the owner** (2026-12-21), on seeing the slim bar D774 §1 built ("feat(web): a television
+has the bar of what plays, out of the page's arrows"): "I want the bottom bar to behave similarly to
+how it behaves on a desktop browser when arrow key navigation is done. For example if you went to the
+left rail, pressed down to reach the "You" item, then pressed right, you'd start to navigate along
+the rail. If you went up from there, you'd go to the nearest adjacent item in the main view area."
+And: "We still need the X button because that button isn't about play/pause. The transport might as
+well be there for completeness sake, even though pressing play would start playing whatever is
+currently shown in the bar." The rest the lead proposed, and the owner took it ("Yes, same as
+desktop").
+
+1. **The bar's controls are in the arrows,** by D775's rule as every control: Right from the rail's
+   last row goes into the bar, Left and Right go along it, Up goes to the nearest control above.
+   **Amends D774 §1**, whose page arrows never reached the bar and whose pill was the navigation
+   panel's last row; neither the row nor its dialog is built.
+2. **It is the computer's bar** (D766): ×, the transport, what plays and the pill, inside the
+   television's safe margins (D722 §11). Idle, it shows the film last played with ▶, as on a computer;
+   a guest's bar is a computer guest's; a Play page draws none, its overlay holding the pill
+   (D752 §14).
+3. **Talk shows only where the television has a microphone.**
+4. **The bar still covers no focused control:** the page keeps room at its foot as tall as the bar
+   (`coversBottomAttribute`).
