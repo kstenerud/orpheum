@@ -109,8 +109,9 @@ func samePart(was, is part) bool {
 
 // unlockTelling lets the mutex go, then publishes to castEnded each cast ended while it was held
 // (endCast), by ctx, the context of the call that ended it (D621 step 2), and tells onCastMoved each
-// cast moved, and onPartChanged each person whose part in a session changed, as one ended with its
-// session (endSession) or otherwise (partsChanged), so a listener may call the hub. It is one of the two
+// cast moved, then its devices left behind (tellMovedDevices), and onPartChanged each person whose
+// part in a session changed, as one ended with its session (endSession) or otherwise (partsChanged),
+// so a listener may call the hub. It is one of the two
 // places the mutex is let go, with unlockNothingToTell, which a method without a ctx uses
 // (TestArch_TheHubsMutexIsLetGoInOnePlace): every method that takes the lock and has a ctx lets it
 // go here, so none can end a cast or a session, or change a person's part, and leave it untold.
@@ -124,6 +125,7 @@ func (hub *Hub) unlockTelling(ctx context.Context) {
 	}
 	for _, each := range moved {
 		hub.onCastMoved(ctx, each)
+		hub.tellMovedDevices(each)
 	}
 	for _, userID := range changed {
 		hub.onPartChanged(userID)

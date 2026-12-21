@@ -443,6 +443,48 @@ describe("a Chromecast plays its cast's film along with the session as every pla
     stop();
   });
 
+  // Its person's Watch Together session ended, and the cast went on in a session of its own (D555
+  // §7): the Chromecast loaded its film again, and its sender's bar lost it (the owner, 2026-12-21).
+  it("plays on as its cast moves to another session with its film, put on there from where it is", async () => {
+    const inSession = (fields: object): string => {
+      const message = JSON.parse(receiveFilm7) as { receive: object };
+      return JSON.stringify({
+        ...message,
+        receive: { ...message.receive, sessionId: 1, ...fields },
+      });
+    };
+    const { sockets, sent, closed, started, video, stop } = await leadingFilm7({}, inSession({}));
+    await video.play();
+    const [live] = sockets;
+    live?.onMessage(inSession({ sessionId: 5, positionMs: 20_000 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(started).toHaveLength(1);
+    expect(closed.count).toBe(1);
+    expect(sockets).toHaveLength(3);
+    sent.length = 0;
+    const moved = sockets[2];
+    moved?.onOpen();
+    moved?.onMessage(
+      JSON.stringify({
+        type: "welcome",
+        rights: noRight,
+        tuning: startingTuning,
+        seq: 1,
+        sessionId: 5,
+        memberId: 3,
+        deviceId: 12,
+        group: { state: "playing", positionMs: 29_000, rate: 1, fileId: 7 },
+        roster: [{ id: 3, name: "Karl", devices: [{ id: 12, role: "video", isLeader: true }] }],
+      }),
+    );
+    const commands = sent
+      .map((text) => JSON.parse(text) as { type?: string; command?: string; positionMs?: number })
+      .filter((frame) => frame.type === "command");
+    expect(commands[0]).toMatchObject({ command: "changeItem", positionMs: 30_000 });
+    expect(commands.some((each) => each.command === "pause")).toBe(false);
+    stop();
+  });
+
   it("joins another session its cast is handed in, told by the session the core names", async () => {
     const inSession = (fields: object): string => {
       const message = JSON.parse(receiveFilm7) as { receive: object };

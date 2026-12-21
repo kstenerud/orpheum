@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { CastToReceive } from "@orpheum/sdk/live-connection";
+import type { GroupView } from "@orpheum/sdk/together";
+
+// What the receiver decides from what it is handed and what its session says, apart from the
+// device that carries it out (device.ts).
+
+/**
+ * What the receiver does to have the session's film on its player: the group's film loaded at where
+ * the group stands now, or none stopped. Playing, pausing and seeking along are the SDK's follower's
+ * (followGroup), as on the Play page and a browser receiver (D555 §3).
+ */
+export type FilmStep =
+  | {
+      readonly step: "load";
+      readonly fileId: number;
+      /** The title it plays as, the group's (B0 question 20). */
+      readonly itemId?: number | undefined;
+      readonly positionMs: number;
+    }
+  | { readonly step: "stop" };
+
+/**
+ * The group the receiver follows: none while it is not yet on handedFileId, the film the cast
+ * handed, which the receiver itself puts on the session it leads (putOnCommands); until then the
+ * group plays nothing, which is no stop.
+ */
+export function groupToFollow(
+  group: GroupView | undefined,
+  handedFileId: number,
+): GroupView | undefined {
+  return handedFileId !== 0 && group?.fileId !== handedFileId ? undefined : group;
+}
+
+/**
+ * The step that has the receiver's player, playing playingFileId (0 for none), on the group's film,
+ * expectedMs being where the group stands now: its film loaded at that position, or none stopped;
+ * nothing where it plays the group's film already, or before it is told the group.
+ */
+export function filmToFollow(
+  group: GroupView | undefined,
+  expectedMs: number | undefined,
+  playingFileId: number,
+): FilmStep | undefined {
+  if (group === undefined || group.fileId === playingFileId) {
+    return undefined;
+  }
+  if (group.fileId === 0) {
+    return { step: "stop" };
+  }
+  const positionMs = Math.max(0, expectedMs ?? group.positionMs);
+  return { step: "load", fileId: group.fileId, itemId: group.itemId, positionMs };
+}
+
+/**
+ * What a cast handed to the receiver asks of it, taken being the cast it plays in, the session it
+ * plays it in, that session's credential, and the film that cast last handed it: a new cast taken;
+ * the same cast moved to another session, joined (its person started, joined or left a Watch
+ * Together session, and the cast went with them, D555 §7: a receiver staying in the session it left
+ * is silent in the new one, and its cast ends as gone); the same cast's film changed, put on (the
+ * person played another on the sender, D364 §3, or nothing, ready for the next, §5); or nothing, the
+ * same cast, session and film handed again as the connection came back. A move is told by the session
+ * the core names; the core keeps the credential while the cast stays in its session, but makes a new
+ * one too where it no longer admits the last, so a new one alone is no move (the Chromecast on
+ * production, v0.8.26, went black and loaded its film again at every hand). From a core that names no
+ * session, by the credential.
+ */
+export function handedWhat(
+  handed: Pick<CastToReceive, "castId" | "fileId" | "membershipCredential" | "sessionId">,
+  taken: {
+    readonly castId: number | undefined;
+    readonly credential: string;
+    readonly sessionId?: number | undefined;
+    readonly fileId: number;
+  },
+): "take" | "join" | "putOn" | "same" {
+  if (handed.castId !== taken.castId) {
+    return "take";
+  }
+  const isMoved =
+    handed.sessionId === undefined || taken.sessionId === undefined
+      ? handed.membershipCredential !== taken.credential
+      : handed.sessionId !== taken.sessionId;
+  if (isMoved) {
+    return "join";
+  }
+  return handed.fileId === taken.fileId ? "same" : "putOn";
+}

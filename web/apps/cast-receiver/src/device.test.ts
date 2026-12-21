@@ -12,7 +12,8 @@ import { castReportEveryMs } from "@orpheum/sdk/together-connection";
 import { putOnCommands } from "@orpheum/sdk/together-put-on";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CastDevice, filmToFollow, groupToFollow, handedWhat } from "./device.ts";
+import { filmToFollow, groupToFollow, handedWhat } from "./cast-steps.ts";
+import { CastDevice } from "./device.ts";
 import { reachedAt } from "./reach.ts";
 
 /** A group as the server tells it, playing fileId at positionMs. */

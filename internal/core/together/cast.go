@@ -569,8 +569,9 @@ func (hub *Hub) castsLeave(from *session, gone *member, reason string) {
 
 // moveCastAlone moves the cast, a part in a Watch Together session, to a session of one of its own,
 // whose id it takes, playing what it played from where it stood (D88, D555 §7): its devices leave
-// the session told nothing, to be handed their new part (onCastMoved), and its credentials go with
-// it, so a device saying hello by one comes to the cast where it is now. The caller holds the mutex.
+// the session told nothing yet, to be handed their new part (onCastMoved) and then told it moved
+// (tellMovedDevices); and its credentials go with it, so a device saying hello by one comes to the
+// cast where it is now. The caller holds the mutex.
 func (hub *Hub) moveCastAlone(cast *casting) {
 	where, caster := hub.castersPart(cast)
 	if where == nil {
@@ -594,6 +595,24 @@ func (hub *Hub) moveCastAlone(cast *casting) {
 	hub.movedToTell = append(hub.movedToTell, EndedCast{CastID: cast.id, UserID: cast.userID})
 	hub.logger.Info("watch together: a cast left its caster's part, to play alone", slogx.EventKey, "togetherCastLeft",
 		"castId", cast.id, sessionIDAttribute, where.id)
+}
+
+// tellMovedDevices tells each device the cast moved left behind in the session it took a part in
+// (moveCastAlone) that it moved, as a move into a part tells them (letMovedGo), once onCastMoved has
+// weighed it and it plays on: the remote reads its credential anew and joins the cast where it is
+// now (the owner, 2026-12-21, whose bar, told nothing, held a connection no session did, and its
+// pause went nowhere). A cast ended meanwhile told them its end.
+func (hub *Hub) tellMovedDevices(moved EndedCast) {
+	hub.mutex.Lock()
+	defer hub.unlockNothingToTell()
+	cast, found := hub.casts[moved.CastID]
+	if !found || cast.userID != moved.UserID {
+		return
+	}
+	for _, each := range cast.movedDevices {
+		each.send(Outbound{Type: MessageEnded, Reason: CastMoved})
+	}
+	cast.movedDevices = nil
 }
 
 // letCastGo takes back the credentials of the cast castID from its caster and lets go each device

@@ -6496,3 +6496,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
      without stopping or going back.
   3. Once the Chromecast plays: report whether it is at the phone's place, within a second or two.
   (`internal/core/together/group.go`, `internal/core/together/cast_handed.go`)
+- [ ] **VQ531** — A cast plays on, and its bar keeps it, as the Watch Together session it was part of
+  ends (D555 §7). The tests fake the receiver's player and the bar's connection; only a Chromecast
+  says the film is not loaded again. The owner, on staging, the Mac in Chrome as the host and the
+  Android phone in Firefox as the guest:
+  1. On the Mac, play a film and start Watch Together; on the phone, join. On the Mac, cast to the
+     Chromecast and let it play.
+  2. On the Mac, end the Watch Together session: report whether the Chromecast plays on without
+     going black or loading again.
+  3. On the Mac, pause and play from the bottom bar: report whether the Chromecast pauses and plays.
+  (`internal/core/together/cast.go`, `web/apps/cast-receiver/src/device.ts`)

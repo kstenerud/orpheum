@@ -19,7 +19,7 @@ import { leavePlayback, type LeftFor } from "@orpheum/sdk/playback-request";
 import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
 import { dataOrThrow, reportFailure, failureText } from "@orpheum/sdk/problem";
 import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
-import { everyRight, type GroupView } from "@orpheum/sdk/together";
+import { everyRight } from "@orpheum/sdk/together";
 import {
   castReportEveryMs,
   createTogetherConnection,
@@ -34,6 +34,8 @@ import type {
 } from "@orpheum/sdk/together-connection-abilities";
 import { expectedGroupPositionMs } from "@orpheum/sdk/together-connection-snapshot";
 import { followGroup, tellsNoFilmHere } from "@orpheum/sdk/together-follow-group";
+
+import { filmToFollow, groupToFollow, handedWhat } from "./cast-steps.ts";
 import { putOnCommands } from "@orpheum/sdk/together-put-on";
 import { waitMs } from "@orpheum/sdk/wait-ms";
 import { NextWarmUp } from "@orpheum/sdk/warm-up";
@@ -106,88 +108,6 @@ type CastSession = TogetherConnection &
  * actually capable of. Anything it can do, I want."), its volume the Cast device's own, which its
  * remote sets through the cast's session as every other control (D557 §5).
  */
-
-/**
- * What the receiver does to have the session's film on its player: the group's film loaded at where
- * the group stands now, or none stopped. Playing, pausing and seeking along are the SDK's follower's
- * (followGroup), as on the Play page and a browser receiver (D555 §3).
- */
-export type FilmStep =
-  | {
-      readonly step: "load";
-      readonly fileId: number;
-      /** The title it plays as, the group's (B0 question 20). */
-      readonly itemId?: number | undefined;
-      readonly positionMs: number;
-    }
-  | { readonly step: "stop" };
-
-/**
- * The group the receiver follows: none while it is not yet on handedFileId, the film the cast
- * handed, which the receiver itself puts on the session it leads (putOnCommands); until then the
- * group plays nothing, which is no stop.
- */
-export function groupToFollow(
-  group: GroupView | undefined,
-  handedFileId: number,
-): GroupView | undefined {
-  return handedFileId !== 0 && group?.fileId !== handedFileId ? undefined : group;
-}
-
-/**
- * The step that has the receiver's player, playing playingFileId (0 for none), on the group's film,
- * expectedMs being where the group stands now: its film loaded at that position, or none stopped;
- * nothing where it plays the group's film already, or before it is told the group.
- */
-export function filmToFollow(
-  group: GroupView | undefined,
-  expectedMs: number | undefined,
-  playingFileId: number,
-): FilmStep | undefined {
-  if (group === undefined || group.fileId === playingFileId) {
-    return undefined;
-  }
-  if (group.fileId === 0) {
-    return { step: "stop" };
-  }
-  const positionMs = Math.max(0, expectedMs ?? group.positionMs);
-  return { step: "load", fileId: group.fileId, itemId: group.itemId, positionMs };
-}
-
-/**
- * What a cast handed to the receiver asks of it, taken being the cast it plays in, the session it
- * plays it in, that session's credential, and the film that cast last handed it: a new cast taken;
- * the same cast moved to another session, joined (its person started, joined or left a Watch
- * Together session, and the cast went with them, D555 §7: a receiver staying in the session it left
- * is silent in the new one, and its cast ends as gone); the same cast's film changed, put on (the
- * person played another on the sender, D364 §3, or nothing, ready for the next, §5); or nothing, the
- * same cast, session and film handed again as the connection came back. A move is told by the session
- * the core names; the core keeps the credential while the cast stays in its session, but makes a new
- * one too where it no longer admits the last, so a new one alone is no move (the Chromecast on
- * production, v0.8.26, went black and loaded its film again at every hand). From a core that names no
- * session, by the credential.
- */
-export function handedWhat(
-  handed: Pick<CastToReceive, "castId" | "fileId" | "membershipCredential" | "sessionId">,
-  taken: {
-    readonly castId: number | undefined;
-    readonly credential: string;
-    readonly sessionId?: number | undefined;
-    readonly fileId: number;
-  },
-): "take" | "join" | "putOn" | "same" {
-  if (handed.castId !== taken.castId) {
-    return "take";
-  }
-  const isMoved =
-    handed.sessionId === undefined || taken.sessionId === undefined
-      ? handed.membershipCredential !== taken.credential
-      : handed.sessionId !== taken.sessionId;
-  if (isMoved) {
-    return "join";
-  }
-  return handed.fileId === taken.fileId ? "same" : "putOn";
-}
 
 /**
  * What the receiver asks to play: the device's own codecs, by no container of a file's own, so the
@@ -267,6 +187,10 @@ export class CastDevice {
   private startingPanels: FilmPanels | undefined;
   /** The SDK's follower of the session's group for the film playing, or the telling of none. */
   private stopFollowing: (() => void) | undefined;
+  /** The film followed in the cast's session, its playback's decision and its panels. */
+  private followed:
+    | { readonly fileId: number; readonly decision: PlaybackDecision; readonly panels: FilmPanels }
+    | undefined;
   /** The film's sound and subtitles as its remote works them, and the stopping of its working. */
   private panels: { readonly picture: ReceiverPicturePanel; readonly stop: () => void } | undefined;
   private playingFileId = 0;
@@ -420,6 +344,9 @@ export class CastDevice {
     }
     if (what === "take") {
       this.receive(handed);
+    } else if (what === "join" && this.isPlaying(handed.fileId)) {
+      this.options.note(`cast ${String(handed.castId)} moved to another session, playing on`);
+      this.moveOn(handed);
     } else if (what === "join") {
       this.options.note(`cast ${String(handed.castId)} moved to another session`);
       // Played again there, its film is another playback; the one here is let go of.
@@ -458,8 +385,54 @@ export class CastDevice {
     this.together?.sayHelloBy(credential);
   }
 
+  /** Whether the film fileId plays here now, followed in the cast's session (followTheGroup). */
+  private isPlaying(fileId: number): boolean {
+    return fileId !== 0 && this.followed?.fileId === fileId;
+  }
+
+  /**
+   * Moves the cast to the session it is handed in, the film it plays there the one playing here: the
+   * film plays on, its playback kept, and is put on the new session from where it is now, followed
+   * there. Its person's Watch Together session ended, and the cast went on in a session of its own
+   * (D555 §7): the receiver loaded its film again, and its sender's bar lost it (the owner,
+   * 2026-12-21).
+   */
+  private moveOn(handed: CastToReceive): void {
+    const followed = this.followed;
+    if (followed === undefined) {
+      return;
+    }
+    const { video } = this.options;
+    this.stopFollowing?.();
+    this.stopFollowing = undefined;
+    this.panels?.stop(); // worked by the session left; its picture stays on
+    this.panels = undefined;
+    const left = this.together;
+    this.together = undefined;
+    left?.close();
+    const together = this.connect(handed);
+    this.handedFileId = handed.fileId;
+    this.followTheGroup(followed.fileId, followed.decision, followed.panels);
+    this.toPutOn = putOnCommands(
+      { fileId: handed.fileId, itemId: handed.itemId },
+      Math.round(video.currentTime * 1000),
+      video.paused,
+    );
+    this.putOn();
+    together.setCastState("running");
+  }
+
   /** Joins the session the cast is handed in, and plays its film there. */
   private join(handed: CastToReceive): void {
+    const together = this.connect(handed);
+    // Nothing on yet, it still says where it is: a castee silent for 20 s ends its cast (D555 §3).
+    this.stopFollowing = tellsNoFilmHere(together);
+    together.setCastState("starting"); // running once its film plays, or at once for none (D555 §4)
+    this.hand(handed);
+  }
+
+  /** Connects to the session the cast is handed in, by its credential, as the cast's session. */
+  private connect(handed: CastToReceive): CastSession {
     const { token, reached } = this.options;
     this.credential = handed.membershipCredential;
     this.sessionId = handed.sessionId;
@@ -476,11 +449,8 @@ export class CastDevice {
       this.follow(together);
     });
     this.together = together;
-    // Nothing on yet, it still says where it is: a castee silent for 20 s ends its cast (D555 §3).
-    this.stopFollowing = tellsNoFilmHere(together);
-    together.setCastState("starting"); // running once its film plays, or at once for none (D555 §4)
     together.open();
-    this.hand(handed);
+    return together;
   }
 
   /**
@@ -712,6 +682,7 @@ export class CastDevice {
       return;
     }
     this.stopFollowing?.();
+    this.followed = { fileId, decision, panels: { sound, picture } };
     const stopSound = workedByTheRemote(together.subscribeToSoundChoices, sound, {
       cast: together,
       led: together,
@@ -754,6 +725,7 @@ export class CastDevice {
     this.stopFollowing?.();
     this.stopFollowing = undefined;
     this.stopPanels();
+    this.followed = undefined;
     if (this.together !== undefined) {
       this.stopFollowing = tellsNoFilmHere(this.together);
     }

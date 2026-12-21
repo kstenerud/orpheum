@@ -100,6 +100,33 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 	}
 }
 
+// A cast that was a part in a Watch Together session moves to a session of its own as the session
+// ends (D555 §7), and tells each of its devices there that it moved, as a move into a part does: the
+// remote reads its credential anew and joins the cast where it is now. Told nothing, the sender's bar
+// kept a connection no session held, whose pause went nowhere (the owner, 2026-12-21).
+func TestCast_MovingOutOfAnEndedSessionTellsTheCastsDevicesTheCastMoved(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	stage.command(t, host, CommandChangeItem, 7)
+	stage.ready(t, host, false)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, receiverBox := stage.attach(t, cast.ReceiverCredential, RoleVideo)
+	_, remoteBox := stage.attach(t, cast.SenderCredential, RolePanel)
+	if err = stage.hub.End(t.Context(), stage.opened.SessionID, stage.owner.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if sessionID, _ := stage.hub.CastPart(cast.CastID, stage.owner.UserID); sessionID == stage.opened.SessionID {
+		t.Fatalf("the cast is still a part in the ended session %d", sessionID)
+	}
+	for device, box := range map[string]*inbox{"receiver": receiverBox, "remote": remoteBox} {
+		wantToldMoved(t, "the "+device, box)
+	}
+}
+
 // wantToldMoved checks the device whose messages box holds, named who, was told one end, CastMoved.
 func wantToldMoved(t *testing.T, who string, box *inbox) {
 	t.Helper()
