@@ -90,6 +90,31 @@ cannot reach the page, so once OK leaves focus behind the test can only fail.
 into the list only if the list is drawn by then (a race a loaded machine loses), against D755 §1's
 "with focus on the page". If the code is right to leave it, the fallback's key is Right, not Left.
 
+### F6 — `popover.browser.test.tsx`, a pop-up on a phone's screen keeps clear of the edges, 🔈 by hover, in Chromium
+
+**Seen as:** `AssertionError: expected 0 to be greater than or equal to 7`
+
+The second `expectClearOfTheEdges` (`popover.browser.test.tsx:179`), on 🔈 opened by hover: its
+box's left was 0, not yet laid at its button.
+
+**Occurrences:**
+- 2026-12-21 05:50 UTC, `make check`'s browser-mode tests in the main checkout, at a load of 23.9
+  (a staging deploy beside it), "its button at the top left"; the one failure of 951. Then the file
+  alone, three runs at a load near 14: passed, failed (the same line), passed. `known_flakes.py`
+  named F3 and F5 for it, both falsely: their names are in the passing tests' stderr headers (F3's
+  **Named falsely**).
+
+**Cause, read from the code:** the modal layer opens the dialog in a layout effect
+(`modal-layer.ts`, `useModalLayer`), and `usePlacedAtOpener` (`popover-placing.ts`) lays it at its
+button in a passive effect, after what it holds has focused its choice. A render from a hover, not
+a discrete input, may be painted before passive effects run, so the pop-up can be drawn, and
+measured, one frame at its unplaced spot: the test polls only for `dialog[open]`. If so a person
+may see it flash at the screen's corner too; that is not yet seen on a device.
+
+**Next step:** confirm by the test polling `dialog[open][data-placed]` and passing under load; then
+the owner's call (put to the owner, 2026-12-21): lay it in a layout effect as it opens, and again
+after its content focuses, so no frame is drawn unplaced.
+
 ### F4 — `together.spec.ts`, "the group plays on from one episode into the next together" (D339), in Chromium
 
 **Seen as:** `plays on from one episode into the next together`
