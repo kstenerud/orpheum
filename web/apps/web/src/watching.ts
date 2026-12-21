@@ -55,8 +55,8 @@ export interface StartAsked {
 const pageStarts = { count: 0 };
 
 /**
- * What this page adds to each of its own asks (OwnAskExtras): its start's number, the device's
- * network kind for its data cap, and whether its sound through Web Audio plays late.
+ * What this page adds to each of its own asks (OwnAskExtras): its start's number, whether the
+ * device's network is limited and its kind, and whether its sound through Web Audio plays late.
  */
 async function pagesAskExtras(): Promise<OwnAskAdded> {
   pageStarts.count += 1;
@@ -69,8 +69,10 @@ async function pagesAskExtras(): Promise<OwnAskAdded> {
     // This device's sound through Web Audio plays too late to raise a sound by: a raise levelling
     // wants is its ladder's sound's (D436).
     ...(isWebAudioLate(soundLatencyMemory()) ? { isWebAudioLate: true } : {}),
-    // The core applies the device's data cap for this kind of network (D493): a rung of its ladder
-    // (D488), or the film's own file its person chose where the cap is at or above its rate (D491).
+    // On a limited network the core applies the person's quality for limited networks (D769): a rung
+    // of its ladder (D488), or the film's own file chosen where the cap is at or above its rate
+    // (D491). The network's kind is for the core's log.
+    isNetworkLimited: caps.isLimited(),
     networkKind: caps.kind(),
   };
 }

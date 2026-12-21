@@ -25,14 +25,17 @@ export type OwnAskCause = NonNullable<PlaybackAsked["cause"]>;
 
 /**
  * What a device's player adds to each own ask, read as it is asked: the web's page counts its starts,
- * says its network's kind for the data cap it keeps (D493), having written a cap just chosen first,
- * and says when its sound through Web Audio plays too late to raise a sound by (D436). A Google Cast
+ * says whether its network is limited, so the person's quality for limited networks caps it (D769),
+ * having written a quality just chosen first, and its network's kind for the log, and says when its sound through Web Audio plays too late to raise a sound by (D436). A Google Cast
  * receiver adds none.
  */
 export type OwnAskExtras = () => Promise<OwnAskAdded>;
 
 /** The fields OwnAskExtras adds to an own ask. */
-export type OwnAskAdded = Pick<PlaybackAsked, "pageStarts" | "isWebAudioLate" | "networkKind">;
+export type OwnAskAdded = Pick<
+  PlaybackAsked,
+  "pageStarts" | "isWebAudioLate" | "isNetworkLimited" | "networkKind"
+>;
 
 /** A person's own playback of a file, as a player asks for it. */
 export interface OwnAsk {

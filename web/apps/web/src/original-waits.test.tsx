@@ -100,6 +100,7 @@ describe("a film on its ladder waiting for the original its person chose", () =>
     const link = { kbps: 9600 as number | undefined };
     const carried: string[] = [];
     const caps = new DataCaps(heldStorage().storage, undefined);
+    caps.markLimited(true); // a limited network, its cap the person's quality (D769)
     caps.choose(1200);
     mounted = await mount(<Waiting link={link} isWaiting caps={caps} carried={carried} />);
     await waitFor(originalAfterLinkCarriesMs * 2);

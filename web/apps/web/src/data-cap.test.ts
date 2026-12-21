@@ -6,16 +6,31 @@ import { describe, expect, it } from "vitest";
 import {
   connectionOf,
   DataCaps,
-  dataCapsKey,
+  defaultLimitedKbps,
   gbPerHourOf,
   isWithinCap,
+  type KeepOnCore,
+  limitedKbpsKey,
   networkKindOf,
+  networkLimitedKey,
   rungUnderCap,
 } from "./data-cap.ts";
 import { FakeConnection, heldStorage } from "./test-data-cap.ts";
 
 /** The core's default ladder on a node encoding on a GPU, each rung with its 96 kb/s sound. */
 const defaultRungsKbps = [496, 796, 1296, 2096, 3096, 6096];
+
+/** A keeping on the core that holds each change it is sent. */
+function keptOnCore(): { readonly keep: KeepOnCore; readonly sent: unknown[] } {
+  const sent: unknown[] = [];
+  return {
+    sent,
+    keep: async (change) => {
+      await Promise.resolve();
+      sent.push(change);
+    },
+  };
+}
 
 describe("the kind of network a device is on (D488)", () => {
   it("is what navigator.connection's type says, never guessed where it says nothing", () => {
@@ -35,17 +50,22 @@ describe("the kind of network a device is on (D488)", () => {
   });
 });
 
-describe("a device's data caps (D488)", () => {
-  it("start at No limit for every kind of network (the owner, 2026-11-14)", () => {
+describe("the cap a film plays under (D769)", () => {
+  it("is none on an unlimited network, and the person's quality, Data saver's until chosen, on mobile data", () => {
     const { storage } = heldStorage();
-    for (const type of ["wifi", "cellular", undefined]) {
-      expect(new DataCaps(storage, new FakeConnection(type)).capKbps()).toBeUndefined();
+    for (const type of ["wifi", "ethernet", undefined]) {
+      const caps = new DataCaps(storage, new FakeConnection(type));
+      expect(caps.isLimited()).toBe(false);
+      expect(caps.capKbps()).toBeUndefined();
     }
     expect(new DataCaps(storage, undefined).capKbps()).toBeUndefined();
+    const onMobile = new DataCaps(storage, new FakeConnection("cellular"));
+    expect(onMobile.isLimited()).toBe(true);
+    expect(onMobile.capKbps()).toBe(defaultLimitedKbps);
   });
 
-  it("keep one cap for Wi-Fi and one for mobile data, and play by the one for the network the device moves to", () => {
-    const { storage, held } = heldStorage();
+  it("is one quality for every limited network, kept across instances, and none where no limit is chosen", () => {
+    const { storage } = heldStorage();
     const connection = new FakeConnection("cellular");
     const caps = new DataCaps(storage, connection);
     let told = 0;
@@ -55,110 +75,126 @@ describe("a device's data caps (D488)", () => {
     caps.choose(496);
     expect(caps.capKbps()).toBe(496);
     connection.moveTo("wifi");
-    expect(caps.kind()).toBe("wifi");
-    expect(caps.capKbps()).toBeUndefined();
-    caps.choose(3096);
-    connection.moveTo("cellular");
+    expect(caps.capKbps()).toBeUndefined(); // an unlimited network plays with no cap
+    caps.markLimited(true); // said limited on this device, whose address the core has not named
     expect(caps.capKbps()).toBe(496);
+    expect(new DataCaps(storage, new FakeConnection("wifi")).capKbps()).toBe(496);
+    caps.choose(undefined);
+    expect(caps.capKbps()).toBeUndefined();
     expect(told).toBe(4);
-    expect(JSON.parse(held.get(dataCapsKey) ?? "")).toEqual({ mobile: 496, wifi: 3096 });
     stop();
-    connection.moveTo("wifi");
+    connection.moveTo("cellular");
     expect(told).toBe(4);
   });
 
-  it("keep a cap of their own where the browser says nothing of the network, and lift one by No limit", () => {
-    const { storage } = heldStorage();
-    const caps = new DataCaps(storage, undefined);
-    caps.choose(1296);
-    expect(new DataCaps(storage, undefined).capKbps()).toBe(1296);
-    expect(new DataCaps(storage, new FakeConnection("wifi")).capKbps()).toBeUndefined();
-    caps.choose(undefined);
-    expect(caps.capKbps()).toBeUndefined();
+  it("on mobile data is lifted only by the person's word on this device", () => {
+    const { storage, held } = heldStorage();
+    const caps = new DataCaps(storage, new FakeConnection("cellular"));
+    caps.settleWithCore({ limitedKbps: 796, isNetworkLimited: false }, keptOnCore().keep);
+    expect(caps.capKbps()).toBe(796); // mobile data, whatever the core says of its address
+    expect(caps.isRemembered()).toBe(false);
+    caps.markLimited(false);
+    expect(caps.isLimited()).toBe(false);
+    expect(held.get(networkLimitedKey)).toBe("0");
+    caps.markLimited(true);
+    expect(caps.capKbps()).toBe(796);
+    expect(held.has(networkLimitedKey)).toBe(false);
   });
 
   // A copy gone bad was read as none without a word to the core's log (D494).
-  it("read anything kept that is not a rate as none, and tell the core's log", () => {
+  it("reads a kept quality that is no rate as the default, and tells the core's log", () => {
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
     const { storage, held } = heldStorage();
-    const caps = new DataCaps(storage, undefined);
-    const bad = ["{", "7", "null", '{"unknown":-5}', '{"unknown":"1296"}'];
+    const caps = new DataCaps(storage, new FakeConnection("cellular"));
+    const bad = ["", "-5", "12.5", "fast", "0"];
     for (const kept of bad) {
-      held.set(dataCapsKey, kept);
-      expect(caps.capKbps()).toBeUndefined();
-      expect(caps.capKbps()).toBeUndefined();
-      expect(held.has(dataCapsKey)).toBe(false);
+      held.set(limitedKbpsKey, kept);
+      expect(caps.capKbps()).toBe(defaultLimitedKbps);
+      expect(caps.capKbps()).toBe(defaultLimitedKbps);
+      expect(held.has(limitedKbpsKey)).toBe(false);
     }
-    held.set(dataCapsKey, '{"unknown":1296}');
-    expect(caps.capKbps()).toBe(1296);
+    held.set(limitedKbpsKey, "2096");
+    expect(caps.capKbps()).toBe(2096);
     sendFailuresTo(() => undefined);
-    expect(sent.filter((text) => text.startsWith("the device's kept data caps"))).toHaveLength(
-      bad.length,
-    );
+    expect(
+      sent.filter((text) => text.startsWith("the device's kept quality for limited networks")),
+    ).toHaveLength(bad.length);
   });
 });
 
-describe("a device's data caps, the core's with a copy in its browser (D493)", () => {
-  it("take the core's into the copy at each read of who is signed in, telling who listens", () => {
+describe("the person's limits, the core's with a copy in the browser (D769)", () => {
+  it("take the core's quality at each read of who is signed in, telling who listens", () => {
     const { storage, held } = heldStorage();
     const caps = new DataCaps(storage, new FakeConnection("cellular"));
-    caps.choose(796);
+    caps.choose(796); // before the core is known: kept here alone
     let told = 0;
     caps.subscribe(() => {
       told += 1;
     });
-    const sent: unknown[] = [];
-    caps.settleWithCore({ mobileKbps: 496, wifiKbps: 3096 }, (kept) => {
-      sent.push(kept);
-      return Promise.resolve();
-    });
-    expect(caps.capKbps()).toBe(496);
-    expect(JSON.parse(held.get(dataCapsKey) ?? "{}")).toEqual({ wifi: 3096, mobile: 496 });
+    const { keep, sent } = keptOnCore();
+    caps.settleWithCore({ limitedKbps: 2096 }, keep);
+    expect(caps.capKbps()).toBe(2096);
+    expect(held.get(limitedKbpsKey)).toBe("2096");
     expect(told).toBe(1);
-    expect(sent).toEqual([]);
-    caps.settleWithCore({ mobileKbps: 496, wifiKbps: 3096 }, (kept) => {
-      sent.push(kept);
-      return Promise.resolve();
-    });
+    caps.settleWithCore({ limitedKbps: 2096 }, keep);
     expect(told).toBe(1); // the same read again changes nothing
+    caps.settleWithCore({ limitedKbps: 0 }, keep); // the core's 0 is no limit
+    expect(caps.capKbps()).toBeUndefined();
+    expect(sent).toEqual([]);
   });
 
-  it("keep the latest choice on the core too, one write at a time, once the core is known", async () => {
-    const caps = new DataCaps(heldStorage().storage, new FakeConnection("wifi"));
-    caps.choose(6096); // before the core is known: kept here alone
-    const sent: unknown[] = [];
-    caps.settleWithCore({ wifiKbps: 2096 }, async (kept) => {
-      await Promise.resolve();
-      sent.push(kept);
-    });
-    caps.choose(1296);
+  it("keep the latest quality chosen on the core, one write at a time, no limit as 0", async () => {
+    const caps = new DataCaps(heldStorage().storage, new FakeConnection("cellular"));
+    const { keep, sent } = keptOnCore();
+    caps.settleWithCore({ limitedKbps: 1296 }, keep);
+    caps.choose(2096);
     await caps.written();
-    expect(sent).toEqual([{ wifiKbps: 1296 }]);
+    expect(sent).toEqual([{ limitedKbps: 2096 }]);
     caps.choose(796);
     caps.choose(undefined);
     await caps.written();
     // The latest asked for, as the sound offset's latestWrite keeps (D493, rule 11).
-    expect(sent).toEqual([{ wifiKbps: 1296 }, {}]);
+    expect(sent).toEqual([{ limitedKbps: 2096 }, { limitedKbps: 0 }]);
   });
 
-  it("carry the browser's over once where the core keeps none, and keep a failed write's choice here", async () => {
-    const caps = new DataCaps(heldStorage().storage, undefined);
-    caps.choose(796);
-    const sent: unknown[] = [];
-    caps.settleWithCore({}, (kept) => {
-      sent.push(kept);
-      return Promise.reject(new Error("the core is away"));
-    });
-    await caps.written(); // the failure is reported, never thrown
-    expect(sent).toEqual([{ unknownKbps: 796 }]);
-    expect(caps.capKbps()).toBe(796);
-    caps.settleWithCore({ unknownKbps: 796 }, (kept) => {
-      sent.push(kept);
-      return Promise.resolve();
-    });
+  it("play a network as the core remembers it, and keep the person's word for it on the core, Forget too", async () => {
+    const { storage, held } = heldStorage();
+    const caps = new DataCaps(storage, new FakeConnection("wifi"));
+    const { keep, sent } = keptOnCore();
+    caps.settleWithCore({ limitedKbps: 796, isNetworkLimited: true }, keep);
+    expect(caps.capKbps()).toBe(796); // marked on another device of the person's
+    expect(caps.isRemembered()).toBe(true);
+    caps.markLimited(false); // Forget
+    expect(caps.capKbps()).toBeUndefined();
+    expect(caps.isRemembered()).toBe(false);
     await caps.written();
-    expect(sent).toHaveLength(1); // the core's are the truth now
+    caps.markLimited(true);
+    await caps.written();
+    expect(sent).toEqual([{ isNetworkLimited: false }, { isNetworkLimited: true }]);
+    expect(held.has(networkLimitedKey)).toBe(false); // the core's, not this device's
+  });
+
+  it("keep the person's word on this device alone where the core names no network", async () => {
+    const { storage, held } = heldStorage();
+    const caps = new DataCaps(storage, undefined);
+    const { keep, sent } = keptOnCore();
+    caps.settleWithCore({ limitedKbps: 796 }, keep); // through the relay: no isNetworkLimited
+    expect(caps.capKbps()).toBeUndefined();
+    caps.markLimited(true);
+    expect(caps.capKbps()).toBe(796);
+    expect(caps.isRemembered()).toBe(false);
+    expect(held.get(networkLimitedKey)).toBe("1");
+    await caps.written();
+    expect(sent).toEqual([]);
+  });
+
+  it("keep a failed write's choice here, never throwing it", async () => {
+    const caps = new DataCaps(heldStorage().storage, new FakeConnection("cellular"));
+    caps.settleWithCore({ limitedKbps: 1296 }, () => Promise.reject(new Error("the core is away")));
+    caps.choose(796);
+    await caps.written(); // the failure is reported, never thrown
+    expect(caps.capKbps()).toBe(796);
   });
 });
 

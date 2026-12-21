@@ -49,6 +49,7 @@ function library(id: number, name: string, kind: LibraryBody["kind"]): LibraryBo
 /** The person's choices: Home movies (3) left out of Home. */
 const preferences = {
   isDialogueBoostOn: false,
+  limitedKbps: 1296,
   isAutoplayOn: true,
   soundRange: "full" as const,
   leftOutOfHomeLibraryIds: [3],

@@ -4,17 +4,17 @@
 import "./i18n.ts";
 
 import { act, type JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { QualityChoices } from "./data-cap-choices.tsx";
-import { DataCaps, dataCapsKey, deviceDataCaps } from "./data-cap.ts";
+import { DataCaps, deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
 
 import { ListBox } from "./list-box.tsx";
 import type { Navigation } from "./navigation.ts";
 import { PlayerDebugTools, PlayerMenus, PlayerMenusContext } from "./player-menus.tsx";
 import { buttonWithText, debugPanelIf, fire, mount, type Mounted } from "./test-dom.tsx";
-import { FakeConnection, heldStorage } from "./test-data-cap.ts";
+import { FakeConnection, heldStorage, unlimitedHere } from "./test-data-cap.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { testServices } from "./test-services.tsx";
 import {
@@ -52,12 +52,12 @@ async function drawnLadder(services = testServices()): Promise<Mounted> {
   return mounted;
 }
 
-describe("⁝'s data use (D488)", () => {
+describe("⁝'s data use (D488, D769)", () => {
   afterEach(() => {
-    window.localStorage.removeItem(dataCapsKey);
+    unlimitedHere();
   });
 
-  it("lists Automatic, then one choice per rung the film is offered, highest first, in GB per hour, and never the original (R72)", async () => {
+  it("lists, under On limited networks, Automatic, then one choice per rung the film is offered, highest first, in GB per hour, and never the original (R72)", async () => {
     mounted = await mount(
       withInputLayer(
         <DebugToolsContext value={debugPanelIf(true)}>
@@ -82,16 +82,19 @@ describe("⁝'s data use (D488)", () => {
     const listed = places(mounted);
     expect(listed.slice(listed.indexOf("‹Quality"))).toEqual([
       "‹Quality",
+      "On limited networks",
       "Automatic",
       ...perHour,
       "This network is limited",
     ]);
-    expect(currentPlaces(mounted)).toContain("Automatic");
-    await choosing(mounted, "0.6 GB per hour");
-    expect(JSON.parse(window.localStorage.getItem(dataCapsKey) ?? "")).toEqual({ unknown: 1296 });
-    await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: 0.6 GB per hour›");
+    // The person's quality for limited networks is Data saver's until chosen (D769).
     expect(currentPlaces(mounted)).toEqual(["0.6 GB per hour"]);
+    await choosing(mounted, "0.4 GB per hour");
+    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("796");
+    await opened(mounted, "Settings");
+    // An unlimited network plays with no cap, whatever the quality for limited ones.
+    await choosing(mounted, "Quality: Automatic›");
+    expect(currentPlaces(mounted)).toEqual(["0.4 GB per hour"]);
     // A capped device plays a rung, never the film's own file (the owner, 2026-11-14).
     expect(places(mounted)).not.toContain("Play the original file");
   });
@@ -126,8 +129,8 @@ describe("⁝'s data use (D488)", () => {
       new MouseEvent("click", { bubbles: true }),
     );
     expect(chosen).toEqual(["original"]);
-    // Chosen for one playback: no cap is kept by it.
-    expect(window.localStorage.getItem(dataCapsKey)).toBeNull();
+    // Chosen for one playback: no quality is kept by it.
+    expect(window.localStorage.getItem(limitedKbpsKey)).toBeNull();
   });
 
   it("orders ⚙ as the spec does: Quality, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)", async () => {
@@ -167,7 +170,7 @@ describe("⁝'s data use (D488)", () => {
     expect(places(mounted!).filter((place) => place.startsWith("Quality"))).toEqual([]);
   });
 
-  it("names the network its cap is for where the browser says which, and follows the device's move", async () => {
+  it("plays the person's quality on mobile data and none on Wi-Fi, says why on Quality's row, and follows the device's move (D769 §5, R63)", async () => {
     const connection = new FakeConnection("cellular");
     const { storage } = heldStorage();
     const caps = new DataCaps(storage, connection);
@@ -185,21 +188,21 @@ describe("⁝'s data use (D488)", () => {
       [...(mounted?.container.querySelectorAll('[aria-current="true"]') ?? [])].map(
         (place) => place.textContent,
       );
-    expect(entry()).toBe("Quality on mobile data: 0.2 GB per hour · limited network›");
+    expect(entry()).toBe("Quality: 0.2 GB per hour · limited network›");
     await fire(
       mounted.container.querySelector(".list-box__submenu-entry"),
       new MouseEvent("click", { bubbles: true }),
     );
-    expect(heading()).toBe("‹Quality on mobile data");
-    expect(current()).toEqual(["0.2 GB per hour"]);
+    expect(heading()).toBe("‹Quality");
+    expect(current()).toEqual(["0.2 GB per hour", "This network is limited"]);
     act(() => {
       connection.moveTo("wifi");
     });
-    expect(heading()).toBe("‹Quality on Wi-Fi");
-    expect(current()).toEqual(["Automatic"]);
+    expect(entry()).toBe("Quality: Automatic›");
+    expect(current()).toEqual(["0.2 GB per hour"]);
   });
 
-  it("plays a network the person says is limited by the limited one's cap, kept on the device, and says so on Quality's row (D754 §5, R63)", async () => {
+  it("plays a network the person says is limited, one the core cannot name, by their quality, kept on the device, and says so on Quality's row (D769 §4, R63)", async () => {
     const { storage } = heldStorage();
     const caps = new DataCaps(storage, new FakeConnection("wifi"));
     caps.choose(3096);
@@ -210,7 +213,7 @@ describe("⁝'s data use (D488)", () => {
     );
     const entry = (): string | null | undefined =>
       mounted?.container.querySelector(".list-box__submenu-entry")?.textContent;
-    expect(entry()).toBe("Quality on Wi-Fi: 1.4 GB per hour›");
+    expect(entry()).toBe("Quality: Automatic›");
     await fire(
       mounted.container.querySelector(".list-box__submenu-entry"),
       new MouseEvent("click", { bubbles: true }),
@@ -221,20 +224,54 @@ describe("⁝'s data use (D488)", () => {
       ),
       new MouseEvent("click", { bubbles: true }),
     );
-    expect(caps.kind()).toBe("mobile");
-    expect(new DataCaps(storage, new FakeConnection("wifi")).isMarkedLimited()).toBe(true);
-    expect(entry()).toBe("Quality: Automatic · limited network›");
-    caps.choose(496);
-    caps.markLimited(false);
-    expect(caps.capKbps()).toBe(3096);
-    caps.markLimited(true);
+    expect(new DataCaps(storage, new FakeConnection("wifi")).isLimited()).toBe(true);
+    expect(entry()).toBe("Quality: 1.4 GB per hour · limited network›");
+    act(() => {
+      caps.choose(496);
+      caps.markLimited(false);
+    });
+    expect(caps.capKbps()).toBeUndefined();
+    act(() => {
+      caps.markLimited(true);
+    });
     expect(caps.capKbps()).toBe(496);
+  });
+
+  it("says a network the core remembers as limited, and forgets it for the person at Forget (D769 §3, R63)", async () => {
+    const caps = new DataCaps(heldStorage().storage, new FakeConnection("wifi"));
+    const sent: unknown[] = [];
+    caps.settleWithCore({ limitedKbps: 796, isNetworkLimited: true }, (change) => {
+      sent.push(change);
+      return Promise.resolve();
+    });
+    mounted = await mount(
+      <ListBox isFromItsTop>
+        <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} />
+      </ListBox>,
+    );
+    const entry = (): string | null | undefined =>
+      mounted?.container.querySelector(".list-box__submenu-entry")?.textContent;
+    const forget = (): Element | undefined =>
+      [...(mounted?.container.querySelectorAll('[role="button"]') ?? [])].find(
+        (button) => button.textContent === "Remembered for this network · Forget",
+      );
+    expect(entry()).toBe("Quality: 0.4 GB per hour · limited network›");
+    await fire(
+      mounted.container.querySelector(".list-box__submenu-entry"),
+      new MouseEvent("click", { bubbles: true }),
+    );
+    await fire(forget(), new MouseEvent("click", { bubbles: true }));
+    await caps.written();
+    expect(sent).toEqual([{ isNetworkLimited: false }]);
+    expect(entry()).toBe("Quality: Automatic›");
+    expect(forget()).toBeUndefined();
   });
 
   it("names the height the film plays at on Quality's row, before the limited network (R63)", async () => {
     const { storage } = heldStorage();
     const caps = new DataCaps(storage, new FakeConnection("wifi"));
     caps.markLimited(true);
+    caps.choose(undefined);
     mounted = await mount(
       <ListBox isFromItsTop>
         <QualityChoices videoRef={videoOnTheDefaultLadder()} caps={caps} height={720} />
@@ -265,6 +302,9 @@ describe("⁝'s data use (D488)", () => {
 
   it("lists the film's own picture as one more rung, and offers its original under a cap at or above the file's rate (D491)", async () => {
     const panel = debugPanelIf(true);
+    // A limited network, said so on this device, with no limit chosen yet.
+    deviceDataCaps().markLimited(true);
+    deviceDataCaps().choose(undefined);
     mounted = await mount(
       withInputLayer(
         <DebugToolsContext value={panel}>
@@ -284,7 +324,7 @@ describe("⁝'s data use (D488)", () => {
       ),
     );
     await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: Automatic›");
+    await choosing(mounted, "Quality: Automatic · limited network›");
     const listed = places(mounted);
     // The own picture's 8000 kb/s, its sound's with it, is 3.6 GB an hour.
     expect(listed.slice(listed.indexOf("Automatic"), listed.indexOf("Automatic") + 3)).toEqual([
@@ -293,10 +333,10 @@ describe("⁝'s data use (D488)", () => {
       "2.7 GB per hour",
     ]);
     await choosing(mounted, "3.6 GB per hour");
-    expect(JSON.parse(window.localStorage.getItem(dataCapsKey) ?? "")).toEqual({ unknown: 8000 });
+    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("8000");
     await opened(mounted, "Settings");
-    await choosing(mounted, "Quality: 3.6 GB per hour›");
-    expect(currentPlaces(mounted)).toEqual(["3.6 GB per hour"]);
+    await choosing(mounted, "Quality: 3.6 GB per hour · limited network›");
+    expect(currentPlaces(mounted)).toEqual(["3.6 GB per hour", "This network is limited"]);
     // The file's own 9096 kb/s, every track of it, is over the cap.
     expect(buttonWithText(panel!, "Play the original file")).toBeUndefined();
     act(() => {
@@ -307,8 +347,12 @@ describe("⁝'s data use (D488)", () => {
 });
 
 describe("⁝'s submenus (D490)", () => {
+  beforeEach(() => {
+    deviceDataCaps().choose(undefined); // no limit: Quality's list opens on Automatic
+  });
+
   afterEach(() => {
-    window.localStorage.removeItem(dataCapsKey);
+    unlimitedHere();
   });
 
   it("names Quality and its value on one entry, its list taking ⁝'s place at a click, the back row first, on its choice", async () => {

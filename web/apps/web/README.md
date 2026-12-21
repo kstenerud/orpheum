@@ -1371,9 +1371,10 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
 - **The player's ⁝ keeps no sound setting, in the menu spec's order** (D538 §8, §10, the
   revamp's menu spec): Start over, Quality, the subtitles' timing, Report a problem and For
   testers; How it plays, the bare player and Play the original file are in the Debug drawer (R72).
-  Every sound setting is in the Sound menu (`src/sound-menu.tsx`). Quality is Automatic or one of
-  the device's Data use choices in GB per hour (`QualityChoices`, `src/data-cap-choices.tsx`; D488,
-  D490, D493), each doing what Data use did. Both menus are worked alike by a mouse, a finger, the
+  Every sound setting is in the Sound menu (`src/sound-menu.tsx`). Quality is the person's one
+  quality for limited networks, Automatic or a rung in GB per hour, with This network is limited
+  and, where the core remembers it, Forget (`QualityChoices`, `src/data-cap-choices.tsx`; D488,
+  D490, D769). Both menus are worked alike by a mouse, a finger, the
   keyboard and a remote at a phone's width upright and on its side, a computer's and a
   television's, focus always on a row and its ring shown. `src/player-menus.test.tsx`,
   `src/sound-menu.test.tsx`, `src/player-menus-input.browser.test.tsx`; on devices, VQ379.

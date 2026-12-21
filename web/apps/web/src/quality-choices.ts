@@ -7,7 +7,8 @@ import { deviceDataCaps, type DataCaps } from "./data-cap.ts";
 
 /**
  * What the player's quality choices (QualityChoices, data-cap-choices.tsx) follow: the rungs the
- * film's ladder offers, this device's cap on the network it is on, and the cap falling under a file.
+ * film's ladder offers, the person's limits on the network the device is on (D769), and the cap
+ * falling under a file.
  */
 
 /**
@@ -32,24 +33,36 @@ export function useOfferedRungs(
   );
 }
 
-/**
- * The cap now, the network it is for, and whether the person said that network is limited, drawn
- * again at each choice and change of network.
- */
-export function useCapNow(caps: DataCaps): {
-  readonly kind: string;
+/** What ⚙'s Quality draws of the person's limits now (useCapNow). */
+export interface CapNow {
+  /** The cap a film plays under now, kbit/s; undefined for none. */
   readonly capKbps: number | undefined;
-  readonly isMarkedLimited: boolean;
-} {
+  /** The person's quality for limited networks, kbit/s; undefined for no limit. */
+  readonly limitedKbps: number | undefined;
+  /** Whether the network the device is on is limited (DataCaps.isLimited). */
+  readonly isLimited: boolean;
+  /** Whether the core remembers the person's word that it is (DataCaps.isRemembered). */
+  readonly isRemembered: boolean;
+}
+
+/**
+ * The cap now, the person's quality for limited networks, and whether the network is limited and
+ * remembered so, drawn again at each choice, change of network and read of the core.
+ */
+export function useCapNow(caps: DataCaps): CapNow {
   const now = useSyncExternalStore(
     (listener) => caps.subscribe(listener),
-    () => `${caps.kind()} ${String(caps.isMarkedLimited())} ${String(caps.capKbps() ?? "")}`,
+    () =>
+      [caps.capKbps(), caps.limitedKbps(), caps.isLimited(), caps.isRemembered()]
+        .map((part) => String(part ?? ""))
+        .join(" "),
   );
-  const [kind = "unknown", marked = "", kept = ""] = now.split(" ");
+  const [cap = "", limited = "", isLimited = "", isRemembered = ""] = now.split(" ");
   return {
-    kind,
-    capKbps: kept === "" ? undefined : Number(kept),
-    isMarkedLimited: marked === "true",
+    capKbps: cap === "" ? undefined : Number(cap),
+    limitedKbps: limited === "" ? undefined : Number(limited),
+    isLimited: isLimited === "true",
+    isRemembered: isRemembered === "true",
   };
 }
 

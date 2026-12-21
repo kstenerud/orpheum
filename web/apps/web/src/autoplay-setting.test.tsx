@@ -30,6 +30,7 @@ function signedIn(isAutoplayOn: boolean): Me {
     hasNoLibrary: false,
     preferences: {
       isDialogueBoostOn: false,
+      limitedKbps: 1296,
       isAutoplayOn,
       soundRange: "full",
       leftOutOfHomeLibraryIds: [],

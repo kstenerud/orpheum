@@ -344,8 +344,9 @@ function PersonSignedIn(props: {
   const debugPanel = usePanel(debugPanelClass);
   const shownDebugPanel = isAdmin && debugSwitch.isOn ? debugPanel : undefined;
   const writeLibraryOrder = useLibraryOrderWrite(readMeAgain);
-  // This device's data caps, the core's, settled with this browser's copy at each read (D493).
-  useDataCapsSettledWithTheCore(me.state === "loaded" ? me.value.device : undefined);
+  // The person's quality for limited networks and this network's word, the core's, settled with
+  // this browser at each read (D769).
+  useDataCapsSettledWithTheCore(me.state === "loaded" ? me.value.preferences : undefined);
   const clientSettings = useClientSettings();
   const poller = useServersPoller(clientSettings);
   useReadyAheadOfTheServer(clientSettings);

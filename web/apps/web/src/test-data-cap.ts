@@ -1,8 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { StringStorage } from "./browser-storage.ts";
+import { limitedKbpsKey, networkLimitedKey } from "./data-cap.ts";
 
-/** What a test of a device's data cap stands in for (data-cap.ts, D488). */
+/** What a test of a device's data cap stands in for (data-cap.ts, D488, D769). */
+
+/**
+ * Puts this browser on a limited network, said so on this device, under kbps, the person's quality
+ * for limited networks; a browser with no network kind and no core's word plays by these (D769 §4).
+ */
+export function limitedHere(kbps: number): void {
+  window.localStorage.setItem(limitedKbpsKey, String(kbps));
+  window.localStorage.setItem(networkLimitedKey, "1");
+}
+
+/** Takes this browser off the limited network limitedHere put it on, and its quality with it. */
+export function unlimitedHere(): void {
+  window.localStorage.removeItem(limitedKbpsKey);
+  window.localStorage.removeItem(networkLimitedKey);
+}
 
 /** A storage in memory, holding what is set on it. */
 export function heldStorage(): {

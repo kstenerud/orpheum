@@ -12,20 +12,20 @@ import {
   rungUnderCap,
   type DataCaps,
 } from "./data-cap.ts";
-import { ListOption, ListSubmenu } from "./list-box.tsx";
-import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
+import { ListNote, ListOption, ListSubmenu } from "./list-box.tsx";
+import { type CapNow, useCapNow, useOfferedRungs } from "./quality-choices.ts";
 
 /**
- * ⚙'s Quality (D538 §10), a submenu (D490) of the device's data use (D488): its entry names the cap,
- * for the network the device is on where its browser says which, and what it plays, "Quality on
- * Wi-Fi: 0.6 GB per hour · 720p ›", the height the film plays at where given, "· limited network"
- * after it on a limited one, "Quality: Automatic · 720p · limited network ›" (R63); its list
- * Automatic, no cap, then one choice per rung the core offers the film, highest first, each its
- * video's and sound's GB per hour, the film's own picture among them (D491), the one the cap plays
- * marked; then This network is limited, the device's switch, which plays by the limited network's
- * cap, the mobile one (D754 §5); then what follows them (children). A cap chosen is kept for the
- * network and the films after, as Data use's always was. Nothing while the film plays its own file,
- * which offers no rungs: a cap is chosen on a film on its ladder.
+ * ⚙'s Quality (D538 §10), a submenu (D490) of the person's quality for limited networks (D769): its
+ * entry says what plays and why, "Quality: 0.6 GB per hour · 720p · limited network ›", the height
+ * the film plays at where given, "Automatic" on an unlimited network, which plays with no cap (R63);
+ * its list, under "On limited networks", Automatic, no limit, then one choice per rung the core
+ * offers the film, highest first, each its video's and sound's GB per hour, the film's own picture
+ * among them (D491), the one the person's quality plays marked; then This network is limited, the
+ * person's override either way (D769 §2), and where the core remembers their word for this network,
+ * "Remembered for this network · Forget" (D769 §3); then what follows them (children). The quality
+ * chosen is the person's, on every device of theirs and the films after. Nothing while the film
+ * plays its own file, which offers no rungs: a quality is chosen on a film on its ladder.
  */
 export function QualityChoices(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
@@ -43,27 +43,18 @@ export function QualityChoices(props: {
   const { t } = useTranslation();
   const caps = props.caps ?? deviceDataCaps();
   const told = useOfferedRungs(props.videoRef);
-  const { kind, capKbps, isMarkedLimited } = useCapNow(caps);
+  const now = useCapNow(caps);
   const rungs = told ?? [];
+  const { perHourOf, value } = useQualityEntry(rungs, now, props.height);
   if (rungs.length === 0 && props.isChildShown !== true) {
     return null;
   }
-  const playing = rungUnderCap(rungs, capKbps);
-  const perHourOf = (rung: number): string =>
-    t("play.quality.perHour", { gb: gbPerHourOf(rung).toFixed(1) });
-  const chosen = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
-  const value =
-    props.height === undefined
-      ? chosen
-      : t("play.quality.atHeight", { value: chosen, height: props.height });
+  const chosen = rungUnderCap(rungs, now.limitedKbps);
   return (
-    <ListSubmenu
-      // Said limited, the network is named by that, not as mobile data it may not be.
-      name={t(`play.quality.heading.${isMarkedLimited ? "unknown" : kind}`)}
-      value={kind === "mobile" ? t("play.quality.onLimited", { value }) : value}
-    >
+    <ListSubmenu name={t("play.quality.heading")} value={value}>
+      <ListNote>{t("play.quality.onLimitedNetworks")}</ListNote>
       <ListOption
-        isCurrent={playing === undefined}
+        isCurrent={chosen === undefined}
         onChoose={() => {
           caps.choose(undefined);
         }}
@@ -73,7 +64,7 @@ export function QualityChoices(props: {
       {[...rungs].reverse().map((rung) => (
         <ListOption
           key={rung}
-          isCurrent={rung === playing}
+          isCurrent={rung === chosen}
           onChoose={() => {
             caps.choose(rung);
           }}
@@ -82,21 +73,48 @@ export function QualityChoices(props: {
         </ListOption>
       ))}
       <ListOption
-        isCurrent={isMarkedLimited}
+        isCurrent={now.isLimited}
         onChoose={() => {
-          caps.markLimited(!isMarkedLimited);
+          caps.markLimited(!now.isLimited);
         }}
       >
         {t("play.quality.networkLimited")}
       </ListOption>
+      {now.isRemembered ? (
+        <ListOption
+          onChoose={() => {
+            caps.markLimited(false);
+          }}
+        >
+          {t("play.quality.remembered")}
+        </ListOption>
+      ) : null}
       {props.children}
     </ListSubmenu>
   );
 }
 
 /**
- * Whether this device's cap now lets a film's own file of fileKbps play (isWithinCap): the original is
- * offered only then (D488 §4, D491).
+ * Quality's entry: what plays among rungs under the cap now, Automatic where nothing caps it, with
+ * the height where given, and "· limited network" where the network is (R63); and how a rung is said.
+ */
+function useQualityEntry(
+  rungs: readonly number[],
+  now: CapNow,
+  height: number | undefined,
+): { readonly perHourOf: (rung: number) => string; readonly value: string } {
+  const { t } = useTranslation();
+  const perHourOf = (rung: number): string =>
+    t("play.quality.perHour", { gb: gbPerHourOf(rung).toFixed(1) });
+  const playing = rungUnderCap(rungs, now.capKbps);
+  const said = playing === undefined ? t("play.quality.automatic") : perHourOf(playing);
+  const value = height === undefined ? said : t("play.quality.atHeight", { value: said, height });
+  return { perHourOf, value: now.isLimited ? t("play.quality.onLimited", { value }) : value };
+}
+
+/**
+ * Whether the cap now lets a film's own file of fileKbps play (isWithinCap): the original is offered
+ * only then (D488 §4, D491).
  */
 export function useIsWithinCap(fileKbps: number, caps: DataCaps = deviceDataCaps()): boolean {
   return isWithinCap(fileKbps, useCapNow(caps).capKbps);

@@ -10,7 +10,6 @@ import { openPlaybackSession, tellOfferedRungs } from "@orpheum/player";
 import { act } from "react";
 import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 
-import { dataCapsKey } from "./data-cap.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { OriginalTries, OriginalTriesContext } from "./original-waits.ts";
 import { Play, PlayView } from "./play.tsx";
@@ -28,6 +27,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
+import { limitedHere, unlimitedHere } from "./test-data-cap.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
@@ -167,24 +167,24 @@ describe("the original file, chosen over the ladder (web-client.md: playback is 
   });
 
   it("is not offered under the film on a device under a data cap, which plays a rung (D488)", async () => {
-    window.localStorage.setItem(dataCapsKey, JSON.stringify({ unknown: 796 }));
+    limitedHere(796);
     try {
       mounted = await onItsLadder(true);
       expect(mounted.container.textContent).not.toContain("Play the original file");
       expect(inTheDrawer("Play the original file")).toBeUndefined();
     } finally {
-      window.localStorage.removeItem(dataCapsKey);
+      unlimitedHere();
     }
   });
 
   it("is offered in the Debug drawer where the device's cap is at or above its file's rate (D491)", async () => {
-    window.localStorage.setItem(dataCapsKey, JSON.stringify({ unknown: 2400 })); // the file's own
+    limitedHere(2400); // the file's own
     try {
       mounted = await onItsLadder(true);
       // The drawer's, told the file's rate by the page.
       expect(inTheDrawer("Play the original file")).toBeDefined();
     } finally {
-      window.localStorage.removeItem(dataCapsKey);
+      unlimitedHere();
     }
   });
 

@@ -6460,3 +6460,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. On the iPhone, open the host's ⋮ › Adjust volume, move it down, then Reset: report whether
      only that voice moves, and Reset brings it back.
   (`web/apps/web/src/voices-balance.ts`, `web/packages/sdk/src/together-voice-gain.ts`)
+- [ ] **VQ528** — One quality for limited networks, and limited networks remembered for the person
+  (D769). The tests fake the browser's network and the core's address; only a phone on a carrier,
+  and two devices behind one router, say the judgment holds. The owner, on staging:
+  1. On the Android phone in Chrome, on mobile data, play a film: open ⚙ › Quality. Report whether
+     the row reads "Quality: 0.6 GB per hour · limited network" and "This network is limited" is on.
+  2. Choose 0.4 GB per hour, then move the phone to the house's Wi-Fi and play again: report whether
+     the row reads "Quality: Automatic", with 0.4 GB per hour still marked under "On limited
+     networks".
+  3. On the computer, on the same Wi-Fi, play a film: report whether 0.4 GB per hour is marked there
+     too.
+  4. On the phone, on Wi-Fi, turn "This network is limited" on. On the computer, reload and play:
+     report whether the row says "· limited network", and "Remembered for this network · Forget"
+     shows.
+  5. Press Forget on the computer; on the phone, reload and play: report whether the network plays
+     as unlimited on both.
+  (`web/apps/web/src/data-cap.ts`, `web/apps/web/src/data-cap-choices.tsx`,
+  `internal/core/api/limited_networks.go`)

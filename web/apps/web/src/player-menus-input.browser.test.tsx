@@ -10,10 +10,10 @@ import "./i18n.ts";
 
 import { tellOfferedRungs } from "@orpheum/player";
 import type { RefObject } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
+import { deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
 import { startInput } from "./input-commands.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
@@ -47,11 +47,14 @@ const ways: PlayerMenusWays = {
 
 let mounted: Mounted | undefined;
 
+beforeEach(() => {
+  deviceDataCaps().choose(undefined); // no limit: Quality's list opens on Automatic
+});
+
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
-  deviceDataCaps().choose(undefined);
-  window.localStorage.removeItem(dataCapsKey);
+  window.localStorage.removeItem(limitedKbpsKey);
 });
 
 /** A film of two audio tracks and no subtitles, so ⚙ holds Quality, Sound and Report a problem. */
@@ -159,10 +162,10 @@ function isMenuOnScreen(): boolean {
   );
 }
 
-/** The cap the device keeps, in kb/s, for whichever network the browser says it is on. */
+/** The person's quality for limited networks this device keeps, in kb/s, none where no limit is (D769). */
 function capsKept(): number[] {
-  const kept = window.localStorage.getItem(dataCapsKey);
-  return kept === null ? [] : Object.values(JSON.parse(kept) as Record<string, number>);
+  const kept = window.localStorage.getItem(limitedKbpsKey);
+  return kept === null || kept === "none" ? [] : [Number(kept)];
 }
 
 /** Waits for the menu to close, and for focus to be back on its opener. */
@@ -260,7 +263,8 @@ describe("⚙'s Quality and Sound and 💬, driven by each device (D538, R61)", 
       expect(capsKept()).toEqual([6096]);
       expect(isRingShown()).toBe(true);
       await userEvent.keyboard("{Enter}");
-      await expect.poll(() => focusedName()).toBe("Quality: 2.7 GB per hour›");
+      // This browser's network is not limited, so what plays is still Automatic (D769).
+      await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
       await userEvent.keyboard("{Escape}");
       await closedOnto("Settings");
       expect(isRingShown()).toBe(true);

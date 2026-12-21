@@ -57,10 +57,10 @@ const clientKeys = new Set([
   "orpheum.settings.advancedShown",
   // How many posters cross this device's screen in a row (magnification.ts, the owner, 2026-12-13).
   "orpheum.postersARow",
-  // This device's data caps, by kind of network (data-cap.ts, D488).
-  "orpheum.dataCaps",
-  // That the person said this device's network is limited, so the mobile cap plays (data-cap.ts,
-  // D754 §5).
+  // This browser's copy of the person's quality for limited networks (data-cap.ts, D769).
+  "orpheum.limitedKbps",
+  // The person's word on whether this device's network is limited, where the core cannot remember
+  // it by its address (data-cap.ts, D769 §4).
   "orpheum.networkLimited",
   // Whether the tab sends a cast, so a film it plays goes on to its receiver (cast.ts).
   "orpheum.cast.sending",

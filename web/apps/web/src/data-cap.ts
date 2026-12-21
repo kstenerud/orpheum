@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * This device's data cap (D488): the most a film may use, chosen in ⁝ in GB per hour from the rungs
- * the core offers it (offeredRungsOf), kept as the chosen rung's rate, kbit/s, its sound's with it.
- * A device whose browser says what kind of network it is on (navigator.connection's type, Chrome on
- * Android in practice) keeps two caps, one for Wi-Fi and one for mobile data, and plays by the one
- * for the network it is on, changing with it mid-film; where the browser does not say, it keeps one.
- * Its kind is never guessed from the link's speed. Each starts at No limit (the owner, 2026-11-14).
- * Two defaults, then: an unlimited network's, and a limited one's, the mobile cap, which a phone's
- * mobile data plays by and so does any network the person says is limited, a switch kept on this
- * device alone (D754 §5, R63).
- * The film's own picture is one more rung, and its own file plays under a cap at or above its rate
- * (D491). The caps are the core's, kept with the device, which applies them at a start (D493); this
- * browser keeps a copy, refreshed at each read of who is signed in, for hls.js's ceiling and ⋯'s
+ * The cap a film on this device plays under (D488, D769): none on an unlimited network; on a limited
+ * one, the person's one quality for limited networks, chosen in ⚙'s Quality in GB per hour from the
+ * rungs the core offers a film (offeredRungsOf), kept as the chosen rung's rate, kbit/s, its sound's
+ * with it. The quality is the person's, kept by the core and holding on every device they use; this
+ * browser keeps a copy, refreshed at each read of who is signed in, for hls.js's ceiling and ⚙'s
  * choices, and a choice changes both.
+ * A network is limited where the browser says the device is on mobile data (navigator.connection's
+ * type, Chrome on Android in practice), whatever its address (D769 §5); else where the person said
+ * it is, which the core remembers by the address it sees the device at, for every device of theirs
+ * on it (D769 §3); else, where that address names no network (through the TURN relay, or
+ * unreadable), where the person said so on this device, which this browser alone remembers (D769
+ * §4). "This network is limited" is the person's override, either way (D769 §2). A network's kind is
+ * never guessed from the link's speed. The film's own picture is one more rung, and its own file
+ * plays under a cap at or above its rate (D491).
  */
 
 import { reportFailure } from "@orpheum/sdk/problem";
@@ -21,19 +22,29 @@ import { reportFailure } from "@orpheum/sdk/problem";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { latestWrite, type LatestWrite } from "./latest-write.ts";
 
-/** Where this browser keeps its caps, kbit/s by kind of network, as JSON. */
-export const dataCapsKey = "orpheum.dataCaps";
+/** Where this browser keeps its copy of the person's quality for limited networks, kbit/s. */
+export const limitedKbpsKey = "orpheum.limitedKbps";
 
-/** Where this browser keeps the person's word that its network is limited: "1", else absent. */
-const networkLimitedKey = "orpheum.networkLimited";
+/** The copy's value for a quality of no limit, which the core keeps as 0. */
+const noLimit = "none";
 
 /**
- * The kind of network a cap is for: Wi-Fi (a wired link with it), mobile data, or one the browser
- * does not say, which has a cap of its own.
+ * Where this browser keeps the person's word on whether its network is limited, where the core
+ * cannot remember it: "1" limited, "0" not, absent unsaid.
+ */
+export const networkLimitedKey = "orpheum.networkLimited";
+
+/**
+ * The quality for limited networks a person has until they choose one, kbit/s: Data saver's, 480p
+ * with its sound, about 0.6 GB per hour; the core's DefaultLimitedKbps, here until the core is read.
+ */
+export const defaultLimitedKbps = 1296;
+
+/**
+ * The kind of network the browser says the device is on, which the core's log keeps beside a start:
+ * Wi-Fi (a wired link with it), mobile data, or one the browser does not say.
  */
 export type NetworkKind = "wifi" | "mobile" | "unknown";
-
-const kinds: readonly NetworkKind[] = ["wifi", "mobile", "unknown"];
 
 /** The browser's NetworkInformation, where it gives one: an EventTarget, told `change`. */
 export function connectionOf(navigatorNow: object): EventTarget | undefined {
@@ -78,154 +89,154 @@ export function isWithinCap(fileKbps: number, capKbps: number | undefined): bool
   return capKbps === undefined || (fileKbps > 0 && fileKbps <= capKbps);
 }
 
-/** A device's caps, kbit/s, by kind of network; a kind left out is No limit. */
-export type CapsByKind = Partial<Record<NetworkKind, number>>;
-
-/** A device's caps as the core keeps them (D493): a kind absent is No limit. */
-export interface CoreDataCaps {
-  readonly wifiKbps?: number;
-  readonly mobileKbps?: number;
-  readonly unknownKbps?: number;
+/**
+ * What the core keeps of the person's limits, as GET /me's preferences say them (D769): their quality
+ * for limited networks, kbit/s, 0 for no limit, and whether they said the network the device is on
+ * is limited, absent where its address names no network.
+ */
+export interface CoreLimits {
+  readonly limitedKbps: number;
+  readonly isNetworkLimited?: boolean | undefined;
 }
 
-/** caps as the core keeps them. */
-function coreDataCapsOf(caps: CapsByKind): CoreDataCaps {
-  return {
-    ...(caps.wifi === undefined ? {} : { wifiKbps: caps.wifi }),
-    ...(caps.mobile === undefined ? {} : { mobileKbps: caps.mobile }),
-    ...(caps.unknown === undefined ? {} : { unknownKbps: caps.unknown }),
-  };
-}
-
-/** Keeps a device's caps on the core: a PUT of /me/devices/{id} (setMyDeviceDataCaps). */
-export type KeepOnCore = (caps: CoreDataCaps) => Promise<void>;
+/** A change to the person's limits kept on the core: a PUT of /me/preferences (putMyPreferences). */
+export type KeepOnCore = (change: {
+  readonly limitedKbps?: number;
+  readonly isNetworkLimited?: boolean;
+}) => Promise<void>;
 
 /**
- * The caps kept in storage, by kind; a value that is not a positive rate is none. A copy that holds
- * one is gone bad (D494): it is said to the core's log and dropped, so said once.
+ * The quality kept in storage, kbit/s, undefined for no limit; absent, the default. A copy that holds
+ * what is neither a positive rate nor no limit is gone bad (D494): it is said to the core's log and
+ * dropped, so said once.
  */
-function capsIn(storage: StringStorage): CapsByKind {
-  let kept: unknown;
-  try {
-    kept = JSON.parse(storage.getItem(dataCapsKey) ?? "{}");
-  } catch (error: unknown) {
-    // A copy gone bad reads as none until the core's settles it (D494), and is said.
-    reportFailure(
-      `the device's kept data caps are not JSON, and are none (${String(error)})`,
-      "Orpheum:",
-    );
-    storage.removeItem(dataCapsKey);
-    return {};
+function limitedKbpsIn(storage: StringStorage): number | undefined {
+  const kept = storage.getItem(limitedKbpsKey);
+  if (kept === null) {
+    return defaultLimitedKbps;
   }
-  const caps = positiveRatesOf(kept);
-  // Only positive rates are ever kept (#keepHere), so anything else there is a copy gone bad.
-  if (
-    typeof kept !== "object" ||
-    kept === null ||
-    Object.keys(kept).length !== Object.keys(caps).length
-  ) {
-    reportFailure(
-      `the device's kept data caps hold what is no cap, read as none: ${JSON.stringify(kept)}`,
-      "Orpheum:",
-    );
-    storage.removeItem(dataCapsKey);
+  if (kept === noLimit) {
+    return undefined;
   }
-  return caps;
+  const kbps = Number(kept);
+  if (Number.isSafeInteger(kbps) && kbps > 0 && String(kbps) === kept) {
+    return kbps;
+  }
+  reportFailure(
+    `the device's kept quality for limited networks is no rate, read as the default: ${JSON.stringify(kept)}`,
+    "Orpheum:",
+  );
+  storage.removeItem(limitedKbpsKey);
+  return defaultLimitedKbps;
 }
 
-/** Of kept, by kind, each value that is a positive rate. */
-function positiveRatesOf(kept: unknown): CapsByKind {
-  if (typeof kept !== "object" || kept === null) {
-    return {};
-  }
-  const caps: CapsByKind = {};
-  for (const kind of kinds) {
-    const cap: unknown = Reflect.get(kept, kind);
-    if (typeof cap === "number" && Number.isFinite(cap) && cap > 0) {
-      caps[kind] = cap;
-    }
-  }
-  return caps;
-}
-
-/** This device's caps, the network it is on, and who is told when either changes. */
+/** Whether the person's network is limited, the cap a film plays under, and who is told of either. */
 export class DataCaps {
   readonly #storage: () => StringStorage;
   readonly #connection: EventTarget | undefined;
   readonly #listeners = new Set<() => void>();
+  // Whether the person said the network the core last saw this device at is limited; undefined
+  // where its address names no network, or before the core is read.
+  #isLimitedOnCore: boolean | undefined;
   // Each choice kept on the core, the latest only, one write at a time; none before the core is known.
-  #writes: LatestWrite<CapsByKind> | undefined;
+  #qualityWrites: LatestWrite<number | undefined> | undefined;
+  #networkWrites: LatestWrite<boolean> | undefined;
 
-  /** The caps kept in storage, for the network connection says, where it says one. */
+  /** The quality kept in storage, for the network connection says, where it says one. */
   constructor(storage: () => StringStorage, connection: EventTarget | undefined) {
     this.#storage = storage;
     this.#connection = connection;
   }
 
-  /**
-   * The kind of network the device is on now, which the cap chosen now is for: mobile data's where
-   * the person says this network is limited (isMarkedLimited), else what its browser says.
-   */
+  /** The kind of network the browser says the device is on, for the core's log. */
   kind(): NetworkKind {
-    return this.isMarkedLimited() ? "mobile" : networkKindOf(this.#connection);
+    return networkKindOf(this.#connection);
   }
 
-  /** Whether the person says the network this device is on is limited (D754 §5). */
-  isMarkedLimited(): boolean {
-    return this.#storage().getItem(networkLimitedKey) === "1";
+  /**
+   * Whether the network the device is on is limited (D769): mobile data unless the person said this
+   * device's is not; else what the core remembers of the person's word for it; else this device's.
+   */
+  isLimited(): boolean {
+    const said = this.#storage().getItem(networkLimitedKey);
+    if (this.kind() === "mobile") {
+      return said !== "0";
+    }
+    return this.#isLimitedOnCore ?? said === "1";
   }
 
-  /** Keeps, on this device alone, whether its network is limited, and tells each listener. */
+  /**
+   * Whether the core remembers the person's word that the network the device is on is limited, for
+   * every device of theirs on it, which they can forget (markLimited false): "Remembered for this
+   * network · Forget" (D769 §3). Never on mobile data, limited by its kind.
+   */
+  isRemembered(): boolean {
+    return this.kind() !== "mobile" && this.#isLimitedOnCore === true;
+  }
+
+  /**
+   * Keeps the person's word on whether the network the device is on is limited, and tells each
+   * listener: on the core, for every device of theirs on it, where the core names the network; on
+   * this device alone where it does not, or on mobile data, limited by its kind (D769 §2, §4).
+   */
   markLimited(isLimited: boolean): void {
-    if (isLimited) {
-      this.#storage().setItem(networkLimitedKey, "1");
+    if (this.kind() === "mobile") {
+      this.#keepSaidHere(isLimited ? undefined : "0");
+    } else if (this.#isLimitedOnCore === undefined) {
+      this.#keepSaidHere(isLimited ? "1" : undefined);
     } else {
-      this.#storage().removeItem(networkLimitedKey);
+      this.#isLimitedOnCore = isLimited;
+      this.#networkWrites?.write(isLimited);
     }
     this.#tell();
   }
 
-  /** The cap now, kbit/s, for the network the device is on; undefined for No limit. */
+  /** The cap now, kbit/s: the person's quality on a limited network; undefined for no limit. */
   capKbps(): number | undefined {
-    return capsIn(this.#storage())[this.kind()];
+    return this.isLimited() ? this.limitedKbps() : undefined;
+  }
+
+  /** The person's quality for limited networks, kbit/s; undefined for no limit. */
+  limitedKbps(): number | undefined {
+    return limitedKbpsIn(this.#storage());
   }
 
   /**
-   * Keeps kbps as the cap for the network the device is on, here and on the core; undefined is No
+   * Keeps kbps as the person's quality for limited networks, here and on the core; undefined is no
    * limit.
    */
   choose(kbps: number | undefined): void {
-    const caps = positiveRatesOf({ ...capsIn(this.#storage()), [this.kind()]: kbps });
-    this.#keepHere(caps);
-    this.#keepOnCoreToo(caps);
+    this.#keepQualityHere(kbps);
+    this.#qualityWrites?.write(kbps);
   }
 
   /**
-   * Takes the caps the core keeps for this device, core, as GET /me says them, into this browser's
-   * copy, and keeps each choice after on the core by keepOnCore (D493). Once, where the core keeps
-   * none and this browser some, chosen here before the core kept them (D488), they are kept on the
-   * core, and the core's are the truth from then on.
+   * Takes what the core keeps of the person's limits, core, as GET /me says them, into this browser,
+   * and keeps each choice after on the core by keepOnCore (D769): the core's are the truth.
    */
-  settleWithCore(core: CoreDataCaps, keepOnCore: KeepOnCore): void {
-    this.#writes = latestWrite(
-      async (caps) => {
-        await keepOnCore(coreDataCapsOf(caps));
+  settleWithCore(core: CoreLimits, keepOnCore: KeepOnCore): void {
+    const heard = { kept: () => undefined, failed: reportFailure };
+    this.#qualityWrites = latestWrite(
+      async (kbps) => {
+        await keepOnCore({ limitedKbps: kbps ?? 0 });
       },
       0,
-      { kept: () => undefined, failed: reportFailure },
+      heard,
     );
-    const kept = positiveRatesOf({
-      wifi: core.wifiKbps,
-      mobile: core.mobileKbps,
-      unknown: core.unknownKbps,
-    });
-    const here = capsIn(this.#storage());
-    if (Object.keys(kept).length === 0 && Object.keys(here).length > 0) {
-      this.#keepOnCoreToo(here);
-      return;
-    }
-    if (JSON.stringify(coreDataCapsOf(kept)) !== JSON.stringify(coreDataCapsOf(here))) {
-      this.#keepHere(kept);
+    this.#networkWrites = latestWrite(
+      async (isNetworkLimited) => {
+        await keepOnCore({ isNetworkLimited });
+      },
+      0,
+      heard,
+    );
+    const before = `${String(this.capKbps())} ${String(this.isRemembered())}`;
+    this.#isLimitedOnCore = core.isNetworkLimited;
+    const kbps = core.limitedKbps > 0 ? core.limitedKbps : undefined;
+    if (kbps !== this.limitedKbps()) {
+      this.#keepQualityHere(kbps);
+    } else if (before !== `${String(this.capKbps())} ${String(this.isRemembered())}`) {
+      this.#tell();
     }
   }
 
@@ -233,15 +244,23 @@ export class DataCaps {
    * Settles once every choice made so far is kept on the core, or failed to be: a start waits for it,
    * so the core applies the cap just chosen (D489's re-ask, cause dataCapStarted). It never rejects.
    */
-  written(): Promise<void> {
-    return this.#writes?.settled() ?? Promise.resolve();
+  async written(): Promise<void> {
+    await Promise.all([this.#qualityWrites?.settled(), this.#networkWrites?.settled()]);
   }
 
-  /** Keeps caps as this browser's copy, and tells each listener. */
-  #keepHere(caps: CapsByKind): void {
-    // JSON leaves a kind of No limit out.
-    this.#storage().setItem(dataCapsKey, JSON.stringify(caps));
+  /** Keeps kbps as this browser's copy of the quality, and tells each listener. */
+  #keepQualityHere(kbps: number | undefined): void {
+    this.#storage().setItem(limitedKbpsKey, kbps === undefined ? noLimit : String(kbps));
     this.#tell();
+  }
+
+  /** Keeps said as this device's word on its network, absent for unsaid. */
+  #keepSaidHere(said: "0" | "1" | undefined): void {
+    if (said === undefined) {
+      this.#storage().removeItem(networkLimitedKey);
+    } else {
+      this.#storage().setItem(networkLimitedKey, said);
+    }
   }
 
   /** Tells each listener the cap now may differ. */
@@ -251,13 +270,8 @@ export class DataCaps {
     }
   }
 
-  /** Keeps caps on the core, after the writes before it; before the core is known, nowhere. */
-  #keepOnCoreToo(caps: CapsByKind): void {
-    this.#writes?.write(caps);
-  }
-
   /**
-   * Tells listener of each cap chosen and of each change of network, after which capKbps may differ;
+   * Tells listener of each choice and of each change of network, after which capKbps may differ;
    * returns the stopping.
    */
   subscribe(listener: () => void): () => void {
@@ -288,7 +302,7 @@ export class DataCaps {
 
 const page: { caps: DataCaps | undefined } = { caps: undefined };
 
-/** This device's caps, in this browser's storage, for the network its browser says it is on. */
+/** The person's limits on this device, in this browser's storage, for the network it is on. */
 export function deviceDataCaps(): DataCaps {
   page.caps ??= new DataCaps(browserStorage, connectionOf(navigator));
   return page.caps;

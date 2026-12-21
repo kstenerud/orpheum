@@ -4,7 +4,8 @@
 import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk/media-credentials";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
+import { defaultLimitedKbps, deviceDataCaps } from "./data-cap.ts";
+import { limitedHere, unlimitedHere } from "./test-data-cap.ts";
 import { decisionTimesOf } from "./decision-times.ts";
 import {
   bodyField,
@@ -222,17 +223,17 @@ describe("a playback asked for again because its link now carries the original i
   });
 });
 
-describe("a playback asked for on a device under a data cap (D488, D493)", () => {
+describe("a playback asked for on a limited network (D488, D769)", () => {
   afterEach(() => {
-    window.localStorage.removeItem(dataCapsKey);
-    deviceDataCaps().settleWithCore({}, () => Promise.resolve());
+    deviceDataCaps().settleWithCore({ limitedKbps: defaultLimitedKbps }, () => Promise.resolve());
+    unlimitedHere();
   });
 
-  it("says the kind of network it is on, for the core to apply the device's cap, and asks for the film's own file only where its person chose it", async () => {
+  it("says whether its network is limited, for the core to apply the person's quality, and asks for the film's own file only where its person chose it", async () => {
     const heard: Heard[] = [];
     const { watching } = watchingServed(heard);
     await watching.decide(7, playableFormats, { cause: "originalChosen" });
-    window.localStorage.setItem(dataCapsKey, JSON.stringify({ unknown: 1296 }));
+    limitedHere(1296);
     await watching.decide(7, playableFormats, { cause: "playPage" });
     await watching.decide(7, playableFormats, { cause: "originalChosen" });
     const asked = heard.filter((request) => request.methodAndPath === "POST /playback");
@@ -242,6 +243,12 @@ describe("a playback asked for on a device under a data cap (D488, D493)", () =>
       undefined,
       "direct",
     ]);
+    expect(asked.map((request) => bodyField(request, "isNetworkLimited"))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    // The kind is the log's alone (D769).
     expect(asked.map((request) => bodyField(request, "networkKind"))).toEqual([
       "unknown",
       "unknown",
@@ -249,11 +256,11 @@ describe("a playback asked for on a device under a data cap (D488, D493)", () =>
     ]);
   });
 
-  it("asks only once a cap just chosen is kept on the core, which plays it by that cap", async () => {
+  it("asks only once a quality just chosen is kept on the core, which plays it by that quality", async () => {
     const heard: Heard[] = [];
     const { watching } = watchingServed(heard);
     const kept: { release: () => void; caps: unknown[] } = { release: () => undefined, caps: [] };
-    deviceDataCaps().settleWithCore({}, async (caps) => {
+    deviceDataCaps().settleWithCore({ limitedKbps: defaultLimitedKbps }, async (caps) => {
       kept.caps.push(caps);
       await new Promise<void>((resolve) => {
         kept.release = resolve;
@@ -263,7 +270,7 @@ describe("a playback asked for on a device under a data cap (D488, D493)", () =>
     const deciding = watching.decide(7, playableFormats, { cause: "dataCapStarted" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(heard.filter((request) => request.methodAndPath === "POST /playback")).toEqual([]);
-    expect(kept.caps).toEqual([{ unknownKbps: 796 }]);
+    expect(kept.caps).toEqual([{ limitedKbps: 796 }]);
     kept.release();
     await deciding;
     expect(heard.filter((request) => request.methodAndPath === "POST /playback")).toHaveLength(1);

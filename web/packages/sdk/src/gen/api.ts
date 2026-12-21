@@ -1652,7 +1652,7 @@ export interface paths {
         };
         /** A person's own choices, which hold in every file they play, as their settings show them */
         get: operations["getMyPreferences"];
-        /** Keep a person's own choices, which hold in every file they play: the boost and autoplay; the sound range and subtitle style of the device asking; the libraries left out of Home; and their order of libraries */
+        /** Keep a person's own choices, which hold in every file they play: the boost and autoplay; the sound range and subtitle style of the device asking; the libraries left out of Home; their order of libraries; their quality for limited networks, and whether the network asking is one */
         put: operations["setMyPreferences"];
         post?: never;
         delete?: never;
@@ -3479,8 +3479,6 @@ export interface components {
             checkEveryHours?: number;
         };
         ChangeDeviceInputBody: {
-            /** @description The device's data caps, all three at once: a kind absent is No limit */
-            dataCaps?: components["schemas"]["DataCapsBody"];
             name?: string;
             /**
              * Format: int64
@@ -3716,7 +3714,6 @@ export interface components {
             writers: components["schemas"]["CreditBody"][] | null;
         };
         CurrentDeviceBody: {
-            dataCaps: components["schemas"]["DataCapsBody"];
             /** Format: int64 */
             id: number;
             name: string;
@@ -3731,23 +3728,6 @@ export interface components {
             name: "persistent.db" | "cache.db";
             /** Format: int64 */
             sizeBytes: number;
-        };
-        DataCapsBody: {
-            /**
-             * Format: int64
-             * @description The cap on mobile data, kbit/s; absent for No limit
-             */
-            mobileKbps?: number;
-            /**
-             * Format: int64
-             * @description The cap on a network the browser does not say the kind of, kbit/s; absent for No limit
-             */
-            unknownKbps?: number;
-            /**
-             * Format: int64
-             * @description The cap on Wi-Fi or a wired link, kbit/s; absent for No limit
-             */
-            wifiKbps?: number;
         };
         DeadEndCauseBody: {
             cause: string;
@@ -3772,7 +3752,6 @@ export interface components {
              * @description Unix milliseconds
              */
             addedAt: number;
-            dataCaps: components["schemas"]["DataCapsBody"];
             /** Format: int64 */
             id: number;
             /** @description A code activated it: it neither administers nor changes the account */
@@ -4926,9 +4905,16 @@ export interface components {
             isAutoplayOn: boolean;
             /** @description Whether they play with the dialogue boost (D83) */
             isDialogueBoostOn: boolean;
+            /** @description Whether the person said this network is limited; absent where the core cannot name the network, as through a relay, so the device keeps its own switch */
+            isNetworkLimited?: boolean;
             /** @description The libraries left out of Home, whose rows draw on every other library the person reaches */
             leftOutOfHomeLibraryIds: number[] | null;
             libraryOrder: components["schemas"]["LibraryOrderBody"];
+            /**
+             * Format: int64
+             * @description The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit
+             */
+            limitedKbps: number;
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
@@ -6315,8 +6301,15 @@ export interface components {
         SetMyPreferencesInputBody: {
             isAutoplayOn?: boolean;
             isDialogueBoostOn?: boolean;
+            /** @description Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay */
+            isNetworkLimited?: boolean;
             leftOutOfHomeLibraryIds?: number[] | null;
             libraryOrder?: components["schemas"]["LibraryOrderBody"];
+            /**
+             * Format: int64
+             * @description The person's quality for limited networks, kbit/s; 0 for no limit
+             */
+            limitedKbps?: number;
             /**
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
@@ -6532,6 +6525,8 @@ export interface components {
             fileId: number;
             /** @description Whether the player gave the film's own picture up as unplayable here */
             hasGivenUpOwnPicture?: boolean;
+            /** @description Whether this device is on a limited network, so the playback is kept under the person's quality for limited networks */
+            isNetworkLimited?: boolean;
             /** @description Whether this device's sound through Web Audio plays later than D436's bound, so its player raises no sound itself */
             isWebAudioLate?: boolean;
             /**
@@ -6540,7 +6535,7 @@ export interface components {
              */
             itemId?: number;
             /**
-             * @description The kind of network this device is on, as its browser says, whose data cap the core applies: wifi (a wired link too), mobile, or unknown where the browser does not say
+             * @description The kind of network this device is on, as its browser says, for the log: wifi (a wired link too), mobile, or unknown where the browser does not say
              * @enum {string}
              */
             networkKind?: "wifi" | "mobile" | "unknown";

@@ -41246,6 +41246,30 @@ networks, and "the device remembers" where a network cannot be told by its addre
 5. **Mobile data is limited whatever the address,** where the browser says so (Chrome on Android,
    D488).
 
-**Proven by:** nothing yet; the commits that build it name their tests.
+**Proven by:**
+1: `TestMigrate_ADevicesDataCapsGiveWayToAPersonsLimitedNetworksAtStep0122`
+   (`internal/store/limited_networks_step_test.go`),
+   `TestLimitedKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing`
+   (`internal/core/preferences/limited_networks_test.go`),
+   `TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore` and
+   `TestPlayback_AStartOnALimitedNetworkStartsOnItsLadderUnderThePersonsQuality`
+   (`internal/core/api/data_cap_test.go`), and "the cap a film plays under (D769)" and "keep the
+   latest quality chosen on the core" (`web/apps/web/src/data-cap.test.ts`).
+2: "plays a network the person says is limited, one the core cannot name, …" and "lists, under On
+   limited networks, Automatic, then one choice per rung" (`web/apps/web/src/player-menus-more.test.tsx`).
+3: `TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndNoneThroughARelay`
+   (`internal/core/api/limited_networks_internal_test.go`),
+   `TestSetNetworkLimited_IsKeptForThePersonUntilForgottenOrRemoved`,
+   `TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten`, "play a network as
+   the core remembers it, … Forget too" (`data-cap.test.ts`), "says a network the core remembers as
+   limited, and forgets it for the person at Forget" (`player-menus-more.test.tsx`), and "takes the
+   person's quality for limited networks, and the core's word on this network, …"
+   (`web/apps/web/src/app.test.tsx`).
+4: `TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten` (the core refuses the
+   word where the address names no network) and "keep the person's word on this device alone where
+   the core names no network" (`data-cap.test.ts`).
+5: "on mobile data is lifted only by the person's word on this device" (`data-cap.test.ts`) and
+   "plays the person's quality on mobile data and none on Wi-Fi, …"
+   (`player-menus-more.test.tsx`); on a device, VQ528.
 
-**Status:** decided, not built.
+**Status:** decided.

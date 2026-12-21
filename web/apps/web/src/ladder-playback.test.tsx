@@ -12,10 +12,10 @@ import { act, useEffect, useRef, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
-import { dataCapsKey } from "./data-cap.ts";
 import { useChunkedPlayback } from "./ladder-playback.ts";
 import type { LadderOffer } from "./moving-down.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
+import { limitedHere, unlimitedHere } from "./test-data-cap.ts";
 import { withServices } from "./test-services.tsx";
 
 const played = {
@@ -187,9 +187,9 @@ describe("a film on its ladder handed to AirPlay and back (D473, D523)", () => {
     await mountLadder();
     const capNow = played.dataCaps[0];
     expect(capNow?.()).toBeUndefined();
-    window.localStorage.setItem(dataCapsKey, JSON.stringify({ unknown: 796 }));
+    limitedHere(796);
     expect(capNow?.()).toBe(796);
-    window.localStorage.removeItem(dataCapsKey);
+    unlimitedHere();
     expect(capNow?.()).toBeUndefined();
   });
 

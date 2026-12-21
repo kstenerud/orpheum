@@ -7,10 +7,10 @@ import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";
-import { DataCaps, dataCapsKey, deviceDataCaps } from "./data-cap.ts";
+import { DataCaps, deviceDataCaps } from "./data-cap.ts";
 import { Play } from "./play.tsx";
 import { mount, playbackCauses, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
-import { FakeConnection, heldStorage } from "./test-data-cap.ts";
+import { FakeConnection, heldStorage, unlimitedHere } from "./test-data-cap.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
@@ -19,8 +19,7 @@ let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
-  deviceDataCaps().choose(undefined);
-  window.localStorage.removeItem(dataCapsKey);
+  unlimitedHere();
 });
 
 describe("a cap starting to hold (D489)", () => {
@@ -38,9 +37,9 @@ describe("a cap starting to hold (D489)", () => {
     caps.choose(496);
     expect(starts).toBe(0); // under it before, under it still
     connection.moveTo("wifi");
-    expect(starts).toBe(0); // Wi-Fi has No limit
+    expect(starts).toBe(0); // an unlimited network plays with no cap
     connection.moveTo("cellular");
-    expect(starts).toBe(1); // mobile data's cap holds again
+    expect(starts).toBe(1); // mobile data is limited, and the person's quality holds again
     caps.choose(undefined);
     caps.choose(796);
     expect(starts).toBe(2);
@@ -57,7 +56,8 @@ describe("a cap starting to hold (D489)", () => {
   });
 
   it("is told of any cap where the file's rate is not known", () => {
-    const caps = new DataCaps(heldStorage().storage, undefined);
+    const caps = new DataCaps(heldStorage().storage, new FakeConnection("cellular"));
+    caps.choose(undefined);
     let starts = 0;
     const stop = caps.whenCapFallsUnder(0, () => {
       starts += 1;
@@ -82,6 +82,9 @@ describe("a cap starting to hold (D489)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
+    // Said limited on this device, whose network the core has not named, with no limit chosen yet.
+    deviceDataCaps().markLimited(true);
+    deviceDataCaps().choose(undefined);
     mounted = await mount(withServices(<Play fileId={41} start={resumes} />, services));
     expect(playbackCauses(heard)).toEqual(["playPage"]);
     await act(async () => {
@@ -93,9 +96,9 @@ describe("a cap starting to hold (D489)", () => {
     });
     // Asked once: the film the core plays as it is again, its ladder not there, is not asked for again.
     expect(playbackCauses(heard)).toEqual(["playPage", "dataCapStarted"]);
-    // The core applies the cap it keeps for this kind of network (D493).
+    // The core applies the person's quality, told the network is limited (D769).
     const asked = heard.filter((each) => each.methodAndPath === "POST /playback").at(-1);
-    expect(asked?.body).toMatchObject({ networkKind: "unknown" });
+    expect(asked?.body).toMatchObject({ isNetworkLimited: true, networkKind: "unknown" });
   });
 
   it("leaves a film playing its own file where the cap starting is at or above its rate (D491)", async () => {
@@ -113,6 +116,8 @@ describe("a cap starting to hold (D489)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
+    deviceDataCaps().markLimited(true); // a limited network, its cap the person's quality (D769)
+    deviceDataCaps().choose(undefined);
     mounted = await mount(withServices(<Play fileId={41} start={resumes} />, services));
     await act(async () => {
       deviceDataCaps().choose(2400); // the file's own 2400 kb/s

@@ -41,6 +41,7 @@ const signedIn: Me = {
   hasNoLibrary: false,
   preferences: {
     isDialogueBoostOn: false,
+    limitedKbps: 1296,
     isAutoplayOn: true,
     soundRange: "full" as const,
     leftOutOfHomeLibraryIds: [],

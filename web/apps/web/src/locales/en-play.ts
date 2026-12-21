@@ -109,16 +109,14 @@ export const enPlay = {
     originalWaitsForTheLink: "Plays {{height}}p until the link carries the original file",
     originalMovedTo: "Plays the original file, which the link now carries",
     quality: {
-      heading: {
-        wifi: "Quality on Wi-Fi",
-        mobile: "Quality on mobile data",
-        unknown: "Quality",
-      },
+      heading: "Quality",
+      onLimitedNetworks: "On limited networks",
       automatic: "Automatic",
       perHour: "{{gb}} GB per hour",
       atHeight: "{{value}} · {{height}}p",
       onLimited: "{{value}} · limited network",
       networkLimited: "This network is limited",
+      remembered: "Remembered for this network · Forget",
     },
     soundOffset: {
       inStep: "Sound on this device: in step with the picture",

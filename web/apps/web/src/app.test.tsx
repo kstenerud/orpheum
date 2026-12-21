@@ -12,7 +12,8 @@ import { act } from "react";
 import { resumes } from "./router.ts";
 import { App, Screen } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
-import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
+import { defaultLimitedKbps, deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
+import { unlimitedHere } from "./test-data-cap.ts";
 import {
   bodyField,
   buttonWithText,
@@ -407,44 +408,33 @@ describe("App", () => {
     expect(await offersGallery(undefined)).toBe(false);
   });
 
-  it("takes the device's data caps the core keeps into this browser's copy, and carries the browser's over once where the core keeps none (D493)", async () => {
-    const signedInOn = (dataCaps: object): Answers[string] => [
-      200,
-      {
-        id: 1,
-        name: "owner",
-        role: "user",
-        isAdmin: false,
-        device: { id: 5, name: "Phone", soundOffsetMs: 0, dataCaps },
-      },
-    ];
-    const served = (dataCaps: object, heard: Heard[]): ReturnType<typeof servedBy> =>
-      servedBy(
-        {
-          ...backgroundAnswers,
-          "GET /me": signedInOn(dataCaps),
-          "GET /home": [200, { continueWatching: [] }],
-          "GET /items": [200, { items: [], nextCursor: "" }],
-          "PUT /me/devices/5": [204, null],
-        },
-        heard,
-        "token",
-      );
-    const kept = await mount(withServices(<App />, served({ mobileKbps: 496 }, [])));
-    await settleUntil(() => window.localStorage.getItem(dataCapsKey) !== null);
-    expect(JSON.parse(window.localStorage.getItem(dataCapsKey) ?? "{}")).toEqual({ mobile: 496 });
-    kept.unmount();
-    window.localStorage.setItem(dataCapsKey, JSON.stringify({ unknown: 796 }));
+  it("takes the person's quality for limited networks, and the core's word on this network, from who is signed in, and keeps a choice on the core (D769)", async () => {
+    const preferences = { limitedKbps: 496, isNetworkLimited: true }; // only what this test reads
     const heard: Heard[] = [];
-    const carried = await mount(withServices(<App />, served({}, heard)));
-    await settleUntil(() => heard.some((each) => each.methodAndPath === "PUT /me/devices/5"));
+    const served = servedBy(
+      {
+        ...backgroundAnswers,
+        "GET /me": [200, { id: 1, name: "owner", role: "user", isAdmin: false, preferences }],
+        "GET /home": [200, { continueWatching: [] }],
+        "GET /items": [200, { items: [], nextCursor: "" }],
+        "PUT /me/preferences": [204, null],
+      },
+      heard,
+      "token",
+    );
+    const mounted = await mount(withServices(<App />, served));
+    await settleUntil(() => window.localStorage.getItem(limitedKbpsKey) !== null);
+    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("496");
+    // This network, marked limited on another of the person's devices, plays under their quality.
+    expect(deviceDataCaps().capKbps()).toBe(496);
+    deviceDataCaps().choose(796);
     await deviceDataCaps().written();
-    expect(heard.find((each) => each.methodAndPath === "PUT /me/devices/5")?.body).toEqual({
-      dataCaps: { unknownKbps: 796 },
+    expect(heard.find((each) => each.methodAndPath === "PUT /me/preferences")?.body).toEqual({
+      limitedKbps: 796,
     });
-    carried.unmount();
-    window.localStorage.removeItem(dataCapsKey);
-    deviceDataCaps().settleWithCore({}, () => Promise.resolve());
+    mounted.unmount();
+    deviceDataCaps().settleWithCore({ limitedKbps: defaultLimitedKbps }, () => Promise.resolve());
+    unlimitedHere();
   });
 
   it("has every player wait by the server's margin on its next chunk's load (the owner, 2026-10-28)", async () => {
