@@ -77,6 +77,17 @@ events, streams and `WebSocket`.
   a word this build does not know is refused by name with the words a person is shown; its
   fingerprint is the SHA-256 of its encoding, and a signature is checked only under a key so read.
   It reads Go's vectors, `discovery/proof/testdata/key-encoding.json`. `src/key-encoding.test.ts`.
+- **A link is read and derived from as Go reads and derives it** (D776 §1, §12): `readLink` takes
+  its origin, one kind's letter and a secret of 29 safe32 characters in either case, its
+  confusables folded, and refuses the old form, another path, a query and a bad secret; the
+  link's root, its locate hash, its offer's key and its proofs of the core's key, over an answer
+  and to a direct path (`directProofOf`), are the Go code's. It reads Go's vectors,
+  `discovery/proof/testdata/link-v2.json`. `src/link.test.ts`.
+- **An answer reached by a link is taken only under the key the link proves, and a key pinned is
+  never replaced** (D776 §11, §12): `isProvenByLink` takes an answer whose SDP carries exactly one
+  SHA-256 fingerprint, whose signature holds and whose `keyProof` the link's answer key makes over
+  it; it pins that key on first contact (`keyPins`), and refuses another once one is pinned unless
+  the core's chain follows to it (D618 §4), the pin kept. `src/discovery.test.ts` ("by a link").
 - **A module is imported by its own path, and there is no barrel.** `exports` in `package.json`
   maps `@orpheum/sdk/<module>` to `src/<module>.ts` (the API's generated types are
   `@orpheum/sdk/gen/api`), and nothing else: a bare `@orpheum/sdk` does not resolve, and a test

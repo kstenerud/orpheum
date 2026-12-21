@@ -822,6 +822,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   one refused all the same is sent once more under what it holds now, and a transport refused for
   good shows its person, over the client, a reload and a way to sign in again (VQ131).
   `discovery-later-offers.test.ts`, `loader-path-refused.test.tsx`.
+- **A link finds its core by the link alone, and the core proves its key by it before anything
+  runs** (D776 §9–§12, D778 §3): a link read in either case at a core's own client origin is that
+  core's; at one origin it is located by its hash alone, naming no core, and an address of another
+  form, another origin's or a core's own origin asks nothing (`linkAt`, `locatedByLinkAt`); the
+  start carries the core so found and the key this origin kept for it. A core reached directly
+  with no key kept proves its key at `/link-proof` against a fresh nonce, under the link's core's
+  id, before its manifest is asked, and a core reached over WebRTC proves it in its answer; that
+  key is pinned, a key kept is never asked again nor replaced by another proven, and a proof not
+  the link's runs nothing. A `/link-proof` the core answers 404 says the one message, "This link
+  doesn't work". `loader-config.test.ts`, `loader-pages.test.tsx`, `loader-run-client.test.ts`,
+  `loader-link-proof.test.tsx`, `discovery-gate-link-proof.test.tsx`.
 - **At a discovery the page is its loader, which runs the core's own client** (D308): `app.` keeps
   no core's session, hands a link on to its core's client origin, and hands a realm sign-in on by a
   single-use code; a client origin is bound to the core its name names and opens nothing for
