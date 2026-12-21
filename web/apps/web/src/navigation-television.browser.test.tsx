@@ -276,6 +276,25 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     expect(document.activeElement).toBe(onThePage);
   });
 
+  // The owner, 2026-12-21: "It goes into the bar. We already decided this a few turns ago, that we
+  // don't make any special rules anymore about where focus moves on arrow key" (D775 §1, D777 §1).
+  it("enters the bar by Right from the open panel's last row, level with it, the panel closing (D775 §1, D777 §1)", async () => {
+    await page.viewport(1920, 1080);
+    mounted = await mount(shell({}, libraries, { home: homeWithLastPlayed }));
+    await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+    await openPanel();
+    const last = panelRows().at(-1);
+    for (let press = 1; press < panelRows().length; press += 1) {
+      await userEvent.keyboard("{ArrowDown}");
+    }
+    expect(document.activeElement).toBe(last);
+    await userEvent.keyboard("{ArrowRight}");
+    const bar = document.querySelector(".now-playing--television");
+    const entered = document.activeElement;
+    expect(entered !== bar && bar?.contains(entered) === true).toBe(true);
+    await expect.poll(isPanelOpen).toBe(false);
+  });
+
   // The owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately." While
   // the first read is waited on, the navigation keeps its room and shows none of its places (D476 §3).
   it("keeps the rail's room while the first read is waited on, drawing none of its places", async () => {

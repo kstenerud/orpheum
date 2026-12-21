@@ -13,6 +13,7 @@ import { nextInContainers } from "./focus-containers.ts";
 import {
   awayFrom,
   candidatesFor,
+  coversBottomAttribute,
   firstFocusTargetIn,
   geometricFocus,
   growsAttribute,
@@ -474,12 +475,12 @@ function pageEnteredFrom(
  * Where an arrow in direction from from, beside page, goes into it, measured from the box measured
  * (D775 §4): to the page's control in line with it, the nearest; where none is, the nearest off the
  * line; where nothing of the page lies that way at all, the page's own arrival; on a page with
- * nothing to focus, undefined, the arrow then going by the engine as any other (an empty page's
- * rail reaching the bar's pill, its one way there by the arrows). Not
- * the topmost poster nor what the page last held (D730 §1, §2 and D732 §3, amended by D775), and
- * never what is fixed beside the page, the bar of what plays (D722 §6): Right from the rail's foot,
- * level with it, went to its chips (the owner, 2026-12-16, confirmed 2026-12-19). Right from the
- * navigation's open panel, which closes as it goes, goes here too (navigation-behaviour.ts).
+ * nothing to focus, undefined, the arrow then going by the engine as any other. What stands fixed
+ * over the page's foot outside it (coversBottomAttribute), the bar of what plays, is the page's as
+ * any of its controls: Right from the rail's foot, level with the bar, goes into it (D775 §1, D777
+ * §1, reversing the owner's 2026-12-16 ruling that it went to the page). Not the topmost poster nor
+ * what the page last held (D730 §1, §2 and D732 §3, amended by D775). Right from the navigation's
+ * open panel, which closes as it goes, goes here too (navigation-behaviour.ts).
  */
 export function levelOnThePage(
   measured: Box,
@@ -489,7 +490,11 @@ export function levelOnThePage(
     direction,
   }: { readonly from: Element; readonly page: Element; readonly direction: Direction },
 ): HTMLElement | undefined {
-  const candidates = candidatesFor(from, page, undefined);
+  const fixed = [...page.ownerDocument.querySelectorAll(`[${coversBottomAttribute}]`)];
+  const candidates = [
+    page,
+    ...fixed.filter((bar) => !page.contains(bar) && !bar.contains(page)),
+  ].flatMap((part) => candidatesFor(from, part, undefined));
   return (
     nearestThatCanTakeFocus(candidates, (pool) => nearestInDirection(measured, pool, direction)) ??
     nearestThatCanTakeFocus(candidates, (pool) => nearestOffTheLine(measured, pool, direction)) ??

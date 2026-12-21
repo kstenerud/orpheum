@@ -628,6 +628,18 @@ describe("the rail under a keyboard's arrows, in a real browser", () => {
     expect(document.activeElement).toBe(last);
   });
 
+  // The owner, 2026-12-21: "It goes into the bar. We already decided this a few turns ago, that we
+  // don't make any special rules anymore about where focus moves on arrow key" (D775 §1, D777 §1).
+  it("goes into the bar of what plays at Right from its last item, You, at the window's foot as the bar is (D775 §1, D777 §1)", async () => {
+    await shown();
+    await expect.poll(() => document.querySelector(".app-shell > .now-playing")).not.toBeNull();
+    const bar = found(document.body, ".app-shell > .now-playing");
+    railItem("/manage").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    const entered = document.activeElement;
+    expect(entered !== bar && bar.contains(entered)).toBe(true);
+  });
+
   it("closes its open panel at Right, focus on the page's control level with the row, not the topmost poster nor what had it (D775 §4)", async () => {
     await shown();
     const panel = (): HTMLElement | null => document.querySelector(".navigation__panel");
