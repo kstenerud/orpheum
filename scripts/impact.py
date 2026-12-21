@@ -48,6 +48,11 @@ from emitted_js import emits_the_same
 
 # Changed alone, these build into no Go test: what the Go tests read lies under their packages.
 OUTSIDE_GO = ("docs/*", "web/*", "*.md", ".claude/*", ".githooks/*", ".github/*", "scripts/*")
+# Outside every Go package, yet what no integration test reads: changed alone, they reach none. The API
+# spec is `make generate`'s output from the handlers; only unit tests read it, and the server serves the
+# spec it builds, not the file (check-pr-verdict-audit-2026-12-20.md, proposal B: 33 s per API batch).
+# test_impact.py fails when a Go file of an integration package names one.
+READ_BY_NO_INTEGRATION_TEST = ("api/openapi.json",)
 # The gate scripts that fetch the integration tier's pinned FFmpeg and MKVToolNix.
 GO_TOOL_PINS = ("scripts/fetch_ffmpeg.py", "scripts/fetch_mkvtoolnix.py", "scripts/fetch_tools.py")
 
@@ -126,7 +131,7 @@ def integration_scope(paths: list[str], packages: list[str], base: str,
     for path in paths:
         if path in GO_TOOL_PINS:
             return packages, f"{path} pins the tier's tools"
-        if _matches(path, OUTSIDE_GO):
+        if _matches(path, OUTSIDE_GO) or path in READ_BY_NO_INTEGRATION_TEST:
             continue
         package = go_package_of(path, base)
         if package is None:

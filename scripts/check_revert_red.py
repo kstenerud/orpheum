@@ -333,10 +333,18 @@ def claimed(tree: str, base: str, head: str, path: str) -> Outcome | None:
     return None
 
 
+def cheap_part(browser: str) -> str:
+    """The part a claimed file's cheap green is kept under, apart from a whole probe's green."""
+    return f"{browser}:cheap"
+
+
 def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: int,
                     browser: str = BROWSER_INLINE, cheap: bool = False) -> Outcome:
     """Revert one file in the worktree, with its unit's companions, run its tests, restore it; cheap,
-    only the runs before the wide one and the browser's, a green of which is kept in no record."""
+    only the runs before the wide one and the browser's, a green of which is kept under a part of its
+    own (cheap_part), so a whole probe never takes it, while the claim it serves is read fresh each
+    run (probe): seven claimed files cost 262 s of every check-pr (the owner, 2026-12-21, agreed to
+    check-pr-verdict-audit-2026-12-20.md's proposal D)."""
     if change.status == "M" and is_cosmetic(tree, base, head, change.path):
         return Outcome(change.path, "COSMETIC", "comment or formatting only; no behaviour to cover")
     if change.status == "A" and is_package_clause_only(tree, change.path):
@@ -355,7 +363,9 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
     unit = companions(change.path)
     began = time.time()
     revert = known_red.revert_key(tree, base, head, [change.path, *unit])
-    if TRUST_RECORD and (seen := known_red.known(tree, head, revert, browser, change.path)) is not None:
+    if TRUST_RECORD and (seen := known_red.known(tree, head, revert, browser, change.path)
+                         or (known_red.known(tree, head, revert, cheap_part(browser), change.path)
+                             if cheap else None)) is not None:
         return Outcome(change.path, seen["verdict"], f"{seen['detail']}, as its probe at {seen['head'][:12]} "
                        "found; nothing that run read has changed since")
     first = added_file_scope(tree, change.path) if change.status == "A" and TS_SOURCE.search(change.path) else None
@@ -444,8 +454,9 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
         if deferred:
             return Outcome(change.path, "BROWSER_OWED", "no cheap run turned red; its browser runs come in "
                            "the last tier, after check-pr's own browser run")
-        if not unreached and not cheap:
-            known_red.remember(tree, head, revert, ran, "GREEN", GREEN_DETAIL, browser)
+        if not unreached:
+            known_red.remember(tree, head, revert, ran, "GREEN", GREEN_DETAIL,
+                               cheap_part(browser) if cheap else browser)
         return Outcome(change.path, "GREEN", browser_map.NO_TEST_REACHES if unreached else GREEN_DETAIL)
     finally:
         restore(tree, head, change.path)

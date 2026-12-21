@@ -37,15 +37,18 @@ class WhatItSharesWithTheWorkingTree(unittest.TestCase):
             (tree / ".dev/browser-map/complete").write_text("an older run's\n")
             check_pr_snapshot.link_shared(source, tree)
             self.assertTrue((tree / ".dev/browser-map").is_symlink())
-            # The browser tier's recipe for a new map, as the Makefile has it, run in the tree.
-            recipe = re.search(r"all\) (mkdir -p \$\(BROWSER_MAP_DIR\).*?) && \\\n", (SCRIPTS.parent / "Makefile").read_text())
+            # The browser tier's recipe that puts a new map in place, as the Makefile has it, run in the tree.
+            recipe = re.search(r"(find \$\(BROWSER_MAP_DIR\)/ -mindepth 1 -delete && \\\n\s*find \"\$\$next\".*?\{\} \+)",
+                               (SCRIPTS.parent / "Makefile").read_text())
             self.assertIsNotNone(recipe, "the Makefile's recipe for a new browser map was not found")
             (source / ".dev/browser-map/stale.json").write_text("{}")
-            subprocess.run(recipe.group(1).replace("$(BROWSER_MAP_DIR)", ".dev/browser-map"), shell=True, cwd=tree,
-                           check=True)
+            (tree / ".dev/browser-map.next").mkdir()
+            (tree / ".dev/browser-map.next/complete").write_text("abc\n")
+            (tree / ".dev/browser-map.next/test.json").write_text("{}")
+            script = recipe.group(1).replace("\\\n", " ").replace("$(BROWSER_MAP_DIR)", ".dev/browser-map")
+            subprocess.run(script.replace("$$next", ".dev/browser-map.next"), shell=True, cwd=tree, check=True)
             self.assertTrue((tree / ".dev/browser-map").is_symlink())
-            self.assertEqual(list((source / ".dev/browser-map").iterdir()), [])
-            (tree / ".dev/browser-map/complete").write_text("abc\n")
+            self.assertEqual(sorted(p.name for p in (source / ".dev/browser-map").iterdir()), ["complete", "test.json"])
             self.assertEqual((source / ".dev/browser-map/complete").read_text(), "abc\n")
 
 

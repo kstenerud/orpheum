@@ -59,22 +59,24 @@ def run_the_tiers(makefile: str, failing: str) -> tuple[list[str], str]:
     return steps, lines[-1] if lines else ""
 
 
-def run_the_browser_tier(makefile: str, arguments: str, base: str, config: str = "web/e2e/playwright.config.ts") -> tuple[bool, bool]:
+def run_the_browser_tier(makefile: str, arguments: str, base: str, config: str = "web/e2e/playwright.config.ts",
+                         passes: bool = True) -> tuple[bool, bool]:
     """test-browser's recipe run by bash in a folder holding a complete browser map, with a make that
-    records whether it was given a map to write: whether the kept map is still there, and whether
-    the run was given one."""
+    records whether it was given a map to write, and passes or fails: whether the kept map is still
+    there, and whether the run was given one."""
     recipe = re.search(r"^test-browser:.*\n((?:\t.*\n)+)", makefile, re.M)
     assert recipe is not None, "no test-browser recipe"
     script = recipe.group(1).replace("\\\n", " ").replace("\t@", "", 1).replace("$$", "$")
     for name, value in (("BASE", base), ("E2E_ARGS", arguments), ("ORPHEUM_E2E_ONLY", ""), ("E2E_CONFIG", config),
                         ("BROWSER_MAP_DIR", "map"), ("CURDIR", "."), ("MAKE", "fake_make"), ("PYTHON", "fake_python")):
         script = script.replace(f"$({name})", value)
-    stub = ('fake_make() { [ -n "${ORPHEUM_BROWSER_MAP_DIR:-}" ] && touch given; true; }\n'
-            'fake_python() { case "$1" in *impact.py) echo all;; esac; }\ngit() { true; }\n')
+    stub = ('fake_make() { [ -n "${ORPHEUM_BROWSER_MAP_DIR:-}" ] && touch given; ' + ("true" if passes else "false")
+            + '; }\nfake_python() { case "$1" in *impact.py) echo all;; esac; }\ngit() { true; }\n')
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "map").mkdir()
         (Path(tmp) / "map/complete").write_text("abc\n")
-        subprocess.run(["bash", "-c", stub + script], cwd=tmp, env={"PATH": "/usr/bin:/bin"}, check=True)
+        done = subprocess.run(["bash", "-c", stub + script], cwd=tmp, env={"PATH": "/usr/bin:/bin"}, check=False)
+        assert (done.returncode == 0) == passes, f"the run's exit {done.returncode} hides its outcome"
         kept = Path(tmp) / "map/complete"
         return kept.exists() and kept.read_text() == "abc\n", (Path(tmp) / "given").exists()
 
@@ -134,6 +136,12 @@ class CheckPrWiring(unittest.TestCase):
             self.assertEqual(run_the_browser_tier(self.MAKEFILE, "", base, "web/e2e/other.config.ts"), (True, False), base)
             # The whole tier makes the map anew.
             self.assertEqual(run_the_browser_tier(self.MAKEFILE, "", base), (False, True), base)
+
+    def test_a_whole_browser_run_that_fails_leaves_the_last_complete_map_standing(self) -> None:
+        # Emptied before the run, one failed test cost the next run, and the one after, the whole tier
+        # (check-pr-verdict-audit-2026-12-20.md, proposal C).
+        for base in ("", "v1"):
+            self.assertEqual(run_the_browser_tier(self.MAKEFILE, "", base, passes=False), (True, True), base)
 
 
 if __name__ == "__main__":

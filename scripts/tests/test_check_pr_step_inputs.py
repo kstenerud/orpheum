@@ -46,6 +46,14 @@ class KeptPasses(unittest.TestCase):
         self.assertFalse(self.record("test-integration"), "a VQ tick changes nothing a step reads")
         self.assertFalse(self.record("web-lint-full"))
 
+    def test_the_home_acceptance_keeps_a_pass_through_a_docs_change_but_not_a_code_one(self):
+        self.assertTrue(self.record("test-acceptance-home"))
+        self.ran.unlink()  # the fixture's commit adds every file: the mark stays out of the tree
+        self.repo.commit("docs: tick", {"docs/q.md": "- [x] VQ1\n"})
+        self.assertFalse(self.record("test-acceptance-home"), "a docs-only change: the pass is kept")
+        self.repo.commit("fix: go", {"internal/x.go": "package x\n\nvar y = 1\n"})
+        self.assertTrue(self.record("test-acceptance-home"), "a code change runs it again")
+
     def test_another_toolchain_or_base_runs_it(self):
         self.record("web-lint-full")
         with mock.patch.object(steps, "toolchain", return_value="go1.27 v24"):

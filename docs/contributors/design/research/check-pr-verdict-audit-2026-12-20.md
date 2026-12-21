@@ -1,8 +1,8 @@
 > **ABOUTME:** Whether each step and revert-red probe of `make check-pr` on the D766 batch
 > (2026-12-20) ran because what it tests changed, or because a verdict, map or cache it could have
 > trusted was thrown away. Measured from the run's log and the revert-red records, against a copy of
-> them taken just before. A proposal for the owner: nothing here is built or removed, and every
-> change to a gate is the owner's (AGENTS.md rule 2).
+> them taken just before. The owner agreed to all five proposals on 2026-12-21, and they are built
+> (§8); every change to a gate is the owner's (AGENTS.md rule 2).
 
 # check-pr's verdicts on the D766 batch: needed, or tossed?
 
@@ -193,3 +193,16 @@ purpose.
 | B | `api/openapi.json` reaches no integration package | ~35 s per API batch | `impact.py` |
 
 All five are gate changes, the owner's to order. No test was removed or skipped.
+
+**Built (the owner, 2026-12-21: "Agreed."),** in one commit, "build(gates): the five proposals of
+the check-pr verdict audit":
+- D: a claimed file's cheap green is kept under the part `<browser>:cheap`, which a whole probe never reads.
+- A: A takes option 1. `make inventory-failed` re-runs only the tiers the sweep-off mark lists. When
+  they pass, or a whole inventory passes, the mark goes.
+- C: a whole browser run writes its map to `.dev/browser-map.next`. The map replaces the kept one only
+  once it is stamped.
+- E: `test-acceptance-home` is in `STEP_INPUTS` with the browser tier's inputs.
+- B: `READ_BY_NO_INTEGRATION_TEST` in `impact.py`. A test fails if any Go file of an integration
+  package names a listed path.
+- Not built: C's further step (a failed run's map stamped for all but its failed tests). Nothing was
+  asked for it.

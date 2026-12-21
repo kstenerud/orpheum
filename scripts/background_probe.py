@@ -38,8 +38,9 @@ runs `background_probe.py launch`; it starts this, detached, and returns at once
 - **Off** while `<git-common-dir>/revert-red/background-off` exists: `touch` it while the owner
   tests on staging, which shares this machine (memory: no gates during live tests). Off too while
   `sweep-off` is there, which a failed `make inventory` leaves for the fix sweep, whose commits'
-  probes would probe tests not yet trusted, and a passing check-pr removes (scripts/inventory.py;
-  the owner, 2026-11-24).
+  probes would probe tests not yet trusted, and which goes when its failed tiers pass again
+  (`make inventory-failed`, a passing inventory) or a check-pr passes (scripts/inventory.py; the
+  owner, 2026-11-24 and 2026-12-21).
 
 It records no failures (`--unrecorded`): the batch's record of what failed is check-pr's. The files
 it finds untested it does keep, and each pass, ending, leaves the session a note of those that stand

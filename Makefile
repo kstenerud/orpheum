@@ -551,12 +551,18 @@ check-everything: browsers ## Everything, trusting no stamp, cache or map: CI's 
 
 # The inventory at a design cycle's end: every tier to its end, no revert-red, and one list of what
 # failed, each with its file and first failing line, in .dev/inventory/failures.md; a failure turns
-# the background probe off for the sweep, until check-pr passes (scripts/inventory.py; the owner,
-# 2026-11-24).
+# the background probe off for the sweep (the owner, 2026-11-24), until the failed tiers pass again,
+# by inventory-failed or a whole inventory, or check-pr passes (scripts/inventory.py; the owner,
+# 2026-12-21).
 .PHONY: inventory
 inventory: check-tools web-deps go-warm browsers ## Every test of every tier to its end, no revert-red, then one list of failures by file and line; at a design cycle's end
 	@$(PYTHON) scripts/disk_guard.py
 	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as check-pr $(PYTHON) scripts/inventory.py --base "$$base" \
+	  --jobs $(CHECK_JOBS) --quick $(filter-out check-source,$(PR_FAST_STEPS))
+
+.PHONY: inventory-failed
+inventory-failed: check-tools web-deps go-warm browsers ## Re-run only the tiers the last inventory failed; when they pass, the background probe is on again
+	@base="$$($(RESOLVE_BASE))"; $(GATE_LOCK) --as check-pr $(PYTHON) scripts/inventory.py --failed --base "$$base" \
 	  --jobs $(CHECK_JOBS) --quick $(filter-out check-source,$(PR_FAST_STEPS))
 
 .PHONY: test-all
@@ -603,10 +609,13 @@ test-e2e-reached: ## The end-to-end specs a change to the web client reaches sin
 # The run records the browser map (web/e2e/browser-map.ts): what every test's pages held, which
 # revert-red reads to run a stylesheet's revert in only the tests it can reach (scripts/browser_map.py).
 # The map is stamped with the commit only when every test ran and passed on a clean tree, so a map
-# that is partial, failed or of other code is never read. A new map empties the folder and keeps it:
-# in check-pr's own tree it is a link to the working tree's (scripts/check_pr_snapshot.py), and
-# removed, the link went with it, the map was made in check-pr's tree alone, and every make check
-# after a change to the client ran the whole tier, 155 s, for want of a map (2026-11-28).
+# that is partial, failed or of other code is never read. A new map is made in a folder beside it and
+# replaces the old one only once stamped: emptied first, one failed test cost the next run, and the
+# one after, the whole tier (the owner, 2026-12-21, agreed to check-pr-verdict-audit-2026-12-20.md's
+# proposal C). The replacing empties the folder and keeps it: in check-pr's own tree it is a link to
+# the working tree's (scripts/check_pr_snapshot.py), and removed, the link went with it, the map was
+# made in check-pr's tree alone, and every make check after a change to the client ran the whole
+# tier, 155 s, for want of a map (2026-11-28).
 #
 # Within check-pr, a change of the client's sources alone since the map's commit runs only the tests
 # that loaded a chunk holding one (scripts/impact.py; the owner, 2026-10-17: "check-pr only checks
@@ -618,9 +627,11 @@ test-browser: browsers ## The browser tier: Chrome and Firefox against a server 
 	  elif [ -n '$(BASE)' ]; then only="$$($(PYTHON) scripts/impact.py browser)" || only=all; fi; \
 	  case "$$only" in \
 	  none) echo "test-browser: skipped; no browser test loaded what changed since the browser map's commit";; \
-	  all) mkdir -p $(BROWSER_MAP_DIR) && find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete && \
-	    ORPHEUM_BROWSER_MAP_DIR="$(CURDIR)/$(BROWSER_MAP_DIR)" $(MAKE) --no-print-directory browser-tier && \
-	    if [ -z "$$(git status --porcelain)" ]; then git rev-parse HEAD > $(BROWSER_MAP_DIR)/complete; fi;; \
+	  all) next="$(CURDIR)/$(BROWSER_MAP_DIR).next"; rm -rf "$$next" && mkdir -p "$$next" $(BROWSER_MAP_DIR) && \
+	    ORPHEUM_BROWSER_MAP_DIR="$$next" $(MAKE) --no-print-directory browser-tier && \
+	    if [ -z "$$(git status --porcelain)" ]; then git rev-parse HEAD > "$$next/complete" && \
+	      find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete && \
+	      find "$$next" -mindepth 1 -maxdepth 1 -exec mv -t $(BROWSER_MAP_DIR)/ {} +; fi;; \
 	  asked) $(MAKE) --no-print-directory browser-tier;; \
 	  *) ORPHEUM_E2E_ONLY="$$only" $(MAKE) --no-print-directory browser-tier;; esac; fi
 

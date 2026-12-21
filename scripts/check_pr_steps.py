@@ -62,11 +62,13 @@ NAME = "last-results"
 INPUTS = "step-inputs"
 # The pure steps and the files each reads, as the directories it reads ("" every one) and those it
 # does not: the web lint the web client; the integration tier everything but it and the docs; the
-# browser tier everything but the docs.
+# browser tier and the home profile's acceptance everything but the docs (the acceptance kept no pass
+# until the owner, 2026-12-21, agreed to check-pr-verdict-audit-2026-12-20.md's proposal E).
 STEP_INPUTS = {
     "web-lint-full": (("web/",), ()),
     "test-integration": (("",), ("web/", "docs/")),
     "test-browser": (("",), ("docs/",)),
+    "test-acceptance-home": (("",), ("docs/",)),
 }
 # The passes kept per step, the newest last.
 KEPT_INPUTS = 20

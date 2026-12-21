@@ -17,6 +17,15 @@ REPO = Path(__file__).resolve().parent.parent.parent
 PACKAGES = ["./internal/node/media", "./internal/core/scan"]
 
 
+def integration_files_naming(root: Path, paths: tuple[str, ...]) -> list[str]:
+    """The Go files, relative to root, of a folder holding an integration-tagged test (the Makefile's
+    INTEGRATION_TEST_FILES), that name one of paths: every one an integration build may compile."""
+    folders = {test.parent for top in ("cmd", "internal") for test in (root / top).rglob("*_test.go")
+               if re.search(r"(?m)^//go:build integration$", test.read_text())}
+    return sorted(str(go.relative_to(root)) for folder in folders for go in folder.glob("*.go")
+                  if any(path in go.read_text() for path in paths))
+
+
 class Integration(unittest.TestCase):
     def setUp(self):
         self.repo = Repo({"internal/node/media/media.go": "package media\n",
@@ -40,6 +49,19 @@ class Integration(unittest.TestCase):
 
     def test_what_builds_into_no_go_test_reaches_none(self):
         self.assertEqual(self.scope("docs/a.md", "web/apps/web/src/a.ts", "scripts/check_docs.py"), [])
+
+    def test_the_api_spec_reaches_no_integration_package_and_no_integration_package_reads_it(self):
+        # check-pr-verdict-audit-2026-12-20.md, proposal B: "in no Go package" ran all 14 for it.
+        self.assertEqual(self.scope("api/openapi.json"), [])
+        self.assertEqual(self.scope("api/other.json"), PACKAGES)
+        self.assertEqual(integration_files_naming(REPO, impact.READ_BY_NO_INTEGRATION_TEST), [])
+        # The check sees a file of an integration package that reads one, tagged or not.
+        planted = self.repo.root
+        self.repo.write({"internal/node/media/media_integration_test.go":
+                         "//go:build integration\n\npackage media\n",
+                         "internal/node/media/spec_test.go": 'package media\n\nconst p = "../../../api/openapi.json"\n'})
+        self.assertEqual(integration_files_naming(planted, impact.READ_BY_NO_INTEGRATION_TEST),
+                         ["internal/node/media/spec_test.go"])
 
     def test_what_may_reach_any_package_runs_them_all(self):
         self.assertEqual(self.scope("go.mod"), PACKAGES)
@@ -260,9 +282,11 @@ class Wiring(unittest.TestCase):
         narrowed = browser.split("*) ", 1)[1]
         self.assertIn('ORPHEUM_E2E_ONLY="$$only" $(MAKE) --no-print-directory browser-tier', narrowed)
         self.assertNotIn("ORPHEUM_BROWSER_MAP_DIR", narrowed)
-        # Emptied, never removed: in check-pr's tree the folder is a link to the working tree's.
-        self.assertIn('all) mkdir -p $(BROWSER_MAP_DIR) && find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete && \\\n'
-                      '\t    ORPHEUM_BROWSER_MAP_DIR=', browser)
+        # Made beside the kept map, which a failed run leaves standing (proposal C), and put in place by
+        # emptying the folder, never removing it: in check-pr's tree it is a link to the working tree's.
+        whole = browser.split("all) ", 1)[1].split(";;", 1)[0]
+        self.assertIn('ORPHEUM_BROWSER_MAP_DIR="$$next" $(MAKE) --no-print-directory browser-tier && ', whole)
+        self.assertLess(whole.index("browser-tier"), whole.index("find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete"))
         self.assertNotIn("rm -rf $(BROWSER_MAP_DIR)", browser)
 
 

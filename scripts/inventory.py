@@ -19,7 +19,11 @@ web lint whole, the browser tier whole, both passes, and M4's acceptance under h
 
 The sweep the list starts turns the background revert-red probe off (background_probe.SWEEP_OFF,
 beside the owner's own background-off): a commit of the sweep probes
-tests not yet trusted. A passing check-pr removes it. The owner's background-off is never touched.
+tests not yet trusted. The mark names the tiers that failed, and it goes when they pass again: a
+passing inventory, `make inventory-failed` (--failed, which re-runs those tiers alone), or a passing
+check-pr. Until 2026-12-21 only check-pr ended it, and a failed inventory kept the probe off through
+a batch of feature work the sweep had nothing to do with (the owner, 2026-12-21, agreed to
+check-pr-verdict-audit-2026-12-20.md's proposal A). The owner's background-off is never touched.
 
 Each tier's output is kept in .dev/inventory/<n>-<tier>.log; the list is .dev/inventory/failures.md,
 and is printed at the end.
@@ -166,29 +170,42 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", required=True, help="check-pr's base, for its quick tier")
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--quick", nargs="*", default=[], help="check-pr's quick tier's steps")
+    parser.add_argument("--failed", action="store_true", help="re-run only the tiers the sweep's mark names")
     arguments = parser.parse_args(argv)
+    probes = folder()
+    mark = probes / SWEEP_OFF if probes is not None else None
+    every = tiers(arguments.base, arguments.jobs, arguments.quick)
+    if arguments.failed:
+        if mark is None or not mark.exists():
+            print("inventory: no sweep is open; nothing to re-run", flush=True)
+            return 0
+        owed = set(mark.read_text(encoding="utf-8").split())
+        every = [tier for tier in every if not owed or tier[0] in owed]
     common = common_dir()
     for stamp in STAMPS:
         shutil.rmtree(common / stamp, ignore_errors=True)
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
     results = []
-    for n, (name, command) in enumerate(tiers(arguments.base, arguments.jobs, arguments.quick), start=1):
+    for n, (name, command) in enumerate(every, start=1):
         log = OUT / f"{n}-{name}.log"
         status, text = run_tier(name, command, log)
         results.append((name, status, text, log))
     listing = report(results)
     (OUT / "failures.md").write_text(listing, encoding="utf-8")
     print(listing, flush=True)
-    if all(status == 0 for _, status, _, _ in results):
+    failed = [name for name, status, _, _ in results if status != 0]
+    if not failed:
+        if mark is not None and mark.exists():
+            mark.unlink()
+            print("inventory: the sweep's tiers pass; the background revert-red probe is on again", flush=True)
         return 0
-    # The sweep begins: its commits' background probes would probe tests not yet trusted.
-    probes = folder()
-    if probes is not None:
-        probes.mkdir(parents=True, exist_ok=True)
-        (probes / SWEEP_OFF).touch()
-    print(f"inventory: the background revert-red probe is off for the sweep ({SWEEP_OFF}); a passing "
-          "check-pr turns it on again", flush=True)
+    # The sweep begins, or goes on: its commits' background probes would probe tests not yet trusted.
+    if mark is not None:
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.write_text("".join(f"{name}\n" for name in failed), encoding="utf-8")
+    print(f"inventory: the background revert-red probe is off for the sweep ({SWEEP_OFF}) until "
+          f"{', '.join(failed)} pass again: `make inventory-failed` re-runs them", flush=True)
     return 1
 
 

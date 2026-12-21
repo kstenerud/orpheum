@@ -94,14 +94,14 @@ class Main(unittest.TestCase):
         self.repo.commit("chore: base")
         self.ran: list[str] = []
 
-    def inventory(self, failing: set[str]) -> int:
+    def inventory(self, failing: set[str], *extra: str) -> int:
         def run_tier(name, command, log):  # type: ignore[no-untyped-def]
             self.ran.append(name)
             text = VITEST if name in failing else "ok\n"
             log.write_text(text)
             return (1 if name in failing else 0), text
         with self.repo.cwd(), mock.patch.object(inventory, "run_tier", run_tier), mock.patch("builtins.print"):
-            return inventory.main(["--base", "abc", "--quick", "lint-commits"])
+            return inventory.main(["--base", "abc", "--quick", "lint-commits", *extra])
 
     def sweep_mark(self) -> Path:
         with self.repo.cwd():
@@ -121,6 +121,29 @@ class Main(unittest.TestCase):
     def test_a_clean_inventory_passes_and_leaves_the_probe_on(self) -> None:
         self.assertEqual(self.inventory(set()), 0)
         self.assertIn("Every tier passed", (self.repo.root / inventory.OUT / "failures.md").read_text())
+        self.assertFalse(self.sweep_mark().exists())
+
+    def test_the_sweep_ends_when_its_failed_tiers_pass_again_not_at_the_next_check_pr(self) -> None:
+        # The audit of 2026-12-20: a failed inventory kept the probe off through a batch of feature
+        # work, and check-pr probed 70 files in its own time (the owner, 2026-12-21, proposal A).
+        self.inventory({"make-check", "browser-tier"})
+        self.assertEqual(self.sweep_mark().read_text().split(), ["make-check", "browser-tier"])
+        self.ran.clear()
+        self.assertEqual(self.inventory({"browser-tier"}, "--failed"), 1)
+        self.assertEqual(self.ran, ["make-check", "browser-tier"], "only the failed tiers run again")
+        self.assertEqual(self.sweep_mark().read_text().split(), ["browser-tier"], "one still fails")
+        self.ran.clear()
+        self.assertEqual(self.inventory(set(), "--failed"), 0)
+        self.assertEqual(self.ran, ["browser-tier"])
+        self.assertFalse(self.sweep_mark().exists(), "they pass: the probe is on again")
+        self.ran.clear()
+        self.assertEqual(self.inventory(set(), "--failed"), 0)
+        self.assertEqual(self.ran, [], "no sweep open: nothing runs")
+
+    def test_a_passing_whole_inventory_ends_an_open_sweep(self) -> None:
+        self.inventory({"integration"})
+        self.assertTrue(self.sweep_mark().exists())
+        self.assertEqual(self.inventory(set()), 0)
         self.assertFalse(self.sweep_mark().exists())
 
     def test_the_stamps_make_check_trusts_are_cleared_first(self) -> None:
@@ -148,6 +171,9 @@ class Wiring(unittest.TestCase):
         passed = re.search(r"(?m)^.*check_pr_debt.py paid.*\n.*\n", makefile)
         assert passed is not None
         self.assertIn(f"revert-red/{background_probe.SWEEP_OFF}", passed.group(0))
+        failed = re.search(r"(?ms)^inventory-failed:.*?\n\n", makefile)
+        assert failed is not None
+        self.assertIn("$(GATE_LOCK) --as check-pr $(PYTHON) scripts/inventory.py --failed", failed.group(0))
 
 
 if __name__ == "__main__":

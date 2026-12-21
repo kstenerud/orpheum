@@ -94,6 +94,29 @@ class ClaimedBrowserRun(unittest.TestCase):
             outcome = rr.probe(str(self.repo.root), self.base, "HEAD", rr.Change(CODE, "M"), 60, rr.BROWSER_INLINE)
         self.assertEqual(outcome.verdict, "RED_TEST", "the nightly run probes it whole")
 
+    def test_a_claimed_files_cheap_green_is_kept_and_a_whole_probe_never_takes_it(self):
+        # check-pr, 2026-12-20: seven claimed files' cheap runs, green on code that had not changed,
+        # took 262 s of a run (the owner, 2026-12-21, agreed to the audit's proposal D).
+        self.repo.commit(f"refactor(web): a is two\n\nOne name for it.\n\nRefactor-Only: {CODE} — renamed",
+                         {CODE: "export const a = 2;\n"})
+        ran = self.repo.root.parent / f"{self.repo.root.name}-ran"
+        self.addCleanup(ran.unlink, missing_ok=True)
+        noting = rr.Attempt(["sh", "-c", f"echo x >> {ran}"], "")
+
+        def probe(cheap: bool) -> tuple[str, bool]:
+            ran.unlink(missing_ok=True)
+            with self.repo.cwd(), mock.patch.object(rr, "attempts_for", return_value=[noting]), \
+                    mock.patch.object(rr.known_red, "dirs_read", return_value=["web"]):
+                outcome = (rr.probe(str(self.repo.root), self.base, "HEAD", rr.Change(CODE, "M"), 60,
+                                    rr.BROWSER_DEFERRED) if cheap else
+                           rr.probe_unclaimed(str(self.repo.root), self.base, "HEAD", rr.Change(CODE, "M"), 60,
+                                              rr.BROWSER_DEFERRED))
+            return outcome.verdict, ran.exists()
+
+        self.assertEqual(probe(cheap=True), ("CLAIMED", True))
+        self.assertEqual(probe(cheap=True), ("CLAIMED", False), "the same code: its cheap green is kept")
+        self.assertEqual(probe(cheap=False), ("GREEN", True), "a whole probe takes no cheap green")
+
     def test_a_claimed_file_takes_no_run_of_every_test_that_reaches_it(self):
         # check-pr, 2026-12-06: a loader's file, claimed Refactor-Only, took `vitest related` in jsdom
         # (142 s) and in the browsers (218 s), and was the whole step's critical path (378 s of 380).
