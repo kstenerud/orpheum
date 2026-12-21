@@ -13,6 +13,7 @@ import { oneLine } from "@orpheum/sdk/problem";
 import { playerSwitchedQualityEvent, qualitySwitchedOf } from "@orpheum/sdk/together-player-events";
 import Hls from "hls.js";
 
+import { loadedAheadSOf } from "./abr-choice.ts";
 import { tooEarlyStatus } from "./failure.ts";
 
 /** One moment of the player's history, as a problem report carries it. */
@@ -191,18 +192,16 @@ function keep(
   );
 }
 
-/** How much video has loaded ahead of where it plays, in ms; 0 where it plays nothing loaded. */
+/**
+ * How much video has loaded ahead of where it plays, in whole ms: loadedAheadSOf's, the player's
+ * one measure of it, its edge rule with it (D780 §5); 0 for a video that says neither.
+ */
 function aheadMsOf(video: HistoryVideo): number {
   const { buffered, currentTime } = video;
   if (buffered === undefined || currentTime === undefined) {
     return 0;
   }
-  for (let index = 0; index < buffered.length; index++) {
-    if (buffered.start(index) <= currentTime && currentTime <= buffered.end(index)) {
-      return Math.round((buffered.end(index) - currentTime) * 1000);
-    }
-  }
-  return 0;
+  return Math.round(loadedAheadSOf({ buffered, currentTime }) * 1000);
 }
 
 /**

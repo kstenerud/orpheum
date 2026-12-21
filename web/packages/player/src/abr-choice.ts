@@ -616,8 +616,13 @@ export const standsWithAheadAtLeastS = 1;
  * (the owner's solo jumps, 2026-10-12). Not hls.js's mainForwardBufferInfo, its picture's alone: with
  * its loading stopped by an outage it said 33.9 s while the video held 0.07 s, and the quality was
  * given up as one the decoder could not keep up with (a local reproduction, 2026-10-29).
+ * The one measure of what is loaded ahead (D780 §5), a problem report's history built on it too.
+ * A range holds from its start up to, not including, its end: a playhead exactly at a range's end
+ * has nothing of that range left to play, so it reads 0 there, or what a range starting at that
+ * instant holds, which is what it plays next. Counting the end as inside would read 0 before a range
+ * that touches it, as though nothing were loaded where the playhead goes on.
  */
-export function loadedAheadOf(media: Pick<HTMLMediaElement, "buffered" | "currentTime">): number {
+export function loadedAheadSOf(media: Pick<HTMLMediaElement, "buffered" | "currentTime">): number {
   const { buffered, currentTime } = media;
   for (let index = 0; index < buffered.length; index += 1) {
     if (buffered.start(index) <= currentTime && currentTime < buffered.end(index)) {

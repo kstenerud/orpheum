@@ -9,7 +9,7 @@
 import {
   isUnplayable,
   isWaitingToPlay,
-  loadedAheadOf,
+  loadedAheadSOf,
   standsStillAtMostMs,
   standsWithAheadAtLeastS,
 } from "./abr-choice.ts";
@@ -69,7 +69,7 @@ export interface StillAt {
   readonly arrivingSinceMs: number | undefined;
   readonly chunksLoaded: number;
   readonly chunksNotHeld: number;
-  /** How far ahead it holds what it plays there, picture and sound (loadedAheadOf), in seconds. */
+  /** How far ahead it holds what it plays there, picture and sound (loadedAheadSOf), in seconds. */
   readonly loadedAheadS: number;
   /** What last showed its loads not arriving while it stood still (linkFailed); undefined for none. */
   readonly linkWhy: string | undefined;
@@ -152,7 +152,7 @@ export class StandingStill {
       this.#still = undefined;
       return undefined;
     }
-    const loadedAheadS = loadedAheadOf(media);
+    const loadedAheadS = loadedAheadSOf(media);
     const isLoaded = loadedAheadS >= standsWithAheadAtLeastS;
     const still = this.#still;
     if (still === undefined || Math.abs(media.currentTime - still.positionS) > movedAtLeastS) {

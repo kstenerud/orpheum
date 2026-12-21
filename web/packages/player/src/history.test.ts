@@ -163,6 +163,21 @@ describe("the player's recent history, for a problem report (D761 §2)", () => {
     expect(playerHistoryOf(video).at(-1)).toMatchObject({ rung: (historyMomentsMost + 4) % 4 });
   });
 
+  it("reads what is loaded ahead as the controller does, a range's end holding nothing (D780 §5)", () => {
+    const { hls, tell } = fakeHls();
+    const atAnEnd = videoAt(4, [0, 4]);
+    keepHistory(hls, atAnEnd, () => 0);
+    tell(Hls.Events.LEVEL_SWITCHED, { level: 1 });
+    expect(playerHistoryOf(atAnEnd)).toEqual([{ agoMs: 0, aheadMs: 0, kind: "switch", rung: 1 }]);
+    const another = fakeHls();
+    const beforeTheNext = videoAt(4, [0, 4], [4, 10.5]);
+    keepHistory(another.hls, beforeTheNext, () => 0);
+    another.tell(Hls.Events.LEVEL_SWITCHED, { level: 1 });
+    expect(playerHistoryOf(beforeTheNext)).toEqual([
+      { agoMs: 0, aheadMs: 6_500, kind: "switch", rung: 1 },
+    ]);
+  });
+
   it("is empty for a video never played in chunks", () => {
     expect(playerHistoryOf(new EventTarget())).toEqual([]);
   });

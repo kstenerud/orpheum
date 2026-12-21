@@ -16,6 +16,7 @@ import {
   chunksWhileArrivingStill,
   isUnplayable,
   isWaitingToPlay,
+  loadedAheadSOf,
   linkShare,
   linkShareWhenAhead,
   measuresFromBytesAtLeast,
@@ -340,6 +341,26 @@ describe("a quality this device cannot play (D266)", () => {
         pictureAheadS: 0,
       }),
     ).toBe(false);
+  });
+});
+
+describe("what a video holds ahead of where it stands (D266, D780 §5)", () => {
+  const at = (currentTime: number, ...ranges: [number, number][]) =>
+    loadedAheadSOf({
+      currentTime,
+      buffered: {
+        length: ranges.length,
+        start: (index: number) => ranges[index]![0],
+        end: (index: number) => ranges[index]![1],
+      },
+    });
+
+  it("is nothing at a range's very end, and what a range starting at that instant holds", () => {
+    expect(at(2, [0, 4])).toBe(2);
+    expect(at(0, [0, 4])).toBe(4);
+    expect(at(4, [0, 4])).toBe(0);
+    expect(at(4, [0, 4], [4, 9])).toBe(5);
+    expect(at(5, [0, 4], [6, 9])).toBe(0);
   });
 });
 
