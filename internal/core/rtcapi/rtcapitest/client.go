@@ -232,6 +232,7 @@ func (client *Client) Begin(head rtcapi.RequestHead, isWhole bool) *Channel {
 	begun := &Channel{
 		channel: channel, closed: make(chan struct{}), answered: make(chan struct{}), ended: make(chan struct{}),
 	}
+	sendFailed := make(chan error, 1)
 	var closeOnce, answerOnce, endOnce sync.Once
 	channel.OnClose(func() { closeOnce.Do(func() { close(begun.closed) }) })
 	channel.OnMessage(func(message webrtc.DataChannelMessage) {
@@ -250,13 +251,25 @@ func (client *Client) Begin(head rtcapi.RequestHead, isWhole bool) *Channel {
 				sendErr = channel.SendText(string(encoded))
 			}
 		}
-		// A channel past the core's limit is closed as it opens, and a send may meet it closed: the
-		// test reads that by IsClosedWithin, so it is no failure of the client's.
+		// A channel past the core's limit is closed as it opens, and a send may meet it closed, by
+		// io.ErrClosedPipe or by its SCTP stream's own error (flakes.md F14): the test reads that by
+		// IsClosedWithin, so a send failed is the client's failure only on a channel never closed.
 		if sendErr != nil && !errors.Is(sendErr, io.ErrClosedPipe) {
-			client.tb.Error(sendErr)
+			sendFailed <- sendErr
 		}
 	})
-	client.tb.Cleanup(func() { _ = channel.Close() }) //nolint:errcheck // the test is over
+	client.tb.Cleanup(func() {
+		select {
+		case sendErr := <-sendFailed:
+			select {
+			case <-begun.closed:
+			default:
+				client.tb.Errorf("send a request: %v, on a channel the core did not close", sendErr)
+			}
+		default:
+		}
+		_ = channel.Close() //nolint:errcheck // the test is over
+	})
 	return begun
 }
 

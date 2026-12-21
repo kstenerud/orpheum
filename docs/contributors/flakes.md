@@ -183,6 +183,24 @@ after its first draw (its own fetches answering), so waiting for a draw is not e
 **Next step:** let the test unmount what the loader drew before it ends (the loader handing its
 root to a test, or the test owning the root it renders into), so no React work outlives the file.
 
+### F14 — `TestAnswer_TellsAConnectionPastItsNetworksShareWhy` (internal/core/rtcapi): a send that met the closed channel failed the test
+
+**Seen as:** `client.go:256: send a request: stream closed`
+
+**Occurrences:**
+- 2026-12-21 15:40 UTC, the lead's `make check` (the Stop hook) on main, after the F13 fix; nothing
+  in the change touches `rtcapi`.
+
+**Read 2026-12-21 (the code):** the test client's `Begin` sends as the channel opens, and lets a
+send that meets the channel closed pass, since the core closes a channel past its limit as it
+opens and the test reads that by `IsClosedWithin`. It let only `io.ErrClosedPipe` pass; the same
+close can come back as pion/sctp's `ErrStreamClosed` ("stream closed"), by which side of the close
+the send lands on.
+
+**Fixed 2026-12-21** (`test(rtcapi): a request sent onto a channel the core closes as it opens is
+read by its close, whatever the send's error`): a failed send is held, and fails the test only
+where the channel was never closed by the test's end. Removed once it has not recurred in a week.
+
 ### F13 — `TestListenForHTTPS_TakesTheAwayPortBesideTheHTTPSPort` (cmd/orpheum): the away port taken before it is listened on
 
 **Seen as:** `away_port_test.go:34: listen for HTTPS from away on 127.0.0.1:<port>: ... bind:
