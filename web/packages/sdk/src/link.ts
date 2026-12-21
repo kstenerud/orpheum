@@ -15,7 +15,7 @@ import { discoveryPrefix } from "./discovery-message.ts";
 export const safe32 = "0123456789abcdefghjkmnpqrstvwxyz";
 
 /** A link's secret's length in safe32: safe32code.SecretLength, 145 bits (D776 §2). */
-export const secretLength = 29;
+const secretLength = 29;
 
 /** A link's kinds, its path's one letter (link.Kind…). */
 export const linkKinds = {
@@ -26,7 +26,7 @@ export const linkKinds = {
 } as const;
 
 /** A link's kind. */
-export type LinkKind = (typeof linkKinds)[keyof typeof linkKinds];
+type LinkKind = (typeof linkKinds)[keyof typeof linkKinds];
 
 const kinds: readonly string[] = Object.values(linkKinds);
 
