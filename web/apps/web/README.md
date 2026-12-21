@@ -185,9 +185,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **A cast and a Watch Together session start on a title's page, and what is on stands in the bar
   along the bottom** (D722 §6, §7, replacing the status tray's two signs of D364 §12–§14). A title's
   page, and a series' Next up, has one Play, a link and no picker (D755 §3, `src/play-button.tsx`):
-  "Play", "Resume at ‹position›", "Open remote" while this device casts its film, "Open player"
+  "Play", "Open remote" while this device casts its film, "Open player"
   while the session this tab hosts or joins plays it, "Play on ‹device›" while another film is cast
-  (R31); "From the start" beside it where its person stopped partway or the film is on
+  (R31); its triangle alone, but "▶ Resume from ‹position›" in words where its person stopped
+  partway (D774 §6), and no From the start
   (`src/title-starts.tsx`, `src/play-goes.ts`; `src/title-starts.test.tsx`). Where it plays and
   with whom are chosen in the session sheet the bar's chips open. A cast this device sends ending
   reads the page again, so Play says where it stood (`src/read-again-as-cast-ends.ts`;

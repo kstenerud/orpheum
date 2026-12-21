@@ -8,7 +8,7 @@ import { useCastSent } from "./session-store.ts";
 /**
  * Calls readAgain as a cast this device sends ends, so a page reads its film again and its Play
  * button (play-button.tsx) says where the cast stood: Stop casting keeps the place, and Play reads
- * "Resume at ‹position›" (D740 §5).
+ * "Resume from ‹position›" (D740 §5, D774 §6).
  */
 export function useReadAgainAsCastEnds(readAgain: () => void): void {
   const castId = useCastSent()?.castId;

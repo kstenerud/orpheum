@@ -62,6 +62,20 @@ function playRoute(film: PlayedFilm): Extract<Route, { screen: "play" }> {
     : { screen: "play", fileId: film.fileId, itemId: film.itemId, start: resumes };
 }
 
+/** What a page's Play is named and where it goes, by what is on (actionOf). */
+function usePlayAction(
+  film: PlayedFilm,
+  words: string,
+): { readonly name: string; readonly to: Route } {
+  const { t } = useTranslation();
+  const goes = usePlayGoes();
+  const action = actionOf(goes, film);
+  return {
+    name: action.said === undefined ? words : t(action.said, { screen: goes.castTo }),
+    to: action.to,
+  };
+}
+
 /**
  * The one Play drawn as its triangle alone, between an episode's ⏮ and ⏭ as the bar's is (the owner,
  * 2026-12-20: the words "clutter things up"): a link that plays (actionOf), its words its name for a
@@ -69,22 +83,44 @@ function playRoute(film: PlayedFilm): Extract<Route, { screen: "play" }> {
  */
 export function PlayIconLink(props: {
   readonly film: PlayedFilm;
-  /** Its name while this film is not on and no screen is picked: "Play", "Resume at 33:45". */
+  /** Its name while this film is not on and no screen is picked: "Play", "Play S1 E1". */
   readonly words: string;
 }): JSX.Element {
-  const { t } = useTranslation();
-  const goes = usePlayGoes();
-  const action = actionOf(goes, props.film);
+  const action = usePlayAction(props.film, props.words);
   return (
     <Link
       to={action.to}
       className="icon-button title__play-link"
-      label={action.said === undefined ? props.words : t(action.said, { screen: goes.castTo })}
+      label={action.name}
       onFollow={() => {
         resumeTheBarsFilm(props.film.fileId);
       }}
     >
       <PlayIcon />
+    </Link>
+  );
+}
+
+/**
+ * The one Play with its words after its triangle: a title's first press where its person stopped
+ * partway, "▶ Resume from 33:45" (D774 §6), a link that plays (actionOf) as PlayIconLink does.
+ */
+export function PlayWordedLink(props: {
+  readonly film: PlayedFilm;
+  /** Its words while this film is not on and no screen is picked: "Resume from 33:45". */
+  readonly words: string;
+}): JSX.Element {
+  const action = usePlayAction(props.film, props.words);
+  return (
+    <Link
+      to={action.to}
+      className="title__play"
+      onFollow={() => {
+        resumeTheBarsFilm(props.film.fileId);
+      }}
+    >
+      <PlayIcon className="title__play-icon" />
+      {action.name}
     </Link>
   );
 }

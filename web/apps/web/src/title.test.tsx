@@ -587,8 +587,11 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
       withServices(<Title id={10} />, { ...services, navigation: createNavigation(place) }),
     );
     const page = mounted.container;
-    const play = (): Element | null => page.querySelector("a.title__play-link");
-    await settleUntil(() => play()?.getAttribute("aria-label") === "Resume at 12:34");
+    // Its words drawn after its triangle, not its triangle alone (D774 §6).
+    const play = (): Element | null => page.querySelector("a.title__play");
+    await settleUntil(() => play()?.textContent === "Resume from 12:34");
+    expect(play()?.querySelector("svg")).not.toBeNull();
+    expect(page.querySelector("a.title__play-link")).toBeNull();
     // Resume plays where the server says it left off, as Play always has; no From the start, on the
     // actions row or under the "…" (the owner, 2026-12-20: "get rid of "from start" entirely").
     expect(play()?.getAttribute("href")).toBe("/play/1?item=10");

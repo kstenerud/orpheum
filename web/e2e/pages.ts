@@ -101,7 +101,7 @@ export function playFromTheStart(page: Page): Locator {
   return page
     .locator("main")
     .getByRole("link", {
-      name: /^(Play|Play on .+|From the start|Resume at .+|Open remote|Open player)$/u,
+      name: /^(Play|Play on .+|From the start|Resume from .+|Open remote|Open player)$/u,
     })
     .last();
 }

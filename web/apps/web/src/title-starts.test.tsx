@@ -69,10 +69,34 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     expect(mounted?.container.querySelector("button")).toBeNull();
   });
 
+  it("is Play's triangle alone, named Play, where its person has not started it", async () => {
+    await starts();
+    const play = mounted?.container.querySelector("a");
+    expect(play?.className).toBe("icon-button title__play-link");
+    expect(play?.textContent).toBe("");
+  });
+
   // No From the start beside it (the owner, 2026-12-20: "get rid of "from start" entirely").
-  it("says Resume at the point, alone, where its person stopped partway", async () => {
+  it("says Resume from the point, alone, where its person stopped partway", async () => {
     await starts({ resumeMs: 61_000 });
-    expect(links()).toEqual(["Resume at 1:01 /play/4?item=2"]);
+    expect(links()).toEqual(["Resume from 1:01 /play/4?item=2"]);
+  });
+
+  // "▶ Resume from ‹time›" in words as before the revamp, not the triangle alone (D774 §6).
+  it("draws Resume from in words after Play's triangle where its person stopped partway", async () => {
+    await starts({ resumeMs: 61_000 });
+    const play = mounted?.container.querySelector("a");
+    expect(play?.className).toBe("title__play");
+    expect(play?.querySelector("svg")).not.toBeNull();
+    expect(play?.textContent).toBe("Resume from 1:01");
+    expect(play?.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("says Open remote in its words where its person stopped partway and a receiver has taken a cast of it", async () => {
+    const server = await starts({ resumeMs: 61_000 });
+    await server.say({ type: "sending", sending });
+    await settleUntil(() => links()[0] !== "Resume from 1:01 /play/4?item=2");
+    expect(links()).toEqual(["Open remote /play/4?item=2"]);
   });
 
   it("says Open remote while a receiver has taken a cast of it", async () => {
