@@ -265,6 +265,15 @@ class DecisionProofs(unittest.TestCase):
         self.assertEqual(cc.unbuilt_points("§3 and §5 are not built, the rest built"), {"3", "5"})
         self.assertIsNone(cc.unbuilt_points("Decided; not built."))
 
+    def test_a_gate_decisions_point_is_proven_by_a_python_test_its_file_defines(self):
+        """D780 §8's proof is a gate's test, which the check read as no proof at all."""
+        files = self.files("**Proven by:**\n- 1: TestA_One\n- 2: `test_two` in scripts/tests/test_x.py\n\n")
+        files["scripts/tests/test_x.py"] = "class X:\n    def test_two(self):\n        pass\n"
+        self.assertEqual(cc.check_decision_proofs(files), [])
+        files["scripts/tests/test_x.py"] = "class X:\n    def test_three(self):\n        pass\n"
+        self.assertEqual([p.message for p in cc.check_decision_proofs(files)], [
+            "D352 point 2 cites `test_two` in scripts/tests/test_x.py, which it does not define"])
+
     def test_a_status_wrapped_onto_more_lines_is_read_to_its_blank_line(self):
         """D776's Status named §2 not built on its second line, and §2 was asked for a proof (D780 §8)."""
         wrapped = "Decided 2026-12-21; §1 built,\nand §2\nnot built (the next batch).\n\nLater text, not built."

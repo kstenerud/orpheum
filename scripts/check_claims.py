@@ -87,6 +87,8 @@ STATUS_PARAGRAPH = re.compile(r"^\*\*Status:\*\*(.*(?:\n.+)*)", re.M)
 POINT_RANGE = re.compile(r"§(\d+)(?:\s*[–-]\s*§?(\d+))?")
 TS_TEST_FILE = re.compile(r"[\w./-]+\.(?:test|spec)\.tsx?\b")
 VQ_ITEM = re.compile(r"\bVQ(\d+)\b")
+# A gate's test, cited as `test_name` in scripts/tests/file.py: a gate decision's proof (D780 §8).
+PY_TEST = re.compile(r"`(test_[a-z0-9_]+)`\s+in\s+(scripts/tests/[\w/]+\.py)\b")
 
 CODE_SUFFIXES = (".go", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".sh")
 GENERATED_PARTS = ("internal/store/sqlcgen/", "internal/store/cachegen/", "web/packages/sdk/src/gen/")
@@ -266,7 +268,7 @@ def unbuilt_points(status: str) -> set[str] | None:
 
 def check_decision_proofs(files: dict[str, str]) -> list[Problem]:
     """A decision from FIRST_PROVEN_DECISION on whose status says built has a **Proven by:** block naming,
-    for each of its numbered points, a Go test, a TypeScript test file or a VQ item, each of which exists."""
+    for each of its numbered points, a Go test, a TypeScript test file, a gate's Python test or a VQ item, each of which exists."""
     defined = {name for path, text in files.items() if path.endswith("_test.go") for name in GO_TEST_DEF.findall(text)}
     queued = set(VQ_ITEM.findall(files.get(VERIFICATION_QUEUE, "")))
     problems: list[Problem] = []
@@ -287,7 +289,7 @@ def check_decision_proofs(files: dict[str, str]) -> list[Problem]:
         for point in sorted(points, key=int):
             proof = cited.get(point, "")
             tests = CITED_TEST.findall(proof) + re.findall(r"\bTest[A-Z][A-Za-z0-9_]*", proof)
-            if not (tests or TS_TEST_FILE.search(proof) or VQ_ITEM.search(proof)):
+            if not (tests or TS_TEST_FILE.search(proof) or VQ_ITEM.search(proof) or PY_TEST.search(proof)):
                 problems.append(Problem(LIVE_LOG, f"D{number} is built, but its point {point} cites no test or VQ "
                                                   "item under **Proven by:**"))
                 continue
@@ -297,6 +299,9 @@ def check_decision_proofs(files: dict[str, str]) -> list[Problem]:
             for path in TS_TEST_FILE.findall(proof):
                 if not any(known.endswith(path) for known in files):
                     problems.append(Problem(LIVE_LOG, f"D{number} point {point} cites {path}, which is not in the tree"))
+            for name, path in PY_TEST.findall(proof):
+                if not re.search(rf"^\s*def {name}\(", files.get(path, ""), re.M):
+                    problems.append(Problem(LIVE_LOG, f"D{number} point {point} cites `{name}` in {path}, which it does not define"))
             for item in VQ_ITEM.findall(proof):
                 if item not in queued:
                     problems.append(Problem(LIVE_LOG, f"D{number} point {point} cites VQ{item}, which the queue lacks"))
