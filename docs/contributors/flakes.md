@@ -66,7 +66,7 @@ scroll's end), and whether the code under test or the test guesses at it.
 is also in the stderr headers vitest prints for this file's passing tests ("goes Down from a long
 row's 7th poster…"). A test's name is printed for passing tests too, so no name alone is "in no
 passing run"; `known_flakes.py` matching only the output's failure lines would end it (put to the
-owner, 2026-12-21).
+owner, 2026-12-21). Again 2026-12-21 06:49 UTC, for F6's failure, from the same passing headers.
 
 ### F5 — `input-pages.browser.test.tsx`, "opens Switch user or sign out from You's list", in Firefox
 
@@ -90,6 +90,9 @@ cannot reach the page, so once OK leaves focus behind the test can only fail.
 into the list only if the list is drawn by then (a race a loaded machine loses), against D755 §1's
 "with focus on the page". If the code is right to leave it, the fallback's key is Right, not Left.
 
+**Named falsely:** 2026-12-21 06:49 UTC, `make check` named F5 for F6's failure: its name is in the
+stderr headers vitest prints for this file's passing tests (F3's **Named falsely**).
+
 ### F6 — `popover.browser.test.tsx`, a pop-up on a phone's screen keeps clear of the edges, 🔈 by hover, in Chromium
 
 **Seen as:** `AssertionError: expected 0 to be greater than or equal to 7`
@@ -103,6 +106,11 @@ box's left was 0, not yet laid at its button.
   alone, three runs at a load near 14: passed, failed (the same line), passed. `known_flakes.py`
   named F3 and F5 for it, both falsely: their names are in the passing tests' stderr headers (F3's
   **Named falsely**).
+- 2026-12-21 06:49 UTC, `make check`'s browser-mode tests in the main checkout, "its button at the
+  top right", the same line; the one failure of 951. `known_flakes.py` named F3 and F5 for it again,
+  falsely. Then the file alone, six runs beside twelve busy loops (a load near 9), with the pop-up's
+  `data-placed` and left logged at the measure: all passed, and each of the 48 measures found it
+  already placed. Not reproduced, so the cause below is neither confirmed nor ruled out.
 
 **Cause, read from the code:** the modal layer opens the dialog in a layout effect
 (`modal-layer.ts`, `useModalLayer`), and `usePlacedAtOpener` (`popover-placing.ts`) lays it at its
