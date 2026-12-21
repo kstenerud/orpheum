@@ -41591,5 +41591,9 @@ or else it would look weird.").
    no frame around it and no empty band between it and the bar.
 10. **A phone held upright** keeps the remote view (D753 §3); its pad fills down to the bar, its
     buttons larger and in a thumb's reach. On its side the controls are an overlay, as now.
+11. **Play has no picker** (the owner, 2026-12-21, confirming slice 7's deletion; the plan's
+    "Waiting on the owner" row 1): on every device, the television too, Play plays on whatever device
+    and playback mode the bar's session sheet has selected. Choosing a screen or starting Watch
+    together is done only in that sheet.
 
 **Status:** decided.
