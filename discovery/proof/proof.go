@@ -124,7 +124,7 @@ func GuestGrantOfferKey(grant string) []byte {
 
 // Offer is an offer's proof: an HMAC-SHA256, under key, over the DTLS fingerprint the offer carries
 // (its a=fingerprint value, "sha-256 AB:..."), base64url. The key is the client's session's
-// (SessionOfferKey) or its link's (link.OfferKey); the discovery holds neither, so the offer it
+// (SessionOfferKey) or its link's (LinkRoot.OfferKey); the discovery holds neither, so the offer it
 // passes on is one the client made, for a DTLS certificate the client holds (A9).
 func Offer(key []byte, fingerprint string) string {
 	mac := hmac.New(sha256.New, key)

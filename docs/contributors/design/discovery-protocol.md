@@ -712,25 +712,33 @@ races the paths, and from then on talks only to the core.
 
 ### 3.1 How a device finds its core
 
-A device learns its core once and remembers it. **Every link and QR the core makes carries the
-identity key's fingerprint** after `#` (D292 §4; A7, T3, W8), so first contact checks a value the
-household gave, not one the discovery gave:
+A device learns its core once and remembers it. **Every link and QR the core makes is
+`<client origin>/<kind>#<secret>`** (D776 §1, amending D292 §4's fingerprint in every link): the
+core is the origin's, and the secret is 145 random bits, 29 characters of safe32, read in either
+case (D776 §2). The core proves it holds the secret, so first contact checks a value the household
+gave, not one the discovery gave (D776 §4, §10, §12):
 
 | Entry | Flow |
 | --- | --- |
-| Registration link (D218 §1) | `https://<discovery>/register#<coreId>.<secret>.<fingerprint>`; locates while unused, then becomes the person's own link (below) |
-| Watch Together invite (D243 §3) | `https://<discovery>/together#<coreId>.<secret>.<fingerprint>`, reusable while live (below) |
-| **A person's own link** (D290 §10) | `https://<discovery>/s#<coreId>.<secret>.<fingerprint>`, reusable; locates only |
-| Pairing QR (D214 §1) | `https://<discovery>/p#<coreId>.<secret>.<fingerprint>`, for native apps and a household's first device; the identity key's fingerprint, never a DTLS one, which `rtcapi` makes afresh for each connection (X7) |
+| Registration link (D218 §1) | `<client origin>/r#<secret>`; locates while unused, then becomes the person's own link (below) |
+| Watch Together invite (D243 §3) | `<client origin>/t#<secret>`, reusable while live (below) |
+| **A person's own link** (D290 §10) | `<client origin>/s#<secret>`, reusable; locates only |
+| Pairing QR (D214 §1) | `<client origin>/p#<secret>`, for native apps and a household's first device; the core's identity key is proven by the secret, never a DTLS key, which `rtcapi` makes afresh for each connection (X7) |
 | Device code (D288) | the device asks for a code and shows it; a person signed in enters it (below) |
 | **The home address** (D292 §6) | the core's own origin on the LAN, shown as a link and a QR (below) |
 
-On the core's own origin the built client makes `/register#<secret>` and `/together#<secret>`
-(X13). Links made while a discovery has claimed the core take the discovery's form, with `coreId`
-and fingerprint (built 2026-10-14 for registration and Watch Together links).
+The client origin is the discovery's per-core origin while a discovery has claimed the core, else
+the page that asked for the link (D776 §1). The path's letter is served in either case, a QR's
+being upper case (D776 §3). Over a discovery the core's answer to an offer carries its key and a MAC
+under the link's root (`keyProof`); reached directly, the client sends `POST /api/v1/link-proof`
+with the link's locate hash and a 32-byte nonce and checks the MAC returned over them, the core's
+id and its key (D776 §10, §12). A wrong secret is answered 404, as an unknown one, and for the next
+5 seconds every such request from the same address (an IPv4 address or an IPv6 /64) is answered
+the same 404 unchecked, a right secret too, with nothing to say which it was; nothing is counted
+per core, and the System page shows the core's count of failures in the last hour (D778 §1, §2).
 
 - **The discovery never learns a core's secrets.** The core registers, for each live secret,
-  `H = SHA-256("orpheum-locate" ‖ secret)` with its life as a duration and a **use policy**: a
+  `H`, derived from the secret's root salted with the coreId (D776 §4, §12), with its life as a duration and a **use policy**: a
   number of uses, or as many as wanted until it expires or is revoked (`PUT /locate-hashes`, the
   full set; C3; built 2026-10-13 for registration links, invitations and own links, and 2026-10-14
   for Watch Together's links, each unused one sent with a life to the end of the next day and sent

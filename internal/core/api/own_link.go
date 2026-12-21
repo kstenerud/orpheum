@@ -15,7 +15,8 @@ type OwnLinkOutput struct {
 		// Secret is the link's secret, after # in its address; absent for a link made before the
 		// server kept it, which the person asks the admin to make again.
 		Secret string `json:"secret,omitempty"`
-		// Link is the link to open or scan, while a discovery has claimed the server.
+		// Link is the link to open or scan, at the origin it was made at (D776 §1); absent with the
+		// secret.
 		Link      string `json:"link,omitempty"`
 		ExpiresAt int64  `doc:"Unix milliseconds; each visit renews it" json:"expiresAt"`
 	}
@@ -39,8 +40,6 @@ func (server *Server) getOwnLink(ctx context.Context, input *MeInput) (*OwnLinkO
 	}
 	output := &OwnLinkOutput{}
 	output.Body.Secret, output.Body.ExpiresAt = own.Secret, own.ExpiresAt.UnixMilli()
-	if own.Secret != "" && dependencies.Discovery != nil {
-		output.Body.Link = discoveryLink(dependencies.Discovery.Status(), "/register", own.Secret)
-	}
+	output.Body.Link = own.Link
 	return output, nil
 }

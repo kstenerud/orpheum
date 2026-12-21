@@ -55,7 +55,7 @@ func TestCast_AloneIsASessionOfOneAndAPartyTakesItIn(t *testing.T) {
 // details and is not ended as one, and no cast's credential is had for the party or for someone else.
 func (stage sessionStage) isFoundAsNoSession(t *testing.T, castID int64) {
 	t.Helper()
-	_, err := stage.hub.AddLink(t.Context(), castID, alone.UserID, "someone")
+	_, err := stage.hub.AddLink(t.Context(), castID, alone.UserID, "someone", testOrigin)
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("a link in the cast was %v, want ErrNoSession", err)
 	}
@@ -266,7 +266,7 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 		t.Fatal(err)
 	}
 	made, err := stage.hub.AddLink(t.Context(),
-		friends.SessionID, friend.UserID, "the owner")
+		friends.SessionID, friend.UserID, "the owner", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func TestCast_AGuestsReceiverTakesTheirPartAsAFollower(t *testing.T) {
 	stage := newStage(t)
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my partner")
+		stage.opened.SessionID, stage.owner.UserID, "my partner", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +340,7 @@ func TestCast_AHostsGuestDeviceCastsAsTheirGuest(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my phone")
+		stage.opened.SessionID, stage.owner.UserID, "my phone", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -583,7 +583,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	})
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend")
+		stage.opened.SessionID, stage.owner.UserID, "a friend", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -627,7 +627,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	})
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend")
+		stage.opened.SessionID, stage.owner.UserID, "a friend", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,8 +11,8 @@ import (
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 )
 
-// Link is one link a discovery may find the core by: its secret's hash (link.LocateHash), and when it
-// ends.
+// Link is one link a discovery may find the core by: its root key's locate hash
+// (proof.LinkRoot.LocateHash), and when it ends.
 type Link struct {
 	LocateHash string
 	ExpiresAt  time.Time

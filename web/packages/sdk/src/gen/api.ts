@@ -1386,6 +1386,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/link-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The core's key and a link's proof of it, for a client that reached the core directly by the link (D776 §10) */
+        post: operations["proveKeyByLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -4541,8 +4558,8 @@ export interface components {
              * @description Unix milliseconds
              */
             expiresAt: number;
-            /** @description The link to share, at the discovery that claimed the server; absent when none has, and the client makes it on its own origin */
-            link?: string;
+            /** @description The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it (D776) */
+            link: string;
             secret: string;
         };
         ItemBody: {
@@ -4826,6 +4843,20 @@ export interface components {
             name?: string;
             /** @description The realm the server is found by, if it has one */
             realm?: string;
+        };
+        LinkProofInputBody: {
+            /** @description The link's locate hash, base64url unpadded (D776 §12) */
+            hash: string;
+            /** @description A fresh nonce of 32 bytes, base64url unpadded (D776 §10) */
+            nonce: string;
+        };
+        LinkProofOutputBody: {
+            /** @description The core's id at its discovery; empty while it has none */
+            coreId: string;
+            /** @description The link's MAC over the nonce, its origin, the id and the key, base64url unpadded (D776 §12) */
+            proof: string;
+            /** @description The core's identity key's encoding, base64url unpadded */
+            publicKey: string;
         };
         ListItemsOutputBody: {
             /** @description With genres, on the page asked with no cursor: the genres with a title of the list's kinds in its libraries, by name, each with how many; absent otherwise */
@@ -6262,6 +6293,8 @@ export interface components {
              * @description Unix milliseconds
              */
             startedAt: number;
+            /** Format: int64 */
+            wrongLinksLastHour: number;
         };
         SessionDescriptionBody: {
             sdp: string;
@@ -10622,6 +10655,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    proveKeyByLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkProofInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkProofOutputBody"];
+                };
             };
             /** @description Error */
             default: {

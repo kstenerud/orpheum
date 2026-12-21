@@ -39,41 +39,70 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 	fakeClock := clocktest.NewFake(time.Date(2026, 10, 14, 12, 0, 0, 0, time.UTC))
 	accounts := auth.NewService(database, fakeClock, rand.Reader, settingstest.Seeded(t, database))
 	sessions := together.NewHub(fakeClock, rand.Reader, nil, slog.New(slog.DiscardHandler))
-	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	unused, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend")
-	if err != nil {
-		t.Fatal(err)
-	}
-	used, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "my partner")
-	if err != nil {
-		t.Fatal(err)
-	}
-	joined, err := sessions.Join(t.Context(), used.Secret, "Pat", nil, together.Leaving{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	unused, used, joined := twoLinksOneUsed(t, sessions)
+	unusedHash, usedHash := rootOf(t, unused.Link).LocateHash(), rootOf(t, used.Link).LocateHash()
 	links, locators, err := linksOf(accounts, sessions)(t.Context())
-	if err != nil || len(links) != 1 || links[0].LocateHash != link.LocateHash(unused.Secret) {
+	if err != nil || len(links) != 1 || links[0].LocateHash != unusedHash {
 		t.Errorf("the links registered are %+v, %v; want the unused Watch Together link's", links, err)
 	}
 	if !slices.Equal(locators, []string{link.LocatorHash(joined.Locator)}) {
 		t.Errorf("the locators registered are %v; want the joined device's", locators)
 	}
+	// An offer by the link is proven under its root (D776 §12), one by the device under its credential.
+	root, found, err := linkRootOf(accounts, sessions)(t.Context(), unusedHash)
+	if err != nil || !found || !bytes.Equal(root.Key(), rootOf(t, unused.Link).Key()) {
+		t.Errorf("an offer under the unused link's hash is proven under root %x (%v, %v); want the link's",
+			root.Key(), found, err)
+	}
 	offerKey := offerKeyOf(accounts, sessions)
-	for name, want := range map[string][]byte{
-		link.LocateHash(unused.Secret):   link.OfferKey(unused.Secret),
-		link.LocatorHash(joined.Locator): proof.SessionOfferKey(joined.MembershipCredential),
-	} {
-		if key, keyErr := offerKey(t.Context(), name); keyErr != nil || !bytes.Equal(key, want) {
-			t.Errorf("an offer under %s is proven under %x, %v; want %x", name, key, keyErr, want)
+	want := proof.SessionOfferKey(joined.MembershipCredential)
+	key, keyErr := offerKey(t.Context(), link.LocatorHash(joined.Locator))
+	if keyErr != nil || !bytes.Equal(key, want) {
+		t.Errorf("an offer under the locator is proven under %x, %v; want %x", key, keyErr, want)
+	}
+	for name, hash := range map[string]string{"an unused": unusedHash, "a used": usedHash} {
+		if _, err = offerKey(t.Context(), hash); !errors.Is(err, auth.ErrNoOfferKey) {
+			t.Errorf("an offer key by %s link's hash gave %v; want auth.ErrNoOfferKey, a link proving by its root",
+				name, err)
 		}
 	}
-	if _, err = offerKey(t.Context(), link.LocateHash(used.Secret)); !errors.Is(err, auth.ErrNoOfferKey) {
-		t.Errorf("an offer under a used link's hash gave %v; want auth.ErrNoOfferKey", err)
+	if _, found, err = linkRootOf(accounts, sessions)(t.Context(), usedHash); err != nil || found {
+		t.Errorf("a used link's root was found (%v, %v); want none", found, err)
 	}
+}
+
+// twoLinksOneUsed opens a session with two links and joins by the second, returning both links and
+// the joining.
+func twoLinksOneUsed(t *testing.T, sessions *together.Hub) (unused, used together.LinkMade, joined together.Joined) {
+	t.Helper()
+	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unused, err = sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend", "https://core.test"); err != nil {
+		t.Fatal(err)
+	}
+	if used, err = sessions.AddLink(t.Context(), opened.SessionID, 1, "my partner", "https://core.test"); err != nil {
+		t.Fatal(err)
+	}
+	if joined, err = sessions.Join(t.Context(), used.Secret, "Pat", nil, together.Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	return unused, used, joined
+}
+
+// rootOf is the root of the link text.
+func rootOf(t *testing.T, text string) proof.LinkRoot {
+	t.Helper()
+	read, err := link.Read(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := read.Root()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root
 }
 
 // A Google Cast device a Watch Together guest by link cast to proves its first offers under its grant's
@@ -89,7 +118,7 @@ func TestFurtherOfferKeysOf_AWatchTogetherGuestsGrantIsProvenUnderTheirDevicesLo
 	if err != nil {
 		t.Fatal(err)
 	}
-	made, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend")
+	made, err := sessions.AddLink(t.Context(), opened.SessionID, 1, "a friend", "https://core.test")
 	if err != nil {
 		t.Fatal(err)
 	}

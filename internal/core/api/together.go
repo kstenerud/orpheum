@@ -93,6 +93,7 @@ type TogetherDetailsOutputBody struct {
 // TogetherLinkInput makes one person's link, with the host's note of who it is for (D246 §3).
 type TogetherLinkInput struct {
 	AuthorizationHeader
+	PageOrigin
 	SessionID int64 `minimum:"1" path:"id"`
 	Body      struct {
 		HostNote string `doc:"Who it is for: \"Grandma\"; only the host sees it" json:"hostNote" maxLength:"200" minLength:"1"` //nolint:lll // one struct tag
@@ -133,6 +134,7 @@ type JoinTogetherInput struct {
 		HeldCredential   string `doc:"A membership this browser keeps, of another session" json:"heldCredential,omitempty" maxLength:"100" required:"false"`                            //nolint:lll // one struct tag
 		ShouldLeaveOther bool   `doc:"Leave the other session you are in, which a join is refused for otherwise (inAnotherSession)" json:"shouldLeaveOther,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
+	ClientFacts
 }
 
 // CheckTogetherLinkInput asks whether a link's secret would admit its holder now, before its join's
@@ -141,6 +143,7 @@ type CheckTogetherLinkInput struct {
 	Body struct {
 		Secret string `json:"secret" maxLength:"100" minLength:"1"`
 	}
+	ClientFacts
 }
 
 // CheckTogetherLinkOutput is what the join's page needs of the server beyond its link's admitting:
@@ -165,6 +168,7 @@ type JoinTogetherOutput struct {
 // TogetherMemberInput names a member of a session, for the host: one to remove, or to give a new link.
 type TogetherMemberInput struct {
 	AuthorizationHeader
+	PageOrigin
 	SessionID int64 `minimum:"1" path:"id"`
 	MemberID  int64 `minimum:"1" path:"member"`
 }
@@ -411,7 +415,7 @@ func (server *Server) togetherDetails(
 	for _, each := range details.Links {
 		body.Links = append(body.Links, TogetherLinkBody{
 			ID: each.ID, HostNote: each.HostNote, Secret: each.Secret, UsedByMemberID: each.UsedBy,
-			Link: togetherLink(dependencies, each.Secret), JoinOrder: each.JoinOrder,
+			Link: each.Link, JoinOrder: each.JoinOrder,
 			CreatedAt: each.MadeAt.UnixMilli(), ExpiresAt: waitingUntil(each),
 		})
 	}
@@ -438,7 +442,8 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 		return nil, err
 	}
 	made, err := dependencies.Together.AddLink(ctx,
-		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote))
+		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote),
+		server.linkOrigin(dependencies, input.PageOrigin))
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a link", err)
 	}
@@ -447,7 +452,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
 	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
-	output.Body.Link = togetherLink(dependencies, made.Secret)
+	output.Body.Link = made.Link
 	return output, nil
 }
 
@@ -456,7 +461,8 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 	if err != nil {
 		return nil, err
 	}
-	made, err := dependencies.Together.AnotherLinkFor(ctx, input.SessionID, principal.UserID, input.MemberID)
+	made, err := dependencies.Together.AnotherLinkFor(ctx, input.SessionID, principal.UserID, input.MemberID,
+		server.linkOrigin(dependencies, input.PageOrigin))
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a new link for a guest", err)
 	}
@@ -466,7 +472,7 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
 	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
-	output.Body.Link = togetherLink(dependencies, made.Secret)
+	output.Body.Link = made.Link
 	return output, nil
 }
 
@@ -540,6 +546,9 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	if signedIn != nil {
 		person = &signedIn.Person
 	}
+	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
+		return nil, waits
+	}
 	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, person, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
 	})
@@ -548,6 +557,9 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 			append([]any{slogx.EventKey, "togetherJoinRefused", "err", err}, signedInAttributes(signedIn)...)...)
 		server.logger.DebugContext(ctx, "watch together: the refused join's name",
 			slogx.EventKey, "togetherJoinRefusedName", "name", name)
+		if errors.Is(err, together.ErrNoSession) {
+			return nil, linkSecretRefused(dependencies, input.clientAddress)
+		}
 		return nil, server.togetherError(ctx, "join a session", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: someone joined by a link", append([]any{
@@ -577,10 +589,13 @@ func (server *Server) checkTogetherLink(
 	if err != nil {
 		return nil, err
 	}
+	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
+		return nil, waits
+	}
 	if !dependencies.Together.LinkAdmits(input.Body.Secret) {
 		server.logger.InfoContext(ctx, "watch together: a link opened would admit no one",
 			slogx.EventKey, "togetherLinkAdmitsNone")
-		return nil, server.togetherError(ctx, "check a link", together.ErrNoSession)
+		return nil, linkSecretRefused(dependencies, input.clientAddress)
 	}
 	output := &CheckTogetherLinkOutput{}
 	output.Body.Website = discovery.Suggested().Website

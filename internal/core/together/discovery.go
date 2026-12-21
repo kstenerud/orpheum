@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	discoverylink "github.com/kstenerud/orpheum/discovery/link"
+	"github.com/kstenerud/orpheum/discovery/proof"
 )
 
 // What a discovery finds the core by for Watch Together (discovery-core.md K7; the protocol's §3.1):
@@ -21,8 +21,8 @@ import (
 // that went away within two days, and the core sends its set once a day for it [I].
 const locateDay = 24 * time.Hour
 
-// LiveLink is an unused link a discovery may find the core by: its secret's hash
-// (link.LocateHash), and when the discovery forgets it unless told again.
+// LiveLink is an unused link a discovery may find the core by: its root key's locate hash
+// (proof.LinkRoot.LocateHash), and when the discovery forgets it unless told again.
 type LiveLink struct {
 	LocateHash string
 	ExpiresAt  time.Time
@@ -39,7 +39,7 @@ func (hub *Hub) LiveLinks() []LiveLink {
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
 			if candidate.waits(now) {
-				live = append(live, LiveLink{LocateHash: candidate.locateHash, ExpiresAt: expiresAt})
+				live = append(live, LiveLink{LocateHash: candidate.root.LocateHash(), ExpiresAt: expiresAt})
 			}
 		}
 	}
@@ -65,20 +65,30 @@ func (hub *Hub) LiveLocators() []string {
 	return hashes
 }
 
-// OfferKey is what an offer a discovery passed on under hash is proven under (the protocol's §2.5
-// item 3): for a membership device's locator, its credential's hash, proof.SessionOfferKey of the
-// credential; for an unused link's locate hash, link.OfferKey of its secret. False when neither has
-// it.
-func (hub *Hub) OfferKey(hash string) ([]byte, bool) {
+// LinkRoot is the root key of the unused link whose locate hash is hash, under which an offer
+// through it, the core's answer and a page's ask for the core's key are proven (D776 §12). False when
+// no unused link has it.
+func (hub *Hub) LinkRoot(hash string) (proof.LinkRoot, bool) {
 	now := hub.clock.Now()
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
-			if candidate.waits(now) && candidate.locateHash == hash {
-				return discoverylink.OfferKey(candidate.secret), true
+			if candidate.waits(now) && candidate.root.LocateHash() == hash {
+				return candidate.root, true
 			}
 		}
+	}
+	return proof.LinkRoot{}, false
+}
+
+// OfferKey is what an offer a discovery passed on under hash is proven under (the protocol's §2.5
+// item 3): for a membership device's locator, its credential's hash, proof.SessionOfferKey of the
+// credential. False when none has it; an unused link's is LinkRoot's.
+func (hub *Hub) OfferKey(hash string) ([]byte, bool) {
+	hub.mutex.Lock()
+	defer hub.unlockNothingToTell()
+	for _, each := range hub.sessions {
 		for _, candidate := range each.members {
 			for _, held := range candidate.credentials {
 				if held.locatorHash != "" && held.locatorHash == hash {

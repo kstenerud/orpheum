@@ -388,11 +388,12 @@ func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	return Opened{SessionID: opened.id, MembershipCredential: credential}, nil
 }
 
-// LinkMade is a new link: its id, its secret, which goes after # in the address (D243 §3), and when
-// it stops admitting anyone (D346).
+// LinkMade is a new link: its id, its secret, which goes after # in the address (D243 §3), the link
+// itself (`<origin>/t#<secret>`, D776 §1), and when it stops admitting anyone (D346).
 type LinkMade struct {
 	LinkID    int64
 	Secret    string
+	Link      string
 	ExpiresAt time.Time
 	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
 	JoinOrder int
@@ -402,8 +403,10 @@ type LinkMade struct {
 type LinkView struct {
 	ID       int64
 	HostNote string
-	// Secret is the link's secret, for the host to pass on again (D267 §5).
+	// Secret is the link's secret, and Link the link itself, for the host to pass on again (D267 §5;
+	// D776 §1).
 	Secret string
+	Link   string
 	// UsedBy is the member who joined by it, or 0 while it waits.
 	UsedBy int64
 	// JoinOrder is the place in the session's join order whoever joins by it takes, kept for them from
@@ -447,7 +450,8 @@ func (hub *Hub) DetailsOf(sessionID, hostUserID int64) (Details, error) {
 			continue // expired: EndStale has not yet removed it
 		}
 		details.Links = append(details.Links, LinkView{
-			ID: each.id, HostNote: each.hostNote, Secret: each.secret, UsedBy: each.usedBy,
+			ID: each.id, HostNote: each.hostNote, Secret: each.made.Secret, Link: each.made.String(),
+			UsedBy:    each.usedBy,
 			JoinOrder: each.joinOrder, MadeAt: each.madeAt, ExpiresAt: each.expiresAt,
 		})
 	}

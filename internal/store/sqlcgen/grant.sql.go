@@ -158,23 +158,30 @@ func (q *Queries) GetLiveGrant(ctx context.Context, arg GetLiveGrantParams) (Get
 	return i, err
 }
 
-const getLiveLinkOfferKey = `-- name: GetLiveLinkOfferKey :one
-SELECT offer_key FROM "grant"
-WHERE locate_hash = ?1 AND offer_key IS NOT NULL AND revoked_at IS NULL
+const getLiveLinkByLocateHash = `-- name: GetLiveLinkByLocateHash :one
+SELECT secret_sha256, link_sealed FROM "grant"
+WHERE locate_hash = ?1 AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at IS NULL
   AND (expires_at IS NULL OR expires_at > ?2)
+LIMIT 1
 `
 
-type GetLiveLinkOfferKeyParams struct {
+type GetLiveLinkByLocateHashParams struct {
 	LocateHash []byte
 	Now        *int64
 }
 
-// What an offer through a live link is proven under, by the link's locate hash.
-func (q *Queries) GetLiveLinkOfferKey(ctx context.Context, arg GetLiveLinkOfferKeyParams) ([]byte, error) {
-	row := q.db.QueryRowContext(ctx, getLiveLinkOfferKey, arg.LocateHash, arg.Now)
-	var offer_key []byte
-	err := row.Scan(&offer_key)
-	return offer_key, err
+type GetLiveLinkByLocateHashRow struct {
+	SecretSha256 []byte
+	LinkSealed   []byte
+}
+
+// The live link a locate hash is of: its grant and the link sealed, whose root key an offer through
+// it, and a page's ask for the core's key, are proven under (D776 section 12).
+func (q *Queries) GetLiveLinkByLocateHash(ctx context.Context, arg GetLiveLinkByLocateHashParams) (GetLiveLinkByLocateHashRow, error) {
+	row := q.db.QueryRowContext(ctx, getLiveLinkByLocateHash, arg.LocateHash, arg.Now)
+	var i GetLiveLinkByLocateHashRow
+	err := row.Scan(&i.SecretSha256, &i.LinkSealed)
+	return i, err
 }
 
 const getLiveRegistrationLinkOfUser = `-- name: GetLiveRegistrationLinkOfUser :one
@@ -230,10 +237,10 @@ func (q *Queries) GetOwnLinkOfUser(ctx context.Context, arg GetOwnLinkOfUserPara
 const insertGrant = `-- name: InsertGrant :exec
 
 INSERT INTO "grant" (secret_sha256, kind, user_id, scope, issued_at, expires_at, last_used_at, device_name, device_id,
-                     locate_hash, offer_key, link_sealed)
+                     locate_hash, link_sealed)
 VALUES (?1, ?2, ?3, ?4, ?5,
         ?6, ?5, ?7, ?8,
-        ?9, ?10, ?11)
+        ?9, ?10)
 `
 
 type InsertGrantParams struct {
@@ -246,14 +253,14 @@ type InsertGrantParams struct {
 	DeviceName   *string
 	DeviceID     *int64
 	LocateHash   []byte
-	OfferKey     []byte
 	LinkSealed   []byte
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Credentials: one grant table, opaque and revocable, stored as SHA-256 hashes (D154).
-// A link's grant also keeps its locate hash and offer key, and its secret sealed for the person it
-// becomes the own link of (discovery-core.md K7); NULL for the rest.
+// A link's grant also keeps its locate hash, and the link itself sealed, from which its root key is
+// derived again (discovery-core.md K7; D776 section 11); NULL for the rest. Its offer key is kept no
+// longer: offer_key is NULL from D776 on, and a link whose offer key was kept is one of before it.
 func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error {
 	_, err := q.db.ExecContext(ctx, insertGrant,
 		arg.SecretSha256,
@@ -265,7 +272,6 @@ func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error 
 		arg.DeviceName,
 		arg.DeviceID,
 		arg.LocateHash,
-		arg.OfferKey,
 		arg.LinkSealed,
 	)
 	return err
@@ -273,7 +279,8 @@ func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error 
 
 const listLiveLinkHashes = `-- name: ListLiveLinkHashes :many
 SELECT locate_hash, expires_at FROM "grant"
-WHERE locate_hash IS NOT NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?1)
+WHERE locate_hash IS NOT NULL AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at IS NULL
+  AND (expires_at IS NULL OR expires_at > ?1)
 ORDER BY locate_hash
 `
 
@@ -282,7 +289,8 @@ type ListLiveLinkHashesRow struct {
 	ExpiresAt  *int64
 }
 
-// Every live link a discovery may find the core by: its locate hash and when it ends.
+// Every live link a discovery may find the core by: its locate hash and when it ends. A link made
+// before D776, which kept its offer key, is not one: its secret derives no root key.
 func (q *Queries) ListLiveLinkHashes(ctx context.Context, now *int64) ([]ListLiveLinkHashesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listLiveLinkHashes, now)
 	if err != nil {

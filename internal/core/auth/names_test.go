@@ -34,7 +34,9 @@ func TestNames_ANewNameHoldsOnlyLettersDigitsAndThreeSymbols(t *testing.T) {
 	}); !errors.Is(err, ErrBadName) {
 		t.Errorf("making a person: %v, want ErrBadName", err)
 	}
-	_, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "a friend"})
+	_, link, err := fixture.service.Invite(ctx,
+		NewInvitation{Role: RoleUser, AdminNote: "a friend", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

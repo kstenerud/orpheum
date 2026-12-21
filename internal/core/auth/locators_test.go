@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"bytes"
 	"errors"
 	"slices"
 	"strings"
@@ -12,6 +13,76 @@ import (
 	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/discovery/proof"
 )
+
+// locateHashOf is the locate hash of a link given out, from its own text (D776 §12).
+func locateHashOf(t *testing.T, text string) string {
+	t.Helper()
+	return rootOf(t, text).LocateHash()
+}
+
+// rootOf is the root key of a link given out, from its own text.
+func rootOf(t *testing.T, text string) proof.LinkRoot {
+	t.Helper()
+	read, err := link.Read(text)
+	if err != nil {
+		t.Fatalf("the link %q reads as %v", text, err)
+	}
+	root, err := read.Root()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+// Every link is its origin, a kind letter and 145 random bits (D776 §1); the core finds its root key
+// by its locate hash while it lives, an invitation's the same root once used as its person's own link,
+// and none for a hash it never gave or a link revoked (§11, §12).
+func TestLinkRoot_IsTheLiveLinksRootByItsLocateHash(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	id := fixture.createUser(t, "anna", "first", RoleUser)
+	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	made, err := link.Read(invitation.Link)
+	if err != nil || made.Origin != testOrigin || made.Kind != link.KindRegister ||
+		made.Secret != invitation.Secret || len(made.Secret) != 29 {
+		t.Fatalf("the link %q reads as %+v, %v; want the core's origin, r and a 29-character secret",
+			invitation.Link, made, err)
+	}
+	want := rootOf(t, invitation.Link)
+	wantRootOf(t, fixture.service, want.LocateHash(), &want, "a live invitation's")
+	typed := strings.ToUpper(invitation.Secret)
+	if _, err = fixture.service.Register(ctx, typed, "", "second", NewDevice{}); err != nil {
+		t.Fatalf("registering by the secret typed in capitals = %v; want it read as the link's (D776 §1)", err)
+	}
+	own, _, err := fixture.service.OwnLink(ctx, id)
+	if err != nil || own.Link != testOrigin+"/s#"+invitation.Secret {
+		t.Errorf("her own link is %q (%v); want the one she registered by, as an own link", own.Link, err)
+	}
+	wantRootOf(t, fixture.service, want.LocateHash(), &want, "once her own link,")
+	wantRootOf(t, fixture.service, link.LocatorHash("never handed out"), nil, "an unknown hash's")
+	if err = fixture.service.RevokeOwnLink(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	wantRootOf(t, fixture.service, want.LocateHash(), nil, "a revoked link's")
+}
+
+// wantRootOf checks that LinkRoot finds want by hash, or finds no link when want is nil.
+func wantRootOf(t *testing.T, service *Service, hash string, want *proof.LinkRoot, what string) {
+	t.Helper()
+	root, isLink, err := service.LinkRoot(t.Context(), hash)
+	switch {
+	case err != nil:
+		t.Errorf("%s LinkRoot = %v", what, err)
+	case want == nil && isLink:
+		t.Errorf("%s LinkRoot found a link; want none", what)
+	case want != nil && (!isLink || !bytes.Equal(root.Key(), want.Key())):
+		t.Errorf("%s LinkRoot = %x, %v; want the link's own root", what, root.Key(), isLink)
+	}
+}
 
 // liveLinkHashes are the locate hashes LiveLinks gives, with each one's life from now.
 func liveLinkHashes(t *testing.T, service *Service, now time.Time) map[string]time.Duration {
@@ -32,12 +103,14 @@ func TestLiveLinks_AreEveryLiveLinksHashAndAUsedInvitationLeadsItsPersonBack(t *
 	fixture := newFixture(t)
 	ctx := t.Context()
 	admin := fixture.createUser(t, "owner", "right", RoleAdmin)
-	_, invitation, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Grandma"})
+	_, invitation, err := fixture.service.Invite(ctx,
+		NewInvitation{Role: RoleUser, AdminNote: "Grandma", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	lives := liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if life, isLive := lives[link.LocateHash(invitation.Secret)]; !isLive || life <= 0 {
+	if life, isLive := lives[locateHashOf(t, invitation.Link)]; !isLive || life <= 0 {
 		t.Fatalf("the live links are %v; want the invitation's locate hash among them, alive", lives)
 	}
 	for hash := range lives {
@@ -50,7 +123,7 @@ func TestLiveLinks_AreEveryLiveLinksHashAndAUsedInvitationLeadsItsPersonBack(t *
 		t.Fatal(err)
 	}
 	lives = liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if life := lives[link.LocateHash(invitation.Secret)]; life != ownLinkLife {
+	if life := lives[locateHashOf(t, invitation.Link)]; life != ownLinkLife {
 		t.Errorf("once used, the invitation's link lives %s; want it kept as her own link for %s", life, ownLinkLife)
 	}
 	_, err = fixture.service.Register(ctx, invitation.Secret, "Grandma2", "x", NewDevice{})
@@ -65,7 +138,7 @@ func TestLiveLinks_AreEveryLiveLinksHashAndAUsedInvitationLeadsItsPersonBack(t *
 		t.Fatal(err)
 	}
 	lives = liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if _, isLive := lives[link.LocateHash(invitation.Secret)]; isLive {
+	if _, isLive := lives[locateHashOf(t, invitation.Link)]; isLive {
 		t.Error("removing the person left their own link locating")
 	}
 }
@@ -75,29 +148,29 @@ func TestRegister_ARegistrationLinkBecomesItsPersonsOwnLinkAndRevokesTheLast(t *
 	fixture := newFixture(t)
 	ctx := t.Context()
 	id := fixture.createUser(t, "anna", "first", RoleUser)
-	first, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	first, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err = fixture.service.Register(ctx, first.Secret, "", "second", NewDevice{}); err != nil {
 		t.Fatal(err)
 	}
-	second, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	second, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	lives := liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if _, isLive := lives[link.LocateHash(first.Secret)]; !isLive {
+	if _, isLive := lives[locateHashOf(t, first.Link)]; !isLive {
 		t.Error("the used registration link stopped locating; want it her own link")
 	}
 	if _, err = fixture.service.Register(ctx, second.Secret, "", "third", NewDevice{}); err != nil {
 		t.Fatal(err)
 	}
 	lives = liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if _, isLive := lives[link.LocateHash(first.Secret)]; isLive {
+	if _, isLive := lives[locateHashOf(t, first.Link)]; isLive {
 		t.Error("a new password from a new link left her old own link locating")
 	}
-	if _, isLive := lives[link.LocateHash(second.Secret)]; !isLive {
+	if _, isLive := lives[locateHashOf(t, second.Link)]; !isLive {
 		t.Error("the new link, used, does not locate; want it her own link now")
 	}
 }
@@ -146,7 +219,7 @@ func TestFreshLocator_RenewsThePersonsOwnLink(t *testing.T) {
 	fixture := newFixture(t)
 	ctx := t.Context()
 	id := fixture.createUser(t, "anna", "first", RoleUser)
-	registration, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	registration, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,12 +236,12 @@ func TestFreshLocator_RenewsThePersonsOwnLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	lives := liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if life := lives[link.LocateHash(registration.Secret)]; life != ownLinkLife {
+	if life := lives[locateHashOf(t, registration.Link)]; life != ownLinkLife {
 		t.Errorf("after a visit 30 days on, her own link lives %s; want a whole %s again", life, ownLinkLife)
 	}
 }
 
-func TestOfferKey_IsALiveSessionsHashByItsLocatorOrALiveLinksKeyByItsHash(t *testing.T) {
+func TestOfferKey_IsALiveSessionsHashByItsLocatorAndNoLinksKey(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)
 	ctx := t.Context()
@@ -177,7 +250,9 @@ func TestOfferKey_IsALiveSessionsHashByItsLocatorOrALiveLinksKeyByItsHash(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, invitation, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Grandma"})
+	_, invitation, err := fixture.service.Invite(ctx, NewInvitation{
+		Role: RoleUser, AdminNote: "Grandma", Origin: testOrigin,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,9 +261,10 @@ func TestOfferKey_IsALiveSessionsHashByItsLocatorOrALiveLinksKeyByItsHash(t *tes
 		t.Errorf("the locator's key = %x, %v; want its session's, SHA-256 of the token the client proves with",
 			key, keyErr)
 	}
-	if key, keyErr := fixture.service.OfferKey(ctx, link.LocateHash(invitation.Secret)); keyErr != nil ||
-		string(key) != string(link.OfferKey(invitation.Secret)) {
-		t.Errorf("the link's key = %x, %v; want link.OfferKey of its secret", key, keyErr)
+	// A link's offer is proven under its root key (LinkRoot), never a key OfferKey gives.
+	linkKey, linkKeyErr := fixture.service.OfferKey(ctx, locateHashOf(t, invitation.Link))
+	if !errors.Is(linkKeyErr, ErrNoOfferKey) {
+		t.Errorf("the link's offer key = %x, %v; want ErrNoOfferKey: its root proves it", linkKey, linkKeyErr)
 	}
 	_, keyErr := fixture.service.OfferKey(ctx, link.LocatorHash("never handed out"))
 	if !errors.Is(keyErr, ErrNoOfferKey) {
@@ -212,7 +288,7 @@ func TestRevokeOwnLink_EndsTheLinkAndTellsTheDiscoveryLeavingThePersonSignedIn(t
 	if _, has, err := fixture.service.OwnLink(ctx, id); err != nil || has {
 		t.Errorf("before any link was used, OwnLink has one (%v, %v); want none", has, err)
 	}
-	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +306,7 @@ func TestRevokeOwnLink_EndsTheLinkAndTellsTheDiscoveryLeavingThePersonSignedIn(t
 		t.Fatal(err)
 	}
 	lives := liveLinkHashes(t, fixture.service, fixture.clock.Now())
-	if _, isLive := lives[link.LocateHash(invitation.Secret)]; isLive {
+	if _, isLive := lives[locateHashOf(t, invitation.Link)]; isLive {
 		t.Error("a revoked own link still locates")
 	}
 	if _, has, err = fixture.service.OwnLink(ctx, id); err != nil || has {

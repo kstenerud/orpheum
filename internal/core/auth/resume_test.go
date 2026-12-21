@@ -126,7 +126,7 @@ func TestPassword_ANewPasswordEndsTheOtherSessions(t *testing.T) {
 	if _, err = fixture.service.Authenticate(ctx, asking); err != nil {
 		t.Errorf("the session that changed it: %v, want still signed in", err)
 	}
-	link, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	link, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestRegistration_ALinkIsNotHeldBackByTheLimitAndMakingOneClearsThePerson(t 
 	if !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("after wrong passwords: %v, want limited", err)
 	}
-	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

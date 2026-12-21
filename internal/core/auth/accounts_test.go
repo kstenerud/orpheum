@@ -16,13 +16,16 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
+// testOrigin is the origin the tests' links are made at.
+const testOrigin = "https://core.test"
+
 func TestIssueRegistrationInvitation_LastsAsLongAsTheSettingSays(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)
 	settingstest.Set(t, fixture.settings, settings.RegistrationInvitationLifeDays, "30")
 	// A person with no password yet: a registered one's link is a reset link, with its own life (D466 §3).
 	id := fixture.createUnregistered(t, "traveller")
-	invitation, err := fixture.service.IssueRegistrationInvitation(t.Context(), id)
+	invitation, err := fixture.service.IssueRegistrationInvitation(t.Context(), id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,16 +41,18 @@ func TestInvitation_MakesTheAccountItsPersonFillsInOnceAndSignsTheDeviceIn(t *te
 	fixture := newFixture(t)
 	ctx := t.Context()
 	fixture.createUser(t, "owner", "owner-password", RoleAdmin)
-	_, _, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: " "})
+	_, _, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: " ", Origin: testOrigin})
 	if !errors.Is(err, ErrNoNote) {
 		t.Errorf("an invitation with no note: %v, want ErrNoNote", err)
 	}
-	_, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Grandma"})
+	_, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Grandma", Origin: testOrigin})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if link.ExpiresAt.Sub(fixture.clock.Now()) != 7*24*time.Hour || len(link.Secret) < 40 {
-		t.Errorf("the invitation = %+v, want 256 bits lasting seven days (D218 §1)", link)
+	if link.ExpiresAt.Sub(fixture.clock.Now()) != 7*24*time.Hour || len(link.Secret) != 29 ||
+		link.Link != "https://core.test/r#"+link.Secret {
+		t.Errorf("the invitation = %+v, want 145 bits at the core's origin lasting seven days (D218 §1, D776 §1)",
+			link)
 	}
 	if kind, kindErr := fixture.service.KindOfLink(ctx, link.Secret); kindErr != nil || !kind.IsInvitation {
 		t.Errorf("the invitation's link reads as %+v, %v; want an invitation", kind, kindErr)
@@ -93,7 +98,9 @@ func TestInvitation_AWithdrawnOneAndOneOfADeletedRoleAdmitNoOne(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)
 	ctx := t.Context()
-	id, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Uncle Joe"})
+	id, link, err := fixture.service.Invite(ctx,
+		NewInvitation{Role: RoleUser, AdminNote: "Uncle Joe", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +118,9 @@ func TestInvitation_AWithdrawnOneAndOneOfADeletedRoleAdmitNoOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, link, err = fixture.service.Invite(ctx, NewInvitation{Role: "friends", AdminNote: "a friend"})
+	_, link, err = fixture.service.Invite(ctx,
+		NewInvitation{Role: "friends", AdminNote: "a friend", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +141,7 @@ func TestKindOfLink_SaysTheLinkAnInvitationWasUsedByWasUsedAndNoOtherDeadLink(t 
 	ctx := t.Context()
 	invite := func(note string) (int64, IssuedSecret) {
 		t.Helper()
-		id, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: note})
+		id, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: note, Origin: testOrigin})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -175,7 +184,9 @@ func TestInvitation_ItsLinkWorksOnceAndThenItIsNoLongerListed(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)
 	ctx := t.Context()
-	id, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Uncle Joe"})
+	id, link, err := fixture.service.Invite(ctx,
+		NewInvitation{Role: RoleUser, AdminNote: "Uncle Joe", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +239,9 @@ func TestInvitation_AnExpiredOneIsListedUntilWithdrawn(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)
 	ctx := t.Context()
-	id, first, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Aunt May"})
+	id, first, err := fixture.service.Invite(ctx,
+		NewInvitation{Role: RoleUser, AdminNote: "Aunt May", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,11 +269,11 @@ func TestRegistration_EveryLinkWorksUntilOneIsUsedAndTheOldPasswordUntilANewOneI
 	fixture := newFixture(t)
 	ctx := t.Context()
 	id := fixture.createUnregistered(t, "partner")
-	first, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	first, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	second, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +282,7 @@ func TestRegistration_EveryLinkWorksUntilOneIsUsedAndTheOldPasswordUntilANewOneI
 		t.Errorf("the first link after a second was made: %+v, %v; want it still live", kind, kindErr)
 	}
 	spouse := fixture.createUser(t, "spouse", "forgotten", RoleUser)
-	reset, err := fixture.service.IssueRegistrationInvitation(ctx, spouse)
+	reset, err := fixture.service.IssueRegistrationInvitation(ctx, spouse, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +308,8 @@ func TestRegistration_EveryLinkWorksUntilOneIsUsedAndTheOldPasswordUntilANewOneI
 		t.Error("the old password still works after the new one is set")
 	}
 	fixture.clock.Advance(time.Second)
-	expiring, err := fixture.service.IssueRegistrationInvitation(ctx, fixture.createUnregistered(t, "newcomer"))
+	newcomer := fixture.createUnregistered(t, "newcomer")
+	expiring, err := fixture.service.IssueRegistrationInvitation(ctx, newcomer, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -360,7 +374,7 @@ func sealingFixture(t *testing.T) fixture {
 // inviteFor issues an invitation for note and returns its id and first link.
 func inviteFor(t *testing.T, kit fixture, note string) (int64, IssuedSecret) {
 	t.Helper()
-	id, link, err := kit.service.Invite(t.Context(), NewInvitation{Role: RoleUser, AdminNote: note})
+	id, link, err := kit.service.Invite(t.Context(), NewInvitation{Role: RoleUser, AdminNote: note, Origin: testOrigin})
 	if err != nil {
 		t.Fatal(err)
 	}

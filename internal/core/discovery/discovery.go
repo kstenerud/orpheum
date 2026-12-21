@@ -104,9 +104,14 @@ type Parts struct {
 	// Random jitters the retry waits (the protocol's §2; C7).
 	Random io.Reader
 	// OfferKey is the key an offer passed on under hash is proven under: a live session's, by its
-	// locator's hash, or a live link's, by its locate hash (auth.Service.OfferKey; the protocol's §2.5
-	// item 3). Nil proves none, and every offer is refused.
+	// locator's hash, or a realm sign-in's person's (auth.Service.OfferKey; the protocol's §2.5 item
+	// 3). Nil proves none, and every offer is refused.
 	OfferKey func(ctx context.Context, hash string) ([]byte, error)
+	// LinkRoot is the root key of the live link whose locate hash is hash, false for none
+	// (auth.Service.LinkRoot, together.Hub.LinkRoot): an offer through the link is proven under its
+	// offer key, the answer carries its proof of the core's key, and a page's ask for the core's key
+	// at /link-proof is answered under it (D776 §12). Nil has no links.
+	LinkRoot func(ctx context.Context, hash string) (proof.LinkRoot, bool, error)
 	// FurtherOfferKeys are the further keys an offer passed on under hash may be proven under: those
 	// of the live hand-offs of the person a realm sign-in names by it (D308 §4), and of the waiting
 	// grants a session asked for to cast to a Google Cast device, under its locator (D465 §2); nil

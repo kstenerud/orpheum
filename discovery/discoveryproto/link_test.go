@@ -32,6 +32,17 @@ func TestLink_ThePathsAndKeysAreTheOnesConnectBuildsAgainst(t *testing.T) {
 			discoveryproto.AddressesRequest{KeySalt: "k"},
 			`{"orpheumVersion":"","apiMajor":0,"candidates":null,"keySalt":"k"}`,
 		},
+		// D776 §8, §12: a locate names the core its origin names, and a link's answer proves the key.
+		{discoveryproto.LocateRequest{Hash: "h", CoreID: "c"}, `{"hash":"h","coreId":"c"}`},
+		{discoveryproto.LocateRequest{Hash: "h"}, `{"hash":"h"}`},
+		{
+			discoveryproto.OfferAnswer{OfferID: "o", KeyProof: []byte{1}},
+			`{"offerId":"o","keyProof":"AQ=="}`,
+		},
+		{
+			discoveryproto.SignalMessage{Type: "answer", OfferID: "o", KeyProof: []byte{1}},
+			`{"type":"answer","offerId":"o","keyProof":"AQ=="}`,
+		},
 	} {
 		got, err := json.Marshal(each.value)
 		if err != nil {

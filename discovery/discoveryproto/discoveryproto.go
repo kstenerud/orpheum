@@ -398,10 +398,11 @@ const (
 // proof.Answer: the core, the offer, the offer's fingerprint and the answer's exact SDP, which the
 // client checks before it takes the answer (the protocol's §2.5 item 4).
 //
-// An offer also carries the hash the client found the core by, a locator's (link.LocatorHash) or, for a
-// link's bootstrap, the link's (link.LocateHash), and its proof (proof.Offer), which the core checks
-// under the key it keeps for that hash before it answers: the discovery's check of the hash is only a
-// first filter (the protocol's §2.5 item 3; A2, A9).
+// An offer also carries the hash the client found the core by, a locator's (link.LocatorHash) or, for
+// a link's bootstrap, the link's (proof.LinkRoot.LocateHash), and its proof (proof.Offer), which the
+// core checks under the key it derives for that hash before it answers: the discovery's check of the
+// hash is only a first filter (the protocol's §2.5 item 3; A2, A9). An answer to a link's offer
+// carries the link's proof of the core's key (KeyProof; D776 §12).
 type SignalMessage struct {
 	Type        string `json:"type"`
 	OfferID     string `json:"offerId"`
@@ -413,7 +414,9 @@ type SignalMessage struct {
 	// checks that the key's SHA-256 is it, then the signature with the key, so it takes the key on
 	// nobody's word (the protocol's §2.5 item 4, §3.5).
 	PublicKey []byte `json:"publicKey,omitempty"`
-	Reason    string `json:"reason,omitempty"`
+	// KeyProof is an answer's to an offer a link proved (OfferAnswer.KeyProof; D776 §12).
+	KeyProof []byte `json:"keyProof,omitempty"`
+	Reason   string `json:"reason,omitempty"`
 	// Person and Ask are a realm sign-in's, on a SignalRealm: who it is for (proof.RealmPerson) and
 	// its proof (proof.RealmAsk); Tag is the core's answer to one (proof.RealmTag), beside PublicKey.
 	Person string `json:"person,omitempty"`

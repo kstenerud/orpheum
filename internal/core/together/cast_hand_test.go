@@ -81,7 +81,7 @@ func TestCast_HandCastMakesANewCredentialAsTheCastMovesToAnotherSession(t *testi
 		t.Fatal(err)
 	}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend")
+		stage.opened.SessionID, stage.owner.UserID, "a friend", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

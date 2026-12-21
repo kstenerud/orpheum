@@ -177,6 +177,8 @@ type Answer struct {
 	SDP       string
 	Signature []byte
 	PublicKey []byte
+	// KeyProof is the core's proof of its key by the link that proved the offer (D776 §12).
+	KeyProof []byte
 }
 
 // IsCoreOnline is whether the core holds its signalling connection, so offers and realm sign-ins
@@ -213,7 +215,10 @@ func (signal *Signal) Offer(
 	if err != nil {
 		return Answer{OfferID: offerID}, err
 	}
-	return Answer{OfferID: offerID, SDP: reply.SDP, Signature: reply.Signature, PublicKey: reply.PublicKey}, nil
+	return Answer{
+		OfferID: offerID, SDP: reply.SDP, Signature: reply.Signature, PublicKey: reply.PublicKey,
+		KeyProof: reply.KeyProof,
+	}, nil
 }
 
 // RealmAnswer is the core's answer to a realm sign-in it took: its identity key, and its tag over it

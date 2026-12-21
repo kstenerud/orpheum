@@ -4,6 +4,8 @@ package single
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -33,6 +35,13 @@ const (
 	aLocator       = "a-devices-locator"
 )
 
+// locateHash is a hash a core registers a link by: to the discovery, any value it holds and compares
+// (a core derives it from the link's root key, proof.LinkRoot.LocateHash).
+func locateHash(secret string) string {
+	digest := sha256.Sum256([]byte(secret))
+	return base64.RawURLEncoding.EncodeToString(digest[:])
+}
+
 func newClientStage(t *testing.T) clientStage {
 	t.Helper()
 	return newClientStageWithRealm(t, "")
@@ -46,8 +55,8 @@ func newClientStageWithRealm(t *testing.T, realm string) clientStage {
 	token := built.session(t, signer, coreID)
 	if status := built.call(t, http.MethodPut, discoveryproto.PathLocateHashes, token,
 		discoveryproto.LocateHashesRequest{Hashes: []discoveryproto.LocateHash{
-			{Hash: link.LocateHash(everyUseSecret), ExpiresInSeconds: 3600},
-			{Hash: link.LocateHash(oneUseSecret), ExpiresInSeconds: 3600, Uses: 1},
+			{Hash: locateHash(everyUseSecret), ExpiresInSeconds: 3600},
+			{Hash: locateHash(oneUseSecret), ExpiresInSeconds: 3600, Uses: 1},
 		}}, nil); status != http.StatusNoContent {
 		t.Fatalf("registering the links answered %d", status)
 	}
@@ -95,7 +104,7 @@ func TestLocate_ALinksHashFindsTheCoresPathsAndABootstrapTokenAndNothingElseDoes
 	built := newClientStage(t)
 	var located discoveryproto.LocateResponse
 	if status, code := built.ask(t, discoveryproto.PathLocate,
-		discoveryproto.LocateRequest{Hash: link.LocateHash(everyUseSecret)}, &located); status != http.StatusOK {
+		discoveryproto.LocateRequest{Hash: locateHash(everyUseSecret)}, &located); status != http.StatusOK {
 		t.Fatalf("locating by the link's hash answered %d %q", status, code)
 	}
 	want := []discoveryproto.Path{{Kind: discoveryproto.PathKindWebRTC, Offer: discoveryproto.OfferPath(built.coreID)}}
@@ -104,7 +113,7 @@ func TestLocate_ALinksHashFindsTheCoresPathsAndABootstrapTokenAndNothingElseDoes
 		t.Errorf("located %+v; want the core, a bootstrap token, its WebRTC path, the client's /32 and the "+
 			"ICE servers", located)
 	}
-	for _, hash := range []string{link.LocateHash("a secret it never registered"), everyUseSecret} {
+	for _, hash := range []string{locateHash("a secret it never registered"), everyUseSecret} {
 		if status, code := built.ask(t, discoveryproto.PathLocate, discoveryproto.LocateRequest{Hash: hash},
 			&located); status != http.StatusNotFound || code != discoveryproto.RefusalNotFound {
 			t.Errorf("locating by %q answered %d %q; want notFound", hash, status, code)
@@ -116,7 +125,7 @@ func TestLocate_ALinkOfOneUseLocatesOnceAndAnyLinkNoLongerOnceItEnds(t *testing.
 	t.Parallel()
 	built := newClientStage(t)
 	var located discoveryproto.LocateResponse
-	asked := discoveryproto.LocateRequest{Hash: link.LocateHash(oneUseSecret)}
+	asked := discoveryproto.LocateRequest{Hash: locateHash(oneUseSecret)}
 	if status, _ := built.ask(t, discoveryproto.PathLocate, asked, &located); status != http.StatusOK {
 		t.Fatalf("the first use answered %d", status)
 	}
@@ -124,7 +133,7 @@ func TestLocate_ALinkOfOneUseLocatesOnceAndAnyLinkNoLongerOnceItEnds(t *testing.
 		t.Errorf("a second use of a one-use link answered %d %q; want notFound", status, code)
 	}
 	built.advance(time.Hour)
-	every := discoveryproto.LocateRequest{Hash: link.LocateHash(everyUseSecret)}
+	every := discoveryproto.LocateRequest{Hash: locateHash(everyUseSecret)}
 	if status, code := built.ask(t, discoveryproto.PathLocate, every, &located); status != http.StatusNotFound {
 		t.Errorf("a link past its life answered %d %q; want notFound", status, code)
 	}
@@ -135,7 +144,7 @@ func TestPaths_ALocatorOrALiveBootstrapTokenFindsTheCoreAndSaysHowItStands(t *te
 	built := newClientStage(t)
 	var located discoveryproto.LocateResponse
 	if status, _ := built.ask(t, discoveryproto.PathLocate,
-		discoveryproto.LocateRequest{Hash: link.LocateHash(everyUseSecret)}, &located); status != http.StatusOK {
+		discoveryproto.LocateRequest{Hash: locateHash(everyUseSecret)}, &located); status != http.StatusOK {
 		t.Fatal("locate failed")
 	}
 	var paths discoveryproto.PathsResponse
@@ -191,7 +200,7 @@ func answerAll(t *testing.T, built clientStage) {
 			reply := discoveryproto.SignalMessage{
 				Type: discoveryproto.SignalAnswer, OfferID: offer.OfferID,
 				SDP: offer.SDP + " under " + offer.LocatorHash, Signature: []byte(offer.Proof),
-				PublicKey: []byte("the core's key"),
+				PublicKey: []byte("the core's key"), KeyProof: []byte("the link's proof of it"),
 			}
 			if offer.ClientNetwork != "" {
 				reply.SDP += " from " + offer.ClientNetwork
@@ -219,19 +228,20 @@ func TestOffers_ReachTheCoreWithTheHashTheDeviceFoundItByAndComeBackInOrder(t *t
 	hash := link.LocatorHash(aLocator)
 	if len(answered.Answers) != 2 || answered.Answers[0].SDP != "first under "+hash ||
 		answered.Answers[1].SDP != "second under "+hash || string(answered.Answers[1].Signature) != "p2" ||
-		string(answered.Answers[0].PublicKey) != "the core's key" {
+		string(answered.Answers[0].PublicKey) != "the core's key" ||
+		string(answered.Answers[0].KeyProof) != "the link's proof of it" {
 		t.Errorf("the answers are %+v; want each offer's, in order, passed under the locator's hash with "+
-			"its proof, and the core's key", answered.Answers)
+			"its proof, and the core's key with the link's proof of it", answered.Answers)
 	}
 	var located discoveryproto.LocateResponse
 	if status, _ := built.ask(t, discoveryproto.PathLocate,
-		discoveryproto.LocateRequest{Hash: link.LocateHash(everyUseSecret)}, &located); status != http.StatusOK {
+		discoveryproto.LocateRequest{Hash: locateHash(everyUseSecret)}, &located); status != http.StatusOK {
 		t.Fatal("locate failed")
 	}
 	asked.PathsRequest = discoveryproto.PathsRequest{BootstrapToken: located.BootstrapToken}
 	asked.Offers = asked.Offers[:1]
 	if status, _ := built.ask(t, discoveryproto.OfferPath(built.coreID), asked, &answered); status != http.StatusOK ||
-		answered.Answers[0].SDP != "first under "+link.LocateHash(everyUseSecret) {
+		answered.Answers[0].SDP != "first under "+locateHash(everyUseSecret) {
 		t.Errorf("an offer by a bootstrap token was answered %+v; want it passed under its link's hash",
 			answered.Answers)
 	}

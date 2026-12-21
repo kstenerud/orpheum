@@ -222,7 +222,7 @@ func TestRealmKey_IsMadeWheneverAPasswordIsSet(t *testing.T) {
 	if !bytes.Equal(keyOf(t, fixture.service, "karlnas", "owner"), proof.PersonKey(fixtureKeySalt, "owner", "first")) {
 		t.Error("the first admin's setup made no key")
 	}
-	_, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Grandma"})
+	_, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "Grandma", Origin: testOrigin})
 	if err != nil {
 		t.Fatal(err)
 	}

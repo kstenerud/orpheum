@@ -39,7 +39,7 @@ func TestPerson_ThePageSaysUntilWhenAResetLinkIsLiveAndTheAdminCancelsIt(t *test
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/registration", "", map[string]any{
 		"secret": first.Secret, "password": "taken over", "device": testDevice,
-	}), http.StatusUnauthorized, api.CodeAuthRequired)
+	}), http.StatusNotFound, api.CodeNotFound)
 	wantError(t, harness.do(t, http.MethodDelete, path+"/registration-invitation", partner, nil),
 		http.StatusForbidden, api.CodeForbidden)
 	if cancelled := harness.do(t, http.MethodDelete, path+"/registration-invitation", admin, nil); cancelled.status !=
@@ -90,7 +90,7 @@ func TestLinkKind_AResetLinkSaysSoAndOneThatNoLongerWorksIsRefusedAlike(t *testi
 	expired := harness.issueResetLink(t, admin, path)
 	harness.clock.Advance(61 * time.Minute)
 	unknown := kindOf("no-such-link")
-	wantError(t, unknown, http.StatusUnauthorized, api.CodeAuthRequired)
+	wantError(t, unknown, http.StatusNotFound, api.CodeNotFound)
 	for name, secret := range map[string]string{
 		"replaced": replaced.Secret, "used": used.Secret, "cancelled": cancelled.Secret, "expired": expired.Secret,
 	} {
@@ -129,7 +129,7 @@ func TestLinkKind_TheLinkAnInvitationWasUsedBySaysSoAndOtherDeadOnesAreRefusedAl
 		t.Errorf("POST /registration/link for the used link = %s, which names its account", usedKind.body)
 	}
 	unknown := kindOf("no-such-link")
-	wantError(t, unknown, http.StatusUnauthorized, api.CodeAuthRequired)
+	wantError(t, unknown, http.StatusNotFound, api.CodeNotFound)
 	for name, secret := range map[string]string{"expired": expired.Link.Secret, "withdrawn": withdrawn.Link.Secret} {
 		if kind := kindOf(secret); kind.status != unknown.status || kind.body != unknown.body {
 			t.Errorf("POST /registration/link for a %s invitation = %d %s, want an unknown link's %d %s",

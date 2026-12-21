@@ -182,6 +182,9 @@ type ServerBody struct {
 	IsMultipathTCPOn bool `json:"isMultipathTcpOn"`
 	// AddressAtHome is the server's address in the house, which devices at home reach it at (D452 §3).
 	AddressAtHome AddressAtHomeBody `json:"addressAtHome"`
+	// WrongLinksLastHour is how many wrong secrets for the server's links, from anywhere, came
+	// in the last hour (D778 §2).
+	WrongLinksLastHour int64 `json:"wrongLinksLastHour"`
 }
 
 // BuildBody is what a binary was built from (D225).
@@ -463,6 +466,7 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 		return nil, server.logInternalError(ctx, "measure the databases", err)
 	}
 	output.Body.Server.AddressAtHome = server.addressAtHomeBody()
+	output.Body.Server.WrongLinksLastHour = dependencies.Auth.LinkFailures().AtTheCore()
 	output.Body.Findings, err = server.collectFindings(ctx, dependencies)
 	if err != nil {
 		return nil, err

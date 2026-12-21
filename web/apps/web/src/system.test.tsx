@@ -98,6 +98,7 @@ function report(node: SystemNode): SystemReport {
       host: { platform: "linux/amd64", kernel: "6.12.107" },
       goVersion: "go1.26.1",
       startedAt: 1_790_000_000_000,
+      wrongLinksLastHour: 0,
       isMultipathTcpOn: false,
       addressAtHome: { address: "", origin: "", isGuessDoubted: false },
       disks: [

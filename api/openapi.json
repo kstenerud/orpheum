@@ -3896,7 +3896,7 @@
             "type": "integer"
           },
           "link": {
-            "description": "The link to share, at the discovery that claimed the server; absent when none has, and the client makes it on its own origin",
+            "description": "The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it (D776)",
             "type": "string"
           },
           "secret": {
@@ -3905,7 +3905,8 @@
         },
         "required": [
           "secret",
-          "expiresAt"
+          "expiresAt",
+          "link"
         ],
         "type": "object"
       },
@@ -4717,6 +4718,50 @@
         "required": [
           "isInvitation",
           "isReset"
+        ],
+        "type": "object"
+      },
+      "LinkProofInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "hash": {
+            "description": "The link's locate hash, base64url unpadded (D776 §12)",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "nonce": {
+            "description": "A fresh nonce of 32 bytes, base64url unpadded (D776 §10)",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "hash",
+          "nonce"
+        ],
+        "type": "object"
+      },
+      "LinkProofOutputBody": {
+        "properties": {
+          "coreId": {
+            "description": "The core's id at its discovery; empty while it has none",
+            "type": "string"
+          },
+          "proof": {
+            "description": "The link's MAC over the nonce, its origin, the id and the key, base64url unpadded (D776 §12)",
+            "type": "string"
+          },
+          "publicKey": {
+            "description": "The core's identity key's encoding, base64url unpadded",
+            "type": "string"
+          }
+        },
+        "required": [
+          "coreId",
+          "publicKey",
+          "proof"
         ],
         "type": "object"
       },
@@ -8821,6 +8866,10 @@
             "description": "Unix milliseconds",
             "format": "int64",
             "type": "integer"
+          },
+          "wrongLinksLastHour": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -8831,7 +8880,8 @@
           "disks",
           "databases",
           "isMultipathTcpOn",
-          "addressAtHome"
+          "addressAtHome",
+          "wrongLinksLastHour"
         ],
         "type": "object"
       },
@@ -17524,6 +17574,49 @@
           "Libraries"
         ],
         "x-orpheum-capability": "admin"
+      }
+    },
+    "/link-proof": {
+      "post": {
+        "operationId": "proveKeyByLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkProofInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkProofOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "The core's key and a link's proof of it, for a client that reached the core directly by the link (D776 §10)",
+        "tags": [
+          "Setup and auth"
+        ],
+        "x-orpheum-capability": "none"
       }
     },
     "/me": {

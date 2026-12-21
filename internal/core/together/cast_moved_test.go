@@ -25,7 +25,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 		},
 		"a session joined by link": func(stage sessionStage, _ int64) {
 			made, err := stage.hub.AddLink(t.Context(),
-				stage.opened.SessionID, stage.owner.UserID, "a friend")
+				stage.opened.SessionID, stage.owner.UserID, "a friend", testOrigin)
 			if err != nil {
 				t.Fatal(err)
 			}

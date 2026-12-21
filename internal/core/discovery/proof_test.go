@@ -61,6 +61,59 @@ func TestSignal_AnOfferWhoseProofDoesNotHoldIsRefusedBeforeRTCSeesIt(t *testing.
 	})
 }
 
+// An offer through a link holds under the link's root, and its answer carries the link's proof of the
+// core's key, by which a client holding only the link takes the key; an offer by a session's locator,
+// whose client holds the key's fingerprint, carries none, and an offer under a link's hash proven
+// otherwise is refused (D776 §12).
+func TestSignal_AnOfferThroughALinkIsAnsweredWithTheLinksProofOfTheKey(t *testing.T) {
+	t.Parallel()
+	root, err := proof.NewLinkRoot("https://core.test", "90npxjygztdqxhj9zprnf7ssht1pk")
+	if err != nil {
+		t.Fatal(err)
+	}
+	withLink := func(parts *Parts) {
+		parts.LinkRoot = func(_ context.Context, hash string) (proof.LinkRoot, bool, error) {
+			return root, hash == root.LocateHash(), nil
+		}
+	}
+	built, _ := signallingWorld(t, offerKeys, withLink)
+	clientSDP := "a client's offer\r\na=fingerprint:sha-256 AB:CD"
+	built.fake.signals <- discoveryproto.SignalMessage{
+		Type: discoveryproto.SignalOffer, OfferID: "1", SDP: clientSDP, LocatorHash: root.LocateHash(),
+		Proof: proof.Offer(root.OfferKey(), rtcapi.FingerprintOf(clientSDP)),
+	}
+	reply := testutil.Receive(t, built.fake.replies, "the core's answer")
+	if reply.Type != discoveryproto.SignalAnswer {
+		t.Fatalf("an offer through a link was answered %+v; want an answer", reply)
+	}
+	key, err := proof.ParseKey(reply.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed := proof.Answer{
+		CoreID: built.service.Status().CoreID, OfferID: "1", OfferFingerprint: rtcapi.FingerprintOf(clientSDP),
+		SDP: reply.SDP,
+	}
+	if !root.VerifyKeyProof(key, signed, reply.KeyProof) {
+		t.Errorf("the answer's key proof %x does not hold under the link's root", reply.KeyProof)
+	}
+	built.fake.signals <- discoveryproto.SignalMessage{
+		Type: discoveryproto.SignalOffer, OfferID: "3", SDP: clientSDP, LocatorHash: root.LocateHash(),
+		Proof: proof.Offer(aSessionKey, rtcapi.FingerprintOf(clientSDP)),
+	}
+	reply = testutil.Receive(t, built.fake.replies, "the core's refusal")
+	if reply.Type != discoveryproto.SignalRefusal {
+		t.Errorf("an offer under a link's hash proven by another key was answered %+v; want it refused", reply)
+	}
+	// A world of its own, the fake answering one connection.
+	byLocator, _ := signallingWorld(t, offerKeys, withLink)
+	byLocator.fake.signals <- provenOffer("2", clientSDP)
+	reply = testutil.Receive(t, byLocator.fake.replies, "the core's answer")
+	if reply.Type != discoveryproto.SignalAnswer || len(reply.KeyProof) != 0 {
+		t.Errorf("an offer by a locator was answered %+v; want an answer with no key proof", reply)
+	}
+}
+
 // The log says which check an offer failed, so a refusal can be told from a race or a client's
 // mistake: three offers refused just after a sign-in on staging could not be (2026-10-23).
 func TestWhyUnproven_NamesTheCheckAnOfferFailed(t *testing.T) {
@@ -87,7 +140,7 @@ func TestWhyUnproven_NamesTheCheckAnOfferFailed(t *testing.T) {
 			Proof: proof.Offer(proof.SessionOfferKey("another session"), rtcapi.FingerprintOf(clientSDP)),
 		}, "not made under the key its hash has"},
 	} {
-		why := service.whyUnproven(t.Context(), each.offer)
+		_, why := service.whyUnproven(t.Context(), each.offer)
 		if (each.want == "") != (why == "") || !strings.Contains(why, each.want) {
 			t.Errorf("an offer under %q with proof %q: why %q; want one saying %q", each.offer.LocatorHash,
 				each.offer.Proof, why, each.want)
@@ -156,12 +209,15 @@ func (answerer *slowAnswering) AnswerRelayed(
 
 // signallingWorld is a claimed core holding its signalling connection, its offers checked by keys.
 func signallingWorld(
-	t *testing.T, keys func(context.Context, string) ([]byte, error),
+	t *testing.T, keys func(context.Context, string) ([]byte, error), more ...func(*Parts),
 ) (*world, *answering) {
 	t.Helper()
 	built := newWorld(t)
 	answerer := &answering{}
 	built.service.parts.Answerer, built.service.parts.OfferKey = answerer, keys
+	for _, each := range more {
+		each(&built.service.parts)
+	}
 	if _, err := built.service.Connect(t.Context(), built.issuer, built.fake.chain.ID()); err != nil {
 		t.Fatal(err)
 	}

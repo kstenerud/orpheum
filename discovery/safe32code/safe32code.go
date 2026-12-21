@@ -18,6 +18,13 @@ const DeviceLength = 8
 // DeviceBytes is the random bytes behind a device code.
 const DeviceBytes = 5
 
+// SecretLength is a link's secret's length, 29 characters of 145 random bits, written with no dashes
+// (D776 §2, §12).
+const SecretLength = 29
+
+// SecretBytes is the random bytes a link's secret is written from, its first 145 bits.
+const SecretBytes = 19
+
 // ErrNotACode is text that cannot be a code, however it is read.
 var ErrNotACode = errors.New("not a code")
 
@@ -53,6 +60,18 @@ func WriteBytes(raw []byte, length int) (string, error) {
 	if len(raw)*8 < length*5 {
 		return "", ErrTooFewBytes
 	}
+	return grouped(characters(raw, length)), nil
+}
+
+// WriteSecret writes a link's secret, the first 145 bits of raw, as its 29 characters with no
+// dashes: a link carries it whole (D776 §12).
+func WriteSecret(raw [SecretBytes]byte) string {
+	return string(characters(raw[:], SecretLength)) // SecretBytes' 152 bits hold 145
+}
+
+// characters are the first five bits per character of raw, most significant first, as length
+// characters; raw holds at least length*5 bits, its callers' to ensure.
+func characters(raw []byte, length int) []byte {
 	written := make([]byte, length)
 	for index := range written {
 		var value byte
@@ -61,12 +80,35 @@ func WriteBytes(raw []byte, length int) (string, error) {
 		}
 		written[index] = alphabet[value]
 	}
-	return grouped(written), nil
+	return written
 }
 
 // Read reads what a person typed as the code of length characters it means, as safe32 allows: either
 // case, o for 0, l or i for 1, u for v, and dashes and spaces ignored.
 func Read(typed string, length int) (string, error) {
+	read, err := folded(typed, length)
+	if err != nil {
+		return "", err
+	}
+	return grouped(read), nil
+}
+
+// ReadSecret reads a link's secret to its one canonical form, the form it is hashed in: its 29
+// characters in lower case. It folds case and the confusables as Read does, but a secret is written
+// with no dashes, so a dash or a space in it is refused, not ignored (D776 §12).
+func ReadSecret(typed string) (string, error) {
+	if strings.ContainsAny(typed, "- \t\n\r") {
+		return "", ErrNotACode
+	}
+	read, err := folded(typed, SecretLength)
+	if err != nil {
+		return "", err
+	}
+	return string(read), nil
+}
+
+// folded is typed as the length characters of safe32 it means, as Read reads it, ungrouped.
+func folded(typed string, length int) ([]byte, error) {
 	read := make([]byte, 0, length)
 	for _, char := range strings.ToLower(typed) {
 		switch char {
@@ -80,14 +122,14 @@ func Read(typed string, length int) (string, error) {
 			char = 'v'
 		}
 		if !strings.ContainsRune(alphabet, char) || len(read) == length {
-			return "", ErrNotACode
+			return nil, ErrNotACode
 		}
 		read = append(read, byte(char))
 	}
 	if len(read) != length {
-		return "", ErrNotACode
+		return nil, ErrNotACode
 	}
-	return grouped(read), nil
+	return read, nil
 }
 
 // grouped joins a code's characters in groups of four with dashes.

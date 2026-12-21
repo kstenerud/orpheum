@@ -6,62 +6,93 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"fmt"
+	"io"
+	"net/url"
 	"strings"
+
+	"github.com/kstenerud/orpheum/discovery/proof"
+	"github.com/kstenerud/orpheum/discovery/safe32code"
 )
 
-// fingerprintChars is a fingerprint's length: a SHA-256 in base64url, unpadded (proof.Fingerprint).
-const fingerprintChars = 43
-
-// The labels that separate each hash of a link's secret from any other.
+// The kinds of link a core makes, each its path's one letter (D776 §1).
 const (
-	locateLabel  = "orpheum-locate"
-	offerLabel   = "orpheum-offer"
-	locatorLabel = "orpheum-locator"
+	// KindRegister is a registration link or an invitation.
+	KindRegister = "r"
+	// KindTogether is a Watch Together invite.
+	KindTogether = "t"
+	// KindOwn is a person's own link, the registration link that brought them, kept.
+	KindOwn = "s"
+	// KindPairing is a pairing QR's.
+	KindPairing = "p"
 )
 
-// ErrNotALink is a fragment that is not a core's link's.
-var ErrNotALink = errors.New("not an Orpheum link: want <coreId>.<secret>.<fingerprint>")
+// locatorLabel separates a locator's hash from any other.
+const locatorLabel = "orpheum-locator"
 
-// Fragment is what a link carries after `#`: the core's id, the secret, and the identity key's
-// fingerprint.
-type Fragment struct {
-	CoreID, Secret, Fingerprint string
+// ErrNotALink is text that is not a core's link.
+var ErrNotALink = errors.New("not an Orpheum link: want <origin>/<kind>#<secret>")
+
+// Link is a link a core makes: its client's origin, canonical (proof.CanonicalOrigin), the kind's
+// letter, and the secret, in its canonical form (safe32code.ReadSecret). Nothing else follows `#`:
+// the core is the origin's (D776 §1).
+type Link struct {
+	Origin, Kind, Secret string
 }
 
-// String is the fragment as a link carries it, without the `#`.
-func (fragment Fragment) String() string {
-	return fragment.CoreID + "." + fragment.Secret + "." + fragment.Fingerprint
+// String is the link as it is shown and copied, all in lower case.
+func (made Link) String() string {
+	return made.Origin + "/" + made.Kind + "#" + made.Secret
 }
 
-// Read reads a link's fragment, with or without its `#`: three parts, each of base64url's characters,
-// the last a fingerprint's length.
-func Read(text string) (Fragment, error) {
-	parts := strings.Split(strings.TrimPrefix(text, "#"), ".")
-	if len(parts) != 3 || len(parts[2]) != fingerprintChars {
-		return Fragment{}, ErrNotALink
+// Root is the link's root key, from which every value it proves is derived (proof.NewLinkRoot).
+func (made Link) Root() (proof.LinkRoot, error) {
+	return proof.NewLinkRoot(made.Origin, made.Secret)
+}
+
+// New is a link of kind at origin with secret, each read to its canonical form, or ErrNotALink.
+func New(origin, kind, secret string) (Link, error) {
+	canonical, err := proof.CanonicalOrigin(origin)
+	if err != nil {
+		return Link{}, fmt.Errorf("%w: %w", ErrNotALink, err)
 	}
-	for _, part := range parts {
-		if part == "" || strings.Trim(part, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != "" {
-			return Fragment{}, ErrNotALink
-		}
+	kind = strings.ToLower(kind)
+	if !isKind(kind) {
+		return Link{}, fmt.Errorf("%w: no kind %q", ErrNotALink, kind)
 	}
-	return Fragment{CoreID: parts[0], Secret: parts[1], Fingerprint: parts[2]}, nil
+	read, err := safe32code.ReadSecret(secret)
+	if err != nil {
+		return Link{}, fmt.Errorf("%w: %w", ErrNotALink, err)
+	}
+	return Link{Origin: canonical, Kind: kind, Secret: read}, nil
 }
 
-// LocateHash is the hash a core registers a link's secret by: SHA-256 over "orpheum-locate" and the
-// secret, base64url, unpadded. A discovery finds the core by it and never learns the secret.
-func LocateHash(secret string) string {
-	digest := sha256.Sum256([]byte(locateLabel + secret))
-	return base64.RawURLEncoding.EncodeToString(digest[:])
+// Read reads a link as shown, copied or scanned from a QR in upper case: an origin, a path of one
+// kind's letter in either case, and the secret after `#` in either case, its confusables folded.
+func Read(text string) (Link, error) {
+	parsed, err := url.Parse(text)
+	if err != nil || parsed.RawQuery != "" || parsed.User != nil || len(parsed.Path) != 2 || parsed.Path[0] != '/' {
+		return Link{}, ErrNotALink
+	}
+	return New(parsed.Scheme+"://"+parsed.Host, parsed.Path[1:], parsed.Fragment)
 }
 
-// OfferKey is what an offer made by a link's bootstrap is proven under: SHA-256 over
-// "orpheum-offer" and the secret. The core keeps it when it makes the link and the client derives it
-// from the link, so a discovery, which sees neither the secret nor this key, cannot make an offer
-// the core takes (the protocol's §2.5 item 3; A9, T7).
-func OfferKey(secret string) []byte {
-	digest := sha256.Sum256([]byte(offerLabel + secret))
-	return digest[:]
+// isKind is whether letter is a kind's.
+func isKind(letter string) bool {
+	switch letter {
+	case KindRegister, KindTogether, KindOwn, KindPairing:
+		return true
+	}
+	return false
+}
+
+// NewSecret is a new link's secret: 145 bits of random, 29 characters of safe32 (D776 §2).
+func NewSecret(random io.Reader) (string, error) {
+	var raw [safe32code.SecretBytes]byte
+	if _, err := io.ReadFull(random, raw[:]); err != nil {
+		return "", fmt.Errorf("make a link's secret: %w", err)
+	}
+	return safe32code.WriteSecret(raw), nil
 }
 
 // LocatorHash is the hash a core registers a device locator by, the random token it hands a device

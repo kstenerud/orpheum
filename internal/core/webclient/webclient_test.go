@@ -51,6 +51,19 @@ func TestHandler_ServesFilesAndFallsBackToIndex(t *testing.T) {
 	}
 }
 
+// A link's path is its kind's letter in either case, a QR's being upper case: each is the client's
+// page, whose router folds the letter (D776 §12).
+func TestHandler_ServesALinksLetterInEitherCase(t *testing.T) {
+	t.Parallel()
+	handler := webclient.Handler(builtClientFS(), "/api/v1")
+	for _, target := range []string{"/r", "/R", "/t", "/T", "/s", "/S", "/p", "/P"} {
+		response := get(t, handler, target)
+		if response.Code != http.StatusOK || response.Body.String() != "<!doctype html><title>Orpheum</title>" {
+			t.Errorf("%s: %d %q, want the client's page", target, response.Code, response.Body.String())
+		}
+	}
+}
+
 // Every page of the client says what it may load and that it may not be framed, sends no referrer, and
 // over HTTPS tells the browser to come back only over HTTPS (the second audit's W14, K19,
 // 2026-10-13: the core sent none of these).

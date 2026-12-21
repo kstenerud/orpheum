@@ -2,13 +2,14 @@
 -- Credentials: one grant table, opaque and revocable, stored as SHA-256 hashes (D154).
 
 -- name: InsertGrant :exec
--- A link's grant also keeps its locate hash and offer key, and its secret sealed for the person it
--- becomes the own link of (discovery-core.md K7); NULL for the rest.
+-- A link's grant also keeps its locate hash, and the link itself sealed, from which its root key is
+-- derived again (discovery-core.md K7; D776 section 11); NULL for the rest. Its offer key is kept no
+-- longer: offer_key is NULL from D776 on, and a link whose offer key was kept is one of before it.
 INSERT INTO "grant" (secret_sha256, kind, user_id, scope, issued_at, expires_at, last_used_at, device_name, device_id,
-                     locate_hash, offer_key, link_sealed)
+                     locate_hash, link_sealed)
 VALUES (sqlc.arg(secret_sha256), sqlc.arg(kind), sqlc.arg(user_id), sqlc.arg(scope), sqlc.arg(issued_at),
         sqlc.arg(expires_at), sqlc.arg(issued_at), sqlc.arg(device_name), sqlc.arg(device_id),
-        sqlc.narg(locate_hash), sqlc.narg(offer_key), sqlc.narg(link_sealed));
+        sqlc.narg(locate_hash), sqlc.narg(link_sealed));
 
 -- name: GetLiveGrant :one
 SELECT secret_sha256, kind, user_id, scope, issued_at, expires_at, last_used_at, device_id, device_name, locate_hash
@@ -78,16 +79,20 @@ WHERE user_id = sqlc.arg(user_id) AND kind = 'link' AND scope = 'own' AND revoke
   AND (expires_at IS NULL OR expires_at > sqlc.arg(now));
 
 -- name: ListLiveLinkHashes :many
--- Every live link a discovery may find the core by: its locate hash and when it ends.
+-- Every live link a discovery may find the core by: its locate hash and when it ends. A link made
+-- before D776, which kept its offer key, is not one: its secret derives no root key.
 SELECT locate_hash, expires_at FROM "grant"
-WHERE locate_hash IS NOT NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > sqlc.arg(now))
+WHERE locate_hash IS NOT NULL AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at IS NULL
+  AND (expires_at IS NULL OR expires_at > sqlc.arg(now))
 ORDER BY locate_hash;
 
--- name: GetLiveLinkOfferKey :one
--- What an offer through a live link is proven under, by the link's locate hash.
-SELECT offer_key FROM "grant"
-WHERE locate_hash = sqlc.arg(locate_hash) AND offer_key IS NOT NULL AND revoked_at IS NULL
-  AND (expires_at IS NULL OR expires_at > sqlc.arg(now));
+-- name: GetLiveLinkByLocateHash :one
+-- The live link a locate hash is of: its grant and the link sealed, whose root key an offer through
+-- it, and a page's ask for the core's key, are proven under (D776 section 12).
+SELECT secret_sha256, link_sealed FROM "grant"
+WHERE locate_hash = sqlc.arg(locate_hash) AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at IS NULL
+  AND (expires_at IS NULL OR expires_at > sqlc.arg(now))
+LIMIT 1;
 
 -- A credential ended, revoked or expired, before ended_before is deleted with what names it (D304
 -- section 6): every sign-in ever made was kept.

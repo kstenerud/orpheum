@@ -9,6 +9,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
@@ -38,10 +39,17 @@ var (
 	ErrRemoveSelf = errors.New("you cannot remove yourself; another admin can")
 )
 
-// IssuedSecret is a registration invitation's secret, and when it stops working.
+// IssuedSecret is a registration link or an invitation's: its secret, the link itself
+// (`<origin>/r#<secret>`, D776 §1), and when it stops working.
 type IssuedSecret struct {
 	Secret    string
+	Link      string
 	ExpiresAt time.Time
+}
+
+// issuedSecretOf is made's IssuedSecret, ending at expires.
+func issuedSecretOf(made link.Link, expires time.Time) IssuedSecret {
+	return IssuedSecret{Secret: made.Secret, Link: made.String(), ExpiresAt: expires}
 }
 
 // Account is one person, as the admin's list shows them: with the admin's note of who they are
@@ -82,18 +90,17 @@ func (service *Service) AccountsAfter(ctx context.Context, afterName string, aft
 // reset link (D466): it lives passwordResetLinkLifeMinutes, and it cancels any outstanding one in
 // the same write, one at a time (D466 §2); their old password works until it is used (D218 §5). A
 // person without one gets a link for registrationInvitationLifeDays that leaves any earlier one live
-// until one is used (D318 §1). It takes the person out of the failed-sign-in limit.
-func (service *Service) IssueRegistrationInvitation(ctx context.Context, userID int64) (IssuedSecret, error) {
+// until one is used (D318 §1). It takes the person out of the failed-sign-in limit. The link is
+// made at origin, the client's (D776 §1).
+func (service *Service) IssueRegistrationInvitation(
+	ctx context.Context, userID int64, origin string,
+) (IssuedSecret, error) {
 	user, err := liveUser(ctx, service.database.Read(), userID)
 	if err != nil {
 		return IssuedSecret{}, err
 	}
 	// The invitation is the admin's answer to a person locked out: it clears them from the limit (D221 §4).
 	service.limiter.forgetPrefixed(accountLimitKey(user.Name))
-	secret, err := randomSecret(service.random)
-	if err != nil {
-		return IssuedSecret{}, err
-	}
 	isReset := user.PasswordHash != nil
 	lifeKey := settings.RegistrationInvitationLifeDays
 	if isReset {
@@ -103,7 +110,7 @@ func (service *Service) IssueRegistrationInvitation(ctx context.Context, userID 
 	if err != nil {
 		return IssuedSecret{}, fmt.Errorf("read %s: %w", lifeKey, err)
 	}
-	kept, err := service.keepOfLink(secret)
+	made, kept, err := service.newLink(origin, link.KindRegister)
 	if err != nil {
 		return IssuedSecret{}, err
 	}
@@ -121,17 +128,16 @@ func (service *Service) IssueRegistrationInvitation(ctx context.Context, userID 
 			}
 		}
 		return queries.InsertGrant(ctx, sqlcgen.InsertGrantParams{
-			SecretSha256: tokenHash(secret), Kind: grantKindIssuedSecret, UserID: &userID, Scope: grantScopeRegister,
-			IssuedAt: now.UnixMilli(), ExpiresAt: new(expires.UnixMilli()),
-			LocateHash: kept.locateHash, OfferKey: kept.offerKey,
-			LinkSealed: kept.sealed,
+			SecretSha256: tokenHash(made.Secret), Kind: grantKindIssuedSecret, UserID: &userID,
+			Scope: grantScopeRegister, IssuedAt: now.UnixMilli(), ExpiresAt: new(expires.UnixMilli()),
+			LocateHash: kept.locateHash, LinkSealed: kept.sealed,
 		})
 	})
 	if err != nil {
 		return IssuedSecret{}, fmt.Errorf("record the registration invitation: %w", err)
 	}
 	service.linksChanged()
-	return IssuedSecret{Secret: secret, ExpiresAt: expires}, nil
+	return issuedSecretOf(made, expires), nil
 }
 
 // ResetLinkExpiresAt is when a registered person's outstanding reset link stops working, and whether
@@ -296,7 +302,7 @@ func (service *Service) ChangePassword(
 // spend spends a live invitation of scope, once, and returns it.
 func (service *Service) spend(ctx context.Context, secret, scope string) (sqlcgen.GetLiveGrantRow, error) {
 	now := service.clock.Now().UnixMilli()
-	hash := tokenHash(secret)
+	hash := linkSecretHash(secret)
 	var grant sqlcgen.GetLiveGrantRow
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		found, lookErr := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
@@ -330,8 +336,8 @@ func (service *Service) spend(ctx context.Context, secret, scope string) (sqlcge
 	return grant, nil
 }
 
-// randomSecret is 256 random bits, base64url: a registration invitation's secret, as a session's is
-// (D154).
+// randomSecret is 256 random bits, base64url: a session's token, device secret and locator, and the
+// other secrets no link carries (D154); a link's secret is link.NewSecret's (D776 §2).
 func randomSecret(random io.Reader) (string, error) {
 	secret, err := randbytes.Base64URLSecret(random, tokenBytes)
 	if err != nil {

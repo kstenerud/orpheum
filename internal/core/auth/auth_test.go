@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
@@ -65,6 +66,13 @@ func newFixture(t *testing.T) fixture {
 	service := NewService(database, fakeClock, rand.Reader, seeded)
 	// As the server's assembly sets it: every person's away-from-home key is salted by it.
 	service.SetKeySalt(fixtureKeySalt)
+	// As the server's assembly sets it too: every link keeps itself sealed, and so locates the core
+	// and proves its root key (D776 §11).
+	key, err := secrets.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.SealLinksWith(secrets.NewStore(database, key, fakeClock, rand.Reader, seeded))
 	return fixture{database: database, settings: seeded, clock: fakeClock, service: service}
 }
 

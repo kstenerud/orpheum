@@ -19,6 +19,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 )
 
+// testOrigin is the origin the tests' links are made at.
+const testOrigin = "https://core.test"
+
 // inbox keeps the messages one device was sent.
 type inbox struct {
 	mutex    sync.Mutex
@@ -130,7 +133,7 @@ func (stage sessionStage) attach(t *testing.T, credential string, role DeviceRol
 func (stage sessionStage) join(t *testing.T) Joined {
 	t.Helper()
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "my partner")
+		stage.opened.SessionID, stage.owner.UserID, "my partner", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -475,7 +478,8 @@ func TestHub_AGuestStartsWithNoControlAtEveryJoin(t *testing.T) {
 		everyRight()); err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.AnotherLinkFor(t.Context(), stage.opened.SessionID, stage.owner.UserID, given.MemberID)
+	again, err := stage.hub.AnotherLinkFor(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, given.MemberID, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -662,12 +666,12 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	stage := newStage(t)
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	_, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "")
+		stage.opened.SessionID, stage.owner.UserID, "", testOrigin)
 	if !errors.Is(err, ErrNoNote) {
 		t.Errorf("a link with no note = %v; want ErrNoNote", err)
 	}
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "Grandma")
+		stage.opened.SessionID, stage.owner.UserID, "Grandma", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -689,7 +693,7 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 		t.Errorf("the host's view = %+v (%v); want the link used by Gran, noted Grandma", details, err)
 	}
 	unused, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a cousin")
+		stage.opened.SessionID, stage.owner.UserID, "a cousin", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

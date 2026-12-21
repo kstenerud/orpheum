@@ -25,7 +25,7 @@ func TestOwnLink_IsShownBackFromItsSealedSecretAndNeverKeptPlain(t *testing.T) {
 	sealer := secrets.NewStore(fixture.database, key, fixture.clock, rand.Reader, fixture.settings)
 	fixture.service.SealLinksWith(sealer)
 	id := fixture.createUser(t, "anna", "first", RoleUser)
-	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	invitation, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

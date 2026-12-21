@@ -67,7 +67,7 @@ func TestAccounts_TheAdminMakesAPersonWhoRegistersByLinkAndAddsATelevisionByCode
 	again := harness.do(t, http.MethodPost, "/registration", "", map[string]any{
 		"secret": invitation.Link.Secret, "name": "another", "password": "x", "device": testDevice,
 	})
-	wantError(t, again, http.StatusUnauthorized, api.CodeAuthRequired)
+	wantError(t, again, http.StatusNotFound, api.CodeNotFound)
 	wantError(t, harness.do(t, http.MethodPost, "/invitations", partner,
 		map[string]string{"role": "user", "adminNote": "x"}), http.StatusForbidden, api.CodeForbidden)
 
@@ -370,7 +370,7 @@ func TestInvitations_AUsedOneIsNoLongerListed(t *testing.T) {
 	readSignIn(t, registered)
 	wantError(t, harness.do(t, http.MethodPost, "/registration", "", map[string]any{
 		"secret": invitation.Link.Secret, "name": "another", "password": "x", "device": testDevice,
-	}), http.StatusUnauthorized, api.CodeAuthRequired)
+	}), http.StatusNotFound, api.CodeNotFound)
 	var after api.InvitationsOutput
 	answer := harness.do(t, http.MethodGet, "/invitations?limit=500", admin, nil)
 	if err := json.Unmarshal([]byte(answer.body), &after.Body); err != nil || len(after.Body.Invitations) != 0 {

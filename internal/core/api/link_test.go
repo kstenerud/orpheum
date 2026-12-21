@@ -9,46 +9,40 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/internal/core/api"
-	"github.com/kstenerud/orpheum/internal/core/discovery"
 )
 
-// A link made while a discovery has claimed the core is the discovery's, naming the core and its key's
-// fingerprint around the secret; before, the client makes it on its own origin (the protocol's §3.1).
-func TestDiscoveryLink_IsTheDiscoverysFormOnlyWhileItHasClaimedTheCore(t *testing.T) {
+// Every link is its origin, one letter and its secret (D776 §1, §12): the discovery's client while one
+// has claimed the core, else the asking page's, by its Origin header or else the host it reached.
+func TestLink_IsMadeAtTheDiscoverysClientElseTheAskingPage(t *testing.T) {
 	t.Parallel()
-	fingerprint := "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw"
-	claimed := discovery.Status{
-		State: discoveryproto.StateClaimed, CoreID: "k7xq2", ClientOrigin: "https://app.orpheum-app.com",
-		Fingerprint: fingerprint,
-	}
-	got := api.DiscoveryLink(claimed, "/register", "a-secret")
-	if got != "https://app.orpheum-app.com/register#k7xq2.a-secret."+fingerprint {
-		t.Errorf("a claimed core's link is %q; want the discovery's form", got)
-	}
-	read, err := link.Read(got[len("https://app.orpheum-app.com/register"):])
-	if err != nil || read.Secret != "a-secret" || read.CoreID != "k7xq2" {
-		t.Errorf("the link reads back as %+v, %v; want its core and secret", read, err)
-	}
-	for name, status := range map[string]discovery.Status{
-		"pending": {
-			State: discoveryproto.StatePending, CoreID: "k7xq2", ClientOrigin: "https://app.example",
-			Fingerprint: fingerprint,
-		},
-		"no client origin":   {State: discoveryproto.StateClaimed, CoreID: "k7xq2", Fingerprint: fingerprint},
-		"enrolled with none": {},
-	} {
-		if got := api.DiscoveryLink(status, "/register", "a-secret"); got != "" {
-			t.Errorf("a core %s makes the link %q; want none, the client making it on its own origin", name, got)
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	wantLink := func(name string, got api.IssuedSecretBody, origin string) {
+		t.Helper()
+		read, err := link.Read(got.Link)
+		if err != nil || read.Origin != origin || read.Kind != link.KindRegister || read.Secret != got.Secret ||
+			got.Link != origin+"/r#"+got.Secret {
+			t.Errorf("%s, the link is %q (%+v, %v); want %s/r#<its secret>", name, got.Link, read, err, origin)
 		}
 	}
+	wantLink("asked with no Origin header", harness.invite(t, admin, "user", "one").Link, harness.httpServer.URL)
+	header := http.Header{"Origin": {"https://page.example"}}
+	asked := harness.doWithHeader(t, http.MethodPost, "/invitations", admin, header,
+		map[string]string{"role": "user", "adminNote": "two"})
+	var made api.InviteOutput
+	if err := json.Unmarshal([]byte(asked.body), &made.Body); err != nil || asked.status != http.StatusCreated {
+		t.Fatalf("POST /invitations = %d %s", asked.status, asked.body)
+	}
+	wantLink("asked from a page", made.Body.Link, "https://page.example")
+	client := "https://app.orpheum-app.com"
+	harness.server.NamedClientOrigin().Store(&client)
+	wantLink("while a discovery has claimed the core", harness.invite(t, admin, "user", "three").Link, client)
 }
 
 // A device that joins a Watch Together session is handed the locator a discovery finds the core by
-// for it, which the core registers (discovery-core.md K7); a core no discovery has claimed makes its
-// links on the client's origin, naming none.
+// for it, which the core registers (discovery-core.md K7).
 func TestTogether_AJoiningDeviceIsHandedTheLocatorTheCoreRegisters(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -63,9 +57,6 @@ func TestTogether_AJoiningDeviceIsHandedTheLocatorTheCoreRegisters(t *testing.T)
 		!slices.Equal(dependencies.Together.LiveLocators(), []string{link.LocatorHash(joined.Body.Locator)}) {
 		t.Errorf("the joined device was handed locator %q, and the core registers %v; want the one handed",
 			joined.Body.Locator, dependencies.Together.LiveLocators())
-	}
-	if made := api.TogetherLink(dependencies, "a-secret"); made != "" {
-		t.Errorf("a core no discovery has claimed names the link %q; want none", made)
 	}
 }
 
@@ -111,8 +102,8 @@ func (harness testHarness) personPage(t *testing.T, admin, path string) api.User
 	return page
 }
 
-// A person who registered by a link is shown it again as their own link, in the discovery's form
-// once one has claimed the server; someone with none is told so (D292 §4; discovery-core.md K7).
+// A person who registered by a link is shown it again as their own link, at the origin it was made at
+// with the own link's letter; someone with none is told so (D292 §4; D776 §1).
 func TestOwnLink_IsTheLinkThePersonRegisteredBy(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -129,8 +120,8 @@ func TestOwnLink_IsTheLinkThePersonRegisteredBy(t *testing.T) {
 	if own.Body.Secret != invitation.Link.Secret || own.Body.ExpiresAt <= harness.clock.Now().UnixMilli() {
 		t.Errorf("the partner's own link is %+v; want the invitation's secret, alive", own.Body)
 	}
-	if own.Body.Link != "" {
-		t.Errorf("a server no discovery has claimed names the link %q; want none", own.Body.Link)
+	if want := harness.httpServer.URL + "/s#" + invitation.Link.Secret; own.Body.Link != want {
+		t.Errorf("the partner's own link is %q; want %q", own.Body.Link, want)
 	}
 	wantError(t, harness.do(t, http.MethodGet, "/me/own-link", admin, nil), http.StatusNotFound, api.CodeNotFound)
 	wantError(t, harness.do(t, http.MethodGet, "/me/own-link", "", nil), http.StatusUnauthorized, api.CodeAuthRequired)

@@ -18,6 +18,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
@@ -69,6 +70,7 @@ func discoveryParts(
 		OnKeyChanged: renewAfterKeyChange(opened.certificates, logger),
 		Random:       rand.Reader,
 		Links:        linksOf(opened.auth, opened.together), OfferKey: offerKeyOf(opened.auth, opened.together),
+		LinkRoot:         linkRootOf(opened.auth, opened.together),
 		FurtherOfferKeys: furtherOfferKeysOf(opened.auth, opened.together),
 		// A person's realm key is made for the realm the discovery finds the core by, and checks the
 		// realm sign-ins it passes on (D297 §3).
@@ -158,8 +160,23 @@ func linksOf(
 	}
 }
 
-// offerKeyOf is what an offer under hash is proven under: a session's or a link's, as accounts keeps
-// them, else a Watch Together membership device's or unused link's.
+// linkRootOf is the root key of the live link whose locate hash is hash: one accounts keeps, else a
+// Watch Together unused link's (D776 §12).
+func linkRootOf(
+	accounts *auth.Service, sessions *together.Hub,
+) func(context.Context, string) (proof.LinkRoot, bool, error) {
+	return func(ctx context.Context, hash string) (proof.LinkRoot, bool, error) {
+		root, isLink, err := accounts.LinkRoot(ctx, hash)
+		if err != nil || isLink {
+			return root, isLink, err
+		}
+		root, isLink = sessions.LinkRoot(hash)
+		return root, isLink, nil
+	}
+}
+
+// offerKeyOf is what an offer under hash is proven under: a session's or a realm sign-in's person's,
+// as accounts keeps them, else a Watch Together membership device's.
 func offerKeyOf(accounts *auth.Service, sessions *together.Hub) func(context.Context, string) ([]byte, error) {
 	return func(ctx context.Context, hash string) ([]byte, error) {
 		key, err := accounts.OfferKey(ctx, hash)

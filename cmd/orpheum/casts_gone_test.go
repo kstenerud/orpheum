@@ -262,7 +262,7 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	link, err := stage.hub.AddLink(t.Context(), hosted.SessionID, 2, "for the owner")
+	link, err := stage.hub.AddLink(t.Context(), hosted.SessionID, 2, "for the owner", "https://core.test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +272,7 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 		t.Fatal(err)
 	}
 	stage.castFrom(t, joined.MembershipCredential)
-	another, err := stage.hub.AnotherLinkFor(t.Context(), hosted.SessionID, 2, joined.MemberID)
+	another, err := stage.hub.AnotherLinkFor(t.Context(), hosted.SessionID, 2, joined.MemberID, "https://core.test")
 	if err != nil {
 		t.Fatal(err)
 	}

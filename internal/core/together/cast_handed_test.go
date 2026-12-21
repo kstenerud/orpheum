@@ -121,7 +121,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	stage.ready(t, castee, false)
 	stage.clock.Advance(30 * time.Second)
 	made, err := stage.hub.AddLink(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID, "a friend")
+		stage.opened.SessionID, stage.owner.UserID, "a friend", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

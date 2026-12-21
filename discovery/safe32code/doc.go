@@ -12,11 +12,15 @@
 //     read back to it: either case, o as 0, l and i as 1, u as v, dashes and spaces ignored.
 //     Enforced by TestDeviceCode_IsSafe32AndReadsWhatAPersonTypes and
 //     TestWriteBytes_WritesTheBitsAsWriteDoes.
+//   - A link's secret is 29 characters of 145 bits with no dashes, read to that one canonical form,
+//     lower case, folding case and the confusables as a code is read but refusing a dash or a space
+//     (D776 §12). Enforced by
+//     TestSecret_IsWrittenWithoutDashesAndReadToOneForm.
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
 //
 // # Read before changing
 //
-//   - D218 §3: the device code; D223 §2: one way to write a code.
+//   - D218 §3: the device code; D223 §2: one way to write a code; D776 §2, §12: a link's secret.
 //
 // # Where to change
 //

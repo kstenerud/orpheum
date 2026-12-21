@@ -242,7 +242,7 @@ func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
 		Files: directories, Key: identityKey, HTTP: &http.Client{}, Clock: now,
 		Logger: slog.New(slog.DiscardHandler), Version: "test", APIMajor: 1,
 		// As cmd/orpheum wires it: the realm the discovery names is what realm keys are made for.
-		OnRealm: dependencies.Auth.SetRealm,
+		OnRealm: dependencies.Auth.SetRealm, LinkRoot: dependencies.Auth.LinkRoot,
 	})
 	if discoveryErr != nil {
 		t.Fatal(discoveryErr)

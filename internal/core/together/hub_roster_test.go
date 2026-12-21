@@ -74,7 +74,7 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	session, host := stage.opened.SessionID, stage.owner.UserID
 	add := func(note string) LinkMade {
 		t.Helper()
-		made, err := stage.hub.AddLink(t.Context(), session, host, note)
+		made, err := stage.hub.AddLink(t.Context(), session, host, note, testOrigin)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,7 +92,7 @@ func TestHub_ALinkKeepsTheJoinOrderItTookForWhoeverJoinsByIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joinedFirst.MemberID)
+	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joinedFirst.MemberID, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,11 +138,11 @@ func TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
-	first, err := stage.hub.AddLink(t.Context(), session, host, "first")
+	first, err := stage.hub.AddLink(t.Context(), session, host, "first", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := stage.hub.AddLink(t.Context(), session, host, "second")
+	second, err := stage.hub.AddLink(t.Context(), session, host, "second", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joined.MemberID)
+	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, joined.MemberID, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
-	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner")
+	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner", testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, brave := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	moved, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID)
+	moved, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 		t.Errorf("the new link joined as member %d; want the guest's place, %d", chrome.MemberID, guest.MemberID)
 	}
 	stage.wantMovedAway(t, guest.MembershipCredential, brave, moved.LinkID)
-	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID)
+	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

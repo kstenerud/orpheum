@@ -32,7 +32,6 @@ var (
 	ByteCookie           = byteCookie
 	Codes                = codes
 	CompressedOperations = compressedOperations
-	DiscoveryLink        = discoveryLink
 	FilmReadingFinding   = filmReadingFinding
 	HairpinFinding       = hairpinFinding
 	HardwareFinding      = hardwareFinding
@@ -42,7 +41,6 @@ var (
 	ProviderReasons      = providerReasons
 	ServerFacts          = serverFacts
 	ShareFinding         = shareFinding
-	TogetherLink         = togetherLink
 )
 
 // DocumentedOperation is one operation the API document holds (OperationsIn).

@@ -7,11 +7,13 @@ import (
 	"testing"
 )
 
-// offByOne is secret with its last character changed: its length and alphabet, but not it.
+// offByOne is secret with its last character changed: its length and alphabet, but not it. The
+// change is a digit, which neither safe32's folding of case and confusables nor base64url makes the
+// same as any other character: a letter would be no change to a link secret ending in its lower case.
 func offByOne(secret string) string {
-	replacement := "A"
-	if strings.HasSuffix(secret, "A") {
-		replacement = "B"
+	replacement := "2"
+	if strings.HasSuffix(secret, "2") {
+		replacement = "3"
 	}
 	return secret[:len(secret)-1] + replacement
 }
@@ -46,7 +48,9 @@ func TestCredentials_EachCheckRefusesAWrongOneOfItsShapeAndEveryOtherKind(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, invitation, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: "a cousin"})
+	_, invitation, err := fixture.service.Invite(ctx,
+		NewInvitation{Role: RoleUser, AdminNote: "a cousin", Origin: testOrigin},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -177,6 +177,8 @@ type Service struct {
 	random   io.Reader
 	settings Settings
 	limiter  *failureLimiter
+	// linkFailures are the wrong secrets given for links, which make their addresses wait (D778 §1).
+	linkFailures *LinkFailures
 	// pairings are the devices being activated by a code (D288).
 	pairings *pairings
 	// handOffs are the sessions a loader's sign-in made, waiting for the client origin (D308 §4).
@@ -240,11 +242,16 @@ func (service *Service) OnSignInLimitFull(onFull func()) {
 	service.limiter.tellWhenFull(onFull)
 }
 
+// LinkFailures are the wrong secrets given for the core's links, its own and Watch Together's alike,
+// which the API counts and makes their addresses wait for (D778 §1).
+func (service *Service) LinkFailures() *LinkFailures { return service.linkFailures }
+
 // NewService returns a Service.
 func NewService(database *store.Database, clockSource clock.Clock, random io.Reader, settings Settings) *Service {
 	return &Service{
 		database: database, clock: clockSource, random: random, settings: settings,
 		limiter: newFailureLimiter(clockSource), pairings: &pairings{bySecret: map[string]*pairing{}},
+		linkFailures:  NewLinkFailures(clockSource),
 		handOffs:      &handOffs{byCode: map[string]handOff{}},
 		guestGrants:   &guestGrants{byHash: map[string]guestGrant{}},
 		airPlayGrants: &airPlayGrants{byHash: map[string]airPlayGrant{}},

@@ -18,12 +18,12 @@ func TestResetLink_ANewOneCancelsTheOutstandingOne(t *testing.T) {
 	fixture := newFixture(t)
 	ctx := t.Context()
 	id := fixture.createUser(t, "partner", "forgotten", RoleUser)
-	first, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	first, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	fixture.clock.Advance(time.Minute)
-	second, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	second, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestResetLink_LastsAsLongAsItsOwnSettingSays(t *testing.T) {
 	fixture := newFixture(t)
 	ctx := t.Context()
 	id := fixture.createUser(t, "traveller", "forgotten", RoleUser)
-	started, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	started, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestResetLink_LastsAsLongAsItsOwnSettingSays(t *testing.T) {
 	}
 	settingstest.Set(t, fixture.settings, settings.RegistrationInvitationLifeDays, "30")
 	settingstest.Set(t, fixture.settings, settings.PasswordResetLinkLifeMinutes, "90")
-	set, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	set, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestResetLink_IsOutstandingUntilUsedOrCancelled(t *testing.T) {
 	if _, isOutstanding, err := fixture.service.ResetLinkExpiresAt(ctx, id); err != nil || isOutstanding {
 		t.Errorf("before any reset link: %v, %v; want none outstanding", isOutstanding, err)
 	}
-	issued, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	issued, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestResetLink_IsOutstandingUntilUsedOrCancelled(t *testing.T) {
 		t.Errorf("a used reset link reads as outstanding: %v, %v; want none", isOutstanding, readErr)
 	}
 	newcomer := fixture.createUnregistered(t, "newcomer")
-	if _, err = fixture.service.IssueRegistrationInvitation(ctx, newcomer); err != nil {
+	if _, err = fixture.service.IssueRegistrationInvitation(ctx, newcomer, testOrigin); err != nil {
 		t.Fatal(err)
 	}
 	if _, isOutstanding, readErr := fixture.service.ResetLinkExpiresAt(ctx, newcomer); readErr != nil || isOutstanding {
@@ -125,7 +125,7 @@ func TestCancelResetLink_EndsItLeavingThePasswordAndSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	issued, err := fixture.service.IssueRegistrationInvitation(ctx, id)
+	issued, err := fixture.service.IssueRegistrationInvitation(ctx, id, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestKindOfLink_SaysAResetLinkIsOneAndAFirstRegistrationsIsNot(t *testing.T)
 	fixture := newFixture(t)
 	ctx := t.Context()
 	registered := fixture.createUser(t, "partner", "forgotten", RoleUser)
-	reset, err := fixture.service.IssueRegistrationInvitation(ctx, registered)
+	reset, err := fixture.service.IssueRegistrationInvitation(ctx, registered, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestKindOfLink_SaysAResetLinkIsOneAndAFirstRegistrationsIsNot(t *testing.T)
 		t.Errorf("a reset link reads as %+v, %v; want partner's reset link", kind, kindErr)
 	}
 	newcomer := fixture.createUnregistered(t, "newcomer")
-	first, err := fixture.service.IssueRegistrationInvitation(ctx, newcomer)
+	first, err := fixture.service.IssueRegistrationInvitation(ctx, newcomer, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

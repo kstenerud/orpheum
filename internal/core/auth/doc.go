@@ -238,13 +238,21 @@
 //   - A session unused for the idle expiry ends. Enforced by
 //     TestAuthenticate_EndsASessionUnusedForTheIdleExpiry.
 //
-//   - What a discovery finds the core by is kept as hashes, never as a secret: a link's locate hash and
-//     offer key, and a session's locator's hash; a used invitation or registration link becomes its
-//     person's own link, revoking the last, and ends when the person is removed or the admin revokes
-//     it, which signs no one out (discovery-core.md K7).
+//   - What a discovery finds the core by is kept as hashes, never as a secret: a link's locate hash,
+//     salted with its origin (D776 §4, §12), and a session's locator's hash; a link's root key, by
+//     which the core proves itself to the link's holder, is derived only from its sealed link
+//     (LinkRoot); a used invitation or registration link becomes its person's own link, revoking the
+//     last, and ends when the person is removed or the admin revokes it, which signs no one out
+//     (discovery-core.md K7). TestLinkRoot_IsTheLiveLinksRootByItsLocateHash,
 //     TestLiveLinks_AreEveryLiveLinksHashAndAUsedInvitationLeadsItsPersonBack,
 //     TestRegister_ARegistrationLinkBecomesItsPersonsOwnLinkAndRevokesTheLast,
 //     TestRevokeOwnLink_EndsTheLinkAndTellsTheDiscoveryLeavingThePersonSignedIn.
+//
+//   - One wrong secret for a link makes its address, an IPv4 address or an IPv6 /64, wait LinkWait,
+//     in which its caller answers every request for a link from it as wrong, unread; nothing is
+//     limited per core, and AtTheCore is the core's count over LinkFailureWindow for the System page
+//     (D778 §1, §2). TestLinkFailures_OneWrongSecretMakesItsAddressWaitFiveSeconds and
+//     TestLinkFailures_TheCoreCountsTheHoursWrongSecretsAndLimitsNothingByThem.
 //
 //   - A link's secret is kept only sealed in its grant (secrets.Store.SealBound), so its person is
 //     shown their own link again; it never rests as itself, and a link that no longer opens is

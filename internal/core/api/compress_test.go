@@ -78,6 +78,8 @@ var notCredentials = map[string]map[string]string{
 		"causeCode":   "why a node's confinement is off: disabled_at_boot, say",
 		"credentials": "whether a provider's credentials are accepted: unknown, accepted, missing or refused",
 		"key":         "a setting's name",
+		"wrongLinksLastHour": "how many wrong secrets for links were tried in the last hour, " +
+			"never a secret (D778 §2)",
 	},
 	"getConfig": {"key": "a setting's name", "configFileKeys": "the config file's keys and values"},
 	"listUsers": {"hasPassword": "whether a person has a password, never the password"},

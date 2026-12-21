@@ -4,6 +4,7 @@ package safe32code
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -48,5 +49,45 @@ func TestWriteBytes_WritesTheBitsAsWriteDoes(t *testing.T) {
 	}
 	if _, err := WriteBytes(wide, 28); !errors.Is(err, ErrTooFewBytes) {
 		t.Errorf("28 characters from 136 bits = %v; want ErrTooFewBytes", err)
+	}
+}
+
+// A link's secret is its 145 bits written whole, with no dashes, and read back to that one form from
+// whatever case and confusables a person or a camera gave it (D776 §12).
+func TestSecret_IsWrittenWithoutDashesAndReadToOneForm(t *testing.T) {
+	t.Parallel()
+	var raw [SecretBytes]byte
+	for index := range raw {
+		raw[index] = 0xff
+	}
+	if got := WriteSecret(raw); got != strings.Repeat("z", SecretLength) {
+		t.Errorf("all ones = %q; want 29 z's, no dashes", got)
+	}
+	// The first 40 bits are 0x0123456789, as Device writes them, and the 145th bit is the last read.
+	raw = [SecretBytes]byte{0x01, 0x23, 0x45, 0x67, 0x89}
+	raw[18] = 0x80
+	if got := WriteSecret(raw); got != "04hmasw9"+strings.Repeat("0", 20)+"1" {
+		t.Errorf("WriteSecret = %q", got)
+	}
+	raw[18] = 0x7f // bits past the 145th are not written
+	if got := WriteSecret(raw); got != "04hmasw9"+strings.Repeat("0", 21) {
+		t.Errorf("bits past the 145th = %q", got)
+	}
+	for typed, want := range map[string]string{
+		"9ONPXJYGZTDQXHJ9ZPRNF7SSHTLPK":     "90npxjygztdqxhj9zprnf7ssht1pk",
+		"90npxjygztdqxhj9zprnf7ssht1pk":     "90npxjygztdqxhj9zprnf7ssht1pk",
+		"i" + strings.Repeat("u", 27) + "O": "1" + strings.Repeat("v", 27) + "0",
+	} {
+		if got, err := ReadSecret(typed); err != nil || got != want {
+			t.Errorf("ReadSecret(%q) = %q, %v; want %q", typed, got, err, want)
+		}
+	}
+	for _, typed := range []string{
+		"", "90npxjygztdqxhj9zprnf7ssht1p", "90npxjygztdqxhj9zprnf7ssht1pkk", "90npxjygztdqxhj9zprnf7ssht1p!",
+		"90npxjygztdqxhj9zprnf7ssht1pk ", "90npx-jygztdqxhj9zprnf7ssht1pk",
+	} {
+		if _, err := ReadSecret(typed); !errors.Is(err, ErrNotACode) {
+			t.Errorf("ReadSecret(%q) = %v; want ErrNotACode", typed, err)
+		}
 	}
 }

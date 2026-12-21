@@ -184,7 +184,10 @@ describe("accounts", () => {
     expect(list).toContain("Administrator");
     const link = renderToStaticMarkup(
       withServices(
-        <Share text="https://x/register#s" invitation={{ secret: "s", expiresAt: 0 }} />,
+        <Share
+          text="https://x/register#s"
+          invitation={{ secret: "s", expiresAt: 0, link: "https://x/register#s" }}
+        />,
       ),
     );
     expect(link).toContain('<output class="share__link">https://x/register#s</output>');
@@ -254,7 +257,11 @@ describe("accounts", () => {
         <IssuedInvitationView
           issued={{
             name: "Ada",
-            invitation: { secret: "abc_DEF-123", expiresAt: 1 },
+            invitation: {
+              secret: "abc_DEF-123",
+              expiresAt: 1,
+              link: `${testOrigin}/register#abc_DEF-123`,
+            },
           }}
         />,
       ),

@@ -10,7 +10,8 @@ import (
 	"time"
 
 	discoverylink "github.com/kstenerud/orpheum/discovery/link"
-	"github.com/kstenerud/orpheum/internal/platform/randbytes"
+	"github.com/kstenerud/orpheum/discovery/proof"
+	"github.com/kstenerud/orpheum/discovery/safe32code"
 )
 
 // link is one person's way in (D246 §3): single use, with the host's note of who it is for. Several
@@ -24,11 +25,13 @@ type link struct {
 	// person's place.
 	forMember  int64
 	secretHash [sha256.Size]byte
-	// locateHash is what a discovery finds the core by while the link is unused (link.LocateHash).
-	locateHash string
-	// secret is the link itself, kept for the host to pass on again: a page reloaded before it was
+	// root is the link's root key, whose locate hash a discovery finds the core by while the link is
+	// unused, and under which an offer through it and a page's ask for the core's key are proven
+	// (D776 §12).
+	root proof.LinkRoot
+	// made is the link itself, kept for the host to pass on again: a page reloaded before it was
 	// shared lost it, and a guest comes back by it on the browser that joined (D267 §1, §5).
-	secret   string
+	made     discoverylink.Link
 	hostNote string
 	// joinOrder is the place in the session's join order of whoever joins by it: taken as a link for a
 	// new person is made, so their chip has the colour they keep on joining; their own for a link to a
@@ -42,16 +45,17 @@ type link struct {
 	expiresAt time.Time
 }
 
-// AddLink makes a link for one person to join by, once, with the host's note of who it is for,
-// which only the host sees (D246 §3). It gives no right to playback: whoever joins by it starts with
-// none, and the host gives them control once they are in (GiveRights; R24, D752 §7).
-func (hub *Hub) AddLink(ctx context.Context, sessionID, hostUserID int64, hostNote string) (LinkMade, error) {
+// AddLink makes a link at origin, the client's (D776 §1), for one person to join by, once, with the
+// host's note of who it is for, which only the host sees (D246 §3). It gives no right to playback:
+// whoever joins by it starts with none, and the host gives them control once they are in
+// (GiveRights; R24, D752 §7).
+func (hub *Hub) AddLink(ctx context.Context, sessionID, hostUserID int64, hostNote, origin string) (LinkMade, error) {
 	if hostNote == "" {
 		return LinkMade{}, ErrNoNote
 	}
-	secret, err := randbytes.Base64URLSecret(hub.random, secretBytes)
+	made, err := hub.newLink(origin)
 	if err != nil {
-		return LinkMade{}, fmt.Errorf("make a link: %w", err)
+		return LinkMade{}, err
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
@@ -61,25 +65,50 @@ func (hub *Hub) AddLink(ctx context.Context, sessionID, hostUserID int64, hostNo
 	}
 	hub.lastID++
 	now := hub.clock.Now()
-	hosted.links[hub.lastID] = &link{
-		id: hub.lastID, placeID: hub.lastID, secretHash: sha256.Sum256([]byte(secret)),
-		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: hostNote,
-		joinOrder: hosted.nextJoinOrder(), madeAt: now, expiresAt: now.Add(hub.lifetimes.Link),
-	}
+	made.id, made.placeID, made.hostNote = hub.lastID, hub.lastID, hostNote
+	made.joinOrder, made.madeAt, made.expiresAt = hosted.nextJoinOrder(), now, now.Add(hub.lifetimes.Link)
+	hosted.links[hub.lastID] = made
 	hosted.touch(now)
 	hub.linksChanged()
-	made := hosted.links[hub.lastID]
-	return LinkMade{LinkID: made.id, Secret: secret, ExpiresAt: made.expiresAt, JoinOrder: made.joinOrder}, nil
+	return made.madeView(), nil
+}
+
+// newLink is a new link at origin, its secret new (discoverylink.NewSecret), with its hash and root
+// key; the rest is the caller's.
+func (hub *Hub) newLink(origin string) (*link, error) {
+	secret, err := discoverylink.NewSecret(hub.random)
+	if err != nil {
+		return nil, err
+	}
+	made, err := discoverylink.New(origin, discoverylink.KindTogether, secret)
+	if err != nil {
+		return nil, fmt.Errorf("make a link: %w", err)
+	}
+	root, err := made.Root()
+	if err != nil {
+		return nil, fmt.Errorf("make a link: %w", err)
+	}
+	return &link{secretHash: sha256.Sum256([]byte(made.Secret)), root: root, made: made}, nil
+}
+
+// madeView is the link just made, as its host is given it.
+func (each *link) madeView() LinkMade {
+	return LinkMade{
+		LinkID: each.id, Secret: each.made.Secret, Link: each.made.String(), ExpiresAt: each.expiresAt,
+		JoinOrder: each.joinOrder,
+	}
 }
 
 // AnotherLinkFor makes a new link for a guest's place, with their note and rights: they keep their
 // place, on every device they came in on, until it is used, and whoever joins by it then takes the
 // place over, those devices cut off (D311 §5, D312 §3; the owner, 2026-10-19). Only the host makes
-// one, never for themselves.
-func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, memberID int64) (LinkMade, error) {
-	secret, err := randbytes.Base64URLSecret(hub.random, secretBytes)
+// one, never for themselves. The link is made at origin, the client's (D776 §1).
+func (hub *Hub) AnotherLinkFor(
+	ctx context.Context, sessionID, hostUserID, memberID int64, origin string,
+) (LinkMade, error) {
+	made, err := hub.newLink(origin)
 	if err != nil {
-		return LinkMade{}, fmt.Errorf("make a link: %w", err)
+		return LinkMade{}, err
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
@@ -93,15 +122,12 @@ func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, membe
 	}
 	hub.lastID++
 	now := hub.clock.Now()
-	hosted.links[hub.lastID] = &link{
-		id: hub.lastID, placeID: guest.placeID, forMember: guest.id, secretHash: sha256.Sum256([]byte(secret)),
-		locateHash: discoverylink.LocateHash(secret), secret: secret, hostNote: guest.hostNote,
-		joinOrder: guest.joinOrder, madeAt: now, expiresAt: now.Add(hub.lifetimes.Link),
-	}
+	made.id, made.placeID, made.forMember, made.hostNote = hub.lastID, guest.placeID, guest.id, guest.hostNote
+	made.joinOrder, made.madeAt, made.expiresAt = guest.joinOrder, now, now.Add(hub.lifetimes.Link)
+	hosted.links[hub.lastID] = made
 	hosted.touch(now)
 	hub.linksChanged()
-	made := hosted.links[hub.lastID]
-	return LinkMade{LinkID: made.id, Secret: secret, ExpiresAt: made.expiresAt, JoinOrder: made.joinOrder}, nil
+	return made.madeView(), nil
 }
 
 // RemoveLink withdraws a link: it admits no one from now on, and a member who joined by it stays.
@@ -239,8 +265,12 @@ func (hub *Hub) admittingLink(secret string, now time.Time) (*session, *link) {
 	return joined, used
 }
 
-// sessionByLink is the session and link a link's secret names, or nils.
+// sessionByLink is the session and link a link's secret names, as typed or copied, in either case
+// and its confusables folded (safe32code.ReadSecret), or nils.
 func (hub *Hub) sessionByLink(secret string) (*session, *link) {
+	if canonical, err := safe32code.ReadSecret(secret); err == nil {
+		secret = canonical
+	}
 	hash := sha256.Sum256([]byte(secret))
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {

@@ -10,7 +10,6 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
-	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/library"
 )
 
@@ -33,6 +32,7 @@ type InvitationBody struct {
 // have, and the note of who it is for, which the admin must write and only the admin sees.
 type InviteInput struct {
 	AuthorizationHeader
+	PageOrigin
 	Body struct {
 		Role      string `doc:"The role's name, their whole access (D243 §4)" json:"role" maxLength:"100" minLength:"1"`
 		AdminNote string `doc:"Who it is for: \"Uncle Joe\"; only the admin sees it" json:"adminNote" maxLength:"200" minLength:"1"` //nolint:lll // one struct tag
@@ -73,6 +73,7 @@ type LinkKindInput struct {
 	Body struct {
 		Secret string `json:"secret" minLength:"1"`
 	}
+	ClientFacts
 }
 
 // LinkKindOutput is what a link is for: an invitation, which asks for a name and a password, or a
@@ -132,14 +133,14 @@ func (server *Server) registerInvitations() {
 	}, server.setAdminNote)
 }
 
-func invitationBody(invitation auth.Invitation, found *discovery.Service) InvitationBody {
+func invitationBody(invitation auth.Invitation) InvitationBody {
 	body := InvitationBody{
 		ID: invitation.ID, Role: string(invitation.Role), AdminNote: invitation.AdminNote,
 		IssuedAt: invitation.IssuedAt.UnixMilli(), LiveLinks: invitation.LiveLinks,
 		Links: make([]IssuedSecretBody, 0, len(invitation.Links)),
 	}
 	for _, link := range invitation.Links {
-		body.Links = append(body.Links, issuedSecretBody(link, found))
+		body.Links = append(body.Links, issuedSecretBody(link))
 	}
 	if !invitation.ExpiresAt.IsZero() {
 		body.ExpiresAt = invitation.ExpiresAt.UnixMilli()
@@ -154,6 +155,7 @@ func (server *Server) createInvitation(ctx context.Context, input *InviteInput) 
 	}
 	id, link, err := dependencies.Auth.Invite(ctx, auth.NewInvitation{
 		Role: auth.Role(input.Body.Role), AdminNote: input.Body.AdminNote,
+		Origin: server.linkOrigin(dependencies, input.PageOrigin),
 	})
 	if err != nil {
 		return nil, server.authError(ctx, "invite someone", err)
@@ -167,7 +169,7 @@ func (server *Server) createInvitation(ctx context.Context, input *InviteInput) 
 	if index := slices.IndexFunc(listed, func(each InvitationBody) bool { return each.ID == id }); index >= 0 {
 		output.Body.Invitation = listed[index]
 	}
-	output.Body.Link = issuedSecretBody(link, dependencies.Discovery)
+	output.Body.Link = issuedSecretBody(link)
 	return output, nil
 }
 
@@ -207,7 +209,7 @@ func (server *Server) invitationBodies(
 	}
 	bodies := make([]InvitationBody, 0, len(invitations))
 	for _, invitation := range invitations {
-		bodies = append(bodies, invitationBody(invitation, dependencies.Discovery))
+		bodies = append(bodies, invitationBody(invitation))
 	}
 	next := nextCursorOf(len(invitations), limit, func() string {
 		last := invitations[len(invitations)-1]
@@ -232,7 +234,13 @@ func (server *Server) getLinkKind(ctx context.Context, input *LinkKindInput) (*L
 	if err != nil {
 		return nil, err
 	}
+	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
+		return nil, waits
+	}
 	kind, err := dependencies.Auth.KindOfLink(ctx, input.Body.Secret)
+	if isWrongLinkSecret(err) {
+		return nil, linkSecretRefused(dependencies, input.clientAddress)
+	}
 	if err != nil {
 		return nil, server.authError(ctx, "read a link", err)
 	}

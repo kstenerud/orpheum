@@ -253,6 +253,7 @@ func (server *Server) registerDiscovery() {
 	server.registerRekey()
 	server.registerOwnRelay()
 	server.registerUpdate()
+	server.registerLinkProof()
 }
 
 func (server *Server) getDiscovery(ctx context.Context, input *AuthorizationHeader) (*DiscoveryStatusOutput, error) {

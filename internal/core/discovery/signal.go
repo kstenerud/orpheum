@@ -471,7 +471,8 @@ func (service *Service) AskStandingForRelay(ctx context.Context) {
 func (service *Service) answerOffer(
 	ctx context.Context, offer discoveryproto.SignalMessage,
 ) discoveryproto.SignalMessage {
-	if why := service.whyUnproven(ctx, offer); why != "" {
+	root, why := service.whyUnproven(ctx, offer)
+	if why != "" {
 		service.parts.Logger.WarnContext(ctx, "discovery: an offer's proof does not hold; refused",
 			slogx.EventKey, "offerProofRefused",
 			"offerId", offer.OfferID, "why", why)
@@ -500,32 +501,61 @@ func (service *Service) answerOffer(
 		SDP: answer.SDP,
 	}
 	key := service.currentKey()
-	return discoveryproto.SignalMessage{
+	answered := discoveryproto.SignalMessage{
 		Type: discoveryproto.SignalAnswer, OfferID: offer.OfferID, SDP: answer.SDP,
 		Signature: key.SignAnswer(signed), PublicKey: key.Public().Encoding(),
 	}
+	// An offer a link proved is answered with the link's proof of the key, by which a client holding
+	// only the link takes it (D776 §12); any other offer's client holds the key's fingerprint.
+	if !root.IsZero() {
+		answered.KeyProof = root.KeyProof(key.Public(), signed)
+	}
+	return answered
 }
 
 // whyUnproven says why the offer's proof does not hold under the key the core keeps for the hash
 // the discovery passed it on with, or is empty when it holds: an HMAC over the offer's DTLS
 // fingerprint, which the discovery cannot make, so an offer it made up, or a client's with its own
-// certificate swapped in, is refused before rtcapi sees it (the protocol's §2.5 item 3; A9). Under
+// certificate swapped in, is refused before rtcapi sees it (the protocol's §2.5 item 3; A9). Under a
+// live link's locate hash, the key is the link root's offer key, and the root is returned, which the
+// answer proves the core's key under (D776 §12). Under
 // a person a realm sign-in names, a live hand-off's key holds too, which a client origin holding
 // only the hand-off's code proves by (D308 §4), and under a session's locator a waiting guest
 // grant's, which a Google Cast device holding only the grant proves by (D465 §2). Which check
 // failed goes to the log alone: three offers were refused just after a sign-in on staging, and the
 // log could not say whether their hash had no key or their proof was made under another
 // (2026-10-23).
-func (service *Service) whyUnproven(ctx context.Context, offer discoveryproto.SignalMessage) string {
+func (service *Service) whyUnproven(
+	ctx context.Context, offer discoveryproto.SignalMessage,
+) (proof.LinkRoot, string) {
 	fingerprint := rtcapi.FingerprintOf(offer.SDP)
 	switch {
 	case service.parts.OfferKey == nil:
-		return "the core looks up no keys"
+		return proof.LinkRoot{}, "the core looks up no keys"
 	case offer.LocatorHash == "":
-		return "the offer names no hash"
+		return proof.LinkRoot{}, "the offer names no hash"
 	case fingerprint == "":
-		return "the offer carries no DTLS fingerprint"
+		return proof.LinkRoot{}, "the offer carries no DTLS fingerprint"
 	}
+	if service.parts.LinkRoot != nil {
+		root, isLink, rootErr := service.parts.LinkRoot(ctx, offer.LocatorHash)
+		switch {
+		case rootErr != nil:
+			return proof.LinkRoot{}, "the core could not look up a link: " + rootErr.Error()
+		case isLink && proof.VerifyOffer(root.OfferKey(), fingerprint, offer.Proof):
+			return root, ""
+		case isLink:
+			return proof.LinkRoot{}, "its proof was not made under its link's offer key"
+		}
+	}
+	return proof.LinkRoot{}, service.whyUnprovenByKey(ctx, offer, fingerprint)
+}
+
+// whyUnprovenByKey is whyUnproven's for a hash no link has: a session's locator, a realm sign-in's
+// person, and their further keys.
+func (service *Service) whyUnprovenByKey(
+	ctx context.Context, offer discoveryproto.SignalMessage, fingerprint string,
+) string {
 	key, err := service.parts.OfferKey(ctx, offer.LocatorHash)
 	if err == nil && proof.VerifyOffer(key, fingerprint, offer.Proof) {
 		return ""

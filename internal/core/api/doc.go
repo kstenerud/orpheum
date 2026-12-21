@@ -31,6 +31,16 @@
 //     TestCrossOrigin_TheClientOriginReadsTheCoresClientAndTheLoadersDoesNot and
 //     TestCrossOrigin_TheSessionSocketOpensFromTheDiscoverysClientAlone.
 //
+//   - A wrong secret for a link, in /registration/link, /registration, Watch Together's join and link
+//     check and /link-proof, is answered 404 and counted; for auth.LinkWait after it every such
+//     request from its address is answered the same 404 unread, a right secret too, with nothing to
+//     say which it was; /system shows the core's count (D778 §1, §2).
+//     TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds.
+//
+//   - A client reaching the core directly by a link is answered by /link-proof with the core's id and
+//     key and the link's MAC over them and its nonce (D776 §10, §12).
+//     TestLinkProof_ProvesTheCoresKeyToTheLinksHolder.
+//
 //   - The one question that never changes, compat.Path, is answered from the server's start to
 //     anyone, signed in or not, any origin, in words naming which side is too old (D586 §3, §6); the
 //     API's major it says is the one Prefix names, and the loader interface beside it the one its

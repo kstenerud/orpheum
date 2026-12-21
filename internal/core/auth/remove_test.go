@@ -46,7 +46,7 @@ func TestRemoveUser_EndsTheirAccessDeletesTheirOwnRowsAndFreesTheName(t *testing
 	partner := fixture.createUser(t, "partner", "pw", RoleUser)
 	owner := fixture.createUser(t, "owner", "pw", RoleAdmin)
 	phone, television := phoneAndTelevision(t, fixture.service, partner)
-	link, err := fixture.service.IssueRegistrationInvitation(ctx, partner)
+	link, err := fixture.service.IssueRegistrationInvitation(ctx, partner, testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}

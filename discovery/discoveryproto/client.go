@@ -46,10 +46,13 @@ type RekeysResponse struct {
 	Rekeys []SignedRekey `json:"rekeys"`
 }
 
-// LocateRequest is a link's hash (link.LocateHash of its secret), which the discovery finds the core
-// by and spends by its use policy; the secret itself never leaves the device but to the core.
+// LocateRequest is a link's hash (proof.LinkRoot.LocateHash of its secret under its origin), which
+// the discovery finds the core by and spends by its use policy; the secret itself never leaves the
+// device but to the core. CoreID is the core the link's origin names, where it names one, so a
+// discovery counts a wrong hash's failures by the core as well as the sender's site (D776 §8).
 type LocateRequest struct {
-	Hash string `json:"hash"`
+	Hash   string `json:"hash"`
+	CoreID string `json:"coreId,omitempty"`
 }
 
 // LocateResponse is the core's paths, and a bootstrap token: good for /paths and offers for a few
@@ -224,7 +227,10 @@ type OfferAnswer struct {
 	Signature []byte `json:"signature,omitempty"`
 	// PublicKey is the core's identity key, which the client checks against the fingerprint it holds.
 	PublicKey []byte `json:"publicKey,omitempty"`
-	Refusal   string `json:"refusal,omitempty"`
+	// KeyProof is the answer's to an offer a link proved: proof.LinkRoot.KeyProof over the key and
+	// the signed answer, by which a client holding only the link takes the key (D776 §12).
+	KeyProof []byte `json:"keyProof,omitempty"`
+	Refusal  string `json:"refusal,omitempty"`
 }
 
 // OfferResponse is the core's answers, one per offer.

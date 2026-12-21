@@ -19,6 +19,11 @@
 //     TestVerifyAnswer_CoversTheExactSDPTheOfferAndItsFingerprint.
 //   - An offer's proof covers its DTLS fingerprint under the client's session's or link's key, which
 //     the discovery holds neither of. TestOffer_ProvesOnlyItsFingerprintUnderItsKey.
+//   - A link's secret derives, under the canonical origin it was made under, its root key and from it
+//     the locate hash the discovery holds, the offer key, and the key the core proves its identity
+//     key by, over an answer and over a direct path's nonce, as testdata/link-v2.json has them,
+//     computed apart from both halves (D776 §12). Enforced by TestLinkRoot_DerivesTheVectors,
+//     TestLinkRoot_ProofsHoldOnlyForWhatTheyCover and TestCanonicalOrigin_IsOneFormOfTheOrigin.
 //   - A Google Cast device's first offers, before it trades its grant for a session, are proven under
 //     a key of the grant's own purpose, never a session's or a hand-off's (D465 §2); the SDK derives
 //     the same vector. Enforced by TestGuestGrantOfferKey_IsTheVectorAndNoSessionsNorHandOffsKey.
@@ -77,6 +82,7 @@
 //
 //   - key.go: a core's key, its encoding and the algorithms admitted (D617).
 //   - proof.go: what is signed, and the check.
+//   - link.go: what a link's secret derives, and the core's proofs by it (D776 §12).
 //   - realm.go: a realm sign-in's key, and what it proves.
 //   - devicecode.go: a device code through the paid service: its check code, and its sealed outcome.
 //   - nonces.go: the nonces a core signs, issued and spent once each.

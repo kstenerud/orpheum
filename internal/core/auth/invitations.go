@@ -9,6 +9,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
@@ -32,10 +33,12 @@ var ErrInvitationUsed = errors.New("that invitation was used: it made its accoun
 var ErrLinkUsed = fmt.Errorf("%w: it was used to make an account", ErrBadInvitation)
 
 // NewInvitation is an invitation the admin issues: the role the account will have, and the admin's
-// note of who it is for, which only the admin sees (D246 §2).
+// note of who it is for, which only the admin sees (D246 §2), and the client's origin its link is
+// made at (D776 §1).
 type NewInvitation struct {
 	Role      Role
 	AdminNote string
+	Origin    string
 }
 
 // Invitation is an invitation as the admin's list shows it: one still waiting, with its links still
@@ -63,7 +66,7 @@ func (service *Service) Invite(ctx context.Context, invitation NewInvitation) (i
 		return 0, IssuedSecret{}, ErrNoNote
 	}
 	var id int64
-	issued, err := service.issueInvitationLink(ctx, func(queries *sqlcgen.Queries, now time.Time) (int64, error) {
+	grant := func(queries *sqlcgen.Queries, now time.Time) (int64, error) {
 		role, roleErr := store.OrNotFound(queries.GetRoleByName(ctx, string(invitation.Role)))
 		if errors.Is(roleErr, store.ErrNotFound) {
 			return 0, ErrNoRole
@@ -79,27 +82,24 @@ func (service *Service) Invite(ctx context.Context, invitation NewInvitation) (i
 			return 0, fmt.Errorf("record the invitation: %w", insertErr)
 		}
 		return id, nil
-	})
+	}
+	issued, err := service.issueInvitationLink(ctx, invitation.Origin, grant)
 	if err != nil {
 		return 0, IssuedSecret{}, err
 	}
 	return id, issued, nil
 }
 
-// issueInvitationLink makes a link for the invitation invitationOf names, in the same write, and
-// returns its secret.
+// issueInvitationLink makes a link at origin for the invitation invitationOf names, in the same
+// write, and returns it.
 func (service *Service) issueInvitationLink(
-	ctx context.Context, invitationOf func(queries *sqlcgen.Queries, now time.Time) (int64, error),
+	ctx context.Context, origin string, invitationOf func(queries *sqlcgen.Queries, now time.Time) (int64, error),
 ) (IssuedSecret, error) {
-	secret, err := randomSecret(service.random)
-	if err != nil {
-		return IssuedSecret{}, err
-	}
 	life, err := service.settings.Duration(ctx, settings.RegistrationInvitationLifeDays)
 	if err != nil {
 		return IssuedSecret{}, fmt.Errorf("read registrationInvitationLifeDays: %w", err)
 	}
-	kept, err := service.keepOfLink(secret)
+	made, kept, err := service.newLink(origin, link.KindRegister)
 	if err != nil {
 		return IssuedSecret{}, err
 	}
@@ -111,22 +111,21 @@ func (service *Service) issueInvitationLink(
 			return ofErr
 		}
 		if insertErr := queries.InsertGrant(ctx, sqlcgen.InsertGrantParams{
-			SecretSha256: tokenHash(secret), Kind: grantKindIssuedSecret, Scope: grantScopeInvitation,
+			SecretSha256: tokenHash(made.Secret), Kind: grantKindIssuedSecret, Scope: grantScopeInvitation,
 			IssuedAt: now.UnixMilli(), ExpiresAt: new(expires.UnixMilli()),
-			LocateHash: kept.locateHash, OfferKey: kept.offerKey,
-			LinkSealed: kept.sealed,
+			LocateHash: kept.locateHash, LinkSealed: kept.sealed,
 		}); insertErr != nil {
 			return fmt.Errorf("record the invitation's link: %w", insertErr)
 		}
 		return queries.InsertInvitationLink(ctx, sqlcgen.InsertInvitationLinkParams{
-			SecretSha256: tokenHash(secret), InvitationID: invitationID,
+			SecretSha256: tokenHash(made.Secret), InvitationID: invitationID,
 		})
 	})
 	if err != nil {
 		return IssuedSecret{}, err
 	}
 	service.linksChanged()
-	return IssuedSecret{Secret: secret, ExpiresAt: expires}, nil
+	return issuedSecretOf(made, expires), nil
 }
 
 // Invitations are the invitations still waiting, newest first, with their links; one used is gone
@@ -178,8 +177,8 @@ func (service *Service) InvitationsBefore(
 }
 
 // liveInvitationLinks are the live links of the invitations still waiting, by invitation, each
-// opened from its sealed secret; a link that does not open is left out, still live, and another
-// can be sent.
+// opened from its sealed copy; a link that does not open, or one made before D776, is left out,
+// still live, and another can be sent.
 func (service *Service) liveInvitationLinks(ctx context.Context, now *int64) (map[int64][]IssuedSecret, error) {
 	rows, err := service.database.Read().ListLiveInvitationLinks(ctx, now)
 	if err != nil {
@@ -187,13 +186,11 @@ func (service *Service) liveInvitationLinks(ctx context.Context, now *int64) (ma
 	}
 	links := map[int64][]IssuedSecret{}
 	for _, row := range rows {
-		secret := service.openLink(row.SecretSha256, row.LinkSealed)
-		if secret == "" || row.ExpiresAt == nil {
+		made, isOpen := service.openLink(row.SecretSha256, row.LinkSealed)
+		if !isOpen || row.ExpiresAt == nil {
 			continue
 		}
-		links[row.InvitationID] = append(links[row.InvitationID], IssuedSecret{
-			Secret: secret, ExpiresAt: time.UnixMilli(*row.ExpiresAt),
-		})
+		links[row.InvitationID] = append(links[row.InvitationID], issuedSecretOf(made, time.UnixMilli(*row.ExpiresAt)))
 	}
 	return links, nil
 }
@@ -244,7 +241,7 @@ type LinkKind struct {
 
 // KindOfLink says what a link is for, without spending it.
 func (service *Service) KindOfLink(ctx context.Context, secret string) (LinkKind, error) {
-	secretHash := tokenHash(secret)
+	secretHash := linkSecretHash(secret)
 	grant, err := store.OrNotFound(service.database.Read().GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
 		SecretSha256: secretHash, Now: new(service.clock.Now().UnixMilli()),
 	}))
@@ -306,7 +303,7 @@ func (service *Service) acceptInvitation(
 		return Issued{}, err
 	}
 	now := service.clock.Now().UnixMilli()
-	secretHash := tokenHash(secret)
+	secretHash := linkSecretHash(secret)
 	var userID int64
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		grant, invitation, lookErr := liveInvitationOf(ctx, queries, secretHash, now)

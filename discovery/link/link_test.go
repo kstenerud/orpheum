@@ -3,50 +3,80 @@
 package link
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
+	"strings"
 	"testing"
 )
 
-const fingerprint = "Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU"
+const aCode = "90npxjygztdqxhj9zprnf7ssht1pk"
 
-func TestFragment_IsReadBackAsWrittenAndAnythingElseIsRefused(t *testing.T) {
+// A link is its origin, its kind's letter and its secret, and nothing else: written lower case, read
+// back from what it was written as, from a QR's upper case and from a person's confusables (D776 §1,
+// §3, §12).
+func TestLink_IsReadBackAsWrittenInEitherCase(t *testing.T) {
 	t.Parallel()
-	written := Fragment{CoreID: "db8hem8bf2zsbs3xchpcc3fa02", Secret: "abc_DEF-123", Fingerprint: fingerprint}
-	for _, text := range []string{written.String(), "#" + written.String()} {
+	written := Link{Origin: "https://0123456789abcdefghjkmnpqrs.orpheum-client.com", Kind: KindTogether, Secret: aCode}
+	if got := written.String(); got != "https://0123456789abcdefghjkmnpqrs.orpheum-client.com/t#"+aCode {
+		t.Errorf("String = %q", got)
+	}
+	for _, text := range []string{
+		written.String(), strings.ToUpper(written.String()),
+		"https://0123456789abcdefghjkmnpqrs.orpheum-client.com:443/T#9ONPXJYGZTDQXHJ9ZPRNF7SSHTLPK",
+	} {
 		if read, err := Read(text); err != nil || read != written {
 			t.Errorf("Read(%q) = %+v, %v; want %+v", text, read, err, written)
 		}
 	}
-	for _, text := range []string{
-		"", "abc", "core.secret", "core.secret." + fingerprint[:42], "core..", "core.sec ret." + fingerprint,
-		"core.secret." + fingerprint + ".more", ".secret." + fingerprint, "co/re.secret." + fingerprint,
-	} {
-		if _, err := Read(text); err == nil {
-			t.Errorf("Read(%q) took it as a link", text)
+	for _, kind := range []string{KindRegister, KindTogether, KindOwn, KindPairing} {
+		if read, err := Read("https://home.example:8443/" + kind + "#" + aCode); err != nil || read.Kind != kind ||
+			read.Origin != "https://home.example:8443" {
+			t.Errorf("kind %s = %+v, %v", kind, read, err)
 		}
 	}
 }
 
-func TestLocateHash_IsTheSecretsHashUnderItsOwnLabel(t *testing.T) {
+// What is not a link is refused: today's old form above all, whose fragment named the core and its
+// fingerprint (D455: no compatibility).
+func TestLink_AnythingElseIsRefused(t *testing.T) {
 	t.Parallel()
-	digest := sha256.Sum256([]byte("orpheum-locate" + "abc_DEF-123"))
-	if got, want := LocateHash("abc_DEF-123"), base64.RawURLEncoding.EncodeToString(digest[:]); got != want {
-		t.Errorf("LocateHash = %q; want %q", got, want)
-	}
-	if LocateHash("abc_DEF-123") == LocateHash("abc_DEF-124") {
-		t.Error("two secrets hash alike")
+	for _, text := range []string{
+		"", "https://home.example", "https://home.example/t", "https://home.example/t#",
+		"https://home.example/x#" + aCode, "https://home.example/together#" + aCode,
+		"https://home.example/t#" + aCode[:28], "https://home.example/t#" + aCode + "0",
+		"https://home.example/t?a=b#" + aCode, "ftp://home.example/t#" + aCode,
+		"https://home.example/together#db8hem8bf2zsbs3xchpcc3fa02.abc_DEF-123." +
+			"Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU",
+	} {
+		if _, err := Read(text); !errors.Is(err, ErrNotALink) {
+			t.Errorf("Read(%q) = %v; want ErrNotALink", text, err)
+		}
 	}
 }
 
-func TestOfferKey_IsTheSecretsHashUnderALabelOfItsOwn(t *testing.T) {
+// A new secret is 145 random bits, 29 characters of safe32 with no dashes, and its link's root
+// derives its locate hash under the link's origin alone.
+func TestNewSecret_Is145BitsOfSafe32(t *testing.T) {
 	t.Parallel()
-	digest := sha256.Sum256([]byte("orpheum-offer" + "abc_DEF-123"))
-	if got := OfferKey("abc_DEF-123"); string(got) != string(digest[:]) {
-		t.Errorf("OfferKey = %x; want %x", got, digest)
+	made, err := NewSecret(bytes.NewReader(bytes.Repeat([]byte{0xff}, 19)))
+	if err != nil || made != strings.Repeat("z", 29) {
+		t.Fatalf("NewSecret = %q, %v", made, err)
 	}
-	if LocateHash("abc_DEF-123") == base64.RawURLEncoding.EncodeToString(OfferKey("abc_DEF-123")) {
-		t.Error("the offer key is the locate hash, which the discovery holds")
+	if _, err = NewSecret(bytes.NewReader(make([]byte, 18))); err == nil {
+		t.Error("a secret made from 144 bits")
+	}
+	here, err := Link{Origin: "https://home.example", Kind: KindRegister, Secret: aCode}.Root()
+	if err != nil {
+		t.Fatal(err)
+	}
+	there, err := Link{Origin: "https://other.example", Kind: KindRegister, Secret: aCode}.Root()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if here.LocateHash() == there.LocateHash() {
+		t.Error("one secret locates alike under two origins")
 	}
 }
 
@@ -55,8 +85,5 @@ func TestLocatorHash_IsTheLocatorsHashUnderALabelOfItsOwn(t *testing.T) {
 	digest := sha256.Sum256([]byte("orpheum-locator" + "abc_DEF-123"))
 	if got, want := LocatorHash("abc_DEF-123"), base64.RawURLEncoding.EncodeToString(digest[:]); got != want {
 		t.Errorf("LocatorHash = %q; want %q", got, want)
-	}
-	if LocatorHash("abc_DEF-123") == LocateHash("abc_DEF-123") {
-		t.Error("a locator hashes as a link's secret does")
 	}
 }

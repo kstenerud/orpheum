@@ -78,9 +78,11 @@ var secretsChecked = map[string]string{
 	"setup":             "the setup code from the server's log (Auth.CompleteSetup)",
 	"signIn":            "the name and password (Auth.SignIn)",
 	"register":          "the invitation's or registration link's secret (Auth.Register)",
-	"getLinkKind":       "the invitation's or registration link's secret (Auth.KindOfLink)",
-	"handOffSession":    "the name and password (Auth.HandOff)",
-	"redeemSession":     "the hand-off's code (Auth.TakeHandOff)",
+	"proveKeyByLink": "the link's locate hash, which no live link has unless the caller holds its secret " +
+		"(Discovery.ProveKeyByLink)",
+	"getLinkKind":    "the invitation's or registration link's secret (Auth.KindOfLink)",
+	"handOffSession": "the name and password (Auth.HandOff)",
+	"redeemSession":  "the hand-off's code (Auth.TakeHandOff)",
 	"requestPairing": "none: it makes a pairing under the device's own secret, which grants nothing until a " +
 		"person enters its code",
 	"reportStrangerProblem": "none: a failure a page signed in to nothing met, taken as a stranger's under " +
