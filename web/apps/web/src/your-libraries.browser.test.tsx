@@ -63,7 +63,6 @@ async function pageShownAt(width: number): Promise<Mounted> {
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={false}
-            canHostWatchTogether={false}
             currentScreen="your-libraries"
             onSignOut={ignore}
             signedInAs={{ name: "partner", deviceName: undefined }}

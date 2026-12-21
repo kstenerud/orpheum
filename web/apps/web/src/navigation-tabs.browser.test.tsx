@@ -56,7 +56,6 @@ function shell(isAdmin = false, favoriteCount = 2): JSX.Element {
     <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
       <AppShell
         isAdmin={isAdmin}
-        canHostWatchTogether={false}
         currentScreen="browse"
         onSignOut={() => undefined}
         signedInAs={{ name: "partner", deviceName: undefined }}

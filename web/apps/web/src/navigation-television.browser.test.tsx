@@ -61,7 +61,6 @@ function shell(
     >
       <AppShell
         isAdmin={false}
-        canHostWatchTogether={true}
         currentScreen="home"
         onSignOut={() => undefined}
         signedInAs={{ name: "partner", deviceName: undefined }}

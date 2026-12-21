@@ -225,7 +225,6 @@ describe("the Needs attention page's failures of unknown cause", () => {
       withServices(
         <AppShell
           isAdmin={true}
-          canHostWatchTogether={false}
           currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={undefined}

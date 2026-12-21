@@ -55,7 +55,6 @@ function shellFor(services: Services, props: Partial<AppShellProps> = {}): JSX.E
     <ShellReadContext value={{ state: "read", shell: { libraries } as unknown as ShellBody }}>
       <AppShell
         isAdmin={false}
-        canHostWatchTogether={false}
         currentScreen="browse"
         onSignOut={ignore}
         signedInAs={{ name: "partner", deviceName: undefined }}

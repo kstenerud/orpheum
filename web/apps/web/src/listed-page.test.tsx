@@ -26,7 +26,6 @@ describe("Manage's places", () => {
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={true}
-            canHostWatchTogether={true}
             currentScreen="jobs"
             onSignOut={ignore}
             signedInAs={{ name: "karl", deviceName: undefined }}

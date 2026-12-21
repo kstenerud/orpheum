@@ -366,7 +366,6 @@ function PersonSignedIn(props: {
                 <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
                   <AppShell
                     isAdmin={isAdmin}
-                    canHostWatchTogether={me.state === "loaded" && me.value.canHostWatchTogether}
                     signedInAs={signedInAsOf(me)}
                     currentScreen={route.screen}
                     isAlone={isTheJoinAsked}

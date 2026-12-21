@@ -38,7 +38,6 @@ async function shell(answers: Answers, heard: Heard[], isSignedIn = true): Promi
     withServices(
       <AppShell
         isAdmin={false}
-        canHostWatchTogether={false}
         currentScreen="account"
         onSignOut={() => undefined}
         signedInAs={isSignedIn ? { name: "karl", deviceName: "Laptop" } : undefined}

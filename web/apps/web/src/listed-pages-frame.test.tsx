@@ -37,7 +37,6 @@ function shellAt(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
         isAdmin={true}
-        canHostWatchTogether={false}
         currentScreen={currentScreen}
         onSignOut={ignore}
         signedInAs={{ name: "karl", deviceName: undefined }}

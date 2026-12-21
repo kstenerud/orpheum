@@ -179,7 +179,6 @@ describe("home (the owner, 2026-10-25)", () => {
       withServices(
         <AppShell
           isAdmin={false}
-          canHostWatchTogether={false}
           currentScreen="home"
           onSignOut={() => undefined}
           signedInAs={undefined}

@@ -43,7 +43,6 @@ import type { Route } from "./router.ts";
 import { SwitchUser } from "./switch-user-code.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { useShellPart } from "./shell-read.ts";
-import { CanStartTogetherContext } from "./together-can-start.ts";
 import { UpdateProvider } from "./update.tsx";
 
 /** A place Admin leads to, and whether this person may go there. */
@@ -126,8 +125,6 @@ const destinations: readonly Destination[] = [
 /** What the shell is drawn for. */
 export interface AppShellProps {
   readonly isAdmin: boolean;
-  /** Whether the person's role may host Watch Together, which shows them its sign while it is off. */
-  readonly canHostWatchTogether: boolean;
   readonly currentScreen: Route["screen"];
   /**
    * Whether the screen stands alone, with no navigation and no bar of what plays: a guest's page
@@ -240,11 +237,9 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
         isAdmin={props.isAdmin}
         under={hasNavigation && partOpen !== undefined ? underOf[props.form] : undefined}
       >
-        <CanStartTogetherContext value={props.canHostWatchTogether}>
-          <LibraryOrderMovingContext value={moving}>
-            <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
-          </LibraryOrderMovingContext>
-        </CanStartTogetherContext>
+        <LibraryOrderMovingContext value={moving}>
+          <FramedScreen {...props} hasAdmin={hasAdmin} navigation={navigation} />
+        </LibraryOrderMovingContext>
       </ShellMain>
       <ShellBar form={props.form} currentScreen={props.currentScreen} isAlone={props.isAlone} />
       {own.dialogs}

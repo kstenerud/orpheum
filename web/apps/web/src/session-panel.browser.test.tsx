@@ -45,7 +45,7 @@ async function mountPanelOfWidth(width: string): Promise<HTMLElement> {
   mounted = await mount(
     withServices(
       <div style={{ width }}>
-        <SessionPanel layout="page" lead={null} people={[guest]} sound={null} end={null} />
+        <SessionPanel lead={null} people={[guest]} sound={null} end={null} />
       </div>,
     ),
   );

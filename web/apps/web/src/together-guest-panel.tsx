@@ -118,7 +118,6 @@ export function GuestsSessionPanel(props: {
   const opened = people.find((person) => !person.isYou && person.memberId === openedId);
   return (
     <SessionPanel
-      layout="page"
       lead={
         <>
           <p className="session-panel__hint">

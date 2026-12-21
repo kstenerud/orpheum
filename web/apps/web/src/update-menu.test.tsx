@@ -53,7 +53,6 @@ async function mountShell(updates: readonly Update[], heard: Heard[]): Promise<M
     withServices(
       <AppShell
         isAdmin={true}
-        canHostWatchTogether={false}
         currentScreen="system"
         onSignOut={() => undefined}
         signedInAs={undefined}
@@ -122,7 +121,6 @@ describe("Manage's Update", () => {
       withServices(
         <AppShell
           isAdmin={true}
-          canHostWatchTogether={false}
           currentScreen="system"
           onSignOut={() => undefined}
           signedInAs={undefined}

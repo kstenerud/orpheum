@@ -89,7 +89,6 @@ function shell(
     >
       <AppShell
         isAdmin={isAdmin}
-        canHostWatchTogether={isAdmin}
         currentScreen={at?.screen ?? "browse"}
         onSignOut={() => undefined}
         onSwitchHousehold={() => undefined}

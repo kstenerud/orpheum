@@ -16,7 +16,7 @@ export interface PanelPerson {
   readonly key: string;
   /** The name line: "You", a member's shown name, who a link is for. */
   readonly name: string;
-  /** The words under the name: "Host", "Here · talking", "Not here yet". */
+  /** The words under the name: "Host", "Here · talking", "Not here yet · link made just now". */
   readonly detail: string;
   readonly letters: string;
   /** Their place in the join order, which gives their colour (D740 §2); undefined until known. */
@@ -42,23 +42,14 @@ export interface PanelPerson {
 }
 
 /**
- * Where it is drawn: "page", the session's pop-up on a desktop and its sheet on a phone, the same
- * panel laid out by the width it is given (D740 §1), Your sound under the people; "player", the
- * player's panel, whose overlay's 🔊 holds the Voices ↔ Film slider (D768 §5), and the panel's place
- * over the film holding the sound.
- */
-export type PanelLayout = "page" | "player";
-
-/**
- * The Watch Together session's panel, the one view of it for the desktop's pop-up, the phone's sheet
- * and the player's panel (D740 §1, its slice 6): what plays, the people, a row each, its chip lit
+ * The Watch Together session's panel, the one view of it for the desktop's pop-up and the phone's
+ * sheet (D740 §1, its slice 6): what plays, the people, a row each, its chip lit
  * while that person talks (D745 §2), ⋮ for what is done with them, their voice's volume among it
  * (D768 §4); Invite someone where the role may; Your sound, Talk and the Voices ↔ Film slider (D768
  * §1); then, apart, End session for everyone or Leave. It holds no state: what it shows and what each
  * press does are given.
  */
 export function SessionPanel(props: {
-  readonly layout: PanelLayout;
   /** What plays and the way back to it, or a guest's word of whose session it is. */
   readonly lead: ReactNode;
   readonly people: readonly PanelPerson[];
@@ -66,7 +57,7 @@ export function SessionPanel(props: {
   readonly nobody?: string | undefined;
   /** Invite someone, where the role may; not offered where undefined. */
   readonly onInvite?: (() => void) | undefined;
-  /** Your sound: Talk, then the Voices ↔ Film slider; over the film, the panel's place, which holds them. */
+  /** Your sound: Talk, then the Voices ↔ Film slider. */
   readonly sound: ReactNode;
   /** End session for everyone, or Leave, apart from the rest so it is never pressed for another. */
   readonly end: ReactNode;
@@ -75,13 +66,10 @@ export function SessionPanel(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="session-panel" data-layout={props.layout}>
+    <div className="session-panel">
       {props.lead}
       <section className="session-panel__part" aria-label={t("watchTogether.people")}>
         <h3 className="session-panel__heading">{t("watchTogether.people")}</h3>
-        {props.layout === "player" ? (
-          <p className="session-panel__hint">{t("watchTogether.panel.playsForEveryone")}</p>
-        ) : null}
         <ul className="session-panel__people">
           {props.people.map((person) => (
             <PanelRow key={person.key} person={person} />

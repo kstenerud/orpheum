@@ -142,7 +142,6 @@ describe("SecurityUpdateNote", () => {
       withServices(
         <AppShell
           isAdmin={true}
-          canHostWatchTogether={false}
           currentScreen="browse"
           onSignOut={() => undefined}
           signedInAs={undefined}

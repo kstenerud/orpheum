@@ -87,7 +87,6 @@ describe("the realm's pages, laid out by a real browser", () => {
       withInputLayer(
         <AppShell
           isAdmin={false}
-          canHostWatchTogether={false}
           currentScreen="browse"
           onSignOut={ignore}
           signedInAs={{ name: "owner", deviceName: undefined }}

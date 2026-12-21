@@ -39,7 +39,6 @@ function shellAt(
     <ShellReadContext value={{ state: "read", shell }}>
       <AppShell
         isAdmin={false}
-        canHostWatchTogether={false}
         currentScreen="browse"
         onSignOut={ignore}
         signedInAs={{ name: "partner", deviceName: undefined }}
@@ -153,7 +152,6 @@ describe("the navigation's rail (D722 §1)", () => {
         <ShellReadContext value={{ state: "waiting" }}>
           <AppShell
             isAdmin={false}
-            canHostWatchTogether={false}
             currentScreen="browse"
             onSignOut={ignore}
             signedInAs={undefined}

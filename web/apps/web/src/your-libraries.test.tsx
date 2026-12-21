@@ -70,7 +70,6 @@ function ShellWithServer(props: {
   return (
     <AppShell
       isAdmin={false}
-      canHostWatchTogether={false}
       currentScreen="your-libraries"
       onSignOut={ignore}
       signedInAs={{ name: "partner", deviceName: undefined }}

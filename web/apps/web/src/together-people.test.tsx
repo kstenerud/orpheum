@@ -157,16 +157,11 @@ describe("the session's panel as its host has it (D740's slice 6)", () => {
       },
       snapshot: { partnerGains: { 5: 2 } },
     } as unknown as VoiceInUse;
-    for (const layout of ["page", "player"] as const) {
-      mounted = await mount(
-        withServices(
-          <HostsSessionPanel {...actions} voice={granLouder} layout={layout} />,
-          servedBy({}),
-        ),
-      );
-      expect(mounted.container.querySelector(".session-panel input[type=range]")).toBeNull();
-      mounted.unmount();
-    }
+    mounted = await mount(
+      withServices(<HostsSessionPanel {...actions} voice={granLouder} />, servedBy({})),
+    );
+    expect(mounted.container.querySelector(".session-panel input[type=range]")).toBeNull();
+    mounted.unmount();
 
     mounted = await mount(
       withServices(<HostsSessionPanel {...actions} voice={granLouder} />, servedBy({})),

@@ -13,7 +13,7 @@ import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { minutesSince, useNowMs } from "./minutes-since.ts";
 import { chipLetter } from "./person-chip.tsx";
-import { SessionPanel, type PanelLayout, type PanelPerson } from "./session-panel.tsx";
+import { SessionPanel, type PanelPerson } from "./session-panel.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useInviteFocused } from "./together-invite-focus.ts";
@@ -326,7 +326,6 @@ export type HostsPanelProps = Omit<PeopleActions, "sessionId"> & {
   readonly roster?: readonly RosterMember[] | undefined;
   /** The session as its one store has it: who talks now (D742 §1); undefined until known. */
   readonly session?: SessionState | undefined;
-  readonly layout?: PanelLayout | undefined;
   /** The session's voice, each member's in their ⋮ (Adjust volume, D768 §4); undefined while off. */
   readonly voice?: VoiceInUse | undefined;
   readonly lead?: ReactNode;
@@ -454,9 +453,8 @@ function linksRow(made: RowsMade, link: SessionLink, letters: string): PanelPers
   return {
     key: `link-${String(link.id)}`,
     name: link.hostNote,
-    // The page's list says when it was made, as the boards do; the player's panel, narrower, not.
-    detail:
-      made.props.layout === "player" ? t("watchTogether.panel.notHereYet") : madeAgo(made, link),
+    // It says when it was made, as the boards do.
+    detail: madeAgo(made, link),
     letters,
     joinOrder: link.joinOrder,
     isInvited: true,
@@ -543,7 +541,6 @@ export function HostsSessionPanel(props: HostsPanelProps): JSX.Element {
   const openLink = links.find((link) => isOpened(opened, { linkId: link.id }));
   return (
     <SessionPanel
-      layout={props.layout ?? "page"}
       lead={props.lead}
       people={people}
       nobody={links.length === 0 && members.length === 0 ? t("watchTogether.nobody") : undefined}

@@ -49,7 +49,6 @@ describe("the logo's images, sized before they load", () => {
 const shell = withServices(
   <AppShell
     isAdmin={false}
-    canHostWatchTogether={true}
     currentScreen="browse"
     onSignOut={() => undefined}
     signedInAs={{ name: "owner", deviceName: undefined }}

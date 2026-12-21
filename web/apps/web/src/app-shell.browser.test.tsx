@@ -181,7 +181,6 @@ describe("the shell's Sign out, in a real browser", () => {
     await drawn(
       <AppShell
         isAdmin={false}
-        canHostWatchTogether={false}
         currentScreen="switch-user"
         onSignOut={() => {
           signedOut += 1;

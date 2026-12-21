@@ -19,7 +19,6 @@ import {
 import { uprightQuery } from "./input-mode.ts";
 import { startChromecastConnecting } from "./google-cast-connecting.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
-import { CanStartTogetherContext } from "./together-can-start.ts";
 import {
   answerPlayerCommand,
   markPlayersControls,
@@ -123,14 +122,12 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   ): Promise<HTMLElement> {
     const film = { videoRef, readLinkKbps: () => undefined, failure: undefined };
     const page = (
-      <CanStartTogetherContext value>
-        <PlayUpwardContext value={upward}>
-          <div className="film-player__stage">
-            <OverTheFilm {...film} hasPressesOnTheFilm offer={offered} />
-          </div>
-          <PageControls {...film} offer={offered} />
-        </PlayUpwardContext>
-      </CanStartTogetherContext>
+      <PlayUpwardContext value={upward}>
+        <div className="film-player__stage">
+          <OverTheFilm {...film} hasPressesOnTheFilm offer={offered} />
+        </div>
+        <PageControls {...film} offer={offered} />
+      </PlayUpwardContext>
     );
     mounted = await mount(withServices(page));
     const stage = mounted.container.querySelector<HTMLElement>(".film-player__stage");

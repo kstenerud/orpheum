@@ -260,7 +260,6 @@ export const enTogether = {
     withdrawConfirm: "Withdraw it",
     // The session's panel (session-panel.tsx, D740's slice 6).
     panel: {
-      playsForEveryone: "Play, pause and moving happen for everyone.",
       yourSound: "Your sound",
       you: "You",
       host: "Host",
@@ -268,7 +267,6 @@ export const enTogether = {
       hereTalking: "Here · talking",
       // A member with no device on the session's page (D372 §9).
       away: "Away",
-      notHereYet: "Not here yet",
       // How long ago its link was made, in whole minutes.
       notHereYetJustMade: "Not here yet · link made just now",
       notHereYetMade: "Not here yet · link made {{minutes}} min ago",

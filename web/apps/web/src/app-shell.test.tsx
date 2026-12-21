@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import "./i18n.ts";
 
-import { act, use, type JSX } from "react";
+import { act, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,6 @@ import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
-import { CanStartTogetherContext } from "./together-can-start.ts";
 
 const ignore = (): void => undefined;
 
@@ -27,37 +26,12 @@ async function drawnOnAdmin(shell: JSX.Element): Promise<string> {
   return markup;
 }
 
-/** Draws what a screen is told of starting Watch Together, as the sign over the film reads it. */
-function CanStartProbe(): JSX.Element {
-  return <output data-can-start={String(use(CanStartTogetherContext))} />;
-}
-
 describe("AppShell", () => {
-  it("tells its screen whether the person may start Watch Together, as its tray offers it (D440 §6)", () => {
-    for (const canHostWatchTogether of [true, false]) {
-      const markup = renderToStaticMarkup(
-        withServices(
-          <AppShell
-            isAdmin={false}
-            canHostWatchTogether={canHostWatchTogether}
-            currentScreen="browse"
-            onSignOut={ignore}
-            signedInAs={{ name: "partner", deviceName: undefined }}
-          >
-            <CanStartProbe />
-          </AppShell>,
-        ),
-      );
-      expect(markup).toContain(`data-can-start="${String(canHostWatchTogether)}"`);
-    }
-  });
-
   it("tells an admin away from home where they administer, under Admin, in place of its places (D297 §6)", async () => {
     const shell = async (administersFromHomeAt: string | undefined): Promise<string> =>
       await drawnOnAdmin(
         <AppShell
           isAdmin={false}
-          canHostWatchTogether={false}
           currentScreen="admin"
           onSignOut={ignore}
           signedInAs={{ name: "karl", deviceName: undefined }}
@@ -81,13 +55,7 @@ describe("AppShell", () => {
     const services = testServices(undefined, "/about");
     const mounted = await mount(
       withServices(
-        <AppShell
-          isAdmin={false}
-          canHostWatchTogether={true}
-          currentScreen="about"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
+        <AppShell isAdmin={false} currentScreen="about" onSignOut={ignore} signedInAs={undefined}>
           <p>screen</p>
         </AppShell>,
         services,
@@ -107,7 +75,6 @@ describe("AppShell", () => {
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
             isAdmin={isAdmin}
-            canHostWatchTogether={true}
             currentScreen="system"
             onSignOut={ignore}
             signedInAs={undefined}
@@ -141,13 +108,7 @@ describe("AppShell", () => {
 
   it("shows the admin's destinations to an admin", async () => {
     const markup = await drawnOnAdmin(
-      <AppShell
-        isAdmin={true}
-        canHostWatchTogether={true}
-        currentScreen="system"
-        onSignOut={ignore}
-        signedInAs={undefined}
-      >
+      <AppShell isAdmin={true} currentScreen="system" onSignOut={ignore} signedInAs={undefined}>
         <p>screen</p>
       </AppShell>,
     );
@@ -161,13 +122,7 @@ describe("AppShell", () => {
   it("offers Watch Together only to a person whose role may host it", () => {
     const markup = renderToStaticMarkup(
       withServices(
-        <AppShell
-          isAdmin={false}
-          canHostWatchTogether={false}
-          currentScreen="browse"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
+        <AppShell isAdmin={false} currentScreen="browse" onSignOut={ignore} signedInAs={undefined}>
           <p>screen</p>
         </AppShell>,
       ),
@@ -180,7 +135,6 @@ describe("AppShell", () => {
     const shell = (
       <AppShell
         isAdmin={true}
-        canHostWatchTogether={true}
         currentScreen="jobs"
         onSignOut={ignore}
         signedInAs={{ name: "karl", deviceName: undefined }}
@@ -201,7 +155,6 @@ describe("AppShell", () => {
       drawnOnAdmin(
         <AppShell
           isAdmin={true}
-          canHostWatchTogether={true}
           currentScreen={currentScreen}
           onSignOut={ignore}
           signedInAs={{ name: "karl", deviceName: undefined }}
@@ -225,7 +178,6 @@ describe("AppShell", () => {
       await drawnOnAdmin(
         <AppShell
           isAdmin={true}
-          canHostWatchTogether={false}
           currentScreen="system"
           onSignOut={ignore}
           signedInAs={undefined}
@@ -246,7 +198,6 @@ describe("AppShell", () => {
       withServices(
         <AppShell
           isAdmin={false}
-          canHostWatchTogether={false}
           currentScreen="switch-user"
           onSignOut={ignore}
           signedInAs={undefined}
@@ -280,7 +231,6 @@ describe("AppShell", () => {
       withServices(
         <AppShell
           isAdmin={false}
-          canHostWatchTogether={false}
           currentScreen="switch-user"
           onSignOut={() => {
             signedOut += 1;
@@ -315,13 +265,7 @@ describe("AppShell", () => {
     const asking = "Your browser is asking to reach devices on your network.";
     let tell: (isAsking: boolean) => void = () => undefined;
     const shell = withServices(
-      <AppShell
-        isAdmin={false}
-        canHostWatchTogether={false}
-        currentScreen="browse"
-        onSignOut={ignore}
-        signedInAs={undefined}
-      >
+      <AppShell isAdmin={false} currentScreen="browse" onSignOut={ignore} signedInAs={undefined}>
         <p>screen</p>
       </AppShell>,
       {
@@ -341,7 +285,6 @@ describe("AppShell", () => {
         withServices(
           <AppShell
             isAdmin={false}
-            canHostWatchTogether={false}
             currentScreen="browse"
             onSignOut={ignore}
             signedInAs={undefined}
@@ -382,13 +325,7 @@ describe("AppShell", () => {
     };
     const shell = (): JSX.Element =>
       withServices(
-        <AppShell
-          isAdmin={false}
-          canHostWatchTogether={false}
-          currentScreen="browse"
-          onSignOut={ignore}
-          signedInAs={undefined}
-        >
+        <AppShell isAdmin={false} currentScreen="browse" onSignOut={ignore} signedInAs={undefined}>
           <p>screen</p>
         </AppShell>,
         services,
@@ -423,7 +360,6 @@ describe("AppShell", () => {
         withServices(
           <AppShell
             isAdmin={false}
-            canHostWatchTogether={false}
             currentScreen="browse"
             onSignOut={ignore}
             signedInAs={undefined}
