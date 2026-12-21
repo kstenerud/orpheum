@@ -77,7 +77,7 @@ export interface LinkRead {
  * Where every dead end sends its person where the server names no project site, until the Orpheum
  * home page is up to send them to (D778 §4, D772 §3).
  */
-export const deadEndsDestination = "https://www.google.com";
+const deadEndsDestination = "https://www.google.com";
 
 /**
  * Where a guest's dead end sends them, the one place that is chosen (D780 §6): Decline, and a guest
