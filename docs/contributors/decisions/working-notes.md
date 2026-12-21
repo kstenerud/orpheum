@@ -41677,3 +41677,54 @@ offer's card reach the card (R56's "Up alone from the scrub bar" stays, from the
 Down from a settings page's trail passes a Stepper right of it. A page with nothing to focus leaves
 Right from the rail to the engine, which reaches the bar's pill. The television panel's Right close
 is VQ533.
+
+## D776 — Every link a core makes is its client's origin, one letter and one secret of 145 bits, its QR 33×33; the core proves itself by the secret, not by a fingerprint in the link, amending D292 §4 and the discovery protocol's §3.1
+
+**Decided** (2026-12-21), by the owner, after a television's session sheet could not show a made
+link whole (`fix(web): a made link is seen whole in a television's session sheet, the sheet
+widening while it shows`). The owner: "let's see if there's a way to shorten the URLs we produce",
+then "What does the client connecting to the link actually need? What does the threat model
+actually need besides a large enough guessing space that it's effectively impossible during the
+short period where a link is outstanding? Then if we shrink the URL enough, the QR code becomes
+simpler and can be smaller", and "it comes down to how small we can make the QR code while still
+remaining secure enough. And if it turns out we have extra room because of the next jump in QR
+size, then we use those extra bits as well." Given the lead's plan: "yes go ahead with the plan and
+review". **Not built; a security review of §4 comes first (§7).**
+
+**Why.** A claimed core's link is `https://<coreId>.orpheum-client.com/together#<coreId>.<secret>.<fingerprint>`,
+about 190 characters, a 53×53 QR at level M. Of it, the coreId after `#` repeats the origin's
+(D308's per-core origins), and the fingerprint (D292 §4) guards only against a party that relays
+signalling and cannot change the page: the party serving the client's JavaScript can drop the
+check (§3.7). A secret the relay never sees guards against the relay as well, if the core proves
+it holds it (§4).
+
+1. **One form for every link a core makes:** `<client origin>/<kind>#<secret>`, the registration
+   link (`r`), the Watch Together invite (`t`), a person's own link (`s`) and the pairing QR (`p`),
+   on a discovery's per-core origin and on the core's own origin alike. Nothing else follows `#`:
+   the core is the origin's. **Amends** §3.1's table and D292 §4's fingerprint in every link.
+2. **The secret is 145 random bits, 29 characters of safe32** (`discovery/safe32code`'s alphabet),
+   read in either case. 145 is what fills the QR's 33×33 (§3) once the production origin is in it,
+   above a floor of 128: the bound is a search offline, by one holding a leaked hash (§4) or a
+   proof the relay saw, for as long as the secret admits, whose longest is a person's own link's
+   rolling 90 days (a registration's up to 365, a Watch Together link's up to 7). A year of about
+   2^45 hashes a second is 2^70 tries; 128 bits leaves that a chance under 2^-58.
+3. **The QR is written in modes, the link shown is not.** The QR holds the origin and path in
+   upper case in QR's alphanumeric mode (scheme and host read in either case; the path's letter is
+   served in either case), `#` in byte mode, and the secret upper case in alphanumeric. At level M
+   that is 33×33 (version 4) for the production origin, from 53×53; byte mode throughout would be
+   37×37. The link shown and copied is lower case, about 85 characters. Of the encodings tried,
+   decimal digits pack a QR's bits best (99.7 %, against 91 % for base32 in alphanumeric and 75 % for
+   base64url in bytes), and give 159 bits at the same size, but a shown link of about 104
+   characters: base32 is taken for the shorter link.
+4. **The core proves the secret; the discovery still never learns it.** The hash the core
+   registers is salted with its coreId, so one search serves one core, not all. The core's answer
+   to an offer carries its identity key and a MAC over the key and the exchange under a key derived
+   from the secret; the client accepts the key, and keeps it as the core's as the fingerprint did,
+   only when the MAC holds. The exact derivations, labels and what the MAC covers are the security
+   review's to settle (§7).
+5. **No compatibility** (D455): links made before stop working at the release, both sides changed
+   together (the orpheum repo and orpheum-connect).
+6. **A device check:** that the cameras of an iPhone and of an Android phone open an upper-case
+   `HTTPS://` QR. Where one does not, the QR falls back to byte mode in lower case, 37×37.
+7. **Order:** this record; a security review of §2 and §4 against both repos' code; the owner's
+   word on what it finds; then the build.
