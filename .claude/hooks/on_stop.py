@@ -85,6 +85,8 @@ def main() -> None:
         return
     if says_probe_off():
         return
+    if says_audit_due():
+        return
     put_off = read_put_off()
     if put_off is not None:
         if waiter_running(put_off):
@@ -127,6 +129,7 @@ def main() -> None:
     if done.returncode == 0:
         if target == TURN:
             start_in_background(BROWSER_FLAG)
+        says_audit_due()  # the pass's own reminder: its output is said to no one
         return
     # make check prints only failures and the log's path (scripts/quiet_gate.py); cap it anyway.
     output = (done.stdout + done.stderr)[-6000:]
@@ -426,6 +429,29 @@ def says_probe_off() -> bool:
     json.dump({"decision": "block", "reason": f"{standing}Said once while it stands; the next stop goes "
                "on to the turn's gate."}, sys.stdout)
     return True
+
+
+def says_audit_due() -> bool:
+    """Blocks the turn's end once with the gate audits due today: each check type's first run of a UTC
+    day leaves one (scripts/gate_audit.py; the owner, 2026-12-21), and a passing gate's output reaches
+    no one. Said, they are taken, so the next stop goes on. Only the main checkout says them: an
+    agent's worktree shares the folder they are left in."""
+    due = audits_due()
+    if not due:
+        return False
+    json.dump({"decision": "block", "reason": f"{due}\nSaid once; the next stop goes on."}, sys.stdout)
+    return True
+
+
+def audits_due() -> str:
+    """The gate audits left due in the checkout PENDING is in, taken; empty in an agent's worktree,
+    whose `.git` is a file, and where none is due."""
+    import gate_audit  # noqa: PLC0415 (on the path hooklib gives; only the turn's end needs it)
+
+    checkout = PENDING.parent.parent
+    if not (checkout / ".git").is_dir():
+        return ""
+    return gate_audit.take_due(gate_audit.logs_dir(checkout))
 
 
 def probe_switches() -> str:

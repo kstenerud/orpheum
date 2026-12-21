@@ -46,6 +46,7 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import gate_audit
 import gate_runs
 import known_flakes
 
@@ -345,7 +346,9 @@ def main(argv: list[str]) -> int:
     clock = log.with_name(f"{make_args[0]}.clock")
     clock.write_text("", encoding="utf-8")
     started, load_before, cpu_before = time.time(), gate_runs.load(), gate_runs.cpu_now()
-    code, output, read = run_make(make_args, fail_fast, {**os.environ, "STEP_CLOCK": str(clock)})
+    # Every step under it names this run in what it decides not to run (gate_audit.decided).
+    run = gate_audit.run_id(label.removeprefix("make "), gate_runs.started_at(started))
+    code, output, read = run_make(make_args, fail_fast, {**os.environ, "STEP_CLOCK": str(clock), gate_audit.RUN: run})
     seconds = time.time() - started
     log.write_text(output, encoding="utf-8")
     clocked = clock.read_text(encoding="utf-8")

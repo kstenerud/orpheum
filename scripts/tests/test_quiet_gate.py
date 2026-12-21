@@ -138,7 +138,7 @@ def running(pid: int) -> bool:
 
 class Running(unittest.TestCase):
     def run_gate(self, makefile: str, verbose: bool = False, root: Path | None = None,
-                 fail_fast: bool = False) -> tuple[int, str, Path]:
+                 fail_fast: bool = False, audit_due: bool = False) -> tuple[int, str, Path]:
         # A make the tests run under (CI's `make check`) passes its jobserver down in MAKEFLAGS; this
         # gate's own make, a top-level one, would warn that the jobserver is unavailable after the
         # gate's last line, which is the line a pass prints.
@@ -155,7 +155,9 @@ class Running(unittest.TestCase):
         out = io.StringIO()
         try:
             os.chdir(root)
-            with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out):
+            # A fresh repository's first run of the day says its audit is due; only those tests that ask hear it.
+            with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out), \
+                    mock.patch.object(qg.gate_audit, "remind", qg.gate_audit.remind if audit_due else lambda target: ""):
                 code = qg.main([*(["--fail-fast"] if fail_fast else []), "make gate", "gate"])
         finally:
             os.chdir(cwd)
@@ -362,6 +364,15 @@ class Running(unittest.TestCase):
         recorded = [json.loads(line) for line in log.with_name("runs.jsonl").read_text().splitlines()]
         self.assertEqual(len(recorded), 1)
         self.assertGreaterEqual(recorded[0]["cpu"]["gate"], 0.2)
+
+    def test_a_types_first_run_of_a_day_says_its_audit_is_due_and_names_itself_to_its_steps(self):
+        with mock.patch.object(qg.gate_audit, "in_linked_worktree", lambda: False):
+            code, printed, log = self.run_gate(f"gate:\n\t@echo \"run=$${{{qg.gate_audit.RUN}}}\"\n", audit_due=True)
+            self.assertEqual(code, 0)
+            self.assertIn("Gate audit due: make gate", printed)
+            self.assertRegex(log.read_text(), r"run=gate \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+            _code, printed, _log = self.run_gate("gate:\n\t@true\n", root=log.parent.parent.parent, audit_due=True)
+            self.assertNotIn("Gate audit due", printed, "once a day")
 
     def test_verbose_prints_everything(self):
         code, _, log = self.run_gate("gate:\n\t@echo 'ok  \tpkg\t1s'\n", verbose=True)

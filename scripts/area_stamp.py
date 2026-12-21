@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_stamp import working_tree_id  # noqa: E402
+from gate_audit import decided  # noqa: E402
 
 
 def stamp_path(step: str) -> Path:
@@ -72,7 +73,7 @@ def main(argv: list[str]) -> int:
     if stamp.exists():
         passed = stamp.read_text().strip()
         if is_unchanged(passed, tree, pathspecs):
-            print(f"{step}: nothing it reads changed since it last passed; not run again")
+            decided(step, "nothing it reads changed since it last passed; not run again")
             return 0
         env[CHANGED] = "\n".join(changed_paths(passed, tree, pathspecs))
     done = subprocess.run(command, check=False, env=env)

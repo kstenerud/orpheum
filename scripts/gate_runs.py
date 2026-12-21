@@ -89,8 +89,9 @@ def failed_most(runs: list[dict], key: str) -> str:
     return ", ".join(f"{name} {count}" for name, count in counted.most_common(FAILED_MOST_SHOWN))
 
 
-def record_path() -> Path:
-    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+def record_path(checkout: Path | None = None) -> Path:
+    """The record, in the common git directory of checkout (default: the one the process is in)."""
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=checkout,
                             capture_output=True, text=True, check=False).stdout.strip() or ".git"
     return Path(common) / "gate-logs" / RECORD
 
@@ -194,7 +195,13 @@ def over_budget(target: str, seconds: float) -> str:
 
 def record(run: dict, path: Path | None = None) -> None:
     """Appends a run, keeping the newest KEPT; a record that cannot be written is let go, never failing
-    the gate it measures."""
+    the gate it measures. Every run of a check type passes here, so here its first run of a day says
+    the day's audit is due (gate_audit.remind), whatever started it."""
+    if path is None:
+        import gate_audit  # noqa: PLC0415 (it reads this module's record)
+
+        if said := gate_audit.remind(str(run.get("target") or "")):
+            print(said, flush=True)
     path = path or record_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

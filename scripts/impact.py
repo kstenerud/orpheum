@@ -45,6 +45,7 @@ from pathlib import Path, PurePosixPath
 import browser_map
 from browser_tier_needed import NOT_IN_THE_TIER
 from emitted_js import emits_the_same
+from gate_audit import decided
 
 # Changed alone, these build into no Go test: what the Go tests read lies under their packages.
 OUTSIDE_GO = ("docs/*", "web/*", "*.md", ".claude/*", ".githooks/*", ".github/*", "scripts/*")
@@ -275,7 +276,7 @@ def main(argv: list[str]) -> int:
     else:
         tests, why = browser_scope()
         print("all" if tests is None else json.dumps(tests) if tests else "none")
-    print(f"{args.step}: {why}", file=sys.stderr)
+    decided(args.step, why, sys.stderr)
     return 0
 
 

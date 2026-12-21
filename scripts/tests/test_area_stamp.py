@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,6 +28,17 @@ class AreaStampTest(unittest.TestCase):
             repo.write({"web/a.ts": "2"})
             self.assertEqual(area_stamp.main(step), 0)
         self.assertEqual(ran.read_text(), "x\nx\n")
+
+    def test_a_step_not_run_again_records_why_for_the_audit(self) -> None:
+        repo = Repo({"web/a.ts": "1"})
+        repo.commit("first")
+        step = ["web-test", "web", "--", "true"]
+        said: list[tuple[str, str]] = []
+        with repo.cwd(), mock.patch.object(area_stamp, "decided", lambda name, why: said.append((name, why))):
+            area_stamp.main(step)
+            self.assertEqual(said, [], "it ran: nothing to say")
+            area_stamp.main(step)
+        self.assertEqual(said, [("web-test", "nothing it reads changed since it last passed; not run again")])
 
     def test_a_step_run_again_is_told_the_paths_changed_since_its_pass(self) -> None:
         """AREA_STAMP_CHANGED names what changed under the step's pathspecs since its last pass, so

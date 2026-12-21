@@ -6,6 +6,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -207,6 +208,14 @@ class Browser(unittest.TestCase):
         self.repo.commit("fix: a change", changes)
         with self.repo.cwd():
             return impact.browser_scope(self.map)[0]
+
+    def test_the_scope_chosen_is_recorded_with_why_for_the_audit(self):
+        said = []
+        with mock.patch.object(impact, "browser_scope", lambda: (None, "no complete browser map")), \
+                mock.patch.object(impact, "decided", lambda step, why, out: said.append((step, why))), \
+                mock.patch("sys.stdout"):
+            impact.main(["browser"])
+        self.assertEqual(said, [("browser", "no complete browser map")])
 
     def test_a_client_source_runs_the_tests_that_loaded_it(self):
         self.assertEqual(self.scope({CLIENT: "2\n", "docs/a.md": "x\n"}), ["chromium a", "firefox unvouched"])

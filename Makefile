@@ -101,12 +101,6 @@ spot: hooks ## Spot check while working: tests of what changed since BASE (defau
 	@if $(PYTHON) scripts/run_gate.py --hops spot; then exec $(PYTHON) scripts/in_dev_image.py spot $(if $(BASE),BASE='$(BASE)') $(if $(SPOT_JOBS),SPOT_JOBS=$(SPOT_JOBS)); \
 	  else $(GATE_LOCK) --as spot $(PYTHON) scripts/spot_check.py $(if $(BASE),--base '$(BASE)') $(if $(SPOT_JOBS),--jobs $(SPOT_JOBS)); fi
 
-# How long make check, check-pr and spot have taken, run by run, against their budgets, and the steps
-# that took them over (scripts/gate_runs.py; the owner, 2026-11-21: they "keep dev loop velocity high").
-.PHONY: gate-times
-gate-times: ## How long make check, check-pr and spot took over the last DAYS (default 7), against their budgets
-	@$(PYTHON) scripts/gate_runs.py $(if $(DAYS),--days $(DAYS))
-
 .PHONY: check-verbose
 # web-deps runs before the parallel steps: check-generated and check-web both need it, and two
 # installs at once raced each other (2026-10-01). It does nothing when the install is current.
@@ -769,7 +763,7 @@ fmt: ## Format Go and web sources in place
 
 # The parts in mk/ (development, CI, the turn's gate, deploying), here so their variables are set where they always were.
 include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/turn.mk \
-	$(dir $(lastword $(MAKEFILE_LIST)))mk/deploy.mk
+	$(dir $(lastword $(MAKEFILE_LIST)))mk/deploy.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/gate-reports.mk
 
 # ---------------------------------------------------------------------------------------------
 # Setting up a machine

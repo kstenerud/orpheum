@@ -36,6 +36,13 @@ class KeptPasses(unittest.TestCase):
         self.assertTrue(self.record("web-lint-full"))
         self.assertFalse(self.record("web-lint-full"), "same files, base and toolchain: the pass is kept")
 
+    def test_a_kept_pass_is_recorded_for_the_audit(self):
+        said = []
+        with mock.patch.object(steps, "decided", lambda name, why: said.append((name, why))):
+            self.record("web-lint-full")
+            self.record("web-lint-full")
+        self.assertEqual(said, [("web-lint-full", "passed before on the same files, base and toolchain; not run again")])
+
     def test_a_change_to_what_it_reads_runs_it_and_one_elsewhere_does_not(self):
         self.record("web-lint-full")
         self.record("test-integration")

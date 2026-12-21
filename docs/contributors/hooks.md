@@ -23,6 +23,11 @@
   output. Fix it; don't argue with it. When the gate cannot run at all (no tools, or `./dev`'s image needs
   building), it blocks once; the next stop ends the turn with a warning, so a declined `./dev true` cannot loop. Each run it starts is recorded in `.claude/.cache/gate-runs.jsonl` (the turn's wait; `make gate-times` reports the gates' own runs): its start, length,
   exit, the load before and after, and the FFmpeg jobs running as it started, so a slow turn can be explained.
+  Each check type's first run of a UTC day in the main checkout (check, check-turn, check-browser,
+  check-pr, spot: whatever `gate_runs.record` records) leaves a reminder that its audit is due, and the
+  next turn's end says it, once, blocking: run `make gate-audit TARGET=<type>` and write the day's entry in
+  [`gate-audit-log.md`](design/research/gate-audit-log.md) (the owner, 2026-12-21; `scripts/gate_audit.py`).
+  An agent's worktree leaves none.
   While it runs, `.claude/.cache/gate-running.json` marks it, and `.claude/hooks/gate_status.py <project
   folder>` prints `make check: 2m10s` from the mark (nothing otherwise) for a personal status line to show,
   with its `refreshInterval` set. A project `statusLine` would replace each person's own, so the project

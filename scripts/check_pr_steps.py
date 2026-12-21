@@ -56,6 +56,7 @@ from typing import Any
 
 import last_run
 import revert_red_reruns
+from gate_audit import decided
 
 GATE = "check-pr"
 NAME = "last-results"
@@ -142,7 +143,7 @@ def record(step: str, command: list[str]) -> int:
     print(f"check-pr step {step}: started at {utc(began)} UTC", flush=True)
     key = inputs_key(step, str((last_run.read(GATE, NAME) or {}).get("base") or ""))
     if kept_pass(step, key):
-        print(f"{step}: passed before on the same files, base and toolchain; not run again", flush=True)
+        decided(step, "passed before on the same files, base and toolchain; not run again")
         status = 0
     else:
         status = subprocess.run(command, check=False).returncode
