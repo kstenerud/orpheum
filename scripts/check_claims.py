@@ -83,6 +83,7 @@ PROOF_LINE = re.compile(r"^\s*[-*]?\s*(\d+):\s*(.+)$", re.M)
 # The points a status names as not built yet, e.g. "§9–§10 not built" or "§3 and §5 not built": a decision
 # built in part proves every other point (D372, 2026-10-28, was half built and so skipped whole).
 UNBUILT_POINTS = re.compile(r"((?:§\d+(?:\s*[–-]\s*§?\d+)?(?:,\s*|\s+and\s+)?)+)\s+(?:are\s+|is\s+)?not built")
+STATUS_PARAGRAPH = re.compile(r"^\*\*Status:\*\*(.*(?:\n.+)*)", re.M)
 POINT_RANGE = re.compile(r"§(\d+)(?:\s*[–-]\s*§?(\d+))?")
 TS_TEST_FILE = re.compile(r"[\w./-]+\.(?:test|spec)\.tsx?\b")
 VQ_ITEM = re.compile(r"\bVQ(\d+)\b")
@@ -271,10 +272,13 @@ def check_decision_proofs(files: dict[str, str]) -> list[Problem]:
     problems: list[Problem] = []
     for section in DECISION_SECTION.finditer(files.get(LIVE_LOG, "")):
         number, text = int(section.group(1)), section.group(0)
-        status = re.search(r"^\*\*Status:\*\*(.*)$", text, re.M)
-        if number < FIRST_PROVEN_DECISION or status is None or "built" not in status.group(1):
+        # The whole Status paragraph, to its blank line, its lines joined: a "§n not built" wrapped onto
+        # a second line was read as built and asked for a proof (D780 §8).
+        status = STATUS_PARAGRAPH.search(text)
+        said = "" if status is None else " ".join(status.group(1).split())
+        if number < FIRST_PROVEN_DECISION or status is None or "built" not in said:
             continue
-        unbuilt = unbuilt_points(status.group(1))
+        unbuilt = unbuilt_points(said)
         if unbuilt is None:
             continue
         points = set(DECISION_POINT.findall(text)) - unbuilt

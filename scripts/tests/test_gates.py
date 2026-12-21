@@ -265,6 +265,14 @@ class DecisionProofs(unittest.TestCase):
         self.assertEqual(cc.unbuilt_points("§3 and §5 are not built, the rest built"), {"3", "5"})
         self.assertIsNone(cc.unbuilt_points("Decided; not built."))
 
+    def test_a_status_wrapped_onto_more_lines_is_read_to_its_blank_line(self):
+        """D776's Status named §2 not built on its second line, and §2 was asked for a proof (D780 §8)."""
+        wrapped = "Decided 2026-12-21; §1 built,\nand §2\nnot built (the next batch).\n\nLater text, not built."
+        self.assertEqual(cc.check_decision_proofs(self.files("**Proven by:**\n- 1: TestA_One\n\n", status=wrapped)), [])
+        missing = cc.check_decision_proofs(self.files("", status=wrapped))
+        self.assertEqual([p.message for p in missing], [
+            "D352 is built, but its point 1 cites no test or VQ item under **Proven by:**"])
+
 
 class TestWeakening(unittest.TestCase):
     def test_a_helper_moved_to_another_test_file_takes_its_checks_with_it(self):
