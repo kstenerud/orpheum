@@ -41,7 +41,7 @@ const linkStart: Start = { kind: "link", link, coreId: "k7xq2", fingerprint: "" 
 /** The locate a link's start asks the discovery, for the core its origin is (D776 §9). */
 async function locateOfLink(): Promise<string> {
   const hash = await linkLocateHash(await linkRoot(link));
-  return `/locate {"hash":"${hash}","coreId":"k7xq2"}`;
+  return `/locate {"hash":"${hash}"}`;
 }
 
 function memoryStorage(): StringStorage {

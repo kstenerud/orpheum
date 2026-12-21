@@ -163,7 +163,7 @@ export async function targetOfLink(
   },
 ): Promise<Target> {
   const root = await linkRoot(link);
-  const located = known.located ?? (await locate(client, await linkLocateHash(root), known.coreId));
+  const located = known.located ?? (await locate(client, await linkLocateHash(root)));
   if (located.coreId !== known.coreId || located.bootstrapToken === undefined) {
     throw new Error("the discovery answered for another server than the link's address is");
   }

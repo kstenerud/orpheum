@@ -385,6 +385,15 @@ describe("a signaller through a discovery", () => {
         keyProof: base64url(await keyProofOf(under, publicKey, message)),
       };
     };
+    it("refuses an answer of two DTLS fingerprints by a fingerprint the client holds too, not by a link alone (D776 §12)", async () => {
+      const one = "v=0\r\na=fingerprint:sha-256 99:88\r\n";
+      const two = `${one}a=fingerprint:sha-256 77:66\r\n`;
+      const taken = await signalling(answering(await signedWith(one)));
+      await expect(taken(offer)).resolves.toEqual({ type: "answer", sdp: one });
+      const refused = await signalling(answering(await signedWith(two)));
+      await expect(refused(offer)).rejects.toThrow("not the server's own");
+    });
+
     const byLink = (answered: Record<string, unknown>, pins = keyPins()) => ({
       pins,
       signaller: discoverySignaller({
@@ -432,16 +441,15 @@ describe("a signaller through a discovery", () => {
     });
   });
 
-  it("locates a core by a link's hash, naming the core where the link's origin does (D776 §8)", async () => {
+  it("locates a core by a link's hash alone, naming no core (D778 §2)", async () => {
     const heard: unknown[] = [];
     const post: typeof fetch = (_url, init) => {
       heard.push(JSON.parse(typeof init?.body === "string" ? init.body : "null"));
       return Promise.resolve(Response.json({ coreId: "k7xq2" }));
     };
     const client = { clientApi: "https://discovery.example/client/v1", fetch: post };
-    await locate(client, "a-hash", "k7xq2");
     await locate(client, "a-hash");
-    expect(heard).toEqual([{ hash: "a-hash", coreId: "k7xq2" }, { hash: "a-hash" }]);
+    expect(heard).toEqual([{ hash: "a-hash" }]);
   });
 
   it("tells a core that refused the device's key from a network that failed, its reason kept (the owner's Fire TV, 2026-10-28)", async () => {

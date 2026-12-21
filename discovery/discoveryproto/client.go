@@ -48,11 +48,9 @@ type RekeysResponse struct {
 
 // LocateRequest is a link's hash (proof.LinkRoot.LocateHash of its secret under its origin), which
 // the discovery finds the core by and spends by its use policy; the secret itself never leaves the
-// device but to the core. CoreID is the core the link's origin names, where it names one, so a
-// discovery counts a wrong hash's failures by the core as well as the sender's site (D776 §8).
+// device but to the core. It names no core: nothing is counted per core (D778 §2).
 type LocateRequest struct {
-	Hash   string `json:"hash"`
-	CoreID string `json:"coreId,omitempty"`
+	Hash string `json:"hash"`
 }
 
 // LocateResponse is the core's paths, and a bootstrap token: good for /paths and offers for a few

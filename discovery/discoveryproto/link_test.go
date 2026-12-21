@@ -32,8 +32,7 @@ func TestLink_ThePathsAndKeysAreTheOnesConnectBuildsAgainst(t *testing.T) {
 			discoveryproto.AddressesRequest{KeySalt: "k"},
 			`{"orpheumVersion":"","apiMajor":0,"candidates":null,"keySalt":"k"}`,
 		},
-		// D776 §8, §12: a locate names the core its origin names, and a link's answer proves the key.
-		{discoveryproto.LocateRequest{Hash: "h", CoreID: "c"}, `{"hash":"h","coreId":"c"}`},
+		// D778 §2, D776 §12: a locate names no core, and a link's answer proves the key.
 		{discoveryproto.LocateRequest{Hash: "h"}, `{"hash":"h"}`},
 		{
 			discoveryproto.OfferAnswer{OfferID: "o", KeyProof: []byte{1}},

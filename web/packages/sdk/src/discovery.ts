@@ -479,8 +479,9 @@ async function answeredBy(response: Response): Promise<OfferAnswer> {
 }
 
 /**
- * Whether the answer to an offer proven by proving is the core's: proven by the link when the link
- * proved the offer (D776 §12), else signed by the key the link's core is pinned to or held by.
+ * Whether the answer to an offer proven by proving is the core's: its SDP carrying one SHA-256
+ * fingerprint, whatever proved the offer (D776 §12), and proven by the link when the link proved
+ * the offer, else signed by the key the link's core is pinned to or held by.
  */
 async function isTheCoresAnswer(
   signalling: DiscoverySignalling,
@@ -488,6 +489,9 @@ async function isTheCoresAnswer(
   checked: { readonly answered: OfferAnswer; readonly answer: SignedAnswer },
 ): Promise<boolean> {
   const { answered, answer } = checked;
+  if (!hasOneSha256Fingerprint(answer.sdp)) {
+    return false;
+  }
   if (signalling.byLink !== undefined && isSameProving(proving, signalling)) {
     return await isProvenByLink(signalling, signalling.byLink, checked);
   }
@@ -501,8 +505,8 @@ async function isTheCoresAnswer(
 }
 
 /**
- * Whether an answer to an offer the link proved is the core's (D776 §12): its SDP carries one SHA-256
- * fingerprint, its signature holds under the key it carries, and the link's proof of that key holds;
+ * Whether an answer to an offer the link proved is the core's (D776 §12): its signature holds under
+ * the key it carries, and the link's proof of that key holds;
  * then the key is the core's pinned one, or one its chain proves it changed to, or, with none pinned,
  * is pinned as the core's.
  */
@@ -512,7 +516,7 @@ async function isProvenByLink(
   checked: { readonly answered: OfferAnswer; readonly answer: SignedAnswer },
 ): Promise<boolean> {
   const { answered, answer } = checked;
-  if (!hasOneSha256Fingerprint(answer.sdp) || answered.keyProof === undefined) {
+  if (answered.keyProof === undefined) {
     return false;
   }
   const publicKey = fromBase64(answered.publicKey);
@@ -690,18 +694,9 @@ export interface DiscoveryClient {
   readonly fetch?: typeof fetch | undefined;
 }
 
-/**
- * Locates the core by a link's locate hash (link.ts linkLocateHash), spending a use of the link
- * (the protocol's §3.1), naming the core where the link's origin does, so the discovery counts its
- * wrong links by it (D776 §8).
- */
-export async function locate(
-  client: DiscoveryClient,
-  hash: string,
-  coreId?: string,
-): Promise<Located> {
-  const body = coreId === undefined ? { hash } : { hash, coreId };
-  return locatedOf(await postToDiscovery({ ...client, path: "/locate", body }));
+/** Locates the core by a link's locate hash (link.ts linkLocateHash), spending a use of the link (the protocol's §3.1). */
+export async function locate(client: DiscoveryClient, hash: string): Promise<Located> {
+  return locatedOf(await postToDiscovery({ ...client, path: "/locate", body: { hash } }));
 }
 
 /** The core's paths, by what the device holds. */
