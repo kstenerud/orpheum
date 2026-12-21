@@ -232,6 +232,8 @@ The rail closed at Escape and focus was back on "first", but Firefox did not cou
 **Occurrences:**
 - 2026-12-21 09:36 UTC, the D775 agent's `make check` in its worktree (the browser steps), after the
   run before it had hit F9; the file passed three runs alone in Firefox, 19 tests each.
+- 2026-12-21 13:52 UTC, the lead's end-of-turn browser steps on main (line 736 now, the same
+  assertion), with the D776 web agent working in its worktree; 830 of 831 browser tests passed.
 
 **Next step:** whether Firefox's focus-visible heuristic, after a key press that a loaded machine
 delivers late, sees the focus as a script's rather than the keyboard's; run the file under load (two
