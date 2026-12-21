@@ -6436,9 +6436,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   windows; only a real one says it opens in the press, plays and pauses as it closes. The owner, on
   staging, on a computer, in Chrome, then in Firefox:
   1. Play a film a minute, go back to Home: press the bar's ▶. Report whether, in Chrome, a small
-     window opens playing the film from where it stopped, the page staying on Home; in Firefox,
-     whether the film's Play page opens instead, playing.
-  2. In Chrome, close the window with its X: report whether the film stops, and the bar shows ▶.
+     window opens playing the film from where it stopped, the page staying on Home; in Firefox
+     155 or later, whether the same window opens (D772 §2).
+  2. In Chrome, then in Firefox, close the window with its X: report whether the film stops, and
+     the bar shows ▶; then open it again and press its back-to-tab: report whether the Play page
+     shows, playing.
   3. Press the bar's ▶ again: report whether the window opens again, playing.
   4. Press ⏸ in the bar: report whether the film pauses and the window stays.
   5. Cast to a television, then press the bar's ▶: report whether no window opens and the

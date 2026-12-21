@@ -49,6 +49,17 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A142 — Told the owner the UI revamp waited to start at Stage P, when its slices were all on main (2026-12-21)
+
+- **What happened:** asked where things stood, the lead said the revamp "starts at Stage P on the
+  owner's word", from the standing orders' line, without reading the plan's progress, which said
+  slices 0–7 were built and only Stage F and the owner's inspection were left. The owner answered
+  "Go ahead" to the wrong picture.
+- **Caught by:** the lead, reading the plan's progress to start Stage P.
+- **Gate:** none (A8). The standing orders' line was stale: it was not updated as the slices
+  landed. The rule: a status of a plan is read from the plan's own progress section, never from a
+  summary of it; and the standing orders' "Now" is updated in the commit that ends a stage.
+
 ### A141 — Typed a staging password into a phone's search bar, which sent it to Google (2026-12-20)
 
 - **What happened:** reproducing a signed-in join on the test Pixel, the lead typed the lead-tests

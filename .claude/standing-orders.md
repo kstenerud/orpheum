@@ -24,7 +24,8 @@
 3. **Now (the owner, 2026-12-19):** the UI revamp. Follow the plan
    `docs/contributors/design/plans/ui-revamp-2026-12-19.md` and its PLAYBOOK
    (`docs/contributors/design/research/ui-revamp-2026-12-19/PLAYBOOK.md`); D752–D755 are its
-   decisions. The build starts at Stage P on the owner's word. The walks owed from the D740 batch
+   decisions. Slices 0–7 are on main; left is Stage F, the impeccable passes and the look over the
+   whole revamp, then the owner's inspection (go given 2026-12-21). The walks owed from the D740 batch
    (the desktop re-walk, VQ503) wait: the revamp will likely change what they test (the owner).
    **After it and its release:** D771's build, one play session per controlling device (the owner,
    2026-12-21). Then new work on the owner's word (Diagnostics, D341, D345, the queued items), and

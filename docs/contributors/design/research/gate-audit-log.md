@@ -120,6 +120,7 @@ leaves none and does not spend the day's mark.
      stops the run, so one run names every static fault at once. In the 21:19 burst, eight of the
      fifteen runs failed on these alone; perhaps four of those runs, a few minutes, would have been
      saved. It amends the owner's 2026-10-06 choice, hence asked, not built.
+- **Agreed** (the owner, 2026-12-21): (1) and (2).
 
 ### 2026-12-21: make check-pr
 
@@ -142,3 +143,5 @@ leaves none and does not spend the day's mark.
   `internal/store/migrations/` or `internal/store/statistics/`, so a migration's commit finds stale
   statistics. That saves a failed check-pr and its re-run for each migration whose statistics are
   forgotten: 288 s and a re-run this time.
+- **Agreed** (the owner, 2026-12-21), with `known_flakes.py` matching only a run's failure lines
+  (flakes.md, F3's **Named falsely**).

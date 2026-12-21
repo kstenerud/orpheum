@@ -41381,3 +41381,28 @@ Its build, in the proposal's order (solo playback through the session
 first; then casts as delegates, the moves removed; then open and close; then suspended sessions), comes
 after the UI revamp and its release (the owner, 2026-12-21). Until then the code is D372 §8–9's, D442's and D555 §2's, and the plans and
 verification items citing them describe the code; each is chased as the build changes it.
+
+## D772 — A film kept in its window has ⏮ and ⏭ in the bar and its window follows them, Firefox's Document picture-in-picture is used, and Decline with no site goes to Google, amending D764 §1 and D766 §2
+
+**Decided by the owner** (2026-12-21), answering the readings left by the bar's revision and the
+join page ("9: … Why can't we have next/previous in the bar in this case? The pip window should
+follow the next episode." "10: Agreed." "11: … If there's no place to send them to, send them to
+google.com for now.").
+
+1. **⏮ and ⏭ for a film in its window.** The bar of an episode or track kept in the film's own
+   window (D764) has ⏮ ▶/⏸ ⏭, as every other bar of one (D766 §2). ⏮ or ⏭ plays the previous or
+   next in that same window: the window stays open and follows, and the page behind it stays where
+   it is. **Amends D766 §2's status note** (▶/⏸ alone while kept).
+2. **Firefox.** D764's window is used wherever the browser has `documentPictureInPicture`, Firefox
+   155 included, not Chrome and Edge alone; how a window's back-to-tab and close are told apart is
+   confirmed on Firefox too (VQ526). **Amends D764 §1's** "Chrome and Edge".
+3. **Decline with no site.** Where the server names no project site (D391 §7), the join page's
+   Decline still shows and goes to `https://www.google.com`, until a site exists to send a guest to.
+4. **The overlay's two chips** become D766 §3's one pill in the revamp's Stage F, not before.
+
+**Proven by:**
+- 1: none yet
+- 2: none yet
+- 3: none yet
+
+**Status:** decided.
