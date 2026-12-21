@@ -130,14 +130,13 @@
    it, and a 4:3 film on a phone put the menus' row under the screen's foot. The page's foot is a
    step, not the room a page that scrolls ends on. Where the screen is too short even with the box
    at its least, the page scrolls, and arrives at its foot (page-controls.tsx). */
-.app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls) {
+.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) {
   display: flex;
   flex-direction: column;
   height: 100dvh;
 }
 
-.app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls)
-  > * {
+.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) > * {
   flex: none;
 }
 
@@ -145,9 +144,7 @@
    column's last step, not as the frame's padding (now-playing.css): content overflowing into a
    padding the bar stands over makes no page taller than the screen, and a short phone's last row
    of controls stayed under the pill, with no scroll to reach it. */
-.app-shell:has(
-    .kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls
-  ):has(> .now-playing) {
+.app-shell:has(.play-slot .play > .film-player__stage + .page-controls):has(> .now-playing) {
   padding-block-end: 0;
 }
 
@@ -157,8 +154,7 @@
   content: "";
 }
 
-.app-shell:has(.kept-player:not(.kept-player--away) .play > .film-player__stage + .page-controls)
-  > .app-shell__main {
+.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) > .app-shell__main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -167,14 +163,14 @@
 }
 
 .app-shell__main > :not(.play),
-.app-shell__main > .kept-player > :not(.play) {
+.app-shell__main > .play-slot > :not(.play) {
   flex: none;
 }
 
-/* Through its place (.kept-player, kept-page.css) and its playback's (.play-layer), both display:
+/* Through its place (.play-slot, kept-page.css) and its playback's (.play-layer), both display:
    contents, which leave .play the flex item. */
-.app-shell__main > .kept-player > .play:has(> .film-player__stage + .page-controls),
-.app-shell__main > .kept-player > .play-layer > .play:has(> .film-player__stage + .page-controls) {
+.app-shell__main > .play-slot > .play:has(> .film-player__stage + .page-controls),
+.app-shell__main > .play-slot > .play-layer > .play:has(> .film-player__stage + .page-controls) {
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
@@ -187,9 +183,9 @@
    scrolling to it. Before, it took its height first, the box of the film and its controls was
    shrunk under what they need, and the panel was drawn over the controls, none of them reached by a
    tap (the owner, 2026-12-15). */
-.app-shell__main > .kept-player > .play:has(> .film-player__stage + .page-controls) ~ *,
+.app-shell__main > .play-slot > .play:has(> .film-player__stage + .page-controls) ~ *,
 .app-shell__main
-  > .kept-player
+  > .play-slot
   > .play-layer
   > .play:has(> .film-player__stage + .page-controls)
   ~ * {

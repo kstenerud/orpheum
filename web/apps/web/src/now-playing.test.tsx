@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import { act, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
@@ -227,6 +227,31 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     await settleUntil(() => pillSays() === "On Fire TV · Alone");
     expect(playOfIdle()?.getAttribute("aria-label")).toBe("Play");
     expect(isIdle()).toBe(true);
+  });
+
+  // D773 §1: no picture-in-picture in any browser until it is redesigned, a computer's Chrome too.
+  it("opens the last thing played's Play page by the idle bar's ▶ on a computer whose browser has a window of the page's own, opening none (D773 §1)", async () => {
+    const requestWindow = vi.fn(async () => await Promise.resolve(window));
+    Object.defineProperty(window, "documentPictureInPicture", {
+      configurable: true,
+      value: { requestWindow },
+    });
+    Object.defineProperty(document, "pictureInPictureEnabled", { value: true, configurable: true });
+    try {
+      const { services } = await place(homeServed(), "rail", { hasLastPlayed: true });
+      await settleUntil(() => playOfIdle() !== null);
+      await click(playOfIdle() ?? undefined);
+      expect(services.navigation.route()).toEqual({
+        screen: "play",
+        fileId: 3,
+        itemId: 10,
+        start: resumes,
+      });
+      expect(requestWindow).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(window, "documentPictureInPicture");
+      Reflect.deleteProperty(document, "pictureInPictureEnabled");
+    }
   });
 
   it("shows nothing on the idle bar where the last thing played cannot be read now, not Continue Watching's first", async () => {

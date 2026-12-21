@@ -5,7 +5,6 @@ import { healPageAudio } from "@orpheum/sdk/page-audio";
 import { startGateOf } from "@orpheum/sdk/start-gate";
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 
-import { placedInItsSlot, takenFromItsSlot } from "./film-window.ts";
 import { isThisHandheld } from "./handheld.ts";
 import { stopSeekAheadOf } from "./seek-ahead-video.ts";
 import { noteIfStartRefused } from "./start-refused.ts";
@@ -166,18 +165,21 @@ export function useKeptVideoPlaced(
   }, [video, onError]);
 }
 
-/** Places a kept video in its slot, dressed as Stage's own, its sound on. */
+/**
+ * Places a kept video in its slot, dressed as Stage's own, its sound on, refusing the browser's
+ * picture-in-picture as Stage's own does (D773 §1).
+ */
 function placeVideo(video: HTMLVideoElement, slot: HTMLElement): void {
   /* eslint-disable no-param-reassign -- the kept video is dressed as Stage's own would be */
   video.className = "film-player__video";
   video.playsInline = true;
+  video.disablePictureInPicture = true;
   // A film the last one played muted (playedMutedEvent) starts asking for its sound again.
   video.muted = false;
   /* eslint-enable no-param-reassign -- the video is placed */
   // From the park, where it waited across an ask (keepAcrossTheAsk), in one step: kept in the document.
   slot.append(video);
   keptAcrossTheAsk.delete(video);
-  placedInItsSlot(video, slot);
 }
 
 /**
@@ -203,7 +205,6 @@ export function keepAcrossTheAsk(video: HTMLVideoElement): void {
 
 /** Takes video from its slot as its stage goes: into the park where it is kept across an ask. */
 function letGoOf(video: HTMLVideoElement): void {
-  takenFromItsSlot(video);
   if (keptAcrossTheAsk.has(video) && video.isConnected) {
     parkOf(video.ownerDocument).append(video);
     return;

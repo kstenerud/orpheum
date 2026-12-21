@@ -15,7 +15,6 @@ import type { CastSending } from "@orpheum/sdk/live-connection";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { OpenedAsContext, useAroundFile } from "./around-file.ts";
 import { useNotesTheBarPlays } from "./bar-plays.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import type { CastFilm } from "./cast.ts";
@@ -35,20 +34,13 @@ import {
   useCastPlaying,
   useGuestPlaying,
   useHostPlaying,
-  usePictureInPicturePlaying,
   type Playing,
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
-import {
-  keptMovesOf,
-  playKeptInItsWindow,
-  useKeptInPictureInPicture,
-  type KeptInPictureInPicture,
-} from "./picture-in-picture-kept.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
-import { useRoute, useServices } from "./services.ts";
+import { useRoute } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
@@ -61,16 +53,14 @@ interface BarPlace {
 
 /**
  * What plays, for the frame: the cast's bar while a receiver has taken one, else the bar of the
- * session this tab hosts, else of the one its person joined as a guest, else of the film playing
- * alone here in picture-in-picture (R41).
+ * session this tab hosts, else of the one its person joined as a guest; else the idle bar.
  */
 export function NowPlaying(props: BarPlace): JSX.Element {
   const { sending } = useLive();
   const cast = sending?.isAccepted === true ? sending : undefined;
   const hosting = useMembership(tabStorage, "host");
   const viewing = useMembership(browserStorage, "viewer");
-  const inPictureInPicture = useKeptInPictureInPicture();
-  return barOf({ cast, hosting, viewing, inPictureInPicture, place: props });
+  return barOf({ cast, hosting, viewing, place: props });
 }
 
 /** The bar of what is on, the cast's first: its remote works the session too (D364 §11). */
@@ -78,10 +68,9 @@ function barOf(on: {
   readonly cast: CastSending | undefined;
   readonly hosting: Membership | undefined;
   readonly viewing: Membership | undefined;
-  readonly inPictureInPicture: KeptInPictureInPicture | undefined;
   readonly place: BarPlace;
 }): JSX.Element {
-  const { cast, hosting, viewing, inPictureInPicture, place } = on;
+  const { cast, hosting, viewing, place } = on;
   if (cast !== undefined) {
     return (
       <CastBar key={cast.castId} sent={cast} hosting={hosting} viewing={viewing} place={place} />
@@ -93,11 +82,7 @@ function barOf(on: {
   if (viewing !== undefined) {
     return <GuestBar membership={viewing} place={place} />;
   }
-  return inPictureInPicture === undefined ? (
-    <IdleBar {...place} />
-  ) : (
-    <PictureInPictureBar kept={inPictureInPicture} place={place} />
-  );
+  return <IdleBar {...place} />;
 }
 
 function CastBar(props: {
@@ -123,48 +108,6 @@ function GuestBar(props: {
   readonly place: BarPlace;
 }): JSX.Element {
   return <Bar playing={useGuestPlaying(props.membership)} place={props.place} />;
-}
-
-/**
- * The bar of the film kept in picture-in-picture, what plays around it read as its Play page reads
- * it, as the title it was opened from (OpenedAsContext).
- */
-function PictureInPictureBar(props: {
-  readonly kept: KeptInPictureInPicture;
-  readonly place: BarPlace;
-}): JSX.Element {
-  return (
-    <OpenedAsContext value={props.kept.route.itemId}>
-      <KeptsBar kept={props.kept} place={props.place} />
-    </OpenedAsContext>
-  );
-}
-
-/**
- * The kept film's bar: its ▶ plays it in its window, opening the window again once it was closed, or
- * shows its Play page where none can open (playKeptInItsWindow, D766 §2); its ⏮ and ⏭, an episode's,
- * play the one before or after it in that window, the page staying (keptMovesOf, D772 §1).
- */
-function KeptsBar(props: {
-  readonly kept: KeptInPictureInPicture;
-  readonly place: BarPlace;
-}): JSX.Element {
-  const { kept } = props;
-  const { navigation } = useServices();
-  const playing = usePictureInPicturePlaying(kept);
-  const around = useAroundFile(kept.route.fileId, true);
-  const { source } = playing;
-  const inItsWindow: Playing = {
-    ...playing,
-    source: {
-      ...source,
-      playOrPause: () => {
-        playKeptInItsWindow(kept, source.playOrPause, navigation);
-      },
-    },
-    moves: keptMovesOf(kept, around, navigation),
-  };
-  return <Bar playing={inItsWindow} place={props.place} />;
 }
 
 /**
@@ -278,12 +221,12 @@ function Progress(props: { readonly playing: Playing }): JSX.Element | null {
 /**
  * What plays, one press (D766 §B4): the poster, the title and under it where it stands, its length
  * and when it ends, a link to its player, or its remote while cast (D752 §9's Open player and Open
- * remote), its own Play page's address where it has one (Playing's returnTo).
+ * remote).
  */
 function Opener(props: { readonly playing: Playing }): JSX.Element {
   const { t } = useTranslation();
   const { playing } = props;
-  const to: Route = playing.returnTo ?? { screen: "play", fileId: playing.fileId, start: resumes };
+  const to: Route = { screen: "play", fileId: playing.fileId, start: resumes };
   const { source } = playing;
   return (
     <Link

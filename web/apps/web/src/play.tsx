@@ -41,7 +41,6 @@ import {
   videoKeptAcrossTheAsk,
   type HandingOver,
 } from "./play-handover.ts";
-import { useVideoMadeForIt } from "./picture-in-picture-kept.ts";
 import { useVideosPressedForPlay } from "./video-pressed-for-play.ts";
 import type { Resource } from "./use-resource.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -211,7 +210,7 @@ function PlayerView(
   usePlayedMediaMetadata(isOwn ? decision.plays?.itemId : undefined, isOwn ? titleName : undefined);
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
-      <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn} video={video}>
+      <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>
         <LeavesAtTheEnd video={video} isNothingNext={isNothingNext} />
         <PlayContext value={ways}>
           <PlayArea isOwn={isOwn} fileId={fileId} video={video}>
@@ -585,8 +584,6 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   // The film's one try at the original, across the decisions asked for as it plays (D501 §2).
   const [tries] = useState(() => new OriginalTries());
   const handingOver = useHandingOver(pressed, played);
-  // Where the idle bar's ▶ opened the film in its own window before this page (D766 §2).
-  const madeForItsWindow = useVideoMadeForIt(props.fileId);
   const render = ({ decision, isStartPaused }: Opened, isReadied: boolean): JSX.Element =>
     session === undefined ? (
       // a playback shown is its session's, opened before it: until then, the page loads
@@ -602,9 +599,7 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
         isStartPaused={isStartPaused === true}
         isReconnecting={outgoing === undefined && opened.state !== "loaded"}
         receiving={receiving}
-        keptVideo={
-          handingOver.keptVideoOf(decision.mediaToken) ?? (isReadied ? undefined : madeForItsWindow)
-        }
+        keptVideo={handingOver.keptVideoOf(decision.mediaToken)}
         isReadiedToTakeOver={isReadied}
         onStageVideo={handingOver.onStageVideo}
         onFailed={isReadied ? failedOfReadied(handingOver, decision.mediaToken) : undefined}

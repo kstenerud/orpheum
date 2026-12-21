@@ -41183,10 +41183,10 @@ page draws them (D612).
 5. **The window closes with the keeping.** The bar's press, another film's Play page, or the film
    moving on in its hidden player close it, the film back in its slot first.
 
-**Proven by:** §1, §3–§5 `film-window.test.ts`, `picture-in-picture-kept.test.tsx`; §4 on a device,
-VQ524.
+**Proven by:** suspended by D773 §1; its tests were removed with its code (the window's and the kept
+film's), and VQ524 withdrawn. The redesign (D773 §2) proves what it keeps.
 
-**Status:** decided.
+**Status:** suspended by D773 §1 (2026-12-21), until picture-in-picture is redesigned.
 
 ## D765 — A flaky test is registered with its evidence, and each failure of it adds to the evidence and takes the next step, until a lasting fix
 
@@ -41268,13 +41268,13 @@ R24's rights on every surface; D764's window, its bare look, and how its two but
 
 **Proven by:**
 - 1: now-playing.test.tsx ("the bar of what plays, idle or playing, its four parts and its pill": its four parts in order, the × at a phone's right and a computer's left), VQ525
-- 2: control-set.test.ts (the bar's transport), now-playing.test.tsx (its ▶/⏸ in place), picture-in-picture-kept.test.tsx ("opens the last thing played in its own window by the idle bar's ▶…"; "…its Play page by the idle bar's ▶ where the browser has no window of the page's own"; "pauses the film as its window is closed…" and "…its own window is closed…"; "plays the film in a window again by the bar's ▶…"; "opens the film's own window again by the bar's ▶…"; "shows the film's Play page, playing, by the bar's ▶ where the browser refuses a window again"), film-window.test.ts ("opened before its film is placed…")
+- 2: control-set.test.ts (the bar's transport), now-playing.test.tsx (its ▶/⏸ in place; "opens the last thing played's Play page by the idle bar's ▶ on a computer whose browser has a window of the page's own, opening none"). Its picture-in-picture is suspended by D773 §1, its tests removed with the code; the ▶ opens the Play page in every browser.
 - 3: now-playing.test.tsx (the pill's words), play-layout.browser.test.tsx ("are the bar's one pill on a computer whose navigation is the rail, the overlay drawing none"; "arrives at its foot, every control in sight, where the screen is too short even so": the Play page's controls kept clear of the pill)
 - 4: now-playing.test.tsx (the × stopping a cast, leaving a guest's session, asking a host with others first, ending a session the host is alone in)
 - 5: now-playing.test.tsx (the × emptying the idle bar to the pill), TestHome_TheLastPlayedHiddenIsGoneUntilAPlaybackFirstPlays, TestHome_HidingTheLastPlayedTellsEveryPageOfThePersonAndNoOther, TestHome_LastPlayedPassesOverAResumePointTakenFromTrakt, TestResume_APauseAtTraktIsTakenOnce, live-connection.test.ts
 
-**Status:** built (2026-12-20). The bar of a film kept in picture-in-picture has ▶/⏸ alone: its ⏮ and
-⏭ wait on the owner (B7's note in the plan).
+**Status:** built (2026-12-20). §2's picture-in-picture, and with it the bar of a film kept there,
+suspended by D773 §1 (2026-12-21) until it is redesigned.
 
 ## D767 — A link opens on what it is for, with no Connect click before it, as no visit spends one, amending the discovery protocol's §3.1
 
@@ -41506,14 +41506,8 @@ google.com for now.").
 4. **The overlay's two chips** become D766 §3's one pill in the revamp's Stage F, not before.
 
 **Proven by:**
-- 1: `picture-in-picture-kept.test.tsx`'s "shows ⏮ and ⏭ on the bar of an episode kept in its
-  window, beside its ⏸", "plays the next episode in the same window by the kept bar's ⏭, the page
-  staying", "plays the previous episode in the same window by the kept bar's ⏮, the page staying",
-  "shows the next episode's Play page by the kept bar's ⏭ where only the video's own
-  picture-in-picture holds it" and "shows ▶/⏸ alone on the bar of a film kept in its window, nothing
-  around it"; VQ532
-- 2: `film-window.test.ts`'s "is found only where the browser has its requestWindow" (any browser with
-  `documentPictureInPicture`, none named); VQ526 for Firefox's back-to-tab and close
+- 1 and 2: suspended by D773 §1; their tests were removed with the code, and VQ526 and VQ532
+  withdrawn
 - 3: `together-join.test.tsx`'s "declines to a search engine's site where the server names no project
   site, as a build that suggests none"
 - 4: `player-overlay-signs.test.tsx`'s "draws the bar's one pill after the menus, before full screen, in
@@ -41521,7 +41515,8 @@ google.com for now.").
   `cast-start-sign.test.tsx`'s "has the pill over the film open the session sheet at Playing on, the
   page staying where it is"
 
-**Status:** decided.
+**Status:** decided; §1 and §2 suspended by D773 §1 (2026-12-21), until picture-in-picture is
+redesigned.
 
 ## D773 — Picture-in-picture is off until it is redesigned, From the start is gone for good, and Name this screen and a guest's own screen are built before the release, suspending D764 and D772 §1–§2 and amending D752 §9 and D753 §2
 
@@ -41552,7 +41547,19 @@ I'm in Berlin.").
 6. **The TCL TV's check** of D753 §4–§5 (VQ504) waits until the owner is where that TV is; the
    Fire TV's stands for it until then.
 
-**Status:** decided.
+**Proven by:**
+- 1: `player-back.test.tsx`'s "on a computer whose browser has both picture-in-pictures, leaves the
+  player, the film stopped with it, and opens no window"; `now-playing.test.tsx`'s "opens the last
+  thing played's Play page by the idle bar's ▶ on a computer whose browser has a window of the
+  page's own, opening none"; `film-player.test.tsx`'s "every video a film plays in, refusing the
+  browser's picture-in-picture" (the stage's own video, a video the page keeps, the bare player's)
+- 3: `title.test.tsx`; not a change of behaviour here, From the start having gone already (the
+  owner, 2026-12-20): `title.test.tsx`'s "names its Play Resume with the point its own read carries, its warm-up
+  unanswered, and offers no From the start" and "names its Play Play, and offers no From the start,
+  where nothing was watched"
+- 6: not a behaviour; the check waits as VQ504
+
+**Status:** §1 built (2026-12-21); §2, §4 and §5 not built (§2 is the later redesign).
 
 ## D774 — The television has the bar, reached from its navigation panel; the revamp's Stage F findings answered; and Sound moves into 🔊, amending D722 §7, D766, D754 §3 and the plan's Copies to remove
 

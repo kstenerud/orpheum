@@ -167,8 +167,7 @@ function useIsInASession(): boolean {
 }
 
 /**
- * The castee's stage holds no video: its presses, keys and commands go to the castee, its target, and
- * its ← leaves, with nothing for picture-in-picture.
+ * The castee's stage holds no video: its presses, keys and commands go to the castee, its target.
  */
 const noVideo: RefObject<HTMLVideoElement | null> = { current: null };
 
@@ -329,7 +328,7 @@ function CasteeTop(props: {
   return (
     <div className="castee-play__top" data-focus-container="">
       <div className="castee-play__heading">
-        <OverlayBack videoRef={noVideo} />
+        <OverlayBack />
       </div>
       <div className="castee-play__where">
         <h2 id="castee-play-sign" className="castee-play__sign">

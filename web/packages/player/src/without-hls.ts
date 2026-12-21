@@ -39,8 +39,8 @@ export type { FilmChannel } from "./film-channel.ts";
 // Whether this is a handheld, which the bar's controls ask on every page (control-set-here.ts).
 export { hasControlsBeyondThePage, isHandheld } from "./hidden.ts";
 export type { HandheldSigns, HiddenPage } from "./hidden.ts";
-// What a player's commands answer the media session by and seek with, which the bar of what plays
-// reaches as it works a film kept in picture-in-picture (R41).
+// What a player's commands answer the media session by and seek with, so the web's
+// player-commands.ts reaches them without hls.js (R41).
 export { keepMediaActionsOf, watchMediaSession } from "./media-session.ts";
 export type { MediaSessionAction } from "./media-session.ts";
 export { seekTo } from "./seek-to.ts";

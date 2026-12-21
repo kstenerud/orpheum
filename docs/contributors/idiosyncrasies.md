@@ -1312,7 +1312,8 @@ User-Agent (D263; the User-Agent is logged only).
   browser that stays usable (a desktop Chrome's or Edge's).
 - **What we do:** the player's ← asks for no picture-in-picture on a phone or a tablet (touch
   points and a coarse main pointer, `isThisHandheld`); it leaves the player, the film stopped and
-  its place kept for Resume (`hasPictureInPicture`, `web/apps/web/src/player-back-press.ts`).
+  its place kept for Resume (`web/apps/web/src/player-back-press.ts`). Since D773 §1 (2026-12-21)
+  it asks for none in any browser, until picture-in-picture is redesigned.
 
 ### Chrome on Android tells a picture-in-picture window's close while the page is hidden, before it pauses the video
 
@@ -1327,7 +1328,8 @@ User-Agent (D263; the User-Agent is logged only).
 - **What we do:** a window left while the page is hidden is read as closed too: the way back to
   the tab always shows the page first ("fix(web): a picture-in-picture window closed with the
   browser elsewhere stops the film, and does not return to the player",
-  `web/apps/web/src/picture-in-picture-kept.ts`; VQ523).
+  `web/apps/web/src/picture-in-picture-kept.ts`; VQ523). Since D773 §1 (2026-12-21) Orpheum opens no
+  picture-in-picture and that file is gone; kept here for the redesign (D773 §2).
 
 ### Chrome tells a page no reason a Document picture-in-picture window went, but its way back to the tab brings the opener forward first
 
@@ -1348,7 +1350,8 @@ User-Agent (D263; the User-Agent is logged only).
   as the way back to the tab where the opener became visible or took focus within 250 ms before
   `pagehide`, and as closed otherwise. The order on Windows and macOS, with a window manager, is
   VQ524; should it misread there, the window is opened with `disallowReturnToOpener` and every
-  going is a close.
+  going is a close. Since D773 §1 (2026-12-21) Orpheum opens no such window and that file is gone;
+  kept here for the redesign (D773 §2).
 
 ### A phone freezes a page in the background, and hands it back with its WebRTC connection still saying connected
 

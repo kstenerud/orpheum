@@ -23,11 +23,8 @@ import type { NavigationForm } from "./navigation-places.ts";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { CloseIcon, PlayIcon } from "./player-icons.tsx";
-import { canOpenInItsWindow, openInItsWindow } from "./picture-in-picture-kept.ts";
 import { Poster } from "./poster.tsx";
 import { resumes, type Route } from "./router.ts";
-import { useServices } from "./services.ts";
-import { useSessionOutput } from "./session-store.ts";
 import { useCompany } from "./together-membership.ts";
 
 /** The bar's form: a wide bar beside the rail, or a phone's two rows over its tabs. */
@@ -166,34 +163,13 @@ function LastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
 
 /**
  * The idle bar's transport, ▶ alone, an icon with no words (D766 §B5): the last thing played from
- * where its person stopped, on its Play page.
- */
-/**
- * The idle bar's ▶: on a computer, alone and its output here, it opens the film in a window over the
- * page, which stays (D766 §2, openInItsWindow); where no window can open, on a handheld or in
- * company, it opens the Play page.
+ * where its person stopped, on its Play page, playing, in every browser: no window over the page
+ * until picture-in-picture is redesigned (D773 §1).
  */
 function PlayLastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
-  const company = useCompany();
-  const output = useSessionOutput();
-  const isAlone = company.kind === "alone" && output.where.kind === "here";
-  const route = playRouteOf(props.row);
-  const inItsWindow = (): boolean => {
-    if (!isAlone || !canOpenInItsWindow()) {
-      return false;
-    }
-    openInItsWindow(route, navigation);
-    return true;
-  };
   return (
-    <Link
-      to={route}
-      className="now-playing__play"
-      label={t("nowPlaying.play")}
-      followsInstead={inItsWindow}
-    >
+    <Link to={playRouteOf(props.row)} className="now-playing__play" label={t("nowPlaying.play")}>
       <PlayIcon className="now-playing__play-icon" />
     </Link>
   );

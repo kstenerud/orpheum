@@ -204,7 +204,7 @@ export function OverlayRows({
         <>
           <StopCastingHere isSenderNamed />
           <div className="player-overlay__heading">
-            <OverlayBack videoRef={refs.videoRef} />
+            <OverlayBack />
             {isTv ? pill : null}
           </div>
           <ConvenienceArea {...convenience} />

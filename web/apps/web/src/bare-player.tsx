@@ -36,6 +36,7 @@ export function BarePlayer(props: {
         controls
         autoPlay
         playsInline
+        disablePictureInPicture
         onLoadedMetadata={(event) => {
           // eslint-disable-next-line no-param-reassign -- where the playback resumes
           event.currentTarget.currentTime = props.resumePositionMs / 1000;

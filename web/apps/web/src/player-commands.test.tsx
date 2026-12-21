@@ -279,12 +279,12 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     mounted.unmount();
   });
 
-  it("leaves Space to the page over a player kept hidden while its film is in picture-in-picture (R41)", async () => {
-    const kept = document.createElement("div");
-    kept.setAttribute("inert", "");
+  it("leaves Space to the shown page over a player in an inert part of it, a playback readied to take over", async () => {
+    const readied = document.createElement("div");
+    readied.setAttribute("inert", "");
     const video = videoAt(30);
-    kept.append(video);
-    document.body.append(kept);
+    readied.append(video);
+    document.body.append(readied);
     const play = vi.spyOn(video, "play").mockResolvedValue();
     Object.defineProperty(video, "paused", { configurable: true, value: true });
     const mounted = await mount(withInputLayer(<PlayerOf video={video} />));

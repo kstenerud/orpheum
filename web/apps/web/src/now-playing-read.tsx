@@ -3,8 +3,7 @@
 /**
  * What plays elsewhere, as the bar shows it (now-playing-bar.tsx): read from the cast's
  * session and the Watch Together session as the Play page's remote reads them (castee-session.tsx,
- * remote-source.ts), one source of where the film stands and one way to command it; and a film
- * playing here in picture-in-picture from its video, as its Play page's controls read it.
+ * remote-source.ts), one source of where the film stands and one way to command it.
  */
 
 import "./now-playing-words.ts";
@@ -19,12 +18,9 @@ import { useReceiverHeard } from "./cast-remote-heard.ts";
 import { useCastSession } from "./castee-cast-end.ts";
 import { filmOn, useHostedPanel, useRemoteTitle, type CastOn } from "./castee-film.tsx";
 import { useLive } from "./page-live.ts";
-import type { KeptInPictureInPicture } from "./picture-in-picture-kept.ts";
 import type { PlayerSource } from "./playback-target.ts";
-import type { Route } from "./router.ts";
 import { useRemoteSource } from "./remote-source.ts";
 import { useToken } from "./services.ts";
-import { useTitleReadIfAny } from "./title-read.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import {
@@ -40,7 +36,6 @@ import { useAroundFile } from "./around-file.ts";
 import { useRemoteMoves } from "./cast-remote-moves.ts";
 import type { SequenceMoves } from "./player-control.ts";
 import { useTogether } from "./use-together.ts";
-import { useVideoTarget } from "./video-target.ts";
 
 /** The Watch Together session's part of what plays: whose it is and who is in it. */
 interface TogetherPart {
@@ -67,8 +62,6 @@ export interface Playing {
   readonly isLastHeard: boolean;
   readonly cast: CastSending | undefined;
   readonly together: TogetherPart | undefined;
-  /** The very Play page it returns to, where it has one: a film's kept in picture-in-picture. */
-  readonly returnTo?: Route | undefined;
   /** Its ⏮ and ⏭ where it has a queue (D766 §B6); undefined for a film alone. */
   readonly moves: SequenceMoves | undefined;
 }
@@ -253,30 +246,5 @@ export function useGuestPlaying(membership: Membership): Playing {
     cast: undefined,
     together: togetherPartOf(t, { membership, isHost: false }, session),
     moves: canNext && connection !== undefined ? sessionMovesOf(connection, around) : undefined,
-  };
-}
-
-/**
- * The film playing alone here in picture-in-picture as what plays (R41): its video's own place and
- * commands, as its Play page's controls have them (useVideoTarget), its title's name and poster
- * where its Play page names its title, and that very page to return to.
- */
-export function usePictureInPicturePlaying(kept: KeptInPictureInPicture): Playing {
-  const { t } = useTranslation();
-  const { route, video } = kept;
-  const videoRef = useMemo(() => ({ current: video }), [video]);
-  const source = useVideoTarget(videoRef);
-  const read = useTitleReadIfAny(route.itemId);
-  const title = read.state === "loaded" ? read.value : undefined;
-  return {
-    title: title?.name ?? t("cast.aFilm"),
-    fileId: route.fileId,
-    posterSha256: title?.art.posterSha256 ?? undefined,
-    source,
-    isLastHeard: false,
-    cast: undefined,
-    together: undefined,
-    returnTo: route,
-    moves: undefined,
   };
 }

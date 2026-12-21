@@ -151,7 +151,6 @@ describe("a series' page, one page with a season picker (D367 §9)", () => {
         <PlayTop
           titleName="Episode 42"
           isOwn
-          video={null}
           plays={{
             itemId: 42,
             kind: "episode",

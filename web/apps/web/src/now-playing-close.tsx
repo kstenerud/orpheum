@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The bar's × (D766 §B11–B12): it closes what plays and empties the bar, by what is on. The film
- * kept in picture-in-picture stops, its place kept; a cast alone stops, its receiver too; a guest
+ * The bar's × (D766 §B11–B12): it closes what plays and empties the bar, by what is on. A cast
+ * alone stops, its receiver too; a guest
  * leaves the session, the others watching on; a host ends it, asked first while anyone else is in it
  * (B12), its cast stopped with it. Each also hides the last thing played, so the bar is empty after. Each by the one way its own control does it already: the sheet's
  * Leave (useTogetherLeaving), Watch Together's End (useHostRequests), Stop casting (useCastEnding).
@@ -18,7 +18,6 @@ import { useCastEnding } from "./cast-ending.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { useHideLastPlayed } from "./home-read.ts";
 import type { Playing } from "./now-playing-read.tsx";
-import { letPictureInPictureGo } from "./picture-in-picture-kept.ts";
 import { IconButton } from "./icon-button.tsx";
 import { CloseIcon } from "./player-icons.tsx";
 import { ApiProblem, problemText } from "./problem.ts";
@@ -137,9 +136,7 @@ function useClose(playing: Playing): Closing {
     }
     if (cast !== undefined) {
       castEnding.end();
-      return;
     }
-    letPictureInPictureGo();
   };
   return { isBusy, problem, close };
 }

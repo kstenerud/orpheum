@@ -6380,6 +6380,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
      taken as the window closed: the film stops, its place kept).
   (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/kept-page.tsx`,
   `web/apps/web/src/player-back-press.ts`)
+  Withdrawn 2026-12-21, obsolete by D773 §1: picture-in-picture is off in every browser until its
+  redesign, and its code with it; nothing is left to walk.
 - [ ] **VQ523** — The picture-in-picture window closed with Chrome on Android elsewhere (R41): the
   window's X, with the home screen or another app showing, stops the film and leaves the page above
   the player as it was. Chrome on Android tells the page the window left while the page is still
@@ -6393,6 +6395,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Press ← again, go to the home screen, and take the window's way back to the tab: report
      whether the player shows with the film playing where it stood.
   (`web/apps/web/src/picture-in-picture-kept.ts`)
+  Withdrawn 2026-12-21, obsolete by D773 §1: picture-in-picture is off in every browser until its
+  redesign, and its code with it; nothing is left to walk.
 - [ ] **VQ524** — The film's own window in Chrome or Edge on a desktop (D764): the player's ← puts
   the film and its caption in a window of the page's own, and the window's two buttons are told
   apart by whether the browser brought the tab forward just before the window went. Chrome tells a
@@ -6413,6 +6417,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   7. Repeat 1 with a film whose subtitles are styled (Full): report whether they show in the
      window.
   (`web/apps/web/src/film-window.ts`)
+  Withdrawn 2026-12-21, obsolete by D773 §1: picture-in-picture is off in every browser until its
+  redesign, and its code with it; nothing is left to walk.
 - [ ] **VQ525** — The bar of what plays, revised (D766): its four parts, its one pill and its ×, on
   real screens. The tests draw it in jsdom and in a browser's fixed windows; only a phone's own
   safe area, a real tab bar and a person's eye say it sits right. The owner, on staging, on a
@@ -6422,8 +6428,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Play a film a minute, go back to Home: report whether the bar shows ×, its poster and title
      with "‹where› / ‹length› · Ends ‹time›" under it, ▶, and the pill; on the computer the ▶ centred
      on the window, on the phone ×, poster and title over ▶ and the pill, a faint line between.
-  3. On the phone, press ▶ in the bar: report whether the film's Play page opens and plays from where
-     it stopped (on the computer, ▶ opens its window: VQ526).
+  3. On the phone, then on the computer, press ▶ in the bar: report whether the film's Play page
+     opens and plays from where it stopped (no window on either, D773 §1).
   4. Go back, press the bar's ×: report whether the bar shrinks to the pill alone, and whether the
      other device's bar does too, without a reload.
   5. On the phone, on a film's Play page, scroll to its foot: report whether every control shows
@@ -6448,6 +6454,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. Start Watch Together with another device in it, press the bar's ⏸ then ▶: report whether
      both devices pause and play, and no window opens.
   (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/now-playing-idle.tsx`)
+  Withdrawn 2026-12-21, obsolete by D773 §1: picture-in-picture is off in every browser until its
+  redesign, and its code with it; nothing is left to walk.
 - [ ] **VQ527** — The Voices ↔ Film slider moves the voices and never the film on an iPhone
   (D768 §2). The tests fake the voice's calls; only Safari on an iPhone says the film does not dip
   as the voices are scaled, where a page cannot set the film's volume (D754 §1). The lead, on
@@ -6517,3 +6525,5 @@ item, and the owner is given only the steps that table says the lead cannot do (
      whether the page behind stays on Home.
   4. On the bar, press ⏮: report whether the window plays the first episode again, the page staying.
   (`web/apps/web/src/picture-in-picture-kept.ts`, `web/apps/web/src/now-playing-bar.tsx`)
+  Withdrawn 2026-12-21, obsolete by D773 §1: picture-in-picture is off in every browser until its
+  redesign, and its code with it; nothing is left to walk.

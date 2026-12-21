@@ -517,8 +517,8 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
 
 /**
  * The stage, where the page shows it: none for one whose picture is in an inert part of the page, a
- * Play page kept under the page its ← went to while its film plays in picture-in-picture (R41,
- * kept-page.tsx), whose keys are that page's.
+ * playback readied to take over from the one on screen (play.tsx's PlayLayer), whose keys are the
+ * shown one's.
  */
 function shownOnly(stage: PlayerStage | undefined): PlayerStage | undefined {
   return stage?.picture.closest("[inert]") === null ? stage : undefined;

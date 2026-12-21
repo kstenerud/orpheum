@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "@orpheum/sdk/gen/api";
-import { use, useMemo, type JSX, type ReactNode, type RefObject } from "react";
+import { use, useMemo, type JSX, type ReactNode } from "react";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { useBackTarget } from "./input-told.ts";
 import { PlayUpwardContext } from "./play-upward.ts";
 import { BackArrow } from "./player-back.tsx";
-import { videoHeldBy } from "./player-back-press.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLibraryContext } from "./up-trail.tsx";
@@ -122,7 +121,6 @@ function routesOf(hrefs: string): Route[] {
 function PlayBack(props: {
   readonly upward: Upward;
   readonly plays: Plays;
-  readonly video: HTMLVideoElement | null;
   readonly isOverlaid: boolean;
   readonly heading: string | undefined;
 }): JSX.Element | null {
@@ -136,24 +134,20 @@ function PlayBack(props: {
       </>
     );
   }
-  return props.isOverlaid ? null : (
-    <BackArrow parent={parent} videoOf={() => props.video} heading={props.heading} />
-  );
+  return props.isOverlaid ? null : <BackArrow parent={parent} heading={props.heading} />;
 }
 
 /**
  * The Play page's top, over children, the player, whose overlay finds its Up by PlayUpwardContext:
  * its ← and the film's name where the controls lie under the film; neither where the overlay
  * draws them over the picture, so the page has one ← (R41); a cast's receiver shows neither
- * (D337 §3). video is the film playing, which ← puts in picture-in-picture; null while none is.
- * Notes on the page's history entry its title's page, which Back or Forward shows in its place.
+ * (D337 §3). Notes on the page's history entry its title's page, which Back or Forward shows in its place.
  * isOpening: the playback opens, no overlay drawn yet, so the top holds the ← in every layout.
  */
 export function PlayTop(props: {
   readonly plays: Plays;
   readonly titleName: string | undefined;
   readonly isOwn: boolean;
-  readonly video: HTMLVideoElement | null;
   readonly isOpening?: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
@@ -164,13 +158,7 @@ export function PlayTop(props: {
   const heading = titleName === undefined || isOverlaid ? undefined : titleName;
   // The film's name inside the ←, one press (the owner, 2026-12-20).
   const top = isOwn ? (
-    <PlayBack
-      upward={upward}
-      plays={plays}
-      video={props.video}
-      isOverlaid={isOverlaid}
-      heading={heading}
-    />
+    <PlayBack upward={upward} plays={plays} isOverlaid={isOverlaid} heading={heading} />
   ) : null;
   return (
     <>
@@ -196,7 +184,7 @@ export function OpeningTop(props: {
   return title === undefined || !props.isOwn ? (
     props.children
   ) : (
-    <PlayTop plays={plays} titleName={title.name} isOwn video={null} isOpening>
+    <PlayTop plays={plays} titleName={title.name} isOwn isOpening>
       {props.children}
     </PlayTop>
   );
@@ -210,18 +198,15 @@ function UpByTheRemote(props: { readonly up: Route }): null {
 
 /**
  * The full-screen overlay's way out and what plays (R51; D367 §6, §8; D407 §1): the player's one ←
- * (BackArrow), "← S1E1 Pilot", the page above a Play page being what plays, the video videoRef holds
- * going into picture-in-picture as the page's ← puts it; a remote's Back hides the overlay first
- * (D407 §5, Q5), and while Up next shows, a press on it puts that away instead (the owner,
- * 2026-11-23). Nothing on a cast's receiver.
+ * (BackArrow), "← S1E1 Pilot", the page above a Play page being what plays; a remote's Back hides
+ * the overlay first (D407 §5, Q5), and while Up next shows, a press on it puts that away instead (the
+ * owner, 2026-11-23). Nothing on a cast's receiver.
  */
-export function OverlayBack(props: {
-  readonly videoRef: RefObject<HTMLVideoElement | null>;
-}): JSX.Element | null {
+export function OverlayBack(): JSX.Element | null {
   const upward = use(PlayUpwardContext);
   const parent = upward === undefined ? undefined : parentOf(upward);
   if (parent === undefined) {
     return null;
   }
-  return <BackArrow parent={parent} videoOf={videoHeldBy(props.videoRef)} isOverTheFilm />;
+  return <BackArrow parent={parent} isOverTheFilm />;
 }

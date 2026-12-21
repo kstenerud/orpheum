@@ -7,11 +7,13 @@ import { isWaitingToPlay, startGateOf } from "@orpheum/sdk/start-gate";
 import { useRef, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BarePlayer } from "./bare-player.tsx";
 import { Stage } from "./film-player.tsx";
 import { answerPlayerCommand } from "./player-commands.ts";
 import { seekAskedEvent, seekRestMs } from "./seek-ahead.ts";
 import { seekAheadOf } from "./seek-ahead-video.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
 
 /** The player's stage, its own video in it, or keptVideo where given, as the page keeps one. */
 function FilmStage(props: { readonly keptVideo?: HTMLVideoElement }): JSX.Element {
@@ -78,6 +80,38 @@ describe("a seek chosen on the stage's video, as the stage lets the video go", (
     vi.advanceTimersByTime(seekRestMs * 4);
     expect(asked).toEqual([]);
     expect(seekAheadOf(kept).shownMs(0)).toBe(0); // the next film's own place
+  });
+});
+
+// D773 §1: no picture-in-picture in any browser until it is redesigned, neither Orpheum's nor the
+// browser's own control on the video.
+describe("every video a film plays in, refusing the browser's picture-in-picture (D773 §1)", () => {
+  it("is the stage's own video", async () => {
+    mounted = await mount(<FilmStage />);
+    const video = mounted.container.querySelector("video");
+    expect(video?.hasAttribute("disablepictureinpicture")).toBe(true);
+  });
+
+  it("is a video the page keeps, placed on the stage", async () => {
+    const kept = document.createElement("video");
+    mounted = await mount(<FilmStage keptVideo={kept} />);
+    expect(mounted.container.contains(kept)).toBe(true);
+    expect(kept.disablePictureInPicture).toBe(true);
+  });
+
+  it("is the bare player's video", async () => {
+    mounted = await mount(
+      withInputLayer(
+        <BarePlayer
+          url="/no-such-media"
+          resumePositionMs={0}
+          soundOffsetMs={0}
+          onBack={() => undefined}
+        />,
+      ),
+    );
+    const video = mounted.container.querySelector("video");
+    expect(video?.hasAttribute("disablepictureinpicture")).toBe(true);
   });
 });
 

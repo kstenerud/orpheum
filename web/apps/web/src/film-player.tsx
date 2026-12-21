@@ -199,6 +199,7 @@ function playingSoundOf(decision: PlaybackDecision): PlayingSound {
  * canvas too, then the page's drawing under it, and the spinner over the video while it waits for
  * data, its bar watched by its ladder's playback (FilmWaitsSpinner); a film on its ladder waiting
  * long at its lowest quality told it probably will not play here (useTellsTooSlowAtLowest, D506 §3).
+ * The video refuses the browser's picture-in-picture, which is off until it is redesigned (D773 §1).
  */
 export function Stage(
   props: FilmParts &
@@ -241,6 +242,7 @@ export function Stage(
             src={props.src}
             controls={props.hasControls}
             playsInline
+            disablePictureInPicture
             onError={(event) => props.onError?.(event.currentTarget.error)}
           />
         ) : (
