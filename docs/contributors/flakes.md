@@ -183,6 +183,23 @@ after its first draw (its own fetches answering), so waiting for a draw is not e
 **Next step:** let the test unmount what the loader drew before it ends (the loader handing its
 root to a test, or the test owning the root it renders into), so no React work outlives the file.
 
+### F15 — `through-discovery.spec.ts:277`, "a guest signed in here joins Watch Together by its link on the discovery's page…", in Firefox
+
+**Seen as:** `expect(locator).toBeVisible() failed` for `getByText(/You'll join as /)` at
+`together-pages.ts:142` (timeout 5000 ms); the page's snapshot was the loader's `Loading…`.
+
+**Occurrences:**
+- 2026-12-21 16:13 UTC, the lead's `make check` (the Stop hook) on main, after the commit telling an
+  answer whose key the link does not prove as not found. The page was still loading, not at a notice:
+  the change refuses no answer this test gets.
+
+**Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
+join page is slow to draw through the discovery and has 5 s under the full tier's load.
+
+**Next step:** if it recurs, time what the guest's page waits on before the join page (locating the
+link's core, then the WebRTC connection) and propose a fix to the slowest; a longer timeout only
+with the owner's say.
+
 ### F14 — `TestAnswer_TellsAConnectionPastItsNetworksShareWhy` (internal/core/rtcapi): a send that met the closed channel failed the test
 
 **Seen as:** `client.go:256: send a request: stream closed`
