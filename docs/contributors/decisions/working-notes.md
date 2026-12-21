@@ -41553,3 +41553,43 @@ I'm in Berlin.").
    Fire TV's stands for it until then.
 
 **Status:** decided.
+
+## D774 — The television has the bar, reached from its navigation panel; the revamp's Stage F findings answered; and Sound moves into 🔊, amending D722 §7, D766, D754 §3 and the plan's Copies to remove
+
+**Decided by the owner** (2026-12-21), answering the rulings and the P1 findings of the revamp's
+Stage F ("TV bottom bar: Agreed." "Ruling 3: Agreed. Ruling 4: Agreed." "1, 2: Need to be fixed."
+"3, 4, 5, 7, 8: Agreed with your recommendations." "6: Let's put it under the 🔊 menu. We'd need to
+change that so it doesn't auto-popup, and the volume control would then have to be a horizontal bar
+or else it would look weird.").
+
+1. **A television has the bar. Amends D722 §7 and D766's "a television draws no bar".** A slim bar at
+   the screen's foot, inside its safe margins (D722 §11): what plays and the pill, no transport (the
+   remote's own keys play and pause). The page's arrows never reach it, so Down in a list of posters
+   only ever moves among them, and the bar covers no focused poster (`coversBottomAttribute`). It is
+   reached from the navigation panel, which Back opens on a top-level page from anywhere (D722 §1):
+   the pill is the panel's last row. OK on it opens the session sheet as a dialog whose arrows stay
+   among its controls; Back closes it to where focus was. A television's title page so again has a
+   way to cast and to start Watch Together.
+2. **`/together` stays as an invited guest's landing and waiting page** (D767); a signed-in person is
+   no longer sent there, waiting where they are, the bar saying the session.
+3. **`/cast-ready` stays** (D364 §5), the receiver's own page between videos; it comes off the
+   plan's Copies to remove.
+4. **A guest who leaves** comes to a page that says so and offers somewhere to go, on every device;
+   never a blank page, nor a lost connection's error.
+5. **Quality's rows are each told apart:** each names its picture's height with its GB per hour
+   ("1080p · 0.9 GB per hour"), and of two rows still alike, one shows.
+6. **A film partly played has "▶ Resume from ‹time›"** as its title page's first press, as before
+   the revamp; the start is had by dragging the timeline back (D773 §3).
+7. **A guest's player is the one player** (D752 §14's same parts): its controls the guest cannot use
+   are hidden, a line says the host controls it, and the old page's codec list and "plays from" line
+   go.
+8. **Sound moves into 🔊. Amends D754 §3's place:** 🔊 opens on a press alone, never on a hover or by
+   itself, and holds a horizontal volume slider, then the sound choices that were ⚙ › Sound
+   (dynamic range, the dialogue boost, and an admin's file timing, still shown to an admin alone).
+   ⚙ keeps Quality and the rest.
+9. **A computer's player fills the space above the bar,** the picture and its controls together, with
+   no frame around it and no empty band between it and the bar.
+10. **A phone held upright** keeps the remote view (D753 §3); its pad fills down to the bar, its
+    buttons larger and in a thumb's reach. On its side the controls are an overlay, as now.
+
+**Status:** decided.
