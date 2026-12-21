@@ -394,9 +394,12 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 	if err != nil {
 		return nil, err
 	}
+	origin, err := server.linkOrigin(dependencies, input.PageOrigin)
+	if err != nil {
+		return nil, err
+	}
 	made, err := dependencies.Together.AddLink(ctx,
-		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote),
-		server.linkOrigin(dependencies, input.PageOrigin))
+		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote), origin)
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a link", err)
 	}
@@ -414,8 +417,12 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 	if err != nil {
 		return nil, err
 	}
+	origin, err := server.linkOrigin(dependencies, input.PageOrigin)
+	if err != nil {
+		return nil, err
+	}
 	made, err := dependencies.Together.AnotherLinkFor(ctx, input.SessionID, principal.UserID, input.MemberID,
-		server.linkOrigin(dependencies, input.PageOrigin))
+		origin)
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a new link for a guest", err)
 	}

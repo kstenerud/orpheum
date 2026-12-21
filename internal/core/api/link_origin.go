@@ -3,6 +3,8 @@
 package api
 
 import (
+	"net/http"
+
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/discovery/proof"
@@ -31,18 +33,37 @@ func (origin *PageOrigin) Resolve(ctx huma.Context) []error {
 
 // linkOrigin is the origin a new link is made at: the discovery's client while one has claimed the
 // server, so the link leads there from anywhere (the protocol's §3.1), else the asking page's (D776
-// §1). Every link is its origin: the link's secret is bound to it (D776 §9, §12). A test names the
-// client origin in place of the discovery's, as it does for crossOrigin.
-func (server *Server) linkOrigin(dependencies *Dependencies, asking PageOrigin) string {
+// §1). A request over WebRTC names no page origin, whose headers saying where it came from are never
+// believed (the security audit's A1): its link is made at the server's public name, and with none it
+// is refused, saying so (the owner, 2026-12-21). Every link is its origin: the link's secret is bound
+// to it (D776 §9, §12). A test names the client origin in place of the discovery's, as it does for
+// crossOrigin.
+func (server *Server) linkOrigin(dependencies *Dependencies, asking PageOrigin) (string, error) {
 	if named := server.namedClientOrigin.Load(); named != nil {
-		return *named
+		return *named, nil
 	}
 	if dependencies.Discovery != nil {
 		if status := dependencies.Discovery.Status(); status.IsPublished() && status.ClientOrigin != "" {
 			if canonical, err := proof.CanonicalOrigin(status.ClientOrigin); err == nil {
-				return canonical
+				return canonical, nil
 			}
 		}
 	}
-	return asking.pageOrigin
+	if canonical, err := proof.CanonicalOrigin(asking.pageOrigin); err == nil {
+		return canonical, nil
+	}
+	if name := dependencies.System.PublicName; name != "" {
+		if canonical, err := proof.CanonicalOrigin("https://" + name); err == nil {
+			return canonical, nil
+		}
+	}
+	return "", noLinkOrigin()
+}
+
+// noLinkOrigin is a link asked for where the server has no origin to make it at: no discovery has
+// claimed it, it has no public name, and the request named no page it came from.
+func noLinkOrigin() *Error {
+	return newError(http.StatusConflict, CodeConflict,
+		"this server has no address to make a link at: no discovery has claimed it and it has no public "+
+			"name (https.domain); make the link from a page at the server's own address")
 }

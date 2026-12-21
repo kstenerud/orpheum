@@ -153,9 +153,12 @@ func (server *Server) createInvitation(ctx context.Context, input *InviteInput) 
 	if err != nil {
 		return nil, err
 	}
+	origin, err := server.linkOrigin(dependencies, input.PageOrigin)
+	if err != nil {
+		return nil, err
+	}
 	id, link, err := dependencies.Auth.Invite(ctx, auth.NewInvitation{
-		Role: auth.Role(input.Body.Role), AdminNote: input.Body.AdminNote,
-		Origin: server.linkOrigin(dependencies, input.PageOrigin),
+		Role: auth.Role(input.Body.Role), AdminNote: input.Body.AdminNote, Origin: origin,
 	})
 	if err != nil {
 		return nil, server.authError(ctx, "invite someone", err)

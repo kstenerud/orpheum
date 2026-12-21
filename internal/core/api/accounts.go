@@ -223,8 +223,11 @@ func (server *Server) issueRegistrationInvitation(
 	if err != nil {
 		return nil, err
 	}
-	invitation, err := dependencies.Auth.IssueRegistrationInvitation(ctx, input.UserID,
-		server.linkOrigin(dependencies, input.PageOrigin))
+	origin, err := server.linkOrigin(dependencies, input.PageOrigin)
+	if err != nil {
+		return nil, err
+	}
+	invitation, err := dependencies.Auth.IssueRegistrationInvitation(ctx, input.UserID, origin)
 	if err != nil {
 		return nil, server.authError(ctx, "make a registration invitation", err)
 	}
