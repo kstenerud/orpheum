@@ -150,6 +150,9 @@ function startPinning(fingerprint: string): Start {
 /** The gate's dead end, which a reach it refused ends at. */
 const deadEnd = "Can't reach the server from this network";
 
+/** What the gate says of an answer whose key the link does not prove (the owner, 2026-12-21). */
+const notTheLinks = "This link doesn't work";
+
 describe("a discovery's gate reaching a link's core over WebRTC (D776 §11, §12)", () => {
   it("takes an answer whose key the link proves, and connects pinning that key", async () => {
     const connected: KeptCore[] = [];
@@ -159,12 +162,28 @@ describe("a discovery's gate reaching a link's core over WebRTC (D776 §11, §12
     expect(connected).toEqual([{ coreId: vectors.coreId, fingerprint: keyOf(0).fingerprint }]);
   });
 
-  it("refuses an answer with no proof, another link's, or other than one SHA-256 fingerprint", async () => {
-    const twoFingerprints = `${oneFingerprint}a=fingerprint:sha-256 EF:02\r\n`;
-    const noSha256 = "v=0\r\na=fingerprint:sha-1 EF:01\r\n";
+  it("says the link doesn't work for an answer with no proof or another link's", async () => {
     for (const answered of [
       await answerOf(oneFingerprint, undefined),
       await answerOf(oneFingerprint, anotherLink),
+    ]) {
+      const connected: KeptCore[] = [];
+      mounted = await mount(
+        <DiscoveryGate start={startPinning("")} parts={partsOf(answered, connected)} />,
+      );
+      const page = mounted.container;
+      await settleUntil(() => page.textContent.includes(notTheLinks));
+      expect(page.textContent).toContain("Ask whoever sent it for a new one");
+      expect(connected).toEqual([]);
+      mounted.unmount();
+      mounted = undefined;
+    }
+  });
+
+  it("refuses an answer with other than one SHA-256 fingerprint", async () => {
+    const twoFingerprints = `${oneFingerprint}a=fingerprint:sha-256 EF:02\r\n`;
+    const noSha256 = "v=0\r\na=fingerprint:sha-1 EF:01\r\n";
+    for (const answered of [
       await answerOf(twoFingerprints, link),
       await answerOf(noSha256, link),
     ]) {
@@ -180,14 +199,14 @@ describe("a discovery's gate reaching a link's core over WebRTC (D776 §11, §12
     }
   });
 
-  it("never replaces a key it pinned with another the link proves", async () => {
+  it("never replaces a key it pinned with another the link proves, saying the link doesn't work", async () => {
     const connected: KeptCore[] = [];
     const parts = partsOf(await answerOf(oneFingerprint, link), connected);
     mounted = await mount(
       <DiscoveryGate start={startPinning(keyOf(1).fingerprint)} parts={parts} />,
     );
     const page = mounted.container;
-    await settleUntil(() => page.textContent.includes(deadEnd));
+    await settleUntil(() => page.textContent.includes(notTheLinks));
     expect(connected).toEqual([]);
   });
 });

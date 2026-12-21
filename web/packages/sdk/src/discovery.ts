@@ -452,7 +452,13 @@ async function offerUnder(
     offerFingerprint: fingerprint,
     sdp: answered.sdp,
   };
-  if (!(await isTheCoresAnswer(signalling, proving, { answered, answer }))) {
+  const whose = await whoseAnswer(signalling, proving, { answered, answer });
+  if (whose === "notTheLinks") {
+    // A key the link does not prove, or not the one pinned, is a link this core cannot be reached
+    // by, told as one the discovery finds no core by (the owner, 2026-12-21; D778 §3).
+    throw new NotFound();
+  }
+  if (whose === "notTheCores") {
     throw new Error(
       "the answer is not the server's own: its key or signature does not match its link",
     );
@@ -479,29 +485,34 @@ async function answeredBy(response: Response): Promise<OfferAnswer> {
 }
 
 /**
- * Whether the answer to an offer proven by proving is the core's: its SDP carrying one SHA-256
- * fingerprint, whatever proved the offer (D776 §12), and proven by the link when the link proved
- * the offer, else signed by the key the link's core is pinned to or held by.
+ * Whose the answer to an offer proven by proving is: the core's when its SDP carries one SHA-256
+ * fingerprint, whatever proved the offer (D776 §12), and the link proves its key when the link proved
+ * the offer, else the key the link's core is pinned to or held by signed it. An answer the link
+ * proved the offer of whose key it does not prove is notTheLinks; any other not the core's,
+ * notTheCores.
  */
-async function isTheCoresAnswer(
+async function whoseAnswer(
   signalling: DiscoverySignalling,
   proving: Proving,
   checked: { readonly answered: OfferAnswer; readonly answer: SignedAnswer },
-): Promise<boolean> {
+): Promise<"theCores" | "notTheLinks" | "notTheCores"> {
   const { answered, answer } = checked;
   if (!hasOneSha256Fingerprint(answer.sdp)) {
-    return false;
+    return "notTheCores";
   }
   if (signalling.byLink !== undefined && isSameProving(proving, signalling)) {
-    return await isProvenByLink(signalling, signalling.byLink, checked);
+    return (await isProvenByLink(signalling, signalling.byLink, checked))
+      ? "theCores"
+      : "notTheLinks";
   }
-  return await verifyAnswer({
+  const isSigned = await verifyAnswer({
     publicKey: fromBase64(answered.publicKey),
     fingerprint: signalling.byLink?.pins.of(signalling.coreId) ?? signalling.fingerprint,
     follow: signalling.follow,
     answer,
     signature: fromBase64(answered.signature),
   });
+  return isSigned ? "theCores" : "notTheCores";
 }
 
 /**

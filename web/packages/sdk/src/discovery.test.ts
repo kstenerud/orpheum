@@ -25,6 +25,7 @@ import {
   isKeyRefused,
   KeyRefused,
   locatedOf,
+  NotFound,
   discoveryAnswerMs,
   DiscoveryUnanswered,
   postToDiscovery,
@@ -413,12 +414,12 @@ describe("a signaller through a discovery", () => {
       expect(pins.of("k7xq2")).toBe(vectors.fingerprint);
     });
 
-    it("refuses an answer whose key the link does not prove, or proves under another link", async () => {
+    it("tells an answer whose key the link does not prove, or proves under another link, as not found", async () => {
       // An answer with no keyProof: JSON leaves out a field that is undefined.
       const unproven = { ...(await signedWith(answer.sdp)), keyProof: undefined };
       for (const answered of [unproven, await signedWith(answer.sdp, linkKey)]) {
         const { pins, signaller } = byLink(answered);
-        await expect(signaller(offer)).rejects.toThrow("not the server's own");
+        await expect(signaller(offer)).rejects.toBeInstanceOf(NotFound);
         expect(pins.of("k7xq2")).toBe("");
       }
     });
@@ -433,10 +434,10 @@ describe("a signaller through a discovery", () => {
       }
     });
 
-    it("refuses a proven key other than the one pinned, and keeps the pin", async () => {
+    it("tells a proven key other than the one pinned as not found, and keeps the pin", async () => {
       const pins = keyPins({ coreId: "k7xq2", fingerprint: "another-fingerprint" });
       const { signaller } = byLink(await signedWith(answer.sdp), pins);
-      await expect(signaller(offer)).rejects.toThrow("not the server's own");
+      await expect(signaller(offer)).rejects.toBeInstanceOf(NotFound);
       expect(pins.of("k7xq2")).toBe("another-fingerprint");
     });
   });
