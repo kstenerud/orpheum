@@ -194,6 +194,13 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
       expect(boxOf(earlier).top).toBeCloseTo(before.top, 0);
       expect(boxOf(earlier).left).toBeCloseTo(before.left, 0);
     }
+    // With no server to keep it, the timing is said not kept, under the row: that moves the stepper
+    // neither, the menu no wider for it.
+    await expect
+      .poll(() => document.querySelector("dialog")?.textContent.includes("timing was not kept"))
+      .toBe(true);
+    expect(boxOf(earlier).top).toBeCloseTo(before.top, 0);
+    expect(boxOf(earlier).left).toBeCloseTo(before.left, 0);
     // Its caption spells the value out under the control, where it moves nothing in the row, and a
     // screen reader hears each value (D538 §9).
     const said = [...document.querySelectorAll("dialog output")].find((each) =>

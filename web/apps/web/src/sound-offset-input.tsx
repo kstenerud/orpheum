@@ -2,6 +2,7 @@
 
 import "./devices-words.ts";
 import "./play-words.ts";
+import "./sound-offset-input.css";
 
 import type { TFunction } from "i18next";
 import { longestSoundOffsetMs } from "@orpheum/player/without-hls";
@@ -103,7 +104,8 @@ export function TimingRow(props: {
 
 /**
  * What a timing says beneath it: that the film cannot play its sound earlier, or a timing not kept,
- * the device's, or a file's (notKeptKey).
+ * the device's, or a file's (notKeptKey). A timing not kept wraps to the width the rest sets, never
+ * widening a menu it shows in, which would move the stepper above it (D538 §9).
  */
 export function TimingNotes(props: {
   readonly isEarlierRefused: boolean;
@@ -118,7 +120,7 @@ export function TimingNotes(props: {
         <p className="play__reason">{t("play.soundOffset.cannotEarlier")}</p>
       ) : null}
       {failure === undefined ? null : (
-        <p className="play__reason">
+        <p className="play__reason sound-offset__not-kept">
           {t(props.notKeptKey ?? "thisDevice.soundOffsetNotKept", {
             problem: problemText(t, failure.cause),
           })}
