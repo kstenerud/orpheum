@@ -437,7 +437,7 @@ function overlayShown(): void {
   }
 }
 
-/** How many drawn things' names start with start: the chips' "Playing on: …", "Watching with: …". */
+/** How many drawn things' names start with start: the pill's "Playing and watching: …", a chip's of old. */
 function chipsShown(start: string): number {
   return [...document.querySelectorAll(`[aria-label^="${start}"]`)].filter(
     (chip) =>
@@ -446,13 +446,13 @@ function chipsShown(start: string): number {
 }
 
 /**
- * That Cast's and Watch Together's chips show once each in full screen, the overlay's, which hides
- * the bar (D753, R13), and their old signs not at all.
+ * That the bar's one pill shows once in full screen, the overlay's, which hides the bar (D753,
+ * D772 §4), and neither the two chips it replaced nor their old signs at all.
  */
 async function expectEachSignOnce(): Promise<void> {
   overlayShown();
-  await expect.poll(() => chipsShown("Playing on: ")).toBe(1);
-  await expect.poll(() => chipsShown("Watching with: ")).toBe(1);
+  await expect.poll(() => chipsShown("Playing and watching: ")).toBe(1);
+  expect(chipsShown("Playing on: ") + chipsShown("Watching with: ")).toBe(0);
   expect(signsShown("Play on")).toBe(0);
   expect(signsShown("Watch Together")).toBe(0);
 }
@@ -515,7 +515,7 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     await expect.poll(() => stage.classList.contains(fillsWindowClass)).toBe(true);
     await expectEachSignOnce();
     expect(
-      stage.querySelector(".player-overlay__buttons [aria-label^='Playing on: ']"),
+      stage.querySelector(".player-overlay__buttons [aria-label^='Playing and watching: ']"),
     ).not.toBeNull();
   });
 
@@ -527,7 +527,7 @@ describe("Cast's and Watch Together's signs, once each (the owner, 2026-11-26)",
     await expect.poll(() => stage.querySelector(".player-overlay")).not.toBeNull();
     await expectEachSignOnce();
     expect(
-      stage.querySelector(".player-overlay__buttons [aria-label^='Watching with: ']"),
+      stage.querySelector(".player-overlay__buttons [aria-label^='Playing and watching: ']"),
     ).not.toBeNull();
   });
 });
