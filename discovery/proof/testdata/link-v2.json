@@ -1,0 +1,35 @@
+{
+  "about": "D776 \u00a712's construction, computed independently of both implementations (Python's hmac/hashlib). IKM is the secret's 29 canonical (lower-case, folded) ASCII characters; b64url is unpadded; answerMessage and publicKey are stand-ins given as bytes, not real ones. secretAsTyped folds to secret.",
+  "cases": [
+    {
+      "origin": "https://0123456789abcdefghjkmnpqrs.orpheum-client.com",
+      "coreId": "0123456789abcdefghjkmnpqrs",
+      "secret": "90npxjygztdqxhj9zprnf7ssht1pk",
+      "secretAsTyped": "9ONPXJYGZTDQXHJ9ZPRNF7SSHTLPK",
+      "prk": "dc90a100a5140fab450513147b769ab634c331c1339d0edff98c32f154b6a3dc",
+      "locateHash": "9WiGocCQh42B1Mt1kSC4iyfzmH7DrNgLkjOdBwzo0uY",
+      "offerFingerprint": "sha-256 01:D4:41:2F:E5:A6:B4:E8:9F:38:45:2B:54:8F:A9:4E:A2:46:2C:C6:1B:A6:70:7E:C5:C5:E0:6A:38:C8:9B:2B",
+      "offerProof": "E1SgVeEDL4R2a3DohxurWk3lVSTyYY1kTTGudbkLTt4",
+      "publicKey": "nJ9BY8qOviwltPILpxlLX4zOfa1krK_4GGu3ASUWCr8",
+      "answerMessage": "b3JwaGV1bS1kaXNjb3ZlcnktdjE6YW5zd2VyCjAxMjM0NTY3ODlhYmNkZWZnaGprbW5wcXJzCm9mZmVyLTAKc2hhLTI1NiAwMTpENDo0MToyRjpFNTpBNjpCNDpFODo5RjozODo0NToyQjo1NDo4RjpBOTo0RTpBMjo0NjoyQzpDNjoxQjpBNjo3MDo3RTpDNTpDNTpFMDo2QTozODpDODo5QjoyQgp2PTANCg",
+      "keyProof": "eFdj1VfE2XaicOoTpsErzqnB4nGzi4FCs8ERaYguP2I",
+      "nonce": "ZI-OGToGwwdn5x-zKkqyq-4txkDalngrk-guPbWo8BY",
+      "directProof": "_magex1qnnFOEz49Ykqd6sHUbswAEmMpNbl5jfAn1rY"
+    },
+    {
+      "origin": "https://home.example:8443",
+      "coreId": "tvwxyz0123456789abcdefghjk",
+      "secret": "z1sjb3jpbvxv44bw3yh1ahdz4xfy3",
+      "secretAsTyped": "Z1SJB3JPBVXV44BW3YH1AHDZ4XFY3",
+      "prk": "90d802f28b6f759e2e2efa6fc55e7f9196ae29b5e997838fba089ff5d044de21",
+      "locateHash": "JCJSSjrmgJsXuq7BAEwi3hqjwdwYN1ZXh_7RuNF52mQ",
+      "offerFingerprint": "sha-256 AB:0C:3A:7C:C7:9C:2A:D5:FF:AA:26:00:C6:DE:2F:DF:F3:40:9F:07:D5:0C:06:35:0D:6C:DE:F5:2B:D3:C4:C9",
+      "offerProof": "A4tlbSuAgIIF_7ILv6Kl5gHSyUbi97WQlAsJvsYYajE",
+      "publicKey": "PQgYbFGLUB9b7UOnSVANK4FEdbwJx1UzXSydpgMQs5U",
+      "answerMessage": "b3JwaGV1bS1kaXNjb3ZlcnktdjE6YW5zd2VyCnR2d3h5ejAxMjM0NTY3ODlhYmNkZWZnaGprCm9mZmVyLTEKc2hhLTI1NiBBQjowQzozQTo3QzpDNzo5QzoyQTpENTpGRjpBQToyNjowMDpDNjpERToyRjpERjpGMzo0MDo5RjowNzpENTowQzowNjozNTowRDo2QzpERTpGNToyQjpEMzpDNDpDOQp2PTANCg",
+      "keyProof": "Q6RQPCpTo7WpNTRCvYa1KP_Hr66WOS71P-leY89Qpyc",
+      "nonce": "CngAlZFyLMhIJcqV7n_6UkKAR-0SyQdgROv-hmX5ZX8",
+      "directProof": "A_nMA0HnMbyDWC9zRQ6vzRTMv2THOeJVoua2BXNdrhQ"
+    }
+  ]
+}

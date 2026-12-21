@@ -6564,3 +6564,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Choose Night mode: report whether staging's log has the receiver asking for the film again with
      it. Then open ⚙: report whether it holds no Sound.
   (`web/apps/web/src/target-menus.tsx`, `web/apps/web/src/cast-remote-choices.tsx`)
+- [ ] **VQ539** — A phone's camera opens a link QR written in upper case, `HTTPS://…/T#…` in QR's
+  alphanumeric mode (D776 §3, §6). The tests read the QR back in a browser; only a real camera says
+  it offers to open the address, and that the address opened works. A camera cannot be pointed by
+  the lead, so the owner, on staging, with a Watch Together link shown on the computer:
+  1. Point the S23's camera at the link's QR: report whether it offers to open it, and whether the
+     page that opens joins the session.
+  2. Do the same with the iPhone 11 Pro Max's camera (the lead's, on the NUC7's desk).
+  3. Where either does not offer it, or opens a page that does not join, say which: the QR then
+     falls back to byte mode in lower case, 37×37 (§6).
+  (`web/apps/web/src/qr-code.tsx`)
