@@ -42025,4 +42025,4 @@ owner, 2026-12-21: "requiring users to clear the browser's storage is not great 
 - 3: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)"), whose membership is gone before its OK
 - 4: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose membership was kept before its join named a site to the dead ends' fallback (D781)"); web/apps/web/src/client-keys.test.ts
 
-**Status:** decided (2026-12-21).
+**Status:** built (2026-12-21), "fix(together): a guest's ended session goes to the site their join named, kept with the membership (D781)".
