@@ -169,8 +169,11 @@ def probing(lookups: list[dict[str, Any]], run: dict[str, Any]) -> list[str]:
         counts = ", ".join(f"{kind} {count}" for kind, count in sorted(found.items(), key=lambda kv: -kv[1]))
         lines.append(f"revert-red at {entry['at']}: {len(files)} files in {entry.get('wallSeconds')} s: {counts}")
         probed = sorted((each for each in files if each.get("found") != "kept"), key=lambda each: -each.get("seconds", 0))
-        lines += [f"  probed {each['path']}: {each.get('seconds')} s, {each.get('verdict', '?')}; {why_probed(each)}"
-                  for each in probed[:PROBED_SHOWN]]
+        for each in probed[:PROBED_SHOWN]:
+            lines.append(f"  probed {each['path']}: {each.get('seconds')} s, {each.get('verdict', '?')}; {why_probed(each)}")
+            lines += [f"    changed by: {subject}" for subject in each.get("changedBy") or []]
+            lines += [f"    {run.get('seconds')} s  {run.get('kind')}" + ("" if run.get("passed", True) else "  failed")
+                      for run in each.get("runs") or []]
     return lines
 
 
@@ -179,7 +182,8 @@ def why_probed(each: dict[str, Any]) -> str:
     if each.get("found") == "stale":
         changed = each.get("changed")
         return f"its verdict was stale, changed since: {changed}" if changed else "its verdict was stale"
-    return each.get("why") or str(each.get("found"))
+    why = each.get("why") or str(each.get("found"))
+    return f"{why} (it was {each['lastWas']} at {each.get('lastAt', '?')[:12]})" if each.get("lastWas") else why
 
 
 def report(target: str, runs: list[dict[str, Any]], decisions: list[dict[str, Any]],

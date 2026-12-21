@@ -139,7 +139,10 @@ class TheReport(unittest.TestCase):
         lookups = [{"at": "2026-12-21T03:10:00+00:00", "wallSeconds": 700, "files": [
             {"path": "a.go", "found": "kept", "seconds": 0.1},
             {"path": "b.ts", "found": "stale", "changed": ["web/x.ts"], "seconds": 300.0, "verdict": "RED_TEST"},
-            {"path": "c.ts", "found": "unprobed", "why": "never probed", "seconds": 200.0}]},
+            {"path": "c.ts", "found": "unprobed", "why": "never probed", "seconds": 200.0},
+            {"path": "e.ts", "found": "unprobed", "why": "its own change has no verdict yet", "lastAt": "abcdef1234567890",
+             "lastWas": "RED_TEST", "seconds": 100.0, "verdict": "CLAIMED", "changedBy": ["feat(web): e"],
+             "runs": [{"kind": "web type check", "seconds": 30.0, "passed": True}]}]},
             {"at": "2026-12-21T03:10:00+00:00", "background": True, "files": [{"path": "d.ts", "found": "kept"}]}]
         page = gate_audit.report("check-pr", runs, decisions, lookups, NOW)
         self.assertIn("2 runs in the last day", page)
@@ -147,9 +150,11 @@ class TheReport(unittest.TestCase):
         self.assertLess(page.index("revert-red\n"), page.index("integration\n"), "longest first")
         self.assertIn("integration: passed before", page)
         self.assertNotIn("another run's", page)
-        self.assertIn("3 files in 700 s", page)
+        self.assertIn("4 files in 700 s", page)
         self.assertIn("probed b.ts: 300.0 s, RED_TEST; its verdict was stale, changed since: ['web/x.ts']", page)
         self.assertIn("probed c.ts: 200.0 s, ?; never probed", page)
+        self.assertIn("probed e.ts: 100.0 s, CLAIMED; its own change has no verdict yet (it was RED_TEST at abcdef123456)\n"
+                      "    changed by: feat(web): e\n    30.0 s  web type check", page, "what changed it and what its probe ran")
         self.assertNotIn("d.ts", page, "the background probe's lookups are not the run's")
 
     def test_a_type_with_no_run_that_day_has_nothing_to_audit(self):
