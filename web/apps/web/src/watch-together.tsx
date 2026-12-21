@@ -14,10 +14,10 @@ import { useServices, useToken } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
 import { useFocusBackOnInvite } from "./together-invite-focus.ts";
 import { useMembership } from "./together-membership.ts";
-import { hostingWords, useInviting } from "./together-inviting.ts";
-import { IssuedLink } from "./together-link.tsx";
+import { InviteInline } from "./together-invite.tsx";
+import { hostingWords } from "./together-inviting.ts";
 import type { Issued } from "./together-inviting.ts";
-import { HostsSessionPanel, MakeLinkInline } from "./together-people.tsx";
+import { HostsSessionPanel } from "./together-people.tsx";
 import { useSessionState } from "./session-store.ts";
 import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
@@ -207,37 +207,6 @@ function EndSession(props: {
   );
 }
 
-/**
- * The invite drawn in the place of the session's controls (D752 §4): making a link, or a link to pass
- * on, their Cancel and Done bringing the controls back.
- */
-function SessionInviteInline(props: {
-  readonly dialog: NonNullable<SessionDialog>;
-  readonly onChanged: () => void;
-  readonly onIssued: (issued: Issued) => void;
-  readonly onInvite: () => void;
-  readonly onClose: () => void;
-}): JSX.Element {
-  const { dialog } = props;
-  if (dialog.kind === "issued") {
-    return <IssuedLink issued={dialog} onInviteAnother={props.onInvite} onDone={props.onClose} />;
-  }
-  return <SessionInvite {...props} />;
-}
-
-/** Invite someone into the session on, its link then to pass on (onIssued). */
-function SessionInvite(props: {
-  readonly onChanged: () => void;
-  readonly onIssued: (issued: Issued) => void;
-  readonly onClose: () => void;
-}): JSX.Element {
-  const inviting = useInviting((issued) => {
-    props.onIssued(issued);
-    props.onChanged();
-  });
-  return <MakeLinkInline {...inviting} onMake={inviting.make} onCancel={props.onClose} />;
-}
-
 /** The session page's own connection to its session, a panel: it plays nothing (TogetherPlays). */
 function usePanelConnection(membership: Membership): ReturnType<typeof useTogether> {
   const token = useToken();
@@ -254,6 +223,34 @@ function HostSound(): JSX.Element {
       <HostVoiceControls />
       <VoicesBalanceSlider />
     </>
+  );
+}
+
+/**
+ * The invite in the place of the host's session's controls (InviteInline), at the link dialog shows
+ * where it is one; each link made shown by showIssued, and the session read again (onChanged).
+ */
+function HostsInvite(
+  props: {
+    readonly dialog: NonNullable<SessionDialog>;
+    readonly onChanged: () => void;
+  } & Pick<ReturnType<typeof useSessionDialog>, "invite" | "showIssued" | "close">,
+): JSX.Element {
+  const { dialog, invite, showIssued, onChanged } = props;
+  return (
+    <InviteInline
+      firstShown={dialog.kind === "issued" ? dialog : undefined}
+      onMaking={invite}
+      onDone={props.close}
+      onIssued={(issued) => {
+        if (issued === undefined) {
+          invite();
+        } else {
+          showIssued(issued);
+          onChanged();
+        }
+      }}
+    />
   );
 }
 
@@ -312,12 +309,12 @@ function SessionView(props: {
   if (dialog !== undefined) {
     return (
       <div className="watch-together__controls" ref={controlsRef}>
-        <SessionInviteInline
+        <HostsInvite
           dialog={dialog}
+          invite={invite}
+          showIssued={showIssued}
+          close={close}
           onChanged={props.onChanged}
-          onIssued={showIssued}
-          onInvite={invite}
-          onClose={close}
         />
       </div>
     );

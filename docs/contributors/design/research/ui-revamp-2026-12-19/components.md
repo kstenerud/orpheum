@@ -77,7 +77,8 @@ Each slice brief lists the files. The whole set, so nothing is left behind:
 - Three Play-on pop-ups (title page picker, cast sign over the film, the bar's cast button).
 - The Watch Together pop-up, its sign over the film and on the cast remote, and the bar's
   "Session ▴".
-- The invite dialog chain (two invite components).
+- The invite dialog chain (two invite components). *Done: `InviteInline` is the one invite, the
+  host's controls' too (`session-sheet-only.test.ts`).*
 - The session panel as its own surface (its contents become Watching with).
 - `/cast-ready` and `/together` as places a person is sent to.
 - The compact phone bar, "Back to video", the breadcrumb and "Back to…" in the player.
