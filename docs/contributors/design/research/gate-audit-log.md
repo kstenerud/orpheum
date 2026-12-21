@@ -121,6 +121,10 @@ leaves none and does not spend the day's mark.
      fifteen runs failed on these alone; perhaps four of those runs, a few minutes, would have been
      saved. It amends the owner's 2026-10-06 choice, hence asked, not built.
 - **Agreed** (the owner, 2026-12-21): (1) and (2).
+- **Built:** (1). Every run of make check, check-turn, check-pr and check-browser records its `tree`
+  (`gate_runs.tree`, which spot now uses too), and `make gate-audit` counts, beside the runs on a tree
+  an earlier run had passed, those again on a tree an earlier run had failed: one fault run again,
+  where a fix loop's runs each have a new tree.
 
 ### 2026-12-21: make check-pr
 

@@ -187,8 +187,8 @@ def why_probed(each: dict[str, Any]) -> str:
 
 
 def repeats(day: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The runs, of those that record their tree (spot), on a tree an earlier run had passed: work a
-    kept pass would have saved."""
+    """The runs, of those that record their tree, on a tree an earlier run had passed: work a kept
+    pass would have saved."""
     passed: set[str] = set()
     again = []
     for run in sorted(day, key=lambda run: run["start"]):
@@ -200,6 +200,24 @@ def repeats(day: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return again
 
 
+def failed_again(day: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The runs on a tree an earlier run had failed and none had passed: one fault run again, not a
+    fix loop's next run, whose tree a fix has changed."""
+    failed: set[str] = set()
+    again = []
+    for run in sorted(day, key=lambda run: run["start"]):
+        tree = run.get("tree")
+        if not tree:
+            continue
+        if tree in failed:
+            again.append(run)
+        if run.get("exit"):
+            failed.add(tree)
+        else:
+            failed.discard(tree)
+    return again
+
+
 def report(target: str, runs: list[dict[str, Any]], decisions: list[dict[str, Any]],
            lookups: list[dict[str, Any]], now: datetime.datetime) -> str:
     """The audit's page for target: its runs of the last day, and the slowest of them laid out."""
@@ -208,13 +226,15 @@ def report(target: str, runs: list[dict[str, Any]], decisions: list[dict[str, An
     if not day:
         return f"make {target}: no run in the day before {now:%Y-%m-%d %H:%M} UTC; nothing to audit."
     slowest = max(day, key=lambda run: run.get("seconds") or 0)
-    again = repeats(day)
+    again, rerun = repeats(day), failed_again(day)
     seconds = [run.get("seconds") or 0 for run in day]
     budget = slowest.get("budget")
     lines = [f"make {target}: {len(day)} runs in the last day, median {median(seconds):.0f} s, "
              f"{sum(1 for run in day if run.get('exit'))} failed."
              + (f" {len(again)} ran on a tree an earlier run had passed, {sum(r.get('seconds') or 0 for r in again)} s."
-                if again else ""),
+                if again else "")
+             + (f" {len(rerun)} ran again on a tree an earlier run had failed, {sum(r.get('seconds') or 0 for r in rerun)} s."
+                if rerun else ""),
              f"The slowest: {slowest['start']} in {slowest.get('worktree')}, {slowest.get('seconds')} s"
              + (f" against a budget of {budget} s" if budget else "") + f", exit {slowest.get('exit')}, load "
              f"{slowest.get('loadBefore')} to {slowest.get('loadAfter')}.", "", "Its steps, longest first "

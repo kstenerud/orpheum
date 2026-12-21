@@ -389,15 +389,6 @@ def say_choices(planned: list[Run], not_run: list[str]) -> None:
         gate_audit.decided("spot", f"not run here: {gap}")
 
 
-def tree_now() -> str | None:
-    """The working tree spot runs on, for its record: a repeat on a tree a spot passed shows in the
-    gate audit (the gate audit of make spot, 2026-12-21)."""
-    try:
-        return working_tree_id()
-    except subprocess.SubprocessError:
-        return None
-
-
 def is_browser_test(path: str) -> bool:
     """Whether path is a browser-mode test, which spot leaves to make check."""
     return ".browser.test." in path
@@ -434,7 +425,7 @@ def main() -> int:
     module, importers = go_importers() if any(p.endswith(".go") for p in paths) else (go_module(), {})
     spot = plan(without_removed_packages(paths), module, importers, readers=go_test_readers(module, go_tests()))
     planned = runs(spot, module, args.base)
-    tree = tree_now()
+    tree = gate_runs.tree()
     tested_from = slow_tests.now()
     with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(planned)))) as pool:
         results = list(pool.map(execute, planned))

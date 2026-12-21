@@ -218,7 +218,7 @@ class Record(unittest.TestCase):
                 mock.patch.object(spot_check, "plan", lambda *a, **k: spot_check.Plan(not_run=["browser tests"])), \
                 mock.patch.object(spot_check, "runs", lambda *a: [web]), \
                 mock.patch.object(spot_check, "journal_web_run", lambda *a: None), \
-                mock.patch.object(spot_check, "working_tree_id", lambda: "tree-1"), \
+                mock.patch.object(spot_check.gate_runs, "tree", lambda: "tree-1"), \
                 mock.patch.object(spot_check.gate_runs, "record", recorded.append), \
                 mock.patch.object(gate_audit, "decided", lambda step, why: said.append((step, why))), \
                 mock.patch.object(sys, "argv", ["spot_check.py"]), mock.patch("sys.stdout"):

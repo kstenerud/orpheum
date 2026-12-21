@@ -163,6 +163,14 @@ class TheReport(unittest.TestCase):
         self.assertIn("2 ran on a tree an earlier run had passed, 60 s.", gate_audit.report("spot", runs, [], [], NOW),
                       "a failed run's tree is no pass to keep")
 
+    def test_it_counts_the_runs_again_on_a_tree_an_earlier_run_had_failed(self):
+        """A fix loop changes the tree each run; one fault run again does not (the gate audit of make
+        check, 2026-12-21)."""
+        runs = [{**run(f"2026-12-21T0{hour}:00:00Z", 30, []), "target": "check", "tree": tree, "exit": code}
+                for hour, tree, code in ((1, "a", 1), (2, "a", 1), (3, "b", 1), (4, "a", 0), (5, "a", 1), (6, "c", 1))]
+        self.assertIn("2 ran again on a tree an earlier run had failed, 60 s.", gate_audit.report("check", runs, [], [], NOW),
+                      "02:00, and 04:00 whose pass was a re-run; not 05:00, the tree having passed since")
+
     def test_a_type_with_no_run_that_day_has_nothing_to_audit(self):
         page = gate_audit.report("spot", [run("2026-12-19T03:00:00Z", 5, [])], [], [], NOW)
         self.assertIn("make spot: no run", page)

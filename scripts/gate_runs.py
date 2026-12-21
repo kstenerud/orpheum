@@ -10,7 +10,7 @@ Each run of `make check` and `make check-pr` (scripts/quiet_gate.py) and of `mak
 every worktree's runs and every way of starting one (the Stop hook, the pre-commit hook, an agent, the
 owner's terminal) land in one record: when it started, its seconds and exit, the worktree, the load
 before and after, the CPU seconds the gate, the sandbox's other work and the host's other work used
-over it (cpu_used), its longest steps, every step with when it began, its seconds and whether it
+over it (cpu_used), the working tree it started on (tree), its longest steps, every step with when it began, its seconds and whether it
 failed (everyStep, D717 §3: the longest steps leave out a step that ran others, revert-red's parts among
 them), and when it failed, the steps that failed and the first tests
 that did (failedSteps, failedTests): a record of times alone could not say which test fails most, so
@@ -37,6 +37,7 @@ from pathlib import Path
 from statistics import median
 
 import last_run
+from check_stamp import working_tree_id
 
 # Each gate's budget in seconds: make check's is makefile.md §4's, spot's D279's, check-pr's the owner's
 # (the Makefile's CHECK_PR_BUDGET_S, which a test holds to this): 300 s for its tiers and 300 s for
@@ -167,6 +168,16 @@ def worktree() -> str:
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=False).stdout.strip()
     return Path(top).name if top else ""
+
+
+def tree() -> str | None:
+    """The working tree a run starts on, for its record: a run on a tree an earlier run passed shows
+    in the gate audit, and a fix loop's runs are told from re-runs of one fault (the gate audits of
+    make spot and make check, 2026-12-21)."""
+    try:
+        return working_tree_id()
+    except subprocess.SubprocessError:
+        return None
 
 
 def files_probed(head: str | None = None) -> int:

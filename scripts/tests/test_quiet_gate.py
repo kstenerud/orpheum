@@ -321,6 +321,7 @@ class Running(unittest.TestCase):
         recorded = [json.loads(line) for line in log.with_name("runs.jsonl").read_text().splitlines()]
         self.assertEqual([(r["target"], r["exit"], [step for step, _ in r["steps"]]) for r in recorded],
                          [("gate", 0, ["slow"])])
+        self.assertRegex(recorded[0]["tree"], r"^[0-9a-f]{40}$", "the tree it ran on, for the gate audit")
 
     def test_each_run_is_recorded_with_every_step_a_failed_one_and_one_that_ran_others_too(self):
         """D717 §3: a run's longest step, which ran others, was in no record."""

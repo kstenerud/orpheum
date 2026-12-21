@@ -346,6 +346,7 @@ def main(argv: list[str]) -> int:
     clock = log.with_name(f"{make_args[0]}.clock")
     clock.write_text("", encoding="utf-8")
     started, load_before, cpu_before = time.time(), gate_runs.load(), gate_runs.cpu_now()
+    tree = gate_runs.tree()
     # Every step under it names this run in what it decides not to run (gate_audit.decided).
     run = gate_audit.run_id(label.removeprefix("make "), gate_runs.started_at(started))
     code, output, read = run_make(make_args, fail_fast, {**os.environ, "STEP_CLOCK": str(clock), gate_audit.RUN: run})
@@ -358,7 +359,7 @@ def main(argv: list[str]) -> int:
                                     "failedTests": gate_runs.failing_tests(read)}
     gate_runs.record({"start": gate_runs.started_at(started), "target": label.removeprefix("make "),
                       "seconds": round(seconds), "exit": code, "worktree": gate_runs.worktree(),
-                      "budget": gate_runs.budget_of(label.removeprefix("make ")),
+                      "tree": tree, "budget": gate_runs.budget_of(label.removeprefix("make ")),
                       "loadBefore": load_before, "loadAfter": gate_runs.load(),
                       "cpu": gate_runs.cpu_used(cpu_before),
                       "steps": [[target, round(took, 1)] for target, took in leaves[:gate_runs.STEPS_KEPT]],
