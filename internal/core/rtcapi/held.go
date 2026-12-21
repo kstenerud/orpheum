@@ -41,6 +41,56 @@ type heldConnection struct {
 	// relayedVia is the address of the relay its selected pair goes through, nil while it goes through
 	// none (relayOf).
 	relayedVia atomic.Pointer[netip.Addr]
+	// reflexive are the public addresses the client's server-reflexive candidates named, as its
+	// connection connected (noteReflexive).
+	reflexive atomic.Pointer[[]netip.Addr]
+}
+
+// ClientReflexive are the public addresses the client of the connection a request over WebRTC came
+// on named in its server-reflexive candidates: where a STUN server saw it, which a relayed
+// connection's own addresses, the relay's, do not say (D770). None for a request over plain HTTP, or
+// a client that named none, as one on a network that lets only TCP reach the relay.
+func ClientReflexive(ctx context.Context) []netip.Addr {
+	held, isHeld := ctx.Value(heldKey{}).(*heldConnection)
+	if !isHeld || held == nil {
+		return nil
+	}
+	if reflexive := held.reflexive.Load(); reflexive != nil {
+		return *reflexive
+	}
+	return nil
+}
+
+// noteReflexive keeps the public addresses the client's server-reflexive candidates in report name.
+func (held *heldConnection) noteReflexive(report webrtc.StatsReport) {
+	if held == nil {
+		return
+	}
+	reflexive := clientReflexiveOf(report)
+	held.reflexive.Store(&reflexive)
+}
+
+// clientReflexiveOf are the distinct addresses of the client's server-reflexive candidates in report,
+// sorted.
+func clientReflexiveOf(report webrtc.StatsReport) []netip.Addr {
+	var found []netip.Addr
+	for _, stats := range report {
+		candidate, isCandidate := stats.(webrtc.ICECandidateStats)
+		if !isCandidate || candidate.Type != webrtc.StatsTypeRemoteCandidate ||
+			candidate.CandidateType != webrtc.ICECandidateTypeSrflx {
+			continue
+		}
+		address, err := netip.ParseAddr(candidate.IP)
+		if err != nil {
+			continue
+		}
+		address = address.Unmap().WithZone("")
+		if !slices.Contains(found, address) {
+			found = append(found, address)
+		}
+	}
+	slices.SortFunc(found, netip.Addr.Compare)
+	return found
 }
 
 // RelayedVia is the address of the relay the connection a request over WebRTC came on goes through,

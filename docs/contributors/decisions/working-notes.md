@@ -41257,7 +41257,7 @@ networks, and "the device remembers" where a network cannot be told by its addre
    latest quality chosen on the core" (`web/apps/web/src/data-cap.test.ts`).
 2: "plays a network the person says is limited, one the core cannot name, …" and "lists, under On
    limited networks, Automatic, then one choice per rung" (`web/apps/web/src/player-menus-more.test.tsx`).
-3: `TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndNoneThroughARelay`
+3: `TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndTheClientsOwnThroughARelay`
    (`internal/core/api/limited_networks_internal_test.go`),
    `TestSetNetworkLimited_IsKeptForThePersonUntilForgottenOrRemoved`,
    `TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten`, "play a network as
@@ -41271,5 +41271,38 @@ networks, and "the device remembers" where a network cannot be told by its addre
 5: "on mobile data is lifted only by the person's word on this device" (`data-cap.test.ts`) and
    "plays the person's quality on mobile data and none on Wi-Fi, …"
    (`player-menus-more.test.tsx`); on a device, VQ528.
+
+**Status:** decided.
+
+## D770 — A relayed connection's network is the one the client's own server-reflexive address names, amending D769 §4
+
+**Decided by the owner** (2026-12-21): asked "'through the relay the server names no network': Why
+is that?", then "yes look into it", then, to the proposal below, "yes".
+
+**Evidence:** production's core logged 280 client connections from 2026-12-14 to 2026-12-21, 7 of
+them relayed. Every one of the 7 offered a server-reflexive candidate (`offered="relay 1; srflx 1"`
+and the like). In 6 both ends went through the relay; in the seventh the address the core took for
+the client's was the relay's own, so the connection's remote address never names the client's
+network. All 7 came in one burst on 2026-12-17 from one address: one case, consistent. They are the
+owner's, whose connections go through the relay whenever they are out on the train (the owner,
+2026-12-21): one person on one kind of network, which says nothing of how other people's connections
+come relayed. A relayed connection's line names the client's server-reflexive candidates, so the
+rule is checked against theirs as their use grows; a field counting each connection's by family was
+proposed and left for now (the owner, 2026-12-21).
+
+1. **Through a relay, a request's network is the one the client's server-reflexive candidates name:**
+   where a STUN server saw it, read from its connection's stats as it connected
+   (`rtcapi.ClientReflexive`), keyed as D769 §3 keys any address.
+2. **Its IPv6 network first, where it named one**, else its IPv4 address, as most direct
+   connections go over IPv6 (production, the same week: 196 of 273).
+3. **None where it named none, or two networks of one family**, which leave its network a guess: the
+   device keeps the word, as D769 §4. A network that lets only TCP reach the relay names none.
+
+**Amends D769 §4**, which named no network for every relayed request.
+
+**Proven by:** 1–3: `TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndTheClientsOwnThroughARelay`
+(`internal/core/api/limited_networks_internal_test.go`); 1:
+`TestClientReflexive_IsWhereTheClientsServerReflexiveCandidatesSayItIs`
+(`internal/core/rtcapi/relayed_why_internal_test.go`).
 
 **Status:** decided.

@@ -3,6 +3,7 @@
 package rtcapi
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -107,6 +108,36 @@ func TestRecordSelectedPath_KeepsTheRelayItsRequestsGoThrough(t *testing.T) {
 		webrtc.ICECandidateTypeSrflx, "198.51.100.4:5000"), time.Second, nil)
 	if relay, isRelayed = RelayedVia(withHeld(t.Context(), held)); isRelayed {
 		t.Errorf("relayed via %v after connecting without a relay; want none", relay)
+	}
+}
+
+// A relayed connection's requests say where the client is by its own server-reflexive candidates, each
+// address once, never the core's own nor a relay's (D770); a request over plain HTTP, none.
+func TestClientReflexive_IsWhereTheClientsServerReflexiveCandidatesSayItIs(t *testing.T) {
+	t.Parallel()
+	server := watchedServer(t, &testutil.Log{}, clocktest.NewFake(time.Unix(1_800_000_000, 0)))
+	held := newHeldConnection(5, time.Unix(0, 0))
+	report := relayedReport(webrtc.StatsICECandidatePairStateFailed)
+	report["rs6"] = webrtc.ICECandidateStats{
+		ID: "rs6", Type: webrtc.StatsTypeRemoteCandidate,
+		CandidateType: webrtc.ICECandidateTypeSrflx, IP: "2001:db8:1:2::9", Port: 5001,
+	}
+	report["rsAgain"] = webrtc.ICECandidateStats{
+		ID: "rsAgain", Type: webrtc.StatsTypeRemoteCandidate,
+		CandidateType: webrtc.ICECandidateTypeSrflx, IP: "198.51.100.4", Port: 5002,
+	}
+	report["ls"] = webrtc.ICECandidateStats{
+		ID: "ls", Type: webrtc.StatsTypeLocalCandidate,
+		CandidateType: webrtc.ICECandidateTypeSrflx, IP: "192.0.2.80", Port: 8443,
+	}
+	server.recordSelectedPath(held, pairOf(webrtc.ICECandidateTypeRelay, "203.0.113.1:40001",
+		webrtc.ICECandidateTypeRelay, "203.0.113.1:40002"), time.Second, report)
+	got := fmt.Sprint(ClientReflexive(withHeld(t.Context(), held)))
+	if want := "[198.51.100.4 2001:db8:1:2::9]"; got != want {
+		t.Errorf("the client's own addresses are %s; want %s", got, want)
+	}
+	if none := ClientReflexive(t.Context()); none != nil {
+		t.Errorf("a request over plain HTTP names %v", none)
 	}
 }
 

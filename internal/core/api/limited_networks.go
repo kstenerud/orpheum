@@ -6,6 +6,8 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/netip"
+	"slices"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/clientnet"
@@ -26,14 +28,15 @@ type limitedNetworkKey struct{}
 const homeNetwork = "home"
 
 // limitedNetworkOf names the network a request came from, as a person's limited networks are kept
-// by (D769): "" where it names none, as through a relay, whose address is the relay's and not the
-// person's, and where the address cannot be read; "home" from home; else the public address the core
-// saw, an IPv4 address whole and an IPv6 one by its /64 (clientnet.Of). The remote is the
-// request's "host:port", or its host alone.
-func limitedNetworkOf(remote string, isHome, isRelayed bool) string {
+// by (D769): "home" from home; else the public address the core saw, an IPv4 address whole and an
+// IPv6 one by its /64 (clientnet.Of). Through a relay, whose address is the relay's and not the
+// person's, it is the network the client's own server-reflexive candidates named (D770,
+// reflexiveNetworkOf). "" where it names none: a relayed client that named no such address, or
+// where the address cannot be read. The remote is the request's "host:port", or its host alone.
+func limitedNetworkOf(remote string, isHome, isRelayed bool, reflexive []netip.Addr) string {
 	switch {
 	case isRelayed:
-		return ""
+		return reflexiveNetworkOf(reflexive)
 	case isHome:
 		return homeNetwork
 	}
@@ -42,6 +45,33 @@ func limitedNetworkOf(remote string, isHome, isRelayed bool) string {
 		host = remote
 	}
 	return clientnet.Of(host)
+}
+
+// reflexiveNetworkOf is the network a relayed client's server-reflexive addresses name (D770): its
+// IPv6 network where it named one, as most of its direct connections go over IPv6 (production,
+// 2026-12-14 to 21: 196 of 273), else its IPv4 address; "" where it named none, or two networks of
+// one family, which leave the network it is on a guess.
+func reflexiveNetworkOf(reflexive []netip.Addr) string {
+	var ipv4, ipv6 []string
+	for _, address := range reflexive {
+		network := clientnet.Of(address.String())
+		switch {
+		case network == "":
+		case address.Unmap().Is4() && !slices.Contains(ipv4, network):
+			ipv4 = append(ipv4, network)
+		case !address.Unmap().Is4() && !slices.Contains(ipv6, network):
+			ipv6 = append(ipv6, network)
+		}
+	}
+	switch {
+	case len(ipv4) > 1 || len(ipv6) > 1:
+		return ""
+	case len(ipv6) == 1:
+		return ipv6[0]
+	case len(ipv4) == 1:
+		return ipv4[0]
+	}
+	return ""
 }
 
 // withLimitedNetwork is ctx noting network, the network its request came from, where it names one.

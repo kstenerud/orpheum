@@ -58,7 +58,7 @@ func (server *Server) SetAwayPort(port int) {
 // which is away whatever its address (D593 §2); while the house's HTTPS port answers the internet,
 // no address is home, this machine's port alone (D593 §5); for a request over WebRTC, rtcapi's
 // judgement of its connection's pair, which counts a direct pair from home alone (D439). It notes the
-// network the request came from too, as a person's limited networks are kept by (D769). A direct
+// network the request came from too, as a person's limited networks are kept by (D769, D770). A direct
 // request from home teaches the address at home on the way (D452 §3).
 func (server *Server) markingHome(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -70,7 +70,8 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(request.Context(), homeKey{}, isHome)
 		_, isRelayed := rtcapi.RelayedVia(ctx)
-		ctx = withLimitedNetwork(ctx, limitedNetworkOf(request.RemoteAddr, isHome, isRelayed))
+		network := limitedNetworkOf(request.RemoteAddr, isHome, isRelayed, rtcapi.ClientReflexive(ctx))
+		ctx = withLimitedNetwork(ctx, network)
 		if named := server.learnAddressAtHome(request, isHome); named.IsValid() {
 			ctx = context.WithValue(ctx, namedAtHomeKey{}, named)
 		}

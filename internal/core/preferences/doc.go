@@ -28,12 +28,13 @@
 //     1296 kbit/s, until they choose one, 0 for no limit, below 0 refused, and a kept value this build
 //     cannot read is the default. A network they said is limited is kept for them alone, by the
 //     network the core saw them on (an IPv4 address whole, an IPv6 one by its /64, "home" from home,
-//     none through a relay), until they say it is not, and goes with them when they are removed
-//     (D769). Enforced by TestLimitedKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing,
+//     through a relay the client's own server-reflexive address, else none), until they say it is
+//     not, and goes with them when they are removed (D769, D770). Enforced by
+//     TestLimitedKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing,
 //     TestSetNetworkLimited_IsKeptForThePersonUntilForgottenOrRemoved,
 //     TestPreferences_APersonsQualityForLimitedNetworksIsKeptByTheCore,
 //     TestPreferences_ANetworkSaidLimitedIsRememberedForThePersonUntilForgotten and
-//     TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndNoneThroughARelay (internal/core/api).
+//     TestLimitedNetworkOf_IsTheAddressTheCoreSawOrHomeAndTheClientsOwnThroughARelay (internal/core/api).
 //   - A file's sound offset is an admin's alone, every person's; a person keeps none of their own,
 //     and an old row of one is read by nothing; 0 leaves no row. A copy's fold gives the file kept
 //     every person's where it has none (D537, D754 §3). Enforced by

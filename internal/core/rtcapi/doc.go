@@ -174,6 +174,10 @@
 //   - RelayedVia tells the handler the address of the relay a request's connection goes through, as
 //     its selected pair last said, and none for a pair through none (D761 §6).
 //     TestRelayedVia_SaysTheRelayTheRequestsConnectionGoesThrough.
+//   - ClientReflexive tells the handler the public addresses the client's own server-reflexive
+//     candidates named as its connection connected, never the core's nor a relay's: where it is when
+//     its connection's addresses are the relay's (D770).
+//     TestClientReflexive_IsWhereTheClientsServerReflexiveCandidatesSayItIs.
 //   - A connection grants nothing: each request carries its own sign-in, and the offer endpoint
 //     answers only a signed-in client (internal/core/api's
 //     TestRTCOffer_ASignedInClientReachesTheAPIOverDataChannels).
