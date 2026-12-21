@@ -22572,6 +22572,7 @@ research, §5); keeping one hold for every link (the owner's report).
 - 3: web/packages/player/src/steadiness.test.ts ("a climb that falls back within twice its hold raises the level and doubles the hold"; "relaxes one level for each ten minutes without a swing or a drop"), web/packages/player/src/abr-trust.test.ts ("a climb that falls back within twice its hold raises the level, and the next climb waits twice as long, one quality")
 - 4: web/packages/player/src/steadiness.test.ts ("a second drop within ten minutes raises the level"), web/packages/player/src/link-estimate.test.ts ("a varying link is targeted near its slowest samples"), web/packages/player/src/abr-trust.test.ts ("counts each Watch Together player's drops as its own")
 - 5: web/packages/player/src/abr.test.ts ("notes each change of its ceiling with why and what it rests on"; "tells the page its last samples"), web/packages/player/src/diagnosis.test.ts ("keeps the link's last samples apart from its steps"), web/packages/player/src/report.test.ts ("tells a stall the link's last samples apart from its steps"), web/apps/web/src/play-state.test.ts ("sends the link's last samples with a seek apart from its steps"), internal/core/api/stall_report_test.go (TestReport_TheLinksSamplesAreLoggedApartFromTheSteps)
+- 6: web/packages/player/src/abr.test.ts ("notes its link for the server's log: its prior, each sample with its expected time and its bound's, each chunk given up or stuck and what carried it (P6)"), internal/core/api/stall_report_test.go (TestReport_TheLinksNotesAreLoggedWithWhatCarriedEachStuckChunk)
 - Q2: internal/core/playback/speeds_test.go (TestLinkSteadiness_IsKeptBesideTheSpeedAndRelaxesAnHourAtATime, TestLinkSteadiness_RelaxesAsOftenAsItsSettingSays), internal/core/playback/playback_timing_test.go (TestRefreshTiming_IsTheSettingsAndInterestLapsesByIt), internal/core/api/start_lower_test.go (TestPlayback_ADeviceStartsAtTheSteadinessItsLastPlaybackOnTheNetworkReported), web/packages/player/src/steadiness.test.ts ("starts at the level its device last ended at"), web/packages/player/src/abr-trust.test.ts ("starts at the level its device last ended at, told as it starts and at each change"), web/packages/player/src/chunked.test.ts ("is the one its offer says"), web/packages/player/src/report.test.ts ("sends the steadiness level with every report"), web/apps/web/src/play-state.test.ts ("tells, with each report, the steadiness level"), web/apps/web/src/moving-down.test.ts ("starts at the steadiness level the offer says")
 
 **Status:** Built 2026-10-27, in the player (`web/packages/player/src`: `abr.ts`, `link-estimate.ts`,
@@ -23679,7 +23680,7 @@ rail).
    libraries reach (D363) shows on Home while any library of the person's that reaches it is left in.
 
 **Proven by:**
-- 1: TestPass_AFilmAndASeriesAreDatedByTheirSourcesDayElseTheirYear, TestMatch_AFilmIsDatedByItsProvidersReleaseDate, TestFetchAndParse_AFilmsDetails, TestSeries_FetchParseAndItsSeasons, TestMigrate_Step0061DatesEachTitleAndSeriesByItsYear, TestBrowse_EverySortRunsEitherWayAndWhatHasNoDateIsLast; VQ83
+- 1: TestPass_AFilmAndASeriesAreDatedByTheirSourcesDayElseTheirYear, TestMatch_AFilmIsDatedByItsProvidersReleaseDate, TestFetchAndParse_AFilmsDetails, TestSeries_FetchParseAndItsSeasons, TestBrowse_EverySortRunsEitherWayAndWhatHasNoDateIsLast; VQ83
 - 2: TestBrowse_EverySortRunsEitherWayAndWhatHasNoDateIsLast, TestBrowse_OtherVideosRunEitherWay, web/apps/web/src/library-browse.test.tsx, alphabet-rail.test.tsx, router.test.ts; VQ83
 - 3: TestBrowse_EverySortRunsEitherWayAndWhatHasNoDateIsLast (pages of two across the dated and the undated, both ways)
 - 4: TestBrowse_ZToAFromANameStartsAtTheLastTitleBeforeIt, web/apps/web/src/alphabet-rail.test.tsx ("the rail follows a name sort's direction"), library-browse.test.tsx; VQ83
@@ -23992,7 +23993,7 @@ arrow; Down on the video goes into the bar, which lies over the video where no a
 looks; a tap shows the bar and does not pause; `VolumeRange` stays the slider for a volume, beside
 `Timeline`; Watch Together's viewer keeps the browser's controls and the settings rows' and Talk's
 icon buttons keep their own (both named in `player-widgets.test.ts` as waiting), for the batches of
-§5. Not seen on a device yet (VQ85).
+§5; §5 not built. Not seen on a device yet (VQ85).
 Revised for the phone's banner (the owner, 2026-10-28): "the top icons on the phone feel too far
 apart, regardless of the available real estate. Try putting them about 1/4 closer to each other". Below
 600 pixels wide, the status tray's signs and the menu's icon stand three quarters of a fingertip
@@ -24001,7 +24002,7 @@ square (app-shell.browser.test.tsx measures the phone's, player-widgets.browser.
 from a tablet up).
 
 **Proven by:**
-- 1: web/apps/web/src/colour-tokens.test.ts, icon-button.test.tsx, timeline.test.tsx, player-controls.test.tsx, play-castee-controls.test.tsx, tv-controls.test.tsx, player-widgets.browser.test.tsx, ui-gallery.test.tsx; VQ85 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
+- 1: web/apps/web/src/colour-tokens.test.ts, icon-button.test.tsx, timeline.test.tsx, player-controls.test.tsx, play-castee-controls.test.tsx, player-overlay.test.tsx, player-widgets.browser.test.tsx, ui-gallery.test.tsx; VQ85 (the cast remote's tests moved to the Play page over the castee or ended by D555 §5, §8)
 - 2: web/apps/web/src/page-controls.test.tsx, input-player.browser.test.tsx (the walk reaching every control, Space on the video and the bar), player-commands.test.tsx; VQ85
 - 3: web/apps/web/src/player-widgets.browser.test.tsx ("is a submit button's size and shape, in the accent")
 - 4: web/apps/web/src/player-widgets.test.ts
@@ -24036,14 +24037,14 @@ and stopped early counted as unfinished again, and a series' progress and Next U
 6. **No switch to hide the marks yet**; it waits until someone asks.
 
 **Proven by:**
-- 1: internal/core/api/watched_test.go (TestWatched_APlayToItsFinishMarksItWatchedAndARestartKeepsIt: past 90% of a known length, to the end of an unknown one, never unattended or far into an unknown length, still watched after a restart), internal/store/migrate_0062_test.go (TestMigrate_Step0062KeepsWatchedWhatWasFinished); VQ89
+- 1: internal/core/api/watched_test.go (TestWatched_APlayToItsFinishMarksItWatchedAndARestartKeepsIt: past 90% of a known length, to the end of an unknown one, never unattended or far into an unknown length, still watched after a restart); VQ89
 - 2: web/apps/web/src/status-cues.test.tsx ("mark what its person watched with the white check…"), watched-mark.test.tsx (the rows, nothing faded), ui-gallery.test.tsx, icon.test.tsx, colour-tokens.test.ts; TestWatched_AnExtraIsNeverMarkedAndAnUndoCannotBeOfTheFuture; VQ89
 - 3: TestWatched_ASeasonOrASeriesIsMarkedByHandAndCheckedOnceEveryEpisodeIs; watched-mark.test.tsx (a season's row); VQ89
 - 4: TestWatched_AMarkByHandIsAFreshStartAndUndoPutsItBack, TestWatched_ASeasonOrASeriesIsMarkedByHandAndCheckedOnceEveryEpisodeIs, TestWatched_ASeriesNotReachedIsNoSuchSeriesToMark, TestReach_ALibraryTakenBackIsGoneAtTheNextRequestEverywhere; watched-mark.test.tsx ("marks a film watched at once…", the season and the series); VQ89 (by remote)
-- 5: TestWatched_RestartingAFinishedEpisodeKeepsTheSeriesWhereItWas, TestBrowse_AListShowsHowFarThePersonIsThroughEach, TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds, TestMembersAhead_StartAtThePersonsPlaceInTheOrdering, internal/core/interest's TestRaiser_* (Next Up read from the marks)
+- 5: TestWatched_RestartingAFinishedEpisodeKeepsTheSeriesWhereItWas, TestBrowse_AListShowsHowFarThePersonIsThroughEach, TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds, TestMembersAhead_StartAtThePersonsPlaceInTheOrdering, internal/core/interest's TestRaiser_ALookAtASeriesRaisesItsNextUpAlone (Next Up read from the marks)
 - 6: nothing built, as decided
 
-**Status:** Decided 2026-10-27. Built 2026-10-27. The store keeps `title_watched` (step 0062,
+**Status:** Decided 2026-10-27. Built 2026-10-27, §6 not built. The store keeps `title_watched` (step 0062,
 checkpoint 48 unmoved): a person's `watched_at`, NULL while not watched, and `marked_at`, their last
 mark by hand either way; the step keeps watched what was finished until then (a position past the
 household's `finishedAfterPercent` of a known length, a `completed` event, `purged_watching`'s
@@ -26825,6 +26826,13 @@ reaches a copy by a home address it remembers.
 
 **Not protected until built:** production's the production NAS on its return from the 2026-11-06 memory test; the
 owner watches it by hand (orpheum-ops `production/`, "the production NAS coming back").
+
+**Proven by:**
+- 1: TestSession_ASecondInstanceTakesThePlaceOfOneThatDoesNotAnswerAndIsRefusedWhileItDoes
+- 2: TestSignal_AnUnhealthyCoreHoldsNoSignallingConnection
+- 3: TestStep_ACoreRefusedAsACopyStandsAsideUntilAskedAgainOrRestarted, TestDiscovery_OnlyAnAdminHasTheCoreAskAgain, web/apps/web/src/system-discovery.test.tsx ("tells a refused copy that another serves, and asks again only while it stands aside (D437 §3)")
+- 4: TestSignal_TheServingCoreSaysACopyWasRefused, TestSession_TheLastHolderIsAdmittedAtOnceAndAnotherWaitsItsWindow, TestOneCopy_BothWarningsReachTheDiscoveryStatusAndNeedsAttention, web/apps/web/src/cast-start-sign.test.tsx ("tells the serving copy's admin that a copy of the server was refused, from where, leading to Network (D437 §4)"; "tells a refused copy's admin that another copy serves, leading to Network to ask again (D437 §3, §4)"), web/apps/web/src/system-discovery.test.tsx ("tells the serving copy that a copy of it tried to start, from where, and was refused (D437 §4)")
+- 5: TestSession_TheLastHolderIsAdmittedAtOnceAndAnotherWaitsItsWindow, TestSession_TheLastHolderOutlivesARestartAndItsWindowCountsFromIt, TestLoadOrMakeInstallation_MakesTheIDOnceAndKeepsIt, TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys, TestStep_ACoreRefusedWhileTheHolderIsAwayAsksAgainWhenTheDiscoverySays, TestRun_ACoreWhoseNetworkComesBackAsksAtOnce
 
 **Status:** Decided 2026-11-06. Builds in the core (the health ping answer, the refused copy's stop
 and its System page action, both warnings, the installation id, asking at once when the network comes
@@ -30306,7 +30314,7 @@ keeps: "agreed". Amends D518.
 - 1: TestAirPlayGrant_AWatchTogetherGuestsStandsForTheirMembershipsPlayback, TestAirPlayGrant_NoneIsMadeForNoMembership (internal/core/auth/airplay_test.go)
 - 1, 2: TestGuestAirPlayHold_HoldsTheGuestsMembershipAsTheirOneCast (internal/core/together/guest_cast_test.go)
 - 1: web/apps/web/src/together-guest-airplay.test.tsx ("asks its grant by the guest's membership with the playback's media token under a key, hands AirPlay the grant's master path, and asks for no route a guest is refused")
-- 2: TestGuestCastPart_ANewCastReplacesTheGuestsLastCastsCredential (internal/core/together/guest_cast_test.go)
+- 2: TestGuestCastPart_ADevicesNewCastReplacesThatDevicesLastCastAlone (internal/core/together/guest_cast_test.go)
 
 **Status:** decided (2026-11-18). §2 for a Chromecast's part is in "feat(together): a guest's new
 cast replaces their last cast's credential" (`replaceCastCredential`); §1's server half, and §2 for
@@ -36541,6 +36549,11 @@ accepted as built (2026-12-10: "These are fine. If there's a problem we'll deal 
 3. **A line's words that the caption cannot match to the file's runs keep one colour**, the
    line's first.
 
+**Proven by:**
+- 1: web/packages/player/src/subtitle-styling.test.ts ("the colours Simple draws a line in (D656 §1)"), web/packages/player/src/page-caption.test.ts ("Simple draws a line in its file's colours (D656 §1)")
+- 2: web/packages/player/src/subtitle-styling.test.ts ("the syllables Simple lights a karaoke line by (D656 §2)"), web/packages/player/src/page-caption.test.ts ("Simple lights a karaoke line syllable by syllable (D656 §2)")
+- 3: web/packages/player/src/page-caption.test.ts ("draws a karaoke line whose words its syllables do not match whole, in its text's colour"), web/packages/player/src/line-parts.test.ts ("leaves a line whole in its own colour where its words do not match its parts")
+
 ## D657 — Over the whole overlay, JASSUB's subtitles are drawn smaller from the stage's top, not lifted, amending D407 §8
 
 The owner, 2026-12-09, with a picture of a line standing over the page above the film: "the text
@@ -36696,7 +36709,7 @@ times playback; its player stepped up to 1080p, whose run, with two others on th
 
 **Status:** decided. §2 and §3 have code: §2 `MoveOffTooSlow` in `internal/core/chunks/capacity.go`,
 asked by the held chunk's wait in `internal/core/api/chunks.go` (`relayChunkFile`); §3 `evictee` in
-the same file. §1 is not to be built: the owner chose no gate on a step up (below).
+the same file. §1 not built, and is not to be: the owner chose no gate on a step up (below).
 
 1. **A step up waits until the higher quality's run is measured faster than playback; the player
    stays on the quality it has meanwhile.** Not built: a step up is its player's own (hls.js, under
@@ -36724,6 +36737,10 @@ node's slowest allowed speed raised to count its 1080p run too slow: §3 moved t
 down, not the newer 720p run's, and the cast played on with no stall. §2's answer to an awaited
 chunk was not met there, since that node makes chunks far ahead of playback; a node decoding on its
 processors under load, as production's did, is where it shows.
+
+**Proven by:**
+- 2: TestMoveOffTooSlow_MovesTheQualitysPlayersDownWhenItsRunIsMeasuredTooSlow, TestChunks_AWaitForAChunkOfARunMeasuredTooSlowIsAnsweredAtOnceWithTheQualityBelow, web/packages/player/src/chunked.test.ts ("is lowered by a 425 that names one: the core moved the player down at once (D662 §2)")
+- 3: TestKeepRunsFast_CutsTheRunMeasuredTooSlowNotTheNewest
 
 ## D663 — A node's picture is decoded, scaled and encoded on its GPU wherever it has one: VAAPI before Quick Sync, amending D332 §1
 
@@ -38639,6 +38656,8 @@ all red, and its line of three sizes, drawn in one: "Go ahead with your drawing 
   in its colour and its size in em; a line whose words do not match its parts left whole),
   `web/packages/player/src/subtitle-styling.test.ts` (a tag after a line's first words colours its
   part alone)
+- 2: `web/packages/player/src/line-grow.test.ts`, `web/packages/player/src/line-recolour.test.ts` (a
+  line's size and colour over its time, built since by D707)
 
 **Status:** Decided 2026-12-13. It has code: `lineLookOf` and `partsOf` in
 `web/packages/player/src/subtitle-colours.ts`, `drawLineParts` and `splitIntoRuns` in
