@@ -128,10 +128,11 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".navigation__rail"))).toBe(true);
     expect(await pressUntil("{ArrowDown}", () => focusedName() === "You")).toBe(true);
     await press("{Enter}");
+    // Focus lands on the list as its frame is entered, a frame after the list is drawn, as on Server
+    // (D755 §1, listed-pages-focus.ts menuRowIn): waited for, not pressed for. Left from the rail
+    // could never reach it, so a check the moment the list was drawn failed under load (F5).
     await drawn(".listed-pages__list");
-    if (!isFocusIn(".listed-pages__list")) {
-      expect(await pressUntil("{ArrowLeft}", () => isFocusIn(".listed-pages__list"))).toBe(true);
-    }
+    await expect.poll(() => isFocusIn(".listed-pages__list")).toBe(true);
     expect(
       await pressUntil("{ArrowDown}", () => isFocusOnLinkTo("/switch-user") || !isFocusIn("main")),
     ).toBe(true);

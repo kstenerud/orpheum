@@ -89,9 +89,19 @@ on **You** in the rail. OK on You opened the page but left focus on the rail, wh
 for (`if (!isFocusIn(".listed-pages__list"))`); its fallback then presses Left, which from the rail
 cannot reach the page, so once OK leaves focus behind the test can only fail.
 
-**Next step:** find why OK on You sometimes leaves focus on the rail: whether the page moves focus
-into the list only if the list is drawn by then (a race a loaded machine loses), against D755 §1's
-"with focus on the page". If the code is right to leave it, the fallback's key is Right, not Left.
+- 2026-12-21 10:44 UTC, `make check`'s browser steps in the main checkout, at a load falling from
+  ~14 to 7; the one failure of 952 tests, at the same line (133), the test since renamed "…, and
+  Right from the rail goes back to it".
+
+**Seen 2026-12-21 (the code):** focus moves into the list as the frame is entered (listed-pages-focus.ts
+`menuRowIn`), and Server's test beside it waits for that with a poll; this test checked the moment
+the list was drawn, then pressed Left, which from the rail cannot reach it. The check is now a poll,
+with no fallback (`test(web): Switch user's walk waits for focus to land in You's list`); it passed
+in both browsers.
+
+**Next step:** if it fails again at the poll, focus never reached the list: then the code, not the
+test, loses the race, and the entry stays until that is fixed. If it does not recur by the next
+`make check-pr`, remove the entry.
 
 **Named falsely:** 2026-12-21 06:49 UTC, `make check` named F5 for F6's failure: its name is in the
 stderr headers vitest prints for this file's passing tests (F3's **Named falsely**).
