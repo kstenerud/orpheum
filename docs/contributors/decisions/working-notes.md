@@ -41602,12 +41602,19 @@ or else it would look weird.").
     "Waiting on the owner" row 1): on every device, the television too, Play plays on whatever device
     and playback mode the bar's session sheet has selected. Choosing a screen or starting Watch
     together is done only in that sheet.
+12. **🔊 is drawn wherever something in it can be used** (the owner, 2026-12-21, on §8: until now
+    🔊 showed only where the page sets the volume, so a television, a phone or tablet, an iPhone and a
+    cast's remote reached Sound through ⚙ alone, and §8 would have stranded it there), as D754 §6 has
+    it for ⚙. The volume slider shows where 🔊 showed before; elsewhere 🔊 holds the Sound rows alone,
+    and an empty 🔊 is not drawn. ⚙ has no Sound on any device, the cast's remote's included, whose 🔊
+    holds the receiver's Sound rows. A series page's "Next up" still plays from the start and does
+    not say Resume (D743 §4 stands; the owner, the same day).
 
 **Proven by:**
 - 5: web/apps/web/src/player-menus-more.test.tsx ("names each rung's height with its GB per hour, and of two rungs that say the same lists one, the higher (D774 §5)"); web/packages/player/src/abr-data-cap.test.ts ("each say its picture's height where its playlist gives one, none where it does not")
 - 6: web/apps/web/src/title-starts.test.tsx ("says Resume from the point, alone, where its person stopped partway"); web/apps/web/src/title-starts.test.tsx ("draws Resume from in words after Play's triangle where its person stopped partway")
 
-**Status:** §5 and §6 built (2026-12-21); §1, §2, §3, §4, §7, §8, §9, §10 and §11 not built (§3 and §11 keep what is built).
+**Status:** §5 and §6 built (2026-12-21); §1, §2, §3, §4, §7, §8, §9, §10, §11 and §12 not built (§3 and §11 keep what is built).
 
 ## D775 — An arrow goes to the nearest control in its line, keeping its place across a straight run, never to what a container remembers, amending D730 §1, §2 and §5 and D732 §3
 
