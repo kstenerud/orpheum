@@ -41522,3 +41522,34 @@ google.com for now.").
   page staying where it is"
 
 **Status:** decided.
+
+## D773 — Picture-in-picture is off until it is redesigned, From the start is gone for good, and Name this screen and a guest's own screen are built before the release, suspending D764 and D772 §1–§2 and amending D752 §9 and D753 §2
+
+**Decided by the owner** (2026-12-21), answering the readings left by D772's build and the revamp's
+Stage F ("9: The PiP stuff is starting to sound like a complicated mess. Let's just disable PiP for
+now and schedule a redesign later so that we can handle the edge cases rather than reacting to
+them." "Rulings: … 2: Yes." "1: Yes write a decision. The user can just scroll back to the start. 2:
+Guests should be able to do this before I release. 3: I won't be able to check this until next time
+I'm in Berlin.").
+
+1. **No picture-in-picture, in any browser, until it is redesigned.** Orpheum opens none: every
+   browser is treated as one without picture-in-picture (D753 §2, D766 §2), so the player's ← leaves
+   the player with the film stopped and its place kept, and the bar's ▶, ⏮ and ⏭ open the film's
+   Play page. The video also refuses the browser's own (`disablePictureInPicture`), so neither a
+   browser's control nor leaving the tab puts it in a window. **Suspends D764 and D772 §1–§2**, and
+   D753 §2's and D766 §2's picture-in-picture, until the redesign; their other parts stand.
+2. **The redesign** is a later batch of its own (the plan's "Later"): it starts from every case
+   (a film, an episode run, Watch Together, a cast, a closed window, a hidden page's Up next and media
+   keys, each browser's kind) and designs for all of them at once, rather than one at a time as each
+   is met.
+3. **From the start is gone** beside Play (D752 §9): a person who wants the start drags the
+   timeline back to it. **Amends D752 §9**, Play alone standing.
+4. **Name this screen** (R22, the plan's "Waiting on the owner" row 2) is built as its
+   recommendation says: a name per receiver that the account keeps, asked once on the first accepted
+   cast to a screen with none.
+5. **A guest's own screen** (R26): a guest can do from the sheet what a host can with their own
+   screen, before the revamp is released.
+6. **The TCL TV's check** of D753 §4–§5 (VQ504) waits until the owner is where that TV is; the
+   Fire TV's stands for it until then.
+
+**Status:** decided.
