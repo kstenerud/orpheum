@@ -30,9 +30,11 @@ type SessionDescriptionBody struct {
 	SDP  string `json:"sdp"           maxLength:"65536" minLength:"1"`
 }
 
-// RTCOfferInput is a signed-in client's offer.
+// RTCOfferInput is a signed-in client's offer, and the page it came from, which every request over
+// its connection is taken as asking from (PageOrigin).
 type RTCOfferInput struct {
 	AuthorizationHeader
+	PageOrigin
 	Body SessionDescriptionBody
 }
 
@@ -56,7 +58,9 @@ func (server *Server) answerRTCOffer(ctx context.Context, input *RTCOfferInput) 
 	if server.rtc == nil {
 		return nil, newError(http.StatusNotFound, CodeNotFound, "this server takes no WebRTC connections")
 	}
-	answer, err := server.rtc.Answer(ctx, rtcapi.Description{Type: input.Body.Type, SDP: input.Body.SDP})
+	answer, err := server.rtc.Answer(ctx, rtcapi.Description{
+		Type: input.Body.Type, SDP: input.Body.SDP, PageOrigin: input.pageOrigin,
+	})
 	switch {
 	case errors.Is(err, rtcapi.ErrTooManyConnections):
 		return nil, newError(http.StatusTooManyRequests, CodeRateLimited, err.Error())

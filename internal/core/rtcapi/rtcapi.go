@@ -110,10 +110,15 @@ const (
 var ErrTooManyConnections = errors.New("the core holds as many WebRTC connections as it allows")
 
 // Description is a session description as the offer endpoint carries it: "offer" or "answer", and
-// the SDP.
+// the SDP. An offer the core's own endpoint takes names the page that sent it, as that request's
+// browser said (PageOrigin); one a discovery passes on names none.
 type Description struct {
 	Type string
 	SDP  string
+	// PageOrigin is the origin of the page whose direct request carried the offer: its Origin
+	// header, which the browser sets and no script can, else the scheme and host the request reached
+	// the core by. Each request over the connection carries it (PageOriginOf); empty for none.
+	PageOrigin string
 }
 
 // Server answers WebRTC offers, and hands each request a client sends over a data channel to the
@@ -441,19 +446,21 @@ func (server *Server) Answer(ctx context.Context, offer Description) (Descriptio
 	if offer.Type != webrtc.SDPTypeOffer.String() {
 		return Description{}, fmt.Errorf("want an offer, not %q", offer.Type)
 	}
-	return server.answerWith(ctx, *server.engine.Load(), offer.SDP, nil)
+	return server.answerWith(ctx, *server.engine.Load(), offer.SDP, offer.PageOrigin, nil)
 }
 
-// answerWith answers an offer's SDP with a connection of engine's settings, telling onProvenAtHome,
-// unless nil, when the connection proves itself from home.
+// answerWith answers an offer's SDP with a connection of engine's settings, whose requests carry
+// pageOrigin (PageOriginOf), telling onProvenAtHome, unless nil, when the connection proves itself
+// from home.
 func (server *Server) answerWith(
-	ctx context.Context, engine webrtc.SettingEngine, offerSDP string, onProvenAtHome func(ProvenAtHome),
+	ctx context.Context, engine webrtc.SettingEngine, offerSDP, pageOrigin string,
+	onProvenAtHome func(ProvenAtHome),
 ) (Description, error) {
 	mayRelay := offersRelayed(offerSDP)
 	if mayRelay {
 		server.askForRelayCredential(ctx)
 	}
-	connection, asked, err := server.open(engine, onProvenAtHome, mayRelay)
+	connection, asked, err := server.open(engine, pageOrigin, onProvenAtHome, mayRelay)
 	if err != nil {
 		return Description{}, err
 	}
@@ -483,14 +490,15 @@ func (server *Server) makeConnection(
 	return connection, held, nil
 }
 
-// open makes a peer connection of engine's settings, unless the core holds its most connections, its
+// open makes a peer connection of engine's settings, whose requests carry pageOrigin, unless the
+// core holds its most connections, its
 // loggers counting what its SCTP association counts for its end line. One that has not
 // connected within its bound is closed, and so is one past its network's share once it connects. Once
 // it connects, onProvenAtHome, unless nil, is told when it proved itself from home (D356 §1). It asks
 // a relay for an address only when mayRelay (D559 §2), and never one marked failed (D567 §3); asked
 // names the relays it asks.
 func (server *Server) open(
-	engine webrtc.SettingEngine, onProvenAtHome func(ProvenAtHome), mayRelay bool,
+	engine webrtc.SettingEngine, pageOrigin string, onProvenAtHome func(ProvenAtHome), mayRelay bool,
 ) (connection *webrtc.PeerConnection, asked []string, err error) {
 	server.mutex.Lock()
 	defer server.mutex.Unlock()
@@ -555,11 +563,12 @@ func (server *Server) open(
 		remote := func() string { return remoteAddress(connection) }
 		serveChannel(server.ctx, server.handler, channel, remote, server.logger, servedChannel{
 			deadline: server.bounds.requestDeadline, ended: func() { inFlight.Add(-1) },
-			fromHome: func() bool { return server.isDirectlyFromHome(selectedPair(connection), own.held()) },
-			held:     held,
-			paced:    connectionPace{pacer: server.pacer, held: held},
-			turns:    turns,
-			now:      server.clock.Now, answerLingers: server.bounds.answerLingers,
+			fromHome:   func() bool { return server.isDirectlyFromHome(selectedPair(connection), own.held()) },
+			held:       held,
+			pageOrigin: pageOrigin,
+			paced:      connectionPace{pacer: server.pacer, held: held},
+			turns:      turns,
+			now:        server.clock.Now, answerLingers: server.bounds.answerLingers,
 		})
 	}))
 	return connection, asked, nil

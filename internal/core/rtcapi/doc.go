@@ -171,6 +171,10 @@
 //   - The handler believes nothing a request's head says of where it came from: Origin, Host,
 //     Forwarded and X-Forwarded-* are dropped, and IsOverWebRTC tells it the request came over a
 //     channel (the security audit's A1). TestChannel_TheHandlerBelievesNothingTheHeadSaysOfWhereItCameFrom.
+//   - PageOriginOf tells the handler the page origin the connection's offer was answered for
+//     (Description.PageOrigin), which the core's own offer endpoint takes from the browser's word on
+//     that direct request; empty for an offer a discovery passed on.
+//     TestRTCOffer_ALinkAskedForOverTheConnectionIsMadeAtTheOfferingPagesOrigin (internal/core/api).
 //   - RelayedVia tells the handler the address of the relay a request's connection goes through, as
 //     its selected pair last said, and none for a pair through none (D761 §6).
 //     TestRelayedVia_SaysTheRelayTheRequestsConnectionGoesThrough.

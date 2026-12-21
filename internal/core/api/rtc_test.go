@@ -84,6 +84,47 @@ func connectedOverRTC(t *testing.T, harness testHarness, token string) *rtcapite
 	})
 }
 
+// A link asked for over a connection the page offered directly is made at that page's origin, as its
+// offer's browser named it, never at one the channel's head names (the security audit's A1): over
+// WebRTC with no discovery, the owner's direct mode, a link was refused or made at the public name
+// (the owner, 2026-12-21).
+func TestRTCOffer_ALinkAskedForOverTheConnectionIsMadeAtTheOfferingPagesOrigin(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	rtc := rtcapi.New(t.Context(), harness.server.Handler(), slog.New(slog.DiscardHandler))
+	t.Cleanup(func() { _ = rtc.Close() }) //nolint:errcheck // the test is over
+	harness.server.SetRTC(rtc)
+	token := harness.createAdminAndSignIn(t)
+	//nolint:contextcheck // the harness's requests carry the test's context
+	connection := rtcapitest.Connect(t, func(_ context.Context, offer rtcapi.Description) (rtcapi.Description, error) {
+		answered := harness.doWithHeader(t, http.MethodPost, "/rtc/offer", token,
+			http.Header{"Origin": {"https://page.example"}}, map[string]any{"type": offer.Type, "sdp": offer.SDP})
+		var answer api.SessionDescriptionBody
+		if answered.status != http.StatusOK || json.Unmarshal([]byte(answered.body), &answer) != nil {
+			return rtcapi.Description{}, fmt.Errorf("POST /rtc/offer = %d %s", answered.status, answered.body)
+		}
+		return rtcapi.Description{Type: answer.Type, SDP: answer.SDP}, nil
+	})
+	asked, err := json.Marshal(map[string]string{"role": "user", "adminNote": "over webrtc"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := connection.Do(rtcapi.RequestHead{
+		Method: http.MethodPost, Path: api.Prefix + "/invitations",
+		Headers: http.Header{
+			"Authorization": {"Bearer " + token}, "Content-Type": {"application/json"},
+			"Origin": {"https://elsewhere.example"},
+		},
+	}, asked)
+	var invitation api.InviteOutput
+	if made.Head.Status != http.StatusCreated || json.Unmarshal(made.Body, &invitation.Body) != nil {
+		t.Fatalf("POST /invitations over the connection = %d %s; want it made", made.Head.Status, made.Body)
+	}
+	if got, want := invitation.Body.Link.Link, "https://page.example/r#"+invitation.Body.Link.Secret; got != want {
+		t.Errorf("the link made over the connection is %q; want %q, at the page that offered it", got, want)
+	}
+}
+
 // Over WebRTC a page's reads come gzipped where it asks, as over HTTP, from the same compressor, and an
 // answer that carries a credential still never does (D483, D342): every JSON answer over WebRTC came
 // whole, on the links that can least carry it (the slow-link war game, 2026-11-14).

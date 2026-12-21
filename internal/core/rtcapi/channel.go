@@ -90,6 +90,9 @@ type servedChannel struct {
 	// held is the channel's connection's record, which counts its requests and learns whose it is
 	// (NoteClient); nil keeps none.
 	held *heldConnection
+	// pageOrigin is the page origin the connection's offer named, which the request's context
+	// carries (PageOriginOf); empty for none.
+	pageOrigin string
 	// paced is the channel's connection as its request's handler paces it (pacing.Pace), nil for one
 	// the core does not pace.
 	paced pacing.Paceable
@@ -148,6 +151,7 @@ func serveChannel(
 		if served.fromHome != nil {
 			overWebRTC = context.WithValue(overWebRTC, fromHomeKey{}, served.fromHome())
 		}
+		overWebRTC = context.WithValue(overWebRTC, pageOriginKey{}, served.pageOrigin)
 		overWebRTC = withHeld(overWebRTC, served.held)
 		if served.paced != nil {
 			overWebRTC = pacing.WithPaceable(overWebRTC, served.paced)
@@ -312,6 +316,18 @@ type overWebRTCKey struct{}
 func IsOverWebRTC(ctx context.Context) bool {
 	isOver, isMarked := ctx.Value(overWebRTCKey{}).(bool)
 	return isMarked && isOver
+}
+
+// pageOriginKey carries the page origin a request's connection was offered from.
+type pageOriginKey struct{}
+
+// PageOriginOf is the origin of the page whose direct request offered the connection a request came
+// over (Description.PageOrigin): the browser's word on that request, not the page's in this one's
+// head, which is never believed (the security audit's A1). It is empty for a request not over
+// WebRTC, and for a connection a discovery passed the offer of.
+func PageOriginOf(ctx context.Context) string {
+	origin, _ := ctx.Value(pageOriginKey{}).(string) //nolint:errcheck // a type assertion; absent is empty
+	return origin
 }
 
 // isWhereFrom is whether a header names where a request came from: its origin, its host, or a
