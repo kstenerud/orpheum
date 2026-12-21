@@ -20,20 +20,22 @@ import (
 // the connection's local address (D593 §1).
 func TestListenForHTTPS_TakesTheAwayPortBesideTheHTTPSPort(t *testing.T) {
 	t.Parallel()
-	free, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	away := free.Addr().String()
-	if err = free.Close(); err != nil {
-		t.Fatal(err)
-	}
-	listener, err := listenForHTTPS(t.Context(), HTTPSConfig{Listen: "127.0.0.1:0", AwayListen: away},
+	// The away port is the kernel's choice, read back from the listener that took it: a port found
+	// free and then named could be taken by another test between (flakes.md F13).
+	listener, err := listenForHTTPS(t.Context(), HTTPSConfig{Listen: "127.0.0.1:0", AwayListen: "127.0.0.1:0"},
 		slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = listener.Close() }) //nolint:errcheck // test teardown
+	joined, isJoined := listener.(*joinedListener)
+	if !isJoined {
+		t.Fatalf("HTTPS is listened on by %T; want the HTTPS port and the away port joined as one", listener)
+	}
+	if len(joined.listeners) != 2 {
+		t.Fatalf("HTTPS is listened on at %d ports; want 2, the HTTPS port and the away port", len(joined.listeners))
+	}
+	away := joined.listeners[1].Addr().String()
 	accepted := make(chan net.Conn, 1)
 	go func() {
 		if conn, acceptErr := listener.Accept(); acceptErr == nil {

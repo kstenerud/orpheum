@@ -183,6 +183,25 @@ after its first draw (its own fetches answering), so waiting for a draw is not e
 **Next step:** let the test unmount what the loader drew before it ends (the loader handing its
 root to a test, or the test owning the root it renders into), so no React work outlives the file.
 
+### F13 — `TestListenForHTTPS_TakesTheAwayPortBesideTheHTTPSPort` (cmd/orpheum): the away port taken before it is listened on
+
+**Seen as:** `away_port_test.go:34: listen for HTTPS from away on 127.0.0.1:<port>: ... bind:
+address already in use`
+
+**Occurrences:**
+- 2026-12-21 15:28 UTC, the lead's `make check` (the Stop hook) on main, after the D776 locate and
+  fingerprint fix; nothing in that change touches `cmd/orpheum`.
+
+**Read 2026-12-21 (the code):** the test listens on `127.0.0.1:0` to find a free port, closes that
+listener, then has `listenForHTTPS` listen on the freed port as the away port. It runs
+`t.Parallel()`, beside the package's other listening tests and every other package's: between the
+close and the listen, anything binding an ephemeral port can be handed the same one.
+
+**Fixed 2026-12-21** (`test(cmd): the away port's test reads back the port the kernel chose, so no
+other test can take it first`): the away listen is `127.0.0.1:0` too, its port read back from the
+joined listener `listenForHTTPS` returns; the assertions are unchanged. Removed once it has not
+recurred in a week.
+
 ### F12 — `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces` (internal/node/probe): the five places out of order under load
 
 **Seen as:** `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces`, failing with the places
