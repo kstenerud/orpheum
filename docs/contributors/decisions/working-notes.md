@@ -41988,4 +41988,13 @@ the user accidentally closes the browser window. Agreed on the rest".
 8. **`check_claims` reads a decision's whole Status paragraph,** up to its blank line, so a "§n … not
    built" on a wrapped line is seen (the owner, same words).
 
-**Status:** decided (2026-12-21), not built.
+**Proven by:**
+- 1: `TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret`
+- 2: web/apps/web/src/play-group-session.test.tsx ("comes back as the same member by the link it joined by, after the page was closed (D267 §1)"), which asks nothing of the server
+- 3: `TestFailing_SaysARecurringFailureOnceAMinuteWithHowManySinceTheLast`; `TestTogether_RefusedLinksAreLoggedAtDebugOneLineAMinute`
+- 4: `TestMigrate_APersonsLimitedNetworkCapIsCarriedToItsNewAxisByStep0123`; `TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing`
+- 5: web/packages/sdk/src/rtc-pairs.test.ts ("takes a TURN URL's scheme in any case, as the configuration's own test of a relay does (D780 §5)"); web/packages/player/src/history.test.ts ("reads what is loaded ahead as the controller does, a range's end holding nothing (D780 §5)")
+- 6: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended where their Decline would have, to the site the server named at their link's check (D780 §6)")
+- 8: `test_a_status_wrapped_onto_more_lines_is_read_to_its_blank_line` in scripts/tests/test_gates.py
+
+**Status:** built (2026-12-21), "refactor(server): a person's cap on a limited network, and the count of wrong link secrets, are named for what they are (D780 §4)", "fix(together): a link the core holds that admits no one is no wrong secret, and refusals are logged at debug once a minute (D780 §1, §2, §3)", the two "(D780 §5)" refactors, "fix(together): a guest's ended session goes where their Decline would, to the site the server names (D780 §6)", "docs(look-alikes): the route's home by its log path, the e2e link hash and the selected pair are watched (D780 §7)" and "fix(gates): check_claims reads a decision's whole Status paragraph, not its first line (D780 §8)"; §7 not built, being three entries in look-alike-watch-list.md, none of the code's.

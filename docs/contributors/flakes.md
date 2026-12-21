@@ -277,6 +277,8 @@ time the interest is said is the code's to answer.
 - 2026-12-21 03:44 UTC, GitHub CI's `web` job on the push of `docs(research): check-pr's verdicts on
   the D766 batch, needed or tossed`; the one failure of 5467 tests. The same commit's nightly
   `check-everything`, at 09:11 UTC, passed it.
+- 2026-12-21, about 18:00 UTC, the D780 build agent's `make spot` in its worktree, under load (two
+  more test runs waited on the lock): a timeout; it passed alone at once after.
 
 **Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
 (`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one
