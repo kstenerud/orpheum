@@ -17,7 +17,7 @@ import { withServices } from "./test-services.tsx";
 import { feedSession } from "./session-store.ts";
 import type { VoiceInUse } from "./use-voice.ts";
 import { SessionTalk } from "./together-voice.tsx";
-import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
+import { setVoicesBalance } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
 let detach: (() => void) | undefined;
@@ -101,7 +101,7 @@ function offered(target: Element | null, command: string): boolean {
   return event.defaultPrevented;
 }
 
-/** 🔈 drawn and opened, in voice's session or alone. */
+/** 🔊 drawn with its volume and opened, in voice's session or alone. */
 async function openedRow(
   sound: PlayerSound,
   voice: VoiceInUse | undefined,
@@ -112,7 +112,7 @@ async function openedRow(
       <SessionVoiceContext value={voice}>
         <PlayerMenus
           videoRef={createRef()}
-          shown={["sound"]}
+          shown={["volume"]}
           sound={sound}
           onOpenChange={(isOpen) => told.push(isOpen)}
         />
@@ -120,7 +120,7 @@ async function openedRow(
     ),
   );
   mounted = on;
-  const opener = on.container.querySelector("[aria-haspopup][aria-label='Volume']");
+  const opener = on.container.querySelector("[aria-haspopup][aria-label='Sound']");
   await fire(opener, new MouseEvent("click", { bubbles: true }));
   return on;
 }
@@ -129,7 +129,7 @@ function sliders(on: Mounted): HTMLElement[] {
   return [...on.container.querySelectorAll<HTMLElement>("dialog [data-volume-slider]")];
 }
 
-describe("🔈's row of sliders (D440 §2)", () => {
+describe("🔊's volume (D440 §2, D774 §8)", () => {
   it("draws the film's slider alone outside a session", async () => {
     const on = await openedRow(soundNoting([]), undefined);
     expect(sliders(on)).toHaveLength(1);
@@ -160,46 +160,53 @@ describe("🔈's row of sliders (D440 §2)", () => {
     expect(row[1]?.querySelector(".volume-row__mark svg")).not.toBeNull();
     const balance = row[1]?.querySelector<HTMLInputElement>("input[type=range]");
     expect(balance?.getAttribute("aria-label")).toBe("Voices ↔ Film");
-    // Upright, Voices at its top: the balance as it is kept.
+    // Across, Voices at its end: the balance as it is kept, a stop of the d-pad as any slider is.
     expect(balance?.value).toBe("70");
-    expect(balance?.tabIndex).toBe(-1);
+    expect(balance?.classList.contains("volume-range--upright")).toBe(false);
+    expect(balance?.tabIndex).toBe(0);
     expect(on.container.querySelector('[aria-label="Kim\'s voice"]')).toBeNull();
     expect(on.container.querySelector(".person-chip")).toBeNull();
   });
 
-  it("moves along the row at Left and Right, Up and Down stepping the focused slider, the voices' balance and never a person's own, closing past its end", async () => {
+  it("keeps 🔊 open at Right from mute, along its row, and at Left and Right on a slider, which set it; Up and Down step nothing (D774 §8)", async () => {
     const filmSet: (number | boolean)[] = [];
     const gainSet: [number, number][] = [];
-    const told: boolean[] = [];
-    const on = await openedRow(soundNoting(filmSet), voiceNoting(gainSet), told);
-    const mute = on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']");
-    expect(offered(mute, "up")).toBe(true);
-    expect(filmSet).toEqual([0.45]);
-
-    expect(offered(mute, "right")).toBe(true);
-    expect(sliders(on)[1]?.hasAttribute("data-focused")).toBe(true);
-    expect(sliders(on)[0]?.hasAttribute("data-focused")).toBe(false);
-    expect(offered(mute, "up")).toBe(true);
-    expect(offered(mute, "up")).toBe(true);
-    expect(voicesBalance()).toBeCloseTo(0.6);
-    expect(offered(mute, "down")).toBe(true);
-    // From the middle two steps up and one down, each the film's volume's step.
-    expect(voicesBalance()).toBeCloseTo(0.55);
-    expect(voicesGainAt(voicesBalance())).toBeCloseTo(1.3);
-    expect(gainSet).toEqual([]);
-    expect(filmSet).toEqual([0.45]);
-
+    const on = await openedRow(soundNoting(filmSet), voiceNoting(gainSet));
+    const mute = on.container.querySelector<HTMLElement>(
+      "dialog :is(button, [role=button])[aria-label='Mute']",
+    );
+    act(() => {
+      mute?.focus();
+    });
+    expect(offered(mute, "up")).toBe(false);
+    expect(offered(mute, "right")).toBe(false);
     expect(on.container.querySelector("dialog")).not.toBeNull();
-    expect(offered(mute, "right")).toBe(true);
-    expect(on.container.querySelector("dialog")).toBeNull();
-    expect(told.at(-1)).toBe(false);
+
+    const balance = on.container.querySelector<HTMLInputElement>(
+      'dialog input[aria-label="Voices ↔ Film"]',
+    );
+    act(() => {
+      balance?.focus();
+    });
+    expect(offered(balance, "left")).toBe(false);
+    expect(offered(balance, "right")).toBe(false);
+    expect(on.container.querySelector("dialog")).not.toBeNull();
+    expect(gainSet).toEqual([]);
+    expect(filmSet).toEqual([]);
   });
 
-  it("closes at Left from the film's slider, as a pop-up of one control does", async () => {
-    const on = await openedRow(soundNoting([]), voiceNoting([]));
-    const mute = on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']");
+  it("closes at Left from mute, its row's start, as any pop-up does", async () => {
+    const told: boolean[] = [];
+    const on = await openedRow(soundNoting([]), voiceNoting([]), told);
+    const mute = on.container.querySelector<HTMLElement>(
+      "dialog :is(button, [role=button])[aria-label='Mute']",
+    );
+    act(() => {
+      mute?.focus();
+    });
     expect(offered(mute, "left")).toBe(true);
     expect(on.container.querySelector("dialog")).toBeNull();
+    expect(told.at(-1)).toBe(false);
   });
 
   it("shows the phone's buttons' word in the film's slider's place where the page cannot set it", async () => {
@@ -246,8 +253,8 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
     }
   });
 
-  // D740 board 22: the film's group opens with Talk, then 🔈 with the film and each voice.
-  it("stands first in the film's group, before 🔈", async () => {
+  // D740 board 22: the film's group opens with Talk, then 🔊 with the film and the voices.
+  it("stands first in the film's group, before 🔊", async () => {
     const restore = withMicrophone(true);
     try {
       mounted = await mount(
@@ -255,7 +262,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
           <SessionVoiceContext value={voiceNoting([])}>
             <PlayerMenus
               videoRef={createRef()}
-              shown={["sound"]}
+              shown={["volume"]}
               sound={soundNoting([])}
               onOpenChange={() => undefined}
             />
@@ -266,7 +273,7 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
         await Promise.resolve();
       });
       const talk = mounted.container.querySelector(".together-voice__talk--over-video");
-      const volume = mounted.container.querySelector('[aria-label="Volume"]');
+      const volume = mounted.container.querySelector('[aria-label="Sound"]');
       expect(talk).not.toBeNull();
       expect(volume).not.toBeNull();
       expect(

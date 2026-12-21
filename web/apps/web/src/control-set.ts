@@ -79,8 +79,8 @@ export interface ControlSetOf extends QueuePlace {
  *   for a film; no steps (D766 §2, B6).
  * - The pad: every control, previous and next only within a queue, the volume where the screen
  *   reports a level (R43).
- * - The overlay: its way up, previous and next within a queue, the steps and pause, then the sound
- *   and the menus and full screen as the device has them (D407 §2, D440, D538 §8).
+ * - The overlay: its way up, previous and next within a queue, the steps and pause, then 🔊's
+ *   volume and Sound, the menus and full screen as the device has them (D407 §2, D440, D774 §12).
  */
 export function controlSet(of: ControlSetOf): readonly Control[] {
   const shows = { ...transportOf(of), ...formsOwn(of) };
@@ -148,8 +148,8 @@ export function rightsOf(
 }
 
 /**
- * The player's bar's buttons among the controls shown, which PlayerControls draws: the sound is 🔈
- * among the menus (player-menus.tsx), not the bar's mute and slider.
+ * The player's bar's buttons among the controls shown, which PlayerControls draws: the volume and
+ * the Sound are 🔊 among the menus (player-menus.tsx), not the bar's mute and slider.
  */
 export function barControlsOf(shown: readonly Control[]): PlayerControl[] {
   const drawn: Partial<Record<Control, PlayerControl>> = {
@@ -163,18 +163,22 @@ export function barControlsOf(shown: readonly Control[]): PlayerControl[] {
 }
 
 /**
- * The overlay's own buttons on a device: its way up, the sound, the menus and full screen, which a
- * device casting has not, being the remote (R55).
+ * The overlay's own buttons on a device: its way up, 🔊's two parts, the menus and full screen, which
+ * a device casting has not, being the remote (R55). 🔊 is drawn where either part has something in
+ * it, and not where neither has (player-menus.tsx; D774 §12).
  */
 function overlayExtras(device: OverlayDevice): Partial<Record<Control, boolean>> {
   return {
     up: !device.isReceiver,
-    // The sound, 🔈's row of sliders, on a computer with no touch screen where the page sets the
-    // volume; elsewhere only while a session's voices mix with the film (the owner, 2026-11-07, on
-    // D440 §2), never for that on a cast's receiver, whose remote holds its sound (D440 §5).
-    sound:
+    // 🔊's volume sliders, on a computer with no touch screen where the page sets the volume;
+    // elsewhere only while a session's voices mix with the film (the owner, 2026-11-07, on D440 §2),
+    // never for that on a cast's receiver, whose remote holds its sound (D440 §5).
+    volume:
       (!device.isTelevision && !device.isTouch && device.isVolumeSettable) ||
       (device.hasVoicesToMix && !device.isReceiver),
+    // 🔊's Sound rows, the boost, the range and an admin's file timing, on every device but a cast's
+    // receiver, which has no menus (D774 §12, D407 §12).
+    sound: !device.isReceiver,
     subtitles: !device.isReceiver,
     audio: !device.isReceiver,
     more: !device.isReceiver,
@@ -206,6 +210,7 @@ const barOrder: readonly Control[] = [
   "play",
   "seekForward",
   "next",
+  "volume",
   "sound",
   "subtitles",
   "audio",

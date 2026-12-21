@@ -1,60 +1,76 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* 🔈's row of sliders (volume-row.tsx, D440 §2): the film's, then the Voices ↔ Film one (D768 §5),
-   side by side, each upright, the voices' mark at its foot level with the film's mute. */
+/* 🔊's volume rows (volume-row.tsx, D774 §8): the film's, its mark where the voices' follows, mute and
+   its slider across the menu's width; then the Voices ↔ Film one (D768 §5), its slider in line with
+   the film's. */
 .volume-row {
   display: flex;
-  gap: var(--space-1);
-  align-items: flex-end;
-}
-
-.volume-row__slider {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  gap: var(--space-2);
   align-items: center;
-  gap: var(--space-1);
   border-radius: var(--radius-control);
 }
 
-/* The film's own slider and mute keep their look; its mark, where drawn, sits above them in the room
-   the slider keeps at its top otherwise (the owner, 2026-11-23: alone, it touched the pop-up's top). */
-.volume-row__mark + .player-controls__sound--upright {
-  padding-block-start: 0;
+/* The film's mute and slider fill the row, the slider taking what the mute leaves. */
+.volume-row__film .player-controls__sound {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
+/* No margin of the browser's own (Chromium's and Firefox's 2px either side), so the two start in
+   line. */
+.volume-row__film .player-controls__sound .volume-range,
+.volume-row__voices .volume-range {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-inline: 0;
+}
+
+/* In 🔊's pop-up the sliders take the width the menu has at its least and add none of their own:
+   Firefox's slider is wider of itself than Chromium's, and widened the menu past its least. */
+.popover .volume-row__film .player-controls__sound .volume-range,
+.popover .volume-row__voices:not(.volume-row__voices--upright) .volume-range {
+  width: 0;
+}
+
+/* The voices' slider starts where the film's does, past the room its mute takes in the row above. */
+.volume-row__voices:not(.volume-row__voices--upright) .volume-range {
+  margin-inline-start: calc(var(--size-control) + var(--space-2));
+}
+
+/* What the phone's buttons do, in the slider's place: it wraps to the width the menu has, never
+   widening it. */
 .volume-row__buttons {
-  max-width: 8rem;
+  flex: 1 1 auto;
+  contain: inline-size;
   margin: 0;
   font-size: var(--font-size-small);
-  text-align: center;
 }
 
 .volume-row__mark {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: var(--size-control);
   height: var(--size-control);
   color: var(--color-muted);
 }
 
-.volume-row__voices {
+/* On a guest's page while it casts (RemoteVolumeRow): the voices' slider upright, its mark at its
+   foot. */
+.volume-row--on-the-page {
+  align-items: flex-end;
+}
+
+.volume-row__voices--upright {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
   padding: var(--space-2) var(--space-1);
 }
 
-.volume-row__voices .volume-range {
+.volume-row__voices--upright .volume-range {
+  flex: none;
   width: var(--size-control);
-}
-
-/* The browser's focus stays on the film's mute (volume-row.tsx): its ring shows while the film's
-   slider is the one Up and Down move, and the voices' slider's ring while it is. Where the browser
-   asks for more contrast, the mute's ring shows always (focus-ring-contrast.test.ts). */
-@media (forced-colors: none) and (prefers-contrast: no-preference) {
-  .volume-row__film:not([data-focused]) .player-controls__mute button:focus-visible {
-    outline: none;
-  }
-}
-
-.volume-row__voices[data-focused] {
-  outline: var(--focus-ring-width) solid var(--focus-ring-outer-color);
 }

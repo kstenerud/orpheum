@@ -429,7 +429,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
 
   // Plan item 17 (2026-11-02): the buttons hid between presses, and Right meant for Full screen
   // sought the film instead. Their row now stays while focus walks it, and Right never seeks there.
-  // The menus 💬 and ⚙ stand between ⏩ and Full screen (D407 §1, §8; R61).
+  // The menus 🔊, 💬 and ⚙ stand between ⏩ and Full screen (D407 §1, §8; R61; D774 §12).
   it("walks its buttons by Right to Full screen, the film not seeking", async () => {
     const video = await onAFireTv(true);
     const positionAt = standsAt(video, 30);
@@ -449,9 +449,9 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     expect(walked).toEqual([
       "Play",
       "Forward 10 s",
+      "Sound",
       "Audio & subtitles",
       "Settings",
-      "Full screen",
       "Full screen",
       "Full screen",
     ]);

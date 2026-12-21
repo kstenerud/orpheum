@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// 💬 Audio & subtitles and ⚙'s Quality and Sound driven as each device drives them (D538 §8, §10;
-// R61; brief-common's browser tests): a mouse, a finger, the keyboard and a TV remote, on a phone upright and on its
+// 🔊's Sound, 💬 Audio & subtitles and ⚙'s Quality driven as each device drives them (D538 §8, §10;
+// R61; D774 §8; brief-common's browser tests): a mouse, a finger, the keyboard and a TV remote, on a phone upright and on its
 // side, a computer's screen and a television's. Focus shows its ring and never lands on nothing.
 
 import "./tokens.css";
@@ -37,7 +37,7 @@ interface Noted {
   readonly boost: boolean[];
 }
 
-/** The page's ways: a file whose timing is in step, so ⚙ › Sound holds This file, an admin's. */
+/** The page's ways: a file whose timing is in step, so 🔊 holds This file, an admin's. */
 const ways: PlayerMenusWays = {
   fileId: 3,
   soundOffsetMs: 0,
@@ -57,7 +57,7 @@ afterEach(() => {
   window.localStorage.removeItem(limitedKbpsKey);
 });
 
-/** A film of two audio tracks and no subtitles, so ⚙ holds Quality, Sound and Report a problem. */
+/** A film of two audio tracks and no subtitles, so 🔊 holds its Sound rows and ⚙ Quality. */
 function tracksNoting(noted: Noted): PlayerTracks {
   return {
     subtitles: {
@@ -106,7 +106,7 @@ function videoOnTheLadder(): RefObject<HTMLVideoElement | null> {
   return { current: video };
 }
 
-/** Draws 💬 and ⚙ at the screen's bottom right, as the overlay's row ends there. */
+/** Draws 🔊, 💬 and ⚙ at the screen's bottom right, as the overlay's row ends there. */
 async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
   await page.viewport(screen.width, screen.height);
   forgetSoundOffsetSetInThisTab();
@@ -119,7 +119,7 @@ async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
             <PlayerMenusContext value={ways}>
               <PlayerMenus
                 videoRef={videoOnTheLadder()}
-                shown={["audio", "more"]}
+                shown={["sound", "audio", "more"]}
                 onOpenChange={() => undefined}
               />
             </PlayerMenusContext>
@@ -131,8 +131,8 @@ async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
   return noted;
 }
 
-/** The overlay's buttons that open a menu: 💬 and ⚙. */
-type Opener = "Audio & subtitles" | "Settings";
+/** The overlay's buttons that open a menu: 🔊, 💬 and ⚙. */
+type Opener = "Sound" | "Audio & subtitles" | "Settings";
 
 /** The overlay's button that opens the menu named name. */
 function opener(name: Opener): HTMLElement {
@@ -174,7 +174,7 @@ async function closedOnto(name: Opener): Promise<void> {
   await expect.poll(() => document.activeElement).toBe(opener(name));
 }
 
-describe("⚙'s Quality and Sound and 💬, driven by each device (D538, R61)", () => {
+describe("🔊's Sound, ⚙'s Quality and 💬, driven by each device (D538, R61, D774 §8)", () => {
   for (const screen of screens) {
     const at = `${String(screen.width)}×${String(screen.height)}`;
 
@@ -232,9 +232,7 @@ describe("⚙'s Quality and Sound and 💬, driven by each device (D538, R61)", 
       tapOn(row("2.7 GB per hour"));
       await expect.poll(() => document.querySelector("dialog[open]")).toBeNull();
       expect(capsKept()).toEqual([6096]);
-      tapOn(opener("Settings"));
-      await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
-      tapOn(row("Sound: Dialogue boost off"));
+      tapOn(opener("Sound"));
       await expect
         .poll(() => page.getByRole("switch", { name: /^Dialogue boost/u }).query())
         .not.toBeNull();
@@ -278,9 +276,9 @@ describe("⚙'s Quality and Sound and 💬, driven by each device (D538, R61)", 
         await userEvent.keyboard("{Enter}");
         await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
         expect(isRingShown()).toBe(true);
-        // Sound sits below, so Down has a row to leave Quality's for.
+        // Report a problem sits below, so Down has a row to leave Quality's for.
         await userEvent.keyboard("{ArrowDown}");
-        expect(focusedName()).toBe("Sound: Dialogue boost off›");
+        expect(focusedName()).toBe("Report a problem");
         expect(isRingShown()).toBe(true);
         await userEvent.keyboard("{ArrowUp}");
         await userEvent.keyboard("{Enter}");
@@ -305,21 +303,14 @@ describe("⚙'s Quality and Sound and 💬, driven by each device (D538, R61)", 
       }
     });
 
-    it(`walks ⚙ › Sound by a remote's arrows and OK, each row one stop, at ${at}`, async () => {
+    it(`walks 🔊 by a remote's arrows and OK, each row one stop, at ${at}`, async () => {
       const noted = await drawnOn(screen);
       const input = startInput({ goBack: () => false });
       try {
-        opener("Settings").focus();
+        opener("Sound").focus();
         await userEvent.keyboard("{Enter}");
-        await expect.poll(() => focusedName()).toBe("Quality: Automatic›");
-        await userEvent.keyboard("{ArrowDown}");
-        expect(focusedName()).toBe("Sound: Dialogue boost off›");
-        expect(isRingShown()).toBe(true);
-        await userEvent.keyboard("{Enter}");
-        // Sound's list holds no current choice here, so it opens on its Back (PickerScreen).
-        await expect.poll(() => focusedName()).toBe("Back to Sound");
-        await userEvent.keyboard("{ArrowDown}");
-        expect(document.activeElement?.getAttribute("role")).toBe("switch");
+        // OK opens 🔊 on its first row, the boost's, where it holds no volume (D774 §8, §12).
+        await expect.poll(() => document.activeElement?.getAttribute("role")).toBe("switch");
         expect(isRingShown()).toBe(true);
         await userEvent.keyboard("{Enter}");
         expect(noted.boost).toEqual([true]);

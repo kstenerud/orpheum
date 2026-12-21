@@ -41,26 +41,23 @@ afterEach(() => {
 });
 
 describe("the overlay's pop-ups, laid out by a real browser", () => {
-  // The owner, 2026-11-02: "The volume control popup is far too wide."
-  it("draws 🔈's pop-up as wide as its slider and mute, with no Close", async () => {
+  // The owner, 2026-11-02: "The volume control popup is far too wide." D774 §8: its slider lies
+  // across, mute before it, and the pop-up is no wider for it than any menu at its least.
+  it("draws 🔊's volume across, mute before its slider in one row, no wider than a menu at its least, with no Close", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
       withInputLayer(
         <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
           <PlayerMenus
             videoRef={createRef()}
-            shown={["sound"]}
+            shown={["volume"]}
             sound={sound}
             onOpenChange={() => undefined}
           />
         </div>,
       ),
     );
-    // Opened as the mouse that would press it comes to rest on it (R53); its mute is then laid over
-    // the button, so a click after would press the mute. Forced, as popover.browser.test.tsx's:
-    // once it opens under the mouse, the mute over the button fails the hover's check that nothing
-    // covers its target, and the hover retries until it times out (Firefox, 2026-12-19).
-    await userEvent.hover(page.getByRole("button", { name: "Volume" }), { force: true });
+    await userEvent.click(page.getByRole("button", { name: "Sound" }));
     await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
     const popUp = document.querySelector("dialog");
     const controls = popUp?.querySelector(".player-controls__sound") ?? null;
@@ -69,22 +66,12 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
       controls?.querySelector(":is(button, [role=button])") ?? null,
     ];
     expect(popUp?.querySelector(':is(button, [role=button])[aria-label="Close"]')).toBeNull();
-    // The pop-up no wider than what it holds, and that no wider than the slider standing upright or
-    // mute under it.
-    expect(boxOf(popUp).width).toBeLessThanOrEqual(
-      boxOf(controls).width + sidesOf(popUp, "border") + sidesOf(popUp, "padding") + roundingPx,
-    );
-    expect(boxOf(controls).width).toBeLessThanOrEqual(
-      Math.max(
-        boxOf(slider).width + sidesOf(slider, "margin"),
-        boxOf(mute).width + sidesOf(mute, "margin"),
-      ) +
-        sidesOf(controls, "padding") +
-        roundingPx,
-    );
-    // The slider upright, and a fingertip wide, as mute is: no wider than its button.
-    expect(boxOf(slider).width).toBeLessThan(boxOf(slider).height);
-    expect(boxOf(slider).width).toBeLessThanOrEqual(boxOf(mute).width + roundingPx);
+    expect(boxOf(slider).width).toBeGreaterThan(boxOf(slider).height * 3);
+    expect(boxOf(mute).right).toBeLessThanOrEqual(boxOf(slider).left + roundingPx);
+    const middle = (box: DOMRect): number => box.top + box.height / 2;
+    expect(middle(boxOf(slider))).toBeCloseTo(middle(boxOf(mute)), 0);
+    const least = Number.parseFloat(getComputedStyle(drawnIn("dialog")).minWidth);
+    expect(boxOf(popUp).width).toBeLessThanOrEqual(least + sidesOf(popUp, "border") + roundingPx);
   });
 
   // D407 §8: the timing's parts beside what they move, its label in line with the choices' text. The
@@ -171,8 +158,8 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
   // The owner, 2026-11-22: a sound timing is a text label with the stepper right beside it, in the
   // menu's row itself (D538 §8), not a button that opens a pop-up; and, on the owner's TCL TV
   // (2026-11-06), its − and + stay where they are as it steps (D538 §9). The device's timing is This
-  // device's page's now (R62), so ⚙ › Sound's This file, an admin's, is the row (D754 §3).
-  it("is ⚙ › Sound's row This file, its label with the stepper beside it, which stays put as it steps", async () => {
+  // device's page's now (R62), so 🔊's This file, an admin's, is the row (D754 §3, D774 §8).
+  it("is 🔊's row This file, its label with the stepper beside it, which stays put as it steps", async () => {
     await page.viewport(960, 480);
     await openSound();
     const label = [...document.querySelectorAll("dialog span")].find(
@@ -210,7 +197,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     expect(boxOf(said).top).toBeGreaterThanOrEqual(boxOf(earlier).bottom);
   });
 
-  it("reaches ⚙ › Sound's file timing by a remote: Left and Right from its field to − and +, OK steps, Up leaves its row (the owner, 2026-11-22)", async () => {
+  it("reaches 🔊's file timing by a remote: Left and Right from its field to − and +, OK steps, Up leaves its row (the owner, 2026-11-22)", async () => {
     await page.viewport(960, 480);
     const input = startInput({ goBack: () => false });
     try {
@@ -258,12 +245,12 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
   });
 });
 
-// R53: on a computer the speaker is a button whose slider opens as a mouse rests on it.
-describe("🔈 under a mouse (R53)", () => {
-  /** Draws 🔈 at the window's bottom right, and a place far from it a mouse can go to. */
+// D774 §8, amending R53: 🔊 opens on a press alone, never as a mouse rests on it.
+describe("🔊 under a mouse and a finger (D774 §8)", () => {
+  /** Draws 🔊 at the window's bottom right, and a place far from it a mouse can go to. */
   async function speakerDrawn(): Promise<void> {
     await page.viewport(1280, 800);
-    // The mouse taken far first, so a mouse left where 🔈 is drawn by an earlier case opens nothing.
+    // The mouse taken far first, so a mouse left where 🔊 is drawn by an earlier case opens nothing.
     const far = <p style={{ position: "fixed", left: "16px", top: "16px" }}>far</p>;
     const before = await mount(withInputLayer(far));
     await userEvent.hover(page.getByText("far"));
@@ -275,7 +262,7 @@ describe("🔈 under a mouse (R53)", () => {
           <div style={{ position: "fixed", right: "16px", bottom: "16px" }}>
             <PlayerMenus
               videoRef={createRef()}
-              shown={["sound"]}
+              shown={["volume"]}
               sound={sound}
               onOpenChange={() => undefined}
             />
@@ -285,12 +272,12 @@ describe("🔈 under a mouse (R53)", () => {
     );
   }
 
-  /** Whether 🔈's pop-up is open. */
+  /** Whether 🔊's pop-up is open. */
   function isOpen(): boolean {
     return document.querySelector("dialog[open] .player-controls__sound") !== null;
   }
 
-  /** A mouse moved to the window's top left corner, far from 🔈 and its pop-up. */
+  /** A mouse moved to the window's top left corner, far from 🔊 and its pop-up. */
   function mouseMovedAway(): void {
     document.body.dispatchEvent(
       new PointerEvent("pointermove", {
@@ -302,26 +289,19 @@ describe("🔈 under a mouse (R53)", () => {
     );
   }
 
-  it("opens its slider as a mouse rests on it, and closes it as the mouse leaves", async () => {
+  it("opens nothing as a mouse rests on it, and opens at its press, staying open as the mouse leaves", async () => {
     await speakerDrawn();
-    await userEvent.hover(page.getByRole("button", { name: "Volume" }));
-    await expect.poll(isOpen).toBe(true);
-    mouseMovedAway();
-    await expect.poll(isOpen).toBe(false);
-  });
-
-  it("keeps its slider open once pressed, the mouse leaving", async () => {
-    await speakerDrawn();
-    await userEvent.hover(page.getByRole("button", { name: "Volume" }));
-    await expect.poll(isOpen).toBe(true);
-    // Dispatched on the button itself, as a press that lands before the pop-up is drawn over it, and
-    // drawn before the mouse moves, as a hand's press and move are apart.
+    await userEvent.hover(page.getByRole("button", { name: "Sound" }));
+    // eslint-disable-next-line no-restricted-syntax -- proves nothing opens: a frame for an open to land in
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(isOpen()).toBe(false);
     act(() => {
       page
-        .getByRole("button", { name: "Volume" })
+        .getByRole("button", { name: "Sound" })
         .element()
         .dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
+    await expect.poll(isOpen).toBe(true);
     mouseMovedAway();
     // eslint-disable-next-line no-restricted-syntax -- proves the slider stays open: a frame for a close to land in
     await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -331,7 +311,7 @@ describe("🔈 under a mouse (R53)", () => {
   it("opens nothing at a finger's touch resting on it", async () => {
     await speakerDrawn();
     page
-      .getByRole("button", { name: "Volume" })
+      .getByRole("button", { name: "Sound" })
       .element()
       .dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "touch" }));
     // eslint-disable-next-line no-restricted-syntax -- proves nothing opens: a frame for an open to land in
@@ -339,10 +319,10 @@ describe("🔈 under a mouse (R53)", () => {
     expect(isOpen()).toBe(false);
   });
 
-  // The owner, 2026-12-19: 🔈 keeps opening under a resting mouse where a press or a tap opens it too.
+  // The owner, 2026-12-19: 🔈 kept opening under a resting mouse where a press or a tap opens it too.
   it("opens its slider at a finger's tap, which no resting opened first", async () => {
     await speakerDrawn();
-    const button = page.getByRole("button", { name: "Volume" }).element();
+    const button = page.getByRole("button", { name: "Sound" }).element();
     act(() => {
       button.dispatchEvent(
         new PointerEvent("pointerover", { bubbles: true, pointerType: "touch" }),
@@ -506,8 +486,8 @@ function manyTracks(chosen: {
 }
 
 /**
- * Draws ⚙ over the subtitled film's tracks, an admin's, so its Sound holds the file's timing (D754
- * §3) below the boost, and opens Sound (D538 §8, R61).
+ * Draws 🔊 over the subtitled film's tracks, an admin's, so its Sound rows hold the file's timing
+ * (D754 §3) below the boost, as on a television, with no volume (D774 §12), and opens it.
  */
 async function openSound(): Promise<void> {
   mounted = await mount(
@@ -515,7 +495,11 @@ async function openSound(): Promise<void> {
       <IsAdminContext value>
         <PlayerTracksContext value={{ ...subtitledTracks, boost: boostOff }}>
           <PlayerMenusContext value={{ ...ways, fileSoundOffset: { soundOffsetMs: 0 } }}>
-            <PlayerMenus videoRef={createRef()} shown={["more"]} onOpenChange={() => undefined} />
+            <PlayerMenus
+              videoRef={createRef()}
+              shown={["more", "sound"]}
+              onOpenChange={() => undefined}
+            />
           </PlayerMenusContext>
         </PlayerTracksContext>
       </IsAdminContext>,
@@ -524,26 +508,20 @@ async function openSound(): Promise<void> {
   await soundOpened();
 }
 
-/** Opens ⚙, then its Sound. */
+/** Opens 🔊 (D774 §8). */
 async function soundOpened(): Promise<void> {
-  await userEvent.click(page.getByRole("button", { name: "Settings", exact: true }));
-  const entry = [
-    ...document.querySelectorAll<HTMLElement>("dialog[open] .list-box__submenu-entry"),
-  ].find((each) => each.textContent.startsWith("Sound:"));
-  if (entry === undefined) {
-    throw new Error("no Sound in ⚙");
-  }
-  await userEvent.click(entry);
+  await userEvent.click(page.getByRole("button", { name: "Sound", exact: true }));
+  await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
 }
 
-/** A dialogue boost that is off, so ⚙ › Sound has a row above its timing. */
+/** A dialogue boost that is off, so 🔊 has a row above its timing. */
 const boostOff: PlayerTracks["boost"] = {
   isOn: false,
   switchTo: () => undefined,
   problem: undefined,
 };
 
-/** ⚙ › Sound's field of the file's sound timing. */
+/** 🔊's field of the file's sound timing. */
 function soundField(): HTMLInputElement {
   const field = page
     .getByRole("textbox", { name: "This file, in ms: more is later, less is earlier" })

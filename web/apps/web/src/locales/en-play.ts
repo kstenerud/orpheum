@@ -97,7 +97,6 @@ export const enPlay = {
       unknown: "the browser gave no reason",
     },
     boost: "Dialogue boost",
-    boostOff: "Dialogue boost off",
     soundRange: {
       menu: "Dynamic range",
       full: "Full range",

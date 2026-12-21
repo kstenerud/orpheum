@@ -1308,9 +1308,8 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   2026-10-29). A pop-up is as wide as its widest choice or control unwrapped, wherever its button
   is, but no wider than half the screen nor capped under 16rem (`--popover-widest`), a longer one
   wrapping (the owner, 2026-11-03); a line that only informs (`ListNote`) wraps to that width and
-  never widens it (D408 §7); 🔈's grows out of its button, its speaker laid over it and the slider
-  above, where there is room above (Popover's `partOverOpener`); focused on its current
-  place, a place either side of it in view where it has them, and a place of context kept beyond
+  never widens it (D408 §7); 🔊's grows out of its button as every menu over the film does
+  (D774 §8); focused on its current place, a place either side of it in view where it has them, and a place of context kept beyond
   the one focused as it moves (D408 §3); and its opening and closing never move the page. A library's
   page's sort and its files' Show are choosers too (`ActionChooser`), and so, where a
   native `<select>` was, which a television's browser cannot work (the 2026-10-27 widget audit;
@@ -1473,7 +1472,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   computer, and on a phone on its side, the controls are the overlay (`src/player-overlay.tsx`, D407
   §1, §5, D555 §8), its play and pause larger than the rest: its rows, Up and the
   convenience area (Up next, Still watching, when the film ends), the timeline, whose arrows are
-  commands (`data-focus-arrows-are-commands`), and the buttons, ⏮ ⏪ ▶ ⏩ ⏭ and 🔈 💬 🎧 ⁝ ⤢, with
+  commands (`data-focus-arrows-are-commands`), and the buttons, ⏮ ⏪ ▶ ⏩ ⏭ and 🔊 💬 🎧 ⁝ ⤢, with
   the subtitle, audio and more menus (`src/player-menus.tsx`, D407 §8), which hold the film's
   choices in every layout, nothing of them under the film (the owner, 2026-11-26). Held upright out
   of full screen, the controls under the film are the remote's pad (`src/page-controls.tsx`'s
@@ -1482,21 +1481,26 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   with no time the film ends and no sign of Cast or Watch Together (R42, R44;
   `src/play-layout.browser.test.tsx`); a press of play that plays or
   Down from the buttons puts focus on the video so the overlay hides (D407 §6), and + and − show the
-  volume they leave a moment (D407 §10). 🔈 shows where there is mixing to do (`controlsShown`'s
-  `hasVoicesToMix`): always on a computer with no touch screen, and on a television, a touch screen
-  or where the page cannot set the volume only while a session's voices play with the film; it opens one row of sliders
-  (`src/volume-row.tsx`, D440 §2): the film's, marked by a film icon, or where the page cannot set
+  volume they leave a moment (D407 §10). 🔊 is a menu opened by a press alone, never a hover
+  (D774 §8), drawn wherever something in it can be used and never empty (D774 §12): its volume
+  shows where there is mixing to do (`controlsShown`'s `hasVoicesToMix`, `volume`): always on a
+  computer with no touch screen, and on a television, a touch screen or where the page cannot set
+  the volume only while a session's voices play with the film; below it, or alone, are the Sound
+  rows (`sound`, `src/sound-menu.tsx`'s `soundRowsOf`): the dialogue boost, the dynamic range, and
+  an admin's file timing; ⚙ holds no Sound anywhere, and a cast's remote's 🔊 holds the receiver's
+  Sound rows and no film volume of its own (D548 §6). The volume is one row of horizontal sliders
+  (`src/volume-row.tsx`, D440 §2): mute, then the film's, marked by a film icon, or where the page cannot set
   the film's volume (an iPhone) the word that the phone's buttons do in its place; then, in a Watch
   Together session (`SessionVoiceContext`) with others' voices, the one Voices ↔ Film slider
-  (D768 §5), upright, Voices at its top, marked by Watch Together's icon: it scales every other
+  (D768 §5), Voices at its end, marked by Watch Together's icon: it scales every other
   person's voice and never the film (`src/voices-balance.ts`, the SDK's `voicesGain`), silent at the
   Film end, as they come at its middle, at `partnerGainMost` at the Voices end (D768 §2), and it is
   kept on the device (`src/kept-level.ts`, D768 §3), so it moves the voices on an iPhone too, where
-  the film's volume is the buttons'. Left and Right move along the row and close it past either end,
-  Up and Down step the focused slider, a finger drags each. Each person's own volume is in their ⋮
+  the film's volume is the buttons'. Each row is one stop of the d-pad: Right from mute goes to its
+  slider, Left and Right set the slider, Up and Down move between rows, a finger drags each. Each person's own volume is in their ⋮
   as Adjust volume, with Reset, on the host's panel and a guest's alike (`AdjustVolume`, D768 §4);
   the session's Your sound has the same balance as a level slider, Voices at its left, in the film's
-  volume's place (`src/voices-balance-slider.tsx`, D768 §1). Talk sits beside 🔈 in a session on a
+  volume's place (`src/voices-balance-slider.tsx`, D768 §1). Talk sits beside 🔊 in a session on a
   device with a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3).
   `src/volume-row.test.tsx`, `src/voices-balance.test.ts`, `src/has-microphone.test.ts`. A television's player opens full screen; on every other
   device the stage fills the window only in full screen, the page's top bar shown above it out of
@@ -1710,7 +1714,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   (`useCasteeTarget`, `src/castee-target.ts`), its place, play or pause, seeks, sound and the
   choices its menus make, which one entry point draws, `TargetMenus` (`src/target-menus.tsx`), on
   the Play page's bar and overlay, over the video and the castee alike, a choice the target has no use for not
-  drawn (a castee's has no 🔈); and one Up next, `TargetUpNext` (`src/up-next.tsx`), which over the
+  drawn (a castee's 🔊 has no film volume, D548 §6); and one Up next, `TargetUpNext` (`src/up-next.tsx`), which over the
   video here counts down and Back puts away, and over a castee counts nothing and its ✕ puts away
   (`src/castee-up-next.tsx`). A castee's key frames are asked for at its `reportedAtMs`, where it last
   said it stands, never where a seek chosen on the Play page aims. `src/castee-target.test.tsx`,
@@ -1770,7 +1774,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `player-commands.ts`, its answers to a remote, and
   `up-next.tsx`, what plays next; its controls are `player-controls.tsx`, the buttons, in
   `player-overlay.tsx` over the film in full screen and `page-controls.tsx` under it otherwise, with
-  `player-menus.tsx` (the overlay's 🔈 and its subtitle, audio and more menus),
+  `player-menus.tsx` (the overlay's 🔊 and its subtitle, audio and more menus),
   `convenience-area.tsx` (the offers and when the film ends), `play-up.tsx` (Up and the trail),
   `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.ts` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the switches of the person's own choices: the boost, levelling),

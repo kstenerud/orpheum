@@ -5,8 +5,8 @@
  * its widest entry, between 16rem and 24rem (D538) inside the screen, a longer entry wrapping
  * (the owner, 2026-11-03: the banner's menu "is too narrow, and causes word wrap"); clear of a
  * little room at every edge of the screen ("a (very small) margin at the edge of the screen that
- * popups aren't allowed to cover"); and 🔈's grown out of its button, its speaker where the button
- * was and the slider above it.
+ * popups aren't allowed to cover"); and 🔊's grown out of its button as every menu over the film
+ * is (D774 §8).
  */
 
 import "./tokens.css";
@@ -165,73 +165,71 @@ describe.each(screens)("a pop-up on $name screen", ({ width, height }) => {
           <div style={{ position: "fixed", ...spot }}>
             <PlayerMenus
               videoRef={createRef()}
-              shown={["sound"]}
+              shown={["volume"]}
               sound={sound}
               onOpenChange={() => undefined}
             />
           </div>,
         ),
       );
-      // Opened as a mouse opens it, by resting on it (R53). The mouse is already where the menu's
-      // button was, so 🔈 may have opened under it, its speaker over the button taking a press.
-      await userEvent.hover(page.getByRole("button", { name: "Volume" }), { force: true });
+      // Opened by a press alone, and grown out of its button as every menu over the film is (D774
+      // §8): its tab lies on the button, which here is against the screen's edge itself.
+      const opener = page.getByRole("button", { name: "Sound", exact: true });
+      const openerBox = boxOf(opener.element());
+      await userEvent.click(opener);
       await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
-      expectClearOfTheEdges(boxOf(popUp()), width, height);
+      const box = boxOf(popUp());
+      expect(box.left).toBeGreaterThanOrEqual(
+        Math.min(screenEdgeRoomPx, openerBox.left) - roundingPx,
+      );
+      expect(box.top).toBeGreaterThanOrEqual(
+        Math.min(screenEdgeRoomPx, openerBox.top) - roundingPx,
+      );
+      expect(box.right).toBeLessThanOrEqual(
+        Math.max(width - screenEdgeRoomPx, openerBox.right) + roundingPx,
+      );
+      expect(box.bottom).toBeLessThanOrEqual(
+        Math.max(height - screenEdgeRoomPx, openerBox.bottom) + roundingPx,
+      );
     },
   );
 });
 
-/** 🔈 at a spot on the screen, opened. */
+/** 🔊 at a spot on the screen, opened. */
 async function volumeOpenedAt(spot: Readonly<Record<string, string>>): Promise<{
   readonly opener: DOMRect;
-  readonly speaker: DOMRect;
-  readonly slider: DOMRect;
 }> {
   mounted = await mount(
     withInputLayer(
       <div style={{ position: "fixed", ...spot }}>
         <PlayerMenus
           videoRef={createRef()}
-          shown={["sound"]}
+          shown={["volume"]}
           sound={sound}
           onOpenChange={() => undefined}
         />
       </div>,
     ),
   );
-  // Pressed where the mouse is not (click(), not userEvent's): a mouse moved onto 🔈 opens it by
-  // resting there (R53), its speaker then over the button and taking the press.
-  document.querySelector<HTMLElement>('[aria-haspopup][aria-label="Volume"]')?.click();
+  document.querySelector<HTMLElement>('[aria-haspopup][aria-label="Sound"]')?.click();
   await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
   return {
     // Measured open: the page's scrollbar's room, kept while a pop-up is open (modal-layer.css),
     // may move it.
-    opener: boxOf(document.querySelector('[aria-haspopup][aria-label="Volume"]')),
-    speaker: boxOf(popUp().querySelector(':is(button, [role=button])[aria-label="Mute"]')),
-    slider: boxOf(popUp().querySelector(".volume-range")),
+    opener: boxOf(document.querySelector('[aria-haspopup][aria-label="Sound"]')),
   };
 }
 
-/** A box's centre. */
-function centreOf(box: DOMRect): { x: number; y: number } {
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-}
-
-describe("🔈's pop-up, laid out by a real browser", () => {
-  // The owner, 2026-11-03: "the speaker icon inside the slider ends up physically at a similar
-  // location to the button it spawned from ... clicking it expanded the control such that the
-  // slider is above the button".
-  it("grows out of its button: its speaker over the button, the button's size, the slider above", async () => {
+describe("🔊's pop-up, laid out by a real browser", () => {
+  // D774 §8: a menu, laid as any other, above its button where there is room.
+  it("opens above its button as any pop-up, focus on its first stop, Mute", async () => {
     await page.viewport(1280, 800);
-    const { opener, speaker, slider } = await volumeOpenedAt({ right: "64px", bottom: "32px" });
-    expect(Math.abs(centreOf(speaker).x - centreOf(opener).x)).toBeLessThanOrEqual(roundingPx);
-    expect(Math.abs(centreOf(speaker).y - centreOf(opener).y)).toBeLessThanOrEqual(roundingPx);
-    expect(speaker.width).toBeCloseTo(opener.width, 0);
-    expect(speaker.height).toBeCloseTo(opener.height, 0);
-    expect(slider.bottom).toBeLessThanOrEqual(speaker.top + roundingPx);
-    // Focus opens on the speaker, where the button was.
+    const { opener } = await volumeOpenedAt({ right: "64px", bottom: "32px" });
+    const box = boxOf(popUp());
+    expect(box.bottom).toBeLessThanOrEqual(opener.bottom + roundingPx);
+    expect(box.top).toBeLessThan(opener.top);
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Mute");
-    expectClearOfTheEdges(boxOf(popUp()), 1280, 800);
+    expectClearOfTheEdges(box, 1280, 800);
   });
 
   it("opens below its button's top as any pop-up, where there is no room above it", async () => {
@@ -245,14 +243,15 @@ describe("🔈's pop-up, laid out by a real browser", () => {
 
   // flakes.md F6: opened by resting on it, a render a browser may paint before passive effects run,
   // it was drawn, and measured, one frame at the screen's corner before it was laid at its button.
-  it("is laid at its button in the task that opens it, opened by resting the mouse on it", async () => {
+  // Opened now by a press alone (D774 §8), its laying is the same.
+  it("is laid at its button in the task that opens it", async () => {
     await page.viewport(400, 740);
     mounted = await mount(
       withInputLayer(
         <div style={{ position: "fixed", left: "0px", top: "0px" }}>
           <PlayerMenus
             videoRef={createRef()}
-            shown={["sound"]}
+            shown={["volume"]}
             sound={sound}
             onOpenChange={() => undefined}
           />
@@ -270,13 +269,14 @@ describe("🔈's pop-up, laid out by a real browser", () => {
     });
     watched.observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true });
     try {
-      await userEvent.hover(page.getByRole("button", { name: "Volume" }), { force: true });
+      await userEvent.click(page.getByRole("button", { name: "Sound", exact: true }));
       await expect.poll(() => placedAsOpened.length).toBeGreaterThan(0);
     } finally {
       watched.disconnect();
     }
-    // On a phone's screen it lies over its button (layPartOverOpener); null had it unplaced.
-    expect(placedAsOpened).toEqual(["over"]);
+    // It grows out of its button as every menu over the film does (layGrown); null had it
+    // unplaced.
+    expect(placedAsOpened).toEqual(["grown"]);
   });
 });
 

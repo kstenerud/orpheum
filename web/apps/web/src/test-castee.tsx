@@ -39,18 +39,13 @@ export async function openedMenu(page: Element, name: string): Promise<void> {
   await click(opener);
 }
 
-/** Opens the remote's ⚙ › Sound where it is drawn, else leaves ⚙ open, where there is one (R61). */
+/** Opens the remote's 🔊 where it is drawn and not open (R61, D774 §12). */
 export async function soundOpened(page: Element): Promise<void> {
-  if (page.querySelector('[aria-haspopup][aria-label="Settings"]') === null) {
+  const opener = page.querySelector('[aria-haspopup][aria-label="Sound"]');
+  if (opener === null || opener.getAttribute("aria-expanded") === "true") {
     return;
   }
-  await openedMenu(page, "Settings");
-  const sound = [...page.querySelectorAll("dialog .list-box__submenu-entry")].find((each) =>
-    each.textContent.startsWith("Sound:"),
-  );
-  if (sound !== undefined) {
-    await click(sound);
-  }
+  await click(opener);
 }
 
 /** The cast's session saying its receiver, leading it, plays as playback says. */

@@ -317,7 +317,7 @@ describe("Space in the player, as YouTube's (the owner, 2026-10-27)", () => {
     mounted.unmount();
   });
 
-  // 🔈's opener is a button by role (popover.tsx, button-by-role.tsx): Space presses it as a
+  // 🔊's opener is a button by role (popover.tsx, button-by-role.tsx): Space presses it as a
   // <button>'s, and does not play.
   it("leaves Space on a button by role among the player's controls to the button", async () => {
     const stage = document.createElement("div");

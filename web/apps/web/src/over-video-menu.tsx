@@ -7,12 +7,13 @@ import { useTranslation } from "react-i18next";
 
 import { DropDown } from "./drop-down.tsx";
 import { ListEntry, ListOption, ListSubmenu } from "./list-box.tsx";
-import { SettingsIcon, SubtitlesIcon } from "./player-icons.tsx";
+import { MutedIcon, SettingsIcon, SoundIcon, SubtitlesIcon } from "./player-icons.tsx";
 import { currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 
 /**
  * The menus over a film (D407 §8, D538 §8, R61) and their parts, the player's (player-menus.tsx,
- * audio-and-subtitles-menu.tsx, sound-menu.tsx) and the cast's remote's over the receiver (cast-remote-choices.tsx, D444) alike
+ * audio-and-subtitles-menu.tsx, sound-menu.tsx, volume-row.tsx) and the cast's remote's over the
+ * receiver (cast-remote-choices.tsx, D444) alike
  * (the owner, 2026-11-23: "I want the interfaces to look as similar as possible"): each an icon
  * button over the film whose list grows out of it, opening from its top.
  */
@@ -52,6 +53,28 @@ export function SubtitlesMenuOf(props: {
     <OverVideoMenu
       label={t("play.subtitles.menu")}
       icon={<SubtitlesIcon />}
+      onOpenChange={props.onOpenChange}
+    >
+      {props.children}
+    </OverVideoMenu>
+  );
+}
+
+/**
+ * 🔊 Sound over its rows (D774 §8): the player's (SoundMenu), the volume then the Sound rows, or the
+ * receiver's on a cast's remote. Opened by a press alone, as every menu over the film is, never by a
+ * hover; its speaker crossed out while the film is silent (isSilent).
+ */
+export function SoundMenuOf(props: {
+  readonly isSilent: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <OverVideoMenu
+      label={t("play.audio.label")}
+      icon={props.isSilent ? <MutedIcon /> : <SoundIcon />}
       onOpenChange={props.onOpenChange}
     >
       {props.children}

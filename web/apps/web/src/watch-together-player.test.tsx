@@ -81,7 +81,7 @@ describe("the host's player in a session (D246 §5)", () => {
     expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(
       "Watch Together is on",
     );
-    // The Voices ↔ Film slider is the player's 🔈's over the film, never under the stage (the owner,
+    // The Voices ↔ Film slider is the player's 🔊's over the film, never under the stage (the owner,
     // 2026-11-26: "merged into the volume button in the bottom bar"; D768 §5).
     expect(mounted.container.querySelector(".voices-balance")).toBeNull();
     mounted.unmount();
@@ -155,7 +155,7 @@ describe("the host's player in a session (D246 §5)", () => {
       group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
       roster: [{ ...karl, devices: [{ id: 9, role: "video" }] }],
     });
-    // Nor on its page under the stage: 🔈 carries it there too (the owner, 2026-11-26).
+    // Nor on its page under the stage: 🔊 carries it there too (the owner, 2026-11-26).
     expect(mounted.container.querySelector(".together-panel .voices-balance")).toBeNull();
     const hostLine = "this plays for everyone in your session";
     expect(mounted.container.querySelector(".together-panel")?.textContent).toContain(hostLine);

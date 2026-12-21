@@ -68,13 +68,15 @@ function boostBox(): HTMLElement | undefined {
   return mounted === undefined ? undefined : switchNamed(mounted.container, "Dialogue boost");
 }
 
-/** Opens the page's ⚙ › Sound, which holds the boost (R61). */
-async function soundMenu(): Promise<void> {
+/** Opens the page's 🔊, which holds the boost (R61, D774 §8), unless it is open. */
+async function soundMenu(): Promise<Mounted> {
   if (mounted === undefined) {
     throw new Error("nothing mounted");
   }
-  await opened(mounted, "Settings");
-  await openedSubmenu(mounted, "Sound:");
+  if (mounted.container.querySelector("dialog[open]") === null) {
+    await opened(mounted, "Sound");
+  }
+  return mounted;
 }
 
 /** Chooses the audio track named text in 💬's Sound track, as a person does (R61). */
@@ -263,7 +265,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       ),
     );
     await soundMenu();
-    expect(mounted.container.textContent).toContain("‹Sound");
+    expect(mounted.container.querySelector("dialog[open]")?.textContent).toContain("Dynamic range");
     expect(boostBox()).toBeUndefined();
   });
 });
@@ -417,7 +419,7 @@ describe("the dialogue boost on a film's ladder", () => {
       ),
     );
     await soundMenu();
-    expect(mounted.container.textContent).toContain("‹Sound");
+    expect(mounted.container.querySelector("dialog[open]")?.textContent).toContain("Dynamic range");
     expect(mounted.container.textContent).not.toContain("Dialogue boost");
   });
 });
@@ -585,14 +587,11 @@ async function asAnIphone(test: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Chooses the range named text in ⚙ › Sound's Dynamic range, as a person does (R61). */
+/** Chooses the range named text, from the one named from, in 🔊's Dynamic range (D774 §8). */
 async function rangeChosen(from: string, text: string): Promise<void> {
-  if (mounted === undefined) {
-    throw new Error("nothing mounted");
-  }
-  await opened(mounted, "Settings");
-  await openedSubmenu(mounted, `Sound: ${from}`);
-  await choosing(mounted, text);
+  const on = await soundMenu();
+  expect(on.container.querySelector('dialog [aria-current="true"]')?.textContent).toBe(from);
+  await choosing(on, text);
 }
 
 /** The film on its ladder, its sound made by the server in night mode (D336 §5). */

@@ -44,7 +44,7 @@ import type { FilmParts } from "./film-parts.ts";
  * nearest control in its line, a straight run keeping its place across (D775): the way up and the
  * convenience area, where an offer (Up next, Still watching) shows, alone while the rest is hidden;
  * the scrub bar with where the film stands and its length; the buttons, ⏮ ⏪ ▶ ⏩ ⏭ at the start and
- * 🔈 💬 🎧 ⁝ ⤢ at the end. + and − move the volume from anywhere and show it a moment. Hidden, Left and Right seek and show the scrub bar alone, OK
+ * 🔊 💬 🎧 ⁝ ⤢ at the end. + and − move the volume from anywhere and show it a moment. Hidden, Left and Right seek and show the scrub bar alone, OK
  * and Up and Down show it all with focus on the scrub bar (player-overlay-state.ts, D410); a pause
  * opens and hides nothing, the picture marking it a moment (D701 §2), and all of it hides when idle
  * while the film plays, staying while it is paused (R54, D753 §1); a mouse's move, a click or a tap shows it all, leaving focus where it is,

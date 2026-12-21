@@ -18,9 +18,17 @@ import { useReportFromTheRemote } from "./cast-remote-report.tsx";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
 import { InDebugDrawer } from "./debug-tools.tsx";
-import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
+import {
+  ChoicesSubmenu,
+  KeptOpen,
+  MoreMenuOf,
+  SoundMenuOf,
+  SubtitlesMenuOf,
+} from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
-import { SoundRangeEntries, SoundSubmenu, SoundTimingHeading } from "./sound-menu.tsx";
+import { peopleOf, useSessionVoice } from "./session-voice.ts";
+import { SoundRangeEntries, SoundTimingHeading } from "./sound-menu.tsx";
+import { VolumeEntries } from "./volume-row.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
@@ -30,7 +38,7 @@ import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
 import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useLive } from "./page-live.ts";
-import type { RemoteReport } from "./playback-target.ts";
+import type { PlayerSound, RemoteReport } from "./playback-target.ts";
 
 /** The remote has no overlay to hold shown while a menu is open, as the film's has. */
 export function noOverlay(): void {
@@ -41,22 +49,28 @@ export function noOverlay(): void {
  * The cast's remote's menus, the full-screen overlay's (player-menus.tsx) over the receiver (D444,
  * amending D440 §5), drawn as the player's are wherever the receiver can do what they do (the owner,
  * 2026-11-23: "I want the interfaces to look as similar as possible, aside from things that can't be
- * done due to a device or circumstances"): Talk in a Watch Together session; 💬 Audio & subtitles,
- * the receiver's sound tracks, subtitle tracks, their timing while a subtitle is on, and Find
- * subtitles (R61); ⚙, its Sound (the dialogue boost, Dynamic range and, under Sound timing, That
- * device's timing, the receiver having no settings page of its own) and Report a problem. Each choice is sent to the
- * receiver in the cast's session (D434), which carries it out as its own press and says how it stands
- * after: a Fire TV's own controls are hidden while it is controlled (D407 §12; the owner, VQ116's
- * run). Neither the bare player nor Start over: the bar's ⏮ covers the start (the owner,
- * 2026-11-07). A menu with nothing in it is not drawn (the owner: "Any button that would have nothing
- * in its submenu should not display at all"). Each waits for the receiver to say it. No 🔈: the
- * film's level on the receiver is the pad's (useReceiverFilmSound, D548 §6).
+ * done due to a device or circumstances"): Talk in a Watch Together session; 🔊, the receiver's
+ * Sound rows (the dialogue boost, Dynamic range and, under Sound timing, That device's timing, the
+ * receiver having no settings page of its own; D774 §12), under the Voices ↔ Film slider while this
+ * page's session has others' voices to mix (ReceiverSoundMenu); 💬 Audio & subtitles, the receiver's
+ * sound tracks, subtitle tracks, their timing while a subtitle is on, and Find subtitles (R61); ⚙,
+ * Report a problem, with no Sound (D774 §12). Each choice is sent to the receiver in the cast's
+ * session (D434), which carries it out as its own press and says how it stands after: a Fire TV's
+ * own controls are hidden while it is controlled (D407 §12; the owner, VQ116's run). Neither the bare
+ * player nor Start over: the bar's ⏮ covers the start (the owner, 2026-11-07). A menu with nothing in
+ * it is not drawn (the owner: "Any button that would have nothing in its submenu should not display
+ * at all"). Each waits for the receiver to say it. No volume slider of the film's alone: the film's
+ * level on the receiver is the pad's (useReceiverFilmSound, D548 §6).
  */
 export function RemoteMenus(props: {
   readonly playback: PlaybackReport | undefined;
   readonly connection: ReceiverChoices | undefined;
   /** The film and session ⁝'s Report a problem takes the receiver's playback from (D524 §2). */
   readonly report?: RemoteReport | undefined;
+  /** The castee's film level as this page sets it, which 🔊's volume sets beside the voices'. */
+  readonly sound?: PlayerSound | undefined;
+  /** Told whether 🔊 is open, for an overlay to hold its time (D407 §6). */
+  readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }): JSX.Element {
   const { playback } = props;
   const reporting = useReportFromTheRemote(props.report, playback);
@@ -73,6 +87,12 @@ export function RemoteMenus(props: {
     <>
       {reporting.dialog}
       <SessionTalk isOverVideo />
+      <ReceiverSoundMenu
+        sound={playback?.sound}
+        connection={connection}
+        castee={props.sound}
+        onOpenChange={props.onOpenChange ?? noOverlay}
+      />
       {connection === undefined ? null : (
         <ReceiverChoicesMenus
           playback={playback}
@@ -155,7 +175,7 @@ function useReceiverAudioChoices(
 }
 
 /**
- * ⚙ over the receiver's film: its Sound (ReceiverSound), Report a problem; and the original, where its file can play as it is,
+ * ⚙ over the receiver's film: Report a problem, its Sound in 🔊 (D774 §12); and the original, where its file can play as it is,
  * in the Debug drawer (R72), not the menu; no How it plays on the remote (R44); nothing until the receiver says how it plays or that the
  * original can.
  */
@@ -165,7 +185,7 @@ function ReceiverMore(props: {
   /** ⁝'s Report a problem, in the menu where the receiver has said how it plays. */
   readonly report: JSX.Element | null;
 }): JSX.Element | null {
-  const { playback, connection } = props;
+  const { playback, connection, report } = props;
   const original =
     connection !== undefined && playback?.picture?.canPlayOriginal === true
       ? connection
@@ -175,10 +195,7 @@ function ReceiverMore(props: {
   }
   return (
     <>
-      <MoreMenuOf onOpenChange={noOverlay}>
-        <ReceiverSound sound={playback?.sound} connection={connection} />
-        {props.report}
-      </MoreMenuOf>
+      {report === null ? null : <MoreMenuOf onOpenChange={noOverlay}>{report}</MoreMenuOf>}
       {original === undefined ? null : (
         <InDebugDrawer>
           <PlayOriginal
@@ -248,22 +265,62 @@ function subtitleChoices(
 }
 
 /**
- * ⚙ › Sound over the receiver's sound, as the player's is (sound-menu.tsx, R61): the dialogue boost
- * where its film has a boosted mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That
- * device's timing where it says one. Not the file's own timing (D537): the owner removed it from the
- * remote, 2026-12-08.
+ * The remote's 🔊 (D774 §12), as the player's is (player-menus.tsx's SoundMenu): the Voices ↔ Film
+ * slider over the castee's film level while this page's session has others' voices to mix
+ * (VolumeEntries, D440 §2, D768 §5), then the receiver's Sound rows where it says any
+ * (ReceiverSoundRows). Not drawn where it would hold neither; never the film's level alone, which is
+ * the pad's (D548 §6).
  */
-function ReceiverSound(props: {
+function ReceiverSoundMenu(props: {
   readonly sound: PlaybackSound | undefined;
   readonly connection: CarriesSoundChoices | undefined;
+  readonly castee: PlayerSound | undefined;
+  readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element | null {
-  const { t } = useTranslation();
-  const { sound, connection } = props;
-  if (sound === undefined || connection === undefined || !hasSoundChoices(sound)) {
+  const { sound, connection, castee } = props;
+  const voice = useSessionVoice();
+  const volume = voice !== undefined && peopleOf(voice.snapshot).length > 0 ? castee : undefined;
+  const rows = receiverRowsOf(sound, connection);
+  if (volume === undefined && rows === undefined) {
     return null;
   }
   return (
-    <SoundSubmenu isBoostOn={sound.isBoostOn} range={sound.soundRange}>
+    <SoundMenuOf
+      isSilent={volume !== undefined && (volume.isMuted || volume.volume === 0)}
+      onOpenChange={props.onOpenChange}
+    >
+      {volume === undefined ? null : <VolumeEntries sound={volume} voice={voice} />}
+      {rows === undefined ? null : (
+        <ReceiverSoundRows sound={rows.sound} connection={rows.connection} />
+      )}
+    </SoundMenuOf>
+  );
+}
+
+/** The receiver's sound and the way to choose it, where it says a Sound row to draw; else undefined. */
+function receiverRowsOf(
+  sound: PlaybackSound | undefined,
+  connection: CarriesSoundChoices | undefined,
+): { readonly sound: PlaybackSound; readonly connection: CarriesSoundChoices } | undefined {
+  return sound !== undefined && connection !== undefined && hasSoundChoices(sound)
+    ? { sound, connection }
+    : undefined;
+}
+
+/**
+ * 🔊's Sound rows over the receiver's sound, as the player's are (sound-menu.tsx's SoundRows): the
+ * dialogue boost where its film has a boosted mix, Dynamic range where the receiver says its device's
+ * (D598 §3), and, under Sound timing, That device's timing where it says one. Not the file's own
+ * timing (D537): the owner removed it from the remote, 2026-12-08.
+ */
+function ReceiverSoundRows(props: {
+  readonly sound: PlaybackSound;
+  readonly connection: CarriesSoundChoices;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { sound, connection } = props;
+  return (
+    <>
       {sound.isBoostOn === undefined ? null : (
         <ListEntry>
           <RemoteSwitch
@@ -277,11 +334,11 @@ function ReceiverSound(props: {
       )}
       <ReceiverSoundRange sound={sound} connection={connection} />
       <ReceiverSoundTiming sound={sound} connection={connection} />
-    </SoundSubmenu>
+    </>
   );
 }
 
-/** Whether the receiver says any of ⚙ › Sound's choices: the boost, its range or its timing. */
+/** Whether the receiver says any of 🔊's Sound choices: the boost, its range or its timing. */
 function hasSoundChoices(sound: PlaybackSound): boolean {
   return (
     sound.isBoostOn !== undefined ||
@@ -290,7 +347,7 @@ function hasSoundChoices(sound: PlaybackSound): boolean {
   );
 }
 
-/** ⚙ › Sound's Dynamic range on the remote, where the receiver says its device's (D598 §3). */
+/** 🔊's Dynamic range on the remote, where the receiver says its device's (D598 §3). */
 function ReceiverSoundRange(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
@@ -309,7 +366,7 @@ function ReceiverSoundRange(props: {
   return <SoundRangeEntries state={state} />;
 }
 
-/** ⚙ › Sound's Sound timing on the remote: That device's timing, where the receiver says one. */
+/** 🔊's Sound timing on the remote: That device's timing, where the receiver says one. */
 function ReceiverSoundTiming(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
@@ -332,7 +389,7 @@ function ReceiverSoundTiming(props: {
  * The receiver's sound timing, for a TV that plays its sound late (the owner, 2026-11-06: "Put a
  * control in watch together and cast so that I can adjust the sound timing"): as the receiver said
  * it stands, each arrow moving it a step from there or a number typed setting it, which the receiver
- * keeps with its device as its own press. As an entry of ⚙ › Sound's list under Sound timing, the player's
+ * keeps with its device as its own press. As an entry of 🔊's list under Sound timing, the player's
  * stepper (SoundOffsetInput), "That device" leading it, as the player's "This device" does.
  */
 function RemoteSoundOffset(props: {

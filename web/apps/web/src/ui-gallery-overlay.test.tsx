@@ -80,9 +80,9 @@ it("shows the player's real overlay rows over a film, each of whose menus opens 
   expect(await submenuOf("Subtitles: Off")).toEqual(["‹Subtitles", "Off", "English", "French"]);
 });
 
-it("opens 🔈's row of sliders in its session: the film's, then the one Voices ↔ Film slider, no person's own (D440 §2, D768 §5)", async () => {
+it("opens 🔊's sliders in its session: the film's, then the one Voices ↔ Film slider, no person's own (D440 §2, D768 §5)", async () => {
   mounted = await mount(withServices(<UiGallery />));
-  await popUpOf("Volume");
+  await popUpOf("Sound");
   const ranges = [...galleryOverlay().querySelectorAll("dialog[open] input[type=range]")];
   expect(ranges.map((range) => range.getAttribute("aria-label"))).toEqual([
     "Volume",

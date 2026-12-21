@@ -293,34 +293,19 @@ function SequenceMoveButton(props: {
 }
 
 /**
- * The class of the box round SoundControls' mute, the speaker that 🔈's pop-up lays over its button
- * (player-menus.tsx): a name to find it by; the box is the button's own (player-controls.css).
- */
-export const muteClass = "player-controls__mute";
-
-/**
- * Mute, and the volume where the page can set it: beside it in the bar, or upright in the overlay's
- * 🔈 pop-up (isUpright; player-menus.tsx, D407 §10, Q11).
+ * Mute, and the volume beside it where the page can set it: in the bar, and across the top of the
+ * overlay's 🔊 (volume-row.tsx, D774 §8).
  */
 export function SoundControls(props: {
   readonly sound: PlayerSound;
   readonly isOverVideo: boolean | undefined;
-  readonly isUpright?: boolean | undefined;
-  /** Whether focus can come to the slider (VolumeRange's isFocusable). */
-  readonly isRangeFocusable?: boolean | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const { sound, isOverVideo } = props;
   const isSilent = sound.isMuted || sound.volume === 0;
   return (
-    <span
-      className={
-        props.isUpright === true
-          ? "player-controls__sound player-controls__sound--upright"
-          : "player-controls__sound"
-      }
-    >
-      <span className={muteClass}>
+    <span className="player-controls__sound">
+      <span className="player-controls__mute">
         <IconButton
           isOverVideo={isOverVideo}
           label={isSilent ? t("playerControls.unmute") : t("playerControls.mute")}
@@ -339,8 +324,6 @@ export function SoundControls(props: {
           label={t("playerControls.volume")}
           value={sound.isMuted ? 0 : sound.volume}
           most={1}
-          isUpright={props.isUpright}
-          isFocusable={props.isRangeFocusable}
           onChange={(volume) => {
             sound.setVolume(volume);
             if (volume > 0 && sound.isMuted) {

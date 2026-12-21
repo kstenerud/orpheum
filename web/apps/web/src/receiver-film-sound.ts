@@ -18,7 +18,7 @@ interface ChosenChannel {
 }
 
 /**
- * The film's level and mute on the receiver (D440 §2, §5), as 🔈's film slider works them: its
+ * The film's level and mute on the receiver (D440 §2, §5), as 🔊's film slider works them: its
  * channel there, apart from the TV's own volume, lasting for the session, not saved. As the receiver
  * said them, and as moved here until it says them again; each move sent to the receiver, which
  * carries it out. Undefined while the receiver says no film channel (film).

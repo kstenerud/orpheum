@@ -52,8 +52,8 @@ export interface Placing {
   readonly isFromItsTop: boolean;
   /**
    * A selector of its part laid over the button, centre on centre, so that it looks like the button
-   * grown, where it fits (layPartOverOpener): 🔈's speaker, the slider above it (player-menus.tsx;
-   * the owner, 2026-11-03). Undefined for none.
+   * grown, where it fits (layPartOverOpener; the owner, 2026-11-03). Undefined for none: since 🔊
+   * became a menu (D774 §8), no pop-up names one.
    */
   readonly partOverOpener?: string | undefined;
   /**

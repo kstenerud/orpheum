@@ -247,12 +247,12 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       ],
     };
     await receiverSays(server, { delivery: "converted", sound });
-    await soundOpened(page); // ⚙ › Sound (R61)
+    await soundOpened(page); // 🔊 (R61, D774 §12)
     expect(isSwitchOn(labelled("Dialogue boost"))).toBe(false);
     expect(labelled("Level loudness")).toBeUndefined(); // always on (D754 §2)
     await click(labelled("Dialogue boost"));
     if (page.querySelector("dialog") !== null) {
-      await openedMenu(page, "Settings"); // closes it
+      await openedMenu(page, "Sound"); // closes it
     }
     await openedMenu(page, "Audio & subtitles"); // the tracks are 💬's (R61)
     const shown = (): HTMLElement[] =>
@@ -317,7 +317,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(kept()).toEqual([["PUT /me/preferences", { isDialogueBoostOn: true }]]);
   });
 
-  it("shows the receiver's sound timing as That device under ⚙ › Sound's Sound timing, and moves it a step from there for a TV that plays its sound late (the owner, 2026-11-06)", async () => {
+  it("shows the receiver's sound timing as That device under 🔊's Sound timing, and moves it a step from there for a TV that plays its sound late (the owner, 2026-11-06)", async () => {
     // "Put a control in ... cast so that I can adjust the sound timing".
     const { sockets } = await casting({});
     const page = mounted!.container;
@@ -332,8 +332,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(page.textContent).not.toContain("on that device");
     expect(page.querySelector("dialog .sound-menu__heading")).toBeNull();
     await said(-200);
-    await openedMenu(page, "Settings"); // closes it
-    await soundOpened(page); // ⚙ › Sound (R61)
+    await soundOpened(page); // 🔊 (R61, D774 §12)
     expect(page.querySelector("dialog .sound-menu__heading")?.textContent).toBe("Sound timing");
     expect(page.querySelector("dialog .stepper")?.textContent).toContain("That device");
     expect(page.textContent).toContain("Sound plays 200 ms earlier on that device");

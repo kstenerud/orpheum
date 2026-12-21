@@ -3,11 +3,17 @@
 import "./i18n.ts";
 
 import { tellOfferedRungs } from "@orpheum/player";
-import { act, createRef, type JSX, type RefObject } from "react";
+import { act, createRef, useRef, type JSX, type RefObject } from "react";
 
 import { commandEventName } from "./input-commands.ts";
 
-import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
+import {
+  PlayerMenus,
+  PlayerMenusContext,
+  SoundMenu,
+  type PlayerMenusWays,
+} from "./player-menus.tsx";
+import type { PlayerSound } from "./playback-target.ts";
 import type { Control } from "./control-set.ts";
 import { SubtitleControls } from "./subtitles.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
@@ -87,7 +93,7 @@ export const ways: PlayerMenusWays = {
   onSubtitleFetched: () => undefined,
 };
 
-export const everyMenu: readonly Control[] = ["subtitles", "audio", "more"];
+export const everyMenu: readonly Control[] = ["subtitles", "audio", "more", "sound"];
 
 /** Draws the overlay's menus over tracks, telling told each opening and closing. */
 export async function drawnMenus(tracks: PlayerTracks, told: boolean[] = []): Promise<Mounted> {
@@ -237,4 +243,16 @@ export function offered(target: Element | null, command: string): boolean {
     target?.dispatchEvent(event);
   });
   return event.defaultPrevented;
+}
+
+/** 🔊 as the player draws it where it holds the film's volume alone, no Sound row, over no video. */
+export function VolumeAlone(props: { readonly sound: PlayerSound }): JSX.Element {
+  return (
+    <SoundMenu
+      volume={props.sound}
+      rows={undefined}
+      videoRef={useRef<HTMLVideoElement>(null)}
+      onOpenChange={() => undefined}
+    />
+  );
 }

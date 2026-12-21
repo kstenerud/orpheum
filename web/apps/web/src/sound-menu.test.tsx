@@ -60,8 +60,17 @@ function waysOfFile3(): PlayerMenusWays {
   };
 }
 
-/** Draws the overlay's menus, the Sound menu open, as an admin or not, served routes. */
+/** Draws the overlay's menus, 🔊 open where it is drawn, as an admin or not, served routes. */
 async function soundMenuOpen(
+  ways: PlayerMenusWays,
+  isAdmin: boolean,
+  served: { readonly routes: Parameters<typeof servedBy>[0]; readonly heard: Heard[] },
+): Promise<Mounted> {
+  return await soundOpened(await menusDrawn(ways, isAdmin, served));
+}
+
+/** Draws the overlay's menus, none open, as an admin or not, served routes. */
+async function menusDrawn(
   ways: PlayerMenusWays,
   isAdmin: boolean,
   served: { readonly routes: Parameters<typeof servedBy>[0]; readonly heard: Heard[] },
@@ -73,7 +82,7 @@ async function soundMenuOpen(
           <PlayerMenusContext value={ways}>
             <PlayerMenus
               videoRef={createRef()}
-              shown={["audio", "more"]}
+              shown={["audio", "more", "sound"]}
               onOpenChange={() => undefined}
             />
           </PlayerMenusContext>
@@ -82,20 +91,29 @@ async function soundMenuOpen(
       servedBy(served.routes, served.heard),
     ),
   );
-  return await soundOpened(mounted);
+  return mounted;
 }
 
-/** Opens ⚙ › Sound (R61). */
+/** 🔊's button, where it is drawn (D774 §8). */
+function soundOpener(on: Mounted): Element | null {
+  return on.container.querySelector('[aria-haspopup][aria-label="Sound"]');
+}
+
+/** Opens 🔊 where it is drawn (D774 §8). */
 async function soundOpened(on: Mounted): Promise<Mounted> {
-  const opener = on.container.querySelector('[aria-label="Settings"]');
-  await fire(opener, new MouseEvent("click", { bubbles: true }));
-  const sound = [...on.container.querySelectorAll("dialog .list-box__submenu-entry")].find((each) =>
-    each.textContent.startsWith("Sound:"),
-  );
-  if (sound !== undefined) {
-    await fire(sound, new MouseEvent("click", { bubbles: true }));
+  const opener = soundOpener(on);
+  if (opener !== null) {
+    await fire(opener, new MouseEvent("click", { bubbles: true }));
   }
   return on;
+}
+
+/** Opens ⚙ where it is drawn. */
+async function settingsOpened(on: Mounted): Promise<void> {
+  await fire(
+    on.container.querySelector('[aria-haspopup][aria-label="Settings"]'),
+    new MouseEvent("click", { bubbles: true }),
+  );
 }
 
 function press(on: Mounted, name: string): void {
@@ -115,7 +133,7 @@ function choiceNamed(on: Mounted, text: string): HTMLElement | undefined {
   );
 }
 
-describe("⚙ › Sound's timing (D537, D754 §3; R61)", () => {
+describe("🔊's Sound timing (D537, D754 §3, D774 §8; R61)", () => {
   it("shows an admin This device and This file apart, and keeps a step of This file as everyone's", async () => {
     const heard: Heard[] = [];
     const on = await soundMenuOpen(waysOfFile3(), true, {
@@ -142,11 +160,27 @@ describe("⚙ › Sound's timing (D537, D754 §3; R61)", () => {
     expect(choiceNamed(on, "Tell the admin")).toBeUndefined();
     expect(choiceNamed(on, "Make it everyone's")).toBeUndefined();
   });
+
+  it("is in 🔊 and not ⚙, and 🔊 with nothing in it for anyone but an admin is not drawn (D774 §8, §12)", async () => {
+    const admin = await menusDrawn(waysOfFile3(), true, { routes: {}, heard: [] });
+    await settingsOpened(admin);
+    expect(admin.container.querySelector('dialog[aria-label="Settings"]')).not.toBeNull();
+    expect(admin.container.querySelector(".sound-menu__heading")).toBeNull();
+    expect(buttonNamed(admin.container, "This file later")).toBeUndefined();
+    admin.unmount();
+    const opened = await soundOpened(
+      await menusDrawn(waysOfFile3(), true, { routes: {}, heard: [] }),
+    );
+    expect(buttonNamed(opened.container, "This file later")).toBeDefined();
+    opened.unmount();
+    const anyone = await soundMenuOpen(waysOfFile3(), false, { routes: {}, heard: [] });
+    expect(soundOpener(anyone)).toBeNull();
+  });
 });
 
 /**
  * Draws the overlay's menus over a film's tracks held by the provider, the device's kept range
- * soundRange, the Sound menu open; onSoundRangeKept undefined where the page offers no range.
+ * soundRange, 🔊 open where it is drawn; onSoundRangeKept undefined where the page offers no range.
  */
 async function rangeMenuOpen(
   soundRange: SoundRange,
@@ -166,7 +200,11 @@ async function rangeMenuOpen(
         onSoundRangeKept={onSoundRangeKept}
       >
         <PlayerMenusContext value={waysOfFile3()}>
-          <PlayerMenus videoRef={createRef()} shown={["more"]} onOpenChange={() => undefined} />
+          <PlayerMenus
+            videoRef={createRef()}
+            shown={["more", "sound"]}
+            onOpenChange={() => undefined}
+          />
         </PlayerMenusContext>
       </PlayerTracksProvider>,
       servedBy({ "PUT /me/preferences": [204, undefined], "GET /files/3/waits": [200, {}] }, heard),
@@ -175,7 +213,7 @@ async function rangeMenuOpen(
   return await soundOpened(mounted);
 }
 
-describe("⚙ › Sound's dynamic range (D336 §2, §5; R61)", () => {
+describe("🔊's dynamic range (D336 §2, §5, D774 §8; R61)", () => {
   it("keeps the range chosen for the device, then asks for the film again to make its sound at it", async () => {
     const heard: Heard[] = [];
     const kept = vi.fn();
@@ -195,7 +233,7 @@ describe("⚙ › Sound's dynamic range (D336 §2, §5; R61)", () => {
   it("starts at the device's kept range", async () => {
     const on = await rangeMenuOpen("light", vi.fn(), []);
     expect(choiceNamed(on, "Light compression")?.getAttribute("aria-current")).toBe("true");
-    expect(on.container.textContent).toContain("Sound: Light compression");
+    expect(on.container.querySelectorAll('dialog [aria-current="true"]')).toHaveLength(1);
   });
 
   it("is not offered where the page asks for no film again at another range", async () => {

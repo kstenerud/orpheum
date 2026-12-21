@@ -44,7 +44,7 @@ export interface PanelPerson {
 /**
  * Where it is drawn: "page", the session's pop-up on a desktop and its sheet on a phone, the same
  * panel laid out by the width it is given (D740 §1), Your sound under the people; "player", the
- * player's panel, whose overlay's 🔈 holds the Voices ↔ Film slider (D768 §5), and the panel's place
+ * player's panel, whose overlay's 🔊 holds the Voices ↔ Film slider (D768 §5), and the panel's place
  * over the film holding the sound.
  */
 export type PanelLayout = "page" | "player";

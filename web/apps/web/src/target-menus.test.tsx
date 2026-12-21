@@ -56,7 +56,10 @@ async function drawn(target: PlaybackTarget, voice?: VoiceInUse): Promise<HTMLEl
       <SessionVoiceContext value={voice}>
         <PlayerTracksContext value={tracksNoting({ subtitles: [], audio: [] })}>
           <PlayerMenusContext value={ways}>
-            <TargetMenus target={target} shown={["sound", "subtitles", "audio", "more"]} />
+            <TargetMenus
+              target={target}
+              shown={["volume", "sound", "subtitles", "audio", "more"]}
+            />
           </PlayerMenusContext>
         </PlayerTracksContext>
       </SessionVoiceContext>,
@@ -92,14 +95,14 @@ const castee: TargetChoices = {
 };
 
 describe("the menus over the playback target (D555 §8, §10)", () => {
-  it("draws the video's menus over the video here, 🔈 its sound and its subtitle tracks", async () => {
+  it("draws the video's menus over the video here, 🔊 its sound and its subtitle tracks", async () => {
     const menus = await drawn(targetOf({ kind: "here", videoRef: createRef() }));
 
-    expect(buttonNamed(menus, "Volume")).toBeDefined();
+    expect(buttonNamed(menus, "Sound")).toBeDefined();
     expect(menus.querySelector('[aria-label^="Audio"]')).not.toBeNull();
   });
 
-  it("draws over a castee only what it says, no 🔈 and none of the video's tracks", async () => {
+  it("draws over a castee only what it says, no 🔊, no ⚙ and none of the video's tracks", async () => {
     const menus = await drawn(
       targetOf({
         kind: "castee",
@@ -109,16 +112,17 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
       }),
     );
 
-    expect(buttonNamed(menus, "Volume")).toBeUndefined();
+    expect(buttonNamed(menus, "Sound")).toBeUndefined();
     expect(menus.querySelector('[aria-label^="Audio"]')).toBeNull();
-    expect(buttonNamed(menus, "Settings")).toBeDefined();
+    // ⚙ holds no Sound (D774 §12), and with no Report a problem it would hold nothing: not drawn.
+    expect(buttonNamed(menus, "Settings")).toBeUndefined();
   });
 
-  it("draws 🔈 over a castee in a Watch Together session with others' voices, the Voices ↔ Film slider in it (the owner, 2026-11-26; D768 §5)", async () => {
+  it("draws 🔊 over a castee in a Watch Together session with others' voices, the Voices ↔ Film slider in it (the owner, 2026-11-26; D768 §5)", async () => {
     const set: [number, number][] = [];
     const menus = await drawn(targetOf(castee), voiceWith([{ memberId: 2, name: "Dan" }], set));
 
-    await click(buttonNamed(menus, "Volume"));
+    await click(buttonNamed(menus, "Sound"));
     expect(document.querySelector('input[aria-label="Dan\'s voice"]')).toBeNull();
     await enter(document.querySelector('input[aria-label="Voices ↔ Film"]'), "40");
     expect(voicesBalance()).toBeCloseTo(0.4);
@@ -127,9 +131,9 @@ describe("the menus over the playback target (D555 §8, §10)", () => {
     setVoicesBalance(0.5);
   });
 
-  it("draws no 🔈 over a castee in a session where no one else's voice is to be mixed", async () => {
+  it("draws no 🔊 over a castee in a session where no one else's voice is to be mixed", async () => {
     const menus = await drawn(targetOf(castee), voiceWith([]));
 
-    expect(buttonNamed(menus, "Volume")).toBeUndefined();
+    expect(buttonNamed(menus, "Sound")).toBeUndefined();
   });
 });

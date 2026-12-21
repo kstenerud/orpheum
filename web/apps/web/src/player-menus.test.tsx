@@ -35,7 +35,6 @@ import {
   places,
   openedSubmenu,
   choosing,
-  offered,
 } from "./test-player-menus.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 
@@ -108,15 +107,17 @@ describe("the overlay's menus (D407 §8)", () => {
     expect(chosen.audio).toEqual([81]);
   });
 
-  it("holds the sound under ⚙ › Sound, its value the boost where on: the boost, no levelling, always on, and no device timing, This device's (R61, R62, D754 §2)", async () => {
+  it("holds the sound in 🔊, not ⚙: the boost, no levelling, always on, and no device timing, This device's (R61, R62, D754 §2, D774 §8)", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
     const boost = { isOn: true, switchTo: () => undefined, problem: undefined };
     const on = await drawn({ ...tracks, boost });
     await opened(on, "Settings");
-    expect(places(on)[0]).toBe("Sound: Dialogue boost›");
-    await openedSubmenu(on, "Sound");
-    const shown = places(on);
-    expect(shown).toEqual(["‹Sound", "Dialogue boost"]);
+    expect(places(on).join(" ")).not.toContain("Sound");
+    on.unmount();
+    const again = await drawn({ ...tracks, boost });
+    await opened(again, "Sound");
+    const shown = places(again);
+    expect(shown).toEqual(["Dialogue boost"]);
     expect(shown.join(" ")).not.toContain("This device");
     expect(shown.join(" ")).not.toContain("Level");
   });
@@ -333,15 +334,15 @@ function openerNamed(name: string): Element | undefined {
   );
 }
 
-describe("🔈 (D407 §10, Q11)", () => {
-  it("opens the volume upright and mute, first of the menus, without the film's tracks too", async () => {
+describe("🔊 (D407 §10, Q11, D774 §8, §12)", () => {
+  it("opens the volume across and mute, first of the menus, without the film's tracks too", async () => {
     const set: (number | boolean)[] = [];
     const told: boolean[] = [];
     const on = await mount(
       withServices(
         <PlayerMenus
           videoRef={createRef()}
-          shown={["sound", ...everyMenu]}
+          shown={["volume", ...everyMenu]}
           sound={soundNoting(set)}
           onOpenChange={(isOpen) => told.push(isOpen)}
         />,
@@ -349,9 +350,9 @@ describe("🔈 (D407 §10, Q11)", () => {
     );
     mounted = on;
     expect(on.container.querySelectorAll("[aria-haspopup]")).toHaveLength(1);
-    await opened(on, "Volume");
+    await opened(on, "Sound");
     const range = on.container.querySelector<HTMLInputElement>("dialog input[type=range]");
-    expect(range?.classList.contains("volume-range--upright")).toBe(true);
+    expect(range?.classList.contains("volume-range--upright")).toBe(false);
     expect(range?.value).toBe("40");
     expect(
       on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']"),
@@ -359,42 +360,40 @@ describe("🔈 (D407 §10, Q11)", () => {
     expect(told.at(-1)).toBe(true);
   });
 
-  it("is one control: Up and Down step the volume, OK closes it, the slider out of focus's way", async () => {
-    const set: (number | boolean)[] = [];
+  it("opens on a press alone, never on a hover, its slider a stop of its own", async () => {
     const told: boolean[] = [];
     const on = await mount(
       withServices(
         <PlayerMenus
           videoRef={createRef()}
-          shown={["sound"]}
-          sound={soundNoting(set)}
+          shown={["volume"]}
+          sound={soundNoting([])}
           onOpenChange={(isOpen) => told.push(isOpen)}
         />,
       ),
     );
     mounted = on;
-    await opened(on, "Volume");
-    const mute = on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']");
-    expect(mute).not.toBeNull();
-    expect(on.container.querySelector<HTMLInputElement>("dialog input[type=range]")?.tabIndex).toBe(
-      -1,
-    );
-    for (const command of ["up", "down", "select"]) {
-      expect(offered(mute, command)).toBe(true);
+    const opener = openerNamed("Sound");
+    for (const type of ["pointerenter", "pointerover", "mouseover", "mouseenter"]) {
+      await fire(opener, new MouseEvent(type, { bubbles: true }));
     }
-    expect(set).toEqual([0.45, 0.35]); // a step each way from 0.4, as + and − move it
-    expect(told.slice(-2)).toEqual([true, false]);
-    expect(on.container.querySelector("dialog")).toBeNull();
+    expect(on.container.querySelector("dialog[open]")).toBeNull();
+    expect(told).not.toContain(true);
+    await opened(on, "Sound");
+    expect(on.container.querySelector("dialog[open]")).not.toBeNull();
+    expect(on.container.querySelector<HTMLInputElement>("dialog input[type=range]")?.tabIndex).toBe(
+      0,
+    );
   });
 
-  it("draws 🔈 before 💬 where the overlay shows the sound, and not where it does not", async () => {
+  it("draws 🔊 before 💬 where the overlay shows the volume, and not where nothing in it applies", async () => {
     const tracks = tracksNoting({ subtitles: [], audio: [] });
     mounted = await mount(
       withServices(
         <PlayerTracksContext value={tracks}>
           <PlayerMenus
             videoRef={createRef()}
-            shown={["sound", ...everyMenu]}
+            shown={["volume", ...everyMenu]}
             sound={soundNoting([])}
             onOpenChange={() => undefined}
           />
@@ -404,10 +403,19 @@ describe("🔈 (D407 §10, Q11)", () => {
     const names = [...mounted.container.querySelectorAll("[aria-haspopup]")].map((button) =>
       button.getAttribute("aria-label"),
     );
-    expect(names[0]).toBe("Volume");
+    expect(names[0]).toBe("Sound");
     expect(names[1]).toMatch(/^Audio/u);
     mounted.unmount();
     await drawn(tracks);
-    expect(openerNamed("Volume")).toBeUndefined();
+    expect(openerNamed("Sound")).toBeUndefined();
+  });
+
+  it("holds the Sound rows alone where the overlay shows no volume, as on a television or a touch screen", async () => {
+    const tracks = tracksNoting({ subtitles: [], audio: [] });
+    const boost = { isOn: false, switchTo: () => undefined, problem: undefined };
+    const on = await drawn({ ...tracks, boost });
+    await opened(on, "Sound");
+    expect(on.container.querySelector("dialog input[type=range]")).toBeNull();
+    expect(places(on)).toEqual(["Dialogue boost"]);
   });
 });

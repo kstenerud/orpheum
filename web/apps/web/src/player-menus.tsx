@@ -15,22 +15,24 @@ import { ListOption } from "./list-box.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { LinkDebugTools } from "./link-debug-tools.tsx";
 import { OriginalMovedTo, OriginalWaits, PlayOriginal } from "./play-original.tsx";
-import { keepsOpenAttribute } from "./popover-closing.ts";
-import { PopoverButton } from "./popover.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 import type { PlayerSound } from "./playback-target.ts";
-import { muteClass } from "./player-controls.tsx";
-import { MutedIcon, SoundIcon } from "./player-icons.tsx";
 import type { Control } from "./control-set.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import { useReportOpeners } from "./player-menu-actions.ts";
 import type { FileSoundOffset } from "./sound-delay.tsx";
-import { SoundSettings, type SoundMenuTiming } from "./sound-menu.tsx";
-import { MoreMenuOf } from "./over-video-menu.tsx";
+import {
+  SoundRows,
+  soundRowsOf,
+  type SoundMenuTiming,
+  type SoundRowsShown,
+} from "./sound-menu.tsx";
+import { MoreMenuOf, SoundMenuOf } from "./over-video-menu.tsx";
 import { FindSubtitlesDialog } from "./find-subtitles-dialog.tsx";
 import { AudioAndSubtitlesMenu } from "./audio-and-subtitles-menu.tsx";
 import { SessionTalk } from "./together-voice.tsx";
-import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
+import { VolumeEntries } from "./volume-row.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
 
@@ -76,10 +78,11 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
 /**
  * The full-screen overlay's menus, the film's group of row 2's trailing one (D407 §1, §8; D740's two
  * groups): Talk first in a Watch Together session, on a device with a microphone (SessionTalk, D440
- * §3; board 22); 🔈, the film's volume and each voice's, where the overlay shows it (D407 §10, D440
- * §2); 💬 Audio & subtitles, the film's audio tracks and its subtitles in one menu (R61); ⚙
- * (Settings), the rest of what lies under the film on a device held upright out of full screen, hidden
- * there wherever these menus are drawn (overlay-held.tsx), its Sound among it (R61). Each opens on its
+ * §3; board 22); 🔊, the film's volume and the voices' where the overlay shows it (D407 §10, D440
+ * §2), then the Sound rows (D774 §8, §12), drawn wherever either applies (SoundMenu); 💬 Audio &
+ * subtitles, the film's audio tracks and its subtitles in one menu (R61); ⚙ (Settings), the rest of
+ * what lies under the film on a device held upright out of full screen, hidden there wherever these
+ * menus are drawn (overlay-held.tsx), with no Sound (D774 §12). Each opens on its
  * current choice with a choice either side in view where there are (DropDown, D408 §3). Each reads and writes the film's choices in
  * PlayerTracksContext, so a choice here is the one under the film. onOpenChange is told whether one
  * is open, for the overlay to hold its time and leave its presses to it (D407 §6). Find subtitles is
@@ -90,7 +93,7 @@ export function PlayerMenus(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   /** The overlay's controls on this device (controlSet): which menus to draw. */
   readonly shown: readonly Control[];
-  /** The film's sound, which 🔈 sets. */
+  /** The film's sound, which 🔊's volume sets. */
   readonly sound?: PlayerSound | undefined;
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
@@ -98,8 +101,7 @@ export function PlayerMenus(props: {
   const ways = use(PlayerMenusContext);
   const [open, setOpen] = useState<OpenMenu | undefined>(undefined);
   const { onOpenChange, sound } = props;
-  const isOpen = open !== undefined;
-  useMenuOpenTold(isOpen, onOpenChange);
+  useMenuOpenTold(open !== undefined, onOpenChange);
   const endFinding = useDialogEndedAtFullScreen(setOpen);
   const hasTesters = use(ForTestersContext) !== undefined;
   const toldOf =
@@ -111,12 +113,20 @@ export function PlayerMenus(props: {
     setOpen(menu);
   };
   const reportProblem = useReportOpeners(ways, props.videoRef, setOpen);
+  const isAdmin = use(IsAdminContext);
+  const rows =
+    props.shown.includes("sound") && tracks !== undefined
+      ? soundRowsOf(tracks, isAdmin, soundMenuTiming(ways))
+      : undefined;
   return (
     <>
       <SessionTalk isOverVideo />
-      {props.shown.includes("sound") && sound !== undefined ? (
-        <VolumeMenu sound={sound} onOpenChange={toldOf("volume")} />
-      ) : null}
+      <SoundMenu
+        volume={props.shown.includes("volume") ? sound : undefined}
+        rows={rows}
+        videoRef={props.videoRef}
+        onOpenChange={toldOf("volume")}
+      />
       {tracks === undefined ? null : (
         <TrackMenus
           tracks={tracks}
@@ -196,7 +206,6 @@ function TrackMenus(props: {
       {shown.includes("more") ? (
         <MoreMenu
           ways={props.ways}
-          tracks={tracks}
           videoRef={props.videoRef}
           onReport={props.onReport}
           onTesters={props.onTesters}
@@ -208,7 +217,7 @@ function TrackMenus(props: {
 }
 
 /**
- * ⚙ › Sound's file timing: the page's, where it plays a film of its own, This file from its ways;
+ * 🔊's file timing: the page's, where it plays a film of its own, This file from its ways;
  * none for a Watch Together guest or on a cast's receiver.
  */
 function soundMenuTiming(ways: PlayerMenusWays | undefined): SoundMenuTiming | undefined {
@@ -222,53 +231,32 @@ function soundMenuTiming(ways: PlayerMenusWays | undefined): SoundMenuTiming | u
 }
 
 /**
- * 🔈 (D407 §10, Q11, D440 §2): a pop-up with the row of volume sliders (VolumeRow), the film's first,
- * upright with its mute, then, while another person's voice plays in a Watch Together session, the
- * one Voices ↔ Film slider (D768 §5), all keeping it open
- * (keepsOpenAttribute), as + and − move the film's volume from anywhere (player-commands.ts). A
- * pop-up of its own, not a list: as wide as its sliders (the owner, 2026-11-02: "The volume control
- * popup is far too wide"; D408 §2). It grows out of its button: the film's mute, a speaker as 🔈 is,
- * laid over 🔈, the slider above it, where there is room above (the owner, 2026-11-03: "the speaker
- * icon inside the slider ends up physically at a similar location to the button it spawned from";
- * Popover's partOverOpener). Focus opens on that mute, where 🔈 was, as the browser's modal gives it:
- * the row is one control (OneControl), Up and Down stepping the focused slider, the film's as + and −
- * do, Left and Right moving focus along the row and closing it past either end, OK closing it (the
- * owner, 2026-11-03: "it should behave as a single component"); the sliders take a pointer or a
- * finger, and the mute a press. Each opening starts on the film's.
+ * 🔊 (D774 §8, §12; D407 §10, D440 §2): a menu over the film, opened by a press alone, never by a
+ * hover nor by itself, holding the volume across its top where the overlay shows it (volume, the
+ * film's mute and slider and, in a Watch Together session, the Voices ↔ Film slider; VolumeEntries),
+ * then the Sound rows that were ⚙'s where the player has any (sound, SoundRows): the dialogue boost,
+ * the dynamic range and an admin's file timing. Where neither applies it is not drawn, so it is
+ * never empty (D774 §12). + and − move the film's volume from anywhere (player-commands.ts).
  */
-export function VolumeMenu(props: {
-  readonly sound: PlayerSound;
+export function SoundMenu(props: {
+  readonly volume: PlayerSound | undefined;
+  readonly rows: SoundRowsShown | undefined;
+  readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly onOpenChange: (isOpen: boolean) => void;
-  /** What the film's slider is said to set, where not the film's volume here (VolumeRow). */
-  readonly filmTitle?: string | undefined;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { sound, onOpenChange } = props;
+}): JSX.Element | null {
+  const { volume, rows } = props;
   const voice = useSessionVoice();
-  const row = useVolumeRow(sound, voice);
-  const { setFocusedAt } = row;
-  const isSilent = sound.isMuted || sound.volume === 0;
+  if (volume === undefined && rows === undefined) {
+    return null;
+  }
   return (
-    <PopoverButton
-      label={t("playerControls.volume")}
-      opener={isSilent ? <MutedIcon /> : <SoundIcon />}
-      openerClassName="icon-button icon-button--over-video"
-      openerNaming={{ "aria-label": t("playerControls.volume") }}
-      isFromItsTop
-      isOpenedOnHover
-      partOverOpener={`.${muteClass}`}
-      oneControl={row.oneControl}
-      onOpenChange={(isOpen) => {
-        if (isOpen) {
-          setFocusedAt(0);
-        }
-        onOpenChange(isOpen);
-      }}
+    <SoundMenuOf
+      isSilent={volume !== undefined && (volume.isMuted || volume.volume === 0)}
+      onOpenChange={props.onOpenChange}
     >
-      <div {...{ [keepsOpenAttribute]: "" }}>
-        <VolumeRow sound={sound} row={row} filmTitle={props.filmTitle} />
-      </div>
-    </PopoverButton>
+      {volume === undefined ? null : <VolumeEntries sound={volume} voice={voice} />}
+      {rows === undefined ? null : <SoundRows rows={rows} videoRef={props.videoRef} />}
+    </SoundMenuOf>
   );
 }
 
@@ -286,8 +274,7 @@ function openAfter(
 
 /**
  * ⚙ (D407 §8, Q8; D754 §7; R61): Quality, a submenu of Automatic and the device's data use where the film
- * plays on its ladder; Sound, a submenu of the boost, the range and an admin's file timing
- * (SoundSettings); For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
+ * plays on its ladder; no Sound, which is 🔊's (D774 §8); For testers where the player gives it (item 9 of ui-audit-2026-11-04.md),
  * every person's (D755 §4); and Report a problem, its last row. A guest's too (D754 §6), with what
  * of it their page gives; no Start over, which the timeline does (D754 §7). How it plays, the
  * original file and the bare player are debug tools, in the Debug drawer (PlayerDebugTools, R70,
@@ -296,7 +283,6 @@ function openAfter(
  */
 function MoreMenu(props: {
   readonly ways: PlayerMenusWays | undefined;
-  readonly tracks: PlayerTracks;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly onReport: (() => void) | undefined;
   readonly onTesters: (() => void) | undefined;
@@ -304,8 +290,7 @@ function MoreMenu(props: {
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { ways, videoRef, onReport, onTesters } = props;
-  const hasSound = props.tracks.boost !== undefined || props.tracks.soundRange !== undefined;
-  if (ways === undefined && onReport === undefined && onTesters === undefined && !hasSound) {
+  if (ways === undefined && onReport === undefined && onTesters === undefined) {
     return null;
   }
   return (
@@ -313,7 +298,6 @@ function MoreMenu(props: {
       {ways === undefined ? null : (
         <QualityChoices videoRef={videoRef} height={ways.playingHeight} />
       )}
-      <SoundSettings tracks={props.tracks} timing={soundMenuTiming(ways)} videoRef={videoRef} />
       {onTesters === undefined ? null : (
         <ListOption onChoose={onTesters}>{t("play.forTesters.open")}</ListOption>
       )}

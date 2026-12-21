@@ -229,8 +229,7 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       seq: 2,
       group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
     });
-    await opened(mounted, "Settings");
-    await openedSubmenu(mounted, "Sound:");
+    await opened(mounted, "Sound");
     await choosing(mounted, "Night mode");
     await settleUntil(() => (kept.plays ?? []).length === 2);
     const soundsAsked = (kept.plays ?? []).map((body) => {

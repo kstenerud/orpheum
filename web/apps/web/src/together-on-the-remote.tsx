@@ -18,10 +18,10 @@ import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
 import { Stack } from "./layout.tsx";
-import { MoreMenuOf } from "./over-video-menu.tsx";
+import { SoundMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
 import { SessionRemote } from "./session-remote.tsx";
-import { SoundRangeEntries, SoundSubmenu } from "./sound-menu.tsx";
+import { SoundRangeEntries } from "./sound-menu.tsx";
 import { keepCastSoundRange } from "./together-sound.ts";
 import { SessionTalk } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
@@ -37,7 +37,7 @@ function noOverlay(): void {
  * (D440 §5): as over the film (§2, §3), the slider row, the Voices ↔ Film slider (D768 §5), and Talk
  * under it; then what lies behind the remote (TogetherBehindTheRemote). The rest of the session, the
  * guest's Leave among it, is the session sheet's Watching with, which the bar's chip opens (D752 §4).
- * The cast's own remote draws the overlay's 🔈 and Talk instead (D444), and the part behind.
+ * The cast's own remote draws the overlay's 🔊 and Talk instead (D444), and the part behind.
  */
 export function TogetherOnTheRemote(): JSX.Element {
   const voice = useSessionVoice();
@@ -158,7 +158,7 @@ function CastingSubtitles(props: {
 }
 
 /**
- * ⚙ › Sound on a guest's cast's remote (R61), its Dynamic range alone (D598 §3), the cast remote's words
+ * 🔊 on a guest's cast's remote (R61, D774 §12), its Dynamic range alone (D598 §3), the cast remote's words
  * and rows (cast-remote-choices.tsx's ReceiverSoundRange): shown where the device taking the guest's
  * part says the range it plays at. A range chosen is kept for the device (keepRange), then sent it
  * through the session, which relays it to the guest's other devices: the device asks for the group's
@@ -189,11 +189,9 @@ function CastingSound(props: {
     );
   };
   return (
-    <MoreMenuOf onOpenChange={noOverlay}>
-      <SoundSubmenu isBoostOn={undefined} range={current}>
-        <SoundRangeEntries state={{ current, choose, problem }} />
-      </SoundSubmenu>
-    </MoreMenuOf>
+    <SoundMenuOf isSilent={false} onOpenChange={noOverlay}>
+      <SoundRangeEntries state={{ current, choose, problem }} />
+    </SoundMenuOf>
   );
 }
 

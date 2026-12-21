@@ -82,6 +82,7 @@ const forEveryRight: Record<ControlForm, Record<string, readonly Control[]>> = {
       "seekBack",
       "play",
       "seekForward",
+      "volume",
       "sound",
       "subtitles",
       "audio",
@@ -95,6 +96,7 @@ const forEveryRight: Record<ControlForm, Record<string, readonly Control[]>> = {
       "play",
       "seekForward",
       "next",
+      "volume",
       "sound",
       "subtitles",
       "audio",
@@ -107,6 +109,7 @@ const forEveryRight: Record<ControlForm, Record<string, readonly Control[]>> = {
       "seekBack",
       "play",
       "seekForward",
+      "volume",
       "sound",
       "subtitles",
       "audio",
@@ -120,6 +123,7 @@ const forEveryRight: Record<ControlForm, Record<string, readonly Control[]>> = {
       "play",
       "seekForward",
       "next",
+      "volume",
       "sound",
       "subtitles",
       "audio",
@@ -134,7 +138,7 @@ const forNoRight: Record<ControlForm, readonly Control[]> = {
   desktopBar: [],
   phoneBar: [],
   pad: [],
-  overlay: ["up", "sound", "subtitles", "audio", "more", "fullScreen"],
+  overlay: ["up", "volume", "sound", "subtitles", "audio", "more", "fullScreen"],
 };
 
 describe("the control set (R90)", () => {
@@ -180,11 +184,15 @@ describe("the control set (R90)", () => {
     expect(
       setOf({ place: "film", person: "guest without control", form: "pad" }, { hasLevel: true }),
     ).toEqual(["volume"]);
-    for (const form of ["desktopBar", "phoneBar", "overlay"] as const) {
+    for (const form of ["desktopBar", "phoneBar"] as const) {
       expect(setOf({ place: "film", person: "host", form }, { hasLevel: true })).not.toContain(
         "volume",
       );
     }
+    // The overlay's volume is 🔊's, the device's to set, not the screen's level (D774 §8).
+    expect(setOf({ place: "film", person: "host", form: "overlay" }, { hasLevel: true })).toEqual(
+      setOf({ place: "film", person: "host", form: "overlay" }, { hasLevel: false }),
+    );
   });
 
   it("draws the bar as a part of the pad, in the same order (R43)", () => {
@@ -207,24 +215,31 @@ describe("the overlay's own buttons (D407 §2)", () => {
       { device: { ...computer, ...device } },
     );
 
-  it("shows no sound on a television, a touch screen or where the page cannot set the volume, alone", () => {
+  it("shows no volume on a television, a touch screen or where the page cannot set the volume, alone", () => {
     for (const device of [{ isTelevision: true }, { isTouch: true }, { isVolumeSettable: false }]) {
-      expect(overlay(device)).not.toContain("sound");
+      expect(overlay(device)).not.toContain("volume");
       expect(overlay(device)).toContain("fullScreen");
     }
   });
 
-  it("shows the sound everywhere while a session's voices mix with the film (the owner, 2026-11-07)", () => {
+  it("shows the volume everywhere while a session's voices mix with the film (the owner, 2026-11-07)", () => {
     for (const device of [{ isTelevision: true }, { isTouch: true }, { isVolumeSettable: false }]) {
-      expect(overlay({ ...device, hasVoicesToMix: true })).toContain("sound");
+      expect(overlay({ ...device, hasVoicesToMix: true })).toContain("volume");
     }
   });
 
-  it("shows a cast's receiver's sound on a computer alone, its remote holding it elsewhere", () => {
+  it("shows a cast's receiver's volume on a computer alone, its remote holding it elsewhere", () => {
     const receiver = { isReceiver: true, hasVoicesToMix: true };
-    expect(overlay(receiver)).toContain("sound");
-    expect(overlay({ ...receiver, isTelevision: true })).not.toContain("sound");
-    expect(overlay({ ...receiver, isTouch: true })).not.toContain("sound");
+    expect(overlay(receiver)).toContain("volume");
+    expect(overlay({ ...receiver, isTelevision: true })).not.toContain("volume");
+    expect(overlay({ ...receiver, isTouch: true })).not.toContain("volume");
+  });
+
+  it("shows 🔊's Sound on a television, a touch screen and where the page cannot set the volume, never on a cast's receiver (D774 §12)", () => {
+    for (const device of [{ isTelevision: true }, { isTouch: true }, { isVolumeSettable: false }]) {
+      expect(overlay(device)).toContain("sound");
+      expect(overlay({ ...device, isReceiver: true })).not.toContain("sound");
+    }
   });
 
   it("shows no full screen while this device casts, this screen being the remote (R55)", () => {

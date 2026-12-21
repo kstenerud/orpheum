@@ -10,14 +10,14 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { reportFailure } from "@orpheum/sdk/problem";
 
 import { focusTargetsIn, rowAttribute } from "./focus-engine.ts";
-import { caretOf } from "./focus-own-arrows.ts";
+import { caretOf, isArrowTheElements } from "./focus-own-arrows.ts";
 import { directionOfKey, keyCodeOf } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
 import { usePressHeard } from "./press-heard.ts";
 
 /**
  * The attribute that marks a part of a pop-up whose buttons change something in it, a stepper's or
- * the volume's, as the player's ⁝ and 🔈 hold (player-menus.tsx): pressing one keeps the pop-up open,
+ * the volume's mute, as the player's ⚙ and 🔊 hold (player-menus.tsx): pressing one keeps the pop-up open,
  * for the next press.
  */
 export const keepsOpenAttribute = "data-keeps-open";
@@ -76,11 +76,12 @@ export function useStuckArrowTold(
     content?.addEventListener(commandEventName, commanded);
     const heard = (event: KeyboardEvent): void => {
       const direction = directionOfKey(event.key, keyCodeOf(event));
-      // A text field keeps Left and Right, and a row moves along them, the pop-up open (isTakenInPopUp).
+      // A text field and a range keep Left and Right, and a row moves along them, the pop-up open
+      // (isTakenInPopUp).
       if (direction !== "left" && direction !== "right") {
         return;
       }
-      if (isInTextField() || isAlongARow(direction === "left" ? -1 : 1)) {
+      if (isAcrossKept(direction === "left" ? -1 : 1)) {
         return;
       }
       const isTakenBefore = event.defaultPrevented;
@@ -150,23 +151,6 @@ export function useChoiceCloses(ref: RefObject<HTMLElement | null>, close: () =>
   });
 }
 
-/**
- * A pop-up that is one control, as 🔈's volume is: Up and Down step it, wherever focus is in it, and
- * OK closes it, nothing in it moved to or pressed by a key (the owner, 2026-11-03: "When I select it
- * via keyboard and it opens, I should be able to press up and down to adjust it. Pressing select
- * should close it").
- */
-export interface OneControl {
-  readonly up: () => void;
-  readonly down: () => void;
-  /**
-   * Where it is a row of controls, as 🔈's row of sliders is (D440 §2): moves to the one before
-   * (-1) or after (1) at Left and Right, and says whether there was one to move to; at the row's
-   * end, as in a pop-up of one control, Left and Right close it. Undefined for one control alone.
-   */
-  readonly across?: ((direction: -1 | 1) => boolean) | undefined;
-}
-
 /** Whether focus is in a text field, where Left and Right are the caret's (focus-engine.ts's caretOf). */
 function isInTextField(): boolean {
   const focused = document.activeElement;
@@ -190,45 +174,32 @@ export function isAlongARow(direction: -1 | 1): boolean {
 }
 
 /**
- * Left or Right in a pop-up (isTakenInPopUp): the caret's in a text field, a step along a row of its
- * column or of one control's, else closing it.
+ * Whether Left (-1) or Right (1) is kept in the pop-up, leaving it open: the caret's in a text field,
+ * a range's own step, as 🔊's sliders' (D774 §8; focus-own-arrows.ts's isArrowTheElements), or a
+ * step along a row of its column.
  */
-function isAcrossTaken(
-  direction: -1 | 1,
-  oneControl: OneControl | undefined,
-  onClose: () => void,
-): boolean {
-  if (isInTextField() || isAlongARow(direction)) {
-    return false;
-  }
-  if (oneControl?.across?.(direction) !== true) {
-    onClose();
-  }
-  return true;
+function isAcrossKept(direction: -1 | 1): boolean {
+  const focused = document.activeElement;
+  return (
+    isInTextField() ||
+    (focused !== null && isArrowTheElements(focused, direction === -1 ? "left" : "right", false)) ||
+    isAlongARow(direction)
+  );
 }
 
 /**
  * What a command does in a pop-up, closed by onClose: Left and Right close it, but from a text field,
  * a list's Sort and filter's name (listing-tools.tsx), where they are the caret's and, at its value's
- * edge, go where they would in a dialog's field, to nothing beside it in a column, not closing it; in
- * one that is one control, Up and Down step it and OK closes it, and in a row of them Left and Right
- * move along it before they close it at its end. Whether it took the command.
+ * edge, go where they would in a dialog's field, to nothing beside it in a column, not closing it;
+ * on a range, whose own steps they are; and along a row. Whether it took the command.
  */
-export function isTakenInPopUp(
-  command: string,
-  oneControl: OneControl | undefined,
-  onClose: () => void,
-): boolean {
-  if (command === "left" || command === "right") {
-    return isAcrossTaken(command === "left" ? -1 : 1, oneControl, onClose);
+export function isTakenInPopUp(command: string, onClose: () => void): boolean {
+  if (command !== "left" && command !== "right") {
+    return false;
   }
-  if (oneControl !== undefined && command === "select") {
-    onClose();
-    return true;
+  if (isAcrossKept(command === "left" ? -1 : 1)) {
+    return false;
   }
-  if (oneControl !== undefined && (command === "up" || command === "down")) {
-    oneControl[command]();
-    return true;
-  }
-  return false;
+  onClose();
+  return true;
 }

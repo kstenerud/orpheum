@@ -33,7 +33,7 @@ describe("the receiver's dynamic range on the cast's remote (D598 §3)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("is offered in ⚙ › Sound as the receiver says its range, and a range chosen is sent to the receiver", async () => {
+  it("is offered in 🔊 as the receiver says its range, and a range chosen is sent to the receiver", async () => {
     const drawn = await castingRemote({}, [], { remote: CasteePlay, onPlayHere: vi.fn() });
     mounted = drawn.mounted;
     const page = mounted.container;

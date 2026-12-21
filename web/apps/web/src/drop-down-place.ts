@@ -105,8 +105,8 @@ export interface OverOpenerPlacing {
 }
 
 /**
- * Where a pop-up goes whose part is laid over its button, centre on centre, as 🔈's speaker is
- * (player-menus.tsx; the owner, 2026-11-03: "the speaker icon inside the slider ends up physically
+ * Where a pop-up goes whose part is laid over its button, centre on centre, as 🔈's speaker was
+ * until D774 §8 (the owner, 2026-11-03: "the speaker icon inside the slider ends up physically
  * at a similar location to the button it spawned from"), so that it looks like the button grown:
  * its top-left corner, kept inside the room across and above its bottom, the room winning over the
  * part's place by the little a button near the screen's edge has under it; undefined where it would

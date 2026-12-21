@@ -28,11 +28,7 @@ describe("the focus ring where the browser asks for more contrast", () => {
     // The scrub bar keeps the ring every control has (D538 §6), so the overlay takes none away. A
     // rail's and a panel's navigation marks focus with a bar, its ring cut off there (the owner,
     // 2026-12-16).
-    expect(removals.toSorted()).toEqual([
-      "modal-dialog.css",
-      "navigation-rail.css",
-      "volume-row.css",
-    ]);
+    expect(removals.toSorted()).toEqual(["modal-dialog.css", "navigation-rail.css"]);
     expect(ringsTakenAway(sheets)).toEqual([]);
   });
 

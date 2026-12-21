@@ -174,7 +174,7 @@ const noMoves: SequenceMoves = {};
  * The guest's keys, the Play page's own (usePlayerCommands, useMovesCommands), each doing what its
  * button does for the guest (D557 §6): play and pause, and the steps, only where the link gives them,
  * as only then are their buttons drawn; ⏮ and ⏭ where it puts on the episode before or after; the
- * volume, mute and full screen always, as the guest's 🔈 and full screen are always drawn.
+ * volume, mute and full screen always, as the guest's 🔊 and full screen are always drawn.
  */
 export function useGuestsKeys(video: HTMLVideoElement, moves: SequenceMoves | undefined): void {
   const rights = use(CommandRightsContext);

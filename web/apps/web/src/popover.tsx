@@ -22,9 +22,8 @@ import {
   useCloseMarked,
   useFullScreenChangeCloses,
   useStuckArrowTold,
-  type OneControl,
 } from "./popover-closing.ts";
-import { useHoverLeaveCloses, usePopUpOpen } from "./popover-open.ts";
+import { usePopUpOpen } from "./popover-open.ts";
 import {
   useGrownTabCloses,
   usePlacedAtOpener,
@@ -47,15 +46,11 @@ interface PopoverProps extends Omit<Placing, "isGrownFromOpener"> {
   /** The button that opened it, which it is laid at. */
   readonly openerRef: RefObject<HTMLElement | null>;
   readonly onClose: () => void;
-  /** Where it is one control, how Up and Down step it (OneControl); undefined for a column. */
-  readonly oneControl?: OneControl | undefined;
   /**
    * Where it grows out of its button (Placing's isGrownFromOpener), what its tab shows: what the
    * button shows. Undefined for none.
    */
   readonly tab?: ReactNode;
-  /** Whether a mouse resting on its button opened it, so it closes as the mouse leaves (R53). */
-  readonly isHoverOpened?: boolean | undefined;
   readonly children: ReactNode;
 }
 
@@ -111,14 +106,6 @@ export function GrownParts(props: {
   );
 }
 
-/** A pop-up's classes: one control's, one grown out of its button (its tab), or the plain one. */
-function popoverClassOf(oneControl: OneControl | undefined, isGrown: boolean): string {
-  if (isGrown) {
-    return "popover popover--grown";
-  }
-  return oneControl === undefined ? "popover" : "popover popover--one-control";
-}
-
 /**
  * A pop-up, a quick control at the button that opened it (D408 §2): the modal layer
  * (modal-layer.ts), so it closes at Escape, Back, the browser's Back and a press outside, which
@@ -128,8 +115,8 @@ function popoverClassOf(oneControl: OneControl | undefined, isGrown: boolean): s
  * widget"). It closes too when a link or a button in it is pressed (useChoiceCloses), at Left or
  * Right, what it holds being one column whose Up and Down move within it (the owner, 2026-10-28:
  * "moving left/right while in a chooser or menu closes it"), the press closing it alone, and as full
- * screen changes. One that is one control (OneControl) takes Up, Down and OK itself. Neither its opening nor its closing moves the page under it (the owner, 2026-10-28,
- * on a Fire TV: the season picker "shifted the page up before displaying it").
+ * screen changes. Neither its opening nor its closing moves the page under it (the owner,
+ * 2026-10-28, on a Fire TV: the season picker "shifted the page up before displaying it").
  */
 export function Popover(props: PopoverProps): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
@@ -146,11 +133,6 @@ export function Popover(props: PopoverProps): JSX.Element {
     isGrownFromOpener: isGrown,
   });
   useGrownTabCloses(ref, isGrown, onClose);
-  useHoverLeaveCloses(
-    { popUpRef: ref, openerRef: props.openerRef },
-    props.isHoverOpened === true,
-    onClose,
-  );
   useStuckArrowTold(contentRef, isClosingRef);
   const content = (
     <div ref={contentRef} className="popover__content">
@@ -158,14 +140,14 @@ export function Popover(props: PopoverProps): JSX.Element {
     </div>
   );
   useCommands(contentRef, (detail, event) => {
-    if (isTakenInPopUp(detail.command, props.oneControl, onClose)) {
+    if (isTakenInPopUp(detail.command, onClose)) {
       event.preventDefault();
     }
   });
   return (
     <dialog
       ref={ref}
-      className={popoverClassOf(props.oneControl, isGrown)}
+      className={isGrown ? "popover popover--grown" : "popover"}
       aria-label={props.label}
     >
       {isGrown ? <GrownParts tab={props.tab}>{content}</GrownParts> : content}
@@ -175,9 +157,9 @@ export function Popover(props: PopoverProps): JSX.Element {
 }
 
 /**
- * A button that opens a pop-up (Popover) of what it holds, and closes it when pressed again: the
- * player's 🔈, which a mouse resting on it opens too (isOpenedOnHover, R53), and every drop-down
- * (drop-down.tsx). It says whether the pop-up is open
+ * A button that opens a pop-up (Popover) of what it holds, and closes it when pressed again, a press
+ * alone opening it, never a hover (D774 §8): every drop-down (drop-down.tsx), the player's menus
+ * among them. It says whether the pop-up is open
  * (aria-expanded), and tells onOpenChange each time it opens or closes, as the player's overlay holds
  * its time (D407 §6). It is a button by role (ButtonByRole), not a <button>: the banner's Libraries
  * and menu and a list's Sort and filter are on the page of a long list, where Silk on a Fire TV lays
@@ -192,22 +174,12 @@ export function PopoverButton(props: {
   readonly openerNaming: OpenerNaming;
   /** Whether the pop-up opens from its top (Popover's isFromItsTop). */
   readonly isFromItsTop: boolean;
-  /** A selector of its part laid over the button (Popover's partOverOpener). */
-  readonly partOverOpener?: string | undefined;
-  /** Where the pop-up is one control, how Up and Down step it (Popover's oneControl). */
-  readonly oneControl?: OneControl | undefined;
   /** Whether the pop-up grows out of the button, its tab showing what the button shows (Popover's tab). */
   readonly isGrownFromOpener?: boolean | undefined;
-  /**
-   * Whether a mouse resting on the button opens it, closing as the mouse leaves, and a press keeping
-   * it open: the speaker's slider on a computer (R53). A finger's touch and a remote press as ever.
-   */
-  readonly isOpenedOnHover?: boolean | undefined;
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
-  const { isOpen, isHoverOpened, close, press, hover } = usePopUpOpen(props.onOpenChange);
-  const isOpenedOnHover = props.isOpenedOnHover === true;
+  const { isOpen, close, press } = usePopUpOpen(props.onOpenChange);
   const openerRef = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -218,13 +190,6 @@ export function PopoverButton(props: {
         aria-expanded={isOpen}
         {...props.openerNaming}
         onClick={press}
-        onPointerEnter={
-          isOpenedOnHover
-            ? (event) => {
-                hover(event.pointerType);
-              }
-            : undefined
-        }
       >
         {props.opener}
       </ButtonByRole>
@@ -233,10 +198,7 @@ export function PopoverButton(props: {
           label={props.label}
           openerRef={openerRef}
           isFromItsTop={props.isFromItsTop}
-          partOverOpener={props.partOverOpener}
-          oneControl={props.oneControl}
           tab={props.isGrownFromOpener === true ? props.opener : undefined}
-          isHoverOpened={isHoverOpened}
           onClose={close}
         >
           {props.children}

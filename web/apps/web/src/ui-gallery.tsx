@@ -613,7 +613,7 @@ const galleryUpward: Upward = {
 /**
  * The player's full-screen overlay's three rows (D407 §1), the real ones (OverlayRows), all shown,
  * over a film's ground, as a computer draws them: its Up, the end time, the scrub bar and the buttons
- * with 🔈, Subtitles, Sound track and ⚙, each opening its own pop-up. The overlay's showing, hiding
+ * with 🔊, Subtitles, Sound track and ⚙, each opening its own pop-up. The overlay's showing, hiding
  * and presses are PlayerOverlay's, not drawn here.
  */
 /** The others in the gallery's Watch Together session, two of whose names start alike (D440 §2). */
@@ -624,7 +624,7 @@ const galleryPartners: readonly VoicePartner[] = [
 ];
 
 /**
- * A Watch Together session's voice for the gallery's overlay: its people, whose voices its 🔈 row's
+ * A Watch Together session's voice for the gallery's overlay: its people, whose voices its 🔊 row's
  * Voices ↔ Film slider scales here alone (D768 §5), heard by no one; voice off, so Talk shows where the device has a microphone.
  */
 function useGalleryVoice(): VoiceInUse {

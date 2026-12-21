@@ -28,7 +28,7 @@ import { watchForNewerClient, type NewerClient } from "./newer-client.ts";
 import { resumes } from "./router.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import type { PlayerSound } from "./playback-target.ts";
-import { VolumeMenu } from "./player-menus.tsx";
+import { VolumeAlone } from "./test-player-menus.tsx";
 import {
   buttonNamed,
   buttonWithText,
@@ -196,7 +196,7 @@ function Voice(): JSX.Element {
   return <VoiceControls {...voice} />;
 }
 
-/** The film's sound as 🔈 reads it, set nowhere: a test of the voices beside it. */
+/** The film's sound as 🔊 reads it, set nowhere: a test of the voices beside it. */
 const unsetSound: PlayerSound = {
   volume: 1,
   isMuted: false,
@@ -205,13 +205,13 @@ const unsetSound: PlayerSound = {
   setMuted: () => undefined,
 };
 
-/** The voice controls, and the player's 🔈 beside them, which holds the Voices ↔ Film slider (D768 §5). */
+/** The voice controls, and the player's 🔊 beside them, which holds the Voices ↔ Film slider (D768 §5). */
 function VoiceBesideTheVolume(): JSX.Element {
   const voice = useVoice(membership, undefined);
   return (
     <SessionVoiceContext value={voice}>
       <VoiceControls {...voice} />
-      <VolumeMenu sound={unsetSound} onOpenChange={() => undefined} />
+      <VolumeAlone sound={unsetSound} />
     </SessionVoiceContext>
   );
 }
@@ -392,7 +392,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     mounted.unmount();
   });
 
-  it("talks by one toggle, closing the microphone and opening it again, still hearing, and scales every voice by the Voices ↔ Film slider in 🔈 (D768 §5)", async () => {
+  it("talks by one toggle, closing the microphone and opening it again, still hearing, and scales every voice by the Voices ↔ Film slider in 🔊 (D768 §5)", async () => {
     const devices = fakeDevices();
     const { services, server } = voiceServices(devices);
     const mounted = await mount(withServices(<VoiceBesideTheVolume />, services));
@@ -411,10 +411,10 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       await new Promise((resolve) => setTimeout(resolve, talkRingEveryMs + 50));
     });
     expect((talk() as HTMLElement | undefined)?.style.getPropertyValue("--level")).toBe("1");
-    // The voices' slider is in 🔈 alone, not under Talk (the owner, 2026-11-26; D768 §5).
+    // The voices' slider is in 🔊 alone, not under Talk (the owner, 2026-11-26; D768 §5).
     const balanceSlider = 'input[aria-label="Voices ↔ Film"]';
     expect(mounted.container.querySelector(`.together-voice ${balanceSlider}`)).toBeNull();
-    await click(buttonNamed(mounted.container, "Volume"));
+    await click(buttonNamed(mounted.container, "Sound"));
     expect(document.querySelector('input[aria-label="Karl\'s voice"]')).toBeNull();
     // 40 of the way up from the Film end: every voice at 0.8 of how it arrives.
     await enter(document.querySelector(balanceSlider), "40");

@@ -106,9 +106,9 @@ describe("the player's overlay's pill over the film", () => {
       ...(trailing?.querySelectorAll(":is(button, [role=button], .player-controls__divider)") ??
         []),
     ].map((part) => part.getAttribute("aria-label") ?? "line");
-    // No film's tracks are given here, so the film's group ends at 🔈.
+    // No film's tracks are given here, so the film's group ends at 🔊.
     expect(parts.slice(parts.indexOf("line") - 1, parts.indexOf("line") + 1)).toEqual([
-      "Volume",
+      "Sound",
       "line",
     ]);
     expect(parts.filter((part) => part === "line")).toHaveLength(1);

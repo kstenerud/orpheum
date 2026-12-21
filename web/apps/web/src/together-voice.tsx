@@ -413,7 +413,7 @@ export function AdjustVolume(props: {
  * Voice in a Watch Together session, for the host and every viewer (watch-together.md, Voice;
  * D281): everyone is heard from the start; Talk, one toggle, opens the microphone and closes it
  * again; the voices against the film are the Voices ↔ Film slider's, beside it in Your sound and in
- * the player's 🔈 (D768 §1, §5), and each person's own in their ⋮ (AdjustVolume, D768 §4), not here.
+ * the player's 🔊 (D768 §1, §5), and each person's own in their ⋮ (AdjustVolume, D768 §4), not here.
  * A call that fails is said, with a button to connect again. Headphones are the supported way to keep the film out of the microphone (D63), so
  * the controls say so, and an iPhone's first Talk warns that only they carry the film and the
  * voices together: no one is asked whether theirs are on (D336 §4). A microphone that cannot open
@@ -485,7 +485,7 @@ function VoiceConnecting(): JSX.Element {
 }
 
 /**
- * Talk among the overlay's buttons, beside 🔈, while this page is in a Watch Together session (D440
+ * Talk among the overlay's buttons, beside 🔊, while this page is in a Watch Together session (D440
  * §3): the one toggle (D281 §7), blue with its ring following one's voice while on, grey and struck
  * through while off; that is the whole sign of its state. It shows only where the device has a
  * microphone (useHasMicrophone), so not on a television playing alone, and, while on, until it is

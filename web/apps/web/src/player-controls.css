@@ -53,7 +53,7 @@
   gap: var(--space-2);
 }
 
-/* The box round the mute button is the button's box, so a pop-up laid over it lies as over the button. */
+/* The box round the mute button is the button's box. */
 .player-controls__mute {
   display: flex;
 }
@@ -61,16 +61,4 @@
 .player-controls__sound .volume-range {
   width: 6rem;
   accent-color: var(--color-accent);
-}
-
-/* Upright in 🔈's pop-up (D407 §10, Q11), mute under it, as wide as the slider stands (the owner,
-   2026-11-02: "The volume control popup is far too wide"; D408 §2); above it the room a menu has
-   above its first line (the owner, 2026-11-23). */
-.player-controls__sound--upright {
-  flex-direction: column-reverse;
-  padding: var(--space-4) var(--space-2) var(--space-2);
-}
-
-.player-controls__sound--upright .volume-range {
-  width: var(--size-control);
 }

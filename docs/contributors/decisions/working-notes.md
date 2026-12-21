@@ -40855,9 +40855,9 @@ R60–R63 of [rulings.md](../design/research/ui-revamp-2026-12-19/rulings.md).
 **Proven by:**
 - 1: `voices-balance.test.ts`'s "scales the voices and never the film (D768 §2)"; VQ527
 - 2: `sound-menu.test.tsx`'s "keeps the range chosen for the device, then asks for the film again to
-  make its sound at it"; `player-menus.test.tsx`'s "holds the sound under ⚙ › Sound, its value the
-  boost where on: the boost, no levelling, always on, and no device timing, This device's (R61, R62,
-  D754 §2)"; TestLoudness_LevellingIsAlwaysOnWhateverWasKept
+  make its sound at it"; `player-menus.test.tsx`'s "holds the sound in 🔊, not ⚙: the boost, no
+  levelling, always on, and no device timing, This device's (R61, R62, D754 §2, D774 §8)";
+  TestLoudness_LevellingIsAlwaysOnWhateverWasKept
 - 3: TestFileSoundOffset_AnAdminsIsEveryPersonsAndAPersonKeepsNoneOfTheirOwn,
   TestSoundOffset_EveryonesHoldsForEveryPersonAndAnOldOwnIsReadByNothing,
   TestMigrate_APersonsOwnSoundOffsetIsGoneAfterStep0121; `sound-menu.test.tsx`'s "shows anyone but an
@@ -41620,8 +41620,10 @@ or else it would look weird.").
 **Proven by:**
 - 5: web/apps/web/src/player-menus-more.test.tsx ("names each rung's height with its GB per hour, and of two rungs that say the same lists one, the higher (D774 §5)"); web/packages/player/src/abr-data-cap.test.ts ("each say its picture's height where its playlist gives one, none where it does not")
 - 6: web/apps/web/src/title-starts.test.tsx ("says Resume from the point, alone, where its person stopped partway"); web/apps/web/src/title-starts.test.tsx ("draws Resume from in words after Play's triangle where its person stopped partway")
+- 8: web/apps/web/src/player-menus.test.tsx ("opens on a press alone, never on a hover, its slider a stop of its own"); web/apps/web/src/player-menus.test.tsx ("holds the sound in 🔊, not ⚙: the boost, no levelling, always on, and no device timing, This device's (R61, R62, D754 §2, D774 §8)"); web/apps/web/src/sound-menu.test.tsx ("is in 🔊 and not ⚙, and 🔊 with nothing in it for anyone but an admin is not drawn (D774 §8, §12)"); web/apps/web/src/volume-row.browser.test.tsx ("lie across, the film's and the voices' each wider than tall, the voices' starting where the film's does"); web/apps/web/src/player-menus.browser.test.tsx ("opens nothing as a mouse rests on it, and opens at its press, staying open as the mouse leaves"); VQ537
+- 12: web/apps/web/src/control-set.test.ts ("shows 🔊's Sound on a television, a touch screen and where the page cannot set the volume, never on a cast's receiver (D774 §12)"); web/apps/web/src/player-menus.test.tsx ("holds the Sound rows alone where the overlay shows no volume, as on a television or a touch screen"); web/apps/web/src/player-menus.test.tsx ("draws 🔊 before 💬 where the overlay shows the volume, and not where nothing in it applies"); web/apps/web/src/cast-remote-range.test.tsx ("is offered in 🔊 as the receiver says its range, and a range chosen is sent to the receiver"); VQ536; VQ538
 
-**Status:** §5 and §6 built (2026-12-21); §1, §2, §3, §4, §7, §8, §9, §10, §11 and §12 not built (§3 and §11 keep what is built).
+**Status:** §5, §6, §8 and §12 built (2026-12-21); §1, §2, §3, §4, §7, §9, §10 and §11 not built (§3 and §11 keep what is built).
 
 ## D775 — An arrow goes to the nearest control in its line, keeping its place across a straight run, never to what a container remembers, amending D730 §1, §2 and §5 and D732 §3
 

@@ -13,7 +13,7 @@ import { monotonicMs } from "./use-together.ts";
 
 /**
  * What a viewer's video follows: the session's connection. Its volume is the video's own, which the
- * player's 🔈 sets (D440 §2).
+ * player's 🔊 sets (D440 §2).
  */
 export interface Following {
   readonly connection: TogetherConnection & TellsCannotKeepUp;

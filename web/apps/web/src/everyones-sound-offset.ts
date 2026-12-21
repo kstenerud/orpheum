@@ -13,7 +13,7 @@ import { useServices } from "./services.ts";
 
 /**
  * Sets a file's sound offset for every person, an admin's alone (D537 §2, D754 §3): the one way to,
- * for ⚙ › Sound's file timing (file-sound-offset.tsx) and a report's Apply to everyone alike
+ * for 🔊's file timing (file-sound-offset.tsx) and a report's Apply to everyone alike
  * (system-problem-reports.tsx). It is a module of its own, which reaches no player, so the System
  * page sets it without loading hls.js.
  */
