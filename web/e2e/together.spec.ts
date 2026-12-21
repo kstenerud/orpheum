@@ -114,9 +114,11 @@ test(
     const late = await browser.newContext();
     const latePage = await late.newPage();
     await latePage.goto(link);
-    // Told as the page opens, not for something the person did: a polite status, not an alert.
+    // Told as the page opens, not for something the person did: a polite status, not an alert, in
+    // the one set of words for every link that does not work (D778 §3).
+    await expect(latePage.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
     await expect(
-      latePage.getByRole("status").filter({ hasText: "This link does not work" }),
+      latePage.getByRole("status").filter({ hasText: "Ask whoever sent it for a new one" }),
     ).toBeVisible();
     await expect(latePage.getByRole("button", { name: "Join" })).toHaveCount(0);
     await late.close();

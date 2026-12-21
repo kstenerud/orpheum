@@ -256,9 +256,10 @@ test("a page on the discovery's origin plays from its core's own name, its poste
   expect(toCore.filter((made) => made.cookie !== undefined)).toEqual([]);
   // So did the loader's loads of the core's own client, public files it checks by the manifest the
   // core signed (D308 §6), before any session; and its one start of the page (D723 §1), which this
-  // page asks before it has one, a session's start carrying its token (loader-run-client.test.ts).
+  // page asks before it has one, a session's start carrying its token (loader-run-client.test.ts);
+  // and its ask for the link's proof of the core's key, which the link alone is good for (D776 §10).
   const loadedByTheLoader =
-    /^https:\/\/[^/]+\/(api\/v1\/client-manifest|api\/v1\/start\?[^/]*|assets\/.*)?$/u;
+    /^https:\/\/[^/]+\/(api\/v1\/client-manifest|api\/v1\/link-proof|api\/v1\/start\?[^/]*|assets\/.*)?$/u;
   const signedIn = toCore.filter(
     (made) =>
       !/\/api\/v1\/registration(\/link)?$/u.test(made.url) && !loadedByTheLoader.test(made.url),

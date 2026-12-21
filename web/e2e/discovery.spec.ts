@@ -120,9 +120,7 @@ test("a discovery's page reaches a link's core as it loads, no click asked, and 
   const asked = await asADiscoverysPage(page);
   // A link leads to its core's own client origin (D308).
   await page.goto(`${clientOriginOf("k7xq2")}/r#0123456789abcdefghjkmnpqrstvw`);
-  await expect(
-    page.getByRole("heading", { name: "This link no longer finds its server" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect" })).toBeHidden();
   expect(asked).toEqual(["/client/v1/locate"]);
   await stopRouting(page);
