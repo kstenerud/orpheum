@@ -59,3 +59,18 @@ leaves none and does not spend the day's mark.
   2. If (1) shows repeats are common: keep a passing vitest set keyed by the working tree, as
      `area_stamp` does for make check's steps, so a commit's spot right after a passing one skips
      it. Up to ~2600 s a day at today's rate, likely much less.
+
+### 2026-12-21: make check-turn
+
+- **Runs:** 15 in the day to 05:00 UTC, median 45 s, 4 failed, 946 s in all. The slowest, 158 s
+  against a budget of 90 s, ran at a load of 10 rising to 34: its parallel steps each took several
+  times their usual length (the web format check 146 s, which `prettier --cache` behind
+  `area_stamp` usually ends in seconds; `golangci-lint fmt` 41 s). The load, not a lost verdict,
+  made it slow.
+- **Needed, or tossed?** No verdict was seen thrown away; the record of decisions began after these
+  runs, so a skip by `area_stamp` would not show yet. One step keeps no pass at all: `go-fmt` runs
+  `golangci-lint fmt --diff ./...` over every Go file each run, 12 runs and 279 s in the day, while
+  its neighbours `web-format-check` and `check-scripts` are kept by `area_stamp`.
+- **Proposal, for the owner:** put `go-fmt` behind `area_stamp` keyed on the Go tree and
+  `.golangci.yml`, as `web-format-check` is on `web`. Saves ~20 s of a turn's run whenever no Go file
+  changed, much of the day's 279 s.
