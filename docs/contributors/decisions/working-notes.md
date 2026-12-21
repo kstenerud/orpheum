@@ -41731,9 +41731,63 @@ it holds it (§4).
 8. **A failed answer is slowed, a right one never** (the owner, the same day: "Another defense
    against this would be a limit of how often invite links are answered. Say one every 5 seconds,
    with the server making the caller wait. Since it's per-core, answering an invite link will be
-   very rare"). Where a wrong secret is refused, the discovery for a hash it does not hold and the
-   core on its own origin, a failed answer is given at most one every few seconds per core and per
-   source, the caller made to wait; a right secret is answered at once, so one sending wrong
-   secrets cannot keep a guest waiting. It bounds guessing online only, so §2's bits, set by a
-   search offline, stay as they are; nor would fewer bits make the QR smaller, which at level M is
-   the origin's size (§3). The interval and where each limit is kept are the review's to settle.
+   very rare"), **refused at once with a wait, never held** (the owner, on the review: "if an answer
+   is held, then a distributed attacker could cause a flood of sockets to be opened, each with a 5s
+   timeout. Maybe instead respond with a backoff message?"). Where a wrong secret is refused (the
+   discovery's `/locate` for a hash it does not hold, which no core ever sees; the core's own
+   register and Watch Together endpoints on its own origin, which have no limit today), failures
+   are counted per source site (an IPv6 /48 or /64, an IPv4 address) and per core: past 10 in an
+   hour, a further failure is answered at once with 429 and `Retry-After: 5`, and the client waits
+   that long before it tries, saying so. No connection is held open. A right secret is answered at
+   once whatever the counts, so a failure count per core, which a distributed sender raises, never
+   keeps a guest out; the locate request names the core (from the origin) so the discovery can
+   count by it, and the System page shows a core's count. Connect's 120 unknown hashes an hour per
+   site (`internal/clients/limits.go`) stays. It bounds guessing online only, so §2's bits, set by
+   a search offline, stay as they are; nor would fewer bits make the QR smaller, which at level M
+   is the origin's size (§3).
+
+**The review** (2026-12-21, read-only, of both repos against §2, §4 and §8): sound with changes,
+two of them blocking. The owner: "I agree with your proposal", which is §9–§12, **amending §4**.
+
+9. **The salt is the client's origin, not the coreId.** A household's own discovery (D603) has one
+   origin naming no core, where a new device cannot know the coreId before it locates. The
+   canonical origin (`https://host[:port]`, lower case) holds the coreId on a per-core origin, so
+   the protection across cores is the same. The answer's MAC covers the coreId, so the one
+   `/locate` gives at one origin is proven, and the client checks the coreId against the origin's
+   where the origin names one (`discovery-start.ts`). The redirect by the link's coreId
+   (`loader-at-loader-origin.tsx`) goes.
+10. **A direct path proves the key too.** The loader checks the core's client manifest against the
+    link's fingerprint on every path (`loader-run-client.ts`; D308 §6): with no fingerprint, first
+    contact over the core's own HTTPS origin, the LAN or a native app's mDNS would take any key, and
+    one who holds only the DNS could get a certificate and present one. The client sends the locate
+    hash and a fresh 32-byte nonce; the core returns its key and a MAC over the nonce, the origin,
+    the coreId and the key (§12), which the client checks before the manifest.
+11. **The link's root key is kept sealed, and a proof never re-pins.** What computes the answer's
+    MAC can forge it, so each link's root key is sealed as the identity key is (`internal/core/secrets`),
+    every value from it derived when needed, never the offer key in the clear as `locators.go`
+    keeps it today; it is now a trust anchor. A key the MAC proves is pinned on first contact, per
+    coreId, and never replaces a key already pinned: only D617's chain does. A re-key without the
+    chain (§2.8's recovery) revokes every link's secret, and the household sends new links. Device
+    codes, realm sign-in and hand-offs carry the fingerprint themselves and are unchanged.
+12. **The construction.**
+    - Secret `s`: 145 random bits, 29 safe32 characters with no dashes; read by folding case and
+      safe32's confusables (o→0, i and l→1, u→v), then hashed only in that one canonical form, in
+      Go and TypeScript alike. The path's letter is folded by the server and the client's router.
+    - `C = "orpheum-link-v2\n" ‖ origin`; `PRK = HKDF-Extract(SHA-256, salt = C, IKM = s)`, the
+      sealed root key.
+    - Locate hash: `HKDF-Expand(PRK, "orpheum-locate", 32)`, the one value the discovery holds.
+    - Offer proof: `HMAC-SHA256(HKDF-Expand(PRK, "orpheum-offer", 32), "orpheum-discovery-v1:offer\n" ‖ offerFp)`,
+      binding the client's DTLS fingerprint as today.
+    - Answer: the Ed25519 signature over `Answer.Message()` (coreId, offerId, the offer's
+      fingerprint and the exact answer SDP with the core's one DTLS fingerprint) stays, with
+      `keyProof = HMAC-SHA256(K_ans, "orpheum-discovery-v1:answer-key\n" ‖ b64url(publicKey) ‖ "\n" ‖ Answer.Message())`,
+      `K_ans = HKDF-Expand(PRK, "orpheum-answer", 32)`. The client accepts only when the SDP has one
+      sha-256 fingerprint, the signature holds under the key, `keyProof` holds and the coreId is
+      the origin's (or `/locate`'s at one origin).
+    - Direct: `HMAC-SHA256(K_ans, "orpheum-discovery-v1:direct-key\n" ‖ coreId ‖ "\n" ‖ C ‖ "\n" ‖ b64url(nonce) ‖ "\n" ‖ b64url(publicKey))`.
+    - The kind is not bound: the core knows each secret's, and anyone can edit the letter.
+    - Nothing in the discovery's store changes shape (`locate_hash.hash` takes the new hashes as
+      they are); the hashes are derived from the root key, never kept from when the link was made.
+
+The review's record of what reads today's form (both parsers, the fragment's readers, the writers,
+the test vectors, safe32's dashed writer) is the build's checklist, kept in its brief.
