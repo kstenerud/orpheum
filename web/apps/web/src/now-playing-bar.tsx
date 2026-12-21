@@ -27,6 +27,7 @@ import {
   barClassOf,
   barCoversThePagesFoot,
   IdleBar,
+  isPillOutOfArrows,
   TimesLine,
   type BarForm,
 } from "./now-playing-idle.tsx";
@@ -114,7 +115,9 @@ function GuestBar(props: {
  * The bar, four parts in one order whatever plays (D766 §B1): ×, what plays, the transport, then
  * Talk while in a session and the pill. On a computer one row, the transport centred on the window
  * (B2); on a phone two, ×, the poster and the title over the transport, Talk and the pill (B3)
- * (now-playing.css). On its film's Play page, Talk and the pill alone (useIsOnThePlayerOf). The idle
+ * (now-playing.css). On a television, what plays and the pill alone, no transport, the remote's own
+ * keys playing and pausing (TelevisionBar, D774 §1). On its film's Play page, Talk and the pill alone
+ * (useIsOnThePlayerOf). The idle
  * bar while nothing plays: a receiver ready with nothing on it, or a session before its first film,
  * Talk beside its pill.
  */
@@ -126,7 +129,10 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
   // Talk the whole session, its first film not yet on too (the owner, 2026-12-20).
   const talk = playing.together === undefined ? null : <SessionTalk isOverVideo={false} isBare />;
   if (playing.fileId === 0) {
-    return <IdleBar {...place} talk={talk} />;
+    return <IdleBar {...place} talk={place.form === "television" ? null : talk} />;
+  }
+  if (place.form === "television") {
+    return <TelevisionBar playing={playing} />;
   }
   const isPhone = place.form === "tabs";
   const end = (
@@ -163,6 +169,39 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
           <Transport playing={playing} isPhone={isPhone} />
         </div>
         {end}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A television's bar while something plays (D774 §1): how far along it is, what plays, said and not
+ * a link, and the pill, out of the page's arrows (isPillOutOfArrows), so the bar holds nothing an
+ * arrow reaches and Down in a list of posters only ever moves among them.
+ */
+function TelevisionBar(props: { readonly playing: Playing }): JSX.Element {
+  const { t } = useTranslation();
+  const { playing } = props;
+  return (
+    <section
+      className={barClassOf("television", "playing")}
+      aria-label={t("nowPlaying.bar")}
+      {...barCoversThePagesFoot}
+    >
+      <Progress playing={playing} />
+      <div className="now-playing__film-row">
+        <span className="now-playing__open">
+          <WhatPlays playing={playing} />
+        </span>
+      </div>
+      <div className="now-playing__control-row">
+        <div className="now-playing__end">
+          <NowPlayingPill
+            isCompact={false}
+            film={hostsFilmOf(playing)}
+            isOutOfArrows={isPillOutOfArrows("television")}
+          />
+        </div>
       </div>
     </section>
   );
@@ -227,13 +266,23 @@ function Opener(props: { readonly playing: Playing }): JSX.Element {
   const { t } = useTranslation();
   const { playing } = props;
   const to: Route = { screen: "play", fileId: playing.fileId, start: resumes };
-  const { source } = playing;
   return (
     <Link
       to={to}
       className="now-playing__open"
       label={t(playing.cast === undefined ? "nowPlaying.toVideo" : "nowPlaying.toRemote")}
     >
+      <WhatPlays playing={playing} />
+    </Link>
+  );
+}
+
+/** What plays, as the bar says it: the poster, the title and under it where it stands. */
+function WhatPlays(props: { readonly playing: Playing }): JSX.Element {
+  const { playing } = props;
+  const { source } = playing;
+  return (
+    <>
       <span className="now-playing__thumb">
         <Poster sourceSha256={playing.posterSha256} isTile />
       </span>
@@ -243,7 +292,7 @@ function Opener(props: { readonly playing: Playing }): JSX.Element {
           <TimesLine atMs={source.atMs} durationMs={source.durationMs} />
         ) : null}
       </span>
-    </Link>
+    </>
   );
 }
 

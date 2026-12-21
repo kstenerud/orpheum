@@ -119,6 +119,11 @@ export function SessionChip(props: {
   readonly state: SessionChipState;
   readonly isCompact?: boolean | undefined;
   readonly isLastHeard?: boolean | undefined;
+  /**
+   * Whether no arrow reaches it, a pointer's press alone (focus-engine.ts's isInArrowsOrder): a
+   * television's bar, which the page's arrows never reach (D774 §1).
+   */
+  readonly isOutOfArrows?: boolean | undefined;
   readonly onPress: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -140,6 +145,7 @@ export function SessionChip(props: {
       className={classes.join(" ")}
       aria-label={t(name, { label })}
       title={isAsLastHeard ? t("nowPlaying.asLastHeard") : undefined}
+      tabIndex={props.isOutOfArrows === true ? -1 : undefined}
       onClick={props.onPress}
     >
       <span className="session-chip__face">

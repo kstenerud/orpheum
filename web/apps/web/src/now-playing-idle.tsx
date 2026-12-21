@@ -2,9 +2,9 @@
 
 /**
  * The bar while nothing plays (D752, D766): ×, the last thing its person played, where they stopped,
- * ▶, then the pill (now-playing-chips.tsx); the pill alone with nothing to show. In the first page's code, as every
- * page but a television's draws it; the playing form's code loads once something is on
- * (now-playing-code.tsx).
+ * ▶, then the pill (now-playing-chips.tsx); the pill alone with nothing to show, and on a television
+ * (D774 §1), whose bar shows what plays and the pill alone. In the first page's code, as every page
+ * draws it; the playing form's code loads once something is on (now-playing-code.tsx).
  */
 
 import "./now-playing-words.ts";
@@ -27,8 +27,11 @@ import { Poster } from "./poster.tsx";
 import { resumes, type Route } from "./router.ts";
 import { useCompany } from "./together-membership.ts";
 
-/** The bar's form: a wide bar beside the rail, or a phone's two rows over its tabs. */
-export type BarForm = Exclude<NavigationForm, "television">;
+/**
+ * The bar's form: a wide bar beside the rail, a phone's two rows over its tabs, or a television's
+ * slim bar inside its safe margins (D774 §1).
+ */
+export type BarForm = NavigationForm;
 
 /**
  * What the bar shows: something playing, the last thing played (the idle bar), or the pill alone, a
@@ -43,16 +46,32 @@ const stateClasses: Readonly<Record<BarState, string>> = {
   pill: "now-playing--pill",
 };
 
-/** The bar's class in its state and form: the phone's is two rows. */
+/** The bar's class of each form, written whole so a stylesheet's rule finds its code. */
+const formClasses: Readonly<Record<BarForm, string | undefined>> = {
+  rail: undefined,
+  tabs: "now-playing--phone",
+  television: "now-playing--television",
+};
+
+/** The bar's class in its state and form: the phone's is two rows, the television's slim. */
 export function barClassOf(form: BarForm, state: BarState): string {
   const classes = ["now-playing", stateClasses[state]];
   if (state !== "playing") {
     classes.push("now-playing--idle");
   }
-  if (form === "tabs") {
-    classes.push("now-playing--phone");
+  const formClass = formClasses[form];
+  if (formClass !== undefined) {
+    classes.push(formClass);
   }
   return classes.join(" ");
+}
+
+/**
+ * Whether the bar's pill is out of the page's arrows: on a television, where Down in a list of
+ * posters only ever moves among them, and the bar is reached from the navigation panel (D774 §1).
+ */
+export function isPillOutOfArrows(form: BarForm): boolean {
+  return form === "television";
 }
 
 /**
@@ -68,7 +87,8 @@ export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute
 /**
  * The idle bar: the last played where hasLastPlayed (none on the Play page, whose film it is, nor for
  * a guest by link, who has no history to read) and its person has not hidden it, in the bar's four
- * parts (D766 §B1); else the pill alone (B13). Talk, given in a session before its first film, stands
+ * parts (D766 §B1); else the pill alone (B13), as on a television, whose bar shows what plays and the
+ * pill, with nothing playing the pill (D774 §1). Talk, given in a session before its first film, stands
  * before the pill in either: it is there the whole session, not only while a film plays (the owner,
  * 2026-12-20).
  */
@@ -80,14 +100,14 @@ export function IdleBar(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const isGuest = useCompany().kind === "guest";
-  const isWanted = props.hasLastPlayed && !isGuest;
+  const isWanted = props.hasLastPlayed && !isGuest && props.form !== "television";
   const row = useHomeForTheBar(isWanted)?.lastPlayed;
   const shown = isWanted && row !== undefined && row.unavailable === undefined ? row : undefined;
   const isPhone = props.form === "tabs";
   const pill = (
     <div className="now-playing__end">
       {props.talk}
-      <NowPlayingPill isCompact={isPhone} />
+      <NowPlayingPill isCompact={isPhone} isOutOfArrows={isPillOutOfArrows(props.form)} />
     </div>
   );
   if (shown === undefined) {

@@ -199,6 +199,38 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     },
   );
 
+  it.each([
+    { name: "a Fire TV's page", width: 960, height: 480 },
+    { name: "a set's own 1920", width: 1920, height: 1080 },
+  ])(
+    "draws the bar of what plays beside the rail inside the safe margins on $name, the page kept clear of it and its arrows never reaching it (D774 §1)",
+    async ({ width, height }) => {
+      await page.viewport(width, height);
+      mounted = await mount(shell());
+      await expect.poll(() => document.querySelector(".now-playing--television")).not.toBeNull();
+      const bar = boxOf(".now-playing--television");
+      // Beside the rail; a fortieth of the width at the side and a twentieth of the height below
+      // are a set's to cut off (D722 §11).
+      expect(bar.left).toBeGreaterThanOrEqual(boxOf(".navigation__rail").right - 0.5);
+      expect(bar.right).toBeLessThanOrEqual(width * 0.975 + 0.5);
+      expect(bar.bottom).toBeLessThanOrEqual(height * 0.95 + 0.5);
+      // Slim: no taller than a row of the panel and a half.
+      expect(bar.height).toBeLessThanOrEqual(96 * (width / 1920) + 0.5);
+      expect(bar.top).toBeGreaterThan(height * 0.8);
+      // The page's foot stands clear of the bar, so nothing of it ends behind the bar.
+      const shellElement = document.querySelector(".app-shell--television") ?? document.body;
+      const room = Number.parseFloat(getComputedStyle(shellElement).paddingBottom);
+      expect(room).toBeGreaterThanOrEqual(height - bar.top - 0.5);
+      // Down from the page's last control stays on it: the bar's pill is no arrow's.
+      const onThePage = [...document.querySelectorAll("main button")].find(
+        (each) => each.textContent === "On the page",
+      );
+      (onThePage as HTMLElement | undefined)?.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(document.activeElement).toBe(onThePage);
+    },
+  );
+
   // The owner, 2026-11-13: "It shouldn't be necessary to render the admin things separately." While
   // the first read is waited on, the navigation keeps its room and shows none of its places (D476 §3).
   it("keeps the rail's room while the first read is waited on, drawing none of its places", async () => {

@@ -253,16 +253,17 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
 }
 
 /**
- * The bar on every page, the Play page's and a guest's own among them, never on a television (D752;
- * the revamp's slice 2), nor under a screen standing alone: the page's one connection is the
- * session's too (D759).
+ * The bar on every page, the Play page's and a guest's own among them (D752; the revamp's slice 2),
+ * a television's too but its Play page, whose overlay draws the pill in its top row (D752 §14,
+ * D774 §1); never under a screen standing alone: the page's one connection is the session's too
+ * (D759).
  */
 function ShellBar(
   props: Pick<AppShellProps, "currentScreen" | "isAlone"> & { readonly form: NavigationForm },
 ): JSX.Element | null {
-  return props.form === "television" || props.isAlone === true ? null : (
-    <NowPlayingPlace form={props.form} hasLastPlayed={props.currentScreen !== "play"} />
-  );
+  const isPlay = props.currentScreen === "play";
+  const isDrawn = props.isAlone !== true && !(props.form === "television" && isPlay);
+  return isDrawn ? <NowPlayingPlace form={props.form} hasLastPlayed={!isPlay} /> : null;
 }
 
 /**

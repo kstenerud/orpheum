@@ -20,7 +20,7 @@ const loadPlace = async (): Promise<{ default: typeof NowPlayingPlaceComponent }
 let place = preloadableScreen("now-playing-place", loadPlace);
 let Place: ScreenOf<typeof NowPlayingPlaceComponent> = place.component;
 
-/** The bar of what plays on every page but a television's (now-playing.tsx), once its code has come. */
+/** The bar of what plays on every page (now-playing.tsx), once its code has come. */
 export function NowPlayingPlace(
   props: ComponentProps<typeof NowPlayingPlaceComponent>,
 ): JSX.Element {

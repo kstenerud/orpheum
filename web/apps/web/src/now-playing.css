@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /*
- * The bar of what plays (D722 §6, D752, D766), on every page but a television's, in four parts in
- * one order (B1): ×, what plays, the transport, the pill. On a computer one row along the window's
+ * The bar of what plays (D722 §6, D752, D766), on every page, in four parts in one order (B1): ×, what plays, the transport, the pill. On a computer one row along the window's
  * foot beside the rail, 64 px, the transport centred on the window (B2); on a phone, over its tabs,
  * ×, poster and title in a row of 56 px over the transport and the pill (B3). With nothing to show,
  * the pill alone in a row of 48 px (B13). The frame keeps the page clear of it: what it takes of the
  * window's foot is --now-playing-room, which the page, Admin's frame and the alphabet rail
- * (listed-pages-frame.css, browse.css) keep clear of.
+ * (listed-pages-frame.css, browse.css) keep clear of. On a television a slim bar inside the safe
+ * margins (D722 §11): what plays and the pill, no transport (D774 §1).
  */
 
 /* What the bar takes of the window's foot, set on the root so the frame and the root's scroll
@@ -23,6 +23,15 @@
 
 :root:has(.now-playing--pill) {
   --now-playing-room: var(--size-bar-idle);
+}
+
+/* A television's bar stands inside the screen's safe margin, 5% of its height (D722 §11). */
+:root:has(.now-playing--television) {
+  --now-playing-room: calc(
+    var(--now-playing-television-height) + 2 * var(--now-playing-television-below)
+  );
+  --now-playing-television-height: 4.167vw;
+  --now-playing-television-below: 5vh;
 }
 
 /* The frame round the bar: the shell, the Play page's own, and a guest by link's page (app.tsx). */
@@ -291,4 +300,24 @@
 
 .now-playing__progress::-moz-progress-bar {
   background: var(--color-accent);
+}
+
+/* A television's: slim, beside its rail and inside the safe margins at the side, 2.5% of the
+   width, and below (D722 §11); what plays at the left, the pill at the right, nothing else. */
+.now-playing.now-playing--television {
+  --now-playing-height: var(--now-playing-television-height);
+  --now-playing-inset: var(--navigation-rail-width, 0px);
+
+  inset: auto 2.5vw var(--now-playing-television-below) var(--navigation-rail-width, 2.5vw);
+  gap: 1.25vw;
+  overflow: hidden;
+  padding: 0 1.25vw;
+  border: 1px solid var(--color-border);
+  border-radius: 0.833vw;
+  font-size: 1.042vw;
+}
+
+.now-playing.now-playing--television > .now-playing__film-row {
+  flex: 1 1 auto;
+  max-width: none;
 }

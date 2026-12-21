@@ -154,6 +154,24 @@ describe("a television's rail (D722 §11)", () => {
   });
 });
 
+describe("a television's bar of what plays (D774 §1)", () => {
+  it("stands at the foot of a page with the navigation, its pill out of the page's arrows, and on no Play page, whose overlay has the pill", async () => {
+    const { shown } = await shownAt("/browse?library=1");
+    await settleUntil(() => shown.container.querySelector(".now-playing") !== null);
+    const bar = shown.container.querySelector(".now-playing");
+    expect(bar?.classList.contains("now-playing--television")).toBe(true);
+    expect(bar?.hasAttribute("data-focus-covers-bottom")).toBe(true);
+    expect(bar?.querySelector<HTMLElement>(".session-chip")?.tabIndex).toBe(-1);
+    mounted?.unmount();
+    const onPlay = await shownAt("/play/4", { currentScreen: "play" });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onPlay.shown.container.querySelector("main")).not.toBeNull();
+    expect(onPlay.shown.container.querySelector(".now-playing")).toBeNull();
+  });
+});
+
 describe("a television's panel (D722 §11)", () => {
   it("opens as focus reaches the rail, on the place the person is at, the page behind it hidden", async () => {
     const { shown } = await shownAt("/browse?library=1");

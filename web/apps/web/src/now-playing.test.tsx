@@ -61,7 +61,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   /** The frame's place for the bar on a page whose live connection has opened; what it asked. */
   async function place(
     answers: Answers = {},
-    form: Exclude<NavigationForm, "television"> = "rail",
+    form: NavigationForm = "rail",
     { page = null, hasLastPlayed = false }: { page?: ReactNode; hasLastPlayed?: boolean } = {},
   ): Promise<{
     readonly services: ReturnType<typeof servedBy>;
@@ -121,7 +121,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   /** The bar once its code has loaded, a cast on: the live connection saying it, its session welcomed. */
   async function casting(
     answers: Answers = {},
-    form: Exclude<NavigationForm, "television"> = "rail",
+    form: NavigationForm = "rail",
     page: ReactNode = null,
   ): Promise<Awaited<ReturnType<typeof place>>> {
     const placed = await place(answers, form, { page });
@@ -144,7 +144,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   }: {
     readonly roster?: typeof welcome.roster | typeof withAGuest;
     readonly group?: Partial<typeof namedFilm> & typeof welcome.group;
-    readonly form?: Exclude<NavigationForm, "television">;
+    readonly form?: NavigationForm;
     readonly answers?: Answers;
   } = {}): Promise<Awaited<ReturnType<typeof place>>> {
     keepMembership(tabStorage(), "host", { sessionId: 7, credential: "host-credential" });
@@ -632,6 +632,43 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(buttonNamed(within(), "Back 10 s")).toBeUndefined();
     await click(opener() ?? undefined);
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
+  });
+
+  it("draws a television's bar as what plays and the pill, no transport and no ×, its pill out of the page's arrows and opening the session sheet (D774 §1)", async () => {
+    await casting({}, "television");
+    expect(within().classList.contains("now-playing--television")).toBe(true);
+    expect(isIdle()).toBe(false);
+    expect(opener()?.tagName).toBe("SPAN");
+    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
+    expect(wordsOf(within(), ".now-playing__state")).toMatch(/^1:01 \/ 10:00 · Ends /u);
+    const progress = within().querySelector<HTMLProgressElement>("progress.now-playing__progress");
+    expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
+    expect(within().querySelector(".now-playing__transport")).toBeNull();
+    // Nothing on it an arrow or a press reaches but the pill, and no arrow reaches that.
+    expect([...within().querySelectorAll("a, button, [role=button], input")]).toEqual([pill()]);
+    expect(pill()?.tabIndex).toBe(-1);
+    expect(pillSays()).toBe("On Fire TV · Alone");
+    const sheet = await opened(pill());
+    expect(sheet.getAttribute("aria-label")).toBe("Playing on and watching with");
+  });
+
+  it("draws a television's idle bar as its pill alone, out of the page's arrows, reading no last thing played (D774 §1)", async () => {
+    const { heard, sockets } = await place(homeServed(), "television", { hasLastPlayed: true });
+    await sockets.live.say({
+      type: "sending",
+      sending: { ...sending, fileId: 0, itemName: "", durationMs: 0 },
+    });
+    await settleUntil(() => pillSays() === "On Fire TV · Alone");
+    expect(within().classList.contains("now-playing--television")).toBe(true);
+    expect(within().classList.contains("now-playing--pill")).toBe(true);
+    expect(within().querySelector(".now-playing__title")).toBeNull();
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /home");
+    expect(pill()?.tabIndex).toBe(-1);
+  });
+
+  it("keeps a computer's pill in the page's arrows, as Down from the page's last control reaches it", async () => {
+    await place();
+    expect(pill()?.tabIndex).toBe(0);
   });
 
   it("opens the session sheet from a phone's pill, of a session that plays", async () => {
