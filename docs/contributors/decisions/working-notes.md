@@ -41922,3 +41922,51 @@ answered "Yes, as worded".
 
 **Status:** built (2026-12-21), "fix(web): a reach that failed for other than the network no longer
 blames the network"; its clauses read back against the code the same day.
+
+## D780 — Only a secret no link has makes a Watch Together address wait; reopening one's own link is never refused; the audit's findings of 2026-12-21, amending D778 §1
+
+**Decided by the owner** (2026-12-21), on the batch's audit (design/research/audit-2026-12-21.md):
+the lead found that the Watch Together check and join count a link used, withdrawn or past its
+lifetime as a wrong secret, so its address waits 5 seconds and the System page's count rises, while
+registration counts only a secret no link has (`isWrongLinkSecret`); that every refused check is
+logged at info, against `api/link_failures.go`'s "nothing is logged of it"; and proposed renames that
+reach a setting or the API, one TURN-URL test and one measure of what is loaded ahead. The owner:
+"Yes, so long as this doesn't restrict re-using the link on the same device. We need this in case
+the user accidentally closes the browser window. Agreed on the rest".
+
+1. **A wrong secret is one no link has.** At the Watch Together check and join, as at registration,
+   only a secret that names no link the core holds starts its address's wait and counts on the System
+   page (D778 §1, §2). A link used, withdrawn, past its lifetime, or giving a place whose guest has
+   gone is still refused 404, with the words D778 §3 gives, but its address does not wait and nothing
+   is counted. A link whose session ended is forgotten with it, and counts as one no link has.
+   **Amends D778 §1** for these two endpoints.
+2. **Reopening one's own link is never refused.** A browser that keeps the membership it joined by a
+   link (D267 §1, `together-storage.ts`) comes back by that link as the same member, its window
+   closed and opened again, without the check or the join being asked (`play-join.tsx`); §1 changes
+   nothing of it, and a test holds it.
+3. **A refused check or join is logged at debug, at most one line a minute**, not at info on each,
+   so that a run of them cannot fill the log and a problem behind refusals can still be debugged. The
+   line says how many refusals it stands for since the one before it (the owner, 2026-12-21:
+   "Refusals get logged as debug, max 1 per minute. We still need to be able to debug problems that
+   lead to refusals.").
+4. **Renames:** the person's cap on a limited network is named so, its axis `limited_network_cap_kbps`
+   and its field `limitedNetworkCapKbps`, the axis's rows carried by a migration; the System page's
+   count is `wrongLinkSecretsLastHour`.
+5. **One way each:** one test of a TURN URL (`sdk/rtc-candidates.ts isRelayUrl`, a scheme in any
+   case), which `rtc-pairs.ts` uses; one measure of what is loaded ahead of the playhead, in the
+   player, the other built on it, with one rule at a range's edge, in one unit (the owner,
+   2026-12-21: "we shouldn't be using different units to measure the same kind of thing").
+6. **A guest's dead ends are one function.** A declined join and an ended session go the same way:
+   to the site the server names, where it names one (D772 §3), else to `deadEndsDestination`
+   (D778 §4). Before this, an ended session always went to `deadEndsDestination` (the owner,
+   2026-12-21: "3: agreed", on one function; whether the named site wins was not asked, and the
+   lead chose it because a declined join already did so).
+7. **Three look-alikes are watched, not merged:** `api/route.go isFromHome`, which reads home-ness
+   from the log label to keep clear of `TestArch_HomeIsNeverACredential`; the e2e `locateHash`, which
+   derives the hash again with node crypto; and the selected-pair rule of `rtc-pairs.ts` and
+   `together-voice-diagnosis.ts`. Each gets an entry in look-alike-watch-list.md (the
+   owner, 2026-12-21: "14-15: Agreed.").
+8. **`check_claims` reads a decision's whole Status paragraph,** up to its blank line, so a "§n … not
+   built" on a wrapped line is seen (the owner, same words).
+
+**Status:** decided (2026-12-21), not built.

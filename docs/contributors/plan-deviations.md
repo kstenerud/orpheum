@@ -40,6 +40,23 @@ counted:
 
 ## Log
 
+### P61 — A decision was marked built with one of its places unbuilt (the UI revamp's audit, 2026-12-21) · gate-design
+
+- **Planned:** D778 §1 makes an address wait 5 seconds after a wrong link secret, and names every
+  place that takes one, among them the discovery's `/locate`. "docs(decisions): D776, D777 and D778
+  are built…" marked it built, each Proven by checked against its test.
+- **What happened:** the batch's audit (design/research/audit-2026-12-21.md, item 19) found that
+  Connect's discovery waits but the household's own (`discovery/single`) answered 404 at once, every
+  time. §1's Proven by named Connect's test and the core's, and none of the single discovery's, and
+  nothing asked for one. Third of its kind, after P31 and A9.
+- **Why the plan missed it:** a point that names several places is proven by one test per place, but
+  `check_claims` asks only that a point has a Proven by, not that it covers each place the point names.
+  A reader checking the cited tests sees each one pass.
+- **Cost:** one fix, "fix(discovery): the household's own discovery makes an address that located
+  by a wrong hash wait 5 seconds (D778 §1)", and a third copy of the wait on the look-alike watch list.
+- **Process lesson:** when a decision names its places, read each one back against the code, not
+  only against its Proven by. A point naming N places should name N tests.
+
 ### P60 — Cut A's next milestones were replaced by the closed beta's, after a stock-take (after M4, 2026-10-18) · plan-gap
 
 - **Planned:** cut-a.md §8's M5, the polished UI (D245), then M6, the remote TV, as what comes
