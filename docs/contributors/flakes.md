@@ -170,6 +170,27 @@ down. The file passed alone (1 test, 909 ms).
 **Next step:** read the file for a render it does not unmount or await before it ends (a root left
 mounted, an effect scheduling an update), and whether the loader under test renders on import.
 
+### F11 — `play-group-reports.test.tsx`, "reports a viewer's stall by the membership, and moves to the lower quality offered", in CI
+
+**Seen as:** `settleUntil: this never held within about 12 s: () => stallReport() !== undefined`
+
+At `play-group-reports.test.tsx:317`: the interest was heard said, the stall fired on fake time past
+`stallAfterMs`, and no stall report was heard in the 12 s after. The test's two earlier waits (for the
+playback's answer, then for the interest) were each added after a busy machine outran the one before
+(`test(web): a viewer's stall is fired once its playback's watch is there, and the start's report
+moves nothing`), so a third timing guess would be blind: whether the stall's watch is attached by the
+time the interest is said is the code's to answer.
+
+**Occurrences:**
+- 2026-12-21 03:44 UTC, GitHub CI's `web` job on the push of `docs(research): check-pr's verdicts on
+  the D766 batch, needed or tossed`; the one failure of 5467 tests. The same commit's nightly
+  `check-everything`, at 09:11 UTC, passed it.
+
+**Next step:** read where the viewer's player attaches its stall watch against where it says its
+interest (the step the test's comment names): if they are not one step, the test's wait does not
+prove the watch is there, and the fix is a signal the test can wait on, or the two made one in the
+code. Then run the file under load (two web test runs at once) to see it fail before and pass after.
+
 ### F10 — `navigation-rail.browser.test.tsx`, "opens on the place the person is at and closes at Escape", in Firefox
 
 **Seen as:** `navigation-rail.browser.test.tsx:725:63`, `expect(document.activeElement?.matches(":focus-visible")).toBe(true)`
