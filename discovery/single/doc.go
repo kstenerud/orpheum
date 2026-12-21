@@ -91,6 +91,11 @@
 //     TestLocate_ALinkOfOneUseLocatesOnceAndAnyLinkNoLongerOnceItEnds,
 //     TestPaths_ALocatorOrALiveBootstrapTokenFindsTheCoreAndSaysHowItStands.
 //
+//   - A locate by a hash no live link holds makes its address, an IPv4 address or an IPv6 /64, wait
+//     five seconds, every locate from it answered the same notFound unread, a live link's too, whose
+//     use is not spent; the waits hold a bounded table and no request open (D778 §1, §2).
+//     TestLocate_AWrongHashMakesItsAddressWait, TestLinkWaits_HoldAtMostTheirBoundAndForgetEndedWaits.
+//
 //   - An offer reaches the core with the hash the device found it by and its proof, which the core
 //     checks; a request names at most four, and one hash holds at most eight open.
 //     TestOffers_ReachTheCoreWithTheHashTheDeviceFoundItByAndComeBackInOrder,

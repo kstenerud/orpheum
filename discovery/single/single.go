@@ -143,6 +143,8 @@ type Discovery struct {
 	openByHash map[string]int
 	// deadEnds are when clients reported finding no path, the last week's.
 	deadEnds []time.Time
+	// linkWaits are the addresses a hash no live link holds makes wait (D778 §1); it guards itself.
+	linkWaits *linkWaits
 }
 
 // New returns a discovery over parts, with a key for its nonces from parts.Random.
@@ -162,7 +164,7 @@ func New(parts Parts) (*Discovery, error) {
 		signal: NewSignal(parts.Logger, parts.Now), pingWait: instancePingWait,
 		started: parts.Now(), holderWindow: parts.HolderWindow,
 		locateHashes: map[string]locatable{}, locators: map[string]bool{}, bootstraps: map[string]bootstrap{},
-		openByHash: map[string]int{},
+		openByHash: map[string]int{}, linkWaits: newLinkWaits(),
 	}, nil
 }
 

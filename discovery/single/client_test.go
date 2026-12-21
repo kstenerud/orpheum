@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -136,6 +137,78 @@ func TestLocate_ALinkOfOneUseLocatesOnceAndAnyLinkNoLongerOnceItEnds(t *testing.
 	every := discoveryproto.LocateRequest{Hash: locateHash(everyUseSecret)}
 	if status, code := built.ask(t, discoveryproto.PathLocate, every, &located); status != http.StatusNotFound {
 		t.Errorf("a link past its life answered %d %q; want notFound", status, code)
+	}
+}
+
+// locateFrom locates by hash as a client at source does, returning the answer's status and body.
+func (built clientStage) locateFrom(t *testing.T, source, hash string) (int, string) {
+	t.Helper()
+	var sent bytes.Buffer
+	if err := json.NewEncoder(&sent).Encode(discoveryproto.LocateRequest{Hash: hash}); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, discoveryproto.PathLocate, &sent)
+	request.RemoteAddr = source
+	request.Header.Set(discoveryproto.ProtocolHeader, discoveryproto.ProtocolVersion)
+	recorder := httptest.NewRecorder()
+	built.discovery.ClientHandler().ServeHTTP(recorder, request)
+	return recorder.Code, recorder.Body.String()
+}
+
+// A locate by a hash no live link holds makes its address wait linkWait, every locate from it in that
+// time answered the wrong hash's own notFound, a live link's too, whose use is not spent; another
+// address, an IPv6 address's /64 apart, is not held (D778 §1, §2).
+func TestLocate_AWrongHashMakesItsAddressWait(t *testing.T) {
+	t.Parallel()
+	for _, tried := range []struct{ source, sameNetwork, otherNetwork string }{
+		{"[2001:db8:5:6::9]:41000", "[2001:db8:5:6::abcd]:41001", "[2001:db8:5:7::9]:41000"},
+		{"198.51.100.7:41000", "198.51.100.7:41001", "198.51.100.8:41000"},
+	} {
+		t.Run(tried.source, func(t *testing.T) {
+			t.Parallel()
+			built := newClientStage(t)
+			wrongStatus, wrongBody := built.locateFrom(t, tried.source, locateHash("a guess"))
+			if wrongStatus != http.StatusNotFound {
+				t.Fatalf("a wrong hash = %d; want 404", wrongStatus)
+			}
+			built.advance(linkWait - time.Millisecond)
+			status, body := built.locateFrom(t, tried.sameNetwork, locateHash(oneUseSecret))
+			if status != wrongStatus || body != wrongBody {
+				t.Errorf("a live link's hash from the same network within the wait = %d %s; want the wrong "+
+					"hash's own answer, %d %s", status, body, wrongStatus, wrongBody)
+			}
+			status, body = built.locateFrom(t, tried.otherNetwork, locateHash(everyUseSecret))
+			if status != http.StatusOK {
+				t.Errorf("a live link's hash from another network = %d %s; want it found", status, body)
+			}
+			built.advance(time.Millisecond)
+			if status, body = built.locateFrom(t, tried.source, locateHash(oneUseSecret)); status != http.StatusOK {
+				t.Errorf("a one-use link's hash once the wait is over = %d %s; want it found, its use unspent "+
+					"by the locate the wait refused", status, body)
+			}
+		})
+	}
+}
+
+// The waits remember at most linkWaitsMost addresses, forgetting those whose wait ended, and an
+// address with no room waits too, so a flood of addresses fills no table and gets no answer.
+func TestLinkWaits_HoldAtMostTheirBoundAndForgetEndedWaits(t *testing.T) {
+	t.Parallel()
+	waits := newLinkWaits()
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	for index := range linkWaitsMost {
+		waits.fail(netip.AddrFrom4([4]byte{10, byte(index >> 16), byte(index >> 8), byte(index)}).String(), now)
+	}
+	if !waits.isWaiting("192.0.2.1", now) {
+		t.Error("an address the full table has no room for does not wait; want it to")
+	}
+	waits.fail("192.0.2.1", now)
+	if len(waits.until) != linkWaitsMost {
+		t.Errorf("the waits hold %d addresses; want at most %d", len(waits.until), linkWaitsMost)
+	}
+	later := now.Add(linkWait)
+	if waits.isWaiting("192.0.2.1", later) || len(waits.until) != 0 {
+		t.Errorf("once every wait ended, a new address waits or %d are kept; want none", len(waits.until))
 	}
 }
 

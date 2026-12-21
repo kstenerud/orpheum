@@ -78,13 +78,19 @@ func (discovery *Discovery) serveClient(writer http.ResponseWriter, request *htt
 }
 
 // locate finds the core by a link's hash, spending one of its uses when it has a number of them, and
-// answers its paths and a bootstrap token.
+// answers its paths and a bootstrap token. A hash no live link holds makes its address wait linkWait,
+// every locate from it answered the same notFound unread, a live link's hash too, its uses unspent
+// (D778 §1, §2).
 func (discovery *Discovery) locate(writer http.ResponseWriter, request *http.Request) {
 	var asked discoveryproto.LocateRequest
 	if !read(writer, request, &asked) {
 		return
 	}
 	now := discovery.parts.Now()
+	if discovery.linkWaits.isWaiting(request.RemoteAddr, now) {
+		refuseLocate(writer)
+		return
+	}
 	token, err := discovery.secret()
 	if err != nil {
 		discovery.fail(writer, request, err)
@@ -103,7 +109,8 @@ func (discovery *Discovery) locate(writer http.ResponseWriter, request *http.Req
 	}
 	discovery.mutex.Unlock()
 	if !isLive {
-		refuse(writer, http.StatusNotFound, discoveryproto.RefusalNotFound, "no server is found by this link")
+		discovery.linkWaits.fail(request.RemoteAddr, now)
+		refuseLocate(writer)
 		return
 	}
 	paths, ok := discovery.pathsFor(writer, request)
@@ -111,6 +118,11 @@ func (discovery *Discovery) locate(writer http.ResponseWriter, request *http.Req
 		return
 	}
 	answer(writer, discoveryproto.LocateResponse{PathsResponse: paths, BootstrapToken: token})
+}
+
+// refuseLocate is locate's one refusal, a wrong hash's and a waiting address's alike (D778 §1).
+func refuseLocate(writer http.ResponseWriter) {
+	refuse(writer, http.StatusNotFound, discoveryproto.RefusalNotFound, "no server is found by this link")
 }
 
 // paths answers the core's paths to a device holding one of its locators, or a live bootstrap token.
