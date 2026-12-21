@@ -41378,6 +41378,6 @@ another device and ending a cast first, now a delegated control role (§10).
 **Status:** decided.
 
 Its build, in the proposal's order (solo playback through the session
-first; then casts as delegates, the moves removed; then open and close; then suspended sessions), is
-the owner's to schedule. Until then the code is D372 §8–9's, D442's and D555 §2's, and the plans and
+first; then casts as delegates, the moves removed; then open and close; then suspended sessions), comes
+after the UI revamp and its release (the owner, 2026-12-21). Until then the code is D372 §8–9's, D442's and D555 §2's, and the plans and
 verification items citing them describe the code; each is chased as the build changes it.

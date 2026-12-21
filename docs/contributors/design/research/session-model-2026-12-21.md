@@ -8,7 +8,8 @@
 - **Status:** decided as [D771](../../decisions/working-notes.md#d771--each-controlling-device-runs-its-own-play-session-a-cast-is-its-delegate-and-watch-together-opens-that-session-to-others-amending-d88-d372-8-and-9-and-d555-2-and-7)
   (the owner, 2026-12-21), with the owner's answers to the questions below: a device joins another
   session only when its person makes it; a signed-in guest gets a guest by link's interface and
-  leaves to wander; the host's return takes back ownership and the lead. Not built.
+  leaves to wander; the host's return takes back ownership and the lead. Not built: the build comes
+  after the UI revamp and its release (the owner, 2026-12-21).
 
 ## What you asked for
 

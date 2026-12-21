@@ -26,7 +26,8 @@
    (`docs/contributors/design/research/ui-revamp-2026-12-19/PLAYBOOK.md`); D752–D755 are its
    decisions. The build starts at Stage P on the owner's word. The walks owed from the D740 batch
    (the desktop re-walk, VQ503) wait: the revamp will likely change what they test (the owner).
-   **After it:** new work on the owner's word (Diagnostics, D341, D345, the queued items), and
+   **After it and its release:** D771's build, one play session per controlling device (the owner,
+   2026-12-21). Then new work on the owner's word (Diagnostics, D341, D345, the queued items), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 
 **Batching (owner 2026-10-27):** a bug found mid-batch that seriously hurts using the app is folded into the
