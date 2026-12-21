@@ -38,7 +38,24 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
-### 2026-12-21: the reminder built
+### 2026-12-21: make spot
 
-No entry yet: the record of decisions begins with this change, so the first runs it can audit are
-the next ones.
+- **Runs:** 104 in the day to 05:00 UTC (29 in agents' worktrees), median 30 s, 33 failed, 3429 s in
+  all. The slowest, 108 s in an agent's worktree: vitest on 222 test files 67 s, go test on 6
+  packages 60 s, the web type check 35 s.
+- **Where the day's time went:** vitest 2622 s (named 1177, `related` 1446), go test 518, the web
+  lint 504, the web type check 422, the docs gate 310, the gates' Python tests 293.
+- **Needed, or tossed?** Not answerable from the record, which is itself the finding. Go's test
+  cache, eslint's content cache and `tsc -b` keep their passes; vitest keeps none, so a spot that
+  follows a passing spot on the same tree (the commit's own, after the one run while working) runs
+  its tests again. How often that happens cannot be told: a spot run records how many paths changed,
+  not which tree it ran on, and spot says why it chose its tests in its output only, not through
+  `gate_audit.decided`. 14 consecutive runs after a pass had the same count of paths in the same
+  worktree, an upper bound on such repeats.
+- **Proposals, for the owner:**
+  1. Spot records the working tree it ran on (`check_stamp.working_tree_id`, already imported) and
+     says its choice of tests through `gate_audit.decided`, so the next audit can count repeats. A
+     few lines; saves nothing itself.
+  2. If (1) shows repeats are common: keep a passing vitest set keyed by the working tree, as
+     `area_stamp` does for make check's steps, so a commit's spot right after a passing one skips
+     it. Up to ~2600 s a day at today's rate, likely much less.
