@@ -41716,7 +41716,8 @@ it holds it (§4).
    upper case in QR's alphanumeric mode (scheme and host read in either case; the path's letter is
    served in either case), `#` in byte mode, and the secret upper case in alphanumeric. At level M
    that is 33×33 (version 4) for the production origin, from 53×53; byte mode throughout would be
-   37×37. The link shown and copied is lower case, about 85 characters. Of the encodings tried,
+   41×41 (corrected 2026-12-21 from 37×37, as built and measured by `qr-code.test.ts`; the owner).
+   The link shown and copied is lower case, about 85 characters. Of the encodings tried,
    decimal digits pack a QR's bits best (99.7 %, against 91 % for base32 in alphanumeric and 75 % for
    base64url in bytes), and give 159 bits at the same size, but a shown link of about 104
    characters: base32 is taken for the shorter link.
@@ -41729,7 +41730,7 @@ it holds it (§4).
 5. **No compatibility** (D455): links made before stop working at the release, both sides changed
    together (the orpheum repo and orpheum-connect).
 6. **A device check:** that the cameras of an iPhone and of an Android phone open an upper-case
-   `HTTPS://` QR. Where one does not, the QR falls back to byte mode in lower case, 37×37.
+   `HTTPS://` QR. Where one does not, the QR falls back to byte mode in lower case, 41×41.
 7. **Order:** this record; a security review of §2, §4 and §8 against both repos' code; the
    owner's word on what it finds; then the build.
 8. **A failed answer is slowed, a right one never** (the owner, the same day: "Another defense
