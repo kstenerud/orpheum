@@ -2,8 +2,8 @@
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import type { Api } from "@orpheum/sdk/client";
-import { readLinkFragment } from "@orpheum/sdk/discovery";
 import type { components } from "@orpheum/sdk/gen/api";
+import { linkKinds, readSecret } from "@orpheum/sdk/link";
 import { allPages, pageLimitMax } from "@orpheum/sdk/pages";
 import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
 
@@ -26,27 +26,24 @@ export type SignInResult = Readonly<
 };
 
 /**
- * The link a registration invitation is shared as: the secret after #, so the browser never sends
- * it to the server's logs or anyone else (D218 §1). While a discovery has claimed the core, the
- * core names the link in the discovery's form, which reaches it from anywhere (the protocol's §3.1),
- * and that one is shared; otherwise it is made on this page's origin.
+ * The link a registration invitation is shared as: its origin, /r, and the secret after #, so the
+ * browser never sends it to the server's logs or anyone else (D218 §1, D776 §1). The core names
+ * the link, at the discovery's client while one has claimed it, else at this page's origin; one it
+ * did not name is made the same way here.
  */
 export function registrationUrl(
   origin: string,
   issued: { readonly secret: string; readonly link?: string | undefined },
 ): string {
-  return issued.link ?? `${origin}/register#${issued.secret}`;
+  return issued.link ?? `${origin}/${linkKinds.register}#${issued.secret}`;
 }
 
-/** The secret a registration invitation's link carries after #, or undefined when there is none. */
+/**
+ * The secret a link carries after #, in its one canonical form (D776 §2), or undefined when it
+ * carries none a link could: 29 characters of safe32, either case.
+ */
 export function secretFromHash(hash: string): string | undefined {
-  // A link a discovery serves carries the core and its fingerprint around the secret (the protocol's §3.1).
-  const link = readLinkFragment(hash);
-  if (link !== undefined) {
-    return link.secret;
-  }
-  const secret = hash.startsWith("#") ? hash.slice(1) : hash;
-  return secret === "" ? undefined : secret;
+  return readSecret(hash.startsWith("#") ? hash.slice(1) : hash);
 }
 
 /**

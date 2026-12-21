@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { linkKinds } from "@orpheum/sdk/link";
+
 import { settingsPagePath, settingsPages, type SettingsPage } from "./settings-pages.ts";
 
 /** A device's QR code as the phone scanned it: its code and its key's hash (D321). */
@@ -292,7 +294,11 @@ const shapes: readonly Shape[] = [
     pattern: /^\/this-device\/sound-timing\/?$/u,
     toRoute: () => ({ screen: "sound-timing" }),
   },
-  { pattern: /^\/register\/?$/u, toRoute: () => ({ screen: "register" }) },
+  // A link's path is one letter, in either case, as a QR in upper case holds it (D776 §1, §3): a
+  // registration link's and a person's own link's register; a Watch Together invite's joins, at
+  // /together, the page's own address for the session it joins.
+  { pattern: /^\/[rs]\/?$/iu, toRoute: () => ({ screen: "register" }) },
+  { pattern: /^\/t\/?$/iu, toRoute: () => ({ screen: "together" }) },
   { pattern: /^\/together\/?$/u, toRoute: () => ({ screen: "together" }) },
   { pattern: /^\/watch-together\/?$/u, toRoute: () => ({ screen: "watch-together" }) },
   { pattern: /^\/casting\/?$/u, toRoute: () => ({ screen: "casting" }) },
@@ -584,5 +590,10 @@ export function routeHref(route: Route): string {
   if (page !== undefined) {
     return page;
   }
-  return rootScreens.has(route.screen) ? "/" : `/${route.screen}`;
+  return rootScreens.has(route.screen) ? "/" : screenPath(route.screen);
+}
+
+/** The path of a screen named by its name alone: its own name, but a link's page's, its letter (D776 §1). */
+function screenPath(screen: Route["screen"]): string {
+  return screen === "register" ? `/${linkKinds.register}` : `/${screen}`;
 }

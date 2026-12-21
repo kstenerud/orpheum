@@ -115,9 +115,9 @@ const answers = {
         issuedAt: 1,
         expiresAt: 2,
         liveLinks: 1,
-        links: [{ secret: "s", expiresAt: 2 }],
+        links: [{ secret: "3456789abcdefghjkmnpqrstvwxyz", expiresAt: 2 }],
       },
-      link: { secret: "s", expiresAt: 2 },
+      link: { secret: "3456789abcdefghjkmnpqrstvwxyz", expiresAt: 2 },
     },
   ],
 } as const;
@@ -354,7 +354,9 @@ it("invites someone into a role with a note of who it is for, and opens the invi
   expect(dialogs).toHaveLength(1);
   const dialog = dialogs[0];
   expect(dialog?.getAttribute("aria-label")).toBe("Invitation for my cousin");
-  expect(dialog?.querySelector(".share__link")?.textContent).toMatch(/\/register#s$/u);
+  expect(dialog?.querySelector(".share__link")?.textContent).toMatch(
+    /\/r#3456789abcdefghjkmnpqrstvwxyz$/u,
+  );
   expect(dialog?.querySelector("img")).not.toBeNull();
   expect(buttonWithText(mounted.container, "Withdraw")).toBeDefined();
 });

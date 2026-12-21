@@ -516,7 +516,7 @@ export const personPages: readonly string[] = [
   "/watch-together",
   "/casting",
   "/cast-ready",
-  "/register#a-link-secret",
+  "/r#0123456789abcdefghjkmnpqrstvw",
   "/privacy",
   "/switch-user",
   "/not-a-page",

@@ -61,21 +61,25 @@ function memoryStorage(): Storage {
 
 describe("accounts", () => {
   it("puts a registration link's secret after #, and reads it back from there", () => {
-    const url = registrationUrl("https://orpheum.example", { secret: "abc_DEF-123" });
-    expect(url).toBe("https://orpheum.example/register#abc_DEF-123");
-    // While a discovery has claimed the core, the core's link in the discovery's form is the one shared.
-    const discoveryLink =
-      "https://app.example/register#k7xq2.abc_DEF-123.Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
-    expect(
-      registrationUrl("https://orpheum.example", { secret: "abc_DEF-123", link: discoveryLink }),
-    ).toBe(discoveryLink);
-    expect(secretFromHash(new URL(url).hash)).toBe("abc_DEF-123");
+    const secret = "0123456789abcdefghjkmnpqrstvw";
+    const url = registrationUrl("https://orpheum.example", { secret });
+    expect(url).toBe(`https://orpheum.example/r#${secret}`);
+    // The link the core names, at the discovery's client while one has claimed it, is the one shared.
+    const coreLink = `https://k7xq2.app.example/r#${secret}`;
+    expect(registrationUrl("https://orpheum.example", { secret, link: coreLink })).toBe(coreLink);
+    expect(secretFromHash(new URL(url).hash)).toBe(secret);
     expect(secretFromHash("")).toBeUndefined();
-    // A link a discovery serves names the core and its fingerprint around the secret (the protocol's §3.1).
-    expect(secretFromHash("#k7xq2.abc_DEF-123.Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw")).toBe(
-      "abc_DEF-123",
-    );
-    expect(parseRoute("/register", "").screen).toBe("register");
+    // Read in either case, as a QR in upper case carries it, and kept in its one form (D776 §2, §3).
+    expect(secretFromHash(`#${secret.toUpperCase()}`)).toBe(secret);
+    // A fragment that is no secret a link carries, the old discovery form among them, carries none.
+    expect(secretFromHash("#abc_DEF-123")).toBeUndefined();
+    expect(
+      secretFromHash(
+        "#k7xq2.0123456789abcdefghjkmnpqrstvw.Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw",
+      ),
+    ).toBeUndefined();
+    expect(parseRoute("/r", "").screen).toBe("register");
+    expect(parseRoute("/S", "").screen).toBe("register");
     expect(parseRoute("/users", "").screen).toBe("users");
     expect(parseRoute("/account", "").screen).toBe("account");
   });

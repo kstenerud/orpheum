@@ -28,7 +28,9 @@ const sources: Record<string, string> = import.meta.glob(
  * the same code (D288 §1); a page tells the core of a failure it met on its own, each a report of
  * its own (failure-reports.ts), and so does the loader at a client origin (loader-core-log.ts);
  * and a page tells the core how it chose its path once per reach, for
- * the log alone (path-choice.ts).
+ * the log alone (path-choice.ts); and the loader at a link's origin asks the core to prove itself by
+ * the link before it trusts the key it answered with, a proof asked again giving the same (D776 §12;
+ * loader-run-client.ts).
  */
 const notSentByAClick = new Set([
   "./transport-choice.ts",
@@ -36,6 +38,7 @@ const notSentByAClick = new Set([
   "./failure-reports.ts",
   "./loader-core-log.ts",
   "./path-choice.ts",
+  "./loader-run-client.ts",
 ]);
 
 /** The text of each call that begins at an index in source: from it to its closing parenthesis. */

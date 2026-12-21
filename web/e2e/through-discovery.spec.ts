@@ -294,8 +294,7 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
     const link = await startSessionWithLink(host);
     // The core's link leads to its own client origin (D308).
     expect(new URL(link).hostname.endsWith(".localhost")).toBe(true);
-    const fragment = link.slice(link.indexOf("#") + 1).split(".");
-    await awaitLocatable(api, discovery.address, fragment[1] ?? "");
+    await awaitLocatable(api, discovery.address, link);
     await guest.goto(link);
     await joinSignedIn(guest, link);
     await hostPlays(host, warmUpFilm);
@@ -383,8 +382,7 @@ test("a guest not signed in keeps reaching the core through the discovery after 
   try {
     await signIn(host);
     const link = await startSessionWithLink(host);
-    const fragment = link.slice(link.indexOf("#") + 1).split(".");
-    await awaitLocatable(api, discovery.address, fragment[1] ?? "");
+    await awaitLocatable(api, discovery.address, link);
     await guest.goto(link);
     await join(guest, link);
     // Its transport grows past the connection the link's offer opened, as joining's requests crowd

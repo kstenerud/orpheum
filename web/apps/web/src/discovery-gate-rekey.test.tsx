@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { connectThrough, type KeptCore } from "@orpheum/sdk/core-target";
-import { answerMessage, base64url, fromBase64 } from "@orpheum/sdk/discovery";
+import { answerMessage, base64url, fromBase64, keyProofOf } from "@orpheum/sdk/discovery";
+import { linkAnswerKey, linkRoot, type Link } from "@orpheum/sdk/link";
 import type { Signaller } from "@orpheum/sdk/rtc-connect";
 import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
 import { afterEach, describe, expect, it } from "vitest";
@@ -50,7 +51,17 @@ function keyOf(index: number): RekeyVectors["keys"][number] {
   return key;
 }
 
-/** The core's answer to an offer, signed by the vectors' key 2, the core's key two changes on. */
+/** The link the device opens, to a core it reached before by key 0. */
+const link: Link = {
+  origin: `https://${vectors.coreId}.clients.example`,
+  kind: "t",
+  secret: "0123456789abcdefghjkmnpqrstvw",
+};
+
+/**
+ * The core's answer to an offer, signed by the vectors' key 2, the core's key two changes on, and
+ * that key proven by the link (D776 §12).
+ */
 async function answerByKey2(): Promise<unknown> {
   // An Ed25519 private key's PKCS #8 form: its fixed head, then the seed.
   const pkcs8 = new Uint8Array([
@@ -59,11 +70,22 @@ async function answerByKey2(): Promise<unknown> {
   ]);
   const signer = await crypto.subtle.importKey("pkcs8", pkcs8, "Ed25519", false, ["sign"]);
   const answer = { coreId: vectors.coreId, offerId: "1", offerFingerprint: "sha-256 AB:CD" };
-  const sdp = "v=0\r\n";
+  // An answer proven by a link carries one SHA-256 fingerprint of its own (D776 §12).
+  const sdp = "v=0\r\na=fingerprint:sha-256 EF:01\r\n";
   const message = new TextEncoder().encode(answerMessage({ ...answer, sdp }));
   const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", signer, message));
+  const answerKey = await linkAnswerKey(await linkRoot(link));
+  const keyProof = await keyProofOf(answerKey, fromBase64(keyOf(2).encoding), message);
   return {
-    answers: [{ offerId: "1", sdp, signature: base64url(signature), publicKey: keyOf(2).encoding }],
+    answers: [
+      {
+        offerId: "1",
+        sdp,
+        signature: base64url(signature),
+        publicKey: keyOf(2).encoding,
+        keyProof: base64url(keyProof),
+      },
+    ],
   };
 }
 
@@ -102,12 +124,13 @@ describe("a discovery's gate reaching a core whose key changed since its link (D
       forgetCore: () => undefined,
       reachWays: { connect },
     };
-    const link = {
+    const start = {
+      kind: "link",
+      link,
       coreId: vectors.coreId,
-      secret: "a-links-secret",
       fingerprint: keyOf(0).fingerprint,
-    };
-    mounted = await mount(<DiscoveryGate start={{ kind: "link", link }} parts={parts} />);
+    } as const;
+    mounted = await mount(<DiscoveryGate start={start} parts={parts} />);
     await settleUntil(() => connected.length > 0);
     expect(connected).toEqual([{ coreId: vectors.coreId, fingerprint: keyOf(2).fingerprint }]);
   });

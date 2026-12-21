@@ -19,8 +19,8 @@ import {
   NotFound,
   reportDeadEnd,
   type DeadEndCause,
+  keyPins,
   type DiscoveryClient,
-  type LinkFragment,
   type Proving,
 } from "@orpheum/sdk/discovery";
 import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
@@ -266,6 +266,15 @@ function withoutLanIfSkipped(parts: GateParts, target: Target): Target {
 type Ended =
   "notFound" | "deadEnd" | "pathLost" | "noWorker" | "turnedAway" | "offline" | "keyRefused";
 
+/**
+ * The fingerprint of the core a reach connected to: by a link, the key its answer proved, which is
+ * the one pinned (D776 §11), "" where a direct path won before any was, which the loader proves by
+ * the link (§10); else the one kept.
+ */
+function connectedFingerprint(target: Target, core: KeptCore): string {
+  return target.byLink?.pins.of(core.coreId) ?? core.fingerprint;
+}
+
 /** Reaches a core: finds it, connects, following a proven change of its key (D618 §4), and says how. */
 async function reach(
   parts: GateParts,
@@ -283,10 +292,8 @@ async function reach(
     };
     const reaching = await reachCore(parts.client, target, parts.reachWays);
     noteStep(`reached the core over ${reaching.first.kind}`);
-    await parts.onConnected(
-      { ...core, fingerprint: follow.followedFrom(core.fingerprint) },
-      reaching,
-    );
+    const fingerprint = follow.followedFrom(connectedFingerprint(target, core));
+    await parts.onConnected({ ...core, fingerprint }, reaching);
     return undefined;
   } catch (problem: unknown) {
     const ended = endedShortOf(problem);
@@ -468,9 +475,15 @@ export function useReachingAtOnce(
 ): void {
   useEffect(() => {
     if (start.kind === "link") {
-      const { link } = start;
-      const core = { coreId: link.coreId, fingerprint: link.fingerprint };
-      reachThen(core, () => targetOfLinkOrHeld(parts, core, link));
+      const core = { coreId: start.coreId, fingerprint: start.fingerprint };
+      const pins = keyPins(core);
+      // What the page's first locate answered serves the first reach alone: a later one locates.
+      let located = start.located;
+      reachThen(core, () => {
+        const known = { coreId: core.coreId, pins, located };
+        located = undefined;
+        return targetOfLinkOrHeld(parts, core, () => targetOfLink(parts.client, start.link, known));
+      });
       return;
     }
     if (start.kind === "handoff") {
@@ -492,10 +505,10 @@ export function useReachingAtOnce(
 async function targetOfLinkOrHeld(
   parts: GateParts,
   core: KeptCore,
-  link: LinkFragment,
+  byLink: () => Promise<Target>,
 ): Promise<Target> {
   try {
-    return await targetOfLink(parts.client, link);
+    return await byLink();
   } catch (problem: unknown) {
     const held = parts.sessionOf(core);
     if (problem instanceof NotFound && held !== undefined) {

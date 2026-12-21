@@ -57,9 +57,10 @@ function RegisterLink(props: { readonly secret: string }): JSX.Element {
     return isSignedIn ? <HomeInPlace /> : <UsedLink />;
   }
   if (link.state === "failed" && isLinkRefused(link.cause)) {
+    // One set of words for every link that does not work, as the discovery's gate says it (D778 §3).
     return (
-      <CredentialsNotice heading={t("register.badLinkHeading")}>
-        <p>{t("register.badLink")}</p>
+      <CredentialsNotice heading={t("discovery.notFound.heading")}>
+        <p>{t("discovery.notFound.text")}</p>
       </CredentialsNotice>
     );
   }
@@ -110,9 +111,12 @@ function isLinkUsed(cause: unknown): boolean {
   return cause instanceof ApiProblem && cause.code === linkUsedCode;
 }
 
-/** Whether the server refused the link itself: unknown to it, or no longer working. */
+/**
+ * Whether the server refused the link itself: unknown to it, no longer working, or asked for too
+ * soon after a wrong one, a 404 that does not say which (D778 §1).
+ */
 function isLinkRefused(cause: unknown): boolean {
-  return cause instanceof ApiProblem && cause.code === "authRequired";
+  return cause instanceof ApiProblem && cause.code === "notFound";
 }
 
 /** The registration form for the link whose secret is given, and what it is for if known. */
@@ -210,13 +214,13 @@ function NameField(
 }
 
 /**
- * How a refused registration is told: its fields, a bad link (authRequired), which is about no
- * field, and a name taken (conflict), which is about the name.
+ * How a refused registration is told: its fields, a link that does not work (notFound, D778 §3),
+ * which is about no field, and a name taken (conflict), which is about the name.
  */
 function registerWords(t: TFunction): FormWords {
   return {
     fields: { "body.password": t("register.password"), "body.name": t("register.name") },
-    overrides: { authRequired: t("register.badLink"), conflict: t("register.nameTaken") },
+    overrides: { notFound: t("discovery.notFound.text"), conflict: t("register.nameTaken") },
     codeFields: { conflict: ["body.name"] },
   };
 }

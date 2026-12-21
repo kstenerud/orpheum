@@ -14,7 +14,6 @@ import { test } from "./browser-map.ts";
 import { serverUrl } from "./pages.ts";
 
 const clientApi = "https://discovery.invalid/client/v1";
-const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
 
 /** The core's content-security policy with the discovery's client API added to what the page may call. */
 function discoveryPolicy(corePolicy: string): string {
@@ -120,7 +119,7 @@ test("a discovery's page reaches a link's core as it loads, no click asked, and 
 }) => {
   const asked = await asADiscoverysPage(page);
   // A link leads to its core's own client origin (D308).
-  await page.goto(`${clientOriginOf("k7xq2")}/register#k7xq2.a-links-secret.${fingerprint}`);
+  await page.goto(`${clientOriginOf("k7xq2")}/r#0123456789abcdefghjkmnpqrstvw`);
   await expect(
     page.getByRole("heading", { name: "This link no longer finds its server" }),
   ).toBeVisible();

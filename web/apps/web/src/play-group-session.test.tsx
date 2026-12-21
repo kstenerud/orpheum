@@ -82,9 +82,13 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   it("comes back as the same member by the link it joined by, after the page was closed (D267 §1)", async () => {
     window.localStorage.setItem(
       "orpheum.together.viewer",
-      JSON.stringify({ sessionId: 1, credential: "viewer-credential", link: "link-secret" }),
+      JSON.stringify({
+        sessionId: 1,
+        credential: "viewer-credential",
+        link: "89abcdefghjkmnpqrstvwxyz01234",
+      }),
     );
-    const { services, heard, server } = viewerServices("/together#link-secret", {});
+    const { services, heard, server } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {});
     const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
@@ -236,7 +240,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     await server.say({ type: "ended", reason: "hostEnded" });
     // Only the part after # changed: the browser says so, and the page stays.
     await act(async () => {
-      place.back("/together#second-secret");
+      place.back("/t#56789abcdefghjkmnpqrstvwxyz01");
       await Promise.resolve();
     });
     const join = buttonWithText(mounted.container, "Join");
@@ -246,15 +250,21 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(heard).toEqual([
       // The voice's relay servers, as the page's one connection was welcomed.
       { methodAndPath: "GET /together/1/ice", body: undefined },
-      { methodAndPath: "POST /together/join/check", body: { secret: "second-secret" } },
-      { methodAndPath: "POST /together/join", body: { secret: "second-secret", name: "Gran" } },
+      {
+        methodAndPath: "POST /together/join/check",
+        body: { secret: "56789abcdefghjkmnpqrstvwxyz01" },
+      },
+      {
+        methodAndPath: "POST /together/join",
+        body: { secret: "56789abcdefghjkmnpqrstvwxyz01", name: "Gran" },
+      },
     ]);
     mounted.unmount();
   });
 
   it("asks someone signed in here no name, and joins them by their account's (the owner, 2026-12-04)", async () => {
     const { services, heard } = viewerServices(
-      "/together#link-secret",
+      "/t#89abcdefghjkmnpqrstvwxyz01234",
       {
         "POST /together/join/check": [204, undefined],
         "GET /me/together": [200, { sessions: [] }],
@@ -268,7 +278,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(mounted.container.textContent).toContain("You'll join as Partner");
     await submit(mounted.container.querySelector("form"));
     expect(heard.find((h) => h.methodAndPath === "POST /together/join")?.body).toEqual({
-      secret: "link-secret",
+      secret: "89abcdefghjkmnpqrstvwxyz01234",
       name: "Partner",
     });
     mounted.unmount();
@@ -276,7 +286,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
 
   it("shows no field while who is signed in is read, its Join busy, then says who they join as", async () => {
     const { services } = viewerServices(
-      "/together#link-secret",
+      "/t#89abcdefghjkmnpqrstvwxyz01234",
       {
         "POST /together/join/check": [204, undefined],
         "GET /me": [200, { id: 4, name: "Partner", isAdmin: false, canHostWatchTogether: false }],
@@ -308,7 +318,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   it("asks no one not signed in who they are, and leaves the name empty", async () => {
-    const { services, heard } = viewerServices("/together#link-secret", {
+    const { services, heard } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {
       "POST /together/join/check": [204, undefined],
     });
     const mounted = await mount(withServices(<GuestsWayIn />, services));
@@ -327,7 +337,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   it("tells a browser that cannot keep in step to update, before anyone joins (D250 §7)", async () => {
-    const { services, heard } = viewerServices("/together#link-secret", {});
+    const { services, heard } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {});
     const mounted = await mount(
       withServices(<GuestsWayIn />, { ...services, canFollowAGroup: () => false }),
     );
@@ -341,7 +351,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   it("is a page of its own for someone not signed in: no sign-in, no menu", async () => {
-    const { services } = viewerServices("/together#link-secret", {
+    const { services } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {
       "POST /together/join/check": [204, undefined],
     });
     const mounted = await mount(withServices(<App />, services));

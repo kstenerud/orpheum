@@ -61,11 +61,11 @@ it("opens a waiting invitation's dialog with its live links, each with Copy (D26
     liveLinks: 2,
     expiresAt: 1_790_000_000_000,
     links: [
-      { secret: "first-secret", expiresAt: 1_789_000_000_000 },
+      { secret: "6789abcdefghjkmnpqrstvwxyz012", expiresAt: 1_789_000_000_000 },
       {
-        secret: "second-secret",
+        secret: "56789abcdefghjkmnpqrstvwxyz01",
         expiresAt: 1_790_000_000_000,
-        link: "https://discovery.example/register#core.second-secret.print",
+        link: "https://discovery.example/r#56789abcdefghjkmnpqrstvwxyz01",
       },
     ],
   };
@@ -89,8 +89,8 @@ it("opens a waiting invitation's dialog with its live links, each with Copy (D26
       (link) => link.textContent,
     );
     expect(shown).toHaveLength(2);
-    expect(shown[0]).toMatch(/\/register#first-secret$/u);
-    expect(shown[1]).toBe("https://discovery.example/register#core.second-secret.print");
+    expect(shown[0]).toMatch(/\/r#6789abcdefghjkmnpqrstvwxyz012$/u);
+    expect(shown[1]).toBe("https://discovery.example/r#56789abcdefghjkmnpqrstvwxyz01");
     expect(dialog?.querySelectorAll("img")).toHaveLength(2);
     const copies = [...(dialog?.querySelectorAll("button") ?? [])].filter(
       (button) => button.textContent === "Copy",
@@ -98,7 +98,7 @@ it("opens a waiting invitation's dialog with its live links, each with Copy (D26
     expect(copies).toHaveLength(2);
     await click(copies[1] ?? null);
     await settleUntil(() => copied.length === 1);
-    expect(copied).toEqual(["https://discovery.example/register#core.second-secret.print"]);
+    expect(copied).toEqual(["https://discovery.example/r#56789abcdefghjkmnpqrstvwxyz01"]);
     await settleUntil(() => dialog?.textContent.includes("Copied.") === true);
     expect(buttonWithText(dialog as HTMLElement, "Withdraw")).toBeDefined();
   } finally {

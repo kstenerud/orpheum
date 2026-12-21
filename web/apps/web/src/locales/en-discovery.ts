@@ -21,9 +21,11 @@ export const enDiscovery = {
       heading: "Which server?",
       text: "Open the link you were sent, or ask the person who runs your server for your link.",
     },
+    // Every link that does not work, at the discovery, the registration, the join and the server's
+    // proof alike, whatever the cause, which the server does not say (D778 §3).
     notFound: {
-      heading: "This link no longer finds its server",
-      text: "Ask the person who sent it for a new one.",
+      heading: "This link doesn't work",
+      text: "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
     },
     changed: {
       heading: "Your household's server has changed",

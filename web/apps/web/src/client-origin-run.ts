@@ -9,7 +9,8 @@
 
 import { refusedClientVersions } from "@orpheum/sdk/client-floor";
 import type { KeptCore } from "@orpheum/sdk/core-target";
-import { readLinkFragment, type KeyFollowing } from "@orpheum/sdk/discovery";
+import type { KeyFollowing, Located } from "@orpheum/sdk/discovery";
+import type { Link } from "@orpheum/sdk/link";
 import { reportFailure } from "@orpheum/sdk/problem";
 import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
 import { noteStep } from "@orpheum/sdk/steps";
@@ -33,7 +34,7 @@ import { type KeptPath, keepPath } from "./kept-path.ts";
 import type { ClientFilesMessage } from "./client-files.ts";
 import { isFilmPlayingOn } from "./page-freezes.ts";
 import type { LoaderConfig } from "./loader-config.ts";
-import { keptCoreKey } from "./loader-one-origin.ts";
+import { keptCoreKey, linkAt } from "./loader-one-origin.ts";
 import { loaderMajor, loaderMinor, type OrpheumLoader } from "./loader-interface.ts";
 import {
   keyRefusedAddress,
@@ -51,8 +52,13 @@ import type { GateParts } from "./discovery-reach.ts";
 export interface AtClientOrigin {
   readonly config: LoaderConfig;
   readonly coreId: string;
+  /**
+   * At one origin (D603), what the discovery answered for the link the address is, which found
+   * coreId (locatedByLinkAt); absent elsewhere.
+   */
+  readonly locatedByLink?: Located | undefined;
   readonly storage: StringStorage | undefined;
-  readonly location: Pick<Location, "hash" | "pathname" | "search" | "assign">;
+  readonly location: Pick<Location, "origin" | "hash" | "pathname" | "search" | "assign">;
   readonly history: Pick<History, "replaceState">;
   /** The origin the discovery's own page, the loader's, is at, which the household list is at. */
   readonly loaderOrigin: string;
@@ -117,15 +123,16 @@ function keptCore(storage: StringStorage | undefined, coreId: string): KeptCore 
 }
 
 /**
- * How the page starts: from a link or a hand-off its address carries, which must name this origin's
- * core, else the core it reached before, else nothing. The fragment is cleared once read, so neither
- * stays in the address bar or the history.
+ * How the page starts: from a hand-off its address carries, else the link its address is, which
+ * finds this origin's core (D776 §1, §9), with the key this origin pinned for it, else the core it
+ * reached before, else nothing. A hand-off's fragment is cleared once read, so it stays in neither
+ * the address bar nor the history.
  */
 export function startAtClient(
-  at: Pick<AtClientOrigin, "coreId" | "storage" | "location" | "history">,
+  at: Pick<AtClientOrigin, "coreId" | "locatedByLink" | "storage" | "location" | "history">,
 ): Start {
   const { location } = at;
-  const link = readLinkFragment(location.hash);
+  const link = linkAt(location);
   const handOff = readHandOffFragment(location.hash);
   if (handOff !== undefined) {
     at.history.replaceState(null, "", `${location.pathname}${location.search}`);
@@ -136,10 +143,16 @@ export function startAtClient(
     };
     return { kind: "handoff", core, handOff };
   }
-  if (link?.coreId === at.coreId) {
-    return { kind: "link", link };
-  }
   const core = keptCore(at.storage, at.coreId);
+  if (link !== undefined) {
+    return {
+      kind: "link",
+      link,
+      coreId: at.coreId,
+      fingerprint: core?.fingerprint ?? "",
+      located: at.locatedByLink,
+    };
+  }
   return core === undefined ? { kind: "none" } : { kind: "remembered", core };
 }
 
@@ -420,12 +433,15 @@ interface ClientRunWays {
   readonly takeHandOff: ((send: FetchRequest, session: Session) => Promise<void>) | undefined;
   readonly setNeededHidden: (isNeeded: () => boolean) => void;
   readonly shows: ClientOriginShows;
+  /** The link the page started from, which proves the core's key where none is pinned (D776 §10). */
+  readonly byLink: Link | undefined;
 }
 
 /**
  * Once the gate reaches core: the hand-off taken, the core kept, the path carried, and the core's
  * client checked and mounted in place of the loader's page, told its loader over the kept path; a
- * failure on the way ends the run as shows.failed says.
+ * failure on the way ends the run as shows.failed says. A core reached directly by a link, with no
+ * key pinned, is kept only once its key is proven by the link, and with that key (D776 §10, §11).
  */
 async function runClient(
   at: AtClientOrigin,
@@ -437,12 +453,15 @@ async function runClient(
   const kept = keepPath(reaching, session);
   try {
     await ways.takeHandOff?.(kept.fetch, session);
-    keepCore(at.storage, core);
+    if (core.fingerprint !== "") {
+      keepCore(at.storage, core);
+    }
     await kept.carried;
     markControlled(tabStorage());
     const checked = await checkedClient({
       send: kept.fetch,
       fingerprint: core.fingerprint,
+      byLink: ways.byLink === undefined ? undefined : { link: ways.byLink, coreId: core.coreId },
       follow: followingKept(at, core, kept.fetch),
       token: session.token,
       location: at.location,
@@ -459,12 +478,14 @@ async function runClient(
       },
       tellWorker: at.tellWorker,
     });
+    const proven = { ...core, fingerprint: checked.fingerprint };
+    keepCore(at.storage, proven);
     at.unmount();
-    leaveWhenSignedOut(session, { core, at, go: goBy });
-    ways.shows.whenPathRefused(kept, core);
+    leaveWhenSignedOut(session, { core: proven, at, go: goBy });
+    ways.shows.whenPathRefused(kept, proven);
     checked.run(
       loaderOver(at, {
-        core,
+        core: proven,
         session,
         kept,
         reaching,
@@ -511,7 +532,13 @@ export function useClientOriginParts(
       await runClient(
         at,
         { core, reaching },
-        { sessionOfCore, takeHandOff, setNeededHidden, shows },
+        {
+          sessionOfCore,
+          takeHandOff,
+          setNeededHidden,
+          shows,
+          byLink: start.kind === "link" ? start.link : undefined,
+        },
       );
     },
   };

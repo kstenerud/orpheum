@@ -211,9 +211,6 @@ const enOwn = {
     password: "Password",
     submit: "Set password and sign in",
     noLink: "This address has no registration link in it. Open the link you were given.",
-    badLinkHeading: "This link no longer works",
-    badLink:
-      "This link does not work: it was used, cancelled, replaced by a newer one, or has expired. Ask the person who made it for a new one.",
     usedHeading: "You've already registered",
     used: "<signIn>Sign in</signIn>. If you bookmarked this page, bookmark the <signInPage>sign-in page</signInPage> instead.",
   },

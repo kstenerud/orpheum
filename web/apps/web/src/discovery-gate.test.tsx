@@ -4,7 +4,8 @@
 import "./i18n.ts";
 
 import type { HeldSession, KeptCore, Target } from "@orpheum/sdk/core-target";
-import { fromBase64, locateHash, sessionOfferKey } from "@orpheum/sdk/discovery";
+import { fromBase64, sessionOfferKey } from "@orpheum/sdk/discovery";
+import { linkLocateHash, linkRoot, type Link } from "@orpheum/sdk/link";
 import { realmAsk, realmKey, realmPerson, realmTag } from "@orpheum/sdk/realm";
 import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
 import { stepsSoFar } from "@orpheum/sdk/steps";
@@ -28,13 +29,20 @@ afterEach(() => {
 });
 
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
-const linkHash = `#k7xq2.a-links-secret.${fingerprint}`;
-
-/** The start a page opened on linkHash makes. */
-const linkStart: Start = {
-  kind: "link",
-  link: { coreId: "k7xq2", secret: "a-links-secret", fingerprint },
+const link: Link = {
+  origin: "https://k7xq2.clients.example",
+  kind: "t",
+  secret: "0123456789abcdefghjkmnpqrstvw",
 };
+
+/** The start a page opened on link makes on a device that has pinned no key for its core. */
+const linkStart: Start = { kind: "link", link, coreId: "k7xq2", fingerprint: "" };
+
+/** The locate a link's start asks the discovery, for the core its origin is (D776 §9). */
+async function locateOfLink(): Promise<string> {
+  const hash = await linkLocateHash(await linkRoot(link));
+  return `/locate {"hash":"${hash}","coreId":"k7xq2"}`;
+}
 
 function memoryStorage(): StringStorage {
   const items = new Map<string, string>();
@@ -87,19 +95,24 @@ describe("where a page served by a discovery starts", () => {
   it("starts from a link, else the core it reached before, else nothing", () => {
     const storage = memoryStorage();
     // The loader at the core's client origin, which keeps the core it reached (D308).
-    const at = (hash: string): Parameters<typeof startAtClient>[0] => ({
+    const at = (pathname: string, hash: string): Parameters<typeof startAtClient>[0] => ({
       coreId: "k7xq2",
       storage,
-      location: { hash, pathname: "/", search: "", assign: () => undefined },
+      location: { origin: link.origin, hash, pathname, search: "", assign: () => undefined },
       history: { replaceState: () => undefined },
     });
-    expect(startAtClient(at(linkHash))).toEqual(linkStart);
-    expect(startAtClient(at(""))).toEqual({ kind: "none" });
+    // The address is the link, its letter and its secret read in either case (D776 §1, §2).
+    expect(startAtClient(at("/t", `#${link.secret}`))).toEqual(linkStart);
+    expect(startAtClient(at("/T", `#${link.secret.toUpperCase()}`))).toEqual(linkStart);
+    expect(startAtClient(at("/", ""))).toEqual({ kind: "none" });
+    expect(startAtClient(at("/t", "#too-short"))).toEqual({ kind: "none" });
     storage.setItem("orpheum.loader.core", JSON.stringify({ fingerprint, realm: "" }));
-    expect(startAtClient(at(""))).toEqual({
+    expect(startAtClient(at("/", ""))).toEqual({
       kind: "remembered",
       core: { coreId: "k7xq2", fingerprint },
     });
+    // A link to a core this origin pinned a key for holds the core to that key (§11).
+    expect(startAtClient(at("/t", `#${link.secret}`))).toEqual({ ...linkStart, fingerprint });
   });
 });
 
@@ -113,9 +126,9 @@ describe("the gate a discovery's page opens on", () => {
     );
     expect(buttonWithText(mounted.container, "Connect")).toBeUndefined();
     const page = mounted.container;
-    await settleUntil(() => page.textContent.includes("This link no longer finds its server"));
-    expect(heard).toEqual([`/locate {"hash":"${await locateHash("a-links-secret")}"}`]);
-    expect(mounted.container.textContent).toContain("This link no longer finds its server");
+    await settleUntil(() => page.textContent.includes("This link doesn't work"));
+    expect(heard).toEqual([await locateOfLink()]);
+    expect(mounted.container.textContent).toContain("This link doesn't work");
   });
 
   it("sends a remembered server found no more back to the loader's list, but says so of a link", async () => {
@@ -133,7 +146,7 @@ describe("the gate a discovery's page opens on", () => {
     mounted.unmount();
     mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
     const page = mounted.container;
-    await settleUntil(() => page.textContent.includes("This link no longer finds its server"));
+    await settleUntil(() => page.textContent.includes("This link doesn't work"));
     expect(gone).toBe(1);
   });
 
@@ -322,7 +335,9 @@ describe("the gate a discovery's page opens on", () => {
     mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
     await settleUntil(() => reached.length > 0);
     expect(reached).toEqual(["https://v4.k7xq2.zone.example"]);
-    expect(connected).toEqual([{ coreId: "k7xq2", fingerprint }]);
+    // A direct path won before any answer proved the core's key: the loader proves it by the link
+    // (D776 §10), so none is named here.
+    expect(connected).toEqual([{ coreId: "k7xq2", fingerprint: "" }]);
     expect(stepsSoFar().at(-1)).toMatch(/reached the core over direct$/);
   });
 
@@ -370,12 +385,10 @@ describe("the gate a discovery's page opens on", () => {
         : toDiscovery(url, init);
     const connected: KeptCore[] = [];
     const parts: GateParts = { ...partsOf(fetched, connected), sessionOf: () => held };
-    mounted = await mount(<DiscoveryGate start={linkStart} parts={parts} />);
+    // What it holds it gained by reaching the core, which pinned the core's key here.
+    mounted = await mount(<DiscoveryGate start={{ ...linkStart, fingerprint }} parts={parts} />);
     await settleUntil(() => connected.length > 0);
-    expect(heard).toEqual([
-      `/locate {"hash":"${await locateHash("a-links-secret")}"}`,
-      `/paths {"locator":"a-locator"}`,
-    ]);
+    expect(heard).toEqual([await locateOfLink(), `/paths {"locator":"a-locator"}`]);
     expect(connected).toEqual([core]);
   });
 
@@ -426,7 +439,7 @@ describe("a hand-off's fragment (D308 §4)", () => {
     expect(readHandOffFragment(handOffFragment(handOff))).toEqual(handOff);
     for (const text of [
       "",
-      linkHash,
+      `#${link.secret}`,
       "#handoff=a-code",
       "#handoff=a-code&bootstrap=a-token",
       `#bootstrap=a-token&fingerprint=${fingerprint}`,

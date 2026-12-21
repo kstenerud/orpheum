@@ -146,6 +146,29 @@ async function shown(
   return mounted.container.textContent;
 }
 
+it("the System page says how many links did not work in the last hour (D778 §2)", async () => {
+  const counted = report(connected);
+  mounted = await mount(
+    withServices(
+      <System />,
+      servedBy({
+        "GET /system": [200, { ...counted, server: { ...counted.server, wrongLinksLastHour: 7 } }],
+        "GET /backups": noBackups,
+        "GET /problem-reports": [200, { reports: [] }],
+        "GET /system/resource-use": noResourceUse,
+        "GET /config/unused": [200, { unusedSettings: [] }],
+        "GET /filing-reports": [200, { reports: [] }],
+        "GET /system/discovery": noDiscovery,
+        "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+        "GET /system/network": noNetworkSettings,
+      }),
+    ),
+  );
+  const terms = [...mounted.container.querySelectorAll("dt")];
+  const term = terms.find((each) => each.textContent === "Links that didn't work in the last hour");
+  expect(term?.nextElementSibling?.textContent).toBe("7");
+});
+
 it("the System page has a section of what the server and each node used of their machines", async () => {
   const text = await shown(connected);
   const headings = [...(mounted?.container.querySelectorAll("h2") ?? [])].map(

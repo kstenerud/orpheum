@@ -94,14 +94,16 @@ describe("a household's own discovery's one client origin (D603)", () => {
   const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
   const kept = (coreId: string): string => JSON.stringify({ coreId, fingerprint, realm: "" });
 
-  it("is the client origin of the core its link names, else of the core kept there, else of none", () => {
+  it("is the client origin of the core its link located, else of the core kept there, else of none", () => {
     localStorage.clear();
-    const at = { origin: one, hash: "", storage: localStorage };
+    const at = { origin: one, storage: localStorage };
     expect(coreIdAt(at, one)).toBeUndefined();
-    expect(coreIdAt({ ...at, hash: `#k7xq2.a-secret.${fingerprint}` }, one)).toBe("k7xq2");
+    expect(coreIdAt({ ...at, linked: "k7xq2" }, one)).toBe("k7xq2");
     localStorage.setItem(keptCoreKey, kept("m4pz9"));
     expect(coreIdAt(at, one)).toBe("m4pz9");
-    expect(coreIdAt({ ...at, hash: `#k7xq2.a-secret.${fingerprint}` }, one)).toBe("k7xq2");
+    expect(coreIdAt({ ...at, linked: "k7xq2" }, one)).toBe("k7xq2");
+    // A located id that is none is not taken: the kept one is.
+    expect(coreIdAt({ ...at, linked: "evil.example/" }, one)).toBe("m4pz9");
     // Another origin is no core's, and a kept id that is none is not taken.
     expect(coreIdAt({ ...at, origin: "https://other.example" }, one)).toBeUndefined();
     localStorage.setItem(keptCoreKey, kept("evil.example/"));

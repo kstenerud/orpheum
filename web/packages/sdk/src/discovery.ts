@@ -14,29 +14,9 @@ import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
 import { isOrBehind, reaching, RefusedForGood } from "./rtc-reopen.ts";
 import { waitMs } from "./wait-ms.ts";
-import type { IceServer } from "./rtc-types.ts";
+import { locatedOf, type Located } from "./discovery-located.ts";
 
-/** A core's link's fragment: `<coreId>.<secret>.<fingerprint>`, after `#`. */
-export interface LinkFragment {
-  readonly coreId: string;
-  readonly secret: string;
-  readonly fingerprint: string;
-}
-
-/** A fingerprint's length: SHA-256 in unpadded base64url. */
-const fingerprintChars = 43;
-
-const base64urlPart = /^[A-Za-z0-9_-]+$/u;
-
-/** Reads a link's fragment, with or without its `#`; undefined when it is not a core's link's. */
-export function readLinkFragment(text: string): LinkFragment | undefined {
-  const parts = text.replace(/^#/u, "").split(".");
-  if (parts.length !== 3 || parts.some((part) => !base64urlPart.test(part))) {
-    return undefined;
-  }
-  const [coreId = "", secret = "", fingerprint = ""] = parts;
-  return fingerprint.length === fingerprintChars ? { coreId, secret, fingerprint } : undefined;
-}
+export { locatedOf, type Families, type Located } from "./discovery-located.ts";
 
 /** Bytes as unpadded base64url. */
 export function base64url(bytes: Uint8Array): string {
@@ -61,19 +41,9 @@ async function sha256(text: string | Uint8Array<ArrayBuffer>): Promise<Uint8Arra
   return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 }
 
-/** The hash a discovery locates a core by for a link's secret: link.LocateHash. */
-export async function locateHash(secret: string): Promise<string> {
-  return base64url(await sha256(`orpheum-locate${secret}`));
-}
-
 /** The hash a discovery finds a core by for a device's locator: link.LocatorHash. */
 export async function locatorHash(locator: string): Promise<string> {
   return base64url(await sha256(`orpheum-locator${locator}`));
-}
-
-/** The key an offer made by a link's bootstrap is proven under: link.OfferKey. */
-export function offerKey(secret: string): Promise<Uint8Array<ArrayBuffer>> {
-  return sha256(`orpheum-offer${secret}`);
 }
 
 /** The key an offer made by a signed-in client is proven under: proof.SessionOfferKey. */
@@ -97,20 +67,24 @@ export function guestGrantOfferKey(grant: string): Promise<Uint8Array<ArrayBuffe
   return sha256(`${discoveryPrefix}guest-grant-offer\n${grant}`);
 }
 
+/** HMAC-SHA256 of message under key. */
+export async function hmacSha256(
+  key: Uint8Array<ArrayBuffer>,
+  message: string | Uint8Array<ArrayBuffer>,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const hmac = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+  ]);
+  const bytes = typeof message === "string" ? encoder.encode(message) : message;
+  return new Uint8Array(await crypto.subtle.sign("HMAC", hmac, bytes));
+}
+
 /** An offer's proof, an HMAC over its DTLS fingerprint under key: proof.Offer. */
 export async function offerProof(
   key: Uint8Array<ArrayBuffer>,
   fingerprint: string,
 ): Promise<string> {
-  const hmac = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, [
-    "sign",
-  ]);
-  const mac = await crypto.subtle.sign(
-    "HMAC",
-    hmac,
-    encoder.encode(`${discoveryPrefix}offer\n${fingerprint}`),
-  );
-  return base64url(new Uint8Array(mac));
+  return base64url(await hmacSha256(key, `${discoveryPrefix}offer\n${fingerprint}`));
 }
 
 /** The DTLS fingerprint an SDP carries, its first a=fingerprint value: rtcapi.FingerprintOf. */
@@ -121,6 +95,15 @@ export function fingerprintOf(sdp: string): string {
     }
   }
   return "";
+}
+
+/** Whether sdp carries one DTLS fingerprint, and that one SHA-256's (D776 §12). */
+export function hasOneSha256Fingerprint(sdp: string): boolean {
+  const fingerprints = sdp
+    .replaceAll("\r\n", "\n")
+    .split("\n")
+    .filter((line) => line.startsWith("a=fingerprint:"));
+  return fingerprints.length === 1 && /^a=fingerprint:sha-256 /iu.test(fingerprints[0] ?? "");
 }
 
 /** An identity key's fingerprint, its encoding's SHA-256 in base64url: proof.Fingerprint (D617). */
@@ -139,6 +122,60 @@ export interface SignedAnswer {
 /** What the core's signature over an answer signs: proof.Answer's Message. */
 export function answerMessage(answer: SignedAnswer): string {
   return `${discoveryPrefix}answer\n${answer.coreId}\n${answer.offerId}\n${answer.offerFingerprint}\n${answer.sdp}`;
+}
+
+/**
+ * The link's proof of the core's key, publicKey its encoding, over an answer's message, under the
+ * link's answer key (link.ts linkAnswerKey): LinkRoot.KeyProof (D776 §12).
+ */
+export async function keyProofOf(
+  answerKey: Uint8Array<ArrayBuffer>,
+  publicKey: Uint8Array<ArrayBuffer>,
+  message: string | Uint8Array<ArrayBuffer>,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const bytes = typeof message === "string" ? encoder.encode(message) : message;
+  const label = encoder.encode(`${discoveryPrefix}answer-key\n${base64url(publicKey)}\n`);
+  const whole = new Uint8Array(label.length + bytes.length);
+  whole.set(label);
+  whole.set(bytes, label.length);
+  return await hmacSha256(answerKey, whole);
+}
+
+/**
+ * The core's keys this device took, by coreId, each pinned on its first contact by a link and never
+ * replaced by one (D776 §11): only the core's chain of key changes moves on from it (D617).
+ */
+export interface KeyPins {
+  /** The fingerprint pinned for coreId; "" while none is. */
+  readonly of: (coreId: string) => string;
+  /** Pins fingerprint for coreId, unless one is pinned for it already. */
+  readonly pin: (coreId: string, fingerprint: string) => void;
+}
+
+/** Pins, the core this device kept, where it kept one, pinned already by its fingerprint. */
+export function keyPins(kept?: { readonly coreId: string; readonly fingerprint: string }): KeyPins {
+  const pinned = new Map<string, string>();
+  if (kept !== undefined && kept.fingerprint !== "") {
+    pinned.set(kept.coreId, kept.fingerprint);
+  }
+  return {
+    of: (coreId) => pinned.get(coreId) ?? "",
+    pin: (coreId, fingerprint) => {
+      if (!pinned.has(coreId) && fingerprint !== "") {
+        pinned.set(coreId, fingerprint);
+      }
+    },
+  };
+}
+
+/**
+ * What an offer proven by a link checks its answer by in place of a fingerprint the link no longer
+ * carries (D776 §4, §12): the link's answer key, which proves the core's key, and the pins that key
+ * is taken by.
+ */
+export interface ByLink {
+  readonly answerKey: Uint8Array<ArrayBuffer>;
+  readonly pins: KeyPins;
 }
 
 /**
@@ -208,6 +245,8 @@ interface OfferAnswer {
   readonly sdp: string;
   readonly signature: string;
   readonly publicKey: string;
+  /** The link's proof of the key, on the answer to an offer the link proved (D776 §12). */
+  readonly keyProof: string | undefined;
 }
 
 /** The first item of a discovery's offer response's answers, whatever it is. */
@@ -288,7 +327,7 @@ function firstAnswer(body: unknown): OfferAnswer | string {
   ) {
     return field("refusal") ?? "no answer";
   }
-  return { offerId, sdp, signature, publicKey };
+  return { offerId, sdp, signature, publicKey, keyProof: field("keyProof") };
 }
 
 /** Where a signaller posts its offers, and how it proves and checks them. */
@@ -296,8 +335,16 @@ export interface DiscoverySignalling {
   /** The discovery's client API, `<base>/client/v1`. */
   readonly clientApi: string;
   readonly coreId: string;
-  /** The identity key's fingerprint the client holds: its link's, or the key it remembers. */
+  /**
+   * The identity key's fingerprint the client holds: the key it remembers, its hand-off's or its
+   * device code's. A link's offers take byLink's pin of coreId in its place.
+   */
   readonly fingerprint: string;
+  /**
+   * Where the offers are a link's: its answer key, which an answer to the offer proven under key
+   * proves the core's key by, and the pins that key is taken by, pinned on first contact (D776 §11).
+   */
+  readonly byLink?: ByLink | undefined;
   /** How an answer by another key is followed to, when the core's chain proves it its next (D618 §4). */
   readonly follow?: KeyFollowing | undefined;
   readonly held: Held;
@@ -328,11 +375,7 @@ export const protocolVersion = "1.0";
 
 /** Whether two provings are the same: the same holding, under the same key. */
 function isSameProving(one: Proving, other: Proving): boolean {
-  return (
-    JSON.stringify(one.held) === JSON.stringify(other.held) &&
-    one.key.length === other.key.length &&
-    one.key.every((byte, index) => byte === other.key[index])
-  );
+  return JSON.stringify(one.held) === JSON.stringify(other.held) && isSameBytes(one.key, other.key);
 }
 
 /**
@@ -402,6 +445,23 @@ async function offerUnder(
       }),
     }),
   );
+  const answered = await answeredBy(response);
+  const answer = {
+    coreId: signalling.coreId,
+    offerId: answered.offerId,
+    offerFingerprint: fingerprint,
+    sdp: answered.sdp,
+  };
+  if (!(await isTheCoresAnswer(signalling, proving, { answered, answer }))) {
+    throw new Error(
+      "the answer is not the server's own: its key or signature does not match its link",
+    );
+  }
+  return { type: "answer", sdp: answered.sdp };
+}
+
+/** The core's answer in the discovery's response to an offer, or the refusal it is, thrown. */
+async function answeredBy(response: Response): Promise<OfferAnswer> {
   if (!response.ok) {
     throw new Error(`the discovery answered ${String(response.status)}${await reasonOf(response)}`);
   }
@@ -415,24 +475,70 @@ async function offerUnder(
   if (typeof answered === "string") {
     throw new Error(`the server refused the offer: ${answered}`);
   }
-  const isTheCores = await verifyAnswer({
+  return answered;
+}
+
+/**
+ * Whether the answer to an offer proven by proving is the core's: proven by the link when the link
+ * proved the offer (D776 §12), else signed by the key the link's core is pinned to or held by.
+ */
+async function isTheCoresAnswer(
+  signalling: DiscoverySignalling,
+  proving: Proving,
+  checked: { readonly answered: OfferAnswer; readonly answer: SignedAnswer },
+): Promise<boolean> {
+  const { answered, answer } = checked;
+  if (signalling.byLink !== undefined && isSameProving(proving, signalling)) {
+    return await isProvenByLink(signalling, signalling.byLink, checked);
+  }
+  return await verifyAnswer({
     publicKey: fromBase64(answered.publicKey),
-    fingerprint: signalling.fingerprint,
+    fingerprint: signalling.byLink?.pins.of(signalling.coreId) ?? signalling.fingerprint,
     follow: signalling.follow,
-    answer: {
-      coreId: signalling.coreId,
-      offerId: answered.offerId,
-      offerFingerprint: fingerprint,
-      sdp: answered.sdp,
-    },
+    answer,
     signature: fromBase64(answered.signature),
   });
-  if (!isTheCores) {
-    throw new Error(
-      "the answer is not the server's own: its key or signature does not match its link",
-    );
+}
+
+/**
+ * Whether an answer to an offer the link proved is the core's (D776 §12): its SDP carries one SHA-256
+ * fingerprint, its signature holds under the key it carries, and the link's proof of that key holds;
+ * then the key is the core's pinned one, or one its chain proves it changed to, or, with none pinned,
+ * is pinned as the core's.
+ */
+async function isProvenByLink(
+  signalling: DiscoverySignalling,
+  byLink: ByLink,
+  checked: { readonly answered: OfferAnswer; readonly answer: SignedAnswer },
+): Promise<boolean> {
+  const { answered, answer } = checked;
+  if (!hasOneSha256Fingerprint(answer.sdp) || answered.keyProof === undefined) {
+    return false;
   }
-  return { type: "answer", sdp: answered.sdp };
+  const publicKey = fromBase64(answered.publicKey);
+  const message = encoder.encode(answerMessage(answer));
+  const key = ed25519KeyOf(publicKey);
+  const signature = fromBase64(answered.signature);
+  const proven = await keyProofOf(byLink.answerKey, publicKey, message);
+  if (
+    key === undefined ||
+    !(await isEd25519SignatureOf(key, signature, message)) ||
+    !isSameBytes(proven, fromBase64(answered.keyProof))
+  ) {
+    return false;
+  }
+  const pinned = byLink.pins.of(signalling.coreId);
+  const shown = await keyFingerprint(publicKey);
+  if (pinned === "") {
+    byLink.pins.pin(signalling.coreId, shown);
+    return true;
+  }
+  return shown === pinned || ((await signalling.follow?.follows(pinned, shown)) ?? false);
+}
+
+/** Whether two byte strings are the same. */
+function isSameBytes(one: Uint8Array, other: Uint8Array): boolean {
+  return one.length === other.length && one.every((byte, index) => byte === other[index]);
 }
 
 /** The discovery finds no core by what the device holds: never registered, used up or ended. */
@@ -578,174 +684,24 @@ async function answerOf(
   return answer;
 }
 
-/** An address family, as a discovery sees a request's source or a core's name reaches it. */
-type Family = "ipv6" | "ipv4";
-
-/**
- * The core's public names by address family, of the discovery's paths, and the family the discovery
- * saw the page's request from, by the network prefix it answered: what a dead end's cause is judged
- * by (D398 §1). The prefix itself is kept nowhere.
- */
-export interface Families {
-  readonly ipv6Urls: readonly string[];
-  readonly ipv4Urls: readonly string[];
-  readonly seenOver: Family | undefined;
-}
-
-/** Where the core is, as a discovery's locate or paths answers. */
-export interface Located {
-  readonly coreId: string;
-  readonly iceServers: IceServer[];
-  /** The core's published names, LAN, IPv6 then IPv4, as HTTPS URLs: tried before WebRTC (§3.3). */
-  readonly directUrls: readonly string[];
-  /** Those of directUrls that are the core's LAN names, reached only in its house (§3.2). */
-  readonly lanUrls: readonly string[];
-  /** The core's public names by family, and the family the discovery saw this request from. */
-  readonly families: Families;
-  /** Locate's alone: good for paths and offers for a few minutes, never renewed. */
-  readonly bootstrapToken?: string;
-  /**
-   * The discovery's IPv6 probe name, an HTTPS URL of a name with an IPv6 address alone, which the
-   * first race fetches to judge whether this network has IPv6 (probeIpv6; D398 §7); absent from a
-   * discovery that has none.
-   */
-  readonly ipv6Probe?: string;
-}
-
-/** The discovery's IPv6 probe name, when it names an HTTPS URL. */
-function ipv6ProbeOf(named: unknown): string | undefined {
-  if (typeof named !== "string" || !named.startsWith("https://")) {
-    return undefined;
-  }
-  try {
-    return new URL(named).href;
-  } catch {
-    return undefined;
-  }
-}
-
-/** An ICE server as the discovery names it, or none when it is not one. */
-function iceServerOf(named: unknown): IceServer[] {
-  if (typeof named !== "object" || named === null) {
-    return [];
-  }
-  const urls: unknown = Reflect.get(named, "urls");
-  const username: unknown = Reflect.get(named, "username");
-  const credential: unknown = Reflect.get(named, "credential");
-  if (!Array.isArray(urls) || !urls.every((url): url is string => typeof url === "string")) {
-    return [];
-  }
-  return [
-    {
-      urls,
-      ...(typeof username === "string" ? { username } : {}),
-      ...(typeof credential === "string" ? { credential } : {}),
-    },
-  ];
-}
-
-/** The kinds of path a direct URL names (the protocol's §3.2). */
-const directKinds = new Set(["lan", "ipv6", "ipv4"]);
-
-/** The kind of the core's names reached only in its house. */
-const lanKinds = new Set(["lan"]);
-
-/** The kinds of the core's public names by address family. */
-const ipv6Kinds = new Set(["ipv6"]);
-const ipv4Kinds = new Set(["ipv4"]);
-
-/**
- * Whether url is at one of coreId's own names, "https://<label>.<coreId>.<zone>": the only direct
- * path a page takes for the core, so a discovery naming another host, another core's among them,
- * is never sent what the page holds for this one, a hand-off's code above all (the device code
- * audit's H1, 2026-10-20). The page's CSP holds the zone.
- */
-function isAtCoresName(url: string, coreId: string): boolean {
-  let host: string;
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    return false;
-  }
-  const labels = host.split(".");
-  return labels.length >= 4 && labels[1] === coreId;
-}
-
-/**
- * The direct paths' URLs a discovery's answer names for coreId, in its order, of the kinds asked
- * for; anything else is left out, a URL at another host than one of the core's own names too.
- */
-function directUrlsOf(
-  paths: unknown,
-  coreId: string,
-  kinds: ReadonlySet<string> = directKinds,
-): string[] {
-  if (!Array.isArray(paths)) {
-    return [];
-  }
-  return paths.flatMap((path: unknown) => {
-    if (typeof path !== "object" || path === null) {
-      return [];
-    }
-    const kind: unknown = Reflect.get(path, "kind");
-    const url: unknown = Reflect.get(path, "url");
-    return typeof kind === "string" &&
-      kinds.has(kind) &&
-      typeof url === "string" &&
-      url.startsWith("https://") &&
-      isAtCoresName(url, coreId)
-      ? [url]
-      : [];
-  });
-}
-
-export function locatedOf(answer: unknown): Located {
-  const field = (name: string): unknown =>
-    typeof answer === "object" && answer !== null ? Reflect.get(answer, name) : undefined;
-  const coreId = field("coreId");
-  const iceServers = field("iceServers");
-  const bootstrapToken = field("bootstrapToken");
-  const ipv6Probe = ipv6ProbeOf(field("ipv6Probe"));
-  if (typeof coreId !== "string") {
-    throw new Error("the discovery's answer names no server");
-  }
-  return {
-    coreId,
-    iceServers: Array.isArray(iceServers) ? iceServers.flatMap(iceServerOf) : [],
-    directUrls: directUrlsOf(field("paths"), coreId),
-    lanUrls: directUrlsOf(field("paths"), coreId, lanKinds),
-    families: {
-      ipv6Urls: directUrlsOf(field("paths"), coreId, ipv6Kinds),
-      ipv4Urls: directUrlsOf(field("paths"), coreId, ipv4Kinds),
-      seenOver: familyOf(field("clientPrefix")),
-    },
-    ...(typeof bootstrapToken === "string" ? { bootstrapToken } : {}),
-    ...(ipv6Probe === undefined ? {} : { ipv6Probe }),
-  };
-}
-
-/** The family of a network prefix the discovery saw a request from ("2001:db8::/64"), if it names one. */
-function familyOf(clientPrefix: unknown): Family | undefined {
-  if (typeof clientPrefix !== "string") {
-    return undefined;
-  }
-  if (clientPrefix.includes(":")) {
-    return "ipv6";
-  }
-  return clientPrefix.includes(".") ? "ipv4" : undefined;
-}
-
 /** Where to ask, and how: a discovery's client API, and the fetch to post with (the browser's). */
 export interface DiscoveryClient {
   readonly clientApi: string;
   readonly fetch?: typeof fetch | undefined;
 }
 
-/** Locates the core by a link's secret, spending a use of the link (the protocol's §3.1). */
-export async function locate(client: DiscoveryClient, secret: string): Promise<Located> {
-  return locatedOf(
-    await postToDiscovery({ ...client, path: "/locate", body: { hash: await locateHash(secret) } }),
-  );
+/**
+ * Locates the core by a link's locate hash (link.ts linkLocateHash), spending a use of the link
+ * (the protocol's §3.1), naming the core where the link's origin does, so the discovery counts its
+ * wrong links by it (D776 §8).
+ */
+export async function locate(
+  client: DiscoveryClient,
+  hash: string,
+  coreId?: string,
+): Promise<Located> {
+  const body = coreId === undefined ? { hash } : { hash, coreId };
+  return locatedOf(await postToDiscovery({ ...client, path: "/locate", body }));
 }
 
 /** The core's paths, by what the device holds. */

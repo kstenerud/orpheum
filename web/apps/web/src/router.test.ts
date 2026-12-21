@@ -67,6 +67,7 @@ describe("parseRoute and routeHref", () => {
       { screen: "settings", page: "keys" },
       { screen: "settings", page: "slowLinks" },
       { screen: "settings", page: "remoteAccess", setting: "shouldMapPorts" },
+      { screen: "register" },
       { screen: "together" },
       { screen: "watch-together" },
       { screen: "casting" },
@@ -89,6 +90,19 @@ describe("parseRoute and routeHref", () => {
       page: "remoteAccess",
     });
     expect(parseRoute("/settings/elsewhere", "")).toEqual({ screen: "not-found" });
+  });
+
+  it("routes a link's one letter in either case, as an upper-case QR opens it (D776 §1, §3)", () => {
+    for (const pathname of ["/r", "/R", "/s", "/S/"]) {
+      expect(parseRoute(pathname, "")).toEqual({ screen: "register" });
+    }
+    for (const pathname of ["/t", "/T", "/together"]) {
+      expect(parseRoute(pathname, "")).toEqual({ screen: "together" });
+    }
+    expect(routeHref({ screen: "register" })).toBe("/r");
+    for (const pathname of ["/register", "/rs", "/x"]) {
+      expect(parseRoute(pathname, "")).toEqual({ screen: "not-found" });
+    }
   });
 
   it("names nothing it does not know, and never guesses an id", () => {

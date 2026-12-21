@@ -2,17 +2,18 @@
 
 /**
  * The discovery's loader at its own origin, `app.` (D308): the first contact, and nothing more. A
- * link is sent on to its core's client origin as it came; a realm sign-in reaches the core, signs in
+ * link here is one that found no server, which it says (D778 §3); a realm sign-in reaches the core, signs in
  * there for a hand-off's code, and sends the browser on with it; and the households this browser was
  * sent to are listed, straight to the one when there is one. It keeps no core's session (§3).
  */
 
 import type { KeptCore } from "@orpheum/sdk/core-target";
-import { readLinkFragment } from "@orpheum/sdk/discovery";
+import { readLink } from "@orpheum/sdk/link";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
+import { GateMessage } from "./discovery-gate-message.tsx";
 import { handOffFragment } from "./discovery-start.ts";
 import type { AtLoaderOrigin, LoaderConfig } from "./loader-config.ts";
 import { clientOriginOf } from "./loader-config.ts";
@@ -53,22 +54,18 @@ function clientAddressOf(config: LoaderConfig, coreId: string): string | undefin
 
 /**
  * Where the page at the loader's origin goes, or what it shows: Privacy at its address, to anyone,
- * a reviewer with no server among them (trakt.md); a link goes on to its client origin; a request
- * for the list, or more than one household, shows the list; one household is gone to; none, the
- * sign-in.
+ * a reviewer with no server among them (trakt.md); a link says it does not work, for every link a
+ * core makes is at its client origin (D776 §1) and, at one origin (D603), one the discovery located
+ * starts there, so one that reaches this page found no server (D778 §3); a request for the list, or
+ * more than one household, shows the list; one household is gone to; none, the sign-in.
  */
 export function startAtLoaderOrigin(at: AtLoaderOrigin): JSX.Element | undefined {
   const { config, storage, location } = at;
   if (parseRoute(location.pathname, location.search).screen === "privacy") {
     return <PrivacyPage />;
   }
-  const link = readLinkFragment(location.hash);
-  if (link !== undefined) {
-    const origin = clientAddressOf(config, link.coreId);
-    if (origin !== undefined) {
-      location.replace(`${origin}${location.pathname}${location.hash}`);
-      return undefined;
-    }
+  if (readLink(`${config.loaderOrigin}${location.pathname}${location.hash}`) !== undefined) {
+    return <LinkNotWorking />;
   }
   const from = switchedFrom(location.search, at.referrer, (coreId) =>
     clientAddressOf(config, coreId),
@@ -127,6 +124,20 @@ function wentToTheOne(
   }
   at.location.replace(`${origin}${scanned === undefined ? "/" : activateHere(scanned)}`);
   return true;
+}
+
+/** What a link that found no server shows: the gate's own words for one (D778 §3). */
+function LinkNotWorking(): JSX.Element {
+  const none = (): void => undefined;
+  return (
+    <GateMessage
+      phase="notFound"
+      cause="unknown"
+      onRetry={none}
+      waiting={{ tries: 0, retry: none }}
+      after={() => null}
+    />
+  );
 }
 
 /** The loader's page: the household list, or the sign-in that adds to it. */

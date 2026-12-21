@@ -8,7 +8,7 @@
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -174,15 +174,24 @@ export async function connectAndClaim(
     .toBe("claimed");
 }
 
-/** A link's locate hash, as the client makes it (discovery/link.LocateHash). */
-function locateHash(secret: string): string {
-  return createHash("sha256").update(`orpheum-locate${secret}`).digest("base64url");
+/**
+ * A link's locate hash, as the client makes it (proof.LinkRoot.LocateHash, D776 §5): HKDF of its
+ * secret at its origin, extracted with the origin as context, expanded for the locate.
+ */
+function locateHash(link: string): string {
+  const { origin, hash } = new URL(link);
+  const root = createHmac("sha256", `orpheum-link-v2\n${origin}`)
+    .update(hash.slice(1).toLowerCase())
+    .digest();
+  return createHmac("sha256", root)
+    .update(Buffer.concat([Buffer.from("orpheum-locate"), Buffer.from([1])]))
+    .digest("base64url");
 }
 
 /**
- * An invitation as a person is sent it, in the discovery's form: at the core's own client origin
- * (D308), by the core's id and fingerprint. Returned once the discovery finds the core by it, online
- * on its signalling connection.
+ * An invitation as a person is sent it, as the core names it: at the core's own client origin
+ * (D308), /r and the secret (D776 §1). Returned once the discovery finds the core by it, online on
+ * its signalling connection.
  */
 export async function invitationThrough(
   api: APIRequestContext,
@@ -194,22 +203,19 @@ export async function invitationThrough(
     data: { role: "admin", adminNote: "through the discovery" },
   });
   expect(invited.status()).toBe(201);
-  const secret = fieldOf(await answerField(invited, "link"), "secret");
-  const core: unknown = await (await api.get(`${discovery.address}/dev/core`)).json();
-  const coreId = fieldOf(core, "coreId");
-  const fingerprint = fieldOf(core, "fingerprint");
-  if (typeof secret !== "string" || typeof coreId !== "string" || typeof fingerprint !== "string") {
-    throw new Error("the invitation or the discovery's core is not as made");
+  const link = fieldOf(await answerField(invited, "link"), "link");
+  if (typeof link !== "string") {
+    throw new Error("the invitation is not as made: the core named no link");
   }
-  await awaitLocatable(api, discovery.address, secret);
-  return `${discovery.clientOriginOf(coreId)}/register#${coreId}.${secret}.${fingerprint}`;
+  await awaitLocatable(api, discovery.address, link);
+  return link;
 }
 
-/** Waits until the discovery finds the core, online, by the link whose secret is secret. */
+/** Waits until the discovery finds the core, online, by link. */
 export async function awaitLocatable(
   api: APIRequestContext,
   discovery: string,
-  secret: string,
+  link: string,
 ): Promise<void> {
   await expect
     .poll(
@@ -217,7 +223,7 @@ export async function awaitLocatable(
         await answerField(
           await api.post(`${discovery}/client/v1/locate`, {
             headers: { "Orpheum-Discovery-Protocol": "1.0" },
-            data: { hash: locateHash(secret) },
+            data: { hash: locateHash(link) },
           }),
           "state",
         ),

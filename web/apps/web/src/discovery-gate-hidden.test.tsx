@@ -21,7 +21,13 @@ afterEach(() => {
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
 const linkStart: Start = {
   kind: "link",
-  link: { coreId: "k7xq2", secret: "a-links-secret", fingerprint },
+  link: {
+    origin: "https://k7xq2.clients.example",
+    kind: "t",
+    secret: "0123456789abcdefghjkmnpqrstvw",
+  },
+  coreId: "k7xq2",
+  fingerprint,
 };
 
 describe("a discovery's gate reaching its core over WebRTC (D482 §3)", () => {

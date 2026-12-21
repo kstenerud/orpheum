@@ -208,7 +208,7 @@ describe("a Watch Together guest's page as their session ends", () => {
           [],
           undefined,
         ),
-        navigation: createNavigation(fakePlace("/together#another-secret")),
+        navigation: createNavigation(fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123")),
         openTogetherSocket: fakeTogetherServer().openSocket,
       }),
     );

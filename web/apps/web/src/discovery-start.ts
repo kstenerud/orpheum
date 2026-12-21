@@ -2,7 +2,7 @@
 
 /**
  * How a page served by a discovery reaches its core (webrtc-transport.md W4c; the discovery
- * protocol's §3.1–§3.3): a link's fragment, or the core this device reached before, found through
+ * protocol's §3.1–§3.3): a link, or the core this device reached before, found through
  * the discovery's client API, and a WebRTC connection through it whose offers are proven and whose
  * answers the core signed. On the core's own origin none of it runs.
  */
@@ -21,11 +21,18 @@ import { firstDirectPath, type DirectOutcome } from "@orpheum/sdk/direct-path";
 import {
   handOffOfferKey,
   locate,
-  offerKey,
   pathsOf,
   type DiscoveryClient,
-  type LinkFragment,
+  type KeyPins,
+  type Located,
 } from "@orpheum/sdk/discovery";
+import {
+  linkAnswerKey,
+  linkLocateHash,
+  linkOfferKey,
+  linkRoot,
+  type Link,
+} from "@orpheum/sdk/link";
 import { probeIpv6 } from "@orpheum/sdk/ipv6-probe";
 import { realmName, realmSignIn, type RealmTyped } from "@orpheum/sdk/realm";
 import type { RtcTransport } from "@orpheum/sdk/rtc-transport";
@@ -40,7 +47,22 @@ import type { Membership } from "./together-storage.ts";
  * the realm sign-in says (the owner's Fire TV, 2026-10-28).
  */
 export type Start =
-  | { readonly kind: "link"; readonly link: LinkFragment }
+  | {
+      readonly kind: "link";
+      readonly link: Link;
+      /**
+       * The core the discovery must locate by the link (D776 §9): the one the link's origin names;
+       * at one origin (D603), which names none, the one the page's first locate found (located).
+       */
+      readonly coreId: string;
+      /** The fingerprint this origin pinned for coreId, "" while it pinned none (§11). */
+      readonly fingerprint: string;
+      /**
+       * Where the origin names no core, what the page's first locate answered, so the first reach
+       * spends no second use of the link; absent elsewhere, where the reach locates.
+       */
+      readonly located?: Located | undefined;
+    }
   | { readonly kind: "remembered"; readonly core: KeptCore }
   | { readonly kind: "handoff"; readonly core: KeptCore; readonly handOff: HandOff }
   | { readonly kind: "none"; readonly keyRefusedBy?: string | undefined };
@@ -126,18 +148,31 @@ export function rememberRealm(
 
 /**
  * Finds the core by a link, spending a use of it: the click that asked, never the page's loading
- * (the protocol's §3.1). The target's offers are proven under the link's key.
+ * (the protocol's §3.1), unless known holds what a locate answered already. The discovery must answer
+ * for known's core, the one the link's origin is (D776 §9). The target's offers are proven under the
+ * link's offer key, and the answer to one proves the core's key, which pins takes on first contact and
+ * holds it to after (§11, §12).
  */
-export async function targetOfLink(client: DiscoveryClient, link: LinkFragment): Promise<Target> {
-  const located = await locate(client, link.secret);
-  if (located.coreId !== link.coreId || located.bootstrapToken === undefined) {
-    throw new Error("the discovery answered for another server than the link names");
+export async function targetOfLink(
+  client: DiscoveryClient,
+  link: Link,
+  known: {
+    readonly coreId: string;
+    readonly pins: KeyPins;
+    readonly located?: Located | undefined;
+  },
+): Promise<Target> {
+  const root = await linkRoot(link);
+  const located = known.located ?? (await locate(client, await linkLocateHash(root), known.coreId));
+  if (located.coreId !== known.coreId || located.bootstrapToken === undefined) {
+    throw new Error("the discovery answered for another server than the link's address is");
   }
   return {
-    coreId: link.coreId,
-    fingerprint: link.fingerprint,
+    coreId: located.coreId,
+    fingerprint: known.pins.of(located.coreId),
+    byLink: { answerKey: await linkAnswerKey(root), pins: known.pins },
     held: { bootstrapToken: located.bootstrapToken },
-    key: await offerKey(link.secret),
+    key: await linkOfferKey(root),
     iceServers: located.iceServers,
     directUrls: located.directUrls,
     lanUrls: located.lanUrls,

@@ -644,7 +644,10 @@ function Trusted(props: { readonly standing: Standing }): JSX.Element {
   );
 }
 
-/** Where the server's links open, and the fingerprint they carry (D293 §4; the protocol's §3.1). */
+/**
+ * Where the server's links open, and the fingerprint of the key a device that opens one finds it
+ * holds, the link's secret proving it (D776 §4, §11).
+ */
 function Identity(props: { readonly standing: Standing }): JSX.Element {
   const { t } = useTranslation();
   const { clientOrigin, fingerprint } = props.standing;

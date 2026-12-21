@@ -32,7 +32,7 @@ import { SystemNetwork } from "./system-network.tsx";
 import { SystemReachability } from "./system-reachability.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
 import { DownDestinations, OutsideServices } from "./system-outside.tsx";
-import { byteSizeText } from "./number-text.ts";
+import { byteSizeText, tenthsText } from "./number-text.ts";
 import { Link } from "./link.tsx";
 import { problemText } from "./problem.ts";
 import { useNodeRetiring, useSystemPageRead } from "./system-report.ts";
@@ -133,6 +133,9 @@ export function SystemView(props: {
           <HostFacts host={server.host} />
           <dt>{t("system.startedAt")}</dt>
           <dd>{dateTimeText(server.startedAt, i18n.language)}</dd>
+          {/* Each a guess, or a link that expired or was withdrawn: the server cannot tell (D778 §2). */}
+          <dt>{t("system.wrongLinks")}</dt>
+          <dd>{tenthsText(server.wrongLinksLastHour, i18n.language)}</dd>
           {server.certificate === undefined ? null : (
             <CertificateFacts certificate={server.certificate} />
           )}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { linkKinds } from "@orpheum/sdk/link";
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,12 +15,12 @@ import type { Issued } from "./together-inviting.ts";
 import { canShareLinks, shareLink } from "./web-share.ts";
 
 /**
- * The link a person joins by: the session's page, the secret after # so no request carries it (D243
- * §3). While a discovery has claimed the server, the server names it in the discovery's form, which
- * reaches it from anywhere (the discovery protocol's §3.1), and that one is passed on.
+ * The link a person joins by: its origin, /t, and the secret after # so no request carries it (D243
+ * §3, D776 §1). The server names it, at the discovery's client while one has claimed it, else at
+ * this page's origin; one it did not name is made the same way here.
  */
 function togetherUrl(origin: string, issued: Pick<Issued, "secret" | "link">): string {
-  return issued.link ?? `${origin}/together#${issued.secret}`;
+  return issued.link ?? `${origin}/${linkKinds.together}#${issued.secret}`;
 }
 
 /** Copy link, and Share… where the device can send it itself; onRefused told where either is refused. */

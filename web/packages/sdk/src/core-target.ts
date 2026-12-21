@@ -13,6 +13,7 @@ import {
   guestGrantOfferKey,
   pathsOf,
   sessionOfferKey,
+  type ByLink,
   type DiscoveryClient,
   type Families,
   type HasIpv6,
@@ -76,6 +77,11 @@ export interface Target {
   readonly fallback?: (() => Promise<Proving | undefined>) | undefined;
   /** How an answer by a key not the one held is followed to (DiscoverySignalling.follow, D618 §4). */
   readonly follow?: KeyFollowing | undefined;
+  /**
+   * Where the target is a link's: what the answer to its offer proves the core's key by, in place of
+   * a fingerprint the link no longer carries (DiscoverySignalling.byLink, D776 §4).
+   */
+  readonly byLink?: ByLink | undefined;
 }
 
 /**
@@ -178,6 +184,7 @@ export function signallerOf(client: DiscoveryClient, target: Target): Signaller 
     latest: target.latest,
     fallback: target.fallback,
     follow: target.follow,
+    byLink: target.byLink,
     fetch: client.fetch,
   });
 }

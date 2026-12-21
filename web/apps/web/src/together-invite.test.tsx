@@ -82,7 +82,10 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
             members: [karl],
           },
         ],
-        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret", expiresAt }],
+        "POST /together/3/links": [
+          201,
+          { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789", expiresAt },
+        ],
       },
       heard,
       "token",
@@ -118,7 +121,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
     expect(folded?.hasAttribute("open")).toBe(false);
     expect(folded?.querySelector("summary")?.textContent).toBe("Show the link");
     expect(folded?.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/together#s3cret",
+      "http://orpheum.test/t#defghjkmnpqrstvwxyz0123456789",
     );
     // It says until when it admits Grandma: an hour from its making, by the server's setting (D346).
     expect(document.body.textContent).toContain(
@@ -171,7 +174,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
           },
         ],
         "POST /together/3/links": [
-          [201, { linkId: 4, secret: "s3cret" }],
+          [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
           [201, { linkId: 5, secret: "an0ther" }],
         ],
       },
@@ -209,7 +212,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       {
         ...theSheetsDevices,
         "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
-        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
+        "POST /together/3/links": [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
       },
       heard,
       "token",
@@ -246,7 +249,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
         ],
         "POST /together/3/links": [
           refusal(503, "unavailable"),
-          [201, { linkId: 4, secret: "s3cret" }],
+          [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
         ],
       },
       heard,
@@ -296,7 +299,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
             details: { sessionId: 3, links: [], members: [karl] },
           },
         ],
-        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
+        "POST /together/3/links": [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
       },
       [],
       "token",
@@ -306,7 +309,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
       await enter(document.querySelector(".watch-together__invite input"), "Grandma");
       await submit(document.querySelector(".watch-together__invite form"));
       await click(buttonWithText(document.body, "Share…"));
-      expect(shared).toEqual([{ url: "http://orpheum.test/together#s3cret" }]);
+      expect(shared).toEqual([{ url: "http://orpheum.test/t#defghjkmnpqrstvwxyz0123456789" }]);
       const folded = document.querySelector("details:has(.watch-together__url)");
       expect(folded?.hasAttribute("open")).toBe(false);
       await click(buttonWithText(document.body, "Copy link"));
@@ -332,7 +335,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
             details: { sessionId: 3, links: [], members: [karl] },
           },
         ],
-        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
+        "POST /together/3/links": [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
       },
       [],
       "token",
@@ -365,7 +368,7 @@ describe("the link to pass on, on a phone (the boards' PhoneFlowLink)", () => {
             details: { sessionId: 3, links: [], members: [karl] },
           },
         ],
-        "POST /together/3/links": [201, { linkId: 4, secret: "s3cret" }],
+        "POST /together/3/links": [201, { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789" }],
       },
       [],
       "token",

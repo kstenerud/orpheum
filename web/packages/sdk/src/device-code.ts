@@ -15,6 +15,7 @@
 import { base64url, fromBase64, postToDiscovery, TooMany } from "./discovery.ts";
 import type { DiscoveryClient } from "./discovery.ts";
 import { discoveryPrefix } from "./discovery-message.ts";
+import { safe32 } from "./link.ts";
 
 const encoder = new TextEncoder();
 
@@ -35,9 +36,6 @@ export async function newDeviceKey(): Promise<DeviceKey> {
     publicKey: new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)),
   };
 }
-
-/** The safe32 alphabet: discovery/safe32code's. */
-const safe32 = "0123456789abcdefghjkmnpqrstvwxyz";
 
 /** A device's or a core's nonce for the check code, before encoding: proof.DeviceNonceBytes. */
 const nonceBytes = 16;

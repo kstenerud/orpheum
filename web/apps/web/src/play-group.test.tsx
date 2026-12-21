@@ -32,6 +32,9 @@ import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { cornerNoteShownMs } from "./corner-note-shown.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
+/** The secret of the link a viewer joins by (D776 §2). */
+const linkSecret = "89abcdefghjkmnpqrstvwxyz01234";
+
 const joined = {
   sessionId: 1,
   memberId: 2,
@@ -96,7 +99,7 @@ beforeEach(() => {
 
 describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   it("joins by the link with a name, then shows black until a film is on, asking nothing of its speakers (D336 §4)", async () => {
-    const { services, heard, server } = viewerServices("/together#link-secret", {
+    const { services, heard, server } = viewerServices(`/t#${linkSecret}`, {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
@@ -112,8 +115,8 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     // The form asks the server whether its link admits first, so an out-of-date page reloads
     // before its person types.
     expect(heard).toEqual([
-      { methodAndPath: "POST /together/join/check", body: { secret: "link-secret" } },
-      { methodAndPath: "POST /together/join", body: { secret: "link-secret", name: "Gran" } },
+      { methodAndPath: "POST /together/join/check", body: { secret: linkSecret } },
+      { methodAndPath: "POST /together/join", body: { secret: linkSecret, name: "Gran" } },
     ]);
     // The secret is spent: it is in neither the address nor the history.
     expect(services.navigation.fragment()).toBe("");
@@ -149,7 +152,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   it("notes over the film, for a while, who joins the session and who leaves it, never who was there as it came (D423)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     try {
-      const { services, server } = viewerServices("/together#link-secret", {
+      const { services, server } = viewerServices(`/t#${linkSecret}`, {
         "POST /together/join/check": [204, undefined],
         "POST /together/join": [200, joined],
       });
@@ -185,7 +188,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   it("notes over the film where the host moved, their leaving and coming back on the device moved to no one's going or coming (D740 §4)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     try {
-      const { services, server } = viewerServices("/together#link-secret", {
+      const { services, server } = viewerServices(`/t#${linkSecret}`, {
         "POST /together/join/check": [204, undefined],
         "POST /together/join": [200, joined],
       });
@@ -214,7 +217,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   it("tells the session its page waits on nothing once it has had its tap: there are no speakers to choose (D336 §4)", async () => {
-    const { services, server } = viewerServices("/together#link-secret", {
+    const { services, server } = viewerServices(`/t#${linkSecret}`, {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
@@ -710,7 +713,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   it("takes the Join's tap as the one that lets the film play with sound, and asks for no other", async () => {
-    const { services, server } = viewerServices("/together#link-secret", {
+    const { services, server } = viewerServices(`/t#${linkSecret}`, {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });
@@ -724,7 +727,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   });
 
   it("takes the Join's submitting as the tap, as an iPhone's keyboard Go submits it, and asks for no other", async () => {
-    const { services, server } = viewerServices("/together#link-secret", {
+    const { services, server } = viewerServices(`/t#${linkSecret}`, {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, joined],
     });

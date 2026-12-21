@@ -26,11 +26,14 @@ export function NoLink(): JSX.Element {
   );
 }
 
-/** How a refused join is told: its name field, and a link no session has (notFound). */
+/**
+ * How a refused join is told: its name field, and a link that does not work (notFound), in the words
+ * every such link is told in (D778 §3).
+ */
 function joinWords(t: (key: string) => string): FormWords {
   return {
     fields: { "body.name": t("together.name") },
-    overrides: { notFound: t("together.badLink") },
+    overrides: { notFound: t("discovery.notFound.text") },
   };
 }
 
@@ -182,9 +185,9 @@ function NoFormYet(props: {
     // The playback batch's board 39. The server says nothing of a refused link's session (VQ172),
     // so whose it was is not said.
     return (
-      <CredentialsNotice heading={t("together.usedUpHeading")} sign={<TogetherIcon />}>
+      <CredentialsNotice heading={t("discovery.notFound.heading")} sign={<TogetherIcon />}>
         <p className="needs-fixing">
-          <output>{t("together.badLink")}</output>
+          <output>{t("discovery.notFound.text")}</output>
         </p>
       </CredentialsNotice>
     );

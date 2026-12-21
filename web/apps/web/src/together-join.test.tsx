@@ -65,7 +65,7 @@ describe("joining by a link", () => {
     mounted.unmount();
   });
 
-  it("tells a guest whose link no longer works that invitations are short-lived and to ask for another (D346)", async () => {
+  it("tells a guest whose link no longer works to ask for another, in the words every such link is told in (D346, D778 §3)", async () => {
     const services = servedBy(
       {
         "POST /together/join/check": [204, undefined],
@@ -82,9 +82,8 @@ describe("joining by a link", () => {
     await enter(mounted.container.querySelector("input"), "Gran");
     await submit(mounted.container.querySelector("form"));
     expect(mounted.container.textContent).toContain(
-      "invitations are short-lived, and this one has expired",
+      "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
     );
-    expect(mounted.container.textContent).toContain("Ask the person who sent it for a new one.");
     expect(buttonWithText(mounted.container, "Join")).toBeDefined();
     // The link is what failed, not the name typed: the name is not marked.
     expect(mounted.container.querySelector("input")?.hasAttribute("aria-invalid")).toBe(false);
@@ -236,7 +235,7 @@ describe("joining by a link while signed in", () => {
     );
     await submit(mounted.container.querySelector("form"));
     expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
-      "invitations are short-lived",
+      "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
     );
     mounted.unmount();
   });
@@ -258,12 +257,10 @@ describe("a link refused before its form (VQ172(3))", () => {
     expect(mounted.container.querySelector("input")).toBeNull();
     // Told as the page opens, not for something the person did: polite, not an alert, in the yellow.
     expect(mounted.container.querySelector(".needs-fixing output")?.textContent).toContain(
-      "invitations are short-lived, and this one has expired, was used already",
+      "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
     );
     // Board 39: headed by what happened, not by the join it can no longer be, its sign ringed.
-    expect(mounted.container.querySelector("h1")?.textContent).toBe(
-      "This invite can't be used any more",
-    );
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("This link doesn't work");
     expect(mounted.container.querySelector(".credentials-form__sign svg")).not.toBeNull();
     expect(heard).toEqual([
       { methodAndPath: "POST /together/join/check", body: { secret: "used-secret" } },

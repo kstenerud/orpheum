@@ -22,7 +22,16 @@ vi.hoisted(() => {
     configurable: true,
     value: { controller: null, getRegistrations: async () => await Promise.resolve([]) },
   });
-  vi.stubGlobal("fetch", async () => await Promise.resolve(Response.json({}, { status: 404 })));
+  // The discovery locates the link's core (D776 §9); nothing else answers.
+  const located = { coreId: "k7xq2", bootstrapToken: "a-bootstrap-token", iceServers: [] };
+  vi.stubGlobal("fetch", async (url: RequestInfo | URL) => {
+    const address = url instanceof Request ? url.url : url.toString();
+    return await Promise.resolve(
+      address.endsWith("/locate")
+        ? Response.json(located, { status: 200 })
+        : Response.json({}, { status: 404 }),
+    );
+  });
   const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
   localStorage.setItem(
     "orpheum.loader.core",
@@ -30,13 +39,25 @@ vi.hoisted(() => {
   );
   localStorage.setItem("orpheum.core.m4pz9.token", "the other core's");
   localStorage.setItem("orpheum.core.k7xq2.token", "the linked core's");
-  window.location.hash = `#k7xq2.a-secret.${fingerprint}`;
+  window.history.replaceState(null, "", "/t#0123456789abcdefghjkmnpqrstvw");
 });
 
 import "./loader-main.tsx";
 
-it("runs as the linked core's client origin, forgetting the core it held before (D603)", () => {
+it("runs as the linked core's client origin, forgetting the core it held before (D603)", async () => {
+  // The link's core is known once the discovery locates it, so the binding waits for that answer
+  // (flakes.md F9: polled for, never a fixed number of turns).
+  await vi.waitFor(() => {
+    expect(localStorage.getItem("orpheum.core.m4pz9.token")).toBeNull();
+  });
   // As the loader's own origin, the page would forget every core's credentials.
   expect(localStorage.getItem("orpheum.core.k7xq2.token")).toBe("the linked core's");
-  expect(localStorage.getItem("orpheum.core.m4pz9.token")).toBeNull();
+  // The start goes on to draw the client's page: the test ends only once it has, so no render lands
+  // after the file's environment is gone (flakes.md F9).
+  await vi.waitFor(
+    () => {
+      expect(document.getElementById("root")?.childElementCount).toBeGreaterThan(0);
+    },
+    { timeout: 5000 },
+  );
 });

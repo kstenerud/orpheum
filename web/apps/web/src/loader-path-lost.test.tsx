@@ -80,9 +80,14 @@ function discoveryFinding(heard: string[]): typeof fetch {
 /** A fingerprint of a key other than any core's here. */
 const anotherFingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
 
-/** A link to the core whose key has fingerprint. */
+/** A link to the core this origin pinned the key of fingerprint for (D776 §11). */
 function linkTo(fingerprint: string): Start {
-  return { kind: "link", link: { coreId: "k7xq2", secret: "a-links-secret", fingerprint } };
+  const link = {
+    origin: "https://k7xq2.clients.example",
+    kind: "t",
+    secret: "0123456789abcdefghjkmnpqrstvw",
+  } as const;
+  return { kind: "link", link, coreId: "k7xq2", fingerprint };
 }
 
 /** The gate's parts at a client origin, as the loader gives them, each connection told to connected. */

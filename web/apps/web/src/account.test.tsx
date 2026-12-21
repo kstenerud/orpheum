@@ -127,7 +127,7 @@ describe("your account", () => {
               preferences,
             },
           ],
-          "GET /me/own-link": [200, { secret: "a-links-secret", expiresAt: 2 }],
+          "GET /me/own-link": [200, { secret: "123456789abcdefghjkmnpqrstvwx", expiresAt: 2 }],
           "GET /libraries": [200, { libraries: [] }],
         }),
       ),
@@ -207,16 +207,21 @@ describe("your account", () => {
   });
 
   it("shows the link the person registered by, to open or scan on another device, and nothing without one (D292 §4)", async () => {
-    const link =
-      "https://app.example/register#k7xq2.a-links-secret.Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
-    const page = await accountOf(true, [200, { secret: "a-links-secret", link, expiresAt: 2 }]);
+    const link = "https://app.example/r#123456789abcdefghjkmnpqrstvwx";
+    const page = await accountOf(true, [
+      200,
+      { secret: "123456789abcdefghjkmnpqrstvwx", link, expiresAt: 2 },
+    ]);
     expect(page.querySelector("output")?.textContent).toBe(link);
     expect(page.querySelector('img[alt="Your link, as a QR code"]')).not.toBeNull();
     mounted?.unmount();
     // On the server's own origin, before a discovery claims it, the link is the origin's.
-    const home = await accountOf(true, [200, { secret: "a-links-secret", expiresAt: 2 }]);
+    const home = await accountOf(true, [
+      200,
+      { secret: "123456789abcdefghjkmnpqrstvwx", expiresAt: 2 },
+    ]);
     expect(home.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/register#a-links-secret",
+      "http://orpheum.test/r#123456789abcdefghjkmnpqrstvwx",
     );
     mounted?.unmount();
     const none = await accountOf(true);

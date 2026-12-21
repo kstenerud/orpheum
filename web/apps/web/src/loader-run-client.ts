@@ -2,8 +2,9 @@
 
 /**
  * How the discovery's loader runs the core's own client once it reached the core (D308 §6): the
- * core's signed manifest of its client's files is checked by the key the link, the hand-off or this
- * origin's memory named, the client's version against the discovery's floor and its page against its
+ * core's signed manifest of its client's files is checked by the key the link's answer proved, the
+ * hand-off or this origin's memory named, or, reached directly by a link before any was, the key the
+ * core proves by the link (D776 §10), the client's version against the discovery's floor and its page against its
  * hash; the files are handed to the service worker, which answers none whose hash is not the
  * manifest's; and the client's own scripts and styles are added to this page, with the loader's
  * interface on the window for it to take, with the first read the core's start answered, unread
@@ -13,7 +14,14 @@
 import { createApi } from "@orpheum/sdk/client";
 import { verifyClientManifest } from "@orpheum/sdk/client-manifest";
 import type { CompatAnswered, CompatResult } from "@orpheum/sdk/compat";
-import { fromBase64, type KeyFollowing } from "@orpheum/sdk/discovery";
+import {
+  base64url,
+  fromBase64,
+  keyFingerprint,
+  NotFound,
+  type KeyFollowing,
+} from "@orpheum/sdk/discovery";
+import { directProofOf, linkLocateHash, linkRoot, type Link } from "@orpheum/sdk/link";
 import { noteStep } from "@orpheum/sdk/steps";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
@@ -65,7 +73,14 @@ export interface ClientPart {
 /** What running the client takes: the path to the core, the discovery's floor, and the page. */
 export interface RunParts {
   readonly send: FetchRequest;
+  /** The fingerprint of the core's key this origin holds; "" while it holds none. */
   readonly fingerprint: string;
+  /**
+   * The link the core was reached by, and the core its origin is: with no fingerprint, the core is
+   * asked to prove its key by the link before its manifest is (D776 §10). None takes the fingerprint
+   * alone.
+   */
+  readonly byLink?: { readonly link: Link; readonly coreId: string } | undefined;
   /** How a manifest signed by the core's next key is followed to (D618 §4); none takes only the held. */
   readonly follow?: KeyFollowing | undefined;
   /**
@@ -86,6 +101,43 @@ export interface RunParts {
   readonly mount: (loader: OrpheumLoader, parts: readonly ClientPart[]) => void;
   /** Tells the service worker the client's files, settling once it has kept them. */
   readonly tellWorker: (message: ClientFilesMessage) => Promise<void>;
+}
+
+/** How many bytes the nonce a direct proof is asked with has (D776 §10). */
+const linkNonceBytes = 32;
+
+/**
+ * The fingerprint the core's manifest is checked by: the one held; else, reached by a link before
+ * any key was pinned, as over the core's own HTTPS name, the LAN or a native app's mDNS (D776 §10),
+ * the key the core proves it holds the link's secret by: its MAC over a fresh nonce, the link's
+ * origin, the core's id and the key, which must be the origin's core (§9, §12). A link the core holds
+ * no more is NotFound (D778 §3); any other answer is ClientRefused.
+ */
+async function provenFingerprint(parts: RunParts): Promise<string> {
+  const { byLink } = parts;
+  if (parts.fingerprint !== "" || byLink === undefined) {
+    return parts.fingerprint;
+  }
+  const root = await linkRoot(byLink.link);
+  const nonce = globalThis.crypto.getRandomValues(new Uint8Array(linkNonceBytes));
+  const api = createApi({ getToken: () => undefined, fetch: parts.send });
+  const { data, response } = await api.POST("/link-proof", {
+    body: { hash: await linkLocateHash(root), nonce: base64url(nonce) },
+  });
+  if (response.status === 404) {
+    throw new NotFound();
+  }
+  const publicKey = data === undefined ? undefined : fromBase64(data.publicKey);
+  const isProven =
+    data !== undefined &&
+    publicKey !== undefined &&
+    data.coreId === byLink.coreId &&
+    data.proof === (await directProofOf(root, { coreId: data.coreId, nonce, publicKey }));
+  if (!isProven) {
+    throw new ClientRefused("unsigned", "the server did not prove its key by the link");
+  }
+  noteStep("the server proved its key by the link");
+  return await keyFingerprint(publicKey);
 }
 
 /** The core's signed manifest, asked for alone and checked by verifiedManifest. */
@@ -289,6 +341,11 @@ async function askedApart(
 /** The core's client, checked: the first read its core handed, and what runs it under a loader. */
 export interface CheckedClient {
   /**
+   * The fingerprint of the key the client was checked by: the one held, or the one the core proved
+   * by the link (RunParts.byLink), for the origin to pin (D776 §11).
+   */
+  readonly fingerprint: string;
+  /**
    * The first read the core's start answered with, its text unread (D723 §2), for the loader to hand
    * the client (OrpheumLoader.firstRead); undefined where the core answered none.
    */
@@ -299,7 +356,8 @@ export interface CheckedClient {
 
 /**
  * Checks the core's client, its manifest, version and page, and hands its files to the service
- * worker; returns what runs it on this page under a loader. The core is asked once, to start the
+ * worker; returns what runs it on this page under a loader. With no fingerprint held, the core first
+ * proves its key by the link it was reached by (provenFingerprint). The core is asked once, to start the
  * page (D723 §1): the floor alongside it (D486); a core that answers no start, as every one before
  * it, is asked each part apart, as before (§4). Throws ClientRefused, having run none of it, when
  * any check fails, so the loader's page still says why. The core's answer to whether it works with
@@ -319,6 +377,8 @@ export async function checkedClient(parts: RunParts): Promise<CheckedClient> {
   const refused = parts.refusedVersions();
   // Its failure is thrown where it is awaited, once the core's answer, which says more, is read.
   refused.catch(() => undefined);
+  const fingerprint = await provenFingerprint(parts);
+  const proven = { ...parts, fingerprint };
   const started = await askCoreStart(parts.send, {
     asker,
     token: parts.token?.(),
@@ -326,12 +386,13 @@ export async function checkedClient(parts: RunParts): Promise<CheckedClient> {
   });
   const { manifest, page, firstRead } =
     started === undefined
-      ? await askedApart(parts, asker, refused)
-      : await checkedFromStart(parts, started, refused);
+      ? await askedApart(proven, asker, refused)
+      : await checkedFromStart(proven, started, refused);
   await parts.tellWorker({ kind: "orpheum-client-files", files: manifest.files });
   const clientParts = clientPartsOf(parts.inertPage, page);
   noteStep("the core's client is checked and ready to run");
   return {
+    fingerprint,
     firstRead,
     run: (loader) => {
       parts.mount(loader, clientParts);

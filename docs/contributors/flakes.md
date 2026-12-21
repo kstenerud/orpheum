@@ -175,8 +175,9 @@ down. The file passed alone (1 test, 909 ms).
 the start goes on: a dynamic `import()` of the client origin's role, then a render. Under load that
 render lands after the file's environment is torn down.
 
-**Next step:** have the test wait for the page the start draws (as `loader-main.test.tsx` waits with
-`vi.waitFor`) before it ends; the D776 web half rewrites this start, so take it there.
+**Done (2026-12-21, the D776 web half):** the test waits with `vi.waitFor` for the binding, which now
+follows the discovery's locate, and then for the page the start draws in `#root`, before it ends.
+Watch for a recurrence before closing the entry.
 
 ### F12 — `TestLookAtFields_LooksAtFiftyPicturesAtTheProbesFivePlaces` (internal/node/probe): the five places out of order under load
 

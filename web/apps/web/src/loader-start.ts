@@ -12,7 +12,7 @@ import type { AtClientOrigin } from "./client-origin-run.ts";
 import { guardFormsOk } from "./form-ok.ts";
 import { sendFailuresToConnect } from "./failure-reports.ts";
 import { loaderConfigOf, type AtLoaderOrigin, type LoaderConfig } from "./loader-config.ts";
-import { boundCoreIdAt } from "./loader-one-origin.ts";
+import { boundCoreIdAt, locatedByLinkAt } from "./loader-one-origin.ts";
 import { applyMagnificationHere, magnificationKey } from "./magnification.ts";
 import { clearCookies } from "./loader-sweep.ts";
 import { importModuleAt, type PartLoadParts } from "./part-load.ts";
@@ -170,8 +170,15 @@ async function loaderPage(page: LoaderPage): Promise<JSX.Element | undefined> {
   }
   clearOtherCoresCookies();
   sendLoaderFailures(config);
-  const { origin, hash } = window.location;
-  const coreId = boundCoreIdAt({ origin, hash, storage: localStore }, config.clientOrigins);
+  const { origin } = window.location;
+  const locatedByLink = await locatedByLinkAt(window.location, {
+    clientOrigins: config.clientOrigins,
+    client: { clientApi: config.clientApi },
+  });
+  const coreId = boundCoreIdAt(
+    { origin, linked: locatedByLink?.coreId, storage: localStore },
+    config.clientOrigins,
+  );
   if (coreId === undefined) {
     removeUnownedKeys(localStore, (key) => ownedAtLoaderOrigin.has(key));
     unregisterTheWholeClientsWorker();
@@ -190,6 +197,7 @@ async function loaderPage(page: LoaderPage): Promise<JSX.Element | undefined> {
     {
       config,
       coreId,
+      locatedByLink: locatedByLink?.coreId === coreId ? locatedByLink : undefined,
       storage: localStore,
       location: window.location,
       history: window.history,

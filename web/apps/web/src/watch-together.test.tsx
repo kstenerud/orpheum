@@ -277,7 +277,10 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
             },
           ],
         ],
-        "POST /together/3/members/2/links": [201, { linkId: 5, secret: "n3w" }],
+        "POST /together/3/members/2/links": [
+          201,
+          { linkId: 5, secret: "efghjkmnpqrstvwxyz0123456789a" },
+        ],
       },
       heard,
       "token",
@@ -293,7 +296,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
       "GET /together/3",
     ]);
     expect(mounted.container.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/together#n3w",
+      "http://orpheum.test/t#efghjkmnpqrstvwxyz0123456789a",
     );
     mounted.unmount();
   });
@@ -336,8 +339,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
 
   it("shows each link again after a reload, waiting or used, to pass on (D267 §5)", async () => {
     hostSession();
-    const discoveryLink =
-      "https://app.example/together#k7xq2.friend-s3cret.Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
+    const discoveryLink = "https://app.example/t#fghjkmnpqrstvwxyz0123456789ab";
     const gran = { id: 2, name: "Gran", hostNote: "Grandma", isHost: false };
     const services = servedBy(
       {
@@ -350,14 +352,14 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
               {
                 id: 4,
                 hostNote: "Grandma",
-                secret: "gran-s3cret",
+                secret: "ghjkmnpqrstvwxyz0123456789abc",
                 usedByMemberId: 2,
               },
-              { id: 5, hostNote: "a cousin", secret: "cousin-s3cret" },
+              { id: 5, hostNote: "a cousin", secret: "hjkmnpqrstvwxyz0123456789abcd" },
               {
                 id: 6,
                 hostNote: "a friend",
-                secret: "friend-s3cret",
+                secret: "fghjkmnpqrstvwxyz0123456789ab",
                 link: discoveryLink,
               },
             ],
@@ -372,14 +374,14 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     await click(optionsOf(mounted.container, "Gran (Grandma)"));
     await click(buttonWithText(mounted.container, "Show link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/together#gran-s3cret",
+      "http://orpheum.test/t#ghjkmnpqrstvwxyz0123456789abc",
     );
     // The link shown in the controls' place until Done brings them back (D752 §4).
     await click(buttonWithText(mounted.container, "Done"));
     await click(optionsOf(mounted.container, "a cousin"));
     await click(buttonWithText(mounted.container, "Show link"));
     expect(mounted.container.querySelector("output")?.textContent).toBe(
-      "http://orpheum.test/together#cousin-s3cret",
+      "http://orpheum.test/t#hjkmnpqrstvwxyz0123456789abcd",
     );
     // The link shown in the controls' place until Done brings them back (D752 §4).
     await click(buttonWithText(mounted.container, "Done"));

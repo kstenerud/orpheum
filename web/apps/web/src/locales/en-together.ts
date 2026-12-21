@@ -34,10 +34,6 @@ export const enTogether = {
     leaveOwnToJoin: "Leave your own session to join this one? It ends for everyone in it.",
     leaveAndJoin: "Leave and join",
     stayInOther: "Don't join",
-    // The heading over badLink, as a link opened can no longer be used (board 39).
-    usedUpHeading: "This invite can't be used any more",
-    badLink:
-      "This link does not work: invitations are short-lived, and this one has expired, was used already or was withdrawn, or the session is over. Ask the person who sent it for a new one.",
     viewerHeading: "Watching together",
     stage: "The film",
     waitsForAFilm: "Waiting for the host to start a film.",

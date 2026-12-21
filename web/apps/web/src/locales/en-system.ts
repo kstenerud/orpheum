@@ -24,6 +24,8 @@ export const enSystem = {
     kernel: "Kernel",
     platform: "Platform",
     startedAt: "Started",
+    // A link opened with a secret the server has no live link for, counted by the server (D778 §2).
+    wrongLinks: "Links that didn't work in the last hour",
     multipathTcpOn:
       "This machine's kernel has MPTCP (Multipath TCP) on. Orpheum opens no MPTCP connection, so the server is not affected; other programs on this machine may be, by a flaw reached through it (CVE-2026-98432). To turn it off, as root: sysctl net.mptcp.enabled=0.",
     addressAtHome: {
@@ -333,7 +335,7 @@ export const enSystem = {
       homeAddressWaiting:
         "This server's home address is being set up: its certificate usually comes within a few minutes of the claim. Until it does, the discovery's page at home reaches the server the long way, and you can't administer through it; this server's own page, at its address on your home network, works meanwhile.",
       fingerprint:
-        "This server's fingerprint is <code>{{fingerprint}}</code>. Its links carry it, so a client knows it reached this server and no other; to check by eye, compare the first and last groups.",
+        "This server's fingerprint is <code>{{fingerprint}}</code>. A device that opens one of its links checks it reached this server and no other; to check by eye, compare the first and last groups.",
       deprecated:
         "The discovery stops speaking this server's protocol on {{date}}. Update the server before then.",
       portMapping: {

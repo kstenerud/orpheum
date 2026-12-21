@@ -30,7 +30,7 @@ it("with no link in the address, says so and offers nothing to fill in", async (
 });
 
 it("registers with the link's secret, and leaves it in neither the address nor the history (D218 §1)", async () => {
-  const place = fakePlace("/register#abc_DEF-123");
+  const place = fakePlace("/r#23456789abcdefghjkmnpqrstvwxy");
   const heard: Heard[] = [];
   const services = {
     ...servedBy(
@@ -55,7 +55,7 @@ it("registers with the link's secret, and leaves it in neither the address nor t
   mounted.unmount();
   expect(heard.at(-1)).toMatchObject({
     methodAndPath: "POST /registration",
-    body: { secret: "abc_DEF-123" },
+    body: { secret: "23456789abcdefghjkmnpqrstvwxy" },
   });
   expect(services.session.token()).toBe("new-token");
   expect(services.session.deviceProof()).toBe("phone-secret");
@@ -66,7 +66,7 @@ it("registers with the link's secret, and leaves it in neither the address nor t
 });
 
 it("asks an invitation's person for their own name, and sends it with the password (D246 §2)", async () => {
-  const place = fakePlace("/register#invited");
+  const place = fakePlace("/r#9abcdefghjkmnpqrstvwxyz012345");
   const heard: Heard[] = [];
   const services = {
     ...servedBy(
@@ -97,7 +97,7 @@ it("asks an invitation's person for their own name, and sends it with the passwo
   mounted.unmount();
   expect(heard.at(-1)).toMatchObject({
     methodAndPath: "POST /registration",
-    body: { secret: "invited", name: "Gran", password: "secret" },
+    body: { secret: "9abcdefghjkmnpqrstvwxyz012345", name: "Gran", password: "secret" },
   });
   // The address left is the server's own, never the link's, so what is bookmarked next works (the
   // owner, 2026-12-04).
@@ -105,7 +105,7 @@ it("asks an invitation's person for their own name, and sends it with the passwo
 });
 
 it("takes a device still signed in that opens the invitation link it was used by to Home, with no page between", async () => {
-  const place = fakePlace("/register#kept-link");
+  const place = fakePlace("/r#abcdefghjkmnpqrstvwxyz0123456");
   const services = {
     ...servedBy({ "POST /registration/link": refusal(410, "linkUsed") }, [], "a-token"),
     navigation: createNavigation(place),
@@ -120,7 +120,7 @@ it("takes a device still signed in that opens the invitation link it was used by
 it("still offers a device signed in the form of an invitation not yet used (D218 §2)", async () => {
   const services = {
     ...servedBy({ "POST /registration/link": [200, { isInvitation: true }] }, [], "a-token"),
-    navigation: createNavigation(fakePlace("/register#invited")),
+    navigation: createNavigation(fakePlace("/r#9abcdefghjkmnpqrstvwxyz012345")),
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.textContent).toContain("Make your account");
@@ -131,7 +131,7 @@ it("still offers a device signed in the form of an invitation not yet used (D218
 it("says an invitation is to this household where the page knows no name for it", async () => {
   const services = {
     ...servedBy({ "POST /registration/link": [200, { isInvitation: true }] }),
-    navigation: createNavigation(fakePlace("/register#invited")),
+    navigation: createNavigation(fakePlace("/r#9abcdefghjkmnpqrstvwxyz012345")),
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.textContent).toContain(
@@ -144,7 +144,7 @@ it("asks a reset link's person for their new password, and a first registration'
   const headingFor = async (kind: { readonly name: string; readonly isReset: boolean }) => {
     const services = {
       ...servedBy({ "POST /registration/link": [200, { isInvitation: false, ...kind }] }),
-      navigation: createNavigation(fakePlace("/register#a-link")),
+      navigation: createNavigation(fakePlace("/r#bcdefghjkmnpqrstvwxyz01234567")),
     };
     const mounted = await mount(withServices(<Register />, services));
     const heading = mounted.container.querySelector("h1")?.textContent;
@@ -155,16 +155,17 @@ it("asks a reset link's person for their new password, and a first registration'
   expect(await headingFor({ name: "newcomer", isReset: false })).toBe("Choose your password");
 });
 
-it("says as it opens that a link no longer works, and offers nothing to fill in (D466)", async () => {
+it("says as it opens that a link no longer works, and offers nothing to fill in (D466, D778 §3)", async () => {
   const services = {
-    ...servedBy({ "POST /registration/link": refusal(401, "authRequired") }),
-    navigation: createNavigation(fakePlace("/register#used-link")),
+    ...servedBy({ "POST /registration/link": refusal(404, "notFound") }),
+    navigation: createNavigation(fakePlace("/r#cdefghjkmnpqrstvwxyz012345678")),
   };
   const mounted = await mount(withServices(<Register />, services));
-  expect(mounted.container.querySelector("h1")?.textContent).toBe("This link no longer works");
-  // A link the admin cancelled is refused as one used or replaced is (D466): the reason names it.
+  expect(mounted.container.querySelector("h1")?.textContent).toBe("This link doesn't work");
+  // A link the admin cancelled is refused as one used, replaced or never made is (D466, D776 §6),
+  // and told in the words every such link is (D778 §3).
   expect(mounted.container.textContent).toContain(
-    "This link does not work: it was used, cancelled, replaced by a newer one, or has expired.",
+    "It may have expired, or the server may be unreachable. Ask whoever sent it for a new one.",
   );
   expect(mounted.container.querySelector("input")).toBeNull();
   expect(mounted.container.querySelector("button")).toBeNull();
@@ -172,7 +173,7 @@ it("says as it opens that a link no longer works, and offers nothing to fill in 
 });
 
 it("sends the person whose account the link made to sign in, by two links to the sign-in page", async () => {
-  const place = fakePlace("/register#kept-link");
+  const place = fakePlace("/r#abcdefghjkmnpqrstvwxyz0123456");
   const services = {
     ...servedBy({ "POST /registration/link": refusal(410, "linkUsed") }),
     navigation: createNavigation(place),
@@ -200,7 +201,7 @@ it("sends the person whose account the link made to sign in, by two links to the
 it("still offers the form when the link could not be read for another reason", async () => {
   const services = {
     ...servedBy({ "POST /registration/link": refusal(503, "unavailable") }),
-    navigation: createNavigation(fakePlace("/register#a-link")),
+    navigation: createNavigation(fakePlace("/r#bcdefghjkmnpqrstvwxyz01234567")),
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.querySelector("h1")?.textContent).toBe("Choose your password");
@@ -217,7 +218,7 @@ async function registeringATakenName(): Promise<
       "POST /registration/link": [200, { isInvitation: true }],
       "POST /registration": refusal(409, "conflict"),
     }),
-    navigation: createNavigation(fakePlace("/register#invited")),
+    navigation: createNavigation(fakePlace("/r#9abcdefghjkmnpqrstvwxyz012345")),
   };
   const mounted = await mount(withServices(<Register />, services));
   return [mounted, ...mounted.container.querySelectorAll("input")];
@@ -243,7 +244,7 @@ it("asks for the password once, a new one, and says at its field when it is miss
       { "POST /registration/link": [200, { isInvitation: false, name: "partner" }] },
       heard,
     ),
-    navigation: createNavigation(fakePlace("/register#a-link")),
+    navigation: createNavigation(fakePlace("/r#bcdefghjkmnpqrstvwxyz01234567")),
   };
   const mounted = await mount(withServices(<Register />, services));
   const passwords = mounted.container.querySelectorAll('input[type="password"]');

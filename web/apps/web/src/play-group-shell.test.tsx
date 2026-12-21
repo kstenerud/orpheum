@@ -188,7 +188,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
   });
 
   it("lands on the Play page of the group's film from the join, no dialog opened (VQ193)", async () => {
-    const { services, sockets } = signedInGuest("/together#link-secret", {
+    const { services, sockets } = signedInGuest("/t#89abcdefghjkmnpqrstvwxyz01234", {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [
         200,
@@ -470,7 +470,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
   });
 
   it("joins by the link to the Play page of the group's film in one connection: none opened and closed on the way, so the others never see them join, leave and join again (found 2026-12-04)", async () => {
-    const { services, sockets } = signedInGuest("/together#link-secret", {
+    const { services, sockets } = signedInGuest("/t#89abcdefghjkmnpqrstvwxyz01234", {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [
         200,
@@ -513,7 +513,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
   // The owner, 2026-12-20: "When joining a watch together, it's showing the rest of the UI, which is
   // confusing. They should only have the option to answer the join request."
   it("is asked to answer their link alone, no navigation nor bar, and has the shell back once joined", async () => {
-    const { services, sockets } = signedInGuest("/together#link-secret", {
+    const { services, sockets } = signedInGuest("/t#89abcdefghjkmnpqrstvwxyz01234", {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [
         200,
@@ -540,7 +540,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     const sockets = liveAndSession(1);
     const services = {
       ...servedBy({ ...iceOfSessionOne, "POST /together/join/check": [204, undefined] }),
-      navigation: createNavigation(fakePlace("/together#link-secret")),
+      navigation: createNavigation(fakePlace("/t#89abcdefghjkmnpqrstvwxyz01234")),
       openTogetherSocket: sockets.openSocket,
     };
     const mounted = await mount(withServices(<App />, services));

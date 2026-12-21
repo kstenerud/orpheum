@@ -49,6 +49,9 @@ function memoryStorage(): StringStorage {
 }
 
 const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
+/** A secret a link carries (D776 §2). */
+const secret = "0123456789abcdefghjkmnpqrstvw";
+
 const config = {
   clientApi: "https://api.example/client/v1",
   hasRealms: true,
@@ -89,11 +92,19 @@ function loaderAt(
 const household = { coreId: "k7xq2", fingerprint, realm: "nas", name: "", lastUsedAt: 1 };
 
 describe("the loader at its own origin (D308)", () => {
-  it("sends a link on to its core's client origin, the link as it came", () => {
+  // A core makes its links at its client's origin alone (D776 §1): one at the loader's own origin
+  // names no core to send it on to, so it is a link that does not work, said as any is (D778 §3).
+  it("says a link at its own origin does not work, going nowhere", async () => {
     const went: string[] = [];
-    const hash = `#k7xq2.a-secret.${fingerprint}`;
-    expect(startAtLoaderOrigin(loaderAt({ hash }, memoryStorage(), went))).toBeUndefined();
-    expect(went).toEqual([`https://k7xq2.client.example/register${hash}`]);
+    const hash = `#${secret}`;
+    const shown = startAtLoaderOrigin(loaderAt({ pathname: "/t", hash }, memoryStorage(), went));
+    expect(went).toEqual([]);
+    if (shown === undefined) {
+      throw new Error("no page was shown");
+    }
+    const page = await mount(shown);
+    expect(page.container.textContent).toContain("This link doesn't work");
+    page.unmount();
   });
 
   it("shows Privacy at its address to anyone, going to no household it knows (trakt.md)", async () => {
@@ -325,13 +336,22 @@ describe("the loader at its own origin (D308)", () => {
   });
 });
 
-/** A client origin of core k7xq2 at hash, its fragment's clearing heard. */
-function clientAt(hash: string, storage: StringStorage, cleared: string[]): AtClientOrigin {
+/** A client origin of core k7xq2 at address, a path and a fragment, its fragment's clearing heard. */
+function clientAt(address: string, storage: StringStorage, cleared: string[]): AtClientOrigin {
+  const at = address.indexOf("#");
+  const pathname = at <= 0 ? "/" : address.slice(0, at);
+  const hash = at < 0 ? address : address.slice(at);
   return {
     config,
     coreId: "k7xq2",
     storage,
-    location: { hash, pathname: "/", search: "", assign: () => undefined },
+    location: {
+      origin: "https://k7xq2.client.example",
+      hash,
+      pathname,
+      search: "",
+      assign: () => undefined,
+    },
     history: {
       replaceState: (_data: unknown, _unused: string, url?: string | URL | null) => {
         cleared.push(String(url));
@@ -345,7 +365,7 @@ function clientAt(hash: string, storage: StringStorage, cleared: string[]): AtCl
 }
 
 describe("the loader at a core's client origin (D308)", () => {
-  it("starts from a hand-off, clearing it from the address, or a link to this origin's core alone", () => {
+  it("starts from a hand-off, clearing it from the address, or the link its address is", () => {
     const cleared: string[] = [];
     const handOff = { code: "a-code", bootstrapToken: "a-token", fingerprint, realm: "nas" };
     expect(startAtClient(clientAt(handOffFragment(handOff), memoryStorage(), cleared))).toEqual({
@@ -354,11 +374,18 @@ describe("the loader at a core's client origin (D308)", () => {
       handOff,
     });
     expect(cleared).toEqual(["/"]);
+    // The link is the origin's, so its core is this origin's (D776 §1), with no key pinned yet.
+    expect(startAtClient(clientAt(`/r#${secret}`, memoryStorage(), []))).toEqual({
+      kind: "link",
+      link: { origin: "https://k7xq2.client.example", kind: "r", secret },
+      coreId: "k7xq2",
+      fingerprint: "",
+    });
+    // A fragment that is no link's, or a path no link has, starts from nothing.
+    expect(startAtClient(clientAt(`#${secret}`, memoryStorage(), []))).toEqual({ kind: "none" });
     expect(
-      startAtClient(clientAt(`#k7xq2.a-secret.${fingerprint}`, memoryStorage(), [])).kind,
-    ).toBe("link");
-    // Another core's link opens nothing here: its client would run on this core's origin.
-    expect(startAtClient(clientAt(`#m3dz9.a-secret.${fingerprint}`, memoryStorage(), []))).toEqual({
+      startAtClient(clientAt(`/r#k7xq2.a-secret.${fingerprint}`, memoryStorage(), [])),
+    ).toEqual({
       kind: "none",
     });
   });
@@ -367,7 +394,7 @@ describe("the loader at a core's client origin (D308)", () => {
     const storage = memoryStorage();
     const one = "https://discovery.example";
     keepCore(storage, { coreId: "k7xq2", fingerprint, realm: undefined });
-    expect(coreIdAt({ origin: one, hash: "", storage }, one)).toBe("k7xq2");
+    expect(coreIdAt({ origin: one, storage }, one)).toBe("k7xq2");
     expect(startAtClient({ ...clientAt("", storage, []), coreId: "k7xq2" })).toEqual({
       kind: "remembered",
       core: { coreId: "k7xq2", fingerprint, realm: undefined },
