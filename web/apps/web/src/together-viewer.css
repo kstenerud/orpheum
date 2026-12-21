@@ -70,6 +70,12 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* The line that the host controls the film (D774 §7): under the overlay's way up, over the picture's
+   top shade, it sits close under the way up; under the bar upright, it keeps the page's room. */
+.player-overlay__heading > .together-viewer__host-controls {
+  margin: 0;
+}
+
 /* The controls under the film held upright close under it, the page's room between its parts not
    between them (page-controls.css; the owner, 2026-11-26). */
 .together-viewer__viewing .film-player__stage + .page-controls {

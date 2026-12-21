@@ -59,9 +59,11 @@ export function PlayerOverlay(
     readonly offer?: OfferPiece | undefined;
     /** What its previous and next play, each shown only where given (D407 §2). */
     readonly moves?: SequenceMoves | undefined;
+    /** A line under the way up, shown and hidden with it (OverlayRows' note). */
+    readonly note?: ReactNode;
   },
 ): JSX.Element {
-  const { offer, moves, ...film } = props;
+  const { offer, moves, note, ...film } = props;
   return (
     <OverlayOver
       videoRef={film.videoRef}
@@ -73,6 +75,7 @@ export function PlayerOverlay(
           refs={over.refs}
           convenience={{ film, offer, ...over.convenience }}
           moves={moves}
+          note={note}
           onMenuOpenChange={over.onMenuOpenChange}
         />
       )}
@@ -176,7 +179,8 @@ function isRowsShown(shown: OverlayState["shown"]): boolean {
  * where the film plays and whether anyone else watches (NowPlayingPill, D766 §B9, D772 §4), before
  * full screen, in place of the Cast and Watch Together signs (D753); on a television the pill sits in
  * the top row after ←, which a d-pad reaches (D752 §14); and previous and next where
- * the sequence has them (moves). No row wraps (player-overlay.css). Exported for the UI gallery, which draws the real rows over no film (ui-gallery.tsx);
+ * the sequence has them (moves); under the way up, a line the player is given (note), which comes and
+ * goes with the top row: a Watch Together guest's word that the host controls the film (D774 §7). No row wraps (player-overlay.css). Exported for the UI gallery, which draws the real rows over no film (ui-gallery.tsx);
  * what the overlay does with them, its showing, hiding and presses, is PlayerOverlay's.
  */
 export function OverlayRows({
@@ -185,6 +189,7 @@ export function OverlayRows({
   refs,
   convenience,
   moves,
+  note,
   onMenuOpenChange,
 }: {
   readonly source: PlaybackTarget;
@@ -192,6 +197,8 @@ export function OverlayRows({
   readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
   readonly convenience: ComponentProps<typeof ConvenienceArea>;
   readonly moves: SequenceMoves | undefined;
+  /** A line under the way up, drawn in the heading so it hides with it (player-overlay.css). */
+  readonly note?: ReactNode;
   readonly onMenuOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
@@ -206,6 +213,7 @@ export function OverlayRows({
           <div className="player-overlay__heading">
             <OverlayBack />
             {isTv ? pill : null}
+            {note}
           </div>
           <ConvenienceArea {...convenience} />
         </>

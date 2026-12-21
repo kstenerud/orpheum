@@ -16,6 +16,7 @@ import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { ForTestersContext, ForTestersHome } from "./for-testers.tsx";
 import { usePanel } from "./for-testers-panel.ts";
 import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
+import { useHasControlsOverThePicture } from "./upright.ts";
 import { useShowsAFilm } from "./film-showing.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
@@ -124,9 +125,10 @@ function GroupFilmPlays(
   const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
   const place = viewersStartPlace(start, decision.resumePositionMs);
   const { startsAheadAtMs } = place;
-  const { keptVideo, fileId, following, isVoiceWaiting, player, sound } = props;
+  const { keptVideo, fileId, following, isVoiceWaiting, player, sound, isOnAReceiver } = props;
   const film = useMemo<GuestFilm>(
     () => ({
+      isOnAReceiver,
       keptVideo,
       fileId,
       following,
@@ -138,6 +140,7 @@ function GroupFilmPlays(
       sound,
     }),
     [
+      isOnAReceiver,
       keptVideo,
       fileId,
       following,
@@ -151,7 +154,7 @@ function GroupFilmPlays(
   );
   return (
     <GuestFilmContext value={film}>
-      <GuestsPage titleName={decision.titleName} isOnAReceiver={props.isOnAReceiver === true}>
+      <GuestsPage titleName={decision.titleName} isOnAReceiver={isOnAReceiver === true}>
         <GuestsCommands
           connection={connection}
           fileId={props.fileId}
@@ -233,6 +236,8 @@ function GuestsPage(props: {
 
 /** What the guest's pieces of the player need of its page: the film, the group, the membership. */
 interface GuestFilm {
+  /** Whether a cast's receiver plays it, taking the guest's part (FollowsTheGroupHere). */
+  readonly isOnAReceiver: boolean | undefined;
   /** The session's kept video, the one the film plays in (useKeptVideo). */
   readonly keptVideo: HTMLVideoElement;
   readonly fileId: number;
@@ -304,8 +309,10 @@ function ToldTheSession(
  * overlay (OverTheFilm, D555 §8) on its side, full screen and on a computer, drawing only the
  * controls the guest's link gives (CommandRightsContext, D555 §10): play and pause, the steps and
  * the timeline's seeks where it may, ⏮ and ⏭ and Up next where it may put on the episode before or
- * after (D471 §2, §3), full screen and the sound always. Upright, the same controls lie under the
- * picture (UnderTheGuestsFilm). The stage fills the window only in full screen, under the guest's
+ * after (D471 §2, §3), full screen and the sound always; where it gives no play and pause, under the
+ * overlay's way up and coming and going with it, a line saying the host controls the film
+ * (HostControlsLine, D774 §7). Upright, the same controls and the line lie under the picture
+ * (UnderTheGuestsFilm). The stage fills the window only in full screen, under the guest's
  * top bar out of it (D555 §9).
  */
 function FollowingGroup(props: FilmParts): JSX.Element {
@@ -317,6 +324,7 @@ function FollowingGroup(props: FilmParts): JSX.Element {
   const { canPlayPause } = use(CommandRightsContext);
   const moves = useGuestsMoves();
   useGuestsKeys(keptVideo, moves);
+  const hostControls = useHostControlsLine();
   return (
     <>
       {muted.isMuted || isVoiceWaiting ? (
@@ -328,6 +336,7 @@ function FollowingGroup(props: FilmParts): JSX.Element {
         moves={moves}
         shouldOpenFullScreen={isTv}
         hasPressesOnTheFilm={!isTv && canPlayPause}
+        note={hostControls}
       />
     </>
   );
@@ -335,19 +344,34 @@ function FollowingGroup(props: FilmParts): JSX.Element {
 
 /**
  * Under the guest's film: the Play page's bar on a device held upright out of full screen
- * (PageControls, D555 §8), with what the guest's link gives; where it gives no play and pause, a
- * line saying the host controls the film (D774 §7); then its stalls and its own tracks.
+ * (PageControls, D555 §8), with what the guest's link gives and, with it, the line saying the host
+ * controls the film (HostControlsLine, D774 §7), which the overlay draws where the bar is not; then
+ * its stalls and its own tracks.
  */
 function UnderTheGuestsFilm(props: FilmParts): JSX.Element {
-  const { t } = useTranslation();
   const moves = useGuestsMoves();
-  const { canPlayPause } = use(CommandRightsContext);
+  const isOver = useHasControlsOverThePicture();
+  const hostControls = useHostControlsLine();
   return (
     <>
       <PageControls {...props} offer={GuestsUpNext} moves={moves} />
-      {canPlayPause ? null : <p>{t("together.hostControls")}</p>}
+      {isOver ? null : hostControls}
       <GuestStalls {...props} />
     </>
+  );
+}
+
+/**
+ * The line saying the host controls the film for everyone, where the guest's link gives no play and
+ * pause (D774 §7), drawn with the player's controls: in the overlay (FollowingGroup) and in the bar
+ * under the picture (UnderTheGuestsFilm). Never on a cast's receiver, whose remote is the sender's.
+ */
+function useHostControlsLine(): ReactNode {
+  const { t } = useTranslation();
+  const { canPlayPause } = use(CommandRightsContext);
+  const { isOnAReceiver } = useGuestFilm();
+  return canPlayPause || isOnAReceiver === true ? null : (
+    <p className="together-viewer__host-controls">{t("together.hostControls")}</p>
   );
 }
 

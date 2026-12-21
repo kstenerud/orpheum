@@ -548,8 +548,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   page reporting no stall (D533 §3, B8). A sound the guest keeps is the session's to carry out
   (`chooseSound`): a dynamic range other than the one playing, or the boost turned on over a film
   off its ladder, asks for the film again. A guest's player is the one player (D774 §7): the controls
-  their link does not give are not drawn, a line under the film says the host controls it where it
-  gives no play and pause, its notes for testing (its tracks among them) are in ⚙'s For testers as
+  their link does not give are not drawn, a line with the player's controls says the host controls
+  it where it gives no play and pause (in the overlay under its way up, coming and going with it, in
+  full screen and on its side; under the bar upright; never on a cast's receiver), its notes for testing (its tracks among them) are in ⚙'s For testers as
   the Play page's are, and their news says nothing of where the leading screen plays.
   `src/play-group-no-controls.test.tsx`, `src/together-news.test.tsx`, `src/play-group.test.tsx`, `src/together-guest-play.test.tsx`, `src/play-group-shell.test.tsx`,
   `src/play-group-over.test.tsx`, `src/play-group-reports.test.tsx`,

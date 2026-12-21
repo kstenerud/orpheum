@@ -4,7 +4,7 @@
 import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -13,6 +13,7 @@ import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
+import { heldUpright } from "./test-castee.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
@@ -190,21 +191,47 @@ async function onTheGuestsFilm(rights: {
   return mounted;
 }
 
-// D774 §7: a guest's player is the one player, its notes for testing in ⚙'s For testers as the Play
-// page's are, and a line saying who controls it where the guest's link gives no play and pause.
-describe("a Watch Together guest's player, the one player (D774 §7)", () => {
-  const hostControls = "The host controls the film for everyone.";
+const hostControls = "The host controls the film for everyone.";
 
-  it("says the host controls the film where the guest's link gives no play and pause", async () => {
+/** The line saying the host controls the film, where the page draws it. */
+function hostControlsLine(page: Element): Element | undefined {
+  return [...page.querySelectorAll("p")].find((each) => each.textContent === hostControls);
+}
+
+// D774 §7: a guest's player is the one player, its notes for testing in ⚙'s For testers as the Play
+// page's are, and a line saying who controls it where the guest's link gives no play and pause, with
+// the player's controls: in the overlay, which full screen keeps, and in the bar under it upright.
+describe("a Watch Together guest's player, the one player (D774 §7)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("says the host controls the film in the overlay, under its way up, where the guest's link gives no play and pause", async () => {
     const mounted = await onTheGuestsFilm({ canPlayPause: false, canSeek: false });
-    expect(mounted.container.textContent).toContain(hostControls);
+    const line = hostControlsLine(mounted.container);
+    expect(line?.closest(".player-overlay__heading")).not.toBeNull();
+    expect(mounted.container.textContent.split(hostControls)).toHaveLength(2);
     mounted.unmount();
   });
 
-  it("says nothing of who controls it where the guest's link gives play and pause", async () => {
-    const mounted = await onTheGuestsFilm({ canPlayPause: true, canSeek: false });
-    expect(mounted.container.textContent).not.toContain(hostControls);
+  it("says it with the bar under the picture held upright, where no overlay is drawn", async () => {
+    vi.stubGlobal("matchMedia", heldUpright);
+    const mounted = await onTheGuestsFilm({ canPlayPause: false, canSeek: false });
+    expect(mounted.container.querySelector(".player-overlay")).toBeNull();
+    expect(mounted.container.querySelector(".page-controls")).not.toBeNull();
+    expect(hostControlsLine(mounted.container)).toBeDefined();
     mounted.unmount();
+  });
+
+  it("says nothing of who controls it where the guest's link gives play and pause, on its side or upright", async () => {
+    const onItsSide = await onTheGuestsFilm({ canPlayPause: true, canSeek: false });
+    expect(onItsSide.container.querySelector(".player-overlay")).not.toBeNull();
+    expect(onItsSide.container.textContent).not.toContain(hostControls);
+    onItsSide.unmount();
+    vi.stubGlobal("matchMedia", heldUpright);
+    const upright = await onTheGuestsFilm({ canPlayPause: true, canSeek: false });
+    expect(upright.container.textContent).not.toContain(hostControls);
+    upright.unmount();
   });
 
   it("keeps the film's tracks in For testers, out of view under the film", async () => {

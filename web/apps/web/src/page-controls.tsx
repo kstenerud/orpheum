@@ -5,7 +5,7 @@ import "./page-controls.css";
 import "./play-words.ts";
 
 import type { SkippedStretch } from "@orpheum/player";
-import { useRef, useState, type JSX, type RefObject } from "react";
+import { useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
 
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
 import {
@@ -44,7 +44,8 @@ interface ControlsGiven {
  * shouldOpenFullScreen puts the stage full screen as the player opens, as a television's player is,
  * filling the window where the browser refuses; hasPressesOnTheFilm has a mouse's click on the film
  * play or pause it and its double click put it full screen or leave (the two clicks' play and pause
- * undoing each other), a finger's never (usePressesOnTheFilm). Over the film too, in and out of
+ * undoing each other), a finger's never (usePressesOnTheFilm); note is a line the overlay draws
+ * under its way up (PlayerOverlay). Over the film too, in and out of
  * full screen, the Pill that tells a long stretch skipped, or the dialog that the film cannot go on
  * (SkippedPopUp), and a Google Cast device being connected, with Cancel (D570 §2). The switch is made in the Play page's pieces, not in the film player's stage,
  * which Watch Together's guest shares (the plan's §6 audit).
@@ -54,15 +55,17 @@ export function OverTheFilm(
     ControlsGiven & {
       readonly shouldOpenFullScreen?: boolean | undefined;
       readonly hasPressesOnTheFilm?: boolean | undefined;
+      /** A line the overlay draws under its way up, coming and going with it (PlayerOverlay). */
+      readonly note?: ReactNode;
     },
 ): JSX.Element | null {
-  const { shouldOpenFullScreen, hasPressesOnTheFilm, offer, moves, ...film } = props;
+  const { shouldOpenFullScreen, hasPressesOnTheFilm, offer, moves, note, ...film } = props;
   const isOver = useHasControlsOverThePicture();
   useFullscreenStage(film.videoRef, shouldOpenFullScreen === true);
   usePressesOnTheFilm(film.videoRef, hasPressesOnTheFilm === true);
   return (
     <>
-      {isOver ? <PlayerOverlay {...film} offer={offer} moves={moves} /> : null}
+      {isOver ? <PlayerOverlay {...film} offer={offer} moves={moves} note={note} /> : null}
       <SkippedPopUp videoRef={film.videoRef} />
       <ChromecastConnectingOverTheFilm />
     </>

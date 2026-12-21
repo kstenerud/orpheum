@@ -110,6 +110,31 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
     expect(mounted?.container.textContent).not.toContain("Ready, controlled from Pixel");
   });
 
+  it("says nothing of who controls the group's film it follows, a guest's line kept from the receiver (D774 §7)", async () => {
+    const { sockets } = await readyPage([], {
+      ...ready,
+      togetherCredential: "guest",
+      isTogetherFollower: true,
+    });
+    await sockets.session.acceptEach();
+    await sockets.session.say({
+      type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
+      seq: 1,
+      memberId: 4,
+      deviceId: 9,
+      isHost: false,
+      group: { state: "paused", positionMs: 61_000, rate: 1, fileId: 7 },
+      roster: [],
+    });
+    expect(mounted?.container.querySelector("video")).not.toBeNull();
+    expect(mounted?.container.querySelector(".player-overlay")).not.toBeNull();
+    expect(mounted?.container.textContent).not.toContain(
+      "The host controls the film for everyone.",
+    );
+  });
+
   it("says it is ready, controlled from the sender, holding no player", async () => {
     const { sockets } = await readyPage([]);
     expect(mounted?.container.textContent).toContain("Ready, controlled from Pixel");
