@@ -26,8 +26,8 @@
   list-style: none;
 }
 
-/* The Play button's picker's own choices around the devices (cast-dialog.tsx, D740 §1): This device
-   and Watch together, each its name over what it does, the current one marked. */
+/* The picker's own choice before the devices (cast-dialog.tsx, D740 §1): This device, its name over
+   what it does, marked while current. */
 .cast-picker {
   display: grid;
   gap: var(--space-2);

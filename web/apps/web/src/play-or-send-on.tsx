@@ -26,7 +26,7 @@ export const sendingKnownWithinMs = 3000;
  * Where a Play page's film plays, the page keeping its place throughout (D364 §3, D384 §2): on a
  * device that casts, it goes on to the receiver, from where start says (PlayStart),
  * and the Play page draws its controls over the castee (CasteePlay, D555 §8); a cast started from
- * Cast's dialog over the page, moving its film, does the same. One played here on purpose
+ * the session sheet's Playing on over the page, moving its film, does the same. One played here on purpose
  * (shouldPlayHere), once the server says the device casts nothing, or not within
  * sendingKnownWithinMs, plays here (playHere), as it does again as the cast ends, however it ends,
  * from where the receiver stood (D555 §5): the session store's output says where it plays, and the
@@ -78,7 +78,7 @@ export function PlayOrSendOn(props: {
  * (isDecided) once the server says what the device sends, or after sendingKnownWithinMs: here when
  * shouldPlayHere or the output is here; the remote at once where the cast on another screen plays
  * this film already; else sent on to it (sendOnCastId), a send that fails playing it here. A cast on
- * another screen that takes this film on later (started from Cast's dialog) makes the page its remote
+ * another screen that takes this film on later (started from the session sheet's Playing on) makes the page its remote
  * (remoteCastId) for as long as the output is on it, the cast moving on to other films among it.
  */
 function useFirstWhere(

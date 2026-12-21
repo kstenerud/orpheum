@@ -4,7 +4,7 @@
  * The requests a cast's sender and remote press about the cast they hold (cast.ts): a film played in
  * it, the cast moved on to the next episode, and its end, asked once or once more where the first
  * try fails. One hook holds the server's client for them, so the views that press them hold none
- * (D647): the remote's ⏮ and ⏭, its Up next, the Play page sending its film on, Cast's dialog giving
+ * (D647): the remote's ⏮ and ⏭, its Up next, the Play page sending its film on, the session sheet's Playing on giving
  * up on an unanswered receiver, and Watch Together's Stop casting.
  */
 

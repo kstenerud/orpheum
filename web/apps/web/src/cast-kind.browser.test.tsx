@@ -3,8 +3,8 @@
 /**
  * Cast's menu's marks and its separator as a real browser lays them out (cast.css, D465 §3): each
  * mark the size of a list's tool icon with a space before its name, and between the person's devices
- * and Chromecast a quiet rule, spaced as the list's entries are; and the Play button's picker's own
- * choices around the devices (D740 §1).
+ * and Chromecast a quiet rule, spaced as the list's entries are; and the picker's own choice before
+ * the devices (D740 §1).
  */
 
 import "./tokens.css";
@@ -14,7 +14,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CastDialog } from "./cast-dialog.tsx";
+import { PlayingOn } from "./cast-dialog.tsx";
 import { CastKindMark } from "./cast-kind.tsx";
 import { FindDevicesIcon } from "./icons.tsx";
 import { LiveProvider } from "./live.tsx";
@@ -86,28 +86,24 @@ describe("Cast's menu's marks", () => {
   });
 });
 
-describe("the Play button's picker's own choices (D740 §1)", () => {
-  // This device and Watch together, each its name over what it does, the current one marked at the
-  // row's end.
-  it("draws each choice its name over what it does, in the muted colour, its mark at the end beside both", async () => {
+describe("the picker's own choice (D740 §1)", () => {
+  // This device, its name over what it does, marked current at the row's end.
+  it("draws its choice its name over what it does, in the muted colour, its mark at the end beside both", async () => {
     const live = fakeTogetherServer();
     const services = servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token");
     services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastDialog
-            onClose={() => undefined}
-            together={{ isOn: true, onPick: () => undefined }}
-          />
+          <PlayingOn onClose={() => undefined} />
         </LiveProvider>,
         { ...services, openTogetherSocket: live.openSocket },
       ),
     );
     await live.accept();
     await live.say({ type: "sending" });
-    const choices = [...document.querySelectorAll<HTMLElement>("dialog .cast-picker__choice")];
-    expect(choices).toHaveLength(2);
+    const choices = [...document.querySelectorAll<HTMLElement>(".cast-picker__choice")];
+    expect(choices).toHaveLength(1);
     for (const choice of choices) {
       const partOf = (name: string): Element | null =>
         choice.querySelector(`.cast-picker__${name}`);

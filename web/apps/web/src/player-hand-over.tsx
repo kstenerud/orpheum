@@ -4,7 +4,7 @@
  * The hand-over's card where the film plays (R33, R34, D752 §12): the session store's hand-over as the
  * player shows it, over the film still playing here. While the screen is asked, it counts down what
  * is left of castTakenWithinMs from when it was asked, with Cancel; unanswered or refused, it says so,
- * with Try again and Pick another, which open Cast's dialog. Cancel, the screen's no and the 30 s each
+ * with Try again and Pick another, which open the session sheet at Playing on (D752 §4). Cancel, the screen's no and the 30 s each
  * leave the film playing here where it is: the store keeps its round and its place (outputAfter).
  */
 
@@ -12,7 +12,7 @@ import { useState, type JSX, type ReactNode } from "react";
 
 import { HandOverCard } from "./player-hand-over-card.tsx";
 import { useHandOverPhase } from "./player-hand-over-phase.ts";
-import { CastDialog } from "./start-dialog-code.tsx";
+import { openSessionSheet } from "./session-panel-open.ts";
 
 /**
  * The hand-over's phases a card shows: every one, over the film; the asking's alone (waiting), the
@@ -25,7 +25,8 @@ export type HandOverPhasesShown = "every" | "waiting" | "outcomes";
  * The hand-over's card in the player, and on the phone's player in place of its pad: in the phases
  * shows names, otherwise (nothing where not given) while no hand-over is asked or just ended
  * unanswered or refused, or while it stands in a phase not shown. Try again and Pick another put the
- * card away and open Cast's dialog, the film as it plays here.
+ * card away and open the session sheet at Playing on, the one place a screen is chosen (D752 §4),
+ * the film as it plays here.
  */
 export function PlayerHandOver(props: {
   readonly shows: HandOverPhasesShown;
@@ -33,17 +34,7 @@ export function PlayerHandOver(props: {
 }): JSX.Element | null {
   const { shows, otherwise = null } = props;
   const [putAwayCastId, setPutAwayCastId] = useState<number | undefined>(undefined);
-  const [isPicking, setIsPicking] = useState(false);
   const shown = useHandOverPhase();
-  if (isPicking) {
-    return (
-      <CastDialog
-        onClose={() => {
-          setIsPicking(false);
-        }}
-      />
-    );
-  }
   if (
     shown === undefined ||
     shown.castId === putAwayCastId ||
@@ -53,7 +44,7 @@ export function PlayerHandOver(props: {
   }
   const pick = (): void => {
     setPutAwayCastId(shown.castId);
-    setIsPicking(true);
+    openSessionSheet("playingOn");
   };
   return (
     <HandOverCard key={shown.castId} castId={shown.castId} phase={shown.phase} onPick={pick} />

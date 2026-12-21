@@ -25,7 +25,7 @@ export interface CastEnding {
 
 /**
  * The one way a press ends a cast, castId, as reason (D446 §1): the sender's Stop casting, on the
- * remote and in Cast's dialog, its Cancel casting request while a receiver is asked, the castee's
+ * remote and in the session sheet's Playing on, its Cancel casting request while a receiver is asked, the castee's
  * Cancel through its start, and the receiver's Stop casting here. Asked once more where its first
  * try fails (endCastRetrying); failing twice, it says why, to try again (principles §28).
  */

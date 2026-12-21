@@ -6,7 +6,7 @@ import "./i18n.ts";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { CastDialog } from "./cast-dialog.tsx";
+import { PlayingOn } from "./cast-dialog.tsx";
 import { openedMenu, soundOpened } from "./test-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
@@ -356,7 +356,7 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
       withServices(
         <LiveProvider>
           <GroupFilmPage {...viewer} />
-          <CastDialog onClose={() => undefined} />
+          <PlayingOn onClose={() => undefined} />
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),

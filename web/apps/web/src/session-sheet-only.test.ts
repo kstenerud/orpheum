@@ -32,4 +32,12 @@ describe("the session sheet's parts, drawn once", () => {
       ["./together-invite.tsx"],
     ]);
   });
+
+  it("chooses a screen in the sheet alone: no Cast dialog, the screens drawn by its Playing on", () => {
+    expect([drawersOf("CastDialog"), drawersOf("PlayingOn"), drawersOf("CastTargets")]).toEqual([
+      [],
+      ["./session-sheet.tsx"],
+      ["./cast-dialog.tsx"],
+    ]);
+  });
 });

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PlayerHandOver } from "./player-hand-over.tsx";
 import { castTakenWithinMs } from "./session-output.ts";
+import { closeSessionPanel, useSessionSheetOpen } from "./session-panel-open.ts";
 import { endHandOver, playHereFrom, readSessionOutput, startHandOver } from "./session-store.ts";
 import { buttonNamed, click, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -35,6 +36,11 @@ async function cardOf(
     toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
   });
   return mounted.container;
+}
+
+/** The session sheet's section as opened now, written out where the test reads it. */
+function SheetSeen(): JSX.Element {
+  return <output className="sheet-seen">{useSessionSheetOpen()?.section}</output>;
 }
 
 /** The card's title, or undefined where none shows. */
@@ -120,6 +126,37 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
     expect([after.round, after.back]).toEqual([before.round, before.back]);
     expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /me/casts/7/end"]);
   });
+
+  // The session sheet is the one place a screen is chosen (D752 §4): no picker of the card's own.
+  it.each(["Pick another", "Try again"])(
+    "on %s, puts the card away and opens the session sheet at Playing on, no dialog of its own",
+    async (button) => {
+      const card = await cardOf(
+        [],
+        <>
+          <PlayerHandOver shows="every" />
+          <SheetSeen />
+        </>,
+      );
+      playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+      act(() => {
+        startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+        endHandOver(7, "declined");
+      });
+      await waitMs(0);
+      vi.useRealTimers();
+      try {
+        await click(buttonNamed(card, button));
+        expect([
+          titleOf(card),
+          card.querySelector(".sheet-seen")?.textContent,
+          card.querySelector("dialog"),
+        ]).toEqual([undefined, "playingOn", null]);
+      } finally {
+        act(closeSessionPanel);
+      }
+    },
+  );
 });
 
 describe("the hand-over's card split between the phone's pad and the film (R44)", () => {

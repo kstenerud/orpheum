@@ -214,9 +214,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   told again on the socket open now, `useLive().isSendingToldNow`) is drawn faint after a second's
   wait and named as last heard (VQ477; `src/now-playing-last-heard.test.tsx`). The bar's
   code and words are a chunk of their own, asked for only once a cast or a session is on
-  (`src/now-playing-code.tsx`, `src/now-playing-words.ts`); the two start dialogs' code is loaded
+  (`src/now-playing-code.tsx`, `src/now-playing-words.ts`); the session sheet's code is loaded
   ahead once the first page has shown and the browser is idle (`src/start-dialog-code.tsx`, through
-  `screen-load.tsx`'s `preloadableScreen`), so a first press opens one at once, never "Loading…"
+  `screen-load.tsx`'s `preloadableScreen`), so a first press opens it at once, never "Loading…"
   (the owner, 2026-11-03; VQ254). A cast started on a guest's Play page of the group's film leaves
   the film to the group: it carries no film and says the guest's membership, the receiver following
   the group in the guest's part (D371 §4; `src/play-group-cast.test.tsx`; VQ193). There is no
@@ -602,8 +602,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Casting is a session with a device: whatever the person plays goes there while it lasts, and
   the receiver keeps a television's controls** (D364, revising D337, D338 and D358;
   plans/cast-to-device.md): every signed-in page holds a live connection (`src/live.tsx`) that says
-  whether its tab is in front and is told the cast its device sends. Cast's dialog (a Play button's where, the sign over a film and the card's Change device)
-  lists the person's other devices open now, by name and last use, saying of one with no Orpheum tab
+  whether its tab is in front and is told the cast its device sends. The session sheet's Playing on,
+  the one place a screen is chosen (D752 §4; `src/session-sheet-only.test.ts`), lists the person's other devices open now, by name and last use, saying of one with no Orpheum tab
   in front that one must be brought to the front, and showing one receiving a cast unavailable, its
   button disabled, a cast to it refused as "‹Device› is showing another cast" (D386 §1: no device
   takes a receiving one over, the same sender's included), and listing none in the Watch Together

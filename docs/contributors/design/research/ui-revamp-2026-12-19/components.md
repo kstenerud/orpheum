@@ -75,6 +75,8 @@ Each part lands in ui.md's catalogue of parts and in `/ui-gallery`, drawn by the
 Each slice brief lists the files. The whole set, so nothing is left behind:
 
 - Three Play-on pop-ups (title page picker, cast sign over the film, the bar's cast button).
+  *Done: `CastDialog` is gone; the hand-over card's Try again and Pick another open the sheet at
+  Playing on (`session-sheet-only.test.ts`, `player-hand-over.test.tsx`).*
 - The Watch Together pop-up, its sign over the film and on the cast remote, and the bar's
   "Session ▴".
 - The invite dialog chain (two invite components). *Done: `InviteInline` is the one invite, the

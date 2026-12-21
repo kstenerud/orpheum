@@ -31,13 +31,11 @@ interface CastTargetsProps {
   readonly onAirPlayPressed?: (() => void) | undefined;
   /**
    * Told as a Google Cast device is picked in Chrome's picker: the film's page under says its
-   * connect from then, with Cancel (D570 §2), which Cast's dialog over it leaves to it, closed.
+   * connect from then, with Cancel (D570 §2), which the sheet over it leaves to it, closed.
    */
   readonly onChromecastPicked?: (() => void) | undefined;
   /** What the picker shows before the devices, its This device (cast-dialog.tsx, D740 §1). */
   readonly here?: ReactNode;
-  /** What it shows after them, its Watch together (cast-dialog.tsx, D740 §1). */
-  readonly also?: ReactNode;
 }
 
 /**
@@ -87,7 +85,7 @@ function chromecastOf(
 
 /**
  * Cast's menu with no AirPlay on: what it is given before them (here), the devices, Chromecast or
- * AirPlay… (BrowserCastEntry), and what it is given after them (also), neither while a cast is asked. While the live
+ * AirPlay… (BrowserCastEntry), neither while a cast is asked. While the live
  * connection is down it says it is reconnecting, offering nothing; for reconnectingSaidForMs of it
  * the devices it listed last stay in place, though a read of them fails meanwhile, and after it,
  * in their place, that the server could not be reached (D564 §4).
@@ -140,7 +138,6 @@ function CastTargetsOffered(props: CastTargetsProps): JSX.Element {
           {answered === undefined ? null : <output>{answered}</output>}
         </BusyGroup>
       </section>
-      {props.also}
     </>
   );
 }
@@ -261,7 +258,7 @@ function unansweredOf(
  * "Asking ‹name›…" and Cancel casting request, which ends the cast, tried once more where the first
  * try fails (principles §28), and says a failure of both; a cast already gone is cancelled as well.
  * Shown for the cast this page started (AwaitingAnswer) and for one it did not start or no longer
- * waits on, which the live connection says this device sends unanswered: Cast's dialog closed while
+ * waits on, which the live connection says this device sends unanswered: the sheet closed while
  * it asked and opened again, or the page loaded again (the owner, 2026-11-03: the phone stayed
  * asking, its dialog closed, with no way to cancel).
  */

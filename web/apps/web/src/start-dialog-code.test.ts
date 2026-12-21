@@ -11,10 +11,10 @@ import { closeSessionPanel, openSessionPanel, isSessionPanelOpen } from "./sessi
 
 describe("the starts' dialogs in a test (the shared module state note, test-architecture-2026-10-26.md)", () => {
   it("meet each mount cold and closed, never as an earlier test left them", async () => {
-    const before = [startDialogs.CastDialog, togetherDialog.TogetherDialog];
+    const before = [startDialogs.SessionSheet, togetherDialog.TogetherDialog];
     openSessionPanel();
     const mounted = await mount(createElement("div"));
-    expect([startDialogs.CastDialog, togetherDialog.TogetherDialog]).not.toContain(before[0]);
+    expect([startDialogs.SessionSheet, togetherDialog.TogetherDialog]).not.toContain(before[0]);
     expect(togetherDialog.TogetherDialog).not.toBe(before[1]);
     expect(isSessionPanelOpen()).toBe(false);
     mounted.unmount();

@@ -8,49 +8,14 @@ import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CastTargets } from "./cast-to.tsx";
-import { arrivalMark } from "./focus-navigation.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import type { CastFilm } from "./cast.ts";
 import { resumes, startAtOrResume } from "./router.ts";
-import { ModalDialog } from "./modal-dialog.tsx";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
 import { useRoute, useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./cast-ending.ts";
-import { useClosesOnceTaken } from "./cast-dialog-closing.ts";
 import { useLive } from "./page-live.ts";
-
-/**
- * Cast's dialog, the Play button's picker (play-button.tsx, D740 §1), with this device first and,
- * given together, Watch together last; which the Play button's where, the sign over a film and the bar's cast button
- * open over whatever page is shown and which never moves it (D384 §2, D722 §6): with no cast, the devices to cast to, a cast started there moving the film of the Play
- * page it opened over to the receiver at its position (D364 §1), but a guest's group's film, which
- * goes with no film, the receiver following the group in the guest's part (D371 §4); with one, what
- * plays where, the way back to its film's page, whose video's area is the cast's remote, and Stop
- * casting.
- */
-export function CastDialog(props: {
-  readonly onClose: () => void;
-  /** The film a cast started here moves, where the page that opened it names one: a title's page (D722 §7). */
-  readonly film?: CastFilm | undefined;
-  /** Its Watch together, where it is the Play button's picker and its person may start a session. */
-  readonly together?: TogetherPick | undefined;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const route = useRoute();
-  const { sending } = useLive();
-  const fileId = route.screen === "play" ? route.fileId : undefined;
-  const taken = sending?.isAccepted === true ? sending : undefined;
-  useClosesOnceTaken(taken?.castId, props.onClose);
-  if (taken !== undefined) {
-    return <CastOn sent={taken} isOnItsPage={fileId === taken.fileId} onClose={props.onClose} />;
-  }
-  return (
-    <ModalDialog label={t("cast.playOn")} heading={t("cast.playOn")} onClose={props.onClose}>
-      <PlayOnTargets film={props.film} together={props.together} onClose={props.onClose} />
-    </ModalDialog>
-  );
-}
 
 /**
  * The session sheet's Playing on (session-sheet.tsx, D752 §4): once a receiver has taken a cast, what
@@ -73,14 +38,12 @@ export function PlayingOn(props: {
 }
 
 /**
- * The screens to play on, this device first and, given together, Watch together last: Play on's
- * body and the sheet's Playing on alike, a cast started there moving the Play page's film it opened
- * over at its position, but a guest's group's film (D364 §1, D371 §4).
+ * The screens to play on, this device first: the sheet's Playing on, a cast started there moving the
+ * Play page's film it opened over at its position, but a guest's group's film (D364 §1, D371 §4).
  */
 function PlayOnTargets(props: {
   readonly onClose: () => void;
   readonly film?: CastFilm | undefined;
-  readonly together?: TogetherPick | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
   const route = useRoute();
@@ -101,7 +64,6 @@ function PlayOnTargets(props: {
     <CastTargets
       film={film}
       here={<ThisDevice isPlayingHere={fileId !== undefined} onPick={props.onClose} />}
-      also={props.together === undefined ? undefined : <WatchTogether {...props.together} />}
       onAirPlayPressed={props.onClose}
       // Over a film's page, which says the connect from the pick, with its Cancel (D570 §2).
       onChromecastPicked={fileId === undefined ? undefined : props.onClose}
@@ -147,84 +109,7 @@ function ThisDevice(props: {
   );
 }
 
-/** The picker's Watch together: whether this tab hosts a session (isOn), and what picking it does. */
-interface TogetherPick {
-  readonly isOn: boolean;
-  readonly onPick: () => void;
-}
-
-/**
- * The picker's Watch together, after the devices under "And also", as it goes with any of them (the
- * handoff's board 1): marked while this tab hosts a session; picked, Watch Together's dialog takes
- * the picker's place (ui.md rule 6), where one is started and its people are invited.
- */
-function WatchTogether(props: TogetherPick): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <section className="cast-picker__also" aria-labelledby="cast-picker-also">
-      <h2 id="cast-picker-also">{t("cast.andAlso")}</h2>
-      <ul className="cast-picker">
-        <li>
-          <button
-            type="button"
-            className="cast-picker__choice"
-            aria-pressed={props.isOn}
-            onClick={props.onPick}
-          >
-            <span className="cast-picker__name">{t("cast.watchTogether")}</span>
-            <span className="cast-picker__what">{t("cast.watchTogetherWhat")}</span>
-            {props.isOn ? (
-              <span className="cast-picker__mark" aria-hidden="true">
-                ✓
-              </span>
-            ) : null}
-          </button>
-        </li>
-      </ul>
-    </section>
-  );
-}
-
-/**
- * The cast this device sends, in Cast's dialog: on which device it plays, never what plays (the
- * owner, 2026-11-23: "only where we're casting to"), and the way to its film's page where that is
- * not the page shown; at its foot Stop casting alone, its main action and where focus arrives
- * (dialogs-spec), with no Cancel (the owner: "We don't need a cancel button here"; Escape and a
- * press outside still close it), which brings the film back to that page where it is shown
- * (play.tsx's PlayOrSendOn). Stop is tried once more where its first try fails, and closes the
- * dialog once the cast is over; failing twice, it says why and the dialog stays, to try again
- * (principles §28: it hid the failure, the cast going on as the person took it for stopped).
- */
-function CastOn(props: {
-  readonly sent: CastSending;
-  readonly isOnItsPage: boolean;
-  readonly onClose: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { sent, onClose } = props;
-  const { isBusy, problem, end } = useCastEnding(sent.castId, "stopped", onClose);
-  return (
-    <ModalDialog
-      label={t("cast.page")}
-      heading={t("cast.page")}
-      onClose={onClose}
-      footer={
-        <button type="button" disabled={isBusy} {...arrivalMark} onClick={end}>
-          {t("cast.stop")}
-        </button>
-      }
-    >
-      <CastOnSection
-        sent={sent}
-        isOnItsPage={props.isOnItsPage}
-        problem={problem}
-        onClose={onClose}
-      />
-    </ModalDialog>
-  );
-}
-
-/** The sheet's taken cast: what CastOn says, its Stop casting under it, the sheet staying open. */
+/** The sheet's taken cast: where it plays, its Stop casting under it, the sheet staying open. */
 function CastOnHere(props: {
   readonly sent: CastSending;
   readonly isOnItsPage: boolean;

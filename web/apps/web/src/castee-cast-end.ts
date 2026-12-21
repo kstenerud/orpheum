@@ -96,7 +96,7 @@ export interface CastEnd {
 
 /**
  * The cast castId's session, joined as this device's remote by a credential read from the server for
- * it: what it says, and how it ended once it has (ended, as by Stop casting in Cast's dialog, or no
+ * it: what it says, and how it ended once it has (ended, as by Stop casting in the session sheet's Playing on, or no
  * longer the server's); and this device's casts as read for it, which name its title (useCastTitle).
  * The cast moved into its person's part in a Watch Together session, its own session let go
  * ("castMoved", D555 §2, §7), is no end: its casts are read again, what they showed kept meanwhile,

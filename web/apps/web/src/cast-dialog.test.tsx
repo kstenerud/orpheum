@@ -6,16 +6,15 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resumes } from "./router.ts";
+import { resumes, type Route } from "./router.ts";
 import { sessionAirPlayGrants } from "./airplay.ts";
 import { offerAirPlayHere } from "./airplay-here.ts";
-import { CastDialog, PlayingOn } from "./cast-dialog.tsx";
+import { PlayingOn } from "./cast-dialog.tsx";
 import { LiveProvider } from "./live.tsx";
 import { CastingLeft } from "./old-addresses.tsx";
 import {
   buttonWithText,
   click,
-  fire,
   mount,
   refusal,
   servedBy,
@@ -38,80 +37,57 @@ const sending = {
   isAccepted: true,
 };
 
-describe("Cast's dialog (D384 §2)", () => {
+describe("the session sheet's Playing on (D752 §4)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
   });
 
-  /** The dialog over film 4's Play page, its live connection open; what it was told of closing. */
+  /** Playing on as element draws it, its live connection open, the page under it at route. */
+  async function drawn(
+    element: JSX.Element,
+    answers: Answers = {},
+    under: { readonly route?: Route; readonly heard?: Heard[] } = {},
+  ): Promise<ReturnType<typeof fakeTogetherServer>> {
+    const { route = { screen: "play", fileId: 4, start: resumes }, heard = [] } = under;
+    const live = fakeTogetherServer();
+    const services = servedBy(
+      { "GET /me/devices": [200, { devices: [] }], ...answers },
+      heard,
+      "token",
+    );
+    services.navigation.go(route);
+    mounted = await mount(
+      withServices(<LiveProvider>{element}</LiveProvider>, {
+        ...services,
+        openTogetherSocket: live.openSocket,
+      }),
+    );
+    await live.accept();
+    return live;
+  }
+
+  /** Playing on over film 4's Play page, its live connection open; what it was told of closing. */
   async function opened(answers: Answers = {}): Promise<{
     readonly live: ReturnType<typeof fakeTogetherServer>;
     readonly onClose: ReturnType<typeof vi.fn>;
   }> {
-    const live = fakeTogetherServer();
-    const services = servedBy(
-      { "GET /me/devices": [200, { devices: [] }], ...answers },
-      [],
-      "token",
-    );
-    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     const onClose = vi.fn();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastDialog onClose={onClose} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: live.openSocket },
-      ),
-    );
-    await live.accept();
+    const live = await drawn(<PlayingOn onClose={onClose} />, answers);
     return { live, onClose };
   }
-
-  it("closes once a cast started from it is taken, the page under it its remote", async () => {
-    const { live, onClose } = await opened();
-    await live.say({ type: "sending" });
-    await live.say({ type: "sending", sending: { ...sending, isAccepted: false } });
-    expect(onClose).not.toHaveBeenCalled();
-    await live.say({ type: "sending", sending });
-    expect(onClose).toHaveBeenCalledOnce();
-  });
 
   // A screen nobody answered left the sheet saying Playing on while the film waited here
   // (the UI revamp's measurement, 2026-12-20): until the receiver takes it, it plays here.
   it("says Playing on in the session sheet only once the receiver takes the cast, the asking until then", async () => {
-    const live = fakeTogetherServer();
-    const services = servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token");
-    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <PlayingOn onClose={() => undefined} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: live.openSocket },
-      ),
-    );
-    await live.accept();
+    const { live } = await opened();
     await live.say({ type: "sending", sending: { ...sending, isAccepted: false } });
     expect(document.querySelector("#cast-on-heading")).toBeNull();
     expect(document.body.textContent).toContain("Asking Fire TV…");
     expect(document.body.textContent).not.toContain("Playing on");
     await live.say({ type: "sending", sending });
     expect(document.querySelector("#cast-on-heading")?.textContent).toBe("Playing on Fire TV");
-  });
-
-  // The owner, 2026-11-23: "The cast menu doesn't need a 'Done' button".
-  it("draws no Done with no cast on, nothing at its foot, and Escape closes it", async () => {
-    const { live, onClose } = await opened();
-    await live.say({ type: "sending" });
-    expect(document.querySelector("dialog")).not.toBeNull();
-    expect(buttonWithText(document.body, "Done")).toBeUndefined();
-    expect(document.querySelectorAll("dialog .modal-dialog__foot button")).toHaveLength(0);
-    expect(onClose).not.toHaveBeenCalled();
-    await fire(document.querySelector("dialog"), new Event("cancel", { cancelable: true }));
-    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("names its first choice This device, and This TV on a television (D740's board 44)", async () => {
@@ -135,21 +111,11 @@ describe("Cast's dialog (D384 §2)", () => {
 
   it("says its first choice plays in this window, and on this TV on a television, where nothing plays yet (D740's slice 12)", async () => {
     const firstWhat = async (): Promise<string | null | undefined> => {
-      const live = fakeTogetherServer();
-      const services = servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token");
-      services.navigation.go({ screen: "home" });
-      mounted = await mount(
-        withServices(
-          <LiveProvider>
-            <CastDialog onClose={vi.fn()} />
-          </LiveProvider>,
-          { ...services, openTogetherSocket: live.openSocket },
-        ),
-      );
-      await live.accept();
+      const live = await drawn(<PlayingOn onClose={vi.fn()} />, {}, { route: { screen: "home" } });
       await live.say({ type: "sending" });
       const what = document.querySelector(".cast-picker__what")?.textContent;
-      mounted.unmount();
+      mounted?.unmount();
+      mounted = undefined;
       return what;
     };
     expect(await firstWhat()).toBe("Plays here, in this window");
@@ -164,10 +130,9 @@ describe("Cast's dialog (D384 §2)", () => {
   });
 
   // One file's bytes filed as a film and as an episode play as the title they were opened from
-  // (B0 question 20): the cast the dialog starts plays the Play page's file as its route's title.
+  // (B0 question 20): a cast started from it plays the Play page's file as its route's title.
   it("starts a cast of the Play page's film as the title it was opened from", async () => {
     const heard: Heard[] = [];
-    const live = fakeTogetherServer();
     const device = (id: number, name: string): Record<string, unknown> => ({
       id,
       name,
@@ -178,27 +143,17 @@ describe("Cast's dialog (D384 §2)", () => {
       isByCode: false,
       isThisDevice: id === 1,
     });
-    const services = servedBy(
+    const live = await drawn(
+      <PlayingOn onClose={vi.fn()} />,
       {
         "GET /me/devices": [200, { devices: [device(1, "Laptop"), device(2, "Fire TV")] }],
         "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
       },
-      heard,
-      "token",
+      { route: { screen: "play", fileId: 4, itemId: 40, start: resumes }, heard },
     );
-    services.navigation.go({ screen: "play", fileId: 4, itemId: 40, start: resumes });
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastDialog onClose={vi.fn()} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: live.openSocket },
-      ),
-    );
-    await live.accept();
     await live.say({ type: "sending" });
     await live.say({ type: "devices", deviceIds: [1, 2], inFrontDeviceIds: [1, 2] });
-    await click(buttonWithText(mounted.container, "Fire TV"));
+    await click(buttonWithText(document.body, "Fire TV"));
     expect(heard.find((each) => each.methodAndPath === "POST /me/casts")?.body).toMatchObject({
       toDeviceId: 2,
       fileId: 4,
@@ -206,7 +161,7 @@ describe("Cast's dialog (D384 §2)", () => {
     });
   });
 
-  it("closes as the film goes to AirPlay from it (D473)", async () => {
+  it("closes the sheet as the film goes to AirPlay from it (D473)", async () => {
     const started: string[] = [];
     const unoffer = offerAirPlayHere({
       mediaToken: "media",
@@ -218,25 +173,10 @@ describe("Cast's dialog (D384 §2)", () => {
       showControls: () => undefined,
     });
     try {
-      const live = fakeTogetherServer();
       const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
-      const services = servedBy(
-        { "GET /me/devices": [200, { devices: [] }], "POST /airplay/grants": [201, grant] },
-        [],
-        "token",
-      );
-      const onClose = vi.fn();
-      mounted = await mount(
-        withServices(
-          <LiveProvider>
-            <CastDialog onClose={onClose} />
-          </LiveProvider>,
-          { ...services, openTogetherSocket: live.openSocket },
-        ),
-      );
-      await live.accept();
+      const { live, onClose } = await opened({ "POST /airplay/grants": [201, grant] });
       await live.say({ type: "sending" });
-      await click(buttonWithText(mounted.container, "AirPlay…"));
+      await click(buttonWithText(document.body, "AirPlay…"));
       expect(started).toHaveLength(1);
       expect(onClose).toHaveBeenCalledOnce();
     } finally {
@@ -256,101 +196,62 @@ describe("Cast's dialog (D384 §2)", () => {
       const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
       const { live } = await opened({ "POST /airplay/grants": [201, grant] });
       await live.say({ type: "sending" });
-      expect(document.querySelector("dialog")?.textContent).toContain("AirPlay…");
+      expect(document.body.textContent).toContain("AirPlay…");
       await live.say({ type: "sending", sending });
-      expect(document.querySelector("dialog")?.textContent).toContain("Fire TV");
-      expect(document.querySelector("dialog")?.textContent).not.toContain("AirPlay");
+      expect(document.body.textContent).toContain("Fire TV");
+      expect(document.body.textContent).not.toContain("AirPlay");
     } finally {
       unoffer();
     }
   });
 
-  it("stays open over a cast on as it opened, saying where it plays and not what (the owner, 2026-11-23)", async () => {
-    const live = fakeTogetherServer();
-    const onClose = vi.fn();
-    /** The dialog, opened once the live connection says a cast is on. */
-    function OpenedWhileCasting(): JSX.Element | null {
-      return useLive().sending === undefined ? null : <CastDialog onClose={onClose} />;
-    }
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <OpenedWhileCasting />
-        </LiveProvider>,
-        { ...servedBy({}, [], "token"), openTogetherSocket: live.openSocket },
-      ),
-    );
-    await live.accept();
-    await live.say({ type: "sending", sending });
-    await live.say({ type: "sending", sending: { ...sending, fileId: 5 } });
-    expect(onClose).not.toHaveBeenCalled();
-    // "only where we're casting to": the device, never the film's name.
-    expect(document.querySelector("#cast-on-heading")?.textContent).toBe("Playing on Fire TV");
-    expect(document.querySelector("dialog")?.textContent).not.toContain("Metropolis");
-  });
-
-  /** The dialog opened over a cast on, the end request answered as given; what it was told of closing. */
-  async function openedWhileCasting(
+  /** Playing on, drawn once the live connection says a cast is on, its end answered as given. */
+  async function drawnWhileCasting(
     end: Answers[string],
     heard: Heard[],
   ): Promise<ReturnType<typeof vi.fn>> {
-    const live = fakeTogetherServer();
     const onClose = vi.fn();
-    /** The dialog, opened once the live connection says a cast is on. */
-    function OpenedWhileCasting(): JSX.Element | null {
-      return useLive().sending === undefined ? null : <CastDialog onClose={onClose} />;
+    /** Playing on, drawn once the live connection says a cast is on. */
+    function DrawnWhileCasting(): JSX.Element | null {
+      return useLive().sending === undefined ? null : <PlayingOn onClose={onClose} />;
     }
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <OpenedWhileCasting />
-        </LiveProvider>,
-        {
-          ...servedBy({ "POST /me/casts/9/end": end }, heard, "token"),
-          openTogetherSocket: live.openSocket,
-        },
-      ),
+    const live = await drawn(
+      <DrawnWhileCasting />,
+      { "POST /me/casts/9/end": end },
+      { route: { screen: "home" }, heard },
     );
-    await live.accept();
     await live.say({ type: "sending", sending });
     return onClose;
   }
 
-  // dialogs-spec: while casting, its foot is Stop casting alone, its main action, where focus
-  // arrives (the owner, 2026-11-23: "We don't need a cancel button here"); Escape closes it, the
-  // cast going on.
-  it("draws Stop casting alone at its foot while casting, focus on it, and Escape closes it stopping nothing", async () => {
-    const heard: Heard[] = [];
-    const onClose = await openedWhileCasting([200, { positionMs: 0, isPlaying: false }], heard);
-    const foot = [...document.querySelectorAll("dialog .modal-dialog__foot button")];
-    expect(foot.map((each) => each.textContent)).toEqual(["Stop casting"]);
-    expect(buttonWithText(document.body, "Cancel")).toBeUndefined();
-    expect(document.activeElement).toBe(foot[0]);
-    await fire(document.querySelector("dialog"), new Event("cancel", { cancelable: true }));
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /me/casts/9/end");
+  it("says where a cast on plays and not what (the owner, 2026-11-23), the sheet staying open", async () => {
+    const onClose = await drawnWhileCasting([200, { positionMs: 0, isPlaying: false }], []);
+    expect(onClose).not.toHaveBeenCalled();
+    // "only where we're casting to": the device, never the film's name.
+    expect(document.querySelector("#cast-on-heading")?.textContent).toBe("Playing on Fire TV");
+    expect(document.body.textContent).not.toContain("Metropolis");
   });
 
   // Principles §28: its Stop hid a failure, the cast going on while the person took it for stopped.
-  it("stops casting, tried once more where the first try fails, and closes", async () => {
+  it("stops casting, tried once more where the first try fails, the sheet staying open", async () => {
     const heard: Heard[] = [];
-    const onClose = await openedWhileCasting(
+    const onClose = await drawnWhileCasting(
       [refusal(503, "unavailable"), [200, { positionMs: 0, isPlaying: false }]],
       heard,
     );
     await click(buttonWithText(document.body, "Stop casting"));
     expect(heard.filter((each) => each.methodAndPath === "POST /me/casts/9/end")).toHaveLength(2);
-    expect(onClose).toHaveBeenCalledOnce();
+    expect([onClose.mock.calls.length, document.querySelector("[role=alert]")]).toEqual([0, null]);
   });
 
-  it("says why Stop casting failed where both tries do, and stays open to try again", async () => {
-    const onClose = await openedWhileCasting(
+  it("says why Stop casting failed where both tries do, to try again", async () => {
+    const onClose = await drawnWhileCasting(
       [refusal(503, "unavailable"), refusal(503, "unavailable")],
       [],
     );
     await click(buttonWithText(document.body, "Stop casting"));
     expect(onClose).not.toHaveBeenCalled();
-    expect(document.querySelector("dialog [role=alert]")).not.toBeNull();
+    expect(document.querySelector("[role=alert]")).not.toBeNull();
   });
 });
 
