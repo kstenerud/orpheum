@@ -36,7 +36,7 @@ type UserEntryBody struct {
 type IssuedSecretBody struct {
 	Secret    string `json:"secret"`
 	ExpiresAt int64  `doc:"Unix milliseconds" json:"expiresAt"`
-	Link      string `doc:"The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it (D776)" json:"link"` //nolint:lll // one struct tag
+	Link      string `doc:"The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link"` //nolint:lll // one struct tag
 }
 
 // issuedSecretBody is a registration link's secret, and the link to share.

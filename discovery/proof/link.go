@@ -56,8 +56,9 @@ func CanonicalOrigin(origin string) (string, error) {
 }
 
 // LinkRoot is a link's root key (PRK) and the context C it was made under, from which every value
-// the link proves is derived when needed (D776 §11, §12). The core keeps the root key sealed; the
-// client derives it from the link.
+// the link proves is derived when needed (D776 §11, §12). No one keeps the root key: the core's auth
+// seals the link's text and derives the root from it again when asked, the together hub holds its
+// links in memory only, and the client derives it from the link.
 type LinkRoot struct {
 	key     []byte
 	context string
@@ -103,7 +104,7 @@ func linkContext(origin string) (string, error) {
 	return linkContextPrefix + canonical, nil
 }
 
-// Key is the root key itself, for the core to seal.
+// Key is the root key itself, as the test vectors give it (PRK); the core keeps the link, not this.
 func (root LinkRoot) Key() []byte { return append([]byte(nil), root.key...) }
 
 // IsZero is a root of no link.

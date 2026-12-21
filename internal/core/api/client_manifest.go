@@ -19,7 +19,8 @@ type ClientManifestBody struct {
 	// Signature is the identity key's over proof.ClientManifestMessage of those bytes.
 	Signature string `json:"signature"`
 	// PublicKey is the identity key's public half, which the loader believes only when its
-	// fingerprint is the one its link or realm named.
+	// fingerprint is the one its origin holds or follows to, or, reached by a link before any key was
+	// pinned, the one the core proved by that link through /link-proof (D776 §10).
 	PublicKey string `json:"publicKey"`
 }
 

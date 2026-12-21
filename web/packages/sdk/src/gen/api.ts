@@ -3859,7 +3859,7 @@ export interface components {
              * @description Unix milliseconds the address document held expired, since when the server cannot confirm its addresses are current; 0 while current
              */
             documentStaleAt?: number;
-            /** @description The identity key's fingerprint as a person reads it, in safe32 groups; links carry the same digest */
+            /** @description The identity key's fingerprint as a person reads it, in safe32 groups */
             fingerprint: string;
             /** @description The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it */
             homeAddresses: string[] | null;
@@ -4558,7 +4558,7 @@ export interface components {
              * @description Unix milliseconds
              */
             expiresAt: number;
-            /** @description The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it (D776) */
+            /** @description The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1) */
             link: string;
             secret: string;
         };
@@ -4936,7 +4936,7 @@ export interface components {
             isAutoplayOn: boolean;
             /** @description Whether they play with the dialogue boost (D83) */
             isDialogueBoostOn: boolean;
-            /** @description Whether the person said this network is limited; absent where the core cannot name the network, as through a relay, so the device keeps its own switch */
+            /** @description Whether the person said this network is limited; absent where the core cannot name the network, as through a relay whose client named no server-reflexive address (D770), so the device keeps its own switch */
             isNetworkLimited?: boolean;
             /** @description The libraries left out of Home, whose rows draw on every other library the person reaches */
             leftOutOfHomeLibraryIds: number[] | null;
@@ -6334,7 +6334,7 @@ export interface components {
         SetMyPreferencesInputBody: {
             isAutoplayOn?: boolean;
             isDialogueBoostOn?: boolean;
-            /** @description Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay */
+            /** @description Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay whose client named no server-reflexive address (D770) */
             isNetworkLimited?: boolean;
             leftOutOfHomeLibraryIds?: number[] | null;
             libraryOrder?: components["schemas"]["LibraryOrderBody"];
@@ -6962,7 +6962,7 @@ export interface components {
              * @description The place in the session's join order whoever joins by it takes, from the link's making: their colour (D742 §2)
              */
             joinOrder: number;
-            /** @description The link to pass on, while a discovery has claimed the server */
+            /** @description The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1) */
             link?: string;
             /** @description The link's secret, after # in its address, to pass on again (D267 §5) */
             secret: string;
@@ -6984,7 +6984,7 @@ export interface components {
              * @description The place in the session's join order whoever joins by it takes: their colour (D742 §2)
              */
             joinOrder: number;
-            /** @description The link to pass on, while a discovery has claimed the server */
+            /** @description The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1) */
             link?: string;
             /** Format: int64 */
             linkId: number;

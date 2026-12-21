@@ -73,7 +73,7 @@ type DiscoveryStatusBody struct {
 	ClientOrigin       string               `doc:"Where the discovery serves its client, which the server's links lead to" json:"clientOrigin,omitempty"`                                                                                                     //nolint:lll // one struct tag
 	HomeAddresses      []string             `doc:"The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it" json:"homeAddresses"`                                                                //nolint:lll // one struct tag
 	IsHomeAddressReady bool                 `doc:"Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)" json:"isHomeAddressReady"`                         //nolint:lll // one struct tag
-	Fingerprint        string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups; links carry the same digest" json:"fingerprint"`                                                                                     //nolint:lll // one struct tag
+	Fingerprint        string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups" json:"fingerprint"`                                                                                                                  //nolint:lll // one struct tag
 	PortMapping        PortMappingBody      `json:"portMapping"`
 	// IsHomePortExposed is whether the discovery's outside probe last came in by the house's HTTPS
 	// port, not the away port: the router forwards the internet there, and until it no longer does,

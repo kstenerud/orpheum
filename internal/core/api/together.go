@@ -44,7 +44,7 @@ type TogetherLinkBody struct {
 	ID       int64  `json:"id"`
 	HostNote string `doc:"Who it is for; only the host sees it" json:"hostNote"`
 	Secret   string `doc:"The link's secret, after # in its address, to pass on again (D267 §5)" json:"secret"`
-	Link     string `doc:"The link to pass on, while a discovery has claimed the server" json:"link,omitempty"`
+	Link     string `doc:"The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link,omitempty"` //nolint:lll // one struct tag
 	// UsedByMemberID is the member who joined by it; absent while it waits.
 	UsedByMemberID int64 `json:"usedByMemberId,omitempty"`
 	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
@@ -105,7 +105,7 @@ type TogetherLinkOutput struct {
 	Body struct {
 		LinkID    int64  `json:"linkId"`
 		Secret    string `json:"secret"`
-		Link      string `doc:"The link to pass on, while a discovery has claimed the server" json:"link,omitempty"`
+		Link      string `doc:"The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link,omitempty"` //nolint:lll // one struct tag
 		ExpiresAt int64  `doc:"Unix milliseconds after which it admits no one (D346)" json:"expiresAt"`
 		JoinOrder int    `doc:"The place in the session's join order whoever joins by it takes: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
 	}

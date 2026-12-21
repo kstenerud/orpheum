@@ -52,8 +52,9 @@ type MyPreferencesBody struct {
 	// LimitedKbps is the person's quality for limited networks, on every device they use (D769).
 	LimitedKbps int64 `doc:"The person's quality for limited networks, kbit/s, a picture's average with its sound's: what a film on a limited network plays under; 0 for no limit" json:"limitedKbps" minimum:"0"` //nolint:lll // one struct tag
 	// IsNetworkLimited is whether the person said the network the request came from is limited
-	// (D769); absent where the core cannot name it, through a relay, so the device keeps its own.
-	IsNetworkLimited *bool `doc:"Whether the person said this network is limited; absent where the core cannot name the network, as through a relay, so the device keeps its own switch" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
+	// (D769); absent where the core cannot name it, as through a relay whose client named no
+	// server-reflexive address (D770), so the device keeps its own.
+	IsNetworkLimited *bool `doc:"Whether the person said this network is limited; absent where the core cannot name the network, as through a relay whose client named no server-reflexive address (D770), so the device keeps its own switch" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
 }
 
 // LibraryOrderBody is a person's order of libraries: the first favoriteCount of libraryIds are their
@@ -278,8 +279,9 @@ type SetMyPreferencesInput struct {
 		LimitedKbps *int64 `doc:"The person's quality for limited networks, kbit/s; 0 for no limit" json:"limitedKbps,omitempty" maximum:"10000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
 		// IsNetworkLimited, when given, is whether the network the request came from is limited: true
 		// keeps it as one of the person's limited networks, false forgets it (D769). Refused where the
-		// core cannot name the network, as through a relay: the device keeps its own switch there.
-		IsNetworkLimited *bool `doc:"Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
+		// core cannot name the network, as through a relay whose client named no server-reflexive
+		// address (D770): the device keeps its own switch there.
+		IsNetworkLimited *bool `doc:"Whether this network is limited: true remembers it for the person, false forgets it; refused where the core cannot name the network, as through a relay whose client named no server-reflexive address (D770)" json:"isNetworkLimited,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
