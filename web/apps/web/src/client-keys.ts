@@ -26,6 +26,8 @@ const clientKeys = new Set([
   "orpheum.together.casts",
   // That the session a guest by link alone was in ended in this tab, for its page loaded again.
   "orpheum.together.endedHere",
+  // The project's site the server names, where a guest's dead ends go (D780 §6).
+  "orpheum.together.namedSite",
   // A guest by link's sound range and dialogue boost (together-sound.ts, D598 §2).
   "orpheum.together.sound",
   // A device being activated by a code (pairing.ts).

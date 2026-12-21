@@ -4,15 +4,15 @@ import { overReason, type TogetherEndReason } from "@orpheum/sdk/together";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { tabStorage } from "./browser-storage.ts";
+import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import type { EndedSession } from "./together-ended-session.ts";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
-import { deadEndsDestination } from "./together-joining.ts";
-import { forgetEndedHere } from "./together-storage.ts";
+import { deadEndOf } from "./together-joining.ts";
+import { forgetEndedHere, readNamedSite } from "./together-storage.ts";
 import { ViewerPage } from "./together-viewer-tap.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -51,8 +51,8 @@ export function NoSessionHere(props: {
  * given, say why in place of the reason's own sentence (D675 §10). A guest by link alone, signed in
  * to nothing, is told it in the session's pop-up over this page (SessionEndedDialog): their host
  * ending it, as read when it ended (board 38), else why; its OK goes where every dead end goes
- * (deadEndsDestination), the session no longer noted as ended here (D778 §4, amending D774 §4's
- * sign-in). A signed-in guest has the shell's navigation around it, and goes home from it.
+ * (deadEndOf): the site the server named at the link's check, kept, else deadEndsDestination (D780
+ * §6), the session no longer noted as ended here (D778 §4, amending D774 §4's sign-in). A signed-in guest has the shell's navigation around it, and goes home from it.
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
@@ -72,7 +72,7 @@ export function SessionOver(props: {
   // its OK does, since the page under it has nowhere to go (D778 §4).
   const goOn = (): void => {
     forgetEndedHere(tabStorage());
-    navigation.leave(deadEndsDestination);
+    navigation.leave(deadEndOf(readNamedSite(browserStorage())));
   };
   return (
     <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">

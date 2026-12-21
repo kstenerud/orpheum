@@ -138,6 +138,26 @@ export function forgetEndedHere(storage: StringStorage): void {
 }
 
 /**
+ * The browser's key for the project's site the server names (the link's check's website, D772 §3),
+ * where a guest's dead ends go (D780 §6): kept apart from the membership, which is forgotten as the
+ * session ends, so the session's end goes there on a page loaded again after it too, and in the
+ * browser, as a guest coming back by their kept link asks no check (D780 §2).
+ */
+const namedSiteKey = "orpheum.together.namedSite";
+
+/** Keeps the site the server named, where it named one. */
+export function keepNamedSite(storage: StringStorage, website: string | undefined): void {
+  if (website !== undefined && website !== "") {
+    storage.setItem(namedSiteKey, website);
+  }
+}
+
+/** The site the server last named, or undefined where it has named none here. */
+export function readNamedSite(storage: StringStorage): string | undefined {
+  return storage.getItem(namedSiteKey) ?? undefined;
+}
+
+/**
  * The tab's key for the credential and session it was last handed for each cast it sends or
  * receives, by cast: sent back as the page asks for its casts, so the server hands the same
  * credential while the cast stays in that session (the owner, 2026-12-03), as a cast's receiver

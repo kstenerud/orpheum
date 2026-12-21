@@ -9,9 +9,11 @@
 import type { components } from "@orpheum/sdk/gen/api";
 import { useEffect, useMemo, useState } from "react";
 
+import { browserStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
+import { keepNamedSite } from "./together-storage.ts";
 
 /** What a join sends: the link's secret, the name, the membership held, and leaving another session. */
 type JoinAsked = components["schemas"]["JoinTogetherInputBody"];
@@ -72,11 +74,19 @@ export interface LinkRead {
 }
 
 /**
- * Where every dead end sends its person, until the Orpheum home page is up to send them to (D778
- * §4): Decline where the server names no project site (D772 §3), and a guest by link's OK as their
- * session ends (together-viewer-outside.tsx).
+ * Where every dead end sends its person where the server names no project site, until the Orpheum
+ * home page is up to send them to (D778 §4, D772 §3).
  */
 export const deadEndsDestination = "https://www.google.com";
+
+/**
+ * Where a guest's dead end sends them, the one place that is chosen (D780 §6): Decline, and a guest
+ * by link's OK as their session ends (together-viewer-outside.tsx). The site the server names
+ * (website), where it names one, else deadEndsDestination.
+ */
+export function deadEndOf(website: string | undefined): string {
+  return website === undefined || website === "" ? deadEndsDestination : website;
+}
 
 /**
  * Whether the link of secret would admit its holder now, asked before its form shows where it may
@@ -104,10 +114,12 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
     let isCurrent = true;
     void checkLink(secret).then((answer) => {
       if (isCurrent) {
+        // Kept for the session's end, which asks the server nothing (D780 §6).
+        keepNamedSite(browserStorage(), answer.website);
         setRead({
           secret,
           state: answer.isAdmitted ? "admits" : "refused",
-          declinedTo: answer.website ?? deadEndsDestination,
+          declinedTo: deadEndOf(answer.website),
         });
       }
     });

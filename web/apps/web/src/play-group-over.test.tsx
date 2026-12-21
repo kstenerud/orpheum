@@ -244,6 +244,28 @@ describe("a Watch Together guest's page as their session ends", () => {
     },
   );
 
+  it("sends a guest by link whose session ended where their Decline would have, to the site the server named at their link's check (D780 §6)", async () => {
+    // The link's page, its check answering the project's site, as the guest opened it to join.
+    const opened = await mount(
+      withServices(<GuestsWayIn />, {
+        ...servedBy(
+          { "POST /together/join/check": [200, { website: "https://project.example" }] },
+          [],
+          undefined,
+        ),
+        navigation: createNavigation(fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123")),
+        openTogetherSocket: fakeTogetherServer().openSocket,
+      }),
+    );
+    await settleUntil(() => buttonWithText(opened.container, "Decline") !== undefined);
+    opened.unmount();
+    const { mounted, place } = await endedFor("hostEnded", undefined);
+    await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
+    await click(buttonWithText(document.body, "OK"));
+    expect(place.left).toEqual(["https://project.example"]);
+    mounted.unmount();
+  });
+
   it("goes on as OK does where a guest by link closes the dialog by Escape, the page under it having nowhere to go (D778 §4)", async () => {
     const { mounted, place } = await endedFor("hostEnded", undefined);
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
