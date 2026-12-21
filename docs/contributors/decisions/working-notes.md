@@ -41181,3 +41181,56 @@ guarded nothing, and asked of every guest one more press than the link needs.
 asked".
 
 **Status:** decided.
+
+## D768 — One Voices ↔ Film slider in Watching with's Your sound, in the film's volume's place, and each person's volume in their ⋮, amending D440 §2 and settling D754 §1
+
+**Decided by the owner** (2026-12-21: "agreed", to the lead's recommendation in the revamp plan's
+fifth pass). R60 gives one Voices ↔ Film slider in Watching with and moves each person's volume to
+their ⋮, but named neither what the slider replaces nor where the film's volume goes.
+
+1. **The slider is in Watching with › Your sound, in the film's volume's place.** The film's volume
+   stays on the player's 🔈.
+2. **It scales every voice, never the film:** from the Film end, where voices are at their quietest,
+   to the Voices end, where they reach `partnerGainMost`; at its middle the voices play as they
+   arrive (levelled, D754 §1). The film is untouched on every device, an iPhone included (D754 §1).
+3. **It is kept on the device**, as the volumes it replaces were.
+4. **Each person's row slider moves to that person's ⋮ as Adjust volume**, with Reset, in the same
+   change (R60).
+5. **🔈's slider per voice goes**, replaced by the one slider. **Amends D440 §2.**
+
+**Proven by:** nothing yet; the commit that builds it names its tests and a VQ item for the iPhone.
+
+**Status:** decided, not built.
+
+## D769 — One quality for limited networks, kept on the server for each person, with each person's limited networks remembered by address, amending D488, D491, D493, D754 §5 and R63
+
+**Decided by the owner** (2026-12-21): *"The idea was to replace the two quality values we
+currently have (for wifi and for cellular), which is implicit and therefore difficult to understand
+and often surprising, with just a quality selector for when on limited networks. However, since the
+app could judge incorrectly about a limited (metered) network, the user would need an override
+selector. So the server needs to remember what quality the user selected for bit rate (but only for
+limited networks, not a cellular and wifi setting), and also we need to keep track of which
+networks are metered. That's probably also best kept on the server since multiple devices could end
+up on the same networks?"* Asked after, the owner chose "per person" for the list of limited
+networks, and "the device remembers" where a network cannot be told by its address.
+
+1. **One quality for limited networks, each person's, kept by the core.** It is a rate in the GB per
+   hour of D488 §1, and it holds on every device the person uses. An unlimited network plays with no
+   cap. **Amends D488 and D491:** the caps for Wi-Fi, mobile data and an unknown network, each kept
+   per device, go, with their device columns. **Amends D493** for the cap alone: the core keeps it
+   by person, not by device.
+2. **"This network is limited" is the override**, on the player's Quality page, for when the app
+   judges a network wrongly, either way.
+3. **Each person's limited networks are kept by the core**, keyed by the public address it sees the
+   device at: an IPv4 address whole, an IPv6 address by its /64. A device on a network the person
+   marked plays it as limited, whichever device marked it. The page shows "Remembered for this
+   network · Forget" (R63). The list is each person's, not the house's. **Amends D754 §5**, which
+   kept the switch on the device alone.
+4. **Where the address names no network, the device remembers**, as before: a device reached
+   through the TURN relay, whose address is the relay's, or one whose address the core cannot read.
+5. **Mobile data is limited whatever the address,** where the browser says so (Chrome on Android,
+   D488).
+
+**Proven by:** nothing yet; the commits that build it name their tests.
+
+**Status:** decided, not built.
