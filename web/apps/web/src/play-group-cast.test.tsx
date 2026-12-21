@@ -101,7 +101,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
     mounted.unmount();
   });
 
-  it("carries Watch Together on the cast's controls, its panel in the button's dialog with Leave and no volume, not on the page (D440 §5, §6, §8)", async () => {
+  it("carries no Watch Together of its own on the cast's controls, its panel off the page, the session sheet its one place (D440 §5, D752 §4)", async () => {
     const services = servedBy(
       {
         ...iceOfSessionOne,
@@ -141,24 +141,15 @@ describe("a signed-in guest's Play page of the group's film while their device c
         isAccepted: true,
       },
     });
-    const stage = mounted.container.querySelector(".together-viewer__viewing");
-    const button = stage?.querySelector<HTMLButtonElement>(
-      ':is(button, [role=button])[aria-label="Watch Together is on: its controls"]',
+    // The panel's Leave and volume no longer show on the page while the film plays on the
+    // receiver, and the cast's controls hold no copy of them: the bar's pill opens the session
+    // sheet, which holds Leave (now-playing.test.tsx).
+    await settleUntil(
+      () => mounted.container.querySelector(".together-panel")?.hasAttribute("hidden") === true,
     );
-    if (button === null || button === undefined) {
-      throw new Error("no Watch Together button on the cast's controls");
-    }
-    // The panel's Leave and volume no longer show on the page: the button holds them.
-    expect(mounted.container.querySelector(".together-panel")?.hasAttribute("hidden")).toBe(true);
-    await click(button);
-    const leave = (): HTMLElement | undefined => {
-      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
-      return dialog === null ? undefined : buttonWithText(dialog, "Leave");
-    };
-    await settleUntil(() => leave() !== undefined);
-    const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
-    // The film plays on the receiver, whose volume is the remote's: the page's own has no part.
-    expect(dialog?.querySelector("input[type=range]")).toBeNull();
+    const stage = mounted.container.querySelector(".together-viewer__viewing");
+    expect(stage).not.toBeNull();
+    expect(stage?.querySelector('[aria-label^="Watch Together"]')).toBeNull();
     mounted.unmount();
   });
 });
