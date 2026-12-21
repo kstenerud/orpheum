@@ -41901,12 +41901,12 @@ dead-end paths. Once the orpheum home page is up, all dead-end paths will lead t
    Together guest's ended page drops the sentence D675 §11 added to a page with nowhere to go.
 
 **Proven by:**
-- 1: `TestLinkFailures_OneWrongSecretMakesItsAddressWaitFiveSeconds`; `TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds`
+- 1: `TestLinkFailures_OneWrongSecretMakesItsAddressWaitFiveSeconds`; `TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds`; the household's own discovery's `/locate`, `TestLocate_AWrongHashMakesItsAddressWait` and `TestLinkWaits_HoldAtMostTheirBoundAndForgetEndedWaits`
 - 2: `TestLinkFailures_TheCoreCountsTheHoursWrongSecretsAndLimitsNothingByThem`; web/apps/web/src/system.test.tsx ("the System page says how many links did not work in the last hour (D778 §2)"); web/packages/sdk/src/discovery.test.ts ("locates a core by a link's hash alone, naming no core (D778 §2)")
 - 3: web/apps/web/src/loader-run-client.test.ts ("tells a core that finds no link by its hash as not found (D778 §3)"); web/apps/web/src/loader-pages.test.tsx ("says a link at its own origin does not work, going nowhere"); web/apps/web/src/register.test.tsx ("says as it opens that a link no longer works, and offers nothing to fill in (D466, D778 §3)"); web/apps/web/src/together-join.test.tsx ("tells a guest whose link no longer works to ask for another, in the words every such link is told in (D346, D778 §3)")
 - 4: web/apps/web/src/play-group-over.test.tsx ("tells a guest by link alone in a dialog that the session ended (%s), whose OK goes where every dead end goes (D778 §4)"); web/apps/web/src/play-group-over.test.tsx ("goes on as OK does where a guest by link closes the dialog by Escape, the page under it having nowhere to go (D778 §4)"); web/apps/web/src/play-group-over.test.tsx ("keeps Join again, and no dialog, for a guest by link sent away for the host's connection (D778 §4)")
 
-**Status:** built (2026-12-21), with D776, and "feat(web): a guest by link whose session ends is told so in a pop-up, whose OK leaves for where dead ends go".
+**Status:** built (2026-12-21), with D776, "feat(web): a guest by link whose session ends is told so in a pop-up, whose OK leaves for where dead ends go" and, for the household's own discovery, "fix(discovery): the household's own discovery makes an address that located by a wrong hash wait 5 seconds (D778 §1)"; §1 amended by D780 §1, a secret no link has alone making its address wait.
 
 ## D779 — A reach that failed for other than the network says so and never blames the network, amending D398 §3
 
