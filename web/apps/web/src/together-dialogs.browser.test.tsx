@@ -163,7 +163,8 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
   /**
    * Whether the shown sheet is on the screen with the invite whole in its body's view, none of it
    * scrolled away. The sheet holds Playing on above Watching with, so its body may scroll; the
-   * invite is what must be seen whole (D752 §4).
+   * invite is what must be seen whole (D752 §4). A scroll lands on a whole pixel, so the invite's
+   * box, whose height is a fraction, may end less than a pixel past the body's.
    */
   function isShownWhole(): boolean {
     const shown = document.querySelector("dialog[open]:not([data-replaced])");
@@ -174,7 +175,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
       body !== undefined &&
       invite !== undefined &&
       invite.top >= body.top &&
-      invite.bottom <= body.bottom
+      invite.bottom < body.bottom + 1
     );
   }
 

@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* A light square however dark the page: a phone's camera reads dark on light. */
+/* A light square however dark the page: a phone's camera reads dark on light. Square before its
+   image is decoded too, so what is laid out around it, scrolled into view, has its height from the
+   first frame (Firefox drew it heightless until then). */
 .qr-code {
   display: block;
   width: min(16rem, 70vw);
   height: auto;
+  aspect-ratio: 1;
   padding: var(--space-3);
   border-radius: var(--radius-card);
   background: var(--color-qr-background);
