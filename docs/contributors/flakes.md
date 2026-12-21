@@ -186,10 +186,18 @@ time the interest is said is the code's to answer.
   the D766 batch, needed or tossed`; the one failure of 5467 tests. The same commit's nightly
   `check-everything`, at 09:11 UTC, passed it.
 
-**Next step:** read where the viewer's player attaches its stall watch against where it says its
-interest (the step the test's comment names): if they are not one step, the test's wait does not
-prove the watch is there, and the fix is a signal the test can wait on, or the two made one in the
-code. Then run the file under load (two web test runs at once) to see it fail before and pass after.
+**Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
+(`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one
+synchronous call, so once the interest is heard the watch is there. The test's wait is sound; the
+loss is after it. Three places can lose the stall, none yet shown: the stall's report waits while
+another is in flight (`PlayReporter.flush`'s `isSending`, sent when that one settles) or is dropped
+while held (`isHeld`, a Leave's `hold()`); a `pause` or `seeking` between the test's `waiting` and
+the stall's timer settles it (`waitsWhilePlaying`); or the playback is attached again after the
+interest, the stall fired at the watch being stopped. The file passed three runs of three alone.
+
+**Next step:** run the file under load (two web test runs at once) until it fails, with the count of
+`attachOn` calls and of reports in flight when the stall fires logged; that names which of the three
+it is.
 
 ### F10 — `navigation-rail.browser.test.tsx`, "opens on the place the person is at and closes at Escape", in Firefox
 
