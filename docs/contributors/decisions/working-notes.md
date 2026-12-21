@@ -41819,3 +41819,37 @@ desktop").
 3. **Talk shows only where the television has a microphone.**
 4. **The bar still covers no focused control:** the page keeps room at its foot as tall as the bar
    (`coversBottomAttribute`).
+
+## D778 — A wrong link secret is a plain 404, and its address gets nothing else for 5 seconds; a guest by link whose session ends is told so and goes where a dead end goes, amending D776 §8 and D774 §4
+
+**Decided by the owner** (2026-12-21), on the D776 build's finding that §8's 429 slowed no one: a
+right secret was answered at once whatever the counts, so a guesser who ignored `Retry-After` still
+learned each wrong guess at full speed. The owner: "A client should in theory never send an invalid
+secret, and would error out and give up if that happened, so even one failed lookup is already
+suspect. We could just do a [4xx] response and keep sending that same response for the next 5
+seconds to the same address (regardless of whether it would have succeeded), with no outside
+indication as to what went wrong." ("sorry, 4xx response not 5xx. It's not a server configuration
+error.") The lead's three points were "agreed". On the guest's way on, which D774 §4 left open:
+"They should get a popup telling them the session has ended, with an OK button. Eventually that
+would forward them to the orpheum home page, but for now just go to google.com like we do for other
+dead-end paths. Once the orpheum home page is up, all dead-end paths will lead there."
+
+1. **A wrong secret is answered 404, as an unknown one,** at every place §8 named: the discovery's
+   `/locate` and the core's registration, Watch Together join and `/link-proof`. For the next 5
+   seconds every such request from the same address is answered the same 404, unchecked, a right
+   secret too. Nothing in the answer says which it was: no 429, no `Retry-After`, no other body.
+   **Amends D776 §8**, whose 429 and `Retry-After: 5` past 10 failures an hour go, with the client's
+   wait and its saying so.
+2. **The address is §8's source site:** the IPv4 address, or the IPv6 /64. Nothing is counted per
+   core, which a distributed sender would raise against a real guest; the System page keeps the
+   core's count of failures in the last hour.
+3. **The client gives up at a 404 and says one thing for every cause:** "This link doesn't work. It
+   may have expired, or the server may be unreachable. Ask whoever sent it for a new one." An
+   expired or revoked link reads the same as a guessed one, since the discovery holds no hash for
+   either.
+4. **A guest by link whose session ends is told so in a dialog with OK,** which goes where every
+   dead end goes: `https://www.google.com` today (D772's Decline with no site), the Orpheum home
+   page once it is up, all dead ends together. **Amends D774 §4's** way on, built as the server's
+   sign-in ("feat(web): a guest waits where they are, is offered the sign-in as their session ends,
+   and plays in the one player (D774 §2, §4, §7)"). A guest sent away for the host's connection
+   keeps Join again; a signed-in guest still goes home.
