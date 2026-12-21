@@ -41411,5 +41411,9 @@ google.com for now.").
   `documentPictureInPicture`, none named); VQ526 for Firefox's back-to-tab and close
 - 3: `together-join.test.tsx`'s "declines to a search engine's site where the server names no project
   site, as a build that suggests none"
+- 4: `player-overlay-signs.test.tsx`'s "draws the bar's one pill after the menus, before full screen, in
+  full screen" and "draws the pill in the top row on a television, none in the buttons row";
+  `cast-start-sign.test.tsx`'s "has the pill over the film open the session sheet at Playing on, the
+  page staying where it is"
 
 **Status:** decided.

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The bar's two chips (R13, D752 §3): the output chip, where the film plays, and the company chip,
- * who watches with this person, each opening the tab's one session sheet (session-sheet.tsx,
- * session-panel-open.ts) at its section, so an old address that opens the panel opens the same
- * sheet. Each is read from the session store, the one
- * account of the output and the company, so the bar says what the pad and the Play button say.
+ * The bar's one pill (D766 §B9), which took the place of its two chips (R13, D752 §3), and over the
+ * film in full screen too (D772 §4): where the film plays and whether anyone else watches, opening
+ * the tab's one session sheet (session-sheet.tsx, session-panel-open.ts), so an old address that
+ * opens the panel opens the same sheet. It is read from the session store, the one account of the
+ * output and the company, so the bar says what the pad and the Play button say.
  */
 
 import type { JSX } from "react";
@@ -18,41 +18,6 @@ import type { SessionOutput } from "./session-output.ts";
 import { useSessionOutput } from "./session-store.ts";
 import type { Company } from "./session-company.ts";
 import { useCompany } from "./together-membership.ts";
-
-/**
- * The chips, a pill each (isCompact on a phone's chip row): pressed, each opens the session sheet at
- * its section over the page (D752 §4), the output's at Playing on, a cast started there moving film
- * where the bar names one (the session's film this tab hosts), else the Play page's own; the
- * company's at Watching with. The bar's place draws the sheet (now-playing.tsx). A lit output chip
- * is faint while the live connection is down, as the server last said it (VQ477).
- */
-export function NowPlayingChips(props: {
-  readonly isCompact: boolean;
-  readonly film?: CastFilm | undefined;
-}): JSX.Element {
-  const output = outputChipOf(useSessionOutput().where);
-  const company = companyChipOf(useCompany());
-  const isLastHeard = !useLive().isSendingToldNow;
-  return (
-    <div className="now-playing__chips">
-      <SessionChip
-        state={output}
-        isCompact={props.isCompact}
-        isLastHeard={isLastHeard}
-        onPress={() => {
-          openSessionSheet("playingOn", props.film);
-        }}
-      />
-      <SessionChip
-        state={company}
-        isCompact={props.isCompact}
-        onPress={() => {
-          openSessionSheet("watchingWith");
-        }}
-      />
-    </div>
-  );
-}
 
 /**
  * The bar's one pill (D766 §B9), where it stands and whether anyone else watches: pressed, the

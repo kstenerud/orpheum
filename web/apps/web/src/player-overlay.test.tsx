@@ -595,16 +595,15 @@ describe("the player's full-screen overlay on a computer (D407 §6)", () => {
   }
 
   // D407 §10, Q11: the sound is 🔈, the film's group's last, no mute and slider in the row; after it
-  // only the chips (R13, D753), which it draws in full screen alone, and full screen.
-  it("draws 🔈 before the chips and full screen, and no mute or slider of the bar's", async () => {
+  // only the pill (D753, D772 §4), which it draws in full screen alone, and full screen.
+  it("draws 🔈 before the pill and full screen, and no mute or slider of the bar's", async () => {
     const on = await drawnOver(playingVideo(), true);
     const buttons = on.container.querySelectorAll(overlayButtons);
     const labels = [...buttons].map((button) => button.getAttribute("aria-label"));
     const after = labels.slice(labels.indexOf("Volume"));
     expect(after.map((label) => label?.split(": ")[0])).toEqual([
       "Volume",
-      "Playing on",
-      "Watching with",
+      "Playing and watching",
       "Full screen",
     ]);
     expect(labels).not.toContain("Mute");

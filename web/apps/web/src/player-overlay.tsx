@@ -32,7 +32,7 @@ import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
 import { TalkingFace } from "./talking-face-shown.tsx";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
-import { NowPlayingChips } from "./now-playing-chips.tsx";
+import { NowPlayingPill } from "./now-playing-chips.tsx";
 import { useIsFullScreen } from "./full-screen.ts";
 import { useSessionPanelOpen } from "./session-panel-open.ts";
 import { SideTapsContext } from "./side-taps.ts";
@@ -172,9 +172,9 @@ function isRowsShown(shown: OverlayState["shown"]): boolean {
 /**
  * The overlay's three rows (D407 §1): the way up and the convenience area (convenience-area.tsx);
  * the scrub bar; the buttons, those the device shows (controlSet), the menus (player-menus.tsx)
- * and, in full screen alone, which hides the bar that carries them in the window, the bar's chips,
- * where the film plays and who watches (NowPlayingChips, R13), before full screen, in place of the
- * Cast and Watch Together signs (D753); on a television the chips sit in
+ * and, in full screen alone, which hides the bar that carries it in the window, the bar's pill,
+ * where the film plays and whether anyone else watches (NowPlayingPill, D766 §B9, D772 §4), before
+ * full screen, in place of the Cast and Watch Together signs (D753); on a television the pill sits in
  * the top row after ←, which a d-pad reaches (D752 §14); and previous and next where
  * the sequence has them (moves). No row wraps (player-overlay.css). Exported for the UI gallery, which draws the real rows over no film (ui-gallery.tsx);
  * what the overlay does with them, its showing, hiding and presses, is PlayerOverlay's.
@@ -195,9 +195,9 @@ export function OverlayRows({
   readonly onMenuOpenChange: (isOpen: boolean) => void;
 }): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
-  // In the window the bar carries the chips (R13); full screen hides the bar, so the overlay does.
+  // In the window the bar carries the pill (D766 §B9); full screen hides the bar, so the overlay does.
   const isFullScreen = useIsFullScreen();
-  const chips = <NowPlayingChips isCompact />;
+  const pill = <NowPlayingPill isCompact />;
   return (
     <OverlayRowsOf
       top={
@@ -205,7 +205,7 @@ export function OverlayRows({
           <StopCastingHere isSenderNamed />
           <div className="player-overlay__heading">
             <OverlayBack videoRef={refs.videoRef} />
-            {isTv ? chips : null}
+            {isTv ? pill : null}
           </div>
           <ConvenienceArea {...convenience} />
         </>
@@ -215,7 +215,7 @@ export function OverlayRows({
       controls={barControlsOf(shown)}
       moves={moves}
       menus={<TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />}
-      places={!isTv && isFullScreen ? chips : null}
+      places={!isTv && isFullScreen ? pill : null}
       isOverTheFilm
     />
   );

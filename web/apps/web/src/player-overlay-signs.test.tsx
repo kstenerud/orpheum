@@ -23,7 +23,7 @@ const silk =
  * screen, the bar carrying them in the window (R13); on one in the top row after ←, which the d-pad
  * reaches (D752 §14).
  */
-describe("the player's overlay's chips over the film", () => {
+describe("the player's overlay's pill over the film", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     vi.restoreAllMocks();
@@ -64,20 +64,21 @@ describe("the player's overlay's chips over the film", () => {
     );
   }
 
-  it("draws the output chip and the company chip after the menus, before full screen, in full screen", async () => {
+  // D772 §4: the bar's one pill (D766 §B9), not its two chips of before.
+  it("draws the bar's one pill after the menus, before full screen, in full screen", async () => {
     await drawn();
     const labels = trailingLabels();
-    const output = labels.findIndex((label) => label?.startsWith("Playing on: ") === true);
-    expect(output).not.toBe(-1);
-    expect(labels[output + 1]?.startsWith("Watching with: ")).toBe(true);
-    expect(labels[output + 2]).toBe("Full screen");
+    const pill = labels.findIndex((label) => label?.startsWith("Playing and watching: ") === true);
+    expect(pill).not.toBe(-1);
+    expect(labels[pill + 1]).toBe("Full screen");
+    expect(labels.filter((label) => /^(Playing on|Watching with): /.test(label ?? ""))).toEqual([]);
   });
 
-  // R13, D752 §2: in the window the bar along the bottom carries the chips, so the overlay draws none.
-  it("draws no chip out of full screen, the bar carrying them", async () => {
+  // R13, D752 §2: in the window the bar along the bottom carries the pill, so the overlay draws none.
+  it("draws no pill out of full screen, the bar carrying it", async () => {
     await drawn(false);
     expect(
-      trailingLabels().filter((label) => /^(Playing on|Watching with): /.test(label ?? "")),
+      trailingLabels().filter((label) => label?.startsWith("Playing and watching: ") === true),
     ).toEqual([]);
     expect(trailingLabels()).toContain("Full screen");
   });
@@ -113,15 +114,16 @@ describe("the player's overlay's chips over the film", () => {
     expect(parts.filter((part) => part === "line")).toHaveLength(1);
   });
 
-  // D752 §14: on a television the chips sit in the top row after ←, where the d-pad reaches them.
-  it("draws the chips in the top row on a television, none in the buttons row", async () => {
+  // D752 §14: on a television the pill sits in the top row after ←, where the d-pad reaches it.
+  it("draws the pill in the top row on a television, none in the buttons row", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     await drawn();
     const top = mounted?.container.querySelector(".player-overlay__top .player-overlay__heading");
-    expect(top?.querySelector('.session-chip[aria-label^="Playing on: "]')).not.toBeNull();
-    expect(top?.querySelector('.session-chip[aria-label^="Watching with: "]')).not.toBeNull();
-    expect(trailingLabels().some((label) => label?.startsWith("Playing on: ") === true)).toBe(
-      false,
-    );
+    expect(
+      top?.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
+    ).not.toBeNull();
+    expect(
+      trailingLabels().some((label) => label?.startsWith("Playing and watching: ") === true),
+    ).toBe(false);
   });
 });

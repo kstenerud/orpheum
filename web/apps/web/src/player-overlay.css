@@ -38,15 +38,6 @@
   filter: var(--shadow-on-video);
 }
 
-/* The bar's chips (R13, D753) a step apart, as the bar sets them (now-playing.css), whose sheet comes
-   with the bar and not with the film: set against each other, a remote's Right from the first passed
-   over the second, which began inside the first's edge. */
-.player-overlay .now-playing__chips {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
 .player-overlay .timeline__range {
   --timeline-unplayed: var(--color-video-track);
 }
@@ -171,7 +162,7 @@
   visibility: visible;
 }
 
-/* The top row: at the film's top-left ← and the title (R51, R58), on a television the chips after
+/* The top row: at the film's top-left ← and the title (R51, R58), on a television the pill after
    them (D752 §14). The offer area, where Skip intro, Up next and Still watching go, is the row's in
    the page's order but laid at the film's bottom-right, over the overlay above where the buttons row
    is (R56), its height measured as --player-overlay-lift (overlay-measure.ts), so an offer is in the
@@ -192,8 +183,8 @@
 /* The way up as wide as its words, the line's width the most it takes: stretched across the row, it
    covered the sound-on Pill at the film's top centre (sound-on-pill.css), which no arrow from it
    then reached, Right finding nothing beside it and Up nothing above it at the film's top. */
-/* On a television the chips stand after ← in the one top row (D752 §14), not under it. */
-.player-overlay__heading:has(> .now-playing__chips) {
+/* On a television the pill stands after ← in the one top row (D752 §14), not under it. */
+.player-overlay__heading:has(> .session-chip) {
   display: flex;
   gap: var(--space-4);
   align-items: center;
