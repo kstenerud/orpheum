@@ -84,7 +84,7 @@ import browser_map
 import revert_red_known as known_red
 import revert_red_reruns as reruns
 from revert_red_queries import callers_of_change, users_of_change
-from revert_red_report import OWED, failure_advice, report
+from revert_red_report import failure_advice, report
 from revert_red_parts import (BROWSER_DEFERRED, BROWSER_INLINE, BROWSER_ONLY, CSS_SOURCE, PARTS,  # noqa: F401 (tests reach them here)
                               browser_mode, is_in_part)
 from revert_red_attempts import (BROWSER_MODE_RELATED, FIRST_RED_GO, FIRST_RED_VITEST, TS_SOURCE, Attempt, follows_every_import,  # noqa: F401 (tests reach them here)
@@ -94,7 +94,7 @@ import revert_red_commands
 import web_tests
 from revert_red_commands import go_test, vitest, web_suite
 from revert_red_run import RUNNER_MISSING, Stopped, is_build_failure, run_whole_group, stop_every_run  # noqa: F401 (tests reach RUNNER_MISSING here)
-from revert_red_claims import VQ_FILE, refactor_only, unticked_items, verification_queue_problem, verified_out_of_suite  # noqa: F401 (tests reach VQ_FILE here)
+from revert_red_claims import VQ_FILE, claim_of, unticked_items, verification_queue_problem  # noqa: F401 (tests reach them here)
 from emitted_js import emits_the_same_between
 from revert_red_cosmetic import GO_SOURCE, PY_SOURCE, is_cosmetic, is_package_clause_only
 from revert_red_changes import (GO_GENERATED_QUERIES, GO_TEST_SUPPORT, SHELL_SOURCE, STORE_SCHEMA,  # noqa: F401 (tests reach them here)
@@ -313,24 +313,9 @@ def probe(tree: str, base: str, head: str, change: Change, timeout: int,
 
 
 def claimed(tree: str, base: str, head: str, path: str) -> Outcome | None:
-    """What the branch's trailers say of a file whose revert turned nothing red, or None.
-
-    A claim is consulted only after the probe: a file a test covers is covered whatever a
-    trailer on its commit says. Read first, a `Verified-By:` for one file of a commit excused
-    the commit's every file from probing, and an unticked VQ item then failed files that tests
-    did cover (8fd8beb's on_stop.py and run_gate.py, 2026-10-01).
-    """
-    refactor = refactor_only(base, head, path)
-    if refactor:
-        return Outcome(path, "CLAIMED", f"Refactor-Only: {refactor}")
-    claim = verified_out_of_suite(base, head, path)
-    if claim:
-        problem = verification_queue_problem(claim, tree)
-        if problem:
-            return Outcome(path, "GREEN", f"Verified-By: {claim} — {problem}")
-        owed = unticked_items(claim, tree)
-        return Outcome(path, "CLAIMED", f"Verified-By: {claim}" + (f"{OWED}{', '.join(owed)}" if owed else ""))
-    return None
+    """What the branch's trailers say of a file whose revert turned nothing red, or None (claim_of)."""
+    claim = claim_of(tree, base, head, path)
+    return Outcome(path, *claim) if claim else None
 
 
 def cheap_part(browser: str) -> str:

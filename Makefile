@@ -609,13 +609,11 @@ test-e2e-reached: ## The end-to-end specs a change to the web client reaches sin
 # The run records the browser map (web/e2e/browser-map.ts): what every test's pages held, which
 # revert-red reads to run a stylesheet's revert in only the tests it can reach (scripts/browser_map.py).
 # The map is stamped with the commit only when every test ran and passed on a clean tree, so a map
-# that is partial, failed or of other code is never read. A new map is made in a folder beside it and
-# replaces the old one only once stamped: emptied first, one failed test cost the next run, and the
-# one after, the whole tier (the owner, 2026-12-21, agreed to check-pr-verdict-audit-2026-12-20.md's
-# proposal C). The replacing empties the folder and keeps it: in check-pr's own tree it is a link to
-# the working tree's (scripts/check_pr_snapshot.py), and removed, the link went with it, the map was
-# made in check-pr's tree alone, and every make check after a change to the client ran the whole
-# tier, 155 s, for want of a map (2026-11-28).
+# that is partial, failed or of other code is never read. A new map is made beside it and replaces it
+# only once stamped, so one failed test does not cost the next runs the whole tier (proposal C of
+# check-pr-verdict-audit-2026-12-20.md). Replacing empties the folder and keeps it: in check-pr's tree
+# it is a link to the working tree's (scripts/check_pr_snapshot.py), and removed, the map was made in
+# check-pr's tree alone and every make check ran the whole tier, 155 s, for want of one (2026-11-28).
 #
 # Within check-pr, a change of the client's sources alone since the map's commit runs only the tests
 # that loaded a chunk holding one (scripts/impact.py; the owner, 2026-10-17: "check-pr only checks
@@ -743,17 +741,6 @@ build: web-deps ## Build the web apps into their dist/, then the server binary, 
 	@$(WEB_BUILD)
 	@$(call EMBEDDING_BUILD,-trimpath -ldflags "-s -w" -o bin/orpheum ./cmd/orpheum)
 
-.PHONY: deploy
-deploy: ## Deploy this checkout's commit to DIR, on this machine (MEDIA= the first time; FORCE=yes skips the question an untagged commit or a modified tree asks)
-	@test -n "$(DIR)" || { echo "usage: make deploy DIR=<deployment directory> [MEDIA=<folder>...] [FORCE=yes]" >&2; exit 2; }
-	@deploy/release/build.sh --checkout "$(DIR)" $(if $(filter yes,$(FORCE)),--force) $(foreach folder,$(MEDIA),--media "$(folder)")
-
-.PHONY: deploy-published
-deploy-published: ## Install the published image TAG to DIR as a household does: its own install script, piped to sh (MEDIA= the first time)
-	@test -n "$(TAG)" -a -n "$(DIR)" || { echo "usage: make deploy-published TAG=<version, or latest> DIR=<deployment directory> [MEDIA=<folder>...]" >&2; exit 2; }
-	@test -f "$(DIR)/values.toml" -o -n "$(MEDIA)" || { echo "$(DIR) holds no deployment yet: name the folders that hold the films and series, MEDIA=\"/path/to/films /path/to/shows\"" >&2; exit 2; }
-	docker run --rm ghcr.io/kstenerud/orpheum:$(TAG) install-script | sh -s -- --dir "$(DIR)" $(foreach folder,$(MEDIA),--media "$(folder)")
-
 .PHONY: generate generate-sql generate-api
 generate: ## Regenerate committed generated code (sqlc for persistent.db and cache.db, the OpenAPI document, the SDK's TS types, the compose files)
 	@$(MAKE) --no-print-directory generate-sql
@@ -780,8 +767,9 @@ fmt: ## Format Go and web sources in place
 	@golangci-lint fmt ./...
 	@npm --prefix web run --silent format
 
-# Development and debugging: mk/dev.mk, here so its variables are set where they always were.
-include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/turn.mk
+# The parts in mk/ (development, CI, the turn's gate, deploying), here so their variables are set where they always were.
+include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/turn.mk \
+	$(dir $(lastword $(MAKEFILE_LIST)))mk/deploy.mk
 
 # ---------------------------------------------------------------------------------------------
 # Setting up a machine

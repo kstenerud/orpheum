@@ -9,6 +9,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from revert_red_report import OWED
+
 # `Refactor-Only: <path> — <why>`: this file's part of a behaviour commit changed no behaviour.
 REFACTOR_ONLY = re.compile(r"^Refactor-Only:\s*(\S+)\s+(?:—|--|-)\s*(\S.*)$", re.M | re.I)
 
@@ -20,6 +22,27 @@ VQ_ANY = re.compile(r"^- \[[ xX]\] \*\*VQ(\d+)\b", re.M)
 
 def _git(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+
+
+def claim_of(tree: str, base: str, head: str, path: str) -> tuple[str, str] | None:
+    """The verdict and detail the branch's trailers give a file whose revert turned nothing red, or None.
+
+    A claim is consulted only after the probe: a file a test covers is covered whatever a
+    trailer on its commit says. Read first, a `Verified-By:` for one file of a commit excused
+    the commit's every file from probing, and an unticked VQ item then failed files that tests
+    did cover (8fd8beb's on_stop.py and run_gate.py, 2026-10-01).
+    """
+    refactor = refactor_only(base, head, path)
+    if refactor:
+        return "CLAIMED", f"Refactor-Only: {refactor}"
+    claim = verified_out_of_suite(base, head, path)
+    if claim:
+        problem = verification_queue_problem(claim, tree)
+        if problem:
+            return "GREEN", f"Verified-By: {claim} — {problem}"
+        owed = unticked_items(claim, tree)
+        return "CLAIMED", f"Verified-By: {claim}" + (f"{OWED}{', '.join(owed)}" if owed else "")
+    return None
 
 
 def verified_out_of_suite(base: str, head: str, path: str) -> str:
