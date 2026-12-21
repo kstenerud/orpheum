@@ -785,7 +785,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D777](working-notes.md#d777--a-televisions-bar-is-the-computers-its-controls-in-the-arrows-amending-d774-1) A television's bar is the computer's, its controls in the arrows, amending D774 §1
 - [D778](working-notes.md#d778--a-wrong-link-secret-is-a-plain-404-and-its-address-gets-nothing-else-for-5-seconds-a-guest-by-link-whose-session-ends-is-told-so-and-goes-where-a-dead-end-goes-amending-d776-8-and-d774-4) A wrong link secret is a plain 404, and its address gets nothing else for 5 seconds; a guest by link whose session ends is told so and goes where a dead end goes, amending D776 §8 and D774 §4 — *revisited by D780*
 - [D779](working-notes.md#d779--a-reach-that-failed-for-other-than-the-network-says-so-and-never-blames-the-network-amending-d398-3) A reach that failed for other than the network says so and never blames the network, amending D398 §3
-- [D780](working-notes.md#d780--only-a-secret-no-link-has-makes-a-watch-together-address-wait-reopening-ones-own-link-is-never-refused-the-audits-findings-of-2026-12-21-amending-d778-1) Only a secret no link has makes a Watch Together address wait; reopening one's own link is never refused; the audit's findings of 2026-12-21, amending D778 §1
+- [D780](working-notes.md#d780--only-a-secret-no-link-has-makes-a-watch-together-address-wait-reopening-ones-own-link-is-never-refused-the-audits-findings-of-2026-12-21-amending-d778-1) Only a secret no link has makes a Watch Together address wait; reopening one's own link is never refused; the audit's findings of 2026-12-21, amending D778 §1 — *revisited by D781*
+- [D781](working-notes.md#d781--a-guest-by-links-session-end-goes-to-the-site-their-join-named-kept-with-the-membership-never-in-a-key-of-its-own-amending-d780-6) A guest by link's session end goes to the site their join named, kept with the membership, never in a key of its own, amending D780 §6
 
 ## Archived
 

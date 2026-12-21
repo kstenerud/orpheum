@@ -41994,7 +41994,35 @@ the user accidentally closes the browser window. Agreed on the rest".
 - 3: `TestFailing_SaysARecurringFailureOnceAMinuteWithHowManySinceTheLast`; `TestTogether_RefusedLinksAreLoggedAtDebugOneLineAMinute`
 - 4: `TestMigrate_APersonsLimitedNetworkCapIsCarriedToItsNewAxisByStep0123`; `TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing`
 - 5: web/packages/sdk/src/rtc-pairs.test.ts ("takes a TURN URL's scheme in any case, as the configuration's own test of a relay does (D780 §5)"); web/packages/player/src/history.test.ts ("reads what is loaded ahead as the controller does, a range's end holding nothing (D780 §5)")
-- 6: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended where their Decline would have, to the site the server named at their link's check (D780 §6)")
+- 6: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)"), where the site comes from since D781
 - 8: `test_a_status_wrapped_onto_more_lines_is_read_to_its_blank_line` in scripts/tests/test_gates.py
 
 **Status:** built (2026-12-21), "refactor(server): a person's cap on a limited network, and the count of wrong link secrets, are named for what they are (D780 §4)", "fix(together): a link the core holds that admits no one is no wrong secret, and refusals are logged at debug once a minute (D780 §1, §2, §3)", the two "(D780 §5)" refactors, "fix(together): a guest's ended session goes where their Decline would, to the site the server names (D780 §6)", "docs(look-alikes): the route's home by its log path, the e2e link hash and the selected pair are watched (D780 §7)" and "fix(gates): check_claims reads a decision's whole Status paragraph, not its first line (D780 §8)"; §7 not built, being three entries in look-alike-watch-list.md, none of the code's.
+
+## D781 — A guest by link's session end goes to the site their join named, kept with the membership, never in a key of its own, amending D780 §6
+
+**Date:** 2026-12-21. **Amends:** D780 §6.
+
+D780 §6 kept the site the link's check names in a browser key of its own,
+`orpheum.together.namedSite`, so the session's end could go there after the membership was
+forgotten. That key outlived every session: a guest whose browser kept it went to a site the server
+no longer names until the key was cleared, and clearing a browser's storage is no person's job (the
+owner, 2026-12-21: "requiring users to clear the browser's storage is not great UX").
+
+1. **The join's answer names the site** (`JoinTogetherOutput.website`), as the link's check does for
+   Decline, which keeps its own.
+2. **The site is kept with the viewer's membership,** and lives as long as it does.
+3. **As the session ends, the site moves into the tab's ended note** (`orpheum.together.endedHere`,
+   which held "1"), read before the membership is forgotten; the dialog's OK reads it there, so a
+   page loaded again after the end goes there too, and it goes as the note does.
+4. **`orpheum.together.namedSite` is no client key,** so every client removes it at its start
+   (client-keys.ts). A membership kept before this build names no site: its end goes to
+   `deadEndsDestination` once (the owner, 2026-12-21: "go with the variant").
+
+**Proven by:**
+- 1: `TestTogether_AJoinNamesTheSiteItsSessionsEndGoesTo`
+- 2: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)")
+- 3: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)"), whose membership is gone before its OK
+- 4: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose membership was kept before its join named a site to the dead ends' fallback (D781)"); web/apps/web/src/client-keys.test.ts
+
+**Status:** decided (2026-12-21).
