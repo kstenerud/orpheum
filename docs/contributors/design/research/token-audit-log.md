@@ -34,6 +34,7 @@ A period's length differs, so the rate is what compares.
 | 12-17 06:30 to 12-18 08:00 | 25.5 | 54.5M | 2.1M | 32% | 1,522 | 60 | 78k | 24 | not counted over the period |
 | 12-18 08:00 to 12-19 10:15 | 26 | 37.2M | 1.4M | 24% | 745 | 29 | not counted | 11 | not counted over the period |
 | 12-19 10:15 to 12-20 01:15 | 15 | 71.3M | 4.8M | 27% | 1,594 | 106 | not counted | 28 | not counted over the period |
+| 12-20 01:15 to 12-21 04:30 | 27 | 69.7M | 2.6M | 57% | 3,246 | 120 | not counted | 60 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -222,7 +223,24 @@ test, a hover in Firefox.
 **Changed:** nothing in the gates. Briefs now state budgets of 400 and more for a slice, and tell
 the agent its worktree is deleted when it ends, so it commits as it goes.
 
-**Seen after (2026-12-21):** to be written.
+**Seen after (2026-12-21):** the budgets held. No agent of 21 ran past its budget, against 5 of 23,
+and no slice was built twice. The agents' cost fell from 52M to 30M.
+
+## 2026-12-21
+
+**Found:** 69.7M weighted tokens in 27 hours, 2.6M an hour. The lead's share was 57%, the highest
+since 12-16. Its 3,246 calls are the most measured, at 120 an hour, and it compacted 60 times. The
+lead's own work was:
+- closing the D766 design cycle, and fixing what the gate failed on;
+- walking B7 in the sandbox's browsers;
+- two check-pr runs, and the audit of their verdicts;
+- building the five gate proposals, which no agent may do, as agents lack gate permission.
+
+The lead's calls run at a context near its 117k peak, so each compaction re-reads a full window.
+
+**Changed:** nothing for tokens. The gate proposals shorten check-pr's wall time, not its tokens.
+
+**Seen after (2026-12-22):** to be written.
 
 ## Held back, to weigh against what is seen
 
