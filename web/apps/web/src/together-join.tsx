@@ -135,13 +135,13 @@ function JoinExplain(props: {
 }
 
 /**
- * Join, busy while isJoinBusy, and Decline under it, which leaves for declinedTo, the project's site;
- * no Decline where the server names none.
+ * Join, busy while isJoinBusy, and Decline under it, which leaves for declinedTo: the project's site,
+ * or a search engine's where the server names none (D772 §3).
  */
 function JoinOrDecline(props: {
   readonly isBusy: boolean;
   readonly isJoinBusy: boolean;
-  readonly declinedTo: string | undefined;
+  readonly declinedTo: string;
 }): JSX.Element {
   const { t } = useTranslation();
   const { navigation } = useServices();
@@ -149,17 +149,15 @@ function JoinOrDecline(props: {
   return (
     <>
       <SubmitButton label={t("together.join")} isBusy={props.isJoinBusy} />
-      {declinedTo === undefined ? null : (
-        <button
-          type="button"
-          disabled={props.isBusy}
-          onClick={() => {
-            navigation.leave(declinedTo);
-          }}
-        >
-          {t("together.decline")}
-        </button>
-      )}
+      <button
+        type="button"
+        disabled={props.isBusy}
+        onClick={() => {
+          navigation.leave(declinedTo);
+        }}
+      >
+        {t("together.decline")}
+      </button>
     </>
   );
 }

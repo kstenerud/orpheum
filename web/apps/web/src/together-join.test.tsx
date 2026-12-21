@@ -49,16 +49,19 @@ describe("joining by a link", () => {
     mounted.unmount();
   });
 
-  it("offers no Decline where the server names no site, as a build that suggests none", async () => {
+  // The owner, 2026-12-21: "If there's no place to send them to, send them to google.com for now."
+  it("declines to a search engine's site where the server names no project site, as a build that suggests none", async () => {
     const services = servedBy({ "POST /together/join/check": [200, {}] }, []);
+    const place = fakePlace("/together");
     const mounted = await mount(
       withServices(
         <JoinForm secret="a-secret" onSubmitted={() => undefined} onJoined={() => undefined} />,
-        services,
+        { ...services, navigation: createNavigation(place) },
       ),
     );
     expect(buttonWithText(mounted.container, "Join")).toBeDefined();
-    expect(buttonWithText(mounted.container, "Decline")).toBeUndefined();
+    await click(buttonWithText(mounted.container, "Decline"));
+    expect(place.left).toEqual(["https://www.google.com"]);
     mounted.unmount();
   });
 

@@ -41407,7 +41407,9 @@ google.com for now.").
   "shows the next episode's Play page by the kept bar's ⏭ where only the video's own
   picture-in-picture holds it" and "shows ▶/⏸ alone on the bar of a film kept in its window, nothing
   around it"; VQ532
-- 2: none yet
-- 3: none yet
+- 2: `film-window.test.ts`'s "is found only where the browser has its requestWindow" (any browser with
+  `documentPictureInPicture`, none named); VQ526 for Firefox's back-to-tab and close
+- 3: `together-join.test.tsx`'s "declines to a search engine's site where the server names no project
+  site, as a build that suggests none"
 
 **Status:** decided.

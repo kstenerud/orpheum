@@ -65,11 +65,17 @@ interface LinkAnswer {
 /** What the server says of a link before its form shows: whether it admits, or "asking" meanwhile. */
 export type LinkState = "asking" | "admits" | "refused";
 
-/** A link's state, and where Decline sends its guest: undefined where the server names no site. */
+/** A link's state, and where Decline sends its guest. */
 export interface LinkRead {
   readonly state: LinkState;
-  readonly declinedTo: string | undefined;
+  readonly declinedTo: string;
 }
+
+/**
+ * Where Decline sends a guest where the server names no project site, until there is one to send
+ * them to (D772 §3).
+ */
+const declinedToWhereNoSite = "https://www.google.com";
 
 /**
  * Whether the link of secret would admit its holder now, asked before its form shows where it may
@@ -81,14 +87,14 @@ export interface LinkRead {
  * loses: an iPhone that opened a new link in a tab of the last build joined, loaded again and asked
  * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false). The same
  * answer names where Decline sends its guest: the project's site, which only the server's suggestion
- * names (D391 §7), so a build that suggests none has no Decline.
+ * names (D391 §7), or where a build suggests none, a search engine's (D772 §3).
  */
 export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
   const { checkLink } = useJoinRequests();
   const [read, setRead] = useState<{ readonly secret: string } & LinkRead>({
     secret,
     state: "asking",
-    declinedTo: undefined,
+    declinedTo: declinedToWhereNoSite,
   });
   useEffect(() => {
     if (!isJoinShown) {
@@ -100,7 +106,7 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
         setRead({
           secret,
           state: answer.isAdmitted ? "admits" : "refused",
-          declinedTo: answer.website,
+          declinedTo: answer.website ?? declinedToWhereNoSite,
         });
       }
     });
@@ -108,5 +114,5 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
       isCurrent = false;
     };
   }, [checkLink, secret, isJoinShown]);
-  return read.secret === secret ? read : { state: "asking", declinedTo: undefined };
+  return read.secret === secret ? read : { state: "asking", declinedTo: declinedToWhereNoSite };
 }
