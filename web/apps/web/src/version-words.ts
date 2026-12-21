@@ -38,8 +38,3 @@ export async function versionRefusalWords(
 ): Promise<string> {
   return wordsOfVersionRefusal(await ask(), failed, t);
 }
-
-/** Words of a page with nowhere to go, not even home, which add that it may close (D675 §11). */
-export function withNowhereToGo(words: string, t: TFunction): string {
-  return `${words} ${t("update.closeThisPage")}`;
-}

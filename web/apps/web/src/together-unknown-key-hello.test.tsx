@@ -15,8 +15,7 @@ import { GuestsWayIn } from "./play-join.tsx";
 
 const membership = JSON.stringify({ sessionId: 1, credential: "viewer-credential" });
 
-const faultHere =
-  "Watch Together could not connect. This is a bug, and has been logged. You can close this page.";
+const faultHere = "Watch Together could not connect. This is a bug, and has been logged.";
 
 const refused = {
   type: "error",

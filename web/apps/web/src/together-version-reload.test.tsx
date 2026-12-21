@@ -57,7 +57,7 @@ const pageTooOld: CompatResult = {
 /** D586's answer of a core that speaks the page's version. */
 const versionsAgree: CompatResult = { ...pageTooOld, verdict: "ok", words: "" };
 
-const closeThisPage = "You can close this page.";
+const pageTooOldWords = "This page is older than the server. Reload it, or update the app.";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -143,7 +143,7 @@ async function guestAnswered(
 // A tab left open across an update speaks the old protocol, and the core refuses it (D675 §9): the
 // page reloads, once in the tab's one mark, as an out-of-date page does; refused again, it says
 // which side to update in D586's words, or that it is a bug where the versions agree (§10), and,
-// with nowhere to go, that it may close (§11).
+// with nowhere to go, no more: its pop-up's OK is the way on (D778 §4).
 describe("a page the core refuses for its Watch Together version", () => {
   it("reloads once, keeping the membership; refused again after it, says D586's words and reloads no more", async () => {
     const first = await guestAnswered(refused, { compat: pageTooOld });
@@ -152,11 +152,9 @@ describe("a page the core refuses for its Watch Together version", () => {
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);
     first.mounted.unmount();
     const again = await guestAnswered(refused, { compat: pageTooOld }); // the page after the reload
-    await settleUntil(() => again.mounted.container.textContent.includes(closeThisPage));
+    await settleUntil(() => again.mounted.container.textContent.includes(pageTooOldWords));
     expect(again.reloads()).toBe(0);
-    expect(again.mounted.container.textContent).toContain(
-      `This page is older than the server. Reload it, or update the app. ${closeThisPage}`,
-    );
+    expect(again.mounted.container.textContent).toContain(pageTooOldWords);
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);
     again.mounted.unmount();
   });
@@ -168,9 +166,13 @@ describe("a page the core refuses for its Watch Together version", () => {
       note: "n",
     });
     const again = await guestAnswered(refused, { compat: versionsAgree });
-    await settleUntil(() => again.mounted.container.textContent.includes(closeThisPage));
+    await settleUntil(() =>
+      again.mounted.container.textContent.includes(
+        "Watch Together could not connect. This is a bug, and has been logged.",
+      ),
+    );
     expect(again.mounted.container.textContent).toContain(
-      "Watch Together could not connect. This is a bug, and has been logged. You can close this page.",
+      "Watch Together could not connect. This is a bug, and has been logged.",
     );
     expect(again.reloads()).toBe(0);
     again.mounted.unmount();
@@ -183,9 +185,13 @@ describe("a page the core refuses for its Watch Together version", () => {
       note: "n",
     });
     const again = await guestAnswered(refused);
-    await settleUntil(() => again.mounted.container.textContent.includes(closeThisPage));
+    await settleUntil(() =>
+      again.mounted.container.textContent.includes(
+        "This page and the server are different versions, and one of them needs updating.",
+      ),
+    );
     expect(again.mounted.container.textContent).toContain(
-      "This page and the server are different versions, and one of them needs updating. You can close this page.",
+      "This page and the server are different versions, and one of them needs updating.",
     );
     expect(again.mounted.container.textContent).not.toContain("older");
     again.mounted.unmount();
@@ -193,7 +199,7 @@ describe("a page the core refuses for its Watch Together version", () => {
 
   it("on a discovery's page, which a reload does not mend, says D586's words at once and never reloads", async () => {
     const page = await guestAnswered(refused, { build: undefined, compat: pageTooOld });
-    await settleUntil(() => page.mounted.container.textContent.includes(closeThisPage));
+    await settleUntil(() => page.mounted.container.textContent.includes(pageTooOldWords));
     expect(page.reloads()).toBe(0);
     page.mounted.unmount();
   });

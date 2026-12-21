@@ -130,25 +130,24 @@ export const enTogether = {
     // hello whose version it speaks (D675 §10).
     couldNotConnect: "Watch Together could not connect.",
     over: {
-      hostEnded: "The host ended the session. You can close this page.",
-      idle: "The session was closed because nothing had happened in it for hours. You can close this page.",
-      ejected: "The host removed you from the session. You can close this page.",
+      hostEnded: "The host ended the session.",
+      idle: "The session was closed because nothing had happened in it for hours.",
+      ejected: "The host removed you from the session.",
       movedAway:
-        "You joined this session on another device, by a new link from the host, so it ended here. You can close this page.",
-      left: "You left the session. You can close this page.",
-      gone: "This session is over. You can close this page.",
+        "You joined this session on another device, by a new link from the host, so it ended here.",
+      left: "You left the session.",
+      gone: "This session is over.",
       uploadFull: "The host's connection can't carry everyone right now.",
       // Refused for its protocol version where no reload mends it, and D586's message gave no
       // words of its own to say which side to update (D675 §10–11).
       versionMismatch:
-        "This page and the server are different versions, and one of them needs updating. You can close this page.",
+        "This page and the server are different versions, and one of them needs updating.",
       // Its hello refused for a key: a bug, reported (D675 §10, §12).
-      unknownKey:
-        "Watch Together could not connect. This is a bug, and has been logged. You can close this page.",
-      takenBack: "Control was taken back. You can close this page.",
-      replaced: "Another device took over. You can close this page.",
-      stopped: "Casting stopped. You can close this page.",
-      receiverGone: "The device that played was gone too long. You can close this page.",
+      unknownKey: "Watch Together could not connect. This is a bug, and has been logged.",
+      takenBack: "Control was taken back.",
+      replaced: "Another device took over.",
+      stopped: "Casting stopped.",
+      receiverGone: "The device that played was gone too long.",
       joinAgain: "Join again",
     },
     // A guest's pop-up as their host ends the session (together-ended.tsx, the playback batch's

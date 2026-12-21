@@ -649,7 +649,7 @@ describe("a guest by link alone on the Play page of the group's film (D740's sli
     mounted.unmount();
     expect(services.navigation.route()).toEqual({ screen: "together" });
     expect(currentNotice()).toBeUndefined();
-    expect(words).toContain("The host removed you from the session. You can close this page.");
+    expect(words).toContain("The host removed you from the session.");
   });
 });
 

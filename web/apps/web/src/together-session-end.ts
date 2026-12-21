@@ -21,7 +21,7 @@ import {
   readMembership,
 } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";
-import { versionRefusalWords, withNowhereToGo } from "./version-words.ts";
+import { versionRefusalWords } from "./version-words.ts";
 
 /** Why the page reloads, for the core's log, as the core refuses its Watch Together hello's version. */
 const helloRefused = "the core refused its Watch Together hello for its protocol version";
@@ -145,7 +145,7 @@ function endForVersion(
       homeTold(navigation, words);
       return;
     }
-    endHere(withNowhereToGo(words, t));
+    endHere(words);
   });
 }
 

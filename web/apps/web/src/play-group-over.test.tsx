@@ -193,7 +193,7 @@ describe("a Watch Together guest's page as their session ends", () => {
         openTogetherSocket: fakeTogetherServer().openSocket,
       }),
     );
-    expect(again.container.textContent).toContain("This session is over. You can close this page.");
+    expect(again.container.textContent).toContain("This session is over.");
     expect(again.container.textContent).not.toContain("no invitation");
     again.unmount();
   });
@@ -220,22 +220,22 @@ describe("a Watch Together guest's page as their session ends", () => {
     const { mounted, services } = await endedFor("ejected", undefined);
     expect(services.navigation.route()).toEqual({ screen: "together" });
     expect(currentNotice()).toBeUndefined();
-    expect(mounted.container.textContent).toContain(
-      "The host removed you from the session. You can close this page.",
-    );
+    expect(mounted.container.textContent).toContain("The host removed you from the session.");
     mounted.unmount();
   });
 
   it.each<[TogetherEndReason, string]>([
     ["hostEnded", "Karl ended the session"],
-    ["ejected", "The host removed you from the session. You can close this page."],
-    ["gone", "This session is over. You can close this page."],
+    ["ejected", "The host removed you from the session."],
+    ["gone", "This session is over."],
   ])(
     "tells a guest by link alone in a dialog that the session ended (%s), whose OK goes where every dead end goes (D778 §4)",
     async (reason, told) => {
       const { mounted, place } = await endedFor(reason, undefined);
       await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
       expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(told);
+      // Its OK is the way on, so it no longer says the page may close (D778 §4).
+      expect(document.body.textContent).not.toContain("You can close this page");
       expect(window.sessionStorage.getItem("orpheum.together.endedHere")).not.toBeNull();
       await click(buttonWithText(document.body, "OK"));
       expect(place.left).toEqual(["https://www.google.com"]);

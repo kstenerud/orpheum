@@ -81,6 +81,5 @@ export const enUpdate = {
     // §9). With the update words, as a cast can be refused on any page.
     castStopped: "Casting stopped. Cast again.",
     liveCouldNotConnect: "This page could not connect to the server.",
-    closeThisPage: "You can close this page.",
   },
 };

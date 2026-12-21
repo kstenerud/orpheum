@@ -41852,4 +41852,7 @@ dead-end paths. Once the orpheum home page is up, all dead-end paths will lead t
    page once it is up, all dead ends together. **Amends D774 §4's** way on, built as the server's
    sign-in ("feat(web): a guest waits where they are, is offered the sign-in as their session ends,
    and plays in the one player (D774 §2, §4, §7)"). A guest sent away for the host's connection
-   keeps Join again; a signed-in guest still goes home.
+   keeps Join again; a signed-in guest still goes home. Closing the dialog goes on as OK does, the
+   page under it having nowhere to go. **Its words say why, and no longer "You can close this
+   page."** (the owner, 2026-12-21: "yes you can drop the text"), its OK being the way on: a Watch
+   Together guest's ended page drops the sentence D675 §11 added to a page with nowhere to go.
