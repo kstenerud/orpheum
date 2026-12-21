@@ -229,6 +229,23 @@ class Running(unittest.TestCase):
         # which held every failed make check 10 s after it had said so (2026-11-20).
         self.assertEqual([t for t in threading.enumerate() if isinstance(t, threading.Timer) and t.is_alive()], [])
 
+    def test_fail_fast_lets_the_static_steps_running_finish_so_one_run_names_each_static_fault(self):
+        """Fifteen runs in an hour each found one static fault, the next only on the next run (the gate
+        audit of make check, 2026-12-21)."""
+        makefile = (f"SHELL := {STEP_CLOCK_SH}\n.SHELLFLAGS = $@ -eu -o pipefail -c\n"
+                    "gate:\n\t@$(MAKE) --no-print-directory -j3 fast check-docs slow\n"
+                    "fast:\n\t@echo 'lint: broken'; false\n"
+                    "check-docs:\n\t@sleep 1.5; echo 'docs: a broken link'; false\n"
+                    "slow:\n\t@sleep 30; echo 'slow step finished'\n")
+        started = time.monotonic()
+        code, printed, log = self.run_gate(makefile, fail_fast=True)
+        self.assertLess(time.monotonic() - started, 20, "the slow step, not a static one, was waited for")
+        self.assertEqual(code, 2)
+        self.assertIn("lint: broken", printed)
+        self.assertIn("docs: a broken link", printed, "the static step running at the failure finished")
+        self.assertIn(qg.STOPPED_NOTE, printed)
+        self.assertNotIn("slow step finished", log.read_text())
+
     def test_a_stopped_step_that_ends_a_moment_after_make_leaves_no_killer_either(self):
         # make waits for its own steps, not for what a step started, which can end a moment after it; the
         # killer kept for that held the failed gate's process for the whole grace (the owner, 2026-12-12).

@@ -125,6 +125,9 @@ leaves none and does not spend the day's mark.
   (`gate_runs.tree`, which spot now uses too), and `make gate-audit` counts, beside the runs on a tree
   an earlier run had passed, those again on a tree an earlier run had failed: one fault run again,
   where a fix loop's runs each have a new tree.
+- **Built:** (2). `step_clock.sh` notes each step as it starts (`<clock>.started`), and at the first
+  failure `quiet_gate.py --fail-fast` lets the static steps already running end, up to 90 s, before it
+  stops the rest; their failures are in the run's summary.
 
 ### 2026-12-21: make check-pr
 

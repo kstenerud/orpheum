@@ -14,7 +14,9 @@ With `--fail-fast` (make check), the first step that fails stops the run: make i
 new step after a failure but waits for the running ones, so a lint error found in seconds was
 reported only once the Go linter and the test suites had finished (the owner, 2026-10-06). The
 steps still running are stopped, and what they printed after the failure is left out of the
-summary, kept in the log. `make check-pr` runs without it: it records every step's outcome.
+summary, kept in the log. The quick static steps (STATIC_STEPS) already running are let finish first,
+up to STATIC_WAIT_SECONDS, so one run names every static fault at once: fifteen runs in an hour each
+found one, the next only on the next run (the gate audit of make check, 2026-12-21; the owner agreed). `make check-pr` runs without it: it records every step's outcome.
 
 A failed run's output is also kept as `<target>.failed.log`, which only the next failure
 replaces: a hang's diagnostic once went into the log that the passing re-run then overwrote, and
@@ -87,6 +89,10 @@ STOP_GRACE_SECONDS = 10
 # How long a stopped run's steps are given to end after make itself has: a step's shell can outlive
 # make by a moment, and the killer kept for it held the failed gate's process for the whole grace.
 STEPS_END_SECONDS = 1.0
+# The quick static steps, seconds each, which a failure elsewhere lets finish before it stops the run,
+# and for how long at most: a loaded machine's slowest of them took about 40 s.
+STATIC_STEPS = frozenset({"check-source", "check-claims", "check-docs", "check-media-names", "web-unused-check"})
+STATIC_WAIT_SECONDS = 90.0
 STOPPED_NOTE = "quiet_gate: a step failed, so the steps still running were stopped (--fail-fast)"
 
 
@@ -298,23 +304,47 @@ def run_make_shown(make_args: list[str]) -> int:
         return process.wait()
 
 
+def static_running(clock: Path | None) -> set[str]:
+    """The static steps started (clock's `.started`, step_clock.sh) and not yet ended in clock."""
+    if clock is None:
+        return set()
+    try:
+        started = set(clock.with_name(clock.name + ".started").read_text(encoding="utf-8").split())
+        ended = {line.split("\t", 1)[0] for line in clock.read_text(encoding="utf-8").splitlines()}
+    except OSError:
+        return set()
+    return (started & STATIC_STEPS) - ended
+
+
 def run_make(make_args: list[str], fail_fast: bool, env: dict[str, str] | None = None) -> tuple[int, str, str]:
     """Runs make: its exit code, its whole output, and the part a summary reads, which with
-    fail_fast ends at the first failed step, whose stopping ends the run."""
+    fail_fast ends where the first failed step stops the run, once the static steps running have ended."""
     lines: list[str] = []
-    read_up_to: int | None = None
+    read_up_to: list[int] = []
     killer: list[threading.Timer] = []
+    clock = Path(env["STEP_CLOCK"]) if env and env.get("STEP_CLOCK") else None
     with stopping_with_the_gate(lambda: subprocess.Popen(
             ["make", "--no-print-directory", *make_args], stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, start_new_session=True, env=env)) as (process, stop):
         assert process.stdout is not None
+
+        def stop_once_static_ended() -> None:
+            until = time.monotonic() + STATIC_WAIT_SECONDS
+            while static_running(clock) and time.monotonic() < until and process.poll() is None:
+                time.sleep(0.1)
+            read_up_to.append(len(lines))
+            stop(signal.SIGTERM)
+            killer.append(threading.Timer(STOP_GRACE_SECONDS, stop, (signal.SIGKILL,)))
+            killer[0].start()
+
+        stopper: threading.Thread | None = None
         for line in process.stdout:
             lines.append(line)
-            if fail_fast and read_up_to is None and STEP_FAILED.search(line):
-                read_up_to = len(lines)
-                stop(signal.SIGTERM)
-                killer.append(threading.Timer(STOP_GRACE_SECONDS, stop, (signal.SIGKILL,)))
-                killer[0].start()
+            if fail_fast and stopper is None and STEP_FAILED.search(line):
+                stopper = threading.Thread(target=stop_once_static_ended, daemon=True)
+                stopper.start()
+        if stopper is not None:
+            stopper.join()
     code = process.wait()
     # The killer is for steps that outlive the asking; when none did, it would only keep this process
     # alive for the whole grace, which held every failed make check 10 s after it said so (2026-11-20).
@@ -325,10 +355,10 @@ def run_make(make_args: list[str], fail_fast: bool, env: dict[str, str] | None =
         killer[0].cancel()
         killer[0].join()
     output = "".join(lines)
-    if read_up_to is None:
+    if not read_up_to:
         return code, output, output
     # make itself was stopped by the signal: the run failed as make's own failure does, with 2.
-    return 2, output, "".join(lines[:read_up_to]) + STOPPED_NOTE + "\n"
+    return 2, output, "".join(lines[:read_up_to[0]]) + STOPPED_NOTE + "\n"
 
 
 def main(argv: list[str]) -> int:
@@ -345,6 +375,7 @@ def main(argv: list[str]) -> int:
     log = log_path(make_args[0])
     clock = log.with_name(f"{make_args[0]}.clock")
     clock.write_text("", encoding="utf-8")
+    clock.with_name(clock.name + ".started").write_text("", encoding="utf-8")
     started, load_before, cpu_before = time.time(), gate_runs.load(), gate_runs.cpu_now()
     tree = gate_runs.tree()
     # Every step under it names this run in what it decides not to run (gate_audit.decided).

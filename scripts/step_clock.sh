@@ -17,6 +17,9 @@ target=$1
 shift
 parent=${STEP_CLOCK_STEP:-}
 start=${EPOCHREALTIME:-$(date +%s.%N)}
+# Its start, beside the clock: a step still running is one started there and not yet in the clock, for
+# which quiet_gate.py's --fail-fast waits when the step is one of the quick static ones.
+if [ -n "${STEP_CLOCK:-}" ]; then printf '%s\n' "$target" >>"$STEP_CLOCK.started"; fi
 code=0
 STEP_CLOCK_STEP=$target bash "$@" || code=$?
 printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$target" "$start" "${EPOCHREALTIME:-$(date +%s.%N)}" "$code" "${MAKELEVEL:-0}" "$parent" >>"${STEP_CLOCK:-/dev/null}"
