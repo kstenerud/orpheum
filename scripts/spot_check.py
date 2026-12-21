@@ -60,6 +60,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
+import gate_audit
 import gate_runs
 import slow_tests
 from check_stamp import working_tree_id
@@ -378,6 +379,25 @@ def journal_web_run(planned: list[Run], started: str) -> None:
             slow_tests.web("make spot", TIMINGS_SUITE[UNIT.step], started, asdict(run.why), tree)
 
 
+def say_choices(planned: list[Run], not_run: list[str]) -> None:
+    """Says why the web tests run what they do, and what is left to make check, through the gate
+    audit's record of decisions (gate_audit.decided), so an audit reads them without the output."""
+    for run in planned:
+        if run.why is not None and run.why.reason:
+            gate_audit.decided(f"spot {run.label}", run.why.reason)
+    for gap in not_run:
+        gate_audit.decided("spot", f"not run here: {gap}")
+
+
+def tree_now() -> str | None:
+    """The working tree spot runs on, for its record: a repeat on a tree a spot passed shows in the
+    gate audit (the gate audit of make spot, 2026-12-21)."""
+    try:
+        return working_tree_id()
+    except subprocess.SubprocessError:
+        return None
+
+
 def is_browser_test(path: str) -> bool:
     """Whether path is a browser-mode test, which spot leaves to make check."""
     return ".browser.test." in path
@@ -414,6 +434,7 @@ def main() -> int:
     module, importers = go_importers() if any(p.endswith(".go") for p in paths) else (go_module(), {})
     spot = plan(without_removed_packages(paths), module, importers, readers=go_test_readers(module, go_tests()))
     planned = runs(spot, module, args.base)
+    tree = tree_now()
     tested_from = slow_tests.now()
     with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(planned)))) as pool:
         results = list(pool.map(execute, planned))
@@ -424,12 +445,11 @@ def main() -> int:
         if status != 0:
             failed = True
             print(output[-4000:])
-    for gap in spot.not_run:
-        print(f"spot: not run here: {gap}")
+    say_choices(planned, spot.not_run)
     took = time.monotonic() - started
     gate_runs.record({"start": gate_runs.started_at(began), "target": "spot", "seconds": round(took),
                       "exit": 1 if failed else 0, "worktree": gate_runs.worktree(), "loadBefore": load_before,
-                      "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before), "paths": len(paths),
+                      "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before), "paths": len(paths), "tree": tree,
                       "steps": [[run.label, round(seconds, 1)] for run, _, seconds, _ in
                                 sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT],
                       **what_failed(results)})

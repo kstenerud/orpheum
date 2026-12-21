@@ -157,6 +157,12 @@ class TheReport(unittest.TestCase):
                       "    changed by: feat(web): e\n    30.0 s  web type check", page, "what changed it and what its probe ran")
         self.assertNotIn("d.ts", page, "the background probe's lookups are not the run's")
 
+    def test_it_counts_the_runs_on_a_tree_an_earlier_run_had_passed(self):
+        runs = [{**run(f"2026-12-21T0{hour}:00:00Z", 30, []), "target": "spot", "tree": tree, "exit": code}
+                for hour, tree, code in ((1, "a", 1), (2, "a", 0), (3, "a", 0), (4, "b", 0), (5, "a", 0))]
+        self.assertIn("2 ran on a tree an earlier run had passed, 60 s.", gate_audit.report("spot", runs, [], [], NOW),
+                      "a failed run's tree is no pass to keep")
+
     def test_a_type_with_no_run_that_day_has_nothing_to_audit(self):
         page = gate_audit.report("spot", [run("2026-12-19T03:00:00Z", 5, [])], [], [], NOW)
         self.assertIn("make spot: no run", page)

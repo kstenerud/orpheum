@@ -186,6 +186,20 @@ def why_probed(each: dict[str, Any]) -> str:
     return f"{why} (it was {each['lastWas']} at {each.get('lastAt', '?')[:12]})" if each.get("lastWas") else why
 
 
+def repeats(day: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The runs, of those that record their tree (spot), on a tree an earlier run had passed: work a
+    kept pass would have saved."""
+    passed: set[str] = set()
+    again = []
+    for run in sorted(day, key=lambda run: run["start"]):
+        tree = run.get("tree")
+        if tree and tree in passed:
+            again.append(run)
+        if tree and not run.get("exit"):
+            passed.add(tree)
+    return again
+
+
 def report(target: str, runs: list[dict[str, Any]], decisions: list[dict[str, Any]],
            lookups: list[dict[str, Any]], now: datetime.datetime) -> str:
     """The audit's page for target: its runs of the last day, and the slowest of them laid out."""
@@ -194,10 +208,13 @@ def report(target: str, runs: list[dict[str, Any]], decisions: list[dict[str, An
     if not day:
         return f"make {target}: no run in the day before {now:%Y-%m-%d %H:%M} UTC; nothing to audit."
     slowest = max(day, key=lambda run: run.get("seconds") or 0)
+    again = repeats(day)
     seconds = [run.get("seconds") or 0 for run in day]
     budget = slowest.get("budget")
     lines = [f"make {target}: {len(day)} runs in the last day, median {median(seconds):.0f} s, "
-             f"{sum(1 for run in day if run.get('exit'))} failed.",
+             f"{sum(1 for run in day if run.get('exit'))} failed."
+             + (f" {len(again)} ran on a tree an earlier run had passed, {sum(r.get('seconds') or 0 for r in again)} s."
+                if again else ""),
              f"The slowest: {slowest['start']} in {slowest.get('worktree')}, {slowest.get('seconds')} s"
              + (f" against a budget of {budget} s" if budget else "") + f", exit {slowest.get('exit')}, load "
              f"{slowest.get('loadBefore')} to {slowest.get('loadAfter')}.", "", "Its steps, longest first "

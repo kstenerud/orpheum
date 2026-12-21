@@ -207,6 +207,26 @@ class Wiring(unittest.TestCase):
 
 
 class Record(unittest.TestCase):
+    def test_a_runs_record_names_the_tree_it_ran_on_and_its_choices_are_recorded_for_the_audit(self):
+        from unittest import mock
+
+        import gate_audit
+        from web_tests import Why
+        recorded, said = [], []
+        web = spot_check.Run("vitest, 1 test file(s)", ["true"], why=Why(reason="the tests the changes reach"))
+        with mock.patch.object(spot_check, "changed_paths", lambda base: ["web/a.ts"]), \
+                mock.patch.object(spot_check, "plan", lambda *a, **k: spot_check.Plan(not_run=["browser tests"])), \
+                mock.patch.object(spot_check, "runs", lambda *a: [web]), \
+                mock.patch.object(spot_check, "journal_web_run", lambda *a: None), \
+                mock.patch.object(spot_check, "working_tree_id", lambda: "tree-1"), \
+                mock.patch.object(spot_check.gate_runs, "record", recorded.append), \
+                mock.patch.object(gate_audit, "decided", lambda step, why: said.append((step, why))), \
+                mock.patch.object(sys, "argv", ["spot_check.py"]), mock.patch("sys.stdout"):
+            self.assertEqual(spot_check.main(), 0)
+        self.assertEqual(recorded[0]["tree"], "tree-1")
+        self.assertEqual(said, [("spot vitest, 1 test file(s)", "the tests the changes reach"),
+                                ("spot", "not run here: browser tests")])
+
     def test_a_failed_runs_record_names_the_runs_and_the_tests_that_failed(self):
         go = spot_check.Run("go test, 1 package(s)", ["go", "test"])
         lint = spot_check.Run("go lint", ["lint"])

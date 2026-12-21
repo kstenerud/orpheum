@@ -197,8 +197,11 @@ go-warm:
 	@go list -export -deps -test ./... >/dev/null
 
 .PHONY: go-fmt
-go-fmt: ## Fail if gofumpt or gci would change a file (fix with: make fmt)
-	@golangci-lint fmt --diff ./...
+go-fmt: ## Fail if gofumpt or gci would change a file (fix with: make fmt); not again while no Go file or its settings changed
+	@$(PYTHON) scripts/area_stamp.py go-fmt $(GO_FMT_READ) -- golangci-lint fmt --diff ./...
+# What the formatters read: every Go file, the module's path (gci's grouping) and their settings
+# (the gate audit of make check-turn, 2026-12-21; the owner's go the same day).
+GO_FMT_READ := '*.go' go.mod .golangci.yml
 
 # golangci-lint holds one lock for every run on the machine, and refuses to start beside another
 # run (make check's go-speculative, another worktree's gate, the Stop hook beside a commit's):

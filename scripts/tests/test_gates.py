@@ -409,6 +409,16 @@ class Generated(unittest.TestCase):
         self.assertNotIn("web/packages/sdk/src/client.ts", reads["generate-api"], "the SDK's own sources are not its input")
 
 
+    def test_the_go_format_check_runs_again_on_any_go_file_or_its_settings_and_on_nothing_else(self):
+        reads = self.read_by("GO_FMT_READ")
+        tracked = subprocess.run(["git", "ls-files", "--", "*.go"], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.splitlines()
+        self.assertEqual({path for path in tracked} - reads, set(), "a Go file it does not read would keep a stale pass")
+        self.assertLessEqual({"go.mod", ".golangci.yml"}, reads)
+        self.assertEqual({path for path in reads if path.startswith(("web/", "docs/"))}, set())
+        self.assertRegex((ROOT / "Makefile").read_text(), r"go-fmt:.*\n\t@\$\(PYTHON\) scripts/area_stamp\.py go-fmt \$\(GO_FMT_READ\) --")
+
+
 class CommitLint(unittest.TestCase):
     def lint(self, subject: str, body: str = "") -> list[str]:
         return [p.rule for p in lc.lint([lc.Commit("0" * 40, subject, body)])]

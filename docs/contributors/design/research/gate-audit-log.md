@@ -59,6 +59,9 @@ leaves none and does not spend the day's mark.
   2. If (1) shows repeats are common: keep a passing vitest set keyed by the working tree, as
      `area_stamp` does for make check's steps, so a commit's spot right after a passing one skips
      it. Up to ~2600 s a day at today's rate, likely much less.
+- **Built** (the owner, 2026-12-21: "agreed to your proposals"): (1). A spot run's record holds its
+  `tree`, its choices go through `gate_audit.decided`, and `make gate-audit` counts the runs on a tree
+  an earlier run had passed. (2) waits on what that count shows.
 
 ### 2026-12-21: make check-turn
 
@@ -74,3 +77,5 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** put `go-fmt` behind `area_stamp` keyed on the Go tree and
   `.golangci.yml`, as `web-format-check` is on `web`. Saves ~20 s of a turn's run whenever no Go file
   changed, much of the day's 279 s.
+- **Built** (the owner, 2026-12-21): `go-fmt` runs under `area_stamp` on `GO_FMT_READ` (every
+  `*.go`, `go.mod`, `.golangci.yml`).
