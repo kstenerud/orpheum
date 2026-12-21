@@ -65,7 +65,9 @@ class WebTestsTest(unittest.TestCase):
             ran.append(command)
             return mock.Mock(returncode=code["now"])
 
-        with self.repo.cwd(), mock.patch.object(web_tests.subprocess, "run", side_effect=run):
+        said: list[str] = []
+        with self.repo.cwd(), mock.patch.object(web_tests.subprocess, "run", side_effect=run), \
+                mock.patch.object(web_tests.gate_audit, "decided", lambda step, why: said.append(why)):
             self.assertEqual(web_tests.main([]), 1)
             code["now"] = 0
             self.assertEqual(web_tests.main([]), 0)
@@ -75,6 +77,10 @@ class WebTestsTest(unittest.TestCase):
         self.assertEqual(ran[:2], [web_tests.WHOLE_SUITE, web_tests.WHOLE_SUITE], "no pass recorded yet: all")
         self.assertEqual(len(ran), 3)
         self.assertEqual(ran[2][len(web_tests.RELATED)], "apps/web/src/a.ts")
+        self.assertEqual(said[:3], ["every test: no record of a pass", "every test: no record of a pass",
+                                    "nothing it reads changed since it last passed; not run again"],
+                         "each choice recorded for the gate audit")
+        self.assertTrue(said[3].startswith("only the tests the changes since the nearest pass reach: "), said[3])
 
     def test_a_tree_another_worktree_passed_is_measured_from_the_nearest_pass(self) -> None:
         # The record is shared by every worktree: with one tree kept, the lead's checkout and an agent's

@@ -29,6 +29,7 @@ class E2EReached(unittest.TestCase):
         self.asked: list[dict] = []
         self.ran: list[list[str] | None] = []
         self.journalled: list[tuple] = []
+        self.said: list[str] = []
 
     def gate(self, reached: list[str] | None = None, status: int = 0) -> int:
         def scope_of(**given):  # type: ignore[no-untyped-def]
@@ -40,7 +41,8 @@ class E2EReached(unittest.TestCase):
             return status
         def journal(*given):  # type: ignore[no-untyped-def]
             self.journalled.append(given)
-        with self.repo.cwd(), mock.patch("builtins.print"), mock.patch.object(e2e_reached.slow_tests, "web", journal):
+        with self.repo.cwd(), mock.patch("builtins.print"), mock.patch.object(e2e_reached.slow_tests, "web", journal), \
+                mock.patch.object(e2e_reached.gate_audit, "decided", lambda step, why: self.said.append(why)):
             return e2e_reached.main(scope_of=scope_of, run_tests=run_tests)
 
     def test_before_any_pass_it_asks_from_the_maps_commit_and_a_pass_is_recorded_a_failure_not(self) -> None:
@@ -52,6 +54,16 @@ class E2EReached(unittest.TestCase):
         self.assertEqual(self.gate(), 0)
         self.assertEqual(len(self.asked), 2, "nothing changed since the pass: not asked, not run")
         self.assertEqual(len(self.ran), 2)
+
+    def test_what_it_chose_to_run_and_why_is_recorded_for_the_gate_audit(self) -> None:
+        self.gate()
+        self.repo.write({CLIENT: "export const a = 2;\n"})
+        self.gate(reached=["shell.spec.ts"])
+        self.repo.write({CLIENT: "export const a = 3;\n"})
+        self.gate(reached=[])
+        self.assertEqual(self.said, ["every end-to-end test, both passes: by the map",
+                                     "1 end-to-end test(s) or spec(s), both passes: by the map",
+                                     "by the map; none run"])
 
     def test_a_change_the_browser_tier_does_not_read_runs_nothing(self) -> None:
         self.gate()

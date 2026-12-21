@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gate_audit  # noqa: E402
 import impact  # noqa: E402
 from area_stamp import stamp_path  # noqa: E402
 from check_stamp import working_tree_id  # noqa: E402
@@ -104,13 +105,13 @@ def main(scope_of=impact.browser_scope, run_tests=run) -> int:
     seen = Why()
     tests, why = scope(tree, passed_trees(stamp), scope_of, seen)
     if tests == []:
-        print(f"{STEP}: {why or 'no end-to-end test reaches what changed'}; none run")
+        gate_audit.decided(STEP, f"{why or 'no end-to-end test reaches what changed'}; none run")
         record_pass(stamp, tree)
         return 0
     if tests is None:
-        print(f"{STEP}: every end-to-end test, both passes: {why}", flush=True)
+        gate_audit.decided(STEP, f"every end-to-end test, both passes: {why}")
     else:
-        print(f"{STEP}: {len(tests)} end-to-end test(s) or spec(s), both passes: {why}", flush=True)
+        gate_audit.decided(STEP, f"{len(tests)} end-to-end test(s) or spec(s), both passes: {why}")
     began = slow_tests.now()
     status = run_tests(tests)
     seen.run, seen.reason = ("whole" if tests is None else "reached"), why

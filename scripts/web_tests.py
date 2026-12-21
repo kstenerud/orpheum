@@ -65,6 +65,7 @@ from check_stamp import working_tree_id  # noqa: E402
 from impact import WEB_SOURCE, web_sources  # noqa: E402
 from revert_red_dependents import web_source_readers  # noqa: E402
 
+import gate_audit  # noqa: E402
 import slow_tests  # noqa: E402
 
 WEB = "web"
@@ -312,18 +313,18 @@ def main(argv: list[str] | None = None) -> int:
     if stamp.exists():
         command = nearest_command(passed_trees(stamp), tree, root, suite, why)
         if command is None:
-            print(f"{suite.step}: nothing it reads changed since it last passed; not run again")
+            gate_audit.decided(suite.step, "nothing it reads changed since it last passed; not run again")
             return 1 if arguments.due else 0
     else:
         command, why.run, why.reason = suite.whole, "whole", "no record of a pass"
     if arguments.due:
         return 0
     if command == []:
-        print(f"{suite.step}: the changes since the nearest pass reach none of its tests")
+        gate_audit.decided(suite.step, "the changes since the nearest pass reach none of its tests")
         record_pass(stamp, tree)
         return 0
-    if command is not suite.whole:
-        print(f"{suite.step}: only the tests the changes since the nearest pass reach")
+    gate_audit.decided(suite.step, f"every test: {why.reason}" if command is suite.whole
+                       else f"only the tests the changes since the nearest pass reach: {why.reason}")
     with browser_lock(arguments.lock) if arguments.lock else contextlib.nullcontext(True) as held:
         if not held:
             return 1

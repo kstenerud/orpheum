@@ -79,3 +79,18 @@ leaves none and does not spend the day's mark.
   changed, much of the day's 279 s.
 - **Built** (the owner, 2026-12-21): `go-fmt` runs under `area_stamp` on `GO_FMT_READ` (every
   `*.go`, `go.mod`, `.golangci.yml`).
+
+### 2026-12-21: make check-browser
+
+- **Runs:** 10 in the day to 05:00 UTC, median 90 s, 1 failed. The slowest, 350 s at a load of 5.5:
+  the browser-mode tests 189 s, then the end-to-end specs the change reached 161 s, one after the
+  other by design (mk/turn.mk: beside a cold build their Firefox failed to connect). Three runs took
+  0 s and two under 15 s: both steps' kept passes held.
+- **Needed, or tossed?** Not answerable: each step says why it ran all, some or none of its tests,
+  but only in `check-browser-verbose.log`, which the next run overwrites; the slowest run's is gone.
+  The 350 s run and the one after (347 s) ran 1.5 hours apart with both steps at their usual whole
+  lengths, which fits a change reaching most tests, or no pass to measure from; which, the record
+  cannot say.
+- **Built** (the instrumenting the owner asked for, 2026-12-21, as at the other steps that choose how
+  much to run): `web_tests.py` and `e2e_reached.py` say their choice through `gate_audit.decided`,
+  and a whole run now says why (`every test: no record of a pass`). No gate's behaviour changed.
