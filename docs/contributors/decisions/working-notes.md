@@ -40719,9 +40719,57 @@ R30–R35.
 D740 §4 (Host from here), D740 §6 (notices of others' actions), D388 and D384 §2 (Stop casting
 brings the film back here at the receiver's place) stand and agree with the rulings.
 
-**Proven by:** nothing yet; each slice names its tests as it lands.
+**Proven by:**
+- 1: `session-output.test.ts`'s "1: goes to the screen once it accepts the cast, the film playing here
+  until then", "8: is the output's alone: a session's end moves nothing" and its "the company (D752)";
+  `session-store.test.ts`'s "tells its listeners as what it reads changes, and not for a snapshot
+  saying the same"
+- 2: `app-bar.test.tsx`'s "the bar of what plays draws on every page of the shell, its code come after
+  the page's (D752 §2)"; `now-playing.test.tsx`'s "empties the idle bar by its ×: the last thing played
+  hidden on the server, the pill alone after (D766 §B13)"
+- 3: `now-playing.test.tsx`'s "shows a cast's bar in its four parts: ×, the film, where and how far,
+  opening its remote; ▶ alone for a film; the pill lit with the screen (D766 §1–§3)";
+  `session-chip.test.tsx`'s "names the screen it plays on, lit"; `session-parts.browser.test.tsx`'s
+  "presses every chip, note button and pad button over 44 px at least"
+- 4: `now-playing.test.tsx`'s "opens the session sheet by the pill, over the page, which stays: where
+  it plays and Stop casting, which ends the cast and turns the bar idle, the sheet staying open (D752
+  §4)", "opens the session sheet at its top by the idle bar's pill, with nothing playing and alone:
+  the sheet, not straight onto the invite (D752 §4, D766 §3)" and "draws the invite inside the session
+  sheet, in Watching with's place, the sheet staying open, and Cancel brings Watching with back (D752
+  §4)"; `cast-start-sign.test.tsx`'s "has the pill over the film open the session sheet at Playing on,
+  the page staying where it is"; VQ506
+- 5: `google-cast.test.tsx`'s "is the one row of the browser's own list, Chromecast…, though AirPlay
+  is offered too (D740 §1)"; `airplay-entry.test.tsx`'s "says the film plays on AirPlay, asking no
+  grant, with AirPlay controls, which shows AirPlay's picker and no Stop (D523 §6)"
+- 6: `cast-devices-open.test.tsx`'s "shows a device's new name the moment the server says the devices
+  changed, the menu open"; TestLive_APersonsOpenPagesAreToldTheirDevicesChanged;
+  `live-connection.test.ts`
+- 7: TestHub_AGuestStartsWithNoControlAtEveryJoin, TestHub_TheHostGivesAndTakesAGuestsControlAtOnce,
+  TestHub_OnlyTheHostGivesRightsAndOnlyToAGuestWhoIsIn; `play-group-no-controls.test.tsx`'s "tells
+  them they can now control playback as the host gives it, and nothing at a join with none"; VQ506
+- 8: TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights; `google-cast.test.tsx`'s "asks its
+  grant by the guest's membership, signed in as no one, hands it over with the membership's locator,
+  and asks for no route a guest is refused"
+- 9: `title-starts.test.tsx`'s "is Play alone, one link and no picker, while nothing is on and its
+  person has not started it", "says Open remote while a receiver has taken a cast of it" and "says
+  Open player while the session this tab hosts plays it, and Play while it plays another"
+- 10: `title-starts.test.tsx`'s "plays its own film on the cast's device, not its remote, saying Play
+  on it, while another film is cast (R31)"; `now-playing.test.tsx`'s "shows a ready receiver with
+  nothing playing as the idle bar, its pill naming the screen"
+- 11: `session-output.test.ts`'s "6: shows the person invited at once as the host makes their link";
+  TestHub_ALinkMadeSaysTheJoinOrderItsPersonTakes; `now-playing.test.tsx`'s "shows the cast and the
+  session both while this tab casts the session it hosts: where it plays, and together, invited
+  (D766 §3)"
+- 12: `session-output.test.ts`'s "2: gives up at 30 s with no answer, the film still here as it
+  played, and ends the cast"; `player-hand-over.test.tsx`'s "counts down the 30 s from when it was
+  asked, the film playing here meanwhile"; `cast-hand-over-note.test.tsx`
+- 13: TestCast_AResumeCastStoppedBeforeItsCasteeSaysAnythingAnswersTheResumePoint,
+  TestCast_ACastStandsWhereItWasHandedOrWhereItsStopLeftIt; `play-castee-ends.test.tsx`
+- 14: `player-back.test.tsx`'s "on a television, whose browser says it has picture-in-picture, leaves
+  the player and asks for none (D752 §14)"; `player-overlay-signs.test.tsx`'s "draws the pill in the
+  top row on a television, none in the buttons row"; VQ521, VQ510
 
-**Status:** decided, not built.
+**Status:** built (2026-12-21). §2's bar after × amended by D766 §5, and a television draws no bar (D766); §3's two chips, and §4's opening at each chip's section, amended by D766 §3's one pill, the status blue kept; §10's idle bar's Play on amended by D766 §2; §9's From the start dropped by the owner (2026-12-20), Play alone standing.
 
 ## D753 — The UI revamp's player and full screen: the bar expanded, one way out, the pad as the remote, and controls that stay while paused, amending D701 §1 and §3, D548 and D555 §8
 
@@ -40744,9 +40792,27 @@ What is built already and stays: the controls hide 3 s after the last move and n
 is open or the timeline held (R54); offers show while the rest is hidden (R56); the Media Session's
 handlers exist (R90), and the control set is registered with them.
 
-**Proven by:** nothing yet; each slice names its tests as it lands.
+**Proven by:**
+- 1: `player-overlay-state.test.ts`'s "holds all of it while the film is paused, however it was shown
+  (R54)"; `player-overlay-pause.test.tsx`'s "stays while the film is paused, and hides on its time once
+  it plays again (R54)"
+- 2: `player-back.test.tsx`'s "from a film playing alone, puts it in picture-in-picture, keeps it
+  playing there and leaves the player" and "where the browser has no picture-in-picture, leaves the
+  player, the film stopped there with its place kept"; `picture-in-picture-kept.test.tsx`'s "pauses
+  the film as its window is closed…"; VQ522
+- 3: `page-controls.test.tsx`'s "is the remote's pad under the film, nothing over it: …";
+  `play-castee-layout.browser.test.tsx`'s "lays a phone upright out as one column, the pad at the
+  bottom under the offer area, Play 60 px and the others 48 px (R43), Mute pressed in the status
+  blue"; `control-set.test.ts`'s "draws the bar as a part of the pad, in the same order (R43)";
+  `play-castee-controls.test.tsx`'s "draws no How it plays, the receiver's state come back or not
+  (R44)"
+- 4: `input-player.browser.test.tsx`'s "walks its buttons by Right to Full screen, the film not
+  seeking" and "walks up from the buttons row's end, Full screen, to the top row and back down to it,
+  by the arrows alone"; `player-overlay-signs.test.tsx`'s "draws the pill in the top row on a
+  television, none in the buttons row"; VQ504
+- 5: VQ504
 
-**Status:** decided, not built.
+**Status:** built (2026-12-21). §2 amended by D764 (Document picture-in-picture) and D766 §2 (closing picture-in-picture pauses).
 
 ## D754 — The UI revamp's sound, menus and quality: voices against the film, two menus, an admin's file timing for everyone, and a network marked limited on the device, amending D537
 
@@ -40779,9 +40845,31 @@ R60–R63 of [rulings.md](../design/research/ui-revamp-2026-12-19/rulings.md).
    is ⚙'s last row and is in You, every person's; For testers, every person's too, is the row
    above it; Play in a bare player goes to the Debug drawer (D755 §4).
 
-**Proven by:** nothing yet; each slice names its tests as it lands.
+**Proven by:**
+- 1: `voices-balance.test.ts`'s "scales the voices and never the film (D768 §2)"; VQ527
+- 2: `sound-menu.test.tsx`'s "keeps the range chosen for the device, then asks for the film again to
+  make its sound at it"; `player-menus.test.tsx`'s "holds the sound under ⚙ › Sound, its value the
+  boost where on: the boost, no levelling, always on, and no device timing, This device's (R61, R62,
+  D754 §2)"; TestLoudness_LevellingIsAlwaysOnWhateverWasKept
+- 3: TestFileSoundOffset_AnAdminsIsEveryPersonsAndAPersonKeepsNoneOfTheirOwn,
+  TestSoundOffset_EveryonesHoldsForEveryPersonAndAnOldOwnIsReadByNothing,
+  TestMigrate_APersonsOwnSoundOffsetIsGoneAfterStep0121; `sound-menu.test.tsx`'s "shows anyone but an
+  admin no file timing, nor a way to keep their own"; `this-device.test.tsx`'s "sets this device's
+  Audio delay from the offset kept with it, and keeps a step with it (R62)"; VQ513
+- 4: TestFilePreferences_ASubtitleOffsetIsKeptPerPersonAndFileAndTheNextPlaybackStartsWithIt;
+  `player-menus.test.tsx`'s "steps the subtitles' timing in 💬 while a subtitle is on, by 0.1 s, the
+  menu open for the next step, and Reset puts it in step (R61)"
+- 5: `data-cap.test.ts`'s "keep the person's word on this device alone where the core names no
+  network"; `player-menus-more.test.tsx`'s "says a network the core remembers as limited, and forgets
+  it for the person at Forget (D769 §3, R63)"; VQ528
+- 6: `player-menus.test.tsx`'s "shows a guest ⚙ too (D754 §6)"
+- 7: `player-menus.test.tsx`'s "holds the rest under ⚙: For testers, then Report a problem last, no
+  Start over nor any sound or subtitle setting (D754 §7)"; `player-menus-more.test.tsx`'s "orders ⚙
+  as the spec does: Quality, then Report a problem, no Start over, the subtitles' timing gone to
+  Subtitles and How it plays to the Debug drawer (R72, D754 §7)"; `debug-tools.test.tsx`'s "are drawn
+  into the drawer's panel, never in place, and nowhere without one"
 
-**Status:** decided, not built.
+**Status:** built (2026-12-21). §1 settled by D768; §5 amended by D769 §3.
 
 ## D755 — The UI revamp's audience and navigation: viewers see films, admins one Server entry, and the rail and tabs without Search until it is designed, amending D722 §6, §8, §9 and §10, and the rail's and tabs' lists
 
@@ -40803,9 +40891,26 @@ R70–R72, R80–R82, R90 and R91 of [rulings.md](../design/research/ui-revamp-2
    its tools in one Debug drawer. Report a problem and For testers stay every person's (D754 §7);
    the owner: *"A bug report should be a user-level thing, not an admin-level thing."*
 
-**Proven by:** nothing yet; each slice names its tests as it lands.
+**Proven by:**
+- 1: `navigation-tabs.test.tsx`'s "stands at the bottom in place of the rail: Home, Libraries and You,
+  however many libraries the person reaches (D755 §1)"; `navigation-places.test.ts`'s "show five
+  favorites at most, however much room there is, and fewer in less";
+  `navigation-television.test.tsx`'s "stands in place of the banner: Home, the favorites and
+  Libraries, then Server and You, the person's circle, each an icon named, and no Menu (D755 §1)";
+  `navigation-rail.browser.test.tsx`'s "has You at the closed rail's foot as an item as tall as Home's,
+  the person's circle an icon's size centred under Home's icon (D755 §1)"; VQ520, VQ521
+- 3: `navigation-rail.test.tsx`'s "is a sign on Server's icon while something needs them, Server
+  saying how much, with no place of its own, and the same sign in the panel" and "are led to by the
+  rail's You, the person's circle at its foot, a link and no menu, marked on any of them (D755 §1)";
+  `navigation-tabs.test.tsx`'s "marks You while something needs an admin, the tab saying how much,
+  Server being no tab but a row of You's (R81)"; `title-starts.test.tsx`'s "is Play alone, one link
+  and no picker, while nothing is on and its person has not started it"
+- 4: `debug-tools.test.tsx`'s "are turned on by an admin on Server › Developer, kept on this device
+  alone" and "are not offered to a viewer, nor shown to one on a device whose switch is on";
+  `navigation-places.test.ts`'s "are Account, This device, Library ordering, Report a problem and
+  Switch user, a rail's and a television's alike (R82)"; VQ510
 
-**Status:** decided, not built.
+**Status:** built (2026-12-21); §2 is not built: Search is a later batch, by design.
 
 ## D756 — The UI revamp is built for speed, not kept usable between slices: a new part replaces the old one where it lands, slice 1 runs beside slice 0, and slices 2 and 4 are one, amending the revamp's playbook order
 
