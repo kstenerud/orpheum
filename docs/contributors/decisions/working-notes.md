@@ -41618,16 +41618,16 @@ or else it would look weird.").
     not say Resume (D743 §4 stands; the owner, the same day).
 
 **Proven by:**
-- 1: web/apps/web/src/now-playing.test.tsx ("draws a television's bar as what plays and the pill, no transport and no ×, its pill out of the page's arrows and opening the session sheet (D774 §1)"); web/apps/web/src/now-playing.test.tsx ("draws a television's idle bar as its pill alone, out of the page's arrows, reading no last thing played (D774 §1)"); web/apps/web/src/navigation-television.test.tsx ("stands at the foot of a page with the navigation, its pill out of the page's arrows, and on no Play page, whose overlay has the pill"); web/apps/web/src/navigation-television.browser.test.tsx ("draws the bar of what plays beside the rail inside the safe margins on $name, the page kept clear of it and its arrows never reaching it (D774 §1)")
+- 1: as D777 amends it: web/apps/web/src/now-playing.test.tsx ("draws a television's bar as the computer's: ×, what plays one press to the remote, the transport and the pill, each in the page's arrows (D777 §1, §2)"); web/apps/web/src/navigation-television.test.tsx ("stands at the foot of a page with the navigation, its pill in the page's arrows, and on no Play page, whose overlay has the pill")
 - 2: web/apps/web/src/play-group-shell.test.tsx ("waits on the Play page where they are as the group's film stops, never sent to /together, the stage saying so (D774 §2)"); web/apps/web/src/together-end.test.tsx ("takes a guest's Play page to the page they had before the host played anything")
-- 4: web/apps/web/src/play-group-over.test.tsx ("offers a guest by link alone the server's sign-in from the page as the session ends (%s), and a reload shows the sign-in (D774 §4)"); web/apps/web/src/loader-path-refused.test.tsx ("shows nothing over a guest by link whose session ended here, their spent membership refused as they asked (D774 §4)")
+- 4: its way on amended by D778 §4, proven there; web/apps/web/src/loader-path-refused.test.tsx ("shows nothing over a guest by link whose session ended here, their spent membership refused as they asked (D774 §4)")
 - 5: web/apps/web/src/player-menus-more.test.tsx ("names each rung's height with its GB per hour, and of two rungs that say the same lists one, the higher (D774 §5)"); web/packages/player/src/abr-data-cap.test.ts ("each say its picture's height where its playlist gives one, none where it does not")
 - 6: web/apps/web/src/title-starts.test.tsx ("says Resume from the point, alone, where its person stopped partway"); web/apps/web/src/title-starts.test.tsx ("draws Resume from in words after Play's triangle where its person stopped partway")
-- 7: web/apps/web/src/play-group-no-controls.test.tsx ("says the host controls the film where the guest's link gives no play and pause"); web/apps/web/src/play-group-no-controls.test.tsx ("says nothing of who controls it where the guest's link gives play and pause"); web/apps/web/src/play-group-no-controls.test.tsx ("keeps the film's tracks in For testers, out of view under the film"); web/apps/web/src/together-news.test.tsx ("says where the leading screen plays from to the host, and nothing of it to a guest, their player following it (D774 §7)")
+- 7: web/apps/web/src/play-group-no-controls.test.tsx ("says the host controls the film in the overlay, under its way up, where the guest's link gives no play and pause"); web/apps/web/src/play-group-no-controls.test.tsx ("says nothing of who controls it where the guest's link gives play and pause"); web/apps/web/src/play-group-no-controls.test.tsx ("keeps the film's tracks in For testers, out of view under the film"); web/apps/web/src/together-news.test.tsx ("says where the leading screen plays from to the host, and nothing of it to a guest, their player following it (D774 §7)")
 - 8: web/apps/web/src/player-menus.test.tsx ("opens on a press alone, never on a hover, its slider a stop of its own"); web/apps/web/src/player-menus.test.tsx ("holds the sound in 🔊, not ⚙: the boost, no levelling, always on, and no device timing, This device's (R61, R62, D754 §2, D774 §8)"); web/apps/web/src/sound-menu.test.tsx ("is in 🔊 and not ⚙, and 🔊 with nothing in it for anyone but an admin is not drawn (D774 §8, §12)"); web/apps/web/src/volume-row.browser.test.tsx ("lie across, the film's and the voices' each wider than tall, the voices' starting where the film's does"); web/apps/web/src/player-menus.browser.test.tsx ("opens nothing as a mouse rests on it, and opens at its press, staying open as the mouse leaves"); VQ537
 - 12: web/apps/web/src/control-set.test.ts ("shows 🔊's Sound on a television, a touch screen and where the page cannot set the volume, never on a cast's receiver (D774 §12)"); web/apps/web/src/player-menus.test.tsx ("holds the Sound rows alone where the overlay shows no volume, as on a television or a touch screen"); web/apps/web/src/player-menus.test.tsx ("draws 🔊 before 💬 where the overlay shows the volume, and not where nothing in it applies"); web/apps/web/src/cast-remote-range.test.tsx ("is offered in 🔊 as the receiver says its range, and a range chosen is sent to the receiver"); VQ536; VQ538
 
-**Status:** §2, §4, §5, §6, §7, §8 and §12 built (2026-12-21; §2's bar saying the session is §1's); §1 part built: the television's bar, out of the page's arrows (2026-12-21), since amended by D777, whose build replaces it; §3, §9, §10 and §11 not built (§3 and §11 keep what is built).
+**Status:** §2, §4, §5, §6, §7, §8 and §12 built (2026-12-21; §2's bar saying the session is §1's); §1's bar replaced by D777's, built (2026-12-21); §3, §9, §10 and §11 not built (§3 and §11 keep what is built).
 
 ## D775 — An arrow goes to the nearest control in its line, keeping its place across a straight run, never to what a container remembers, amending D730 §1, §2 and §5 and D732 §3
 
@@ -41693,7 +41693,7 @@ short period where a link is outstanding? Then if we shrink the URL enough, the 
 simpler and can be smaller", and "it comes down to how small we can make the QR code while still
 remaining secure enough. And if it turns out we have extra room because of the next jump in QR
 size, then we use those extra bits as well." Given the lead's plan: "yes go ahead with the plan and
-review". **Not built; a security review of §4 comes first (§7).**
+review". A security review of §4 came first (§7), and amended it (§9–§12).
 
 **Why.** A claimed core's link is `https://<coreId>.orpheum-client.com/together#<coreId>.<secret>.<fingerprint>`,
 about 190 characters, a 53×53 QR at level M. Of it, the coreId after `#` repeats the origin's
@@ -41797,6 +41797,21 @@ two of them blocking. The owner: "I agree with your proposal", which is §9–§
 The review's record of what reads today's form (both parsers, the fragment's readers, the writers,
 the test vectors, safe32's dashed writer) is the build's checklist, kept in its brief.
 
+**Proven by:**
+- 1: `TestLink_IsMadeAtTheDiscoverysClientElseTheAskingPage`; `TestOwnLink_IsTheLinkThePersonRegisteredBy`; `TestLink_IsReadBackAsWrittenInEitherCase`; web/apps/web/src/router.test.ts ("routes a link's one letter in either case, as an upper-case QR opens it (D776 §1, §3)"); web/apps/web/src/discovery-gate.test.tsx ("reaches a link's core as the page loads, no click asked")
+- 2: `TestNewSecret_Is145BitsOfSafe32`; `TestSecret_IsWrittenWithoutDashesAndReadToOneForm`
+- 3: web/apps/web/src/qr-code.test.ts ("is 33×33 for the production origin, written in modes, where bytes throughout are 41×41"); web/apps/web/src/router.test.ts ("routes a link's one letter in either case, as an upper-case QR opens it (D776 §1, §3)"); `TestHandler_ServesALinksLetterInEitherCase`
+- 4: as §9–§12 amend it: `TestSignal_AnOfferThroughALinkIsAnsweredWithTheLinksProofOfTheKey`; web/apps/web/src/discovery-gate-link-proof.test.tsx ("takes an answer whose key the link proves, and connects pinning that key")
+- 5: `TestLink_AnythingElseIsRefused`; web/packages/sdk/src/link.test.ts ("refuses the old form, another path, a query and a bad secret")
+- 6: VQ539
+- 8: as D778 §1–§2 amend it: `TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds`; `TestLinkFailures_TheCoreCountsTheHoursWrongSecretsAndLimitsNothingByThem`
+- 9: `TestCanonicalOrigin_IsOneFormOfTheOrigin`; web/apps/web/src/loader-config.test.ts ("locates by the link's hash, read in either case, and by no core's id"); web/apps/web/src/loader-pages.test.tsx ("starts a link at one origin with the core its locate found, and the key kept for it (D776 §9, §11)"); web/apps/web/src/loader-main-one-origin.test.tsx ("runs as the linked core's client origin, forgetting the core it held before (D603)")
+- 10: `TestLinkProof_ProvesTheCoresKeyToTheLinksHolder`; web/apps/web/src/loader-run-client.test.ts ("takes the key the core proves by the link, asked with the link's hash and a fresh nonce"); web/apps/web/src/loader-link-proof.test.tsx ("runs the client under the key the core proves by the link")
+- 11: web/apps/web/src/discovery-gate-link-proof.test.tsx ("takes an answer whose key the link proves, and connects pinning that key"); web/apps/web/src/discovery-gate-rekey.test.tsx ("takes the answer of the key the core's chain proves, and keeps the core by it"); `TestLinkRoot_IsTheLiveLinksRootByItsLocateHash`
+- 12: `TestLinkRoot_DerivesTheVectors`; `TestSignal_AnOfferThroughALinkIsAnsweredWithTheLinksProofOfTheKey`; web/packages/sdk/src/discovery.test.ts ("refuses an answer of two DTLS fingerprints by a fingerprint the client holds too, not by a link alone (D776 §12)")
+
+**Status:** built (2026-12-21), "feat(discovery): every link is its origin, one letter and a 145-bit secret, and the core proves itself by it (D776)" and "feat(web): every link is its origin, one letter and a 145-bit secret, and the client checks the core's proof by it (D776)"; §8 amended by D778 before it shipped; §6's camera check waits as VQ539; §7 is not built, being the order of the work, none of the code's.
+
 ## D777 — A television's bar is the computer's, its controls in the arrows, amending D774 §1
 
 **Decided by the owner** (2026-12-21), on seeing the slim bar D774 §1 built ("feat(web): a television
@@ -41820,6 +41835,14 @@ desktop").
 3. **Talk shows only where the television has a microphone.**
 4. **The bar still covers no focused control:** the page keeps room at its foot as tall as the bar
    (`coversBottomAttribute`).
+
+**Proven by:**
+- 1: web/apps/web/src/navigation-television.browser.test.tsx ("reaches the bar's controls by the arrows: Down from the page into it, Right and Left along it, Up back to the page (D777 §1)"); web/apps/web/src/navigation-television.browser.test.tsx ("enters the bar by Right from the open panel's last row, level with it, the panel closing (D775 §1, D777 §1)"); web/apps/web/src/navigation-rail.browser.test.tsx ("goes into the bar of what plays at Right from its last item, You, at the window's foot as the bar is (D775 §1, D777 §1)")
+- 2: web/apps/web/src/now-playing.test.tsx ("draws a television's bar as the computer's: ×, what plays one press to the remote, the transport and the pill, each in the page's arrows (D777 §1, §2)"); web/apps/web/src/now-playing.test.tsx ("shows the last thing played on a television's idle bar, with ▶, its pill in the page's arrows (D777 §2)"); web/apps/web/src/navigation-television.browser.test.tsx ("draws the bar of what plays as the computer's beside the rail inside the safe margins on $name, in the television's unit, the page kept clear of it (D777 §2)")
+- 3: web/apps/web/src/now-playing-talk.test.tsx ("shows on a television's bar, %s, where the television has a microphone (D777 §3)")
+- 4: web/apps/web/src/navigation-television.browser.test.tsx ("draws the bar of what plays as the computer's beside the rail inside the safe margins on $name, in the television's unit, the page kept clear of it (D777 §2)"), whose page keeps room at its foot as tall as the bar; web/apps/web/src/navigation-tabs.browser.test.tsx ("shows a poster an arrow moves down to whole above the bar of what plays standing over the tabs, the higher of the two")
+
+**Status:** built (2026-12-21), "feat(web): a television's bar is the computer's, its controls in the arrows" and "fix(web): Right from the rail's foot goes into the bar of what plays".
 
 ## D778 — A wrong link secret is a plain 404, and its address gets nothing else for 5 seconds; a guest by link whose session ends is told so and goes where a dead end goes, amending D776 §8 and D774 §4
 
@@ -41857,6 +41880,14 @@ dead-end paths. Once the orpheum home page is up, all dead-end paths will lead t
    page under it having nowhere to go. **Its words say why, and no longer "You can close this
    page."** (the owner, 2026-12-21: "yes you can drop the text"), its OK being the way on: a Watch
    Together guest's ended page drops the sentence D675 §11 added to a page with nowhere to go.
+
+**Proven by:**
+- 1: `TestLinkFailures_OneWrongSecretMakesItsAddressWaitFiveSeconds`; `TestLinkFailures_AWrongSecretIs404AndItsAddressGetsOnly404ForFiveSeconds`
+- 2: `TestLinkFailures_TheCoreCountsTheHoursWrongSecretsAndLimitsNothingByThem`; web/apps/web/src/system.test.tsx ("the System page says how many links did not work in the last hour (D778 §2)"); web/packages/sdk/src/discovery.test.ts ("locates a core by a link's hash alone, naming no core (D778 §2)")
+- 3: web/apps/web/src/loader-run-client.test.ts ("tells a core that finds no link by its hash as not found (D778 §3)"); web/apps/web/src/loader-pages.test.tsx ("says a link at its own origin does not work, going nowhere"); web/apps/web/src/register.test.tsx ("says as it opens that a link no longer works, and offers nothing to fill in (D466, D778 §3)"); web/apps/web/src/together-join.test.tsx ("tells a guest whose link no longer works to ask for another, in the words every such link is told in (D346, D778 §3)")
+- 4: web/apps/web/src/play-group-over.test.tsx ("tells a guest by link alone in a dialog that the session ended (%s), whose OK goes where every dead end goes (D778 §4)"); web/apps/web/src/play-group-over.test.tsx ("goes on as OK does where a guest by link closes the dialog by Escape, the page under it having nowhere to go (D778 §4)"); web/apps/web/src/play-group-over.test.tsx ("keeps Join again, and no dialog, for a guest by link sent away for the host's connection (D778 §4)")
+
+**Status:** built (2026-12-21), with D776, and "feat(web): a guest by link whose session ends is told so in a pop-up, whose OK leaves for where dead ends go".
 
 ## D779 — A reach that failed for other than the network says so and never blames the network, amending D398 §3
 
