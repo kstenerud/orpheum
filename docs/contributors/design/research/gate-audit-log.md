@@ -120,3 +120,25 @@ leaves none and does not spend the day's mark.
      stops the run, so one run names every static fault at once. In the 21:19 burst, eight of the
      fifteen runs failed on these alone; perhaps four of those runs, a few minutes, would have been
      saved. It amends the owner's 2026-10-06 choice, hence asked, not built.
+
+### 2026-12-21: make check-pr
+
+- **Runs:** 10 in the day to 05:15 UTC, all in the main checkout, median 2016 s, 8 failed. The
+  slowest, 4487 s (2026-12-20 07:11), is the run
+  [check-pr-verdict-audit-2026-12-20.md](check-pr-verdict-audit-2026-12-20.md) audited; its
+  proposals and revert-red's perf commits of 2026-12-20 14:46–17:31 came after it. The runs since
+  then: 1885 s, 1963 s, 490 s, 288 s. Revert-red went from 4161 s to 1555–1626 s on a fresh batch,
+  and 265 s on the re-run after a fix.
+- **Needed, or tossed?** No verdict was seen thrown away. The 22:47 run's lookup found 70 files
+  unprobed: 41 because their own change had no verdict yet (the run followed the D766 batch's commits
+  before the background probe reached them) and 29 never probed. The re-run at 23:31 kept 64 of 71,
+  probing only the 7 its fix changed. The 05:11 run failed in `test-integration` at 35 s, on stale
+  planner statistics after D769's step 0122 (`TestReferenceScale`), so revert-red did not run.
+- **What it found besides:** that failure surfaced only at check-pr, after both of D769's commits.
+  `TestReferenceScale` carries the `integration` tag, so neither spot nor make check runs it, though
+  only a migration or the statistics file can make it fail. The run also named flake F4 falsely
+  (flakes.md), as make check did F3.
+- **Proposal, for the owner:** spot runs `TestReferenceScale` (about 30 s) when a change touches
+  `internal/store/migrations/` or `internal/store/statistics/`, so a migration's commit finds stale
+  statistics. That saves a failed check-pr and its re-run for each migration whose statistics are
+  forgotten: 288 s and a re-run this time.
