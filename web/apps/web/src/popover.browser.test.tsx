@@ -242,6 +242,42 @@ describe("🔈's pop-up, laid out by a real browser", () => {
     expect(box.bottom).toBeGreaterThan(opener.bottom);
     expectClearOfTheEdges(box, 1280, 800);
   });
+
+  // flakes.md F6: opened by resting on it, a render a browser may paint before passive effects run,
+  // it was drawn, and measured, one frame at the screen's corner before it was laid at its button.
+  it("is laid at its button in the task that opens it, opened by resting the mouse on it", async () => {
+    await page.viewport(400, 740);
+    mounted = await mount(
+      withInputLayer(
+        <div style={{ position: "fixed", left: "0px", top: "0px" }}>
+          <PlayerMenus
+            videoRef={createRef()}
+            shown={["sound"]}
+            sound={sound}
+            onOpenChange={() => undefined}
+          />
+        </div>,
+      ),
+    );
+    const placedAsOpened: (string | null)[] = [];
+    // A mutation observer's callback runs at the end of the task that opened it, before any frame.
+    const watched = new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (target instanceof HTMLDialogElement && target.open) {
+          placedAsOpened.push(target.getAttribute("data-placed"));
+        }
+      }
+    });
+    watched.observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true });
+    try {
+      await userEvent.hover(page.getByRole("button", { name: "Volume" }), { force: true });
+      await expect.poll(() => placedAsOpened.length).toBeGreaterThan(0);
+    } finally {
+      watched.disconnect();
+    }
+    // On a phone's screen it lies over its button (layPartOverOpener); null had it unplaced.
+    expect(placedAsOpened).toEqual(["over"]);
+  });
 });
 
 // R5 of ui-audit-2026-11-04.md: a pop-up closed any way gives focus back to the button that opened it.

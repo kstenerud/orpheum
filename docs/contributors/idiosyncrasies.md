@@ -2675,7 +2675,12 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
 - **What we do:** focus that must move with what is shown or hidden moves in a `useLayoutEffect`,
   in the commit itself (`navigation-behaviour.ts` `usePanelFocus`; `modal-layer.ts` likewise). The
   rail's test "has focus on the page as the panel hides at a key, never on its hidden row" reads
-  focus in a `MutationObserver` of the panel's `hidden` and fails with `useEffect`.
+  focus in a `MutationObserver` of the panel's `hidden` and fails with `useEffect`. The same holds
+  for where a thing opened is drawn: a pop-up opened by resting the mouse on its button (a timer's
+  update) was drawn and measured a frame at the screen's corner before its `useEffect` laid it
+  (flakes F6, 2026-12-21), so `popover-placing.ts` `usePlacedAtOpener` lays it in a
+  `useLayoutEffect`; popover's test "is laid at its button in the task that opens it" reads
+  `data-placed` in a `MutationObserver` of `open` and fails with `useEffect`.
 - **Evidence:** **[measured]** a probe logging `focusin`, the `MutationObserver` callback and a task
   after it: with `useEffect`, at both the observer and the task after it the hidden row had focus,
   and the page's poster took it 3–5 ms later; with `useLayoutEffect`, the poster had it at the

@@ -6,7 +6,7 @@
  * these change; and the press on a grown one's tab that closes it.
  */
 
-import { useEffect, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { grownPlace, listPlace, overOpenerPlace, type ScreenBox } from "./drop-down-place.ts";
 import { useLatest } from "./latest.ts";
@@ -248,8 +248,8 @@ function layAtOpener(
 }
 
 /**
- * Lays the open pop-up at the button that opened it (layAtOpener), as it opens, after what it holds
- * has focused its current choice, and again as the screen changes size and as what it holds changes
+ * Lays the open pop-up at the button that opened it (layAtOpener), as it opens (a layout effect,
+ * so it is never drawn unplaced), again after what it holds has focused its current choice, and again as the screen changes size and as what it holds changes
  * in its place (tellPopoverContentChanged). The dialog's `data-placed`
  * says how: `at` a big screen's button, `over` a phone's, or `grown` out of it (layPartOverOpener).
  */
@@ -259,7 +259,11 @@ export function usePlacedAtOpener(
   placing: Placing,
 ): void {
   const { isFromItsTop, partOverOpener, isGrownFromOpener } = placing;
-  useEffect(() => {
+  const layRef = useRef<() => void>(() => undefined);
+  // Laid as it opens, in the same commit the modal layer opens it in (modal-layer.ts), so no frame is
+  // drawn with it at its unplaced spot: a render from a hover may be painted before passive effects
+  // run (flakes.md F6).
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (dialog === null) {
       return undefined;
@@ -274,6 +278,7 @@ export function usePlacedAtOpener(
         });
       }
     };
+    layRef.current = lay;
     lay();
     window.addEventListener("resize", lay);
     dialog.addEventListener(contentChangedEvent, lay);
@@ -294,6 +299,11 @@ export function usePlacedAtOpener(
       sized?.disconnect();
     };
   }, [ref, openerRef, isFromItsTop, partOverOpener, isGrownFromOpener]);
+  // Laid again once what it holds has focused its current choice, in its own passive effects, which
+  // run before these: the choice is brought to the button.
+  useEffect(() => {
+    layRef.current();
+  }, [isFromItsTop, partOverOpener, isGrownFromOpener]);
 }
 
 /**
