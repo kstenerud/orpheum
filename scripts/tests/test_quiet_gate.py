@@ -234,8 +234,11 @@ class Running(unittest.TestCase):
         audit of make check, 2026-12-21)."""
         makefile = (f"SHELL := {STEP_CLOCK_SH}\n.SHELLFLAGS = $@ -eu -o pipefail -c\n"
                     "gate:\n\t@$(MAKE) --no-print-directory -j3 fast check-docs slow\n"
-                    "fast:\n\t@echo 'lint: broken'; false\n"
-                    "check-docs:\n\t@sleep 1.5; echo 'docs: a broken link'; false\n"
+                    # fast fails only once check-docs is running, its start noted by step_clock.sh before
+                    # its recipe: at a load of 24 it failed first, and check-docs was stopped as not yet
+                    # started (2026-12-21).
+                    "fast:\n\t@until [ -e docs-running ]; do sleep 0.05; done; echo 'lint: broken'; false\n"
+                    "check-docs:\n\t@touch docs-running; sleep 1.5; echo 'docs: a broken link'; false\n"
                     "slow:\n\t@sleep 30; echo 'slow step finished'\n")
         started = time.monotonic()
         code, printed, log = self.run_gate(makefile, fail_fast=True)

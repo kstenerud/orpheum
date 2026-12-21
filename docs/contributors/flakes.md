@@ -116,3 +116,18 @@ in the passing line Playwright prints for it. The same cause as F3's false namin
 **Next step:** at the next failure note the load beside it and whether the offset was shrinking when
 the poll ended (a slow catch-up) or held steady (a correction never sent); that says whether the
 player or the test's 30 s guesses wrong.
+
+### F7 — `app.test.tsx`: 25 tests time out at once under load
+
+**Seen as:** not yet known: the occurrence's output was not kept.
+
+**Occurrences:**
+- 2026-12-21 ~08:00 UTC, the PiP-off agent's `make check` in its worktree, three agents' runs queued
+  on the test lock and a load near 24; passed on the next run with nothing changed (re-run blind,
+  against this register's rule 3). The run after it failed two Firefox browser tests instead, in
+  `navigation-rail` and `player-menus`, each passing alone; their names and lines were not kept
+  either.
+
+**Next step:** at the next failure keep the failed log's lines here and set **Seen as** from them;
+then whether the 25 share one wait (a fake timer, a provider's first fetch) that a loaded machine
+outruns. If the Firefox pair recurs, give them entries of their own.
