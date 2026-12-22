@@ -470,12 +470,12 @@ function withTwoTracks(): PlaybackDecision {
   });
 }
 
-/** Stands the page's video at positionS, loaded there and playing, as one playing for a while does. */
-function standVideoAt(positionS: number): void {
+/** Stands the page's video at positionSeconds, loaded there and playing, as one playing for a while does. */
+function standVideoAt(positionSeconds: number): void {
   const video = mounted?.container.querySelector("video");
   if (video !== null && video !== undefined) {
     Object.defineProperty(video, "readyState", { value: 4, configurable: true });
-    Object.defineProperty(video, "currentTime", { value: positionS, configurable: true });
+    Object.defineProperty(video, "currentTime", { value: positionSeconds, configurable: true });
     Object.defineProperty(video, "paused", { value: false, configurable: true });
   }
 }

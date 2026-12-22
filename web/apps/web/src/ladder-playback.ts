@@ -233,7 +233,7 @@ function useAirPlayStage(
         alternativeRef.current = url;
       },
       takeBack: (left) => {
-        const positionMs = Math.round(left.positionS * 1000);
+        const positionMs = Math.round(left.positionSeconds * 1000);
         setBackAt({ positionMs, isPaused: left.wasPaused });
       },
       playingTrack: () => playingTrackRef.current,

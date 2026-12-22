@@ -13,7 +13,7 @@ describe("the receiver's memory", () => {
         { usedJSHeapSize: 52_428_800, totalJSHeapSize: 62_914_560, jsHeapSizeLimit: 536_870_912 },
         60,
       ),
-    ).toEqual({ atS: 60, usedMb: 50, totalMb: 60, limitMb: 512 });
+    ).toEqual({ sinceStartSeconds: 60, usedMb: 50, totalMb: 60, limitMb: 512 });
     expect(memoryOf(undefined, 60)).toBeUndefined();
     expect(memoryOf({ usedJSHeapSize: 1 }, 60)).toBeUndefined();
   });

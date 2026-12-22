@@ -46,18 +46,21 @@ describe("a Chromecast's Up next card (D471)", () => {
     document.body.replaceChildren();
   });
 
-  /** A video in the page, at atS of a film of durationS, which the test moves along. */
-  function videoAt(durationS: number): { video: HTMLVideoElement; at: (atS: number) => void } {
+  /** A video in the page, at positionSeconds of a film of durationSeconds, which the test moves along. */
+  function videoAt(durationSeconds: number): {
+    video: HTMLVideoElement;
+    at: (positionSeconds: number) => void;
+  } {
     const video = document.createElement("video");
-    let atS = 0;
-    Object.defineProperty(video, "duration", { get: () => durationS });
-    Object.defineProperty(video, "currentTime", { get: () => atS });
-    Object.defineProperty(video, "ended", { get: () => atS >= durationS });
+    let positionSeconds = 0;
+    Object.defineProperty(video, "duration", { get: () => durationSeconds });
+    Object.defineProperty(video, "currentTime", { get: () => positionSeconds });
+    Object.defineProperty(video, "ended", { get: () => positionSeconds >= durationSeconds });
     document.body.append(video);
     return {
       video,
       at: (to) => {
-        atS = to;
+        positionSeconds = to;
         video.dispatchEvent(new Event("timeupdate"));
       },
     };

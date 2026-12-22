@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { meterBufferGrowth, meterEveryMs, trustAfterLoadingS } from "./link.ts";
+import { meterBufferGrowth, meterEveryMs, trustAfterLoadingSeconds } from "./link.ts";
 
 /** A stand-in element: one buffered range a test grows, and whether it is loading. */
 class FakeMedia {
@@ -13,13 +13,13 @@ class FakeMedia {
   range: [number, number] = [0, 0];
 
   get buffered(): Pick<TimeRanges, "length" | "start" | "end"> {
-    const [startS, endS] = this.range;
-    return { length: 1, start: () => startS, end: () => endS };
+    const [startSeconds, endSeconds] = this.range;
+    return { length: 1, start: () => startSeconds, end: () => endSeconds };
   }
 
-  /** One meter look later, with the buffer grown by grownS seconds of film. */
-  loadFor(grownS: number): void {
-    this.range = [this.range[0], this.range[1] + grownS];
+  /** One meter look later, with the buffer grown by grownSeconds seconds of film. */
+  loadFor(grownSeconds: number): void {
+    this.range = [this.range[0], this.range[1] + grownSeconds];
     nowMs += meterEveryMs;
     vi.advanceTimersByTime(meterEveryMs);
   }
@@ -46,7 +46,7 @@ describe("measuring a player's link from its buffer (D247 §1)", () => {
     });
     media.loadFor(0.5);
     expect(meter.estimateKbps()).toBeUndefined(); // too little seen to say
-    for (let second = 1; second < trustAfterLoadingS + 3; second++) {
+    for (let second = 1; second < trustAfterLoadingSeconds + 3; second++) {
       media.loadFor(0.5);
     }
     expect(meter.estimateKbps()).toBeCloseTo(1200);

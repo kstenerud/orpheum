@@ -288,13 +288,13 @@ describe("a player that may seek, joining a group already playing (the owner's t
 });
 
 describe("a hole in what a player held for its group's wait loaded (the owner's cast, 2026-10-28)", () => {
-  /** Whether a player held at 1549.673 s after a seek, loaded to 1554.72 s past a hole of holeS, is ready. */
-  function isReadyAcross(holeS: number): boolean {
+  /** Whether a player held at 1549.673 s after a seek, loaded to 1554.72 s past a hole of holeSeconds, is ready. */
+  function isReadyAcross(holeSeconds: number): boolean {
     const media = new FakeMedia();
     media.currentTime = 1549.673;
     media.loaded = [
       [1547.76, 1551.21],
-      [1551.21 + holeS, 1554.72],
+      [1551.21 + holeSeconds, 1554.72],
     ];
     // Its next chunk 2 s away: ready on 3 s ahead, more than it loaded before the hole.
     tellNextChunkLoadMs(media, () => ({ loadMs: 2000, from: "confident" }));

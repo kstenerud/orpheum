@@ -77,7 +77,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
       note: () => undefined,
       onRefused: () => undefined,
       startsFilm: (_video, url, options) => {
-        started.push(`${new URL(url).pathname} at ${String(options.startPositionS)} s`);
+        started.push(`${new URL(url).pathname} at ${String(options.startPositionSeconds)} s`);
         return {
           destroy: () => undefined,
           canSwitchSoundInPlace: true,

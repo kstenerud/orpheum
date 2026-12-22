@@ -6,7 +6,7 @@
  * table's or one worked out from what the device has shown of its buffer, kept in the browser's
  * storage for its user agent (D651, picture-evidence.ts). From them, the quality the next chunk
  * fits at beside the chunk before it (pairLevel), the first step-down after it (foreseenStep), and
- * how far ahead to load so it fits beside what is held (roomAheadS).
+ * how far ahead to load so it fits beside what is held (roomAheadSeconds).
  */
 
 import type { ForeseenStepDown } from "@orpheum/sdk/step-down-foresight";
@@ -36,13 +36,13 @@ const roomShareOfBufferLimit = 0.9;
  * and -bufsize 2× the quality's rate (internal/node/encode/encoder.go), so a chunk of it holds at
  * most its peak rate over its length and this much more (D464 §3). A justified constant.
  */
-const madeBufferS = 2;
+const madeBufferSeconds = 2;
 
 /**
  * hls.js's own look-up tolerance (maxFragLookUpTolerance): a chunk ending no further than it past
  * the start of the picture loaded is no longer held before the next.
  */
-const lookUpToleranceS = 0.25;
+const lookUpToleranceSeconds = 0.25;
 
 /**
  * A chunk of picture as the room keeps it: its place on the grid, the quality it was loaded at, its
@@ -51,8 +51,8 @@ const lookUpToleranceS = 0.25;
 export interface HeldChunk {
   readonly sn: number;
   readonly level: number;
-  readonly startS: number;
-  readonly endS: number;
+  readonly startSeconds: number;
+  readonly endSeconds: number;
   readonly bytes: number;
 }
 
@@ -186,9 +186,9 @@ export class PictureRoom {
   #heldIn(span: HeldSpan): number {
     let heldBytes = 0;
     for (const [sn, each] of this.#held) {
-      if (each.endS <= span.start) {
+      if (each.endSeconds <= span.start) {
         this.#held.delete(sn);
-      } else if (each.startS < span.end) {
+      } else if (each.startSeconds < span.end) {
         heldBytes += each.bytes;
       }
     }
@@ -257,7 +257,7 @@ export class PictureRoom {
   /** Whether chunk sn is held, at any quality, and not yet played past what is loaded in span. */
   holds(sn: number, span: HeldSpan): boolean {
     const chunk = this.#held.get(sn);
-    return chunk !== undefined && chunk.endS > span.start + lookUpToleranceS;
+    return chunk !== undefined && chunk.endSeconds > span.start + lookUpToleranceSeconds;
   }
 
   /** The chunks held just before chunk sn, still in span, nearest first. */
@@ -265,7 +265,7 @@ export class PictureRoom {
     const before: HeldChunk[] = [];
     for (let at = sn - 1; ; at -= 1) {
       const chunk = this.#held.get(at);
-      if (chunk === undefined || chunk.endS <= span.start + lookUpToleranceS) {
+      if (chunk === undefined || chunk.endSeconds <= span.start + lookUpToleranceSeconds) {
         return before;
       }
       before.push(chunk);
@@ -279,7 +279,7 @@ export interface BufferRoom {
   /** What the limit rests on, where below the table's (PictureLimit's said). */
   readonly limitSaid: () => string | undefined;
   /** How far ahead the next chunk, at level, fits beside what is held; undefined for no bound. */
-  readonly aheadS: (level: number) => number | undefined;
+  readonly aheadSeconds: (level: number) => number | undefined;
 }
 
 /**
@@ -295,7 +295,7 @@ export function bufferRoomOf(
   return {
     limitBytes: () => room.limitBytes(),
     limitSaid: () => room.limit().said,
-    aheadS: (level) => roomAheadS(hls, room, chosenLevel() ?? level),
+    aheadSeconds: (level) => roomAheadSeconds(hls, room, chosenLevel() ?? level),
   };
 }
 
@@ -334,7 +334,7 @@ function numbered(chunk: GridChunk | undefined): (GridChunk & { readonly sn: num
 /**
  * The bytes of a chunk at level, by the quality's own: its playlist's EXT-X-BITRATE for the chunk
  * where it says one (the film's own picture, D464 §1); else the film's own picture's average rate;
- * else a made quality's bound, its peak rate over the chunk and its encoder's buffer (madeBufferS),
+ * else a made quality's bound, its peak rate over the chunk and its encoder's buffer (madeBufferSeconds),
  * since H.264 at the film's height may be no smaller than the film's HEVC.
  */
 export function chunkBytesAt(
@@ -353,7 +353,7 @@ export function chunkBytesAt(
   if (level === ownPictureLevel(levels)) {
     return (quality.averageBitrate * chunk.duration) / 8;
   }
-  return (quality.bitrate * chunk.duration + quality.averageBitrate * madeBufferS) / 8;
+  return (quality.bitrate * chunk.duration + quality.averageBitrate * madeBufferSeconds) / 8;
 }
 
 /** The quality pairLevel chose for the next chunk, and that chunk with its bytes then. */
@@ -418,7 +418,7 @@ const foreseenChunksAtLeast = 2;
 export interface ForeseenStep {
   readonly level: number;
   readonly sn: number;
-  readonly startS: number;
+  readonly startSeconds: number;
 }
 
 /**
@@ -454,7 +454,7 @@ export function foreseenStep(
       bytes = chunkBytesAt(hls.levels, level, chunk);
     }
     if (level < chosen) {
-      return level === pair.level ? undefined : { level, sn, startS: chunk.start };
+      return level === pair.level ? undefined : { level, sn, startSeconds: chunk.start };
     }
     beforeBytes = bytes;
   }
@@ -466,7 +466,7 @@ function saidStepOf(hls: RoomHls, step: ForeseenStep): ForeseenStepDown | undefi
   const pictureStream = pictureStreamOf(hls.levels[step.level]?.uri);
   return pictureStream === undefined
     ? undefined
-    : { pictureStream, fromMs: Math.round(step.startS * 1000) };
+    : { pictureStream, fromMs: Math.round(step.startSeconds * 1000) };
 }
 
 /** Whether two step-downs told are the same, none being the same as none. */
@@ -557,26 +557,26 @@ export class StepDown {
     if (stepped === undefined || pair.chunk?.sn !== stepped.sn || pair.level <= stepped.level) {
       return undefined;
     }
-    const aheadS = this.#littleAheadS();
-    if (aheadS === undefined) {
+    const aheadSeconds = this.#littleAheadSeconds();
+    if (aheadSeconds === undefined) {
       return undefined;
     }
     if (this.#keptNoted !== stepped.sn) {
       this.#keptNoted = stepped.sn;
       this.#note?.(
         `chunk ${String(stepped.sn)} asked again at level ${String(stepped.level)}, its step-down,` +
-          ` with ${aheadS.toFixed(1)} s ahead`,
+          ` with ${aheadSeconds.toFixed(1)} s ahead`,
       );
     }
     return stepped.level;
   }
 
   /** The seconds loaded ahead, where they are fewer than the next chunk's; undefined otherwise. */
-  #littleAheadS(): number | undefined {
-    const aheadS = this.#hls.mainForwardBufferInfo?.len;
+  #littleAheadSeconds(): number | undefined {
+    const aheadSeconds = this.#hls.mainForwardBufferInfo?.len;
     const next = nextChunkOf(this.#hls, this.#room);
-    return aheadS !== undefined && next !== undefined && aheadS < next.duration
-      ? aheadS
+    return aheadSeconds !== undefined && next !== undefined && aheadSeconds < next.duration
+      ? aheadSeconds
       : undefined;
   }
 
@@ -616,7 +616,11 @@ export class StepDown {
  * the browser freeing what is before it. Where even the chunk before the next does not fit beside
  * it, that one chunk's length; undefined where everything held fits beside it, or nothing is held.
  */
-export function roomAheadS(hls: RoomHls, room: PictureRoom, level: number): number | undefined {
+export function roomAheadSeconds(
+  hls: RoomHls,
+  room: PictureRoom,
+  level: number,
+): number | undefined {
   const next = nextChunkOf(hls, room);
   const span = hls.mainForwardBufferInfo;
   if (next === undefined || span === null) {
@@ -640,5 +644,5 @@ export function roomAheadS(hls: RoomHls, room: PictureRoom, level: number): numb
   if (earliest === held.at(-1)) {
     return undefined;
   }
-  return nearest.endS - (earliest ?? nearest).startS;
+  return nearest.endSeconds - (earliest ?? nearest).startSeconds;
 }

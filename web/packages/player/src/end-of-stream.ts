@@ -10,7 +10,7 @@ const lookEveryMs = 500;
  * what is loaded must reach, for it to be at its end: a few frames, more than the last frame or two
  * a browser holds back until it is told the stream has ended, less than any chunk.
  */
-const atTheEndS = 0.5;
+const atTheEndSeconds = 0.5;
 
 /** What ending the stream at its last frame needs of hls.js: the playlist, and its events. */
 export interface EndingHls {
@@ -32,12 +32,12 @@ export type EndingMedia = Pick<HTMLMediaElement, "currentTime" | "paused" | "end
  * BUFFER_EOS, of no one track, ends every track and then the source. Returns the stopping.
  */
 export function endAtTheLastFrame(hls: EndingHls, media: EndingMedia): () => void {
-  let stoodAtS: number | undefined;
+  let stoodAtSeconds: number | undefined;
   let isEnded = false;
   const timer = setInterval(() => {
     const position = media.currentTime;
-    const isStill = position === stoodAtS;
-    stoodAtS = position;
+    const isStill = position === stoodAtSeconds;
+    stoodAtSeconds = position;
     if (!isAtLoadedEnd(hls, media, position)) {
       isEnded = false; // a seek back reopens the source, and its end is ended again
       return;
@@ -61,5 +61,5 @@ function isAtLoadedEnd(hls: EndingHls, media: EndingMedia, position: number): bo
     return false;
   }
   const loadedEnd = buffered.end(buffered.length - 1);
-  return loadedEnd >= details.edge - atTheEndS && position >= loadedEnd - atTheEndS;
+  return loadedEnd >= details.edge - atTheEndSeconds && position >= loadedEnd - atTheEndSeconds;
 }

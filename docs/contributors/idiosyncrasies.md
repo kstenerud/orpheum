@@ -3638,7 +3638,7 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   the sound's in common, ended 1.5 s past it, short of the 3 s a seek is ready on, so it said it
   buffered for as long as it was held, and its group waited on it for good (staging, 2026-10-28).
   What a player has loaded ahead is now read on across a hole no wider than hls.js's `maxBufferHole`
-  (0.1 s), which its gap controller steps over as the video plays (`playedAcrossHoleS`,
+  (0.1 s), which its gap controller steps over as the video plays (`playedAcrossHoleSeconds`,
   `web/packages/sdk/src/together-media.ts`). VQ98. Since D371 no group waits for such a player, and
   a cast's receiver, its session's leader, is never held paused at all: the hole now holds up only
   a follower's own catching up.
@@ -3783,7 +3783,7 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   (910.6590000000002 against 910.659), a start at that place lies in the chunk before. Which chunks do is
   the sum's accident: 276 of one film's 1255, 2 of another's 682 [measured on staging's playlists].
 - **What we do:** hls.js is told to start 20 ms past the place, under half a frame and far over the sum's
-  error: `web/packages/player/src/starts-itself.ts` (`insideItsChunkS`). A start at 0 stays 0, the first
+  error: `web/packages/player/src/starts-itself.ts` (`insideItsChunkSeconds`). A start at 0 stays 0, the first
   chunk's sum being exactly 0.
 - **Evidence:** [measured] 2026-12-06, the lead's Fire TV Stick on staging with hls.js's own log on: a film
   whose resume chunk sums above loaded the chunk before; one whose chunk sums below logged "adjusting start

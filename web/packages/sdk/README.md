@@ -253,7 +253,7 @@ events, streams and `WebSocket`.
   (`readyAheadOf`, `src/ready-ahead.ts`: the one rule every player starts by, its player telling the
   next chunk's load, `refillAheadMs` where it cannot; the owner, 2026-10-28), the film's end, or all
   the browser will load, read on across a hole no wider than
-  `playedAcrossHoleS`, which hls.js steps over as the video plays and a paused one never does (the
+  `playedAcrossHoleSeconds`, which hls.js steps over as the video plays and a paused one never does (the
   owner's cast to Firefox, 2026-10-28, whose group waited for good on a hole of 60 ms); a player
   holding its group up says why, as it begins to while the group plays and once for each wait it
   holds (`HoldingNotes`). `src/together-refill.test.ts`. Ready again is read from what it has

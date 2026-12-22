@@ -17,7 +17,7 @@ import Hls, {
   type HlsConfig,
 } from "hls.js";
 
-import { holdsQualityAheadS } from "./abr.ts";
+import { holdsQualityAheadSeconds } from "./abr.ts";
 import { deeperForMs, outageText, type LinkOutages, type Outage } from "./link-outage.ts";
 import { browserStorage, evidenceMemoryIn, megabytes } from "./picture-evidence.ts";
 import { PictureRoom, type BufferRoom } from "./picture-room.ts";
@@ -30,7 +30,7 @@ import { PictureRoom, type BufferRoom } from "./picture-room.ts";
  * (forward-buffer-2026-10-29.md §1.2, P1; dash.js keeps 18 s below its top). A justified constant,
  * the owner's (2026-10-29).
  */
-export const loadsAheadBelowTopS = 30;
+export const loadsAheadBelowTopSeconds = 30;
 
 /**
  * How far ahead a playback loads at its top quality, in seconds: nothing better can come, so loading
@@ -38,20 +38,20 @@ export const loadsAheadBelowTopS = 30;
  * (aheadShareOfBufferLimit). dash.js's 60 s for a long film at its top, Media3's 50 s
  * (forward-buffer-2026-10-29.md §2, P1). A justified constant, the owner's (2026-10-29).
  */
-export const loadsAheadAtTopS = 60;
+export const loadsAheadAtTopSeconds = 60;
 
 /**
- * The least the bytes cap leaves loaded ahead, in seconds: what holds a quality (holdsQualityAheadS).
+ * The least the bytes cap leaves loaded ahead, in seconds: what holds a quality (holdsQualityAheadSeconds).
  * A device whose memory says less cannot hold the top at its rate, which is the ladder's question,
  * not the buffer's (forward-buffer-2026-10-29.md P2). A group's runway and hls.js's own cut may go
  * lower; the memory estimate does not.
  */
-export const loadsAheadAtLeastS: number = holdsQualityAheadS;
+export const loadsAheadAtLeastSeconds: number = holdsQualityAheadSeconds;
 
 /**
  * The share of the browser's memory for a page's picture, and of its memory for its sound, that what
  * is loaded ahead may take: about a third, so the same memory also holds the 30 s kept behind
- * (keptBehindS) and a chunk being appended (forward-buffer-2026-10-29.md P2). A justified constant,
+ * (keptBehindSeconds) and a chunk being appended (forward-buffer-2026-10-29.md P2). A justified constant,
  * the owner's (2026-10-29).
  */
 const aheadShareOfBufferLimit: number = 1 / 3;
@@ -69,7 +69,7 @@ const aheadShareOfBufferLimit: number = 1 / 3;
  * the stick holding more (forward-buffer-2026-10-29.md §3.3; VQ121, its test T4). Lowering it where
  * the limit is 30 MiB is the owner's call (the report's P2). A justified constant.
  */
-export const keptBehindS = 30;
+export const keptBehindSeconds = 30;
 
 /**
  * How far ahead a playback loads, at any quality, once its link has been out long enough
@@ -78,12 +78,12 @@ export const keptBehindS = 30;
  * sound, about 48 MB. The memory bounds it
  * first where it holds less (deeperShareOfBufferLimit). A justified constant, the lead's (D487 §3).
  */
-export const loadsAheadAfterOutageS = 480;
+export const loadsAheadAfterOutageSeconds = 480;
 
 /**
  * The share of the browser's memory for a page's picture, and of its memory for its sound, that all
- * a playback loading deeper holds at once may take (D487 §3): what is loaded ahead, the keptBehindS
- * behind it and one chunk being appended (heldBesideAheadS). The other third is for what the
+ * a playback loading deeper holds at once may take (D487 §3): what is loaded ahead, the keptBehindSeconds
+ * behind it and one chunk being appended (heldBesideAheadSeconds). The other third is for what the
  * average rate misses: a chunk's peak above it, a sound's rate read only from its chunks so far, a
  * device whose memory is less than its kind's (a Fire TV's sound, not yet shown: VQ121). The
  * picture's room (D464) still holds each chunk of picture to roomShareOfBufferLimit, and hls.js's cut
@@ -93,10 +93,10 @@ export const loadsAheadAfterOutageS = 480;
 export const deeperShareOfBufferLimit: number = 2 / 3;
 
 /**
- * What a playback loading deeper holds besides what is loaded ahead, in seconds: keptBehindS and a
+ * What a playback loading deeper holds besides what is loaded ahead, in seconds: keptBehindSeconds and a
  * chunk of up to 10 s being appended, as 99% are (D414 §5).
  */
-const heldBesideAheadS = keptBehindS + 10;
+const heldBesideAheadSeconds = keptBehindSeconds + 10;
 
 /**
  * How far short of the target in force what is loaded ahead may be for the buffer to be full, in
@@ -104,7 +104,7 @@ const heldBesideAheadS = keptBehindS + 10;
  * is loaded ahead falls below its target, so a full buffer stands between the target less the chunk
  * on its way and the target and a chunk past it. A justified constant, the lead's (D501 §1).
  */
-export const fullWithinS = 10;
+export const fullWithinSeconds = 10;
 
 const mebibyte = 1024 * 1024;
 
@@ -243,20 +243,20 @@ type AheadBound =
 
 /** The target in force, in seconds ahead, and what bounds it. */
 export interface AheadTarget {
-  readonly aheadS: number;
+  readonly aheadSeconds: number;
   readonly by: AheadBound;
 }
 
 /** What bounds the target besides the quality and the bytes, each in seconds ahead; undefined for none. */
 export interface AheadLimits {
   /** Where the next chunk fits in the picture's room beside what is held (D464 §4), even below the floor. */
-  readonly roomS?: number | undefined;
+  readonly roomSeconds?: number | undefined;
   /** Its Watch Together group's runway (D285 §2). */
-  readonly runwayS?: number | undefined;
+  readonly runwaySeconds?: number | undefined;
   /** hls.js's own cut, after the browser's buffer ran full (its reduceMaxBufferLength). */
-  readonly cutS?: number | undefined;
-  /** The page's own, as a film page's hidden player's (watching.ts's preloadAheadS). */
-  readonly atMostS?: number | undefined;
+  readonly cutSeconds?: number | undefined;
+  /** The page's own, as a film page's hidden player's (watching.ts's preloadAheadSeconds). */
+  readonly atMostSeconds?: number | undefined;
 }
 
 /** The sound loading ahead as the target reads it: its rate, bits a second, and the browser's memory for it. */
@@ -266,9 +266,9 @@ export interface AheadSound {
 }
 
 /**
- * The target for loading level ahead (P1, P2): loadsAheadAtTopS at the top, loadsAheadBelowTopS
+ * The target for loading level ahead (P1, P2): loadsAheadAtTopSeconds at the top, loadsAheadBelowTopSeconds
  * below it; no more than aheadShareOfBufferLimit of limitBytes at the level's average rate, nor of
- * the sound's limitBytes at the sound's own rate where it is known, but not below loadsAheadAtLeastS
+ * the sound's limitBytes at the sound's own rate where it is known, but not below loadsAheadAtLeastSeconds
  * for either; loading deeper (isDeeper, D487), the deeper target where it is further (deeperOf);
  * then no more than each of limits.
  */
@@ -284,8 +284,8 @@ export function aheadTargetOf(
   limits: AheadLimits = {},
 ): AheadTarget {
   let target: AheadTarget = loading.isTop
-    ? { aheadS: loadsAheadAtTopS, by: "top" }
-    : { aheadS: loadsAheadBelowTopS, by: "below top" };
+    ? { aheadSeconds: loadsAheadAtTopSeconds, by: "top" }
+    : { aheadSeconds: loadsAheadBelowTopSeconds, by: "below top" };
   const picture = { limitBytes: loading.limitBytes, rateBps: rateOf(loading.level) };
   target = cappedByBytes(target, picture, ["bytes", "floor"]);
   if (loading.sound !== undefined) {
@@ -295,14 +295,14 @@ export function aheadTargetOf(
     target = deeperOf(target, { picture, sound: loading.sound });
   }
   const lower: readonly [number | undefined, AheadBound][] = [
-    [limits.roomS, "room"],
-    [limits.cutS, "cut"],
-    [limits.runwayS, "runway"],
-    [limits.atMostS, "page"],
+    [limits.roomSeconds, "room"],
+    [limits.cutSeconds, "cut"],
+    [limits.runwaySeconds, "runway"],
+    [limits.atMostSeconds, "page"],
   ];
-  for (const [aheadS, by] of lower) {
-    if (aheadS !== undefined && aheadS < target.aheadS) {
-      target = { aheadS, by };
+  for (const [aheadSeconds, by] of lower) {
+    if (aheadSeconds !== undefined && aheadSeconds < target.aheadSeconds) {
+      target = { aheadSeconds, by };
     }
   }
   return target;
@@ -310,7 +310,7 @@ export function aheadTargetOf(
 
 /**
  * target, no further than aheadShareOfBufferLimit of a buffer's limitBytes at rateBps, bounded by
- * the first of bounds, but not below loadsAheadAtLeastS for that, bounded by the second.
+ * the first of bounds, but not below loadsAheadAtLeastSeconds for that, bounded by the second.
  */
 function cappedByBytes(
   target: AheadTarget,
@@ -320,18 +320,18 @@ function cappedByBytes(
   if (buffer.rateBps <= 0) {
     return target;
   }
-  const bytesS = (buffer.limitBytes * aheadShareOfBufferLimit * 8) / buffer.rateBps;
-  if (bytesS >= target.aheadS) {
+  const bytesSeconds = (buffer.limitBytes * aheadShareOfBufferLimit * 8) / buffer.rateBps;
+  if (bytesSeconds >= target.aheadSeconds) {
     return target;
   }
-  return bytesS < loadsAheadAtLeastS
-    ? { aheadS: Math.min(loadsAheadAtLeastS, target.aheadS), by: bounds[1] }
-    : { aheadS: bytesS, by: bounds[0] };
+  return bytesSeconds < loadsAheadAtLeastSeconds
+    ? { aheadSeconds: Math.min(loadsAheadAtLeastSeconds, target.aheadSeconds), by: bounds[1] }
+    : { aheadSeconds: bytesSeconds, by: bounds[0] };
 }
 
 /**
  * The target loading deeper after an outage (D487 §3), where it is further than target, today's:
- * loadsAheadAfterOutageS, no more than all held at once fits in deeperShareOfBufferLimit of the
+ * loadsAheadAfterOutageSeconds, no more than all held at once fits in deeperShareOfBufferLimit of the
  * picture's memory at its rate, nor of the sound's at its own where it is known. Today's where the
  * picture's rate is not yet known, before a quality loads: its bytes would bound nothing.
  */
@@ -346,18 +346,18 @@ function deeperOf(
     return target;
   }
   let deeper = heldWithin(
-    { aheadS: loadsAheadAfterOutageS, by: "deeper" },
+    { aheadSeconds: loadsAheadAfterOutageSeconds, by: "deeper" },
     buffers.picture,
     "deeper bytes",
   );
   if (buffers.sound !== undefined) {
     deeper = heldWithin(deeper, buffers.sound, "deeper sound bytes");
   }
-  return deeper.aheadS > target.aheadS ? deeper : target;
+  return deeper.aheadSeconds > target.aheadSeconds ? deeper : target;
 }
 
 /**
- * target, no further than lets what is loaded ahead, with the heldBesideAheadS beside it, fit in
+ * target, no further than lets what is loaded ahead, with the heldBesideAheadSeconds beside it, fit in
  * deeperShareOfBufferLimit of a buffer's limitBytes at rateBps, bounded by by.
  */
 function heldWithin(
@@ -368,9 +368,9 @@ function heldWithin(
   if (buffer.rateBps <= 0) {
     return target;
   }
-  const aheadS =
-    (buffer.limitBytes * deeperShareOfBufferLimit * 8) / buffer.rateBps - heldBesideAheadS;
-  return aheadS < target.aheadS ? { aheadS, by } : target;
+  const aheadSeconds =
+    (buffer.limitBytes * deeperShareOfBufferLimit * 8) / buffer.rateBps - heldBesideAheadSeconds;
+  return aheadSeconds < target.aheadSeconds ? { aheadSeconds, by } : target;
 }
 
 /** A level's rate as its bytes fill memory: its average, the sound's with it, else its peak. */
@@ -395,7 +395,7 @@ export interface AheadHls {
  * The least length of a chunk of sound whose rate is read, in seconds: an init segment has none, and
  * a film's last chunk may be a sliver whose rate says little.
  */
-const soundRateFromAtLeastS = 1;
+const soundRateFromAtLeastSeconds = 1;
 
 /**
  * Keeps a chunked playback's hls.js loading as far ahead as aheadTargetOf says for the quality it
@@ -416,13 +416,13 @@ export class ForwardBuffer {
   readonly #soundLimitBytes: number;
   readonly #isTop: (level: number) => boolean;
   readonly #note: (note: string) => void;
-  readonly #atMostS: number | undefined;
+  readonly #atMostSeconds: number | undefined;
   readonly #room: BufferRoom | undefined;
   #level = -1;
-  #runwayS: number | undefined;
-  #cutS: number | undefined;
+  #runwaySeconds: number | undefined;
+  #cutSeconds: number | undefined;
   /** The maxMaxBufferLength last set, by which a lower one is hls.js's own cut. */
-  #setS: number | undefined;
+  #setSeconds: number | undefined;
   #noted: AheadTarget | undefined;
   /** The sound loading, by its playlist, and the highest rate its chunks loaded at, bits a second. */
   #sound: { readonly playlist: string; rateBps: number } | undefined;
@@ -437,7 +437,7 @@ export class ForwardBuffer {
       /** Whether level is the top this playback may load: nothing better is to come. */
       readonly isTop: (level: number) => boolean;
       readonly note: (note: string) => void;
-      readonly atMostS?: number | undefined;
+      readonly atMostSeconds?: number | undefined;
       /** Its picture's room, whose limit is the picture's and which paces it (D464); undefined for none. */
       readonly room?: BufferRoom | undefined;
       /** The page's outages, by which it loads deeper (D487); undefined for a playback that never does. */
@@ -447,7 +447,7 @@ export class ForwardBuffer {
     this.#hls = hls;
     this.#isTop = options.isTop;
     this.#note = options.note;
-    this.#atMostS = options.atMostS;
+    this.#atMostSeconds = options.atMostSeconds;
     this.#room = options.room;
     this.#outages = options.outages;
     const kind = bufferLimitKindOf(options.device);
@@ -483,10 +483,10 @@ export class ForwardBuffer {
         isDeeper: this.#deeperNow() !== undefined,
       },
       {
-        roomS: this.#level >= 0 ? this.#room?.aheadS(this.#level) : undefined,
-        runwayS: this.#runwayS,
-        cutS: this.#cutS,
-        atMostS: this.#atMostS,
+        roomSeconds: this.#level >= 0 ? this.#room?.aheadSeconds(this.#level) : undefined,
+        runwaySeconds: this.#runwaySeconds,
+        cutSeconds: this.#cutSeconds,
+        atMostSeconds: this.#atMostSeconds,
       },
     );
   }
@@ -500,18 +500,18 @@ export class ForwardBuffer {
 
   /**
    * A chunk of sound loaded (hls.js's FRAG_LOADED for an audio fragment), of playlist, bytes long and
-   * durationS of sound: the sound loading's rate is the highest of its chunks', a new playlist's
+   * durationSeconds of sound: the sound loading's rate is the highest of its chunks', a new playlist's
    * starting afresh, and the target is set again when it changes.
    */
   soundLoaded(chunk: {
     readonly playlist: string;
     readonly bytes: number;
-    readonly durationS: number;
+    readonly durationSeconds: number;
   }): void {
-    if (chunk.durationS < soundRateFromAtLeastS || chunk.bytes <= 0) {
+    if (chunk.durationSeconds < soundRateFromAtLeastSeconds || chunk.bytes <= 0) {
       return;
     }
-    const rateBps = (chunk.bytes * 8) / chunk.durationS;
+    const rateBps = (chunk.bytes * 8) / chunk.durationSeconds;
     if (this.#sound?.playlist !== chunk.playlist) {
       this.#sound = { playlist: chunk.playlist, rateBps };
     } else if (rateBps > this.#sound.rateBps) {
@@ -545,14 +545,16 @@ export class ForwardBuffer {
 
   /**
    * Whether the buffer is full: where the video plays, what is loaded ahead reaches the target in
-   * force less fullWithinS, so hls.js waits for it to play down before it asks for more. A film
+   * force less fullWithinSeconds, so hls.js waits for it to play down before it asks for more. A film
    * started below the original its person chose moves to it only with its buffer full (D501 §1).
    * Nothing loaded where it plays is never full.
    */
   isFull(): boolean {
     const media = this.#hls.media;
     const around = media === null ? undefined : loadedAround(media);
-    return around !== undefined && around.aheadS >= this.target().aheadS - fullWithinS;
+    return (
+      around !== undefined && around.aheadSeconds >= this.target().aheadSeconds - fullWithinSeconds
+    );
   }
 
   /** The playback ends: an outage it waited through ends with it, as for a playback opened again. */
@@ -566,11 +568,11 @@ export class ForwardBuffer {
   }
 
   /**
-   * Its group's runway (D285 §2): no more than aheadS ahead while one in the group is loading;
+   * Its group's runway (D285 §2): no more than aheadSeconds ahead while one in the group is loading;
    * undefined lifts it, back to the target in force, hls.js's own cut kept.
    */
-  keepRunway(aheadS: number | undefined): void {
-    this.#runwayS = aheadS;
+  keepRunway(aheadSeconds: number | undefined): void {
+    this.#runwaySeconds = aheadSeconds;
     this.#keep();
   }
 
@@ -589,10 +591,11 @@ export class ForwardBuffer {
     const loadedText =
       around === undefined
         ? "nothing loaded where it plays"
-        : `${around.behindS.toFixed(1)} s behind, ${around.aheadS.toFixed(1)} s ahead` +
-          ` (about ${megabytes(((around.behindS + around.aheadS) * rateBps) / 8)}` +
+        : `${around.behindSeconds.toFixed(1)} s behind, ${around.aheadSeconds.toFixed(1)} s ahead` +
+          ` (about ${megabytes(((around.behindSeconds + around.aheadSeconds) * rateBps) / 8)}` +
           ` at ${String(Math.round(rateBps / 1000))} kb/s)`;
-    const cutText = this.#cutS === undefined ? "no cut" : `cut to ${this.#cutS.toFixed(1)} s`;
+    const cutText =
+      this.#cutSeconds === undefined ? "no cut" : `cut to ${this.#cutSeconds.toFixed(1)} s`;
     this.#note(`buffer full on ${data.sourceBufferName ?? "?"}: ${loadedText}; ${cutText}`);
     this.#keep();
   }
@@ -603,11 +606,11 @@ export class ForwardBuffer {
     this.#noteDeeper();
     const target = this.target();
     const { config } = this.#hls;
-    config.maxBufferLength = target.aheadS;
-    config.maxMaxBufferLength = target.aheadS;
-    this.#setS = target.aheadS;
+    config.maxBufferLength = target.aheadSeconds;
+    config.maxMaxBufferLength = target.aheadSeconds;
+    this.#setSeconds = target.aheadSeconds;
     // The room moves at every chunk while it bounds the target: noted as it begins to, not at each.
-    const isMoved = this.#noted?.aheadS !== target.aheadS && target.by !== "room";
+    const isMoved = this.#noted?.aheadSeconds !== target.aheadSeconds && target.by !== "room";
     if (isMoved || this.#noted?.by !== target.by) {
       this.#noted = target;
       this.#note(this.#targetText(target));
@@ -628,9 +631,10 @@ export class ForwardBuffer {
     this.#deeperFor = deeper;
     const goodText = `${String(deeperForMs / 60_000)} min`;
     if (deeper !== undefined) {
-      const agoS = ((this.#outages?.monotonicMs() ?? deeper.endedAtMs) - deeper.endedAtMs) / 1000;
+      const agoSeconds =
+        ((this.#outages?.monotonicMs() ?? deeper.endedAtMs) - deeper.endedAtMs) / 1000;
       this.#note(
-        `loads deeper ahead: its link was ${outageText(deeper)}, back ${agoS.toFixed(1)} s ago;` +
+        `loads deeper ahead: its link was ${outageText(deeper)}, back ${agoSeconds.toFixed(1)} s ago;` +
           ` until it stays good ${goodText}`,
       );
     } else if (was !== undefined) {
@@ -642,9 +646,9 @@ export class ForwardBuffer {
 
   /** Keeps hls.js's own cut: a maxMaxBufferLength lower than the one last set. */
   #takeCut(): void {
-    const nowS = this.#hls.config.maxMaxBufferLength;
-    if (this.#setS !== undefined && nowS < this.#setS) {
-      this.#cutS = Math.min(nowS, this.#cutS ?? Number.POSITIVE_INFINITY);
+    const nowSeconds = this.#hls.config.maxMaxBufferLength;
+    if (this.#setSeconds !== undefined && nowSeconds < this.#setSeconds) {
+      this.#cutSeconds = Math.min(nowSeconds, this.#cutSeconds ?? Number.POSITIVE_INFINITY);
     }
   }
 
@@ -674,11 +678,11 @@ export class ForwardBuffer {
         : [rateBps, this.#pictureLimitBytes()];
     const isFloor = target.by === "floor" || target.by === "sound floor";
     const overflowText =
-      isFloor && (target.aheadS * floorRateBps) / 8 > floorLimitBytes
+      isFloor && (target.aheadSeconds * floorRateBps) / 8 > floorLimitBytes
         ? `; over its ${megabytes(floorLimitBytes)}, left to hls.js's cut`
         : "";
     return (
-      `loads ahead ${target.aheadS.toFixed(1)} s (${megabytes((target.aheadS * rateBps) / 8)})` +
+      `loads ahead ${target.aheadSeconds.toFixed(1)} s (${megabytes((target.aheadSeconds * rateBps) / 8)})` +
       `, by ${target.by}: ${levelText}; cap ${megabytes(this.#pictureLimitBytes() * capShareOf(target))}` +
       soundText +
       overflowText
@@ -697,13 +701,13 @@ function capShareOf(target: AheadTarget): number {
 /** What media holds loaded behind and ahead of where it plays, in seconds; undefined where nothing is loaded there. */
 function loadedAround(
   media: Pick<HTMLMediaElement, "buffered" | "currentTime">,
-): { readonly behindS: number; readonly aheadS: number } | undefined {
+): { readonly behindSeconds: number; readonly aheadSeconds: number } | undefined {
   const { buffered, currentTime } = media;
   for (let index = 0; index < buffered.length; index += 1) {
     const start = buffered.start(index);
     const end = buffered.end(index);
     if (start <= currentTime && currentTime <= end) {
-      return { behindS: currentTime - start, aheadS: end - currentTime };
+      return { behindSeconds: currentTime - start, aheadSeconds: end - currentTime };
     }
   }
   return undefined;
@@ -726,7 +730,7 @@ export function keepForwardBuffer(
       buffer.soundLoaded({
         playlist: data.frag.baseurl,
         bytes: data.payload.byteLength,
-        durationS: data.frag.duration,
+        durationSeconds: data.frag.duration,
       });
     }
   };

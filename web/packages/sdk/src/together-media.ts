@@ -82,10 +82,11 @@ export function hasRefilled(
   if (media.networkState === networkIdle) {
     return true;
   }
-  const endS = loadedEndS(media);
+  const endSeconds = loadedEndSeconds(media);
   return (
-    endS !== undefined &&
-    ((endS - media.currentTime) * 1000 >= aheadMs || endS >= media.duration - playedAcrossHoleS)
+    endSeconds !== undefined &&
+    ((endSeconds - media.currentTime) * 1000 >= aheadMs ||
+      endSeconds >= media.duration - playedAcrossHoleSeconds)
   );
 }
 
@@ -94,7 +95,7 @@ export function hasRefilled(
  * player held at its start through playableAt can read a hair before it. One scan, hasRefilled's,
  * once lacked it, and a player so held kept saying it buffered (the M4 closing audit, 2026-10-08).
  */
-const onLoadedToleranceS = 0.001;
+const onLoadedToleranceSeconds = 0.001;
 
 /**
  * The widest hole in what a player loaded that it plays across as if there were none, in seconds:
@@ -105,28 +106,31 @@ const onLoadedToleranceS = 0.001;
  * loaded there: it never had enough ahead to be ready, and its group waited on it for good (the
  * owner's cast to Firefox on a Mac, staging, 2026-10-28).
  */
-export const playedAcrossHoleS = 0.1;
+export const playedAcrossHoleSeconds = 0.1;
 
 /**
  * The end, in seconds, of what the player loaded where it is, read on across holes no wider than
- * playedAcrossHoleS; undefined where it loaded nothing.
+ * playedAcrossHoleSeconds; undefined where it loaded nothing.
  */
-function loadedEndS(media: Pick<FollowedMedia, "buffered" | "currentTime">): number | undefined {
+function loadedEndSeconds(
+  media: Pick<FollowedMedia, "buffered" | "currentTime">,
+): number | undefined {
   const { buffered, currentTime } = media;
-  let endS: number | undefined = undefined;
+  let endSeconds: number | undefined = undefined;
   for (let index = 0; index < buffered.length; index++) {
-    const startS = buffered.start(index);
+    const startSeconds = buffered.start(index);
     const isOn =
-      endS === undefined
-        ? startS - onLoadedToleranceS <= currentTime && currentTime <= buffered.end(index)
-        : startS - endS <= playedAcrossHoleS;
+      endSeconds === undefined
+        ? startSeconds - onLoadedToleranceSeconds <= currentTime &&
+          currentTime <= buffered.end(index)
+        : startSeconds - endSeconds <= playedAcrossHoleSeconds;
     if (isOn) {
-      endS = buffered.end(index);
-    } else if (endS !== undefined) {
+      endSeconds = buffered.end(index);
+    } else if (endSeconds !== undefined) {
       break;
     }
   }
-  return endS;
+  return endSeconds;
 }
 
 /** Whether the player has loaded the film from fromMs through throughMs, in one stretch. */
@@ -144,13 +148,13 @@ export function isLoadedThrough(media: FollowedMedia, fromMs: number, throughMs:
 export function loadedEndMs(
   media: Pick<FollowedMedia, "buffered" | "currentTime">,
 ): number | undefined {
-  const endS = loadedEndS(media);
-  return endS === undefined ? undefined : endS * 1000;
+  const endSeconds = loadedEndSeconds(media);
+  return endSeconds === undefined ? undefined : endSeconds * 1000;
 }
 
 /** Whether the player's position is on something it loaded, to within a millisecond. */
 function isOnLoaded(media: FollowedMedia): boolean {
-  return loadedEndS(media) !== undefined;
+  return loadedEndSeconds(media) !== undefined;
 }
 
 /**
@@ -167,14 +171,17 @@ function playableAt(media: FollowedMedia, expectedMs: number, tuning: SyncTuning
     return media.duration * 1000;
   }
   const { buffered } = media;
-  const expectedS = expectedMs / 1000;
+  const expectedSeconds = expectedMs / 1000;
   for (let index = 0; index < buffered.length; index++) {
-    const startS = buffered.start(index);
-    if (startS <= expectedS && expectedS <= buffered.end(index)) {
+    const startSeconds = buffered.start(index);
+    if (startSeconds <= expectedSeconds && expectedSeconds <= buffered.end(index)) {
       return expectedMs;
     }
-    if (startS > expectedS && (startS - expectedS) * 1000 <= tuning.seekDriftBeyondMs) {
-      return startS * 1000;
+    if (
+      startSeconds > expectedSeconds &&
+      (startSeconds - expectedSeconds) * 1000 <= tuning.seekDriftBeyondMs
+    ) {
+      return startSeconds * 1000;
     }
   }
   return expectedMs;

@@ -19,10 +19,10 @@ const stillLooksBeforeStep = 2;
  * maxBufferHole is smaller ("holeEnd - holeStart < 1", gap-controller.ts). A wider one is a stretch
  * still to load, not a hole.
  */
-const widestHoleS = 1;
+const widestHoleSeconds = 1;
 
 /** How far past a hole's end the video is put, as hls.js's skipBufferHolePadding does. */
-const pastTheHoleS = 0.1;
+const pastTheHoleSeconds = 0.1;
 
 /** The part of a video element a hole is found and stepped over by. */
 export type HoleMedia = Pick<
@@ -40,22 +40,27 @@ export type HoleMedia = Pick<
  * own are, so it is no jump, and noted. Returns the stopping.
  */
 export function stepOverHoles(media: HoleMedia, note: (line: string) => void): () => void {
-  let still: { positionS: number; looks: number } | undefined;
+  let still: { positionSeconds: number; looks: number } | undefined;
   const timer = setInterval(() => {
-    const positionS = media.currentTime;
-    if (media.paused || media.seeking || media.ended || still?.positionS !== positionS) {
-      still = { positionS, looks: 0 };
+    const positionSeconds = media.currentTime;
+    if (
+      media.paused ||
+      media.seeking ||
+      media.ended ||
+      still?.positionSeconds !== positionSeconds
+    ) {
+      still = { positionSeconds, looks: 0 };
       return;
     }
     still.looks += 1;
-    const nextS = holeEndAt(media.buffered, positionS);
-    if (still.looks < stillLooksBeforeStep || nextS === undefined) {
+    const nextSeconds = holeEndAt(media.buffered, positionSeconds);
+    if (still.looks < stillLooksBeforeStep || nextSeconds === undefined) {
       return;
     }
     media.dispatchEvent(new CustomEvent(playerMovedItselfEvent, { detail: "hole" }));
-    seekTo(media, (nextS + pastTheHoleS) * 1000);
+    seekTo(media, (nextSeconds + pastTheHoleSeconds) * 1000);
     note(
-      `stepped over a ${(nextS - positionS).toFixed(2)} s hole at ${positionS.toFixed(2)} s, stood still in it`,
+      `stepped over a ${(nextSeconds - positionSeconds).toFixed(2)} s hole at ${positionSeconds.toFixed(2)} s, stood still in it`,
     );
     still = undefined;
   }, lookEveryMs);
@@ -65,20 +70,20 @@ export function stepOverHoles(media: HoleMedia, note: (line: string) => void): (
 }
 
 /**
- * Where the hole positionS stands in ends, the start of the next loaded range, where nothing is
- * loaded at positionS and that start is no further than widestHoleS; undefined otherwise.
+ * Where the hole positionSeconds stands in ends, the start of the next loaded range, where nothing is
+ * loaded at positionSeconds and that start is no further than widestHoleSeconds; undefined otherwise.
  */
 export function holeEndAt(
   buffered: Pick<TimeRanges, "length" | "start" | "end">,
-  positionS: number,
+  positionSeconds: number,
 ): number | undefined {
   for (let index = 0; index < buffered.length; index++) {
-    const startS = buffered.start(index);
-    if (startS <= positionS && positionS < buffered.end(index)) {
+    const startSeconds = buffered.start(index);
+    if (startSeconds <= positionSeconds && positionSeconds < buffered.end(index)) {
       return undefined; // loaded where it stands: no hole
     }
-    if (startS > positionS) {
-      return startS - positionS <= widestHoleS ? startS : undefined;
+    if (startSeconds > positionSeconds) {
+      return startSeconds - positionSeconds <= widestHoleSeconds ? startSeconds : undefined;
     }
   }
   return undefined;

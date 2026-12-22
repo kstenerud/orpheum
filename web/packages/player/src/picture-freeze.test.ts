@@ -19,14 +19,14 @@ import {
 /** A stand-in video whose frames the test presents, as a test sets it. */
 type FakeVideo = { -readonly [Key in keyof FreezeWatchedVideo]: FreezeWatchedVideo[Key] } & {
   /**
-   * The browser presents a frame at atMs, the clock at positionS, the frame's own time mediaS
-   * (positionS unless said) and its count of presented frames moved on by presentedSince (1 unless
+   * The browser presents a frame at atMs, the clock at positionSeconds, the frame's own time mediaSeconds
+   * (positionSeconds unless said) and its count of presented frames moved on by presentedSince (1 unless
    * said), and tells the waiting callbacks.
    */
   present: (
     atMs: number,
-    positionS: number,
-    frame?: { readonly mediaS?: number; readonly presentedSince?: number },
+    positionSeconds: number,
+    frame?: { readonly mediaSeconds?: number; readonly presentedSince?: number },
   ) => void;
 };
 
@@ -48,17 +48,17 @@ function fakeVideo(): FakeVideo {
     },
     present: (
       atMs: number,
-      positionS: number,
-      frame: { readonly mediaS?: number; readonly presentedSince?: number } = {},
+      positionSeconds: number,
+      frame: { readonly mediaSeconds?: number; readonly presentedSince?: number } = {},
     ) => {
-      video.currentTime = positionS;
+      video.currentTime = positionSeconds;
       presented += frame.presentedSince ?? 1;
       const waiting = callbacks;
       callbacks = [];
       for (const callback of waiting) {
         callback(atMs, {
           presentationTime: atMs,
-          mediaTime: frame.mediaS ?? positionS,
+          mediaTime: frame.mediaSeconds ?? positionSeconds,
           presentedFrames: presented,
         });
       }
@@ -89,7 +89,8 @@ function watched(): {
       fromMs === 60_012 && toMs === 61_547
         ? { durationMs: 88, cause: `longest script appended 80 ms${" ".repeat(400)}` }
         : undefined,
-    chunksAt: (positionS) => (positionS > 0 ? { playingLevel: 4, loadingBytes: 16_900_000 } : {}),
+    chunksAt: (positionSeconds) =>
+      positionSeconds > 0 ? { playingLevel: 4, loadingBytes: 16_900_000 } : {},
     heap: () => ({ usedJSHeapSize: 41_000_000, jsHeapSizeLimit: 1_024_000_000 }),
   });
   return {
@@ -110,7 +111,7 @@ describe("watchPictureFreezes", () => {
     video.present(59_970, 59.97);
     video.present(60_012, 60.012);
     // 1535 ms on, one frame later, the clock 1.52 s on and the frame 1.542 s on.
-    video.present(61_547, 61.532, { mediaS: 61.554 });
+    video.present(61_547, 61.532, { mediaSeconds: 61.554 });
     expect(freezes).toEqual<PlayPictureFreeze[]>([
       {
         positionMs: 60_012,
@@ -294,8 +295,8 @@ describe("watchPictureFreezes", () => {
     function counted(isToldOfFrames = false): {
       video: FakeVideo;
       freezes: PlayPictureFreeze[];
-      /** A timeupdate at atMs, the clock at positionS, the count of frames shown at total. */
-      update: (atMs: number, positionS: number, total: number) => void;
+      /** A timeupdate at atMs, the clock at positionSeconds, the count of frames shown at total. */
+      update: (atMs: number, positionSeconds: number, total: number) => void;
     } {
       const video = fakeVideo();
       if (!isToldOfFrames) {
@@ -317,10 +318,10 @@ describe("watchPictureFreezes", () => {
       return {
         video,
         freezes,
-        update: (atMs, positionS, total) => {
+        update: (atMs, positionSeconds, total) => {
           nowMs = atMs;
           shown = total;
-          video.currentTime = positionS;
+          video.currentTime = positionSeconds;
           video.dispatchEvent(new Event("timeupdate"));
         },
       };

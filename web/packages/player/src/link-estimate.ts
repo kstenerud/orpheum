@@ -83,7 +83,10 @@ const dropsPriorWithinSpreads = 4;
  * (D265 §4) stays the headroom over its rate. Textbook starting values, not measured on our links:
  * the calibration log (P6) is to tune them.
  */
-const boundDeviationsByAheadS: readonly (readonly [aheadS: number, deviations: number])[] = [
+const boundDeviationsByAheadSeconds: readonly (readonly [
+  aheadSeconds: number,
+  deviations: number,
+])[] = [
   [0, 1.28],
   [10, 0.84],
   [20, 0],
@@ -137,16 +140,18 @@ interface Weighed {
 }
 
 /**
- * How many standard deviations below the centre a choice reads the link with bufferAheadS loaded
- * ahead (boundDeviationsByAheadS), straight between its points, the last's beyond it.
+ * How many standard deviations below the centre a choice reads the link with bufferAheadSeconds loaded
+ * ahead (boundDeviationsByAheadSeconds), straight between its points, the last's beyond it.
  */
-export function boundDeviationsAt(bufferAheadS: number): number {
-  const points = boundDeviationsByAheadS;
-  const next = points.findIndex(([atS]) => bufferAheadS <= atS);
-  const [toS, to] = points[next] ?? points.at(-1) ?? [0, 0];
+export function boundDeviationsAt(bufferAheadSeconds: number): number {
+  const points = boundDeviationsByAheadSeconds;
+  const next = points.findIndex(([pointAheadSeconds]) => bufferAheadSeconds <= pointAheadSeconds);
+  const [toSeconds, to] = points[next] ?? points.at(-1) ?? [0, 0];
   // Before the first point, and past the last, its own value.
-  const [fromS, from] = (next > 0 ? points[next - 1] : undefined) ?? [toS, to];
-  return toS === fromS ? to : from + ((to - from) * (bufferAheadS - fromS)) / (toS - fromS);
+  const [fromSeconds, from] = (next > 0 ? points[next - 1] : undefined) ?? [toSeconds, to];
+  return toSeconds === fromSeconds
+    ? to
+    : from + ((to - from) * (bufferAheadSeconds - fromSeconds)) / (toSeconds - fromSeconds);
 }
 
 /** The median of values; undefined for none. */
@@ -211,7 +216,7 @@ function huberCentreOf(points: readonly Weighed[], spread: number): number {
  * at 14–18 Mb/s made it 69 kb/s, and a Fire TV dropped from a film's own picture to its lowest
  * quality for 75 s (staging, 2026-10-28; bandwidth-sampling §1.1).
  *
- * A choice reads it at a **bound**, a quantile set by what is loaded ahead (boundDeviationsByAheadS):
+ * A choice reads it at a **bound**, a quantile set by what is loaded ahead (boundDeviationsByAheadSeconds):
  * the **confident estimate**, for a choice held over many chunks (the ceiling, the step-up), is
  * e^(centre − z × spread × √(1/n)), and the **next chunk's** bound, for one chunk (the start gate's
  * load), e^(centre − z × spread × √(1 + 1/n)), n the samples it counts, the prior's among them (P4).
@@ -245,9 +250,9 @@ export class LinkEstimate {
 
   /**
    * Takes a chunk that measured the link, noting how long the estimate before it expected it to take,
-   * its 90% next-chunk bound then, and the bound a choice read with bufferAheadS loaded ahead.
+   * its 90% next-chunk bound then, and the bound a choice read with bufferAheadSeconds loaded ahead.
    */
-  add(sample: LinkSample, bufferAheadS = 0): void {
+  add(sample: LinkSample, bufferAheadSeconds = 0): void {
     const arrivedMs = Math.max(1, sample.arrivedMs);
     const predictedBps = this.estimateBps();
     // Calibrated against the bound read with nothing loaded, the one whose quantile the log can check
@@ -261,7 +266,7 @@ export class LinkEstimate {
     const centre = this.centre();
     const expected = msAt(centre === undefined ? undefined : Math.exp(centre)).ms;
     const bound = msAt(boundBps).ms;
-    const readBound = msAt(this.nextChunkBps(bufferAheadS)).ms;
+    const readBound = msAt(this.nextChunkBps(bufferAheadSeconds)).ms;
     this.#samples.push({
       ...sample,
       arrivedMs,
@@ -365,30 +370,30 @@ export class LinkEstimate {
   }
 
   /**
-   * The confident estimate, for a choice held over many chunks with bufferAheadS loaded ahead:
+   * The confident estimate, for a choice held over many chunks with bufferAheadSeconds loaded ahead:
    * e^(centre − z × spread × √(1/n)); undefined before the playback's own first sample.
    */
-  confidentBps(bufferAheadS: number): number | undefined {
-    return this.estimateBps() === undefined ? undefined : this.#boundBps(bufferAheadS, 0);
+  confidentBps(bufferAheadSeconds: number): number | undefined {
+    return this.estimateBps() === undefined ? undefined : this.#boundBps(bufferAheadSeconds, 0);
   }
 
   /**
-   * The next chunk's bound, for one chunk's load with bufferAheadS loaded ahead:
+   * The next chunk's bound, for one chunk's load with bufferAheadSeconds loaded ahead:
    * e^(centre − z × spread × √(1 + 1/n)), from the prior alone before any sample; undefined with
    * neither.
    */
-  nextChunkBps(bufferAheadS: number): number | undefined {
-    return this.#boundBps(bufferAheadS, 1);
+  nextChunkBps(bufferAheadSeconds: number): number | undefined {
+    return this.#boundBps(bufferAheadSeconds, 1);
   }
 
-  /** e^(centre − z × spread × √(chunks + 1/n)) at bufferAheadS loaded ahead; undefined with no centre. */
-  #boundBps(bufferAheadS: number, chunks: number): number | undefined {
+  /** e^(centre − z × spread × √(chunks + 1/n)) at bufferAheadSeconds loaded ahead; undefined with no centre. */
+  #boundBps(bufferAheadSeconds: number, chunks: number): number | undefined {
     const centre = this.centre();
     const counted = this.countsAsSamples();
     if (centre === undefined || counted <= 0) {
       return undefined;
     }
-    const deviations = boundDeviationsAt(bufferAheadS);
+    const deviations = boundDeviationsAt(bufferAheadSeconds);
     return Math.exp(centre - deviations * this.spread() * Math.sqrt(chunks + 1 / counted));
   }
 
@@ -486,14 +491,14 @@ export function linkSpreadOf(video: object): number | undefined {
 }
 
 /**
- * The confident estimate at bufferAheadS and its parts in a line, for a note of the controller's
+ * The confident estimate at bufferAheadSeconds and its parts in a line, for a note of the controller's
  * choice (D352 §5): "confident 4200 kb/s (estimate 5000, spread 0.31, z 0.84, error 19%, 5 samples,
  * prior 17000 kb/s as 2)"; the prior "dropped at 2" once dropped, nothing once retired; "unmeasured"
  * before any sample.
  */
-export function estimateText(estimate: LinkEstimate, bufferAheadS: number): string {
+export function estimateText(estimate: LinkEstimate, bufferAheadSeconds: number): string {
   const estimated = estimate.estimateBps();
-  const confident = estimate.confidentBps(bufferAheadS);
+  const confident = estimate.confidentBps(bufferAheadSeconds);
   if (estimated === undefined || confident === undefined) {
     return "unmeasured";
   }
@@ -503,7 +508,7 @@ export function estimateText(estimate: LinkEstimate, bufferAheadS: number): stri
   return (
     `confident ${String(Math.round(confident / 1000))} kb/s` +
     ` (estimate ${String(Math.round(estimated / 1000))}, spread ${estimate.spread().toFixed(2)},` +
-    ` z ${boundDeviationsAt(bufferAheadS).toFixed(2)}, error ${errorText},` +
+    ` z ${boundDeviationsAt(bufferAheadSeconds).toFixed(2)}, error ${errorText},` +
     ` ${String(kept)} sample${kept === 1 ? "" : "s"}${priorText(estimate)})`
   );
 }

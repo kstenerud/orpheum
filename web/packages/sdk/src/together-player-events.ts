@@ -298,15 +298,17 @@ export const loadingRunwayEvent = "orpheumloadingrunway";
 
 /** How far ahead a player is to load at most, in seconds; undefined for as far as it would. */
 export interface LoadingRunway {
-  readonly aheadS: number | undefined;
+  readonly aheadSeconds: number | undefined;
 }
 
 /** The LoadingRunway an event carries, if it is one. */
 export function loadingRunwayOf(event: Event): LoadingRunway | undefined {
-  const detail = detailWith(event, ["aheadS"]);
+  const detail = detailWith(event, ["aheadSeconds"]);
   if (detail === undefined) {
     return undefined;
   }
-  const { aheadS } = detail;
-  return aheadS === undefined || typeof aheadS === "number" ? { aheadS } : undefined;
+  const { aheadSeconds } = detail;
+  return aheadSeconds === undefined || typeof aheadSeconds === "number"
+    ? { aheadSeconds }
+    : undefined;
 }

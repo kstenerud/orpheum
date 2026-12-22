@@ -65,8 +65,11 @@ function shown(): string | null | undefined {
   return document.querySelector(".player-overlay")?.getAttribute("data-shown");
 }
 
-/** The page's video once its load has failed, as with no media served, standing at atS of 600 s. */
-async function theVideoAt(walking: Walking, atS: number): Promise<HTMLVideoElement> {
+/** The page's video once its load has failed, as with no media served, standing at startPositionSeconds of 600 s. */
+async function theVideoAt(
+  walking: Walking,
+  startPositionSeconds: number,
+): Promise<HTMLVideoElement> {
   await expect.poll(() => isDrawn("video")).toBe(true);
   const video = document.querySelector("video");
   if (video === null) {
@@ -74,13 +77,13 @@ async function theVideoAt(walking: Walking, atS: number): Promise<HTMLVideoEleme
   }
   await expect.poll(() => walking.isVideoFailureHeard()).toBe(true);
   expect(video.error?.code).toBeDefined();
-  let positionS = atS;
+  let positionSeconds = startPositionSeconds;
   Object.defineProperty(video, "duration", { configurable: true, get: () => 600 });
   Object.defineProperty(video, "currentTime", {
     configurable: true,
-    get: () => positionS,
-    set: (toS: number) => {
-      positionS = toS;
+    get: () => positionSeconds,
+    set: (toSeconds: number) => {
+      positionSeconds = toSeconds;
     },
   });
   Object.defineProperty(video, "paused", { configurable: true, get: () => false });

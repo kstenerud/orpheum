@@ -45,8 +45,8 @@ import {
 import {
   deviceFactsOf,
   keepForwardBuffer,
-  keptBehindS,
-  loadsAheadBelowTopS,
+  keptBehindSeconds,
+  loadsAheadBelowTopSeconds,
   pictureRoomOf,
   type AheadOutages,
   type ForwardBuffer,
@@ -62,7 +62,7 @@ import {
 import { tellNextChunkLoad } from "./next-chunk.ts";
 import { skipChunksNotMade } from "./skip-unmade.ts";
 import { watchStalls, type WatchedMedia } from "./stalls.ts";
-import { attachedStartingItself, insideItsChunkS } from "./starts-itself.ts";
+import { attachedStartingItself, insideItsChunkSeconds } from "./starts-itself.ts";
 import { endAtTheLastFrame } from "./end-of-stream.ts";
 import { stepOverHoles } from "./holes.ts";
 import { tellOfferedRungs } from "./offered-rungs.ts";
@@ -71,7 +71,7 @@ import { linkNoter, linkSpreadNoter, type RememberedLink } from "./link-estimate
 import { stepUpHeadroom } from "./step-up.ts";
 import { bufferRoomOf, type PictureRoom } from "./picture-room.ts";
 
-export { keptBehindS };
+export { keptBehindSeconds };
 
 /**
  * The event a chunked playback's video is sent when it gives up a quality as one this device
@@ -283,15 +283,15 @@ function requestSetupOf(options: {
 }
 
 /**
- * hls.js's settings for a chunked playback from startPositionS, loading ahead no further than
- * loadsAheadBelowTopS, or loadsAheadAtMostS where given, until its ForwardBuffer sets the target for
+ * hls.js's settings for a chunked playback from startPositionSeconds, loading ahead no further than
+ * loadsAheadBelowTopSeconds, or loadsAheadAtMostSeconds where given, until its ForwardBuffer sets the target for
  * the quality it loads (forward-buffer-2026-10-29.md P1); hls.js's bytes never stretch it, as its
  * maxBufferSize of 60 MB did to ten minutes of 360p (staging, 2026-10-29). No probe of the lowest
  * quality first: its chunks are made on request, and only for a player that needs them.
  */
 export function chunkedHlsConfig(options: {
-  readonly startPositionS: number;
-  readonly loadsAheadAtMostS?: number;
+  readonly startPositionSeconds: number;
+  readonly loadsAheadAtMostSeconds?: number;
   /** The pace each download asks of the server, in kbit/s, or undefined for none (D262 §2). */
   readonly paceKbps?: () => number | undefined;
   /** Whether the video loads where a seek took it, which each request then says (markSeeks). */
@@ -312,9 +312,9 @@ export function chunkedHlsConfig(options: {
    */
   readonly fetch?: FetchRequest | undefined;
 }): Partial<HlsConfig> {
-  const aheadAtStartS = Math.min(
-    loadsAheadBelowTopS,
-    options.loadsAheadAtMostS ?? Number.POSITIVE_INFINITY,
+  const aheadAtStartSeconds = Math.min(
+    loadsAheadBelowTopSeconds,
+    options.loadsAheadAtMostSeconds ?? Number.POSITIVE_INFINITY,
   );
   const setup = requestSetupOf(options);
   const carried: Partial<HlsConfig> =
@@ -335,13 +335,13 @@ export function chunkedHlsConfig(options: {
     ...carried,
     testBandwidth: false,
     capLevelToPlayerSize: false,
-    startPosition: insideItsChunkS(options.startPositionS),
-    backBufferLength: keptBehindS,
+    startPosition: insideItsChunkSeconds(options.startPositionSeconds),
+    backBufferLength: keptBehindSeconds,
     fragLoadPolicy: chunkLoadPolicy,
     errorController: ChunkErrorController, // a 425's chunk asked again on a flat wait (D623)
     maxBufferSize: 0,
-    maxBufferLength: aheadAtStartS,
-    maxMaxBufferLength: aheadAtStartS,
+    maxBufferLength: aheadAtStartSeconds,
+    maxMaxBufferLength: aheadAtStartSeconds,
   };
 }
 
@@ -394,20 +394,20 @@ export function tellStalls(
  * page's outages, read by its clock (undefined for none).
  */
 function aheadOptionsOf(options: {
-  readonly loadsAheadAtMostS?: number;
+  readonly loadsAheadAtMostSeconds?: number;
   readonly outages?: LinkOutages | undefined;
   readonly monotonicMs: () => number;
-}): { readonly atMostS: number | undefined; readonly outages: AheadOutages | undefined } {
+}): { readonly atMostSeconds: number | undefined; readonly outages: AheadOutages | undefined } {
   const { outages, monotonicMs } = options;
   return {
-    atMostS: options.loadsAheadAtMostS,
+    atMostSeconds: options.loadsAheadAtMostSeconds,
     outages: outages === undefined ? undefined : { memory: outages, monotonicMs },
   };
 }
 
 /**
  * What a chunked playback follows of its video once hls.js plays it: how far ahead it loads
- * (keepForwardBuffer, at most atMostS where given, deeper after its link was out by outages, its top its controller's, its notes for the play
+ * (keepForwardBuffer, at most atMostSeconds where given, deeper after its link was out by outages, its top its controller's, its notes for the play
  * report), its group (obeyGroup), its sound's shift, its stalls (tellStalls), and its page's main
  * thread's stalls (watchMainThread, for the same notes), and its stall at the end, which it ends
  * (endAtTheLastFrame); and tells the video its film's rungs (tellOfferedRungs, D488). Returns each
@@ -420,7 +420,7 @@ function followAheadGroupSoundAndStalls(
     readonly abr: OrpheumAbr;
     readonly room: PictureRoom;
     readonly soundShift: SoundShift;
-    readonly atMostS: number | undefined;
+    readonly atMostSeconds: number | undefined;
     readonly outages: AheadOutages | undefined;
   },
 ): { readonly stops: readonly (() => void)[]; readonly ahead: ForwardBuffer } {
@@ -428,7 +428,7 @@ function followAheadGroupSoundAndStalls(
     device: deviceFactsOf(globalThis.navigator),
     isTop: (level) => level >= (by.abr.choosing()?.topLevel() ?? Number.POSITIVE_INFINITY),
     note: linkNoter(video),
-    atMostS: by.atMostS,
+    atMostSeconds: by.atMostSeconds,
     room: bufferRoomOf(hls, by.room, by.abr.chosenLevel),
     outages: by.outages,
   });
@@ -730,14 +730,14 @@ export function playChunked(
      */
     readonly startSteadiness?: number | undefined;
     /** Where in the film it starts: where the player was when it stalled. */
-    readonly startPositionS: number;
+    readonly startPositionSeconds: number;
     readonly startAudioRenditionIndex?: number;
     readonly monotonicMs: () => number;
     /**
      * How many seconds ahead it loads at most; its ForwardBuffer's alone when absent. A film page's
      * hidden player fills only its first buffer, so it does not hold a phone's link as one browses.
      */
-    readonly loadsAheadAtMostS?: number;
+    readonly loadsAheadAtMostSeconds?: number;
     /**
      * The page's outages during its films, by which it loads deeper ahead after its link was out
      * (pageLinkOutages, D487); absent, it never does, as a film page's hidden player and a lab's.
@@ -783,7 +783,7 @@ export function playChunked(
   );
   const stopListening = stopsAsAirPlayTakesOver({ hls, video }, options, stops);
   hls.loadSource(url);
-  const detach = attachedStartingItself(hls, video, options.startPositionS);
+  const detach = attachedStartingItself(hls, video, options.startPositionSeconds);
   return {
     ...soundChoice,
     destroy: () => {

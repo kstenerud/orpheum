@@ -280,8 +280,8 @@ describe("a leading player's person's moves", () => {
     media.fire("seeked"); // the follower's own seek to the group's position
     const reportsBefore = reports.length;
     // A drag: a seek at each step, and the last place never loads while the test runs.
-    for (const positionS of [300, 900, 1500]) {
-      media.currentTime = positionS;
+    for (const positionSeconds of [300, 900, 1500]) {
+      media.currentTime = positionSeconds;
       media.seeking = true;
       media.fire("seeking");
     }

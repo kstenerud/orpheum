@@ -502,9 +502,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     if (video !== null) {
       Object.defineProperty(video, "duration", { configurable: true, get: () => 1200 });
     }
-    const standAt = async (atS: number): Promise<void> => {
+    const standAt = async (positionSeconds: number): Promise<void> => {
       if (video !== null) {
-        video.currentTime = atS;
+        video.currentTime = positionSeconds;
       }
       await fire(video, new Event("timeupdate"));
     };

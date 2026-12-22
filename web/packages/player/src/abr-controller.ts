@@ -110,22 +110,22 @@ export function isLoadFailure(data: Pick<ErrorData, "details" | "response" | "fr
 }
 
 /**
- * Builds hls's video's decoding anew (recoverMediaError), and starts its loading again from positionS
+ * Builds hls's video's decoding anew (recoverMediaError), and starts its loading again from positionSeconds
  * once the new media source is attached. hls.js restarts only a loader still stopped then, and a
  * chunk the detach aborted marks the picture's loader idle while detached (resetFragmentLoading, with
  * no chunk current): at 0:00 its loader then never loaded again, from where it had loaded to, the
  * video holding nothing (a Mac's Firefox giving up a film's own picture, the owner's test
- * on staging, 2026-10-18). Until it is attached, the position to resume from is positionS
+ * on staging, 2026-10-18). Until it is attached, the position to resume from is positionSeconds
  * (resumePositionOf); after, hls.js seeks the video there once it has loaded there.
  */
 export function loadAgainFrom(
   hls: Pick<Hls, "once" | "recoverMediaError" | "startLoad">,
-  positionS: number,
+  positionSeconds: number,
 ): void {
-  rebuildingFrom(hls, positionS);
+  rebuildingFrom(hls, positionSeconds);
   hls.once(Events.MEDIA_ATTACHED, () => {
     rebuilt(hls);
-    hls.startLoad(positionS);
+    hls.startLoad(positionSeconds);
   });
   hls.recoverMediaError();
 }
@@ -205,11 +205,11 @@ class OrpheumAbrController extends AbrController {
         frag.abortRequests();
         hls.trigger(Events.FRAG_LOAD_EMERGENCY_ABORTED, { frag, part: null, stats: frag.stats });
       },
-      loadAgain: (positionS) => {
+      loadAgain: (positionSeconds) => {
         // A new MediaSource, so the browser's decoding is built anew: dropping the buffer alone
         // left Firefox on macOS stuck after that film's HEVC, every lower quality frozen too, for
         // two minutes (the owner's test, 2026-10-08).
-        loadAgainFrom(hls, positionS);
+        loadAgainFrom(hls, positionSeconds);
       },
     });
   }
@@ -298,8 +298,8 @@ class OrpheumAbrController extends AbrController {
       {
         sn: frag.sn,
         level: frag.level,
-        startS: frag.start,
-        endS: frag.start + frag.duration,
+        startSeconds: frag.start,
+        endSeconds: frag.start + frag.duration,
         bytes: frag.stats.loaded,
       },
       this.hls.mainForwardBufferInfo,
@@ -323,13 +323,13 @@ class OrpheumAbrController extends AbrController {
       return;
     }
     recoverFrom(data);
-    const positionS = resumePositionOf(this.hls);
+    const positionSeconds = resumePositionOf(this.hls);
     setTimeout(() => {
       if (this.isDestroyed) {
         return;
       }
-      choosing.giveUpLoading(positionS);
-      this.hls.startLoad(positionS);
+      choosing.giveUpLoading(positionSeconds);
+      this.hls.startLoad(positionSeconds);
     }, 0);
   }
 

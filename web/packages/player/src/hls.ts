@@ -336,7 +336,7 @@ export function keepRunwayWhenTold(
   const listener = (event: Event): void => {
     const runway = loadingRunwayOf(event);
     if (runway !== undefined) {
-      ahead.keepRunway(runway.aheadS);
+      ahead.keepRunway(runway.aheadSeconds);
     }
   };
   video.addEventListener(loadingRunwayEvent, listener);

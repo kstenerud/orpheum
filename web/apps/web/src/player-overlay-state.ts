@@ -385,7 +385,11 @@ export function afterPictureTap(state: OverlayState): OverlayState {
 }
 
 /** Where a double tap seeks to, in seconds, kept inside the film (the duration unknown, from 0). */
-export function doubleTapSeekTo(atS: number, durationS: number, direction: -1 | 1): number {
-  const to = atS + (direction * doubleTapSeekMs) / 1000;
-  return Math.max(0, Number.isFinite(durationS) ? Math.min(to, durationS) : to);
+export function doubleTapSeekTo(
+  positionSeconds: number,
+  durationSeconds: number,
+  direction: -1 | 1,
+): number {
+  const to = positionSeconds + (direction * doubleTapSeekMs) / 1000;
+  return Math.max(0, Number.isFinite(durationSeconds) ? Math.min(to, durationSeconds) : to);
 }

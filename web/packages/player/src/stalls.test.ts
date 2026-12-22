@@ -102,8 +102,8 @@ describe("counting a player's stalls (D247 §2)", () => {
     const stalls: Stall[] = [];
     watchStalls(media as unknown as WatchedMedia, (stall) => stalls.push(stall));
     media.readyState = 1;
-    for (const positionS of [100, 108, 116, 124]) {
-      media.currentTime = positionS;
+    for (const positionSeconds of [100, 108, 116, 124]) {
+      media.currentTime = positionSeconds;
       media.fire("seeking");
       vi.advanceTimersByTime(slowLoadAfterMs / 4);
     }

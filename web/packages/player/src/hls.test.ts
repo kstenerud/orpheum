@@ -28,7 +28,7 @@ import {
   type NativeTarget,
 } from "./hls.ts";
 import { skippedByOf } from "./event-context.ts";
-import { ForwardBuffer, loadsAheadAtTopS } from "./forward-buffer.ts";
+import { ForwardBuffer, loadsAheadAtTopSeconds } from "./forward-buffer.ts";
 
 describe("playing a prepared rendition", () => {
   it("uses hls.js wherever there is MSE, the element's own HLS where there is only that", () => {
@@ -366,8 +366,8 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
 
   /** A stretch of sound loaded, of the rendition at a place. */
   interface Loaded {
-    readonly fromS: number;
-    readonly toS: number;
+    readonly fromSeconds: number;
+    readonly toSeconds: number;
     readonly id: number;
   }
 
@@ -381,22 +381,30 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
    * away from 0.25 s past the playhead (nextAudioTrackBufferFlushForwardOffset) or the chunk's start,
    * the later, puts the chunk in, and tells the switch done (doTick, onFragParsing).
    */
-  function fakeHls(loaded: { readonly fromS: number; readonly toS: number }): AudioKeeping & {
-    playheadS: number;
+  function fakeHls(loaded: {
+    readonly fromSeconds: number;
+    readonly toSeconds: number;
+  }): AudioKeeping & {
+    playheadSeconds: number;
     readonly listGroup: (sounds: Sound[]) => void;
-    readonly soundLoaded: () => { readonly fromS: number; readonly toS: number } | undefined;
+    readonly soundLoaded: () =>
+      { readonly fromSeconds: number; readonly toSeconds: number } | undefined;
     /** The rendition loaded where the video stands at s; undefined where nothing is: a stall. */
     readonly soundAt: (s: number) => number | undefined;
     /** Where the chunk of a sound switched to by nextAudioTrack was asked for; undefined for none. */
-    readonly askedAtS: () => number | undefined;
-    readonly chunkArrives: (chunk: { readonly fromS: number; readonly toS: number }) => void;
+    readonly askedAtSeconds: () => number | undefined;
+    readonly chunkArrives: (chunk: {
+      readonly fromSeconds: number;
+      readonly toSeconds: number;
+    }) => void;
   } {
     const listeners = new Map<string, (event: unknown, data: never) => void>();
     let group: Sound[] = [];
     let trackId = -1;
     let loadedSound: Sound | undefined;
     let stretches: Loaded[] = [{ ...loaded, id: 0 }];
-    let pending: { readonly id: number; readonly sound: Sound; readonly atS: number } | undefined;
+    let pending:
+      { readonly id: number; readonly sound: Sound; readonly positionSeconds: number } | undefined;
     const tell = (
       data: Sound & Pick<AudioTrackSwitchingData, "flushImmediate"> & { readonly id: number },
     ): void => {
@@ -417,7 +425,7 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
       tell({ ...switching, flushImmediate: true });
     };
     const hls = {
-      playheadS: 0,
+      playheadSeconds: 0,
       on: (event: string, listener: (event: unknown, data: never) => void) => {
         listeners.set(event, listener);
       },
@@ -436,7 +444,11 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
           return;
         }
         trackId = id;
-        pending = { id, sound: { ...track }, atS: pending?.atS ?? hls.playheadS };
+        pending = {
+          id,
+          sound: { ...track },
+          positionSeconds: pending?.positionSeconds ?? hls.playheadSeconds,
+        };
         tell({ ...track, id, flushImmediate: false });
       },
       // hls.js lists a group's tracks with no track chosen yet, then chooses the first if none is.
@@ -455,19 +467,19 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
         const last = stretches.at(-1);
         return first === undefined || last === undefined
           ? undefined
-          : { fromS: first.fromS, toS: last.toS };
+          : { fromSeconds: first.fromSeconds, toSeconds: last.toSeconds };
       },
       soundAt: (at: number) =>
-        stretches.findLast((stretch) => stretch.fromS <= at && at < stretch.toS)?.id,
-      askedAtS: () => pending?.atS,
-      chunkArrives: (chunk: { readonly fromS: number; readonly toS: number }) => {
+        stretches.findLast((stretch) => stretch.fromSeconds <= at && at < stretch.toSeconds)?.id,
+      askedAtSeconds: () => pending?.positionSeconds,
+      chunkArrives: (chunk: { readonly fromSeconds: number; readonly toSeconds: number }) => {
         if (pending === undefined) {
           return;
         }
-        const cutS = Math.max(hls.playheadS + 0.25, chunk.fromS);
+        const cutSeconds = Math.max(hls.playheadSeconds + 0.25, chunk.fromSeconds);
         stretches = stretches
-          .filter((stretch) => stretch.fromS < cutS)
-          .map((stretch) => ({ ...stretch, toS: Math.min(stretch.toS, cutS) }));
+          .filter((stretch) => stretch.fromSeconds < cutSeconds)
+          .map((stretch) => ({ ...stretch, toSeconds: Math.min(stretch.toSeconds, cutSeconds) }));
         stretches.push({ ...chunk, id: pending.id });
         loadedSound = pending.sound;
         const { id } = pending;
@@ -488,34 +500,34 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
 
   it("keeps the sound loaded when its quality steps down to the light track, the new one loaded from its end", () => {
     // The Fire TV's sound loaded as its quality stepped down (staging, 2026-10-28): 37 s ahead.
-    const hls = fakeHls({ fromS: 3049.13, toS: 3088.04 });
+    const hls = fakeHls({ fromSeconds: 3049.13, toSeconds: 3088.04 });
     keepAudioRendition(hls, undefined);
     hls.listGroup(own()); // the top, the film's own sound
     const lightGroup = light();
     hls.listGroup(lightGroup); // a lower quality loading
     expect(hls.audioTrack).toBe(0);
-    expect(hls.soundLoaded()).toEqual({ fromS: 3049.13, toS: 3088.04 });
+    expect(hls.soundLoaded()).toEqual({ fromSeconds: 3049.13, toSeconds: 3088.04 });
     expect(lightGroup[0]?.channels).toBe("2"); // its own form given back
     hls.listGroup(own()); // and back up
-    expect(hls.soundLoaded()).toEqual({ fromS: 3049.13, toS: 3088.04 });
+    expect(hls.soundLoaded()).toEqual({ fromSeconds: 3049.13, toSeconds: 3088.04 });
   });
 
   it("plays the sound loaded on as the person turns the boost on, the boosted mix heard from its chunk at the playhead once it arrives", () => {
     // Hold Fast at the top of its ladder, its own 5.1 sound loaded 37 s ahead, the boost turned on
     // while the server had not made the boosted mix (staging, 2026-10-29): it froze 2.2 s.
-    const hls = fakeHls({ fromS: 10, toS: 47 });
+    const hls = fakeHls({ fromSeconds: 10, toSeconds: 47 });
     const notes: string[] = [];
     const choose = keepAudioRendition(hls, undefined, (note) => notes.push(note));
     hls.listGroup([...own(), { name: "English, dialogue raised", lang: "en", channels: "2" }]);
-    hls.playheadS = 12;
+    hls.playheadSeconds = 12;
     choose(1, "boostOn");
     // Its chunk is being made: the sound loaded plays on, and the boosted one's chunk at the
     // playhead is asked for, which starts the server making it.
     expect(hls.soundAt(12)).toBe(0);
     expect(hls.soundAt(30)).toBe(0);
-    expect(hls.askedAtS()).toBe(12);
-    hls.playheadS = 13.5;
-    hls.chunkArrives({ fromS: 12, toS: 16 });
+    expect(hls.askedAtSeconds()).toBe(12);
+    hls.playheadSeconds = 13.5;
+    hls.chunkArrives({ fromSeconds: 12, toSeconds: 16 });
     expect(hls.soundAt(14)).toBe(1);
     expect(hls.soundAt(15.9)).toBe(1);
     expect(notes).toEqual([
@@ -525,47 +537,47 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
   });
 
   it("keeps a boost on its way as the quality moves to another group, never throwing the sound loaded away", () => {
-    const hls = fakeHls({ fromS: 10, toS: 47 });
+    const hls = fakeHls({ fromSeconds: 10, toSeconds: 47 });
     const choose = keepAudioRendition(hls, undefined);
     const boosted = { name: "English, dialogue raised", lang: "en", channels: "2" };
     hls.listGroup([...own(), boosted]);
-    hls.playheadS = 12;
+    hls.playheadSeconds = 12;
     choose(1, "boostOn");
     hls.listGroup([...light(), boosted]); // a lower quality loading while the boost is on its way
     expect(hls.audioTrack).toBe(1);
     expect(hls.soundAt(12)).toBe(0);
-    hls.chunkArrives({ fromS: 12, toS: 16 });
+    hls.chunkArrives({ fromSeconds: 12, toSeconds: 16 });
     expect(hls.soundAt(14)).toBe(1);
   });
 
   it("cuts another audio track in at the choice, never playing the old language on to a seam", () => {
     // Chrome on staging (the owner, 2026-11-01): the old language played 1 to 3 s after the choice,
     // then the new one cut in with a gap; a wait at the choice is fine, a gap later is not (D400).
-    const hls = fakeHls({ fromS: 10, toS: 47 });
+    const hls = fakeHls({ fromSeconds: 10, toSeconds: 47 });
     const notes: string[] = [];
     const choose = keepAudioRendition(hls, undefined, (note) => notes.push(note));
     const french = { name: "Français", lang: "fr", channels: "2" };
     hls.listGroup([...light(), french]);
-    hls.playheadS = 12;
+    hls.playheadSeconds = 12;
     choose(1, "trackChosen");
     // Nothing of the old language is left to play on: the picture waits for the new one's chunk.
     expect(hls.soundAt(12)).toBeUndefined();
     expect(hls.soundAt(30)).toBeUndefined();
-    expect(hls.askedAtS()).toBeUndefined();
+    expect(hls.askedAtSeconds()).toBeUndefined();
     expect(hls.audioTrack).toBe(1);
     expect(notes).toEqual(["sound 1 chosen (trackChosen), cut in at the playhead over sound 0"]);
   });
 
   it("keeps a track chosen cutting in as the quality moves to another group before it is heard", () => {
-    const hls = fakeHls({ fromS: 10, toS: 47 });
+    const hls = fakeHls({ fromSeconds: 10, toSeconds: 47 });
     const choose = keepAudioRendition(hls, undefined);
     const french = { name: "Français", lang: "fr", channels: "2" };
     hls.listGroup([...own(), french]);
-    hls.playheadS = 12;
+    hls.playheadSeconds = 12;
     choose(1, "trackChosen");
     hls.listGroup([...light(), french]); // a lower quality loading before the track is heard
     expect(hls.audioTrack).toBe(1);
-    expect(hls.askedAtS()).toBeUndefined();
+    expect(hls.askedAtSeconds()).toBeUndefined();
   });
 });
 
@@ -616,7 +628,7 @@ describe("keeping a short runway while its group has one behind (D285 §2)", () 
     readonly hls: { readonly config: { maxBufferLength: number; maxMaxBufferLength: number } };
     readonly video: EventTarget;
     readonly ahead: ForwardBuffer;
-    readonly runway: (aheadS: number | undefined) => void;
+    readonly runway: (aheadSeconds: number | undefined) => void;
   } {
     const hls = {
       config: { maxBufferLength: 30, maxMaxBufferLength: 30 },
@@ -633,8 +645,8 @@ describe("keeping a short runway while its group has one behind (D285 §2)", () 
     });
     ahead.loads(1);
     const video = new EventTarget();
-    const runway = (aheadS: number | undefined): void => {
-      video.dispatchEvent(new CustomEvent(loadingRunwayEvent, { detail: { aheadS } }));
+    const runway = (aheadSeconds: number | undefined): void => {
+      video.dispatchEvent(new CustomEvent(loadingRunwayEvent, { detail: { aheadSeconds } }));
     };
     return { hls, video, ahead, runway };
   }
@@ -646,12 +658,12 @@ describe("keeping a short runway while its group has one behind (D285 §2)", () 
     expect(hls.config).toEqual({ maxBufferLength: 10, maxMaxBufferLength: 10 });
     runway(undefined);
     expect(hls.config).toEqual({
-      maxBufferLength: loadsAheadAtTopS,
-      maxMaxBufferLength: loadsAheadAtTopS,
+      maxBufferLength: loadsAheadAtTopSeconds,
+      maxMaxBufferLength: loadsAheadAtTopSeconds,
     });
     stop();
     runway(10);
-    expect(hls.config.maxBufferLength).toBe(loadsAheadAtTopS);
+    expect(hls.config.maxBufferLength).toBe(loadsAheadAtTopSeconds);
   });
 
   it("goes back to the target in force, hls.js's own cut after a buffer run full kept, not to what it was set to at the start (forward-buffer-2026-10-29.md §1.3)", () => {

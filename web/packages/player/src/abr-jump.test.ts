@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { linkSamplesKept } from "./link-estimate.ts";
 import { holdBeforeStepUpMsAt } from "./steadiness.ts";
-import { jumpsWithAheadS } from "./start-jump.ts";
+import { jumpsWithAheadSeconds } from "./start-jump.ts";
 import { stepUpBufferMs } from "./step-up.ts";
 import {
   type Chosen,
@@ -50,7 +50,7 @@ describe("a start its node's speed held jumps once to its link's quality (start-
   it("with ten seconds loaded ahead asks its link's quality at once; after a stall there drops back to where it started and climbs a quality at a time by today's holds", () => {
     const { hls, choosing } = startedHeld(20);
     expect(choosing.firstLevel()).toBe(1);
-    hls.mainForwardBufferInfo = { len: jumpsWithAheadS };
+    hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds };
     waitMs(500);
     expect(ceilingSteps()).toEqual([
       expect.stringMatching(
@@ -74,7 +74,7 @@ describe("a start its node's speed held jumps once to its link's quality (start-
 
   it("drops back after a chunk of the jumped-to quality is given up, not merely a quality", () => {
     const { hls, choosing } = startedHeld(20);
-    hls.mainForwardBufferInfo = { len: jumpsWithAheadS };
+    hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds };
     waitMs(500);
     expect(choosing.nextLevel()).toBe(3);
     hls.currentLevel = 3;
@@ -91,18 +91,18 @@ describe("a start its node's speed held jumps once to its link's quality (start-
 
   it("does not jump before ten seconds are loaded ahead", () => {
     const { hls, choosing } = startedHeld(20);
-    hls.mainForwardBufferInfo = { len: jumpsWithAheadS - 0.5 };
+    hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds - 0.5 };
     waitMs(5_000);
     expect(ceilingSteps()).toEqual([]);
     expect(choosing.nextLevel()).toBe(1);
-    hls.mainForwardBufferInfo = { len: jumpsWithAheadS };
+    hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds };
     waitMs(500);
     expect(choosing.nextLevel()).toBe(3);
   });
 
   it("jumps no second time: neither after its fall back nor once spent where the link carried nothing higher", () => {
     const fell = startedHeld(20);
-    fell.hls.mainForwardBufferInfo = { len: jumpsWithAheadS };
+    fell.hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds };
     waitMs(500);
     fell.hls.currentLevel = 3;
     fell.choosing.stalled();
@@ -113,7 +113,7 @@ describe("a start its node's speed held jumps once to its link's quality (start-
     scene.steps = [];
     // A link that carried nothing above its start at ten seconds ahead spends the jump.
     const slow = startedHeld(1.5);
-    slow.hls.mainForwardBufferInfo = { len: jumpsWithAheadS };
+    slow.hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds };
     waitMs(500);
     for (let index = 0; index < linkSamplesKept; index += 1) {
       loadAt(slow.choosing, 1, { mbps: 20 });
@@ -124,7 +124,7 @@ describe("a start its node's speed held jumps once to its link's quality (start-
 
   it("a start not held climbs as today: no jump, the step-up's hold and buffer first", () => {
     const { hls, choosing } = startedHeld(20, false);
-    hls.mainForwardBufferInfo = { len: jumpsWithAheadS };
+    hls.mainForwardBufferInfo = { len: jumpsWithAheadSeconds };
     waitMs(5_000);
     expect(ceilingSteps()).toEqual([]);
     expect(choosing.nextLevel()).toBe(1);

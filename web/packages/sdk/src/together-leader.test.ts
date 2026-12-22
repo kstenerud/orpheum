@@ -62,17 +62,17 @@ function withRoster(
 /** A cast's receiver leading its session of one: this device, the leader, and its remote, a panel. */
 const castAlone = [device(thisDevice, "video", true), device(33, "panel")];
 
-/** A player leading its session from group, with its media at mediaAtS, playing or not. */
+/** A player leading its session from group, with its media at mediaAtSeconds, playing or not. */
 function leading(
   group: GroupView,
   options: {
-    readonly mediaAtS: number;
+    readonly mediaAtSeconds: number;
     readonly isPlaying: boolean;
     readonly delivery?: "direct" | "converted";
   },
 ): { media: FakeMedia } & ReturnType<typeof fakeConnection> {
   const media = new FakeMedia();
-  media.currentTime = options.mediaAtS;
+  media.currentTime = options.mediaAtSeconds;
   media.paused = !options.isPlaying;
   const fake = fakeConnection(group);
   followGroup(media, withRoster(fake.connection, castAlone), {
@@ -115,7 +115,7 @@ describe("a player that leads its session (D371 §1)", () => {
     // A cast's receiver on the Fire TV, leading, fell from the film's own 9 Mb/s to 1.9 Mb/s on a
     // link of 18 Mb/s at a seek of its own: "the common quality after its group jumped" (D286 §3,
     // a follower's rule), 2026-10-29.
-    const { media, setGroup } = leading(paused, { mediaAtS: 60, isPlaying: true });
+    const { media, setGroup } = leading(paused, { mediaAtSeconds: 60, isPlaying: true });
     setGroup(
       { ...paused, state: "waiting", event: "seeked", seekedFromMs: 60_000, positionMs: 900_000 },
       0,
@@ -125,13 +125,16 @@ describe("a player that leads its session (D371 §1)", () => {
   });
 
   it("is never nudged, skipped or sought to where the group reckons it should be: the group follows it", () => {
-    const { media, setGroup, notes, commands } = leading(paused, { mediaAtS: 60, isPlaying: true });
+    const { media, setGroup, notes, commands } = leading(paused, {
+      mediaAtSeconds: 60,
+      isPlaying: true,
+    });
     monotonicNowMs = 1000;
     setGroup({ ...paused, state: "playing" }, 1000);
-    for (const behindS of [1, 2, 5, 30]) {
+    for (const behindSeconds of [1, 2, 5, 30]) {
       monotonicNowMs += checkDriftEveryMs;
       vi.advanceTimersByTime(checkDriftEveryMs); // the element does not move on: it falls behind
-      expect(media.playbackRate, `${String(behindS)} s on`).toBe(1);
+      expect(media.playbackRate, `${String(behindSeconds)} s on`).toBe(1);
       expect(media.paused).toBe(false);
     }
     expect(media.currentTime).toBe(60);
@@ -142,7 +145,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("plays the film it put on as soon as the group stands for it, and is held by nothing after", () => {
     const { media, setGroup, notes } = leading(
       { ...paused, state: "idle", fileId: 0 },
-      { mediaAtS: 60, isPlaying: false },
+      { mediaAtSeconds: 60, isPlaying: false },
     );
     setGroup({ ...paused, state: "waiting", event: "changedItem" }, 0);
     expect(media.paused).toBe(false);
@@ -159,7 +162,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("carries out another device's pause, play and seek once each, as its own press, sending no command", () => {
     const { media, setGroup, notes, commands } = leading(
       { ...paused, state: "playing" },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     setGroup({ ...paused, state: "paused", event: "paused", positionMs: 61_000 }, 1000);
     media.fire("pause");
@@ -189,7 +192,7 @@ describe("a player that leads its session (D371 §1)", () => {
     // 2026-10-28, 18:32:39 and 18:32:44).
     const { media, setGroup, notes, commands } = leading(
       { ...paused, state: "playing" },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     media.currentTime = 70;
     media.fire("seeking");
@@ -217,7 +220,7 @@ describe("a player that leads its session (D371 §1)", () => {
     // came: the first's change was taken for another device's seek, and the player jumped back to it.
     const { media, setGroup, notes, commands } = leading(
       { ...paused, state: "playing" },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     media.currentTime = 70;
     media.fire("seeking");
@@ -248,7 +251,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("sends its own person's pause as a command, the group following it", () => {
     const { media, commands } = leading(
       { ...paused, state: "playing" },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     media.paused = true;
     personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
@@ -260,7 +263,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("takes the place of a group under way far from it as it begins to lead, and not of one it put on", () => {
     const joined = leading(
       { ...paused, state: "playing", positionMs: 900_000 },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     expect(joined.media.currentTime).toBe(900);
     expect(joined.notes.filter((note) => note.kind === "sought")).toEqual([
@@ -268,7 +271,7 @@ describe("a player that leads its session (D371 §1)", () => {
     ]);
     const putOn = leading(
       { ...paused, state: "waiting", event: "changedItem", positionMs: 900_000 },
-      { mediaAtS: 60, isPlaying: false },
+      { mediaAtSeconds: 60, isPlaying: false },
     );
     expect(putOn.media.currentTime).toBe(60);
   });
@@ -276,7 +279,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("says it buffers only while it cannot play on, never for want of being where the group is", () => {
     const { media, reports, connection } = leading(
       { ...paused, state: "playing", positionMs: 900_000 },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     media.currentTime = 30; // as if it never reached the group
     connection.reportState();
@@ -289,7 +292,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("tells its state each second while it stalls and its group plays on, by which the server hands its lead on (D373 §2)", () => {
     const { media, reports, connection } = leading(
       { ...paused, state: "playing", positionMs: 60_000 },
-      { mediaAtS: 60, isPlaying: true },
+      { mediaAtSeconds: 60, isPlaying: true },
     );
     const playing = reports.length;
     vi.advanceTimersByTime(3 * checkDriftEveryMs);
@@ -345,7 +348,7 @@ describe("a player that leads its session (D371 §1)", () => {
   it("tells its session how it plays the film: its delivery, the quality it began and the link it chose it on (D371 §4)", () => {
     const { media, reports } = leading(
       { ...paused, state: "playing" },
-      { mediaAtS: 60, isPlaying: true, delivery: "converted" },
+      { mediaAtSeconds: 60, isPlaying: true, delivery: "converted" },
     );
     const switched: QualitySwitched = { qualityKbps: 4200, linkEstimateKbps: 18_000 };
     media.fire(

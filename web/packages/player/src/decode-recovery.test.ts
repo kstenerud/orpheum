@@ -33,14 +33,14 @@ function fatalError(
 }
 
 /**
- * A playback's hls.js, the video standing at positionS, recovering once from a fatal decoding
+ * A playback's hls.js, the video standing at positionSeconds, recovering once from a fatal decoding
  * error (recoverFromDecodingErrors) and failing as failOnFatal tells after, each heard in the order
  * failOrLoadOn and playHls register them. recoverMediaError's reattaching of the media is made
  * instant here: the real wait for hls.js's MEDIA_ATTACHED is abr.test.ts's own test of
  * loadAgainFrom's sequencing, which this is not re-testing.
  */
 function playbackRecoveringFromDecoding(
-  positionS: number,
+  positionSeconds: number,
   nowMs: () => number,
   start: {
     readonly hasEnoughToStart: boolean;
@@ -87,7 +87,7 @@ function playbackRecoveringFromDecoding(
     },
     startLoad: (at?: number) => calls.push(`startLoad ${String(at)}`),
     stopLoad: () => calls.push("stopLoad"),
-    media: { currentTime: positionS },
+    media: { currentTime: positionSeconds },
     hasEnoughToStart: start.hasEnoughToStart,
     startPosition: start.startPosition,
   } as unknown as Parameters<typeof recoverFromDecodingErrors>[0] &
@@ -162,7 +162,7 @@ describe("a second fatal decoding error within the window, a lower quality there
     const givenUpAt: number[] = [];
     const quality: GivingUpQuality = {
       canGiveUpLoading: () => givenUpAt.length === 0,
-      giveUpLoading: (positionS) => givenUpAt.push(positionS),
+      giveUpLoading: (positionSeconds) => givenUpAt.push(positionSeconds),
     };
     const { trigger, calls, notes, failures } = playbackRecoveringFromDecoding(12.5, clock.nowMs, {
       hasEnoughToStart: true,

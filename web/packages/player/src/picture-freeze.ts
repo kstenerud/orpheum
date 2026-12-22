@@ -128,7 +128,7 @@ export interface FreezeWatchOptions {
   /** The page's long tasks, where the browser reports them (BusyPage). */
   readonly longestTaskWithin?: LongestTaskWithin;
   /** What a chunked playback read of its chunks; chunksAtFreezeOf. */
-  readonly chunksAt?: (positionS: number, nowMs: number) => ChunksAtFreeze;
+  readonly chunksAt?: (positionSeconds: number, nowMs: number) => ChunksAtFreeze;
   /** The page's script heap; performance.memory. */
   readonly heap?: () => ScriptHeap | undefined;
 }
@@ -175,18 +175,18 @@ function whole(value: number): number {
   return Math.max(0, Math.round(value));
 }
 
-/** What ranges hold ahead of and behind positionS, in ms; both 0 where they hold nothing there. */
+/** What ranges hold ahead of and behind positionSeconds, in ms; both 0 where they hold nothing there. */
 function heldAroundMs(
   ranges: Ranges,
-  positionS: number,
+  positionSeconds: number,
 ): { readonly aheadMs: number; readonly behindMs: number } {
   for (let index = 0; index < ranges.length; index++) {
     const start = ranges.start(index);
     const end = ranges.end(index);
-    if (start <= positionS && positionS <= end) {
+    if (start <= positionSeconds && positionSeconds <= end) {
       return {
-        aheadMs: whole((end - positionS) * 1000),
-        behindMs: whole((positionS - start) * 1000),
+        aheadMs: whole((end - positionSeconds) * 1000),
+        behindMs: whole((positionSeconds - start) * 1000),
       };
     }
   }
@@ -209,9 +209,9 @@ function pageHeap(): ScriptHeap | undefined {
 /** The last frame seen, and the video's position as it was seen. */
 interface SeenFrame {
   readonly atMs: number;
-  readonly mediaS: number;
+  readonly mediaSeconds: number;
   readonly presented: number | undefined;
-  readonly positionS: number;
+  readonly positionSeconds: number;
   /** The frames the browser counts as shown since the video began, where it counts them. */
   readonly shown: number | undefined;
 }
@@ -230,8 +230,8 @@ function playedBetween(before: SeenFrame, seen: SeenFrame): boolean {
   if (before.shown === undefined || seen.shown === undefined || seen.shown < before.shown) {
     return false;
   }
-  const gapS = (seen.atMs - before.atMs) / 1000;
-  return seen.shown - before.shown > gapS * shownPerSecondInFreezeAtMost;
+  const gapSeconds = (seen.atMs - before.atMs) / 1000;
+  return seen.shown - before.shown > gapSeconds * shownPerSecondInFreezeAtMost;
 }
 
 /** How many frames the browser presented from before to seen; 1 where it does not count them. */
@@ -251,7 +251,9 @@ function readersOf(
   const readers: Readers = {
     longestTaskWithin:
       options.longestTaskWithin ?? ((fromMs, toMs) => busy?.longestTaskWithin(fromMs, toMs)),
-    chunksAt: options.chunksAt ?? ((positionS, atMs) => chunksAtFreezeOf(video, positionS, atMs)),
+    chunksAt:
+      options.chunksAt ??
+      ((positionSeconds, atMs) => chunksAtFreezeOf(video, positionSeconds, atMs)),
     heap: options.heap ?? pageHeap,
     nowMs: options.nowMs ?? (() => performance.now()),
   };
@@ -265,7 +267,7 @@ function readersOf(
  */
 function foundBetween(before: SeenFrame, seen: SeenFrame, nowMs: number): Found | undefined {
   const gapMs = seen.atMs - before.atMs;
-  const clockRanMs = (seen.positionS - before.positionS) * 1000;
+  const clockRanMs = (seen.positionSeconds - before.positionSeconds) * 1000;
   const isFreeze =
     gapMs >= pictureFreezeAtLeastMs &&
     clockRanMs > 0 &&
@@ -324,9 +326,9 @@ function watchFramesTold(
     }
     const seen: SeenFrame = {
       atMs: frame.presentationTime,
-      mediaS: frame.mediaTime,
+      mediaSeconds: frame.mediaTime,
       presented: frame.presentedFrames,
-      positionS: video.currentTime,
+      positionSeconds: video.currentTime,
       shown: shownOf(video),
     };
     const isPlayingOn = playsOn(video, given.isHidden);
@@ -385,15 +387,15 @@ function watchFramesCounted(
       return;
     }
     const nowMs = given.nowMs();
-    const positionS = video.currentTime;
+    const positionSeconds = video.currentTime;
     const seen: SeenFrame = {
       atMs: nowMs,
-      mediaS: positionS,
+      mediaSeconds: positionSeconds,
       presented: undefined,
-      positionS,
+      positionSeconds,
       shown,
     };
-    const clockRanMs = rose === undefined ? 0 : (positionS - rose.positionS) * 1000;
+    const clockRanMs = rose === undefined ? 0 : (positionSeconds - rose.positionSeconds) * 1000;
     if (rose !== undefined && clockRanMs >= countedFreezeAtLeastMs) {
       given.onFound({
         before: rose,
@@ -460,7 +462,7 @@ export function watchPictureFreezes(
 /** What a freeze's report reads besides its video. */
 interface Readers {
   readonly longestTaskWithin: LongestTaskWithin;
-  readonly chunksAt: (positionS: number, nowMs: number) => ChunksAtFreeze;
+  readonly chunksAt: (positionSeconds: number, nowMs: number) => ChunksAtFreeze;
   readonly heap: () => ScriptHeap | undefined;
   readonly nowMs: () => number;
 }
@@ -482,20 +484,20 @@ interface Found {
 function freezeOf(video: FreezeWatchedVideo, found: Found, readers: Readers): PlayPictureFreeze {
   const { before, seen } = found;
   const frames = framesShownOf(video);
-  const held = heldAroundMs(video.buffered, seen.positionS);
+  const held = heldAroundMs(video.buffered, seen.positionSeconds);
   const longestTask = readers.longestTaskWithin(before.atMs, seen.atMs);
   const heap = readers.heap();
   return {
-    positionMs: whole(before.positionS * 1000),
+    positionMs: whole(before.positionSeconds * 1000),
     stoodStillMs: whole(found.gapMs),
     clockRanMs: whole(found.clockRanMs),
-    mediaJumpMs: whole((seen.mediaS - before.mediaS) * 1000),
+    mediaJumpMs: whole((seen.mediaSeconds - before.mediaSeconds) * 1000),
     ...(frames === undefined
       ? {}
       : { decodedFrames: whole(frames.total), droppedFrames: whole(frames.dropped) }),
     aheadMs: held.aheadMs,
     behindMs: held.behindMs,
-    ...readers.chunksAt(seen.positionS, found.nowMs),
+    ...readers.chunksAt(seen.positionSeconds, found.nowMs),
     ...(longestTask === undefined ? {} : { longestTaskMs: whole(longestTask.durationMs) }),
     ...(longestTask?.cause === undefined
       ? {}
@@ -653,10 +655,12 @@ function chunksLoadedAt(kept: ChunksKept, nowMs: number): ChunksAtFreeze {
   };
 }
 
-/** What a chunked playback's picture's and sound's buffers hold around positionS. */
-function heldAt(kept: ChunksKept, positionS: number): ChunksAtFreeze {
-  const pictureHeld = kept.video === undefined ? undefined : heldAroundMs(kept.video, positionS);
-  const soundHeld = kept.audio === undefined ? undefined : heldAroundMs(kept.audio, positionS);
+/** What a chunked playback's picture's and sound's buffers hold around positionSeconds. */
+function heldAt(kept: ChunksKept, positionSeconds: number): ChunksAtFreeze {
+  const pictureHeld =
+    kept.video === undefined ? undefined : heldAroundMs(kept.video, positionSeconds);
+  const soundHeld =
+    kept.audio === undefined ? undefined : heldAroundMs(kept.audio, positionSeconds);
   return {
     ...(pictureHeld === undefined
       ? {}
@@ -683,17 +687,21 @@ function playingOf(kept: ChunksKept): ChunksAtFreeze {
 }
 
 /**
- * What video's chunked playback, followed by followChunksForFreezes, holds and loads at positionS
+ * What video's chunked playback, followed by followChunksForFreezes, holds and loads at positionSeconds
  * at nowMs (performance.now's clock, hls.js's); nothing for a video not played in chunks.
  */
-export function chunksAtFreezeOf(video: object, positionS: number, nowMs: number): ChunksAtFreeze {
+export function chunksAtFreezeOf(
+  video: object,
+  positionSeconds: number,
+  nowMs: number,
+): ChunksAtFreeze {
   const kept = chunksKept.get(video);
   if (kept === undefined) {
     return {};
   }
   const { lastAppend } = kept;
   return {
-    ...heldAt(kept, positionS),
+    ...heldAt(kept, positionSeconds),
     ...playingOf(kept),
     ...chunksLoadedAt(kept, nowMs),
     ...(lastAppend === undefined

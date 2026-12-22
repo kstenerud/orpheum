@@ -41,7 +41,7 @@ function castOfFilm7(
 ): {
   readonly heard: readonly string[];
   readonly started: readonly string[];
-  readonly at: (toS: number) => void;
+  readonly at: (toSeconds: number) => void;
   readonly hand: (fileId: number, itemId?: number, fields?: object) => void;
   readonly clock: { ms: number };
   readonly stop: () => void;
@@ -85,13 +85,13 @@ function castOfFilm7(
     },
   });
   const video = document.createElement("video");
-  let atS = 0;
+  let positionSeconds = 0;
   Object.defineProperty(video, "duration", { get: () => 1200 });
-  Object.defineProperty(video, "currentTime", { get: () => atS, set: () => undefined });
-  Object.defineProperty(video, "ended", { get: () => atS >= 1200 });
+  Object.defineProperty(video, "currentTime", { get: () => positionSeconds, set: () => undefined });
+  Object.defineProperty(video, "ended", { get: () => positionSeconds >= 1200 });
   document.body.append(video);
-  const at = (toS: number): void => {
-    atS = toS;
+  const at = (toSeconds: number): void => {
+    positionSeconds = toSeconds;
     video.dispatchEvent(new Event("timeupdate"));
   };
   const sockets: Parameters<OpenTogetherSocket>[0][] = [];

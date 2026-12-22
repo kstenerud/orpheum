@@ -31,7 +31,7 @@ export function startOn(
 ): {
   readonly startAtBps: number;
   readonly linkSharePercent: number;
-  readonly startPositionS: number;
+  readonly startPositionSeconds: number;
   readonly startSteadiness: number;
   readonly rememberedLinkKbps?: number;
   readonly rememberedLinkSpread?: number;
@@ -48,7 +48,7 @@ export function startOn(
       : {}),
     startAtBps: offer.startAtBps,
     linkSharePercent: offer.linkSharePercent,
-    startPositionS: positionMs / 1000,
+    startPositionSeconds: positionMs / 1000,
     startSteadiness: offer.steadiness,
     ...(rememberedLinkKbps === undefined ? {} : { rememberedLinkKbps }),
     ...(rememberedLinkSpread === undefined ? {} : { rememberedLinkSpread }),

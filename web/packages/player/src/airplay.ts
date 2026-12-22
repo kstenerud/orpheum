@@ -159,13 +159,13 @@ export function followAirPlay(video: HTMLVideoElement, told: AirPlayFollowed): (
  * E1). The alternative is url too, for the next AirPlay.
  */
 export function reloadOnAirPlay(video: HTMLVideoElement, url: string): void {
-  const where = { positionS: video.currentTime, wasPaused: video.paused };
+  const where = { positionSeconds: video.currentTime, wasPaused: video.paused };
   offerAirPlayAlternative(video, url);
   video.addEventListener(
     "loadedmetadata",
     () => {
       const element = video;
-      element.currentTime = where.positionS;
+      element.currentTime = where.positionSeconds;
       if (!where.wasPaused) {
         video.play().catch(() => undefined); // a refusal leaves it paused, for the person's press
       }

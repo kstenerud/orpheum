@@ -8,10 +8,10 @@ export function pausedAndLengthOf(
   video: Pick<HTMLVideoElement, "paused" | "duration"> | null,
 ): Pick<ReopenAt, "isPaused" | "durationMs"> {
   const isPaused = video?.paused ?? false;
-  const durationS = video?.duration;
-  return durationS === undefined || !Number.isFinite(durationS)
+  const durationSeconds = video?.duration;
+  return durationSeconds === undefined || !Number.isFinite(durationSeconds)
     ? { isPaused }
-    : { isPaused, durationMs: Math.round(durationS * 1000) };
+    : { isPaused, durationMs: Math.round(durationSeconds * 1000) };
 }
 
 // Whether a failure may pass is the SDK's one rule, a report's refusal for good judged by it too.

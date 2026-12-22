@@ -85,7 +85,7 @@ function playback(
   megabytes.forEach((each, index) => {
     const sn = index + 2;
     room.buffered(
-      { sn, level: 3, startS: sn * 6, endS: sn * 6 + 6, bytes: each * 1e6 },
+      { sn, level: 3, startSeconds: sn * 6, endSeconds: sn * 6 + 6, bytes: each * 1e6 },
       loadedTo30,
     );
   });

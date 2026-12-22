@@ -111,8 +111,8 @@ async function loadedBy(
 describe("the chunks a playlist's player loads first", () => {
   it("are its init and the chunk holding where it starts, a chunk's very start being that chunk's (D626)", () => {
     const picture = playlistOf("picture");
-    const named = (positionS: number): string[] =>
-      firstLoadsOf(picture, positionS).map((url) => url.replace(`${base}/`, ""));
+    const named = (positionSeconds: number): string[] =>
+      firstLoadsOf(picture, positionSeconds).map((url) => url.replace(`${base}/`, ""));
     expect(named(0)).toEqual(["picture/init.mp4", "picture/00000.m4s"]);
     expect(named(9.9)).toEqual(["picture/init.mp4", "picture/00000.m4s"]);
     expect(named(10)).toEqual(["picture/init.mp4", "picture/00001.m4s"]);

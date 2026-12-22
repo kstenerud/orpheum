@@ -17,7 +17,7 @@ import { skipShownAloneMs, type MediaSegment } from "./segments-skip.ts";
 
 /** A video whose place a test sets (stand) and a seek moves, told by its events. */
 function fakeVideo(): HTMLVideoElement & {
-  stand: (atS: number) => void;
+  stand: (positionSeconds: number) => void;
   readonly sought: number[];
   readonly asked: string[];
 } {
@@ -28,9 +28,9 @@ function fakeVideo(): HTMLVideoElement & {
   Object.defineProperties(video, {
     currentTime: {
       get: () => currentTime,
-      set: (atS: number) => {
-        currentTime = atS;
-        sought.push(atS);
+      set: (positionSeconds: number) => {
+        currentTime = positionSeconds;
+        sought.push(positionSeconds);
       },
     },
     duration: { get: () => 1200 },
@@ -42,8 +42,8 @@ function fakeVideo(): HTMLVideoElement & {
   return Object.assign(video, {
     sought,
     asked,
-    stand: (atS: number): void => {
-      currentTime = atS;
+    stand: (positionSeconds: number): void => {
+      currentTime = positionSeconds;
       act(() => {
         video.dispatchEvent(new Event("timeupdate"));
       });
@@ -127,9 +127,9 @@ describe("the skip over the film (b1.md Phase C)", () => {
     ["intro", 60, "Skip intro"],
     ["preview", 519.9, "Skip preview"],
     ["credits", 1150, "Skip credits"],
-  ])("shows inside %s, and not outside any skipped segment", async (_, atS, words) => {
+  ])("shows inside %s, and not outside any skipped segment", async (_, positionSeconds, words) => {
     const container = await skip();
-    video.stand(atS);
+    video.stand(positionSeconds);
     expect(button(container)?.textContent).toBe(words);
     for (const outside of [40, 59.9, 90, 200, 310, 520, 1099]) {
       video.stand(outside);

@@ -26,29 +26,29 @@ import {
 } from "./skip-unmade.ts";
 import { HlsEvents } from "./test-hls.ts";
 
-/** A video at positionS in a film durationS long, a seek firing seeking as a browser's does. */
+/** A video at positionSeconds in a film durationSeconds long, a seek firing seeking as a browser's does. */
 class FilmVideo extends EventTarget implements SkippingVideo {
   #at: number;
   readonly duration: number;
 
-  constructor(positionS: number, durationS = 6000) {
+  constructor(positionSeconds: number, durationSeconds = 6000) {
     super();
-    this.#at = positionS;
-    this.duration = durationS;
+    this.#at = positionSeconds;
+    this.duration = durationSeconds;
   }
 
   get currentTime(): number {
     return this.#at;
   }
 
-  set currentTime(positionS: number) {
-    this.#at = positionS;
+  set currentTime(positionSeconds: number) {
+    this.#at = positionSeconds;
     this.dispatchEvent(new Event("seeking"));
   }
 
-  /** Plays on to positionS, as the film does, telling the time as it goes. */
-  playTo(positionS: number): void {
-    this.#at = positionS;
+  /** Plays on to positionSeconds, as the film does, telling the time as it goes. */
+  playTo(positionSeconds: number): void {
+    this.#at = positionSeconds;
     this.dispatchEvent(new Event("timeupdate"));
   }
 }
@@ -69,7 +69,7 @@ class LoadingHls extends HlsEvents {
    * Where the video stood each time loading was started, in seconds of the film: where hls.js
    * loads from, whatever startLoad is given (staging, 2026-11-03).
    */
-  readonly loadsFromS: number[] = [];
+  readonly loadsFromSeconds: number[] = [];
   /** How many times loading was stopped. */
   stops = 0;
   /** How many times its decoding was built anew (recoverMediaError). */
@@ -88,7 +88,7 @@ class LoadingHls extends HlsEvents {
   }
 
   startLoad(): void {
-    this.loadsFromS.push(this.#video.currentTime);
+    this.loadsFromSeconds.push(this.#video.currentTime);
   }
 
   stopLoad(): void {
@@ -119,7 +119,7 @@ class LoadingHls extends HlsEvents {
 /** A chunked playback's hls.js stepping over chunks not made, and failing as failOnFatal tells. */
 function skipping(video: FilmVideo): {
   readonly hls: LoadingHls;
-  readonly loadsFromS: number[];
+  readonly loadsFromSeconds: number[];
   readonly failures: PlaybackFailure[];
   readonly skipped: SkippedStretch[];
 } {
@@ -135,7 +135,7 @@ function skipping(video: FilmVideo): {
       skipped.push(stretch);
     }
   });
-  return { hls, loadsFromS: hls.loadsFromS, failures, skipped };
+  return { hls, loadsFromSeconds: hls.loadsFromSeconds, failures, skipped };
 }
 
 /**
@@ -161,13 +161,13 @@ function cannotMake(
 describe("a chunk the core cannot make (toolkit.md item 12)", () => {
   it("is stepped over once the film reaches it, the page told, where the playback ended", () => {
     const video = new FilmVideo(2520);
-    const { hls, loadsFromS, failures, skipped } = skipping(video);
+    const { hls, loadsFromSeconds, failures, skipped } = skipping(video);
     cannotMake(hls, 1100); // 2530 s to 2532.3 s, loaded ten seconds ahead
     expect(video.currentTime).toBe(2520);
     video.playTo(2529.8);
     expect(failures).toEqual([]);
     expect(video.currentTime).toBeCloseTo(2532.8); // into the next chunk
-    expect(loadsFromS).toEqual([2532.8]);
+    expect(loadsFromSeconds).toEqual([2532.8]);
     expect(skipped).toEqual([{ fromMs: 2_530_000, toMs: 2_532_300 }]);
   });
 
@@ -207,12 +207,12 @@ describe("a chunk the core cannot make (toolkit.md item 12)", () => {
 
   it("steps over a chunk of a film with several qualities at its first refusal, in the quality asked", () => {
     const video = new FilmVideo(2520);
-    const { hls, loadsFromS, failures, skipped } = skipping(video);
+    const { hls, loadsFromSeconds, failures, skipped } = skipping(video);
     cannotMake(hls, 1100, { level: 2 }); // a fault of the file: no other quality is tried
     expect(hls.stops).toBe(1);
     video.playTo(2529.8);
     expect(failures).toEqual([]);
-    expect(loadsFromS).toEqual([2532.8]);
+    expect(loadsFromSeconds).toEqual([2532.8]);
     expect(skipped).toEqual([{ fromMs: 2_530_000, toMs: 2_532_300 }]);
   });
 
@@ -236,13 +236,13 @@ describe("a chunk the core cannot make (toolkit.md item 12)", () => {
     // Started again at once, an init the stop aborted, failing after, aborted the chunk then loading,
     // and the init was never loaded (file 17137 on staging, 2026-11-16; idiosyncrasies.md).
     const video = new FilmVideo(0);
-    const { hls, loadsFromS, skipped } = skipping(video);
+    const { hls, loadsFromSeconds, skipped } = skipping(video);
     hls.isAttachedAtOnce = false;
     cannotMake(hls, 0); // 0 s to 2.3 s, where the film starts
-    expect([hls.stops, hls.rebuilds, loadsFromS]).toEqual([1, 1, []]);
+    expect([hls.stops, hls.rebuilds, loadsFromSeconds]).toEqual([1, 1, []]);
     hls.attach();
-    expect(loadsFromS).toHaveLength(1);
-    expect(loadsFromS[0]).toBeCloseTo(2.8); // into the next chunk
+    expect(loadsFromSeconds).toHaveLength(1);
+    expect(loadsFromSeconds[0]).toBeCloseTo(2.8); // into the next chunk
     expect(skipped).toEqual([{ fromMs: 0, toMs: 2300 }]);
   });
 
@@ -250,7 +250,7 @@ describe("a chunk the core cannot make (toolkit.md item 12)", () => {
     // Stepped over as chunk 0, the init of file 17137's picture was never asked for again, and its
     // player stood with nothing loaded (staging, 2026-11-16; idiosyncrasies.md).
     const video = new FilmVideo(0);
-    const { hls, loadsFromS, failures, skipped } = skipping(video);
+    const { hls, loadsFromSeconds, failures, skipped } = skipping(video);
     const first = chunk(0);
     const init = new Fragment(
       PlaylistLevelType.MAIN,
@@ -267,15 +267,15 @@ describe("a chunk the core cannot make (toolkit.md item 12)", () => {
       response: { url: init.url, code: 422, text: "" },
       error: new Error("HTTP Error 422"),
     });
-    expect([hls.stops, loadsFromS, skipped, failures]).toEqual([0, [], [], []]);
+    expect([hls.stops, loadsFromSeconds, skipped, failures]).toEqual([0, [], [], []]);
   });
 
   it("goes on loading from where the person went, where they seek before it is reached", () => {
     const video = new FilmVideo(2520);
-    const { hls, loadsFromS, skipped } = skipping(video);
+    const { hls, loadsFromSeconds, skipped } = skipping(video);
     cannotMake(hls, 1100);
     video.currentTime = 100;
-    expect(loadsFromS).toEqual([100]);
+    expect(loadsFromSeconds).toEqual([100]);
     video.playTo(2531);
     expect(skipped).toEqual([]);
   });
@@ -284,18 +284,18 @@ describe("a chunk the core cannot make (toolkit.md item 12)", () => {
 describe("a chunk of the film's own picture the core cannot make (D500 §2)", () => {
   /**
    * hls.js loading quality loadLevel of a film whose own picture, copied, is level 1 above its twin,
-   * level 0, the video at positionS, its qualities' give-ups counted, at the positions given.
+   * level 0, the video at positionSeconds, its qualities' give-ups counted, at the positions given.
    */
   function givingUp(
-    positionS: number,
+    positionSeconds: number,
     loadLevel: number,
   ): {
     readonly hls: LoadingHls;
-    readonly givenUpAtS: number[];
+    readonly givenUpAtSeconds: number[];
     readonly failures: PlaybackFailure[];
     readonly skipped: SkippedStretch[];
   } {
-    const video = new FilmVideo(positionS);
+    const video = new FilmVideo(positionSeconds);
     const hls = Object.assign(new LoadingHls(video), {
       levels: [{ uri: "q4000k1080p/stream.m3u8" }, { uri: "picture/stream.m3u8" }],
       loadLevel,
@@ -304,11 +304,11 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
       media: video,
     });
     const asHls = hls as unknown as Hls;
-    const givenUpAtS: number[] = [];
+    const givenUpAtSeconds: number[] = [];
     const quality = {
       canGiveUpLoading: () => hls.loadLevel > 0,
-      giveUpLoading: (atS: number) => {
-        givenUpAtS.push(atS);
+      giveUpLoading: (loadingPositionSeconds: number) => {
+        givenUpAtSeconds.push(loadingPositionSeconds);
       },
     };
     const failures: PlaybackFailure[] = [];
@@ -321,19 +321,19 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
         skipped.push(stretch);
       }
     });
-    return { hls, givenUpAtS, failures, skipped };
+    return { hls, givenUpAtSeconds, failures, skipped };
   }
 
   it("gives the copy up for the twin rather than stepping over it, as file 17099's was", () => {
-    const { hls, givenUpAtS, failures, skipped } = givingUp(2520, 1);
+    const { hls, givenUpAtSeconds, failures, skipped } = givingUp(2520, 1);
     cannotMake(hls, 1100, { level: 1, isFatal: true });
-    expect([givenUpAtS, hls.stops, skipped, failures]).toEqual([[2520], 0, [], []]);
+    expect([givenUpAtSeconds, hls.stops, skipped, failures]).toEqual([[2520], 0, [], []]);
   });
 
   it("steps over a chunk of the twin: an encode the core cannot make is the file's fault", () => {
-    const { hls, givenUpAtS, skipped } = givingUp(2529.8, 0);
+    const { hls, givenUpAtSeconds, skipped } = givingUp(2529.8, 0);
     cannotMake(hls, 1100, { level: 0 });
-    expect([givenUpAtS, skipped]).toEqual([[], [{ fromMs: 2_530_000, toMs: 2_532_300 }]]);
+    expect([givenUpAtSeconds, skipped]).toEqual([[], [{ fromMs: 2_530_000, toMs: 2_532_300 }]]);
   });
 });
 

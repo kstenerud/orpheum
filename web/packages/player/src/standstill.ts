@@ -113,14 +113,14 @@ export function watchStandingStill(
   onStill: (still: Standstill) => void,
   isPageHidden: () => boolean = () => document.visibilityState === "hidden",
 ): () => void {
-  let still: { positionS: number; forMs: number; isTold: boolean } | undefined;
+  let still: { positionSeconds: number; forMs: number; isTold: boolean } | undefined;
   const timer = setInterval(() => {
     if (media.paused || media.seeking || media.ended) {
       still = undefined;
       return;
     }
-    if (still?.positionS !== media.currentTime) {
-      still = { positionS: media.currentTime, forMs: 0, isTold: false };
+    if (still?.positionSeconds !== media.currentTime) {
+      still = { positionSeconds: media.currentTime, forMs: 0, isTold: false };
       return;
     }
     still.forMs += lookEveryMs;

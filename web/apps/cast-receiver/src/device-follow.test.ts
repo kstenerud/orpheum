@@ -33,7 +33,7 @@ interface WatchedVideo {
 function watchedVideo(): WatchedVideo {
   const asked: string[] = [];
   const video = document.createElement("video");
-  let atS = 30;
+  let positionSeconds = 30;
   let isPaused = true;
   Object.defineProperty(video, "duration", { get: () => 1200 });
   Object.defineProperty(video, "readyState", { get: () => 4 });
@@ -44,10 +44,10 @@ function watchedVideo(): WatchedVideo {
     get: () => ({ length: 1, start: () => 0, end: () => 1200 }),
   });
   Object.defineProperty(video, "currentTime", {
-    get: () => atS,
+    get: () => positionSeconds,
     set: (s: number) => {
       asked.push(`seek ${String(s)}`);
-      atS = s;
+      positionSeconds = s;
     },
   });
   video.play = () => {

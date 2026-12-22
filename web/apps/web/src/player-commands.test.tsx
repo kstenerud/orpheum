@@ -23,12 +23,12 @@ import { withInputLayer } from "./test-input-layer.tsx";
 import { tellFilmLength } from "./video-standing.ts";
 import { volumeAfter, volumeStep } from "./volume-step.ts";
 
-/** A video with its own controls in the page, standing at atS of a film durationS long. */
-function videoAt(atS: number, durationS = 600): HTMLVideoElement {
+/** A video with its own controls in the page, standing at positionSeconds of a film durationSeconds long. */
+function videoAt(positionSeconds: number, durationSeconds = 600): HTMLVideoElement {
   const video = document.createElement("video");
   video.controls = true;
-  Object.defineProperty(video, "duration", { configurable: true, value: durationS });
-  video.currentTime = atS;
+  Object.defineProperty(video, "duration", { configurable: true, value: durationSeconds });
+  video.currentTime = positionSeconds;
   document.body.append(video);
   return video;
 }

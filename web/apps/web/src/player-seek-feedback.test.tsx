@@ -29,11 +29,11 @@ describe("a double-tap seek's indicator (D415 \u00a76)", () => {
     const video = document.createElement("video");
     Object.defineProperty(video, "paused", { get: () => true });
     Object.defineProperty(video, "duration", { get: () => 600 });
-    let atS = 100;
+    let positionSeconds = 100;
     Object.defineProperty(video, "currentTime", {
-      get: () => atS,
+      get: () => positionSeconds,
       set: (to: number) => {
-        atS = to;
+        positionSeconds = to;
       },
     });
     const videoRef = createRef<HTMLVideoElement>();

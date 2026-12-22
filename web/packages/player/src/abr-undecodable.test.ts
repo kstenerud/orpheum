@@ -21,11 +21,11 @@ const withOwnPicture = levels.map((level, index) =>
 
 /**
  * A playback of the film's own picture at its top, 3, both playing and loading (or the qualities
- * playing gives), its video at atS with everything ahead loaded, the page told where to open it again
+ * playing gives), its video at positionSeconds with everything ahead loaded, the page told where to open it again
  * (whenCopyGivenUp). A rebuild's new media source is attached at once, as hls.js tells it.
  */
 function playingTheOwnPicture(
-  atS: number,
+  positionSeconds: number,
   playing: { readonly currentLevel: number; readonly loadLevel?: number } = { currentLevel: 3 },
 ): {
   readonly hls: Hls;
@@ -36,7 +36,7 @@ function playingTheOwnPicture(
   readonly rebuilds: number[];
 } {
   const video = document.createElement("video");
-  Object.defineProperty(video, "currentTime", { value: atS });
+  Object.defineProperty(video, "currentTime", { value: positionSeconds });
   Object.defineProperty(video, "readyState", { value: 4 });
   let error: Pick<MediaError, "code" | "message"> | null = null;
   Object.defineProperty(video, "error", { get: () => error });

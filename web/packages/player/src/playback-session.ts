@@ -101,12 +101,12 @@ function startOf(
 ): {
   readonly startAtBps: number;
   readonly isStartHeldByNodeSpeed: boolean;
-  readonly startPositionS: number;
+  readonly startPositionSeconds: number;
 } {
   return {
     startAtBps: decision.onLadder?.startAtBps ?? 0,
     isStartHeldByNodeSpeed: decision.onLadder?.isStartHeldByNodeSpeed === true,
-    startPositionS: startPositionMs / 1000,
+    startPositionSeconds: startPositionMs / 1000,
   };
 }
 

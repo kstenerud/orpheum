@@ -13,7 +13,7 @@ import {
   nextChunkOf,
   pairLevel,
   PictureRoom,
-  roomAheadS,
+  roomAheadSeconds,
   StepDown,
   type GridChunk,
   type HeldSpan,
@@ -21,13 +21,13 @@ import {
   type RoomLevel,
 } from "./picture-room.ts";
 
-/** A grid of ten 6 s chunks, each saying bitsPerS for its own, 4 Mb/s where it says nothing. */
-function gridOf(bitsPerS: Readonly<Record<number, number>> = {}): readonly GridChunk[] {
+/** A grid of ten 6 s chunks, each saying bitsPerSecond for its own, 4 Mb/s where it says nothing. */
+function gridOf(bitsPerSecond: Readonly<Record<number, number>> = {}): readonly GridChunk[] {
   return Array.from({ length: 10 }, (_, sn) => ({
     sn,
     start: sn * 6,
     duration: 6,
-    bitrate: bitsPerS[sn] ?? 4_000_000,
+    bitrate: bitsPerSecond[sn] ?? 4_000_000,
   }));
 }
 
@@ -90,7 +90,7 @@ function roomHolding(megabytes: readonly [number, number, number]): { readonly r
   megabytes.forEach((each, index) => {
     const sn = index + 2;
     room.buffered(
-      { sn, level: 3, startS: sn * 6, endS: sn * 6 + 6, bytes: each * 1e6 },
+      { sn, level: 3, startSeconds: sn * 6, endSeconds: sn * 6 + 6, bytes: each * 1e6 },
       loadedTo30,
     );
   });
@@ -130,7 +130,7 @@ describe("the quality a chunk loads at, beside the one held before it (D464 §3)
       chunk: { sn: 5, chosenBytes: 15_000_000, bytes: 4_221_000, beforeBytes: 15_000_000 },
     });
     room.buffered(
-      { sn: 5, level: 2, startS: 30, endS: 36, bytes: 4_221_000 },
+      { sn: 5, level: 2, startSeconds: 30, endSeconds: 36, bytes: 4_221_000 },
       { start: 18, end: 36 },
     );
     expect(pairLevel(hlsAt({ start: 18, end: 36 }), room, 3).level).toBe(3);
@@ -151,7 +151,7 @@ describe("the chunk judged is the one after a chunk held at any quality (D503 §
   function steppedShort(): { readonly hls: RoomHls; readonly room: PictureRoom } {
     const { room } = roomHolding([3, 3, 13]);
     const span = { start: 12, end: 35.986 };
-    room.buffered({ sn: 5, level: 2, startS: 30, endS: 36, bytes: 4_221_000 }, span);
+    room.buffered({ sn: 5, level: 2, startSeconds: 30, endSeconds: 36, bytes: 4_221_000 }, span);
     return { hls: hlsAt(span), room };
   }
 
@@ -163,7 +163,7 @@ describe("the chunk judged is the one after a chunk held at any quality (D503 §
       level: 3,
       chunk: { sn: 6, chosenBytes: 3_000_000, bytes: 3_000_000, beforeBytes: 4_221_000 },
     });
-    expect(roomAheadS(hls, room, 3)).toBeUndefined();
+    expect(roomAheadSeconds(hls, room, 3)).toBeUndefined();
     const steps: string[] = [];
     expect(new StepDown(hls, room, { note: (each) => steps.push(each) }).level(3)).toBe(3);
     expect(steps).toEqual([]);
@@ -185,27 +185,27 @@ describe("the chunk judged is the one after a chunk held at any quality (D503 §
 describe("how far ahead the picture loads for the next chunk to fit (D464 §4)", () => {
   it("is to the end of what is held from the earliest chunk the next fits beside with all after it", () => {
     // 15 MB beside 5 and 5 fits in 27 MB; with the third 5, not: it loads once 18 s plays.
-    expect(roomAheadS(hlsAt(), roomHolding([5, 5, 5]).room, 3)).toBe(12);
-    expect(roomAheadS(hlsAt(), roomHolding([5, 5, 13]).room, 3)).toBe(6);
+    expect(roomAheadSeconds(hlsAt(), roomHolding([5, 5, 5]).room, 3)).toBe(12);
+    expect(roomAheadSeconds(hlsAt(), roomHolding([5, 5, 13]).room, 3)).toBe(6);
   });
 
   it("is the one chunk before the next where even it does not fit beside it, and no bound where all fit", () => {
-    expect(roomAheadS(hlsAt(), roomHolding([5, 5, 15]).room, 3)).toBe(6);
-    expect(roomAheadS(hlsAt(), roomHolding([3, 3, 3]).room, 3)).toBeUndefined();
-    expect(roomAheadS(hlsAt(), roomHolding([5, 5, 5]).room, 1)).toBeUndefined();
+    expect(roomAheadSeconds(hlsAt(), roomHolding([5, 5, 15]).room, 3)).toBe(6);
+    expect(roomAheadSeconds(hlsAt(), roomHolding([3, 3, 3]).room, 3)).toBeUndefined();
+    expect(roomAheadSeconds(hlsAt(), roomHolding([5, 5, 5]).room, 1)).toBeUndefined();
   });
 
   it("paces at the quality chosen before a step-down, so a chunk plays at it where waiting makes room", () => {
     const { room } = roomHolding([5, 5, 5]);
     const buffer = bufferRoomOf(hlsAt(), room, () => 3);
-    expect([buffer.limitBytes(), buffer.aheadS(1)]).toEqual([30_000_000, 12]);
-    expect(bufferRoomOf(hlsAt(), room, () => undefined).aheadS(1)).toBeUndefined();
+    expect([buffer.limitBytes(), buffer.aheadSeconds(1)]).toEqual([30_000_000, 12]);
+    expect(bufferRoomOf(hlsAt(), room, () => undefined).aheadSeconds(1)).toBeUndefined();
   });
 
   it("forgets a chunk played past what is loaded around where it plays", () => {
     const { room } = roomHolding([5, 5, 5]);
     const span = { start: 24, end: 36 };
-    room.buffered({ sn: 5, level: 3, startS: 30, endS: 36, bytes: 2e6 }, span);
+    room.buffered({ sn: 5, level: 3, startSeconds: 30, endSeconds: 36, bytes: 2e6 }, span);
     expect(room.heldBefore(6, span).map((chunk) => chunk.sn)).toEqual([5, 4]);
   });
 });
@@ -252,7 +252,11 @@ describe("a step-down after the next chunk, foreseen for the server to make ahea
     const hls = namedHls([5, 6]);
     const pair = pairLevel(hls, room, 3);
     expect(pair.level).toBe(3);
-    expect(foreseenStep(hls, room, { chosen: 3, pair })).toEqual({ level: 2, sn: 6, startS: 36 });
+    expect(foreseenStep(hls, room, { chosen: 3, pair })).toEqual({
+      level: 2,
+      sn: 6,
+      startSeconds: 36,
+    });
   });
 
   it("looks as far ahead as the buffer holds chunks, and is none where all fit or the next steps there", () => {
@@ -261,7 +265,7 @@ describe("a step-down after the next chunk, foreseen for the server to make ahea
     expect(foreseenStep(far, room, { chosen: 3, pair: pairLevel(far, room, 3) })).toEqual({
       level: 2,
       sn: 8,
-      startS: 48,
+      startSeconds: 48,
     });
     const beyond = namedHls([8, 9]);
     expect(
@@ -305,9 +309,13 @@ describe("a step-down after the next chunk, foreseen for the server to make ahea
 });
 
 describe("a stepped-down chunk asked again (D503 §3)", () => {
-  /** The ladder with the picture loaded as span says, aheadS seconds of it ahead of where it plays. */
-  function hlsAhead(span: HeldSpan, aheadS: number): RoomHls {
-    return { levels: ladder(), minAutoLevel: 0, mainForwardBufferInfo: { ...span, len: aheadS } };
+  /** The ladder with the picture loaded as span says, aheadSeconds seconds of it ahead of where it plays. */
+  function hlsAhead(span: HeldSpan, aheadSeconds: number): RoomHls {
+    return {
+      levels: ladder(),
+      minAutoLevel: 0,
+      mainForwardBufferInfo: { ...span, len: aheadSeconds },
+    };
   }
 
   it("is asked at the quality it stepped down to, never higher, while less than its length is ahead", () => {

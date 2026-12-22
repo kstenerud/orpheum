@@ -39,7 +39,7 @@ function playbackLoadingOn(
   config: Partial<HlsConfig> = {},
 ): {
   readonly hls: Hls;
-  readonly loadsOnFromS: number[];
+  readonly loadsOnFromSeconds: number[];
   readonly failures: [PlaybackFailure, string | undefined][];
 } {
   const abr = orpheumAbr({
@@ -70,8 +70,8 @@ function playbackLoadingOn(
   Object.defineProperty(hls, "minAutoLevel", { value: 0 });
   Object.defineProperty(hls, "maxAutoLevel", { value: 3 });
   Object.defineProperty(hls, "autoLevelEnabled", { value: true });
-  const loadsOnFromS: number[] = [];
-  Object.defineProperty(hls, "startLoad", { value: (at: number) => loadsOnFromS.push(at) });
+  const loadsOnFromSeconds: number[] = [];
+  Object.defineProperty(hls, "startLoad", { value: (at: number) => loadsOnFromSeconds.push(at) });
   const failures: [PlaybackFailure, string | undefined][] = [];
   loadOnAfterFailures(hls, {
     askingAgain: () => abr.choosing()?.askingAgain(),
@@ -80,7 +80,7 @@ function playbackLoadingOn(
     page,
   });
   failOnFatal(hls, (failure, whatFailed) => failures.push([failure, whatFailed]), carrierOf);
-  return { hls, loadsOnFromS, failures };
+  return { hls, loadsOnFromSeconds, failures };
 }
 
 /** A picture chunk of level, its number sn, as hls.js's loader asks for it. */
@@ -142,7 +142,7 @@ function loadAChunk(hls: Hls): void {
 // the link came back, saying only "the browser gave no reason" (staging, 2026-10-29; VQ125).
 describe("a load that failed for good", () => {
   it("never ends the playback: hls.js is asked to load on from where the video stands, after the waits of asking again, until a chunk loads", () => {
-    const { hls, loadsOnFromS, failures } = playbackLoadingOn(new EventTarget());
+    const { hls, loadsOnFromSeconds, failures } = playbackLoadingOn(new EventTarget());
     expect(failEveryChunkUntilFatal(hls)).toBeGreaterThan(1); // each quality given up first
     expect(failures).toEqual([]);
     expect(scene.linkNotes.at(-1)).toBe(
@@ -150,9 +150,9 @@ describe("a load that failed for good", () => {
         " WebRTC connection 3 for https://core/c/0/7.m4s; asking again in 8000 ms, time 1 in a row",
     );
     waitMs(asksAgainAfterMs - 1);
-    expect(loadsOnFromS).toEqual([]);
+    expect(loadsOnFromSeconds).toEqual([]);
     waitMs(1);
-    expect(loadsOnFromS).toEqual([42]);
+    expect(loadsOnFromSeconds).toEqual([42]);
     expect(scene.linkNotes.at(-1)).toBe("asked again to load from 42.0 s, after 8000 ms");
     // Still offline: it fails at once again, and waits twice as long, never more than the most.
     failEveryChunkUntilFatal(hls);
@@ -161,7 +161,7 @@ describe("a load that failed for good", () => {
     failEveryChunkUntilFatal(hls);
     expect(scene.linkNotes.at(-1)).toMatch(/asking again in 16000 ms, time 3 in a row$/u);
     waitMs(asksAgainAfterAtMostMs);
-    expect(loadsOnFromS).toEqual([42, 42, 42]);
+    expect(loadsOnFromSeconds).toEqual([42, 42, 42]);
     // The link is back: a chunk loads, and a load that fails after waits the first wait again.
     loadAChunk(hls);
     failEveryChunkUntilFatal(hls);
@@ -172,23 +172,23 @@ describe("a load that failed for good", () => {
 
   it("asks hls.js to load on at once when the browser is back online, not waiting out its wait", () => {
     const page = new EventTarget();
-    const { hls, loadsOnFromS } = playbackLoadingOn(page);
+    const { hls, loadsOnFromSeconds } = playbackLoadingOn(page);
     failEveryChunkUntilFatal(hls);
     waitMs(1000);
     page.dispatchEvent(new Event("online"));
-    expect(loadsOnFromS).toEqual([42]);
+    expect(loadsOnFromSeconds).toEqual([42]);
     expect(scene.linkNotes.at(-1)).toBe("asked again to load from 42.0 s, the browser back online");
     // Its wait was cleared: it does not ask a second time when the wait would have ended.
     waitMs(asksAgainAfterMs);
-    expect(loadsOnFromS).toEqual([42]);
+    expect(loadsOnFromSeconds).toEqual([42]);
     // Online while nothing waits asks nothing.
     page.dispatchEvent(new Event("online"));
-    expect(loadsOnFromS).toEqual([42]);
+    expect(loadsOnFromSeconds).toEqual([42]);
     hls.destroy();
   });
 
   it("is asked again after an exception hls.js caught in its own handling too, which said only that the browser gave no reason", () => {
-    const { hls, loadsOnFromS, failures } = playbackLoadingOn(new EventTarget());
+    const { hls, loadsOnFromSeconds, failures } = playbackLoadingOn(new EventTarget());
     hls.trigger(Events.ERROR, {
       type: ErrorTypes.OTHER_ERROR,
       details: ErrorDetails.INTERNAL_EXCEPTION,
@@ -197,7 +197,7 @@ describe("a load that failed for good", () => {
     });
     expect(failures).toEqual([]);
     waitMs(asksAgainAfterMs);
-    expect(loadsOnFromS).toEqual([42]);
+    expect(loadsOnFromSeconds).toEqual([42]);
     hls.destroy();
   });
 });
@@ -263,7 +263,7 @@ describe("loading on after its decoding was rebuilt", () => {
   it("asks hls.js to load on from where the video stood, never from the 0 a new media source puts it at", () => {
     const page = new EventTarget();
     const video = videoAt(67.9, { isPaused: false, readyState: 4 });
-    const { hls, loadsOnFromS } = playbackLoadingOn(page, video);
+    const { hls, loadsOnFromSeconds } = playbackLoadingOn(page, video);
     const attached: (() => void)[] = [];
     Object.defineProperty(hls, "once", {
       value: (_event: Events, then: () => void) => attached.push(then),
@@ -276,7 +276,7 @@ describe("loading on after its decoding was rebuilt", () => {
     loadAgainFrom(hls, 67.9); // the quality given up as unplayable, its decoding built anew
     failEveryChunkUntilFatal(hls);
     page.dispatchEvent(new Event("online"));
-    expect(loadsOnFromS).toEqual([67.9]);
+    expect(loadsOnFromSeconds).toEqual([67.9]);
     expect(scene.linkNotes.at(-1)).toBe("asked again to load from 67.9 s, the browser back online");
     // Attached, it loads from there; hls.js holds that start until it has loaded enough to start.
     for (const then of attached) {
@@ -285,14 +285,14 @@ describe("loading on after its decoding was rebuilt", () => {
     Object.defineProperty(hls, "startPosition", { value: 67.9 });
     failEveryChunkUntilFatal(hls);
     waitMs(asksAgainAfterAtMostMs);
-    expect(loadsOnFromS).toEqual([67.9, 67.9, 67.9]);
+    expect(loadsOnFromSeconds).toEqual([67.9, 67.9, 67.9]);
     hls.destroy();
   });
 });
 
 describe("a playback that cannot go on", () => {
   it("ends at the media's own fatal error alone, telling with its code what failed, for the core's log", () => {
-    const { hls, loadsOnFromS, failures } = playbackLoadingOn(new EventTarget());
+    const { hls, loadsOnFromSeconds, failures } = playbackLoadingOn(new EventTarget());
     hls.trigger(Events.ERROR, {
       type: ErrorTypes.MEDIA_ERROR,
       details: ErrorDetails.BUFFER_APPEND_ERROR,
@@ -308,12 +308,12 @@ describe("a playback that cannot go on", () => {
       ],
     ]);
     waitMs(asksAgainAfterAtMostMs);
-    expect(loadsOnFromS).toEqual([]);
+    expect(loadsOnFromSeconds).toEqual([]);
     hls.destroy();
   });
 
   it("ends at the core's word that its film cannot be read now, which asking again does not change, saying so", () => {
-    const { hls, loadsOnFromS, failures } = playbackLoadingOn(new EventTarget());
+    const { hls, loadsOnFromSeconds, failures } = playbackLoadingOn(new EventTarget());
     hls.trigger(Events.ERROR, {
       type: ErrorTypes.NETWORK_ERROR,
       details: ErrorDetails.FRAG_LOAD_ERROR,
@@ -326,12 +326,12 @@ describe("a playback that cannot go on", () => {
       ["network", " status 503"],
     ]);
     waitMs(asksAgainAfterAtMostMs);
-    expect(loadsOnFromS).toEqual([]);
+    expect(loadsOnFromSeconds).toEqual([]);
     hls.destroy();
   });
 
   it("ends at the core's word that it no longer has the playback, never asking again (staging, 2026-11-12)", () => {
-    const { hls, loadsOnFromS, failures } = playbackLoadingOn(new EventTarget());
+    const { hls, loadsOnFromSeconds, failures } = playbackLoadingOn(new EventTarget());
     hls.trigger(Events.ERROR, {
       type: ErrorTypes.NETWORK_ERROR,
       details: ErrorDetails.FRAG_LOAD_ERROR,
@@ -344,12 +344,12 @@ describe("a playback that cannot go on", () => {
       ["network", " status 404"],
     ]);
     waitMs(asksAgainAfterAtMostMs);
-    expect(loadsOnFromS).toEqual([]);
+    expect(loadsOnFromSeconds).toEqual([]);
     hls.destroy();
   });
 
   it("ends at the core's word that it failed on the film at this chunk each time, saying so, where it asked again every 2 s (toolkit.md item 12)", () => {
-    const { hls, loadsOnFromS, failures } = playbackLoadingOn(new EventTarget());
+    const { hls, loadsOnFromSeconds, failures } = playbackLoadingOn(new EventTarget());
     hls.trigger(Events.ERROR, {
       type: ErrorTypes.NETWORK_ERROR,
       details: ErrorDetails.FRAG_LOAD_ERROR,
@@ -362,7 +362,7 @@ describe("a playback that cannot go on", () => {
       ["cannotMake", " status 422"],
     ]);
     waitMs(asksAgainAfterAtMostMs);
-    expect(loadsOnFromS).toEqual([]);
+    expect(loadsOnFromSeconds).toEqual([]);
     hls.destroy();
   });
 });

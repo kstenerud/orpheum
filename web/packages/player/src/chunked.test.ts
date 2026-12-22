@@ -19,7 +19,7 @@ import {
   chunkedHlsConfig,
   choosingOptionsOf,
   isAtLowestRung,
-  keptBehindS,
+  keptBehindSeconds,
   paceHeader,
   playChunked,
   playerFoundUnplayableEvent,
@@ -40,7 +40,7 @@ import {
   unansweredAskAgainCount,
 } from "./chunk-load-policy.ts";
 import { FirstPieces } from "./first-piece.ts";
-import { loadsAheadBelowTopS } from "./forward-buffer.ts";
+import { loadsAheadBelowTopSeconds } from "./forward-buffer.ts";
 import { markSeeks, soughtHeader, type LoadingHls } from "./hls.ts";
 import { chunksAtFreezeOf } from "./picture-freeze.ts";
 import { linkSpreadOf, takeLinkNotes } from "./link-estimate.ts";
@@ -102,7 +102,9 @@ describe("loading a chunk the core is making (D250 §5)", () => {
     expect([0, 1, 2, 3, 4].map((count) => delayOf(beingMadeRetry, count))).toEqual([
       250, 250, 250, 250, 250,
     ]);
-    expect(chunkedHlsConfig({ startPositionS: 0 }).errorController).toBe(ChunkErrorController);
+    expect(chunkedHlsConfig({ startPositionSeconds: 0 }).errorController).toBe(
+      ChunkErrorController,
+    );
   });
 
   // D514 §2: a chunk lost with its connection waits as long in all as before the quarter second, the
@@ -148,7 +150,7 @@ describe("loading a chunk the core is making (D250 §5)", () => {
 describe("a chunk lost with its connection", () => {
   it("is asked for again at its quality by the settings a chunked playback gives hls.js (staging, 2026-11-12)", () => {
     // Online, hls.js itself does not ask again after a load nothing answered (isRetry false).
-    const retry = chunkedHlsConfig({ startPositionS: 0 }).fragLoadPolicy?.default.errorRetry;
+    const retry = chunkedHlsConfig({ startPositionSeconds: 0 }).fragLoadPolicy?.default.errorRetry;
     expect(retry?.shouldRetry?.(retry, 0, false, { url: "00457.m4s", code: 0 }, false)).toBe(true);
   });
 });
@@ -171,26 +173,30 @@ describe("where a playback's stepping has settled (D260 §3)", () => {
 
 describe("how far a chunked playback loads ahead (forward-buffer-2026-10-29.md P1)", () => {
   it("starts at the target below the top, its bytes never stretching it, so a step up shows within one, not after ten minutes of 360p", () => {
-    expect(chunkedHlsConfig({ startPositionS: 40 })).toMatchObject({
+    expect(chunkedHlsConfig({ startPositionSeconds: 40 })).toMatchObject({
       maxBufferSize: 0,
-      maxBufferLength: loadsAheadBelowTopS,
-      maxMaxBufferLength: loadsAheadBelowTopS,
+      maxBufferLength: loadsAheadBelowTopSeconds,
+      maxMaxBufferLength: loadsAheadBelowTopSeconds,
     });
-    expect(loadsAheadBelowTopS).toBe(30);
+    expect(loadsAheadBelowTopSeconds).toBe(30);
   });
 
   it("starts a moment inside the chunk its place begins, and a start at 0 at 0", () => {
     // 910.659 is where a film's chunk starts and its lengths, added as floats, come to 910.6590000000002
-    expect(chunkedHlsConfig({ startPositionS: 910.659 }).startPosition).toBeGreaterThan(910.66);
-    expect(chunkedHlsConfig({ startPositionS: 910.659 }).startPosition).toBeLessThan(
+    expect(chunkedHlsConfig({ startPositionSeconds: 910.659 }).startPosition).toBeGreaterThan(
+      910.66,
+    );
+    expect(chunkedHlsConfig({ startPositionSeconds: 910.659 }).startPosition).toBeLessThan(
       910.659 + 1 / 48,
     );
-    expect(chunkedHlsConfig({ startPositionS: 0 }).startPosition).toBe(0);
+    expect(chunkedHlsConfig({ startPositionSeconds: 0 }).startPosition).toBe(0);
   });
 
   it("is at most what it is told (D260 §3's film page)", () => {
-    expect(chunkedHlsConfig({ startPositionS: 40 })).toHaveProperty("maxBufferLength", 30);
-    expect(chunkedHlsConfig({ startPositionS: 40, loadsAheadAtMostS: 10 })).toMatchObject({
+    expect(chunkedHlsConfig({ startPositionSeconds: 40 })).toHaveProperty("maxBufferLength", 30);
+    expect(
+      chunkedHlsConfig({ startPositionSeconds: 40, loadsAheadAtMostSeconds: 10 }),
+    ).toMatchObject({
       startPosition: 40.02,
       maxBufferLength: 10,
       maxMaxBufferLength: 10,
@@ -199,9 +205,9 @@ describe("how far a chunked playback loads ahead (forward-buffer-2026-10-29.md P
 });
 
 describe("how much a chunked playback keeps behind where it plays (the efficiency audit, finding 5)", () => {
-  it("keeps keptBehindS of what was played, not hls.js's everything", () => {
-    expect(chunkedHlsConfig({ startPositionS: 40 })).toMatchObject({
-      backBufferLength: keptBehindS,
+  it("keeps keptBehindSeconds of what was played, not hls.js's everything", () => {
+    expect(chunkedHlsConfig({ startPositionSeconds: 40 })).toMatchObject({
+      backBufferLength: keptBehindSeconds,
     });
   });
 });
@@ -217,7 +223,7 @@ describe("asking the server to pace a download (D262 §2)", () => {
     } as unknown as XMLHttpRequest;
     const loaderContext = {} as unknown as LoaderContext;
     let pace: number | undefined = 1863;
-    const config = chunkedHlsConfig({ startPositionS: 0, paceKbps: () => pace });
+    const config = chunkedHlsConfig({ startPositionSeconds: 0, paceKbps: () => pace });
     void config.xhrSetup?.(xhr, "/c/q1200k480p/00001.m4s", loaderContext);
     pace = undefined;
     void config.xhrSetup?.(xhr, "/c/q1200k480p/00002.m4s", loaderContext);
@@ -231,7 +237,7 @@ describe("a chunk's first piece (D382 §2)", () => {
       setRequestHeader: () => undefined,
     }) as unknown as XMLHttpRequest;
     const firstPieces = new FirstPieces(() => 487);
-    const config = chunkedHlsConfig({ startPositionS: 0, firstPieces });
+    const config = chunkedHlsConfig({ startPositionSeconds: 0, firstPieces });
     void config.xhrSetup?.(xhr, "/c/4.m4s", {} as unknown as LoaderContext);
     xhr.dispatchEvent(Object.assign(new Event("progress"), { loaded: 131_072 }));
     expect(firstPieces.of("/c/4.m4s")).toEqual({ atMs: 487, bytes: 131_072 });
@@ -248,16 +254,19 @@ describe("a page with no media cookie (plans/tv-device-tests.md)", () => {
       addEventListener: () => undefined,
     } as unknown as XMLHttpRequest;
     const loaderContext = {} as unknown as LoaderContext;
-    const signedIn = chunkedHlsConfig({ startPositionS: 0, authorization: "Bearer lab-token" });
+    const signedIn = chunkedHlsConfig({
+      startPositionSeconds: 0,
+      authorization: "Bearer lab-token",
+    });
     void signedIn.xhrSetup?.(xhr, "/c/q1200k480p/00001.m4s", loaderContext);
-    void chunkedHlsConfig({ startPositionS: 0 }).xhrSetup?.(xhr, "/c/x.m4s", loaderContext);
+    void chunkedHlsConfig({ startPositionSeconds: 0 }).xhrSetup?.(xhr, "/c/x.m4s", loaderContext);
     expect(headers).toEqual([["Authorization", "Bearer lab-token"]]);
   });
 
   it("makes every load by the fetch it is given, signed in alike, and none by XMLHttpRequest", async () => {
     const asked: Request[] = [];
     const config = chunkedHlsConfig({
-      startPositionS: 0,
+      startPositionSeconds: 0,
       authorization: "Bearer lab-token",
       fetch: (request) => {
         asked.push(request);
@@ -302,7 +311,7 @@ describe("saying a seek took the player where it loads (D284 §2)", () => {
     const loaderContext = {} as unknown as LoaderContext;
     const video = new EventTarget();
     const seeks = markSeeks(video);
-    const config = chunkedHlsConfig({ startPositionS: 0, isSought: seeks.isSought });
+    const config = chunkedHlsConfig({ startPositionSeconds: 0, isSought: seeks.isSought });
     const load = (): void => {
       void config.xhrSetup?.(xhr, "/c/q1200k480p/00001.m4s", loaderContext);
     };
@@ -365,7 +374,7 @@ describe("the server's ceiling on what the player loads (D286 §5)", () => {
   it("is read from each chunk's answer, and none where the answer names none", () => {
     const told: (number | undefined)[] = [];
     const config = chunkedHlsConfig({
-      startPositionS: 0,
+      startPositionSeconds: 0,
       onCeiling: (kbps) => {
         told.push(kbps);
       },
@@ -393,7 +402,7 @@ describe("the server's ceiling on what the player loads (D286 §5)", () => {
   it("is lowered by a 425 that names one: the core moved the player down at once (D662 §2)", () => {
     const told: (number | undefined)[] = [];
     const config = chunkedHlsConfig({
-      startPositionS: 0,
+      startPositionSeconds: 0,
       onCeiling: (kbps) => {
         told.push(kbps);
       },
@@ -622,7 +631,7 @@ describe("a chunked playback's picture chunks, as a freeze of its picture reads 
     const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
       onFailed: () => undefined,
       startAtBps: 1_992_000,
-      startPositionS: 0,
+      startPositionSeconds: 0,
       monotonicMs: () => 0,
       fetch: () => new Promise<Response>(() => undefined),
     });
@@ -664,7 +673,7 @@ describe("a chunked playback's chunks the core is making", () => {
     const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
       onFailed: () => undefined,
       startAtBps: 1_992_000,
-      startPositionS: 0,
+      startPositionSeconds: 0,
       monotonicMs: () => 0,
       fetch: () => new Promise<Response>(() => undefined),
     });

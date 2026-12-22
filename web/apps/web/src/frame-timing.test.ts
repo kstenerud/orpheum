@@ -20,8 +20,8 @@ function framedVideo(): {
     nowMs: number;
     displayMs: number;
     presentedMs: number;
-    mediaS: number;
-    currentS: number;
+    mediaSeconds: number;
+    currentSeconds: number;
   }) => void;
 } {
   let next: VideoFrameRequestCallback | undefined;
@@ -38,13 +38,13 @@ function framedVideo(): {
     video: video as unknown as HTMLVideoElement,
     isFrameAsked: () => next !== undefined,
     show: (frame) => {
-      video.currentTime = frame.currentS;
+      video.currentTime = frame.currentSeconds;
       const callback = next;
       next = undefined;
       callback?.(frame.nowMs, {
         expectedDisplayTime: frame.displayMs,
         presentationTime: frame.presentedMs,
-        mediaTime: frame.mediaS,
+        mediaTime: frame.mediaSeconds,
         presentedFrames: 1,
         width: 1280,
         height: 720,
@@ -61,8 +61,8 @@ function showASample(show: ReturnType<typeof framedVideo>["show"]): void {
       nowMs,
       displayMs: nowMs + 16,
       presentedMs: nowMs,
-      mediaS: index * 0.04,
-      currentS: index * 0.04 + 0.484,
+      mediaSeconds: index * 0.04,
+      currentSeconds: index * 0.04 + 0.484,
     });
   }
 }
@@ -101,8 +101,8 @@ describe("how late a video's picture reaches the screen (the owner's TCL TV, 202
         nowMs,
         displayMs: nowMs,
         presentedMs: nowMs,
-        mediaS: 3_787_742 + index * 0.04,
-        currentS: 20 + index * 0.04,
+        mediaSeconds: 3_787_742 + index * 0.04,
+        currentSeconds: 20 + index * 0.04,
       });
     }
     expect(told).toEqual([undefined]);
@@ -118,8 +118,8 @@ describe("how late a video's picture reaches the screen (the owner's TCL TV, 202
         nowMs,
         displayMs: nowMs,
         presentedMs: nowMs,
-        mediaS: index * 0.04,
-        currentS: index * 0.04 + farthestBehindSoundMs / 1000,
+        mediaSeconds: index * 0.04,
+        currentSeconds: index * 0.04 + farthestBehindSoundMs / 1000,
       });
     }
     expect(told).toEqual([

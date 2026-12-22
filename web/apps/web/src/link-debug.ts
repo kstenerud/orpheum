@@ -22,7 +22,7 @@ export const linkCapKbpsKey = "orpheum.debug.linkCapKbps";
 export const linkCapChoicesKbps: readonly number[] = [500, 1000, 2000, 5000];
 
 /** How long a drop may last, in seconds (D380 §1). */
-export const dropChoicesS: readonly number[] = [10, 30, 60];
+export const dropChoicesSeconds: readonly number[] = [10, 30, 60];
 
 /** How the tab reaches its core, as far as the debug link shapes it: its requests and its sockets. */
 interface Reaching {
@@ -188,19 +188,19 @@ export function useCapKbps(linkDebug: LinkDebug | undefined): number | undefined
 }
 
 /** How many whole seconds of the tab's drop are left, rounded up; 0 while there is none. */
-function dropLeftS(linkDebug: LinkDebug | undefined): number {
+function dropLeftSeconds(linkDebug: LinkDebug | undefined): number {
   return linkDebug === undefined ? 0 : Math.ceil(linkDebug.droppedForMs() / 1000);
 }
 
 /** How many seconds of the tab's drop are left, counted down each second; 0 while there is none. */
-export function useDropLeftS(linkDebug: LinkDebug | undefined): number {
-  const [leftS, setLeftS] = useState(() => dropLeftS(linkDebug));
+export function useDropLeftSeconds(linkDebug: LinkDebug | undefined): number {
+  const [leftSeconds, setLeftSeconds] = useState(() => dropLeftSeconds(linkDebug));
   useEffect(() => {
     if (linkDebug === undefined) {
       return undefined;
     }
     const read = (): void => {
-      setLeftS(dropLeftS(linkDebug));
+      setLeftSeconds(dropLeftSeconds(linkDebug));
     };
     const unsubscribe = linkDebug.subscribe(read);
     const ticking = setInterval(read, 1000);
@@ -209,5 +209,5 @@ export function useDropLeftS(linkDebug: LinkDebug | undefined): number {
       clearInterval(ticking);
     };
   }, [linkDebug]);
-  return leftS;
+  return leftSeconds;
 }

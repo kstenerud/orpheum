@@ -9,7 +9,7 @@ import {
   SmallChunkRun,
 } from "./abr-choice.ts";
 import {
-  bufferAheadS,
+  bufferAheadSeconds,
   type ChoiceWhy,
   type ChoosingHls,
   type ChoosingLink,
@@ -33,7 +33,7 @@ export const lookForStepUpEveryMs = 10_000;
 
 export { startingPlayedMs, startingSamples } from "./abr-choice.ts";
 
-export { holdsQualityAheadS } from "./step-up.ts";
+export { holdsQualityAheadSeconds } from "./step-up.ts";
 
 export type { ChoosingHls, ChoosingLink, ChoosingOptions, FollowedChunk } from "./abr-options.ts";
 
@@ -323,7 +323,7 @@ export class Choosing<Chunk extends FollowedChunk> {
    * sample, and the wait its first byte is expected to take; undefined with neither (P5).
    */
   nextChunkLink(): NextChunkLink | undefined {
-    const bps = this.#estimate.nextChunkBps(bufferAheadS(this.#hls));
+    const bps = this.#estimate.nextChunkBps(bufferAheadSeconds(this.#hls));
     return bps === undefined
       ? undefined
       : {
@@ -368,9 +368,9 @@ export class Choosing<Chunk extends FollowedChunk> {
     return this.#ceiling.canGiveUpLoading();
   }
 
-  /** Gives the quality loading up as unplayable here, loading again from positionS below it (canGiveUpLoading). */
-  giveUpLoading(positionS: number): void {
-    this.#ceiling.giveUpLoading(positionS);
+  /** Gives the quality loading up as unplayable here, loading again from positionSeconds below it (canGiveUpLoading). */
+  giveUpLoading(positionSeconds: number): void {
+    this.#ceiling.giveUpLoading(positionSeconds);
   }
 
   /** A chunk of level the browser refused to append: it and every quality above are chosen no more. */

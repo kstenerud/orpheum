@@ -253,14 +253,14 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   // too (the owner, 2026-10-27 and 2026-10-29).
   it("moves its marker and time at once, for a held key without seeking until it is released, and keeps them there until the seek lands", async () => {
     const { video, videoRef } = stagedVideo(() => false);
-    let positionS = 30;
+    let positionSeconds = 30;
     const seeks: number[] = [];
     Object.defineProperty(video, "duration", { configurable: true, value: 600 });
     Object.defineProperty(video, "currentTime", {
       configurable: true,
-      get: () => positionS,
-      set: (toS: number) => {
-        seeks.push(toS); // a seek on its way: the film stays where it was until it lands
+      get: () => positionSeconds,
+      set: (toSeconds: number) => {
+        seeks.push(toSeconds); // a seek on its way: the film stays where it was until it lands
       },
     });
     await drawn(video, videoRef);
@@ -292,7 +292,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     });
     expect(shown()).toBe("1:10 / 10:00");
     act(() => {
-      positionS = 70;
+      positionSeconds = 70;
       video.dispatchEvent(new Event("seeked"));
     });
     expect(shown()).toBe("1:10 / 10:00");
@@ -409,8 +409,8 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   it("stays while the film plays, long after anyone was seen, its time following the film", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const { video, videoRef } = stagedVideo(() => true);
-    let atS = 10;
-    Object.defineProperty(video, "currentTime", { get: () => atS });
+    let videoPositionSeconds = 10;
+    Object.defineProperty(video, "currentTime", { get: () => videoPositionSeconds });
     Object.defineProperty(video, "duration", { get: () => 3600 });
     await drawn(video, videoRef);
     vi.spyOn(performance, "now").mockReturnValue(1_000_000); // long after anyone was seen
@@ -418,7 +418,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
       video.dispatchEvent(new Event("play"));
       vi.advanceTimersByTime(10_000);
     });
-    atS = 80;
+    videoPositionSeconds = 80;
     act(() => {
       video.dispatchEvent(new Event("timeupdate"));
     });

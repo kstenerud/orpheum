@@ -15,13 +15,17 @@ import {
 
 useScene({ beforeEach, afterEach, vi });
 
-/** A video asked to play at positionS, holding what it plays, picture and sound, from fromS to toS. */
-function videoHolding(positionS: number, fromS: number, toS: number): ChosenVideo {
+/** A video asked to play at positionSeconds, holding what it plays, picture and sound, from fromSeconds to toSeconds. */
+function videoHolding(
+  positionSeconds: number,
+  fromSeconds: number,
+  toSeconds: number,
+): ChosenVideo {
   return {
-    currentTime: positionS,
+    currentTime: positionSeconds,
     paused: false,
     readyState: 2,
-    buffered: { length: 1, start: () => fromS, end: () => toS },
+    buffered: { length: 1, start: () => fromSeconds, end: () => toSeconds },
   };
 }
 

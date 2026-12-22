@@ -501,8 +501,8 @@ function choiceText(
   if (choice.atMs === undefined || nowMs === undefined) {
     return `chose ${choice.text}`;
   }
-  const agoS = Math.max(0, Math.round((nowMs - choice.atMs) / 1000));
-  return `chose ${String(agoS)} s ago ${choice.text}`;
+  const agoSeconds = Math.max(0, Math.round((nowMs - choice.atMs) / 1000));
+  return `chose ${String(agoSeconds)} s ago ${choice.text}`;
 }
 
 /** The longest the link's samples may be, as the server takes them (StallBody, SeekBody). */

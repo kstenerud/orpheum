@@ -105,7 +105,7 @@ function sessionOf(
         ? decision.resumePositionMs
         : (asked.again?.atMs ?? decision.resumePositionMs),
     startsFilm: (_video, url, player) => {
-      started.push(`${new URL(url).pathname} at ${String(player.startPositionS)} s`);
+      started.push(`${new URL(url).pathname} at ${String(player.startPositionSeconds)} s`);
       return {
         destroy: () => undefined,
         estimateKbps: () => undefined,

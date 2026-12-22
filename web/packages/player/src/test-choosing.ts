@@ -37,14 +37,14 @@ export type ChosenVideo = Pick<
   "buffered" | "currentTime" | "paused" | "readyState"
 >;
 
-/** A video at positionS, paused or not, at readyState, its picture and sound loaded there unless not. */
+/** A video at positionSeconds, paused or not, at readyState, its picture and sound loaded there unless not. */
 export function videoAt(
-  positionS: number,
+  positionSeconds: number,
   state: { readonly isPaused: boolean; readonly readyState: number; readonly isLoaded?: boolean },
 ): ChosenVideo {
-  const ranges = (state.isLoaded ?? true) ? [[positionS - 5, positionS + 15]] : [];
+  const ranges = (state.isLoaded ?? true) ? [[positionSeconds - 5, positionSeconds + 15]] : [];
   return {
-    currentTime: positionS,
+    currentTime: positionSeconds,
     paused: state.isPaused,
     readyState: state.readyState,
     buffered: {
@@ -67,9 +67,9 @@ export class FakeHls implements ChoosingHls {
   startPosition = -1;
   media: ChosenVideo | null = null;
 
-  /** Its video playing at positionS, everything loaded. */
-  playingAt(positionS: number): void {
-    this.media = videoAt(positionS, { isPaused: false, readyState: 4 });
+  /** Its video playing at positionSeconds, everything loaded. */
+  playingAt(positionSeconds: number): void {
+    this.media = videoAt(positionSeconds, { isPaused: false, readyState: 4 });
   }
 
   /** Its video set aside, so its standing still decides nothing. */
@@ -177,7 +177,7 @@ export interface Chosen {
   readonly givenUp: FollowedChunk[];
   readonly loadsAgain: number[];
   /** Where each load again was from, in seconds of the film. */
-  readonly loadsAgainFromS: number[];
+  readonly loadsAgainFromSeconds: number[];
   readonly unplayable: { readonly qualityKbps: number; readonly positionMs: number }[];
 }
 
@@ -213,7 +213,7 @@ export function choosingFrom(
   const fedToHls: [number, number][] = [];
   const givenUp: FollowedChunk[] = [];
   const loadsAgain: number[] = [];
-  const loadsAgainFromS: number[] = [];
+  const loadsAgainFromSeconds: number[] = [];
   const unplayable: { readonly qualityKbps: number; readonly positionMs: number }[] = [];
   const choosing = new Choosing<FollowedChunk>(
     hls,
@@ -244,13 +244,13 @@ export function choosingFrom(
     {
       giveUp: (chunk) => givenUp.push(chunk),
       measureGivenUp: (durationMs, bytes) => fedToHls.push([durationMs, bytes]),
-      loadAgain: (positionS) => {
+      loadAgain: (positionSeconds) => {
         loadsAgain.push(scene.nowMs);
-        loadsAgainFromS.push(positionS);
+        loadsAgainFromSeconds.push(positionSeconds);
       },
     },
   );
-  return { hls, choosing, fedToHls, givenUp, loadsAgain, loadsAgainFromS, unplayable };
+  return { hls, choosing, fedToHls, givenUp, loadsAgain, loadsAgainFromSeconds, unplayable };
 }
 
 /** Loads a chunk at level over the link: bytes in loadMs, its first after 50 ms. */

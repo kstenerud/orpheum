@@ -24,7 +24,7 @@ const receiveFilm7 = JSON.stringify({
 /** A Chromecast handed a cast of film 7, of 1200 s, whose playback's decision adds decided. */
 function castOfFilm7(decided: Record<string, unknown> = {}): {
   readonly asked: readonly string[];
-  readonly at: (toS: number) => void;
+  readonly at: (toSeconds: number) => void;
   readonly shown: () => string | undefined;
   readonly sockets: readonly Parameters<OpenTogetherSocket>[0][];
   readonly stop: () => void;
@@ -64,13 +64,13 @@ function castOfFilm7(decided: Record<string, unknown> = {}): {
     },
   });
   const video = document.createElement("video");
-  let atS = 0;
+  let positionSeconds = 0;
   Object.defineProperty(video, "duration", { get: () => 1200 });
-  Object.defineProperty(video, "currentTime", { get: () => atS, set: () => undefined });
-  Object.defineProperty(video, "ended", { get: () => atS >= 1200 });
+  Object.defineProperty(video, "currentTime", { get: () => positionSeconds, set: () => undefined });
+  Object.defineProperty(video, "ended", { get: () => positionSeconds >= 1200 });
   document.body.append(video);
-  const at = (toS: number): void => {
-    atS = toS;
+  const at = (toSeconds: number): void => {
+    positionSeconds = toSeconds;
     video.dispatchEvent(new Event("timeupdate"));
   };
   const shown = (): string | undefined => {

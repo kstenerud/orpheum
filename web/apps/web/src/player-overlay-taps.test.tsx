@@ -113,41 +113,41 @@ describe("a finger's taps on the full-screen overlay's picture (D415)", () => {
   it("seeks 10 s back or forward on a double tap, stacking, with no show or hide for its taps", async () => {
     const video = pausedVideo();
     Object.defineProperty(video, "duration", { get: () => 600 });
-    let atS = 100;
+    let positionSeconds = 100;
     Object.defineProperty(video, "currentTime", {
-      get: () => atS,
+      get: () => positionSeconds,
       set: (to: number) => {
-        atS = to;
+        positionSeconds = to;
       },
     });
     await drawnOver(video);
     tap(right);
     tap(right);
-    expect(atS).toBe(110);
+    expect(positionSeconds).toBe(110);
     tap(right);
-    expect(atS).toBe(120);
+    expect(positionSeconds).toBe(120);
     wait(doubleTapWaitMs * 4);
     expect(shown()).toBe("full");
     tap(left);
     tap(left);
-    expect(atS).toBe(110);
+    expect(positionSeconds).toBe(110);
     wait(doubleTapWaitMs * 4);
     expect(shown()).toBe("full");
   });
 
   it("has no double-tap seek in the middle: two taps there hide and show", async () => {
     const video = pausedVideo();
-    let atS = 100;
+    let positionSeconds = 100;
     Object.defineProperty(video, "currentTime", {
-      get: () => atS,
+      get: () => positionSeconds,
       set: (to: number) => {
-        atS = to;
+        positionSeconds = to;
       },
     });
     await drawnOver(video);
     tap(middle);
     tap(middle);
-    expect(atS).toBe(100);
+    expect(positionSeconds).toBe(100);
     expect(shown()).toBe("full");
   });
 

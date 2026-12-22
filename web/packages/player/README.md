@@ -138,7 +138,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   them (D247 §10), `abr-start.test.ts`;
   a start its node's speed held below its link and upload, as its offer says
   (`isStartHeldByNodeSpeed`; start-quality-by-node-speed.md §2), starts at the quality given, its
-  remembered link notwithstanding, and, once `jumpsWithAheadS` (10 s) is loaded ahead and the link has
+  remembered link notwithstanding, and, once `jumpsWithAheadSeconds` (10 s) is loaded ahead and the link has
   a confident estimate, starting or not, raises its ceiling once, its holds skipped, to the highest
   quality the step-up would call the link's (`highestCarried`), under a quality unplayable here and
   the data cap; a link carrying nothing higher then spends the jump; a stall, a chunk given up or a
@@ -151,9 +151,9 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   at the end becomes the highest quality the confident estimate carries, no higher than the start
   (D352 §1), the confident estimate being the estimate's lower bound for a choice held over many
   chunks, e^(centre − z × spread / √n), z 1.28 with nothing loaded ahead, 0.84 at 10 s and 0 from
-  20 s (`boundDeviationsByAheadS`), where it was the estimate over one plus its largest recent error
+  20 s (`boundDeviationsByAheadSeconds`), where it was the estimate over one plus its largest recent error
   (P4); holds the quality loading against any reading of the link, the
-  next chunk's choice and the ceiling alike, while `holdsQualityAheadS` (20 s) is loaded ahead,
+  next chunk's choice and the ceiling alike, while `holdsQualityAheadSeconds` (20 s) is loaded ahead,
   noting the hold (D352's revision of 2026-10-28); gives up a slow chunk on its
   way, playing or not, by that chunk's own rate, for the highest quality below it the link's estimate
   carries, its sample counted in it, never by that one chunk's rate (D382 §1), the lowest too, a sample of the link only while its bytes were
@@ -192,7 +192,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   (P6; the owner, 2026-10-29), and each of its quality steps, as `step: …`, so a solo play's steps
   reach the core's log as a Watch Together player's do (D382 §4). A quality whose video, asked to play, stands still while its chunks arrive is
   given up as one the device cannot play, with every quality above it, and reported (D266); its
-  standing still counts only while the video holds `standsWithAheadAtLeastS` (1 s) of what it plays
+  standing still counts only while the video holds `standsWithAheadAtLeastSeconds` (1 s) of what it plays
   ahead, picture and sound, by its own buffered ranges, never hls.js's picture alone, and while its
   loads arrive, afresh at each chunk that fails, sticks or is given up, at each ask to load on after
   hls.js stopped its loading, and while the browser is offline; each quality judged unplayable, and
@@ -382,11 +382,11 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 - **A film's player holds a screen wake lock while its video plays on a shown page**, lets it go
   when the video pauses or ends, asks again when the page is shown, and plays on without one
   where the browser gives none (D287). `wake.test.ts`.
-- **A chunked playback keeps `keptBehindS` (30 s) of what it played in the browser's buffer**, not
+- **A chunked playback keeps `keptBehindSeconds` (30 s) of what it played in the browser's buffer**, not
   hls.js's everything, so a weak device's memory holds no film's played minutes (the efficiency
   audit's finding 5). `chunked.test.ts`.
-- **A chunked playback loads ahead `loadsAheadBelowTopS` (30 s) below the top quality it may load
-  and `loadsAheadAtTopS` (60 s) at it**, the top being the ladder's below any quality found
+- **A chunked playback loads ahead `loadsAheadBelowTopSeconds` (30 s) below the top quality it may load
+  and `loadsAheadAtTopSeconds` (60 s) at it**, the top being the ladder's below any quality found
   unplayable, never a ceiling of the moment; **no further than a third of the browser's memory for
   its picture** at the quality's average rate (`videoLimitBytes`: Chromium's 150 MiB, 30 MiB on a
   Chromecast, on a Fire TV by its model code, or where `navigator.deviceMemory` says 1 GB or less,
@@ -407,7 +407,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 - **A chunked playback steps down only the chunk of picture that does not fit** (D464): each chunk
   is counted by its own bytes at each quality (its playlist's `EXT-X-BITRATE` on the film's own
   picture, else its average, a made quality's peak over the chunk and its encoder's 2 s,
-  `madeBufferS`), and a chunk loads at the quality chosen where it and the chunk held before it fit
+  `madeBufferSeconds`), and a chunk loads at the quality chosen where it and the chunk held before it fit
   in `roomShareOfBufferLimit` (90%) of the picture buffer's limit, else at the highest below that
   fits, else at the lowest, each quality judged by the chunk loaded next: the one after the chunk the
   picture loaded ends in where any quality holds that one, else it (`nextChunkOf`); a switch of
@@ -439,7 +439,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   the link was lost (a chunk of picture failed or stuck on its way, hls.js's loading stopped, the
   browser offline; never a chunk given up for its slowness) to the next chunk of picture buffered
   or the end of the playback that waited. After one of `deeperAfterOutageAtLeastMs` (10 s) or more,
-  every playback of the page loads `loadsAheadAfterOutageS` (480 s) ahead, at any quality, but no
+  every playback of the page loads `loadsAheadAfterOutageSeconds` (480 s) ahead, at any quality, but no
   further than lets all it holds, the 30 s behind and a chunk with it, fit in
   `deeperShareOfBufferLimit` (two thirds) of the picture's memory and of the sound's, never less
   than it would have, and still lowered by the room, hls.js's cut, the runway and the page; until
@@ -488,7 +488,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   memory and processors. It reads only.
   A Fire TV's picture stopped for half a second now and then, the sound playing on, and no report
   said so (the owner, 2026-12-01). `picture-freeze.test.ts`, `report.test.ts`.
-- **A video asked to play that stands still for a second in a hole of at most `widestHoleS` (1 s)
+- **A video asked to play that stands still for a second in a hole of at most `widestHoleSeconds` (1 s)
   in what it has loaded is stepped over it**, in both hls.js players, as its own move
   (`playerMovedItselfEvent`, "hole"), and noted with its linkNotes (`stepOverHoles`,
   `src/holes.ts`): hls.js steps a hole only within a piece it still tracks, and after the browser's

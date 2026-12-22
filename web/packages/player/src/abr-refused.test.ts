@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 /** A playback at its top quality, 3, whose hls.js's own recovery is told to rebuild the media. */
-function playingTheTop(atS = 43): {
+function playingTheTop(positionSeconds = 43): {
   readonly hls: Hls;
   readonly abr: OrpheumAbr;
   readonly unplayable: unknown[];
@@ -41,7 +41,9 @@ function playingTheTop(atS = 43): {
     onUnplayable: (quality) => unplayable.push(quality),
   });
   const hls = new Hls({ abrController: abr.controller });
-  Object.defineProperty(hls, "media", { value: videoAt(atS, { isPaused: false, readyState: 4 }) });
+  Object.defineProperty(hls, "media", {
+    value: videoAt(positionSeconds, { isPaused: false, readyState: 4 }),
+  });
   Object.defineProperty(hls, "hasEnoughToStart", { value: true });
   Object.defineProperty(hls, "loadLevel", { value: 3, writable: true });
   Object.defineProperty(hls, "levels", { value: levels });

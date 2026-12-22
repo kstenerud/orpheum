@@ -28,9 +28,9 @@ interface HeldSeekSpeed {
   /** How long the arrow has been held when the stage starts, in milliseconds. */
   readonly afterMs: number;
   /** The least it moves in a second held, in milliseconds of film. */
-  readonly msPerS: number;
+  readonly msPerSecond: number;
   /** The part of the film's length it moves in a second held, where that is more. */
-  readonly ofLengthPerS: number;
+  readonly ofLengthPerSecond: number;
 }
 
 /**
@@ -44,9 +44,9 @@ interface HeldSeekSpeed {
  * cross a film (the owner, 2026-12-10). Justified constants, tuned by the owner's hand.
  */
 const heldSeekSpeeds: readonly HeldSeekSpeed[] = [
-  { afterMs: 0, msPerS: 30_000, ofLengthPerS: 0.02 },
-  { afterMs: 1000, msPerS: 90_000, ofLengthPerS: 0.06 },
-  { afterMs: 2500, msPerS: 240_000, ofLengthPerS: 0.15 },
+  { afterMs: 0, msPerSecond: 30_000, ofLengthPerSecond: 0.02 },
+  { afterMs: 1000, msPerSecond: 90_000, ofLengthPerSecond: 0.06 },
+  { afterMs: 2500, msPerSecond: 240_000, ofLengthPerSecond: 0.15 },
 ];
 
 /**
@@ -89,8 +89,8 @@ export function heldTravelMs(heldForMs: number, lengthMs: number): number {
     const endMs = heldSeekSpeeds[index + 1]?.afterMs ?? Infinity;
     const spanMs = Math.min(heldForMs, endMs) - speed.afterMs;
     if (spanMs > 0) {
-      const byLength = Number.isFinite(lengthMs) ? speed.ofLengthPerS * lengthMs : 0;
-      travelledMs += (spanMs / 1000) * Math.max(speed.msPerS, byLength);
+      const byLength = Number.isFinite(lengthMs) ? speed.ofLengthPerSecond * lengthMs : 0;
+      travelledMs += (spanMs / 1000) * Math.max(speed.msPerSecond, byLength);
     }
   });
   return travelledMs;

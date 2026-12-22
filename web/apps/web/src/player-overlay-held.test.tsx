@@ -25,19 +25,22 @@ describe("a finger on the full-screen overlay just shown", () => {
     vi.restoreAllMocks();
   });
 
-  /** A paused video of 600 s standing at 100 s, and where a seek has it stand since (atS). */
-  function pausedVideo(): { readonly video: HTMLVideoElement; readonly atS: () => number } {
+  /** A paused video of 600 s standing at 100 s, and where a seek has it stand since (positionSeconds). */
+  function pausedVideo(): {
+    readonly video: HTMLVideoElement;
+    readonly positionSeconds: () => number;
+  } {
     const video = document.createElement("video");
-    let atS = 100;
+    let positionSeconds = 100;
     Object.defineProperty(video, "paused", { get: () => true });
     Object.defineProperty(video, "duration", { get: () => 600 });
     Object.defineProperty(video, "currentTime", {
-      get: () => atS,
+      get: () => positionSeconds,
       set: (to: number) => {
-        atS = to;
+        positionSeconds = to;
       },
     });
-    return { video, atS: () => atS };
+    return { video, positionSeconds: () => positionSeconds };
   }
 
   /** Draws the overlay over video, hidden as the player opens (D418 §1). */
@@ -158,25 +161,25 @@ describe("a finger on the full-screen overlay just shown", () => {
     // The hold's length is the owner's (2026-11-15: "Let's try 0.3s", then "Let's try
     // 0.2s"), down from half a second.
     expect(overlayHeldForMs).toBe(200);
-    const { video, atS } = pausedVideo();
+    const { video, positionSeconds } = pausedVideo();
     await drawnOver(video);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     tapThePicture();
     expect(overlay()?.getAttribute("data-shown")).toBe("full");
     expect(shield()?.getAttribute("aria-hidden")).toBe("true");
     tapOn(forward());
-    expect(atS()).toBe(100);
+    expect(positionSeconds()).toBe(100);
     // The shield swallows the tap: the overlay does not take it for one on the picture, and stays.
     expect(overlay()?.getAttribute("data-shown")).toBe("full");
     // A key's click (no count) is a remote's or a keyboard's press, on the focused control, never held.
     act(() => {
       forward().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
     });
-    expect(atS()).toBe(110);
+    expect(positionSeconds()).toBe(110);
     const downOn = hitAt(scrubBar());
     touchDownOnScrub(500); // the half of the film, had it seeked
     touchOnScrub("touchmove", 600, downOn); // a drag that came down in the hold
-    expect(atS()).toBe(110);
+    expect(positionSeconds()).toBe(110);
     act(() => {
       vi.advanceTimersByTime(overlayHeldForMs - 1);
     });
@@ -187,7 +190,7 @@ describe("a finger on the full-screen overlay just shown", () => {
     // The drag that came down in the hold keeps the shield, held to its end.
     expect(shield()).not.toBeNull();
     touchOnScrub("touchmove", 700, downOn);
-    expect(atS()).toBe(110);
+    expect(positionSeconds()).toBe(110);
     liftFrom(downOn);
     // The lift's click, which a browser sends at what is under the finger, still meets the shield.
     expect(shield()).not.toBeNull();
@@ -196,10 +199,10 @@ describe("a finger on the full-screen overlay just shown", () => {
     });
     expect(shield()).toBeNull();
     touchDownOnScrub(250);
-    expect(atS()).toBe(150);
+    expect(positionSeconds()).toBe(150);
     liftFrom(scrubBar());
     tapOn(forward());
-    expect(atS()).toBe(160);
+    expect(positionSeconds()).toBe(160);
     expect(overlay()?.getAttribute("data-shown")).toBe("full");
   });
 });

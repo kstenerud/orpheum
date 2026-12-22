@@ -17,7 +17,7 @@ import { holdLoadingEvent, loadingRunwayEvent } from "./together-player-events.t
  * How far ahead a player loads at most while another player in its group is still loading: enough
  * to ride out a hiccup, little enough to leave the one behind the server's upload (D285 §2).
  */
-export const cooperativeRunwayS = 10;
+export const cooperativeRunwaySeconds = 10;
 
 /** Whether another player in the session than this device is still loading, by the roster. */
 function isAnotherLoading(snapshot: TogetherSnapshot): boolean {
@@ -29,7 +29,7 @@ export class GroupLoading {
   readonly #media: Pick<FollowedMedia, "dispatchEvent">;
   readonly #connection: TogetherConnection;
   #isHeld = false;
-  #runwayS: number | undefined = undefined;
+  #runwaySeconds: number | undefined = undefined;
 
   constructor(media: Pick<FollowedMedia, "dispatchEvent">, connection: TogetherConnection) {
     this.#media = media;
@@ -57,11 +57,11 @@ export class GroupLoading {
   }
 
   #keepRunway(isShort: boolean): void {
-    const runwayS = isShort ? cooperativeRunwayS : undefined;
-    if (runwayS !== this.#runwayS) {
-      this.#runwayS = runwayS;
+    const runwaySeconds = isShort ? cooperativeRunwaySeconds : undefined;
+    if (runwaySeconds !== this.#runwaySeconds) {
+      this.#runwaySeconds = runwaySeconds;
       this.#media.dispatchEvent(
-        new CustomEvent(loadingRunwayEvent, { detail: { aheadS: runwayS } }),
+        new CustomEvent(loadingRunwayEvent, { detail: { aheadSeconds: runwaySeconds } }),
       );
     }
   }

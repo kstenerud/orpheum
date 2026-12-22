@@ -71,7 +71,7 @@ export const skipsAtMostMs = 120_000;
  * How near the video's position comes to a chunk not made before it is stepped over, in seconds: a
  * video standing at the end of what is loaded stands a picture or two short of the next chunk.
  */
-const arrivedWithinS = 0.5;
+const arrivedWithinSeconds = 0.5;
 
 /** What stepping over a chunk needs of a video: where it is, the film's length, and its events. */
 export type SkippingVideo = Pick<
@@ -146,12 +146,12 @@ export function skipChunksNotMade(
       frag.level === ownPictureLevel(hls.levels)
     ) {
       recoverFrom(data);
-      const positionS = resumePositionOf(hls);
+      const positionSeconds = resumePositionOf(hls);
       note(
         `the film's own picture cannot be made at ${frag.start.toFixed(1)} s: given up for the` +
-          ` quality below it, loading again from ${positionS.toFixed(1)} s`,
+          ` quality below it, loading again from ${positionSeconds.toFixed(1)} s`,
       );
-      giving.giveUpLoading(positionS);
+      giving.giveUpLoading(positionSeconds);
       return;
     }
     skipping.cannotMake(data, frag);
@@ -194,9 +194,9 @@ function restartAtTheMadeSound(
     }
     isAsked = true;
     const positionMs = Math.round(video.currentTime * 1000);
-    const chunkS = data.frag?.start ?? 0;
+    const chunkSeconds = data.frag?.start ?? 0;
     note(
-      `the film's own sound cannot be made at ${chunkS.toFixed(1)} s: the playback` +
+      `the film's own sound cannot be made at ${chunkSeconds.toFixed(1)} s: the playback` +
         ` starts again at ${(positionMs / 1000).toFixed(1)} s with the sound the server makes`,
     );
     const givenUp: OwnSoundGivenUp = { positionMs };
@@ -234,9 +234,9 @@ type ChunkSpan = Pick<Fragment, "start" | "duration">;
 
 /** The stretch a playback is stepping over, and the move it waits to make (skipChunksNotMade). */
 class Skipping {
-  #fromS: number | undefined;
-  #toS: number | undefined;
-  #waiting: { readonly atS: number; readonly toS: number } | undefined;
+  #fromSeconds: number | undefined;
+  #toSeconds: number | undefined;
+  #waiting: { readonly chunkStartSeconds: number; readonly toSeconds: number } | undefined;
   #isOwnMove = false;
   readonly #hls: SkippingHls;
   readonly #video: SkippingVideo;
@@ -250,39 +250,47 @@ class Skipping {
 
   /** Whether chunk starts where the stretch being stepped over ends. */
   #continuesTheStretch(chunk: ChunkSpan): boolean {
-    return this.#toS !== undefined && Math.abs(chunk.start - this.#toS) < arrivedWithinS;
+    return (
+      this.#toSeconds !== undefined &&
+      Math.abs(chunk.start - this.#toSeconds) < arrivedWithinSeconds
+    );
   }
 
   /** The core cannot make chunk: it is stepped over once the film reaches it, or the film stops. */
   cannotMake(data: Pick<ErrorData, "fatal">, chunk: ChunkSpan): void {
     this.#hls.stopLoad(); // where hls.js would ask for it again
 
-    const fromS =
-      this.#continuesTheStretch(chunk) && this.#fromS !== undefined ? this.#fromS : chunk.start;
-    const toS = chunk.start + chunk.duration;
+    const fromSeconds =
+      this.#continuesTheStretch(chunk) && this.#fromSeconds !== undefined
+        ? this.#fromSeconds
+        : chunk.start;
+    const toSeconds = chunk.start + chunk.duration;
     const { duration } = this.#video;
-    const isPastTheEnd = Number.isFinite(duration) && toS >= duration - arrivedWithinS;
-    if (isPastTheEnd || (toS - fromS) * 1000 > skipsAtMostMs) {
-      this.#tell({ fromS, toS, isWhereItStops: true });
+    const isPastTheEnd = Number.isFinite(duration) && toSeconds >= duration - arrivedWithinSeconds;
+    if (isPastTheEnd || (toSeconds - fromSeconds) * 1000 > skipsAtMostMs) {
+      this.#tell({ fromSeconds, toSeconds, isWhereItStops: true });
       // eslint-disable-next-line no-param-reassign -- so failOnFatal ends the playback, saying why
       data.fatal = true;
       return;
     }
     recoverFrom(data);
-    this.#fromS = fromS;
-    this.#waiting = { atS: chunk.start, toS };
+    this.#fromSeconds = fromSeconds;
+    this.#waiting = { chunkStartSeconds: chunk.start, toSeconds };
     this.moveIfArrived();
   }
 
   /** Moves the film past the chunk not made, once it has played up to it. */
   moveIfArrived(): void {
     const waiting = this.#waiting;
-    if (waiting === undefined || this.#video.currentTime < waiting.atS - arrivedWithinS) {
+    if (
+      waiting === undefined ||
+      this.#video.currentTime < waiting.chunkStartSeconds - arrivedWithinSeconds
+    ) {
       return;
     }
-    const { toS } = waiting;
+    const { toSeconds } = waiting;
     this.#waiting = undefined;
-    this.#toS = toS;
+    this.#toSeconds = toSeconds;
     this.#isOwnMove = true;
     // hls.js loads from where the video is, not where startLoad says, and goes back for the chunk
     // before where the next one's picture starts after the video (staging, 2026-11-03): moved first,
@@ -291,10 +299,10 @@ class Skipping {
     // init the stop aborted, failing after, aborted the chunk then loading, whose next ask aborted the
     // init asked for with it, and so on, so the init never came (idiosyncrasies.md; file 17137 on
     // staging, 2026-11-16).
-    const onS = toS + arrivedWithinS;
-    seekTo(this.#video, onS * 1000);
-    loadAgainFrom(this.#hls, onS);
-    this.#tell({ fromS: this.#fromS ?? toS, toS, isWhereItStops: false });
+    const onSeconds = toSeconds + arrivedWithinSeconds;
+    seekTo(this.#video, onSeconds * 1000);
+    loadAgainFrom(this.#hls, onSeconds);
+    this.#tell({ fromSeconds: this.#fromSeconds ?? toSeconds, toSeconds, isWhereItStops: false });
   }
 
   /** A seek of the person's ends the stretch, and loading goes on from where they went. */
@@ -303,25 +311,27 @@ class Skipping {
       this.#isOwnMove = false;
       return;
     }
-    this.#fromS = undefined;
-    this.#toS = undefined;
+    this.#fromSeconds = undefined;
+    this.#toSeconds = undefined;
     if (this.#waiting !== undefined) {
       this.#waiting = undefined;
       this.#hls.startLoad(this.#video.currentTime); // loading stopped at the chunk
     }
   }
 
-  #tell(stretchS: {
-    readonly fromS: number;
-    readonly toS: number;
+  #tell(stretchSeconds: {
+    readonly fromSeconds: number;
+    readonly toSeconds: number;
     readonly isWhereItStops: boolean;
   }): void {
-    const { fromS, toS, isWhereItStops } = stretchS;
+    const { fromSeconds, toSeconds, isWhereItStops } = stretchSeconds;
     const what = isWhereItStops ? "cannot step over" : "stepped over";
-    this.#note(`${what} chunks the core cannot make, ${fromS.toFixed(1)} s to ${toS.toFixed(1)} s`);
+    this.#note(
+      `${what} chunks the core cannot make, ${fromSeconds.toFixed(1)} s to ${toSeconds.toFixed(1)} s`,
+    );
     const stretch: SkippedStretch = {
-      fromMs: Math.round(fromS * 1000),
-      toMs: Math.round(toS * 1000),
+      fromMs: Math.round(fromSeconds * 1000),
+      toMs: Math.round(toSeconds * 1000),
       ...(isWhereItStops ? { isWhereItStops } : {}),
     };
     this.#video.dispatchEvent(new CustomEvent(playerSkippedEvent, { detail: stretch }));

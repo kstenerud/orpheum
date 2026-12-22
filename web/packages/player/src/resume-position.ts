@@ -19,9 +19,9 @@ export type ResumingHls = Pick<Hls, "hasEnoughToStart" | "startPosition"> & {
  */
 const rebuilding = new WeakMap<object, number>();
 
-/** Marks hls's decoding as being rebuilt, to load again from positionS once attached. */
-export function rebuildingFrom(hls: object, positionS: number): void {
-  rebuilding.set(hls, positionS);
+/** Marks hls's decoding as being rebuilt, to load again from positionSeconds once attached. */
+export function rebuildingFrom(hls: object, positionSeconds: number): void {
+  rebuilding.set(hls, positionSeconds);
 }
 
 /** Marks hls's rebuild done: its new media source is attached, and hls.js holds the position. */
@@ -39,9 +39,9 @@ export function rebuilt(hls: object): void {
  * video and nothing asked.
  */
 export function resumePositionOf(hls: ResumingHls): number {
-  const rebuildingFromS = rebuilding.get(hls);
-  if (rebuildingFromS !== undefined) {
-    return rebuildingFromS;
+  const rebuildingFromSeconds = rebuilding.get(hls);
+  if (rebuildingFromSeconds !== undefined) {
+    return rebuildingFromSeconds;
   }
   if (!hls.hasEnoughToStart && hls.startPosition >= 0) {
     return hls.startPosition;

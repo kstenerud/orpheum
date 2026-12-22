@@ -63,9 +63,9 @@ export function timeFrames(
     if (!video.paused && !video.seeking) {
       // The sound playing when the frame is on screen: where the element is now, and the time
       // until the frame shows.
-      const soundAtS = video.currentTime + (frame.expectedDisplayTime - nowMs) / 1000;
+      const soundAtSeconds = video.currentTime + (frame.expectedDisplayTime - nowMs) / 1000;
       displayAfter.push(frame.expectedDisplayTime - frame.presentationTime);
-      behind.push((soundAtS - frame.mediaTime) * 1000);
+      behind.push((soundAtSeconds - frame.mediaTime) * 1000);
       if (behind.length >= framesTimed) {
         isSampling = false;
         const behindSoundMs = Math.round(median(behind));

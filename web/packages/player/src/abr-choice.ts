@@ -25,8 +25,8 @@ export interface ChoiceLevel {
 export const linkShareWhenAhead = 0.95;
 
 /** How far ahead, in seconds, the share starts rising from linkShareForQuality, and reaches linkShareWhenAhead. */
-const shareRisesFromS = 10;
-const shareRisesToS = 25;
+const shareRisesFromSeconds = 10;
+const shareRisesToSeconds = 25;
 
 /**
  * How recently, in ms, bytes of a chunk given up must have arrived for it to have been arriving, its
@@ -141,18 +141,22 @@ export function startingCeiling(
     levels,
     ceiling: levels.length - 1,
     linkBps: rememberedKbps * 1000,
-    bufferAheadS: 0,
+    bufferAheadSeconds: 0,
     shareForQuality: start.shareForQuality,
   });
   return { level, why: `first by the remembered link, ${String(Math.round(rememberedKbps))} kb/s` };
 }
 
 /**
- * The share of the link a quality may take with bufferAheadS loaded ahead (D265 §4): rising from
+ * The share of the link a quality may take with bufferAheadSeconds loaded ahead (D265 §4): rising from
  * forQuality, the share with little loaded ahead, to linkShareWhenAhead.
  */
-export function linkShare(bufferAheadS: number, forQuality: number = linkShareForQuality): number {
-  const along = (bufferAheadS - shareRisesFromS) / (shareRisesToS - shareRisesFromS);
+export function linkShare(
+  bufferAheadSeconds: number,
+  forQuality: number = linkShareForQuality,
+): number {
+  const along =
+    (bufferAheadSeconds - shareRisesFromSeconds) / (shareRisesToSeconds - shareRisesFromSeconds);
   const clamped = Math.min(1, Math.max(0, along));
   return forQuality + clamped * (Math.max(forQuality, linkShareWhenAhead) - forQuality);
 }
@@ -176,7 +180,7 @@ export interface ChunkOnItsWay {
   readonly loadingLevel: number;
   readonly lowestLevel: number;
   /** How long the chunk plays for, in seconds. */
-  readonly durationS: number;
+  readonly durationSeconds: number;
   /** How long it has been loading, and when its first byte came, both in ms from when it began. */
   readonly loadingMs: number;
   readonly firstByteMs: number | undefined;
@@ -186,7 +190,7 @@ export interface ChunkOnItsWay {
   /** The link as measured, bits a second; undefined before anything was. */
   readonly linkBps: number | undefined;
   /** How long what is loaded ahead of the position plays for, in seconds. */
-  readonly bufferAheadS: number;
+  readonly bufferAheadSeconds: number;
   /** The share of a link a quality may take, as the offer says; linkShareForQuality when absent. */
   readonly shareForQuality?: number | undefined;
 }
@@ -211,7 +215,9 @@ function secondsFor(bytes: number, bps: number): number {
 
 /** Whether a chunk on its way may be given up: above the lowest quality, and loading for half the time it plays. */
 function canBeGivenUp(chunk: ChunkOnItsWay): boolean {
-  return chunk.loadingLevel > chunk.lowestLevel && chunk.loadingMs >= (chunk.durationS * 1000) / 2;
+  return (
+    chunk.loadingLevel > chunk.lowestLevel && chunk.loadingMs >= (chunk.durationSeconds * 1000) / 2
+  );
 }
 
 /** The share of the link a quality may take, as the offer said it to the chunk's player. */
@@ -230,7 +236,7 @@ function shareFor(chunk: ChunkOnItsWay): number {
  * 2026-10-07), and took a chunk the core was making for a stalled one, so it is off (abr.ts).
  */
 export function giveUpFor(chunk: ChunkOnItsWay): number | undefined {
-  const { levels, loadingLevel, durationS } = chunk;
+  const { levels, loadingLevel, durationSeconds } = chunk;
   const loading = levels[loadingLevel];
   if (loading === undefined || !canBeGivenUp(chunk)) {
     return undefined;
@@ -240,17 +246,20 @@ export function giveUpFor(chunk: ChunkOnItsWay): number | undefined {
     return undefined;
   }
   const wholeBytes =
-    chunk.totalBytes > 0 ? chunk.totalBytes : (loading.averageBitrate * durationS) / 8;
-  const leftS = secondsFor(Math.max(0, wholeBytes - chunk.loadedBytes), bps);
-  if (leftS <= chunk.bufferAheadS) {
+    chunk.totalBytes > 0 ? chunk.totalBytes : (loading.averageBitrate * durationSeconds) / 8;
+  const leftSeconds = secondsFor(Math.max(0, wholeBytes - chunk.loadedBytes), bps);
+  if (leftSeconds <= chunk.bufferAheadSeconds) {
     return undefined;
   }
   const chosen = Math.max(
     highestWithin(levels, loadingLevel - 1, shareFor(chunk) * bps),
     chunk.lowestLevel,
   );
-  const chosenS = secondsFor(((levels[chosen]?.averageBitrate ?? 0) * durationS) / 8, bps);
-  return chosenS < leftS || bps === 0 ? chosen : undefined;
+  const chosenSeconds = secondsFor(
+    ((levels[chosen]?.averageBitrate ?? 0) * durationSeconds) / 8,
+    bps,
+  );
+  return chosenSeconds < leftSeconds || bps === 0 ? chosen : undefined;
 }
 
 /**
@@ -375,7 +384,7 @@ export function steadyLevel(choice: {
   readonly levels: readonly ChoiceLevel[];
   readonly ceiling: number;
   readonly linkBps: number | undefined;
-  readonly bufferAheadS: number;
+  readonly bufferAheadSeconds: number;
   /** The share of a link a quality may take, as the offer says; linkShareForQuality when absent. */
   readonly shareForQuality?: number | undefined;
 }): number {
@@ -385,7 +394,7 @@ export function steadyLevel(choice: {
     : highestWithin(
         levels,
         ceiling,
-        linkShare(choice.bufferAheadS, choice.shareForQuality) * linkBps,
+        linkShare(choice.bufferAheadSeconds, choice.shareForQuality) * linkBps,
       );
 }
 
@@ -545,11 +554,11 @@ export interface StandingStill {
   /** How many of them the browser took and held nothing of (hls.js's bufferAppendNoProgress). */
   readonly chunksNotHeld: number;
   /** How far ahead of its position it holds the film, in seconds. */
-  readonly loadedAheadS: number;
+  readonly loadedAheadSeconds: number;
   /** How long it has stood still with no load failing, whatever it holds ahead, in ms. */
   readonly arrivingForMs: number;
   /** How far ahead of its position it holds the picture alone, whatever of the sound, in seconds. */
-  readonly pictureAheadS: number;
+  readonly pictureAheadSeconds: number;
 }
 
 /**
@@ -568,7 +577,7 @@ export const chunksWhileArrivingStill = 3;
  * How far ahead a video standing still must hold the film for its standing still to be its decoder's,
  * not its link's, with no chunk arriving: its buffer full, nothing more is asked for (D266).
  */
-export const heldAheadAtLeastS = 4;
+export const heldAheadAtLeastSeconds = 4;
 
 /**
  * Whether the quality a video stands still at is one this device cannot play (D266): asked to
@@ -579,12 +588,12 @@ export const heldAheadAtLeastS = 4;
  * the browser holds nothing of chunksNotHeld chunks it took: Firefox on macOS took each of that
  * film's HEVC chunks after a CRA and held none of it, hls.js reporting "append did not increase
  * buffered coverage" and doing nothing about it (the owner's test, 2026-10-08). And with no chunk
- * arriving, when it holds heldAheadAtLeastS ahead and still stands still: an older Android phone's
+ * arriving, when it holds heldAheadAtLeastSeconds ahead and still stands still: an older Android phone's
  * Chrome took a film's own 10-bit AV1 and HEVC pictures, filled its buffer and stood at 0
  * "playing", its decoder unable to keep up (the owner's friend, 2026-10-12). And whatever it holds
  * ahead, when it has stood still for arrivesStillAtMostMs with chunksWhileArrivingStill chunks
  * arrived and no load failed: what arrives is not held where it stands. Not so while it holds the
- * picture ahead (standsWithAheadAtLeastS of pictureAheadS): what it lacks then is the sound, and no
+ * picture ahead (standsWithAheadAtLeastSeconds of pictureAheadSeconds): what it lacks then is the sound, and no
  * other picture brings that. A Fire TV whose sound's run had been stopped after a held seek stood
  * with 54 s of picture and no sound, and the film's own picture was given up (staging, 2026-12-10).
  */
@@ -592,10 +601,11 @@ export function isUnplayable(still: StandingStill): boolean {
   return (
     still.chunksNotHeld >= chunksNotHeld ||
     (still.forMs >= standsStillAtMostMs &&
-      (still.chunksLoaded >= chunksWhileStill || still.loadedAheadS >= heldAheadAtLeastS)) ||
+      (still.chunksLoaded >= chunksWhileStill ||
+        still.loadedAheadSeconds >= heldAheadAtLeastSeconds)) ||
     (still.arrivingForMs >= arrivesStillAtMostMs &&
       still.chunksLoaded >= chunksWhileArrivingStill &&
-      still.pictureAheadS < standsWithAheadAtLeastS)
+      still.pictureAheadSeconds < standsWithAheadAtLeastSeconds)
   );
 }
 
@@ -605,7 +615,7 @@ export function isUnplayable(still: StandingStill): boolean {
  * loads, the link's to bring. A minute's outage left Chrome standing 0.07 s short of the end of what
  * it held, and its quality was given up as unplayable (a local reproduction, 2026-10-29).
  */
-export const standsWithAheadAtLeastS = 1;
+export const standsWithAheadAtLeastSeconds = 1;
 
 /**
  * How far ahead of where it stands the video holds what it plays there, its picture and its sound

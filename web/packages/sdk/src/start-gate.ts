@@ -15,7 +15,7 @@
 import { readyAheadOf, type ReadyAhead } from "./ready-ahead.ts";
 import {
   hasRefilled,
-  playedAcrossHoleS,
+  playedAcrossHoleSeconds,
   haveFutureData,
   loadedEndMs,
   networkIdle,
@@ -81,7 +81,7 @@ export function loadedAheadMsOf(media: Pick<GatedMedia, "buffered" | "currentTim
  * onto its first loaded picture, as it did with the autoplay before this gate; half a second covers a
  * first picture held back by reordered frames. A follower steps onto it itself (playableAt).
  */
-const startsBeforeFirstLoadedS = 0.5;
+const startsBeforeFirstLoadedSeconds = 0.5;
 
 /**
  * The parts of media hasRefilled reads, as from its first loaded picture where it stands just before
@@ -128,9 +128,10 @@ function atFirstLoaded(
   const { buffered, currentTime } = media;
   for (let index = 0; index < buffered.length; index += 1) {
     if (currentTime <= buffered.end(index)) {
-      const startS = buffered.start(index);
-      return currentTime < startS && startS - currentTime <= startsBeforeFirstLoadedS
-        ? { buffered, currentTime: startS }
+      const startSeconds = buffered.start(index);
+      return currentTime < startSeconds &&
+        startSeconds - currentTime <= startsBeforeFirstLoadedSeconds
+        ? { buffered, currentTime: startSeconds }
         : media;
     }
   }
@@ -184,7 +185,7 @@ export class StartGate {
   /** While any of these says so, the element is asked to play by its group, though it is paused. */
   readonly #askings = new Set<() => boolean>();
   /** Where the element's playback puts it as it starts, in seconds, until a seek (startsAt). */
-  #startsAtS: number | undefined = undefined;
+  #startsAtSeconds: number | undefined = undefined;
 
   constructor(media: GatedMedia) {
     this.#media = media;
@@ -279,24 +280,24 @@ export class StartGate {
   }
 
   /**
-   * Holds every play while the element stands before positionS, where its playback puts it by a
+   * Holds every play while the element stands before positionSeconds, where its playback puts it by a
    * seek of its own as it starts (hls.js, once its first chunk is in), until the element seeks:
    * what is loaded before that place, the start of the chunk it lies in, is not where the film
    * starts, and a play made on it played the chunk's start until the seek came (a cast taken back
    * 4.4 s in played from 0:00 for a fifth of a second, CI, 2026-12-14). Returns the end of it.
    */
-  startsAt(positionS: number): () => void {
-    this.#startsAtS = positionS;
+  startsAt(positionSeconds: number): () => void {
+    this.#startsAtSeconds = positionSeconds;
     return () => {
-      if (this.#startsAtS === positionS) {
-        this.#startsAtS = undefined;
+      if (this.#startsAtSeconds === positionSeconds) {
+        this.#startsAtSeconds = undefined;
       }
     };
   }
 
   /** Whether the element stands before where its playback is still to put it (startsAt). */
   #isBeforeItsStart(): boolean {
-    return this.#startsAtS !== undefined && this.#media.currentTime < this.#startsAtS;
+    return this.#startsAtSeconds !== undefined && this.#media.currentTime < this.#startsAtSeconds;
   }
 
   #isFollowing(): boolean {
@@ -372,7 +373,7 @@ export class StartGate {
   /**
    * A seek: one the player makes over a gap plays on as it is; one of a playing element to where too
    * little is loaded is paused, before the element can play there, and played on once enough is. One
-   * to the film's end (within playedAcrossHoleS of it: a Fire TV stood 1e-11 s short of the duration it said) is
+   * to the film's end (within playedAcrossHoleSeconds of it: a Fire TV stood 1e-11 s short of the duration it said) is
    * not held: the element, playing, ends there as a film played out does; held,
    * it was played at its end, which a browser answers by starting it over (a held seeking key on a
    * Fire TV ran to the end of file 18553 and the film began again, staging, 2026-12-10).
@@ -381,13 +382,13 @@ export class StartGate {
     const isThePlayers = this.#isNextSeekThePlayers;
     this.#isNextSeekThePlayers = false;
     this.#wait = undefined;
-    this.#startsAtS = undefined;
+    this.#startsAtSeconds = undefined;
     const media = this.#media;
     if (
       isThePlayers ||
       media.paused ||
       media.ended ||
-      media.currentTime >= media.duration - playedAcrossHoleS ||
+      media.currentTime >= media.duration - playedAcrossHoleSeconds ||
       this.#isFollowing() ||
       loadedAheadMsOf(media) >= readyAheadOf(media).aheadMs
     ) {

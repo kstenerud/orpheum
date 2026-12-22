@@ -64,8 +64,8 @@ export type RecoveringFromDecoding = Pick<
 export interface GivingUpQuality {
   /** Whether the quality loading can be given up, a lower one there to load. */
   readonly canGiveUpLoading: () => boolean;
-  /** Gives the quality loading up as unplayable here, loading again from positionS below it. */
-  readonly giveUpLoading: (positionS: number) => void;
+  /** Gives the quality loading up as unplayable here, loading again from positionSeconds below it. */
+  readonly giveUpLoading: (positionSeconds: number) => void;
 }
 
 /** What recovering tells and asks, beside hls.js (recoverFromDecodingErrors). */
@@ -175,22 +175,22 @@ class DecodingRecovery {
       }
       mark();
       this.#recoveredAtMs = undefined;
-      const positionS = resumePositionOf(this.#hls);
+      const positionSeconds = resumePositionOf(this.#hls);
       this.#by.note(
         `a decoding error ${String(now - lastMs)} ms after the last recovered gives` +
           ` its quality up as unplayable here, loading again below it from` +
-          ` ${positionS.toFixed(1)} s: ${what}`,
+          ` ${positionSeconds.toFixed(1)} s: ${what}`,
       );
-      quality.giveUpLoading(positionS);
+      quality.giveUpLoading(positionSeconds);
       return;
     }
     mark();
     this.#recoveredAtMs = now;
-    const positionS = resumePositionOf(this.#hls);
+    const positionSeconds = resumePositionOf(this.#hls);
     this.#by.note(
-      `a decoding error is recovered, loading again from ${positionS.toFixed(1)} s: ${what}`,
+      `a decoding error is recovered, loading again from ${positionSeconds.toFixed(1)} s: ${what}`,
     );
-    loadAgainFrom(this.#hls, positionS);
+    loadAgainFrom(this.#hls, positionSeconds);
   }
 }
 

@@ -240,14 +240,14 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
     const video = document.createElement("video");
     Object.defineProperty(video, "duration", { value: 600 });
     video.currentTime = 100;
-    const asked: { by: string | undefined; atS: number }[] = [];
+    const asked: { by: string | undefined; positionSeconds: number }[] = [];
     video.addEventListener(seekAskedEvent, (event) => {
-      asked.push({ by: soughtByOf(event), atS: video.currentTime });
+      asked.push({ by: soughtByOf(event), positionSeconds: video.currentTime });
     });
     answerPlayerCommand(video, "seekBack", { source: "media" });
     expect(asked).toEqual([]); // not before the presses rest
     vi.advanceTimersByTime(seekRestMs);
-    expect(asked).toEqual([{ by: "seekBack-media", atS: 100 }]);
+    expect(asked).toEqual([{ by: "seekBack-media", positionSeconds: 100 }]);
     expect(video.currentTime).toBe(90);
     expect(soughtByOf(new Event(seekAskedEvent))).toBeUndefined();
   });

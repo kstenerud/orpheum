@@ -55,7 +55,9 @@ const bag: UpNext = {
 };
 
 /** A video the offer reads: where it stands, its length and whether it ended, told by its events. */
-function fakeVideo(): HTMLVideoElement & { stand: (atS: number, isAtTheEnd?: boolean) => void } {
+function fakeVideo(): HTMLVideoElement & {
+  stand: (positionSeconds: number, isAtTheEnd?: boolean) => void;
+} {
   const video = document.createElement("video");
   let currentTime = 0;
   let hasEnded = false;
@@ -65,12 +67,10 @@ function fakeVideo(): HTMLVideoElement & { stand: (atS: number, isAtTheEnd?: boo
     ended: { get: () => hasEnded },
   });
   return Object.assign(video, {
-    stand: (atS: number, isAtTheEnd = false): void => {
-      currentTime = atS;
+    stand: (positionSeconds: number, isAtTheEnd = false): void => {
+      currentTime = positionSeconds;
       hasEnded = isAtTheEnd;
-      act(() => {
-        video.dispatchEvent(new Event(isAtTheEnd ? "ended" : "timeupdate"));
-      });
+      act(() => void video.dispatchEvent(new Event(isAtTheEnd ? "ended" : "timeupdate")));
     },
   });
 }
@@ -429,8 +429,8 @@ describe("the Up next offer over the film", () => {
     );
     video.stand(1);
     const before = renders;
-    for (let atS = 2; atS < 600; atS += 1) {
-      video.stand(atS);
+    for (let positionSeconds = 2; positionSeconds < 600; positionSeconds += 1) {
+      video.stand(positionSeconds);
     }
     expect(renders).toBe(before);
     video.stand(1185);

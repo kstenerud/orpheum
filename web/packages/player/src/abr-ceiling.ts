@@ -21,12 +21,13 @@ import {
   voiceCeiling,
 } from "./abr-choice.ts";
 import {
-  bufferAheadS,
+  bufferAheadSeconds,
   type ChoiceWhy,
   type ChoosingHls,
   type ChoosingLink,
   type ChoosingOptions,
   type FollowedChunk,
+  type QualityCeilingInit,
 } from "./abr-options.ts";
 import {
   estimateText,
@@ -39,26 +40,9 @@ import type { ChunkOnItsWay, JudgedChunk } from "./abr-on-its-way.ts";
 import { resumePositionOf } from "./resume-position.ts";
 import type { StandingStill } from "./abr-video.ts";
 import type { Steadiness } from "./steadiness.ts";
-import { holdsQualityAheadS, nextCap, type StepUpShown } from "./step-up.ts";
+import { holdsQualityAheadSeconds, nextCap, type StepUpShown } from "./step-up.ts";
 import type { BusyPage } from "./abr-busy.ts";
 import { StartJump } from "./start-jump.ts";
-
-/**
- * What a QualityCeiling needs: the playback and link it chooses for, and the collaborators it
- * shares with the rest of Choosing (abr.ts) - the link's estimate and steadiness, its step-up
- * note, and the chunk and stall trackers a give-up or an unplayable quality is judged from.
- */
-export interface QualityCeilingInit<Chunk extends FollowedChunk> {
-  readonly hls: ChoosingHls;
-  readonly options: ChoosingOptions;
-  readonly link: ChoosingLink<Chunk>;
-  readonly estimate: LinkEstimate;
-  readonly steadiness: Steadiness;
-  readonly stepUpShown: StepUpShown;
-  readonly onItsWay: ChunkOnItsWay<Chunk>;
-  readonly still: StandingStill;
-  readonly busy: BusyPage;
-}
 
 /**
  * The ceiling and choice state of Choosing's playback (abr.ts): the highest quality it may choose
@@ -94,7 +78,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * (D352 §1, P5).
    */
   #isStarting = true;
-  /** Whether the hold of the quality loading (holdsQualityAheadS) was noted since it began. */
+  /** Whether the hold of the quality loading (holdsQualityAheadSeconds) was noted since it began. */
   #isHoldNoted = false;
   /** Until when, after its group jumped, it keeps the common quality (D286 §3); 0 for not. */
   #commonUntilMs = 0;
@@ -149,7 +133,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       levels: this.#hls.levels,
       ceiling,
       linkBps,
-      bufferAheadS: bufferAheadS(this.#hls),
+      bufferAheadSeconds: bufferAheadSeconds(this.#hls),
       shareForQuality: this.#options.shareForQuality,
     });
     const held = this.#heldAbove(carried, ceiling);
@@ -294,10 +278,10 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     return this.#hls.loadLevel > this.#hls.minAutoLevel;
   }
 
-  /** Gives the quality loading up as unplayable here, loading again from positionS below it (canGiveUpLoading). */
-  giveUpLoading(positionS: number): void {
+  /** Gives the quality loading up as unplayable here, loading again from positionSeconds below it (canGiveUpLoading). */
+  giveUpLoading(positionSeconds: number): void {
     if (this.canGiveUpLoading()) {
-      this.#giveUpUnplayable(this.#hls.loadLevel, positionS);
+      this.#giveUpUnplayable(this.#hls.loadLevel, positionSeconds);
     }
   }
 
@@ -337,13 +321,13 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
         levels: this.#hls.levels,
         loadingLevel: chunk.level,
         lowestLevel: this.#hls.minAutoLevel,
-        durationS: chunk.duration,
+        durationSeconds: chunk.duration,
         loadingMs: judged.loadingMs,
         firstByteMs: judged.firstByteMs,
         loadedBytes: judged.firstByteMs === undefined ? 0 : judged.loadedBytes,
         totalBytes: chunk.stats.total,
         linkBps: this.#linkBps(),
-        bufferAheadS: bufferAheadS(this.#hls),
+        bufferAheadSeconds: bufferAheadSeconds(this.#hls),
       }) !== undefined
     );
   }
@@ -410,7 +394,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       levels: this.#hls.levels,
       ceiling: this.#ceilingNow(),
       linkBps: this.#linkBps(),
-      bufferAheadS: bufferAheadS(this.#hls),
+      bufferAheadSeconds: bufferAheadSeconds(this.#hls),
       shareForQuality: this.#options.shareForQuality,
     });
   }
@@ -430,7 +414,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     if (this.#still.look(this.#hls.media, nowMs) === undefined || level <= this.#hls.minAutoLevel) {
       return;
     }
-    const judged = this.#still.judge(nowMs, bufferAheadS(this.#hls));
+    const judged = this.#still.judge(nowMs, bufferAheadSeconds(this.#hls));
     if (judged.note !== undefined) {
       this.#options.noteLink?.(`quality ${String(level)} ${judged.note}`);
     }
@@ -450,19 +434,19 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     }
   }
 
-  /** Gives level up, with every quality above it, and loads again from positionS below it (D266). */
-  #giveUpUnplayable(level: number, positionS: number): void {
-    if (this.#dropFrom(level, positionS, "unplayable here")) {
-      this.#link.loadAgain(positionS);
+  /** Gives level up, with every quality above it, and loads again from positionSeconds below it (D266). */
+  #giveUpUnplayable(level: number, positionSeconds: number): void {
+    if (this.#dropFrom(level, positionSeconds, "unplayable here")) {
+      this.#link.loadAgain(positionSeconds);
     }
   }
 
   /**
    * Never chooses level, nor any quality above it, again, the ceiling lowered under it for why, and
-   * tells the core it proved unplayable on this device at positionS (D266 §4); says whether it did.
+   * tells the core it proved unplayable on this device at positionSeconds (D266 §4); says whether it did.
    * Every give-up passes here, and one of a quality given up already is refused, told and opened once.
    */
-  #dropFrom(level: number, positionS: number, why: string): boolean {
+  #dropFrom(level: number, positionSeconds: number, why: string): boolean {
     if (level >= (this.#unplayableFrom ?? Number.POSITIVE_INFINITY)) {
       return false;
     }
@@ -477,7 +461,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     this.#lastChosen = -1;
     this.#options.onUnplayable?.({
       qualityKbps: Math.round((this.#hls.levels[level]?.bitrate ?? 0) / 1000),
-      positionMs: Math.round(positionS * 1000),
+      positionMs: Math.round(positionSeconds * 1000),
       isFilmsOwnPicture: level === ownPictureLevel(this.#hls.levels),
     });
     return true;
@@ -492,7 +476,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     const nowMs = this.#options.monotonicMs();
     this.#noteSteadiness(this.#steadiness.relax(nowMs));
     const ceiling = this.#ceiling;
-    const confidentBps = this.#estimate.confidentBps(bufferAheadS(this.#hls));
+    const confidentBps = this.#estimate.confidentBps(bufferAheadSeconds(this.#hls));
     if (ceiling === undefined || this.#isStarting || confidentBps === undefined) {
       return;
     }
@@ -501,7 +485,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       cap: ceiling,
       playing: this.#hls.currentLevel,
       estimateBps: confidentBps,
-      bufferedAheadMs: bufferAheadS(this.#hls) * 1000,
+      bufferedAheadMs: bufferAheadSeconds(this.#hls) * 1000,
       sinceChangeMs: nowMs - this.#changedAtMs,
       holdMs: this.#steadiness.holdMs(),
       headroom: this.#steadiness.headroom(),
@@ -518,13 +502,13 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * soon as enough is loaded ahead, starting or not (StartJump; start-quality-by-node-speed.md §4).
    */
   lookForJump(): void {
-    const aheadS = bufferAheadS(this.#hls);
+    const aheadSeconds = bufferAheadSeconds(this.#hls);
     const to = this.#jump.jumpTo({
       levels: this.#hls.levels,
       ceiling: this.#ceilingNow(),
       top: this.#highestUp(),
-      aheadS,
-      confidentBps: this.#estimate.confidentBps(aheadS),
+      aheadSeconds,
+      confidentBps: this.#estimate.confidentBps(aheadSeconds),
       headroom: this.#steadiness.headroom(),
     });
     if (to !== undefined) {
@@ -556,7 +540,11 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     this.#ceiling = level;
     this.#changedAtMs = this.#options.monotonicMs();
     this.#steadiness.steppedUp(this.#changedAtMs);
-    this.#stepUpShown.steppedUp(this.#changedAtMs, this.#hls.currentLevel, bufferAheadS(this.#hls));
+    this.#stepUpShown.steppedUp(
+      this.#changedAtMs,
+      this.#hls.currentLevel,
+      bufferAheadSeconds(this.#hls),
+    );
   }
 
   /**
@@ -564,7 +552,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * the link is reported, its spread.
    */
   sample(sample: LinkSample): void {
-    this.#estimate.add(sample, bufferAheadS(this.#hls));
+    this.#estimate.add(sample, bufferAheadSeconds(this.#hls));
     this.#options.noteSamples?.(samplesText(this.#estimate.samples()));
     const taken = lastSampleNote(this.#estimate);
     if (taken !== undefined) {
@@ -641,24 +629,24 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * §4's share; undefined before it has one.
    */
   #confidentlyCarried(estimate: LinkEstimate): number | undefined {
-    const bps = estimate.confidentBps(bufferAheadS(this.#hls));
+    const bps = estimate.confidentBps(bufferAheadSeconds(this.#hls));
     return bps === undefined
       ? undefined
       : highestWithin(
           this.#hls.levels,
           this.#ceilingNow(),
-          linkShare(bufferAheadS(this.#hls), this.#options.shareForQuality) * bps,
+          linkShare(bufferAheadSeconds(this.#hls), this.#options.shareForQuality) * bps,
         );
   }
 
   /**
    * The quality held where the link carries only carried, under ceiling: the quality loading, no
-   * higher than ceiling, while holdsQualityAheadS is loaded ahead and carried is below it; undefined
+   * higher than ceiling, while holdsQualityAheadSeconds is loaded ahead and carried is below it; undefined
    * when nothing holds and the link decides.
    */
   #heldAbove(carried: number, ceiling: number): number | undefined {
     const loading = Math.min(this.#lastChosen, ceiling);
-    if (loading <= carried || bufferAheadS(this.#hls) < holdsQualityAheadS) {
+    if (loading <= carried || bufferAheadSeconds(this.#hls) < holdsQualityAheadSeconds) {
       this.#isHoldNoted = false;
       return undefined;
     }
@@ -677,8 +665,8 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
   /** Why a quality is held, for its note: what is loaded ahead, and from how much it holds. */
   #holdText(): string {
     return (
-      `${bufferAheadS(this.#hls).toFixed(1)} s loaded ahead` +
-      ` (holds from ${String(holdsQualityAheadS)} s)`
+      `${bufferAheadSeconds(this.#hls).toFixed(1)} s loaded ahead` +
+      ` (holds from ${String(holdsQualityAheadSeconds)} s)`
     );
   }
 
@@ -696,7 +684,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    */
   #stateText(): string {
     return (
-      `${estimateText(this.#estimate, bufferAheadS(this.#hls))}, ${bufferAheadS(this.#hls).toFixed(1)} s ahead,` +
+      `${estimateText(this.#estimate, bufferAheadSeconds(this.#hls))}, ${bufferAheadSeconds(this.#hls).toFixed(1)} s ahead,` +
       ` steadiness ${String(this.#steadiness.level())},` +
       ` hold ${String(this.#steadiness.holdMs() / 1000)} s`
     );

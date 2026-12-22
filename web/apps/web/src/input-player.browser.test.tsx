@@ -237,13 +237,13 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
     expect(document.activeElement).toBe(video);
     // The walk serves no media, so the browser's own position comes and goes as the load fails: the
     // video stands where the player last moved it, 30 s into a ten-minute film.
-    let positionS = 30;
+    let positionSeconds = 30;
     Object.defineProperty(video, "duration", { configurable: true, get: () => 600 });
     Object.defineProperty(video, "currentTime", {
       configurable: true,
-      get: () => positionS,
-      set: (toS: number) => {
-        positionS = toS;
+      get: () => positionSeconds,
+      set: (toSeconds: number) => {
+        positionSeconds = toSeconds;
       },
     });
     await press("{ArrowRight}"); // each seek is made once the presses rest (seek-ahead.ts)
@@ -377,8 +377,8 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     Object.defineProperty(video, "currentTime", {
       configurable: true,
       get: () => 30,
-      set: (toS: number) => {
-        seeks.push(toS);
+      set: (toSeconds: number) => {
+        seeks.push(toSeconds);
       },
     });
     const scrub = document.querySelector<HTMLInputElement>(".player-overlay .timeline__range");
@@ -783,18 +783,18 @@ const fireTvSilk =
   "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
 
 /**
- * Has video stand atS seconds into a ten-minute film, moved only by the player's seeks, as the walk
+ * Has video stand startPositionSeconds seconds into a ten-minute film, moved only by the player's seeks, as the walk
  * serves no media; returns where it stands, in seconds.
  */
-function standsAt(video: HTMLVideoElement, atS: number): () => number {
-  let positionS = atS;
+function standsAt(video: HTMLVideoElement, startPositionSeconds: number): () => number {
+  let positionSeconds = startPositionSeconds;
   Object.defineProperty(video, "duration", { configurable: true, get: () => 600 });
   Object.defineProperty(video, "currentTime", {
     configurable: true,
-    get: () => positionS,
-    set: (toS: number) => {
-      positionS = toS;
+    get: () => positionSeconds,
+    set: (toSeconds: number) => {
+      positionSeconds = toSeconds;
     },
   });
-  return () => positionS;
+  return () => positionSeconds;
 }

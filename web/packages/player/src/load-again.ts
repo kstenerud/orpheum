@@ -88,7 +88,7 @@ function loadOnFromTheVideo(hls: LoadingOnHls, note: (note: string) => void, why
     hls.loadSource(hls.url);
     return;
   }
-  const positionS = resumePositionOf(hls);
-  note(`asked again to load from ${positionS.toFixed(1)} s, ${why}`);
-  hls.startLoad(positionS);
+  const positionSeconds = resumePositionOf(hls);
+  note(`asked again to load from ${positionSeconds.toFixed(1)} s, ${why}`);
+  hls.startLoad(positionSeconds);
 }

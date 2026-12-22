@@ -128,8 +128,8 @@ function watchingServed(
   return {
     watching: new Watching(api, () => clock.ms, {
       preload: preloads.start,
-      askAhead: (playlists, positionS, options) => {
-        askedAhead.push(`${playlists.picture.url} from ${String(positionS)}`);
+      askAhead: (playlists, positionSeconds, options) => {
+        askedAhead.push(`${playlists.picture.url} from ${String(positionSeconds)}`);
         askedAheadBy.push(options?.fetch);
       },
     }),

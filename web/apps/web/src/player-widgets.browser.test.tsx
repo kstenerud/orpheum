@@ -701,11 +701,11 @@ describe("A finger's taps on the full-screen picture, as a real browser lays it 
     const video = document.createElement("video");
     Object.defineProperty(video, "paused", { get: () => true });
     Object.defineProperty(video, "duration", { get: () => 600 });
-    let atS = 100;
+    let positionSeconds = 100;
     Object.defineProperty(video, "currentTime", {
-      get: () => atS,
+      get: () => positionSeconds,
       set: (to: number) => {
-        atS = to;
+        positionSeconds = to;
       },
     });
     video.style.display = "block";
@@ -743,10 +743,10 @@ describe("A finger's taps on the full-screen picture, as a real browser lays it 
         expect(overlay.getAttribute("data-shown")).toBe("full");
         tapAt(0.9);
         tapAt(0.9);
-        expect(atS).toBe(110);
+        expect(positionSeconds).toBe(110);
         tapAt(0.1);
         tapAt(0.1);
-        expect(atS).toBe(100);
+        expect(positionSeconds).toBe(100);
         // eslint-disable-next-line no-restricted-syntax -- waits out the double-tap window, the product's timer, to prove nothing more happens
         await new Promise((done) => setTimeout(done, doubleTapWaitMs * 2));
         expect(overlay.getAttribute("data-shown")).toBe("full");

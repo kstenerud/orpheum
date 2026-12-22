@@ -77,8 +77,8 @@ describe("a following player that loses time whenever its rate goes back to its 
     expect(nudgedAtMs.length).toBeLessThanOrEqual(8);
     // In step after the first returns taught it the loss: no nudge in the last 40 s.
     expect(Math.max(...nudgedAtMs)).toBeLessThan(80_000);
-    const expectedS = 60 + (monotonicNowMs - 1000) / 1000;
-    expect(Math.abs(expectedS - media.currentTime)).toBeLessThanOrEqual(
+    const expectedSeconds = 60 + (monotonicNowMs - 1000) / 1000;
+    expect(Math.abs(expectedSeconds - media.currentTime)).toBeLessThanOrEqual(
       startingTuning.leaveDriftUpToMs / 1000,
     );
   });
@@ -89,37 +89,37 @@ describe("a following player whose rate's returns cost it more than the drift le
     const media = new FakeMedia();
     // As an iPhone's does: 220 ms lost each time a nudge ends, and each seek landing 200 ms short.
     let rate = 1;
-    let positionS = 0;
+    let positionSeconds = 0;
     /** How far past the group each seek aimed, in ms. */
     const aimsPastMs: number[] = [];
     Object.defineProperty(media, "playbackRate", {
       get: () => rate,
       set: (next: number) => {
         if (rate !== 1 && next === 1) {
-          positionS -= 0.22;
+          positionSeconds -= 0.22;
         }
         rate = next;
       },
     });
     Object.defineProperty(media, "currentTime", {
-      get: () => positionS,
-      set: (toS: number) => {
-        aimsPastMs.push(Math.round((toS - expectedS()) * 1000));
-        positionS = toS - 0.2;
+      get: () => positionSeconds,
+      set: (toSeconds: number) => {
+        aimsPastMs.push(Math.round((toSeconds - expectedSeconds()) * 1000));
+        positionSeconds = toSeconds - 0.2;
       },
     });
-    const expectedS = (): number => 60 + Math.max(0, monotonicNowMs - 1000) / 1000;
+    const expectedSeconds = (): number => 60 + Math.max(0, monotonicNowMs - 1000) / 1000;
     const { connection, setGroup, notes } = fakeConnection(paused);
     followGroup(media, connection, { fileId: 5, leads: noRight, monotonicMs });
     monotonicNowMs = 1000;
     setGroup({ ...paused, state: "playing" }, 1000);
-    positionS = 59.6; // 400 ms behind
+    positionSeconds = 59.6; // 400 ms behind
     aimsPastMs.length = 0; // the hold's seek, before it played
     for (let second = 1; second <= 60; second++) {
       monotonicNowMs += checkDriftEveryMs;
-      positionS += (rate * checkDriftEveryMs) / 1000;
+      positionSeconds += (rate * checkDriftEveryMs) / 1000;
       if (second === 30 || second === 45) {
-        positionS -= 0.6; // a hiccup: 600 ms lost
+        positionSeconds -= 0.6; // a hiccup: 600 ms lost
       }
       vi.advanceTimersByTime(checkDriftEveryMs);
     }
@@ -133,6 +133,6 @@ describe("a following player whose rate's returns cost it more than the drift le
     expect(skips).toHaveLength(2);
     // The first skip aims at the group and lands 200 ms short; the second aims 200 ms past it.
     expect(aimsPastMs).toEqual([0, 200]);
-    expect(Math.abs(expectedS() - positionS)).toBeLessThan(0.05);
+    expect(Math.abs(expectedSeconds() - positionSeconds)).toBeLessThan(0.05);
   });
 });

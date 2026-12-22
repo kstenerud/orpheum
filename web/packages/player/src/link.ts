@@ -8,11 +8,11 @@ const networkLoading = 2;
  * estimate is the lower of them, so it falls fast and rises slowly. hls.js's own (`abrEwmaFastVoD`,
  * `abrEwmaSlowVoD`; slow-links.md §2).
  */
-const fastHalfLifeS = 3;
-const slowHalfLifeS = 9;
+const fastHalfLifeSeconds = 3;
+const slowHalfLifeSeconds = 9;
 
 /** How many seconds of loading the meter must see before it says anything: Media3's 2 s. */
-export const trustAfterLoadingS = 2;
+export const trustAfterLoadingSeconds = 2;
 
 /** How often the meter looks at the buffer. */
 export const meterEveryMs = 1000;
@@ -34,31 +34,31 @@ export interface LinkMeter {
 class MovingAverage {
   readonly #alpha: number;
   #estimate = 0;
-  #weightS = 0;
+  #weightSeconds = 0;
 
-  constructor(halfLifeS: number) {
-    this.#alpha = Math.exp(Math.log(0.5) / halfLifeS);
+  constructor(halfLifeSeconds: number) {
+    this.#alpha = Math.exp(Math.log(0.5) / halfLifeSeconds);
   }
 
-  add(weightS: number, value: number): void {
-    const alpha = this.#alpha ** weightS;
+  add(weightSeconds: number, value: number): void {
+    const alpha = this.#alpha ** weightSeconds;
     this.#estimate = value * (1 - alpha) + alpha * this.#estimate;
-    this.#weightS += weightS;
+    this.#weightSeconds += weightSeconds;
   }
 
   value(): number {
-    return this.#estimate / (1 - this.#alpha ** this.#weightS);
+    return this.#estimate / (1 - this.#alpha ** this.#weightSeconds);
   }
 }
 
 /** The buffered range the position is in, in seconds, or undefined outside one. */
 function rangeAt(
   media: MeteredMedia,
-): { readonly startS: number; readonly endS: number } | undefined {
+): { readonly startSeconds: number; readonly endSeconds: number } | undefined {
   const { buffered, currentTime } = media;
   for (let index = 0; index < buffered.length; index++) {
     if (buffered.start(index) <= currentTime && currentTime <= buffered.end(index)) {
-      return { startS: buffered.start(index), endS: buffered.end(index) };
+      return { startSeconds: buffered.start(index), endSeconds: buffered.end(index) };
     }
   }
   return undefined;
@@ -74,10 +74,12 @@ export function meterBufferGrowth(
   media: MeteredMedia,
   options: { readonly fileBitRateKbps: number; readonly monotonicMs: () => number },
 ): LinkMeter {
-  const fast = new MovingAverage(fastHalfLifeS);
-  const slow = new MovingAverage(slowHalfLifeS);
-  let loadedS = 0;
-  let last: { readonly atMs: number; readonly startS: number; readonly endS: number } | undefined;
+  const fast = new MovingAverage(fastHalfLifeSeconds);
+  const slow = new MovingAverage(slowHalfLifeSeconds);
+  let loadedSeconds = 0;
+  let last:
+    | { readonly atMs: number; readonly startSeconds: number; readonly endSeconds: number }
+    | undefined;
   const look = (): void => {
     const range = rangeAt(media);
     const nowMs = options.monotonicMs();
@@ -85,24 +87,24 @@ export function meterBufferGrowth(
       last = undefined;
       return;
     }
-    const { startS, endS } = range;
+    const { startSeconds, endSeconds } = range;
     // The same stretch, grown: a seek elsewhere is a new stretch, measured from its next look.
-    if (last?.startS === startS && endS >= last.endS) {
-      const weightS = (nowMs - last.atMs) / 1000;
-      if (weightS > 0) {
-        const kbps = ((endS - last.endS) * options.fileBitRateKbps) / weightS;
-        fast.add(weightS, kbps);
-        slow.add(weightS, kbps);
-        loadedS += weightS;
+    if (last?.startSeconds === startSeconds && endSeconds >= last.endSeconds) {
+      const weightSeconds = (nowMs - last.atMs) / 1000;
+      if (weightSeconds > 0) {
+        const kbps = ((endSeconds - last.endSeconds) * options.fileBitRateKbps) / weightSeconds;
+        fast.add(weightSeconds, kbps);
+        slow.add(weightSeconds, kbps);
+        loadedSeconds += weightSeconds;
       }
     }
-    last = { atMs: nowMs, startS, endS };
+    last = { atMs: nowMs, startSeconds, endSeconds };
   };
   const timer = setInterval(look, meterEveryMs);
   look();
   return {
     estimateKbps: () =>
-      options.fileBitRateKbps > 0 && loadedS >= trustAfterLoadingS
+      options.fileBitRateKbps > 0 && loadedSeconds >= trustAfterLoadingSeconds
         ? Math.min(fast.value(), slow.value())
         : undefined,
     stop: () => {

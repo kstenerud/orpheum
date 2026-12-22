@@ -314,18 +314,18 @@ describe("choosing a chunked playback's quality (D265)", () => {
 });
 
 describe("a quality this device cannot play (D266)", () => {
-  /** A video asked to play at positionS, its picture loading at level 3 on a fast link. */
-  function standingAt(positionS: number): ReturnType<typeof choosingFrom> {
+  /** A video asked to play at positionSeconds, its picture loading at level 3 on a fast link. */
+  function standingAt(positionSeconds: number): ReturnType<typeof choosingFrom> {
     const chosen = choosingFrom(40_000_000);
     chosen.hls.loadLevel = 3;
-    chosen.hls.media = videoAt(positionS, { isPaused: false, readyState: 1 });
+    chosen.hls.media = videoAt(positionSeconds, { isPaused: false, readyState: 1 });
     chosen.choosing.firstLevel();
     vi.advanceTimersByTime(lookAtChunkEveryMs); // it stands still from here
     return chosen;
   }
 
   it("is given up when the video stands still while its chunks arrive, and loaded again lower", () => {
-    const { choosing, loadsAgain, loadsAgainFromS, unplayable } = standingAt(420.5);
+    const { choosing, loadsAgain, loadsAgainFromSeconds, unplayable } = standingAt(420.5);
     load(choosing, 3, { bytes: 6_000_000, loadMs: 1000 });
     load(choosing, 3, { bytes: 6_000_000, loadMs: 1000 });
     scene.nowMs = 6000;
@@ -334,7 +334,7 @@ describe("a quality this device cannot play (D266)", () => {
       { qualityKbps: 36_208, positionMs: 420_500, isFilmsOwnPicture: false },
     ]);
     expect(loadsAgain).toEqual([6000]);
-    expect(loadsAgainFromS).toEqual([420.5]); // from where it stood
+    expect(loadsAgainFromSeconds).toEqual([420.5]); // from where it stood
     expect(choosing.nextLevel()).toBe(2);
   });
 
@@ -787,7 +787,7 @@ describe("loading again after the video's decoding is built anew (D266)", () => 
         }
       },
       recoverMediaError: () => calls.push("recoverMediaError"),
-      startLoad: (positionS?: number) => calls.push(`startLoad ${String(positionS)}`),
+      startLoad: (positionSeconds?: number) => calls.push(`startLoad ${String(positionSeconds)}`),
     } as unknown as Parameters<typeof loadAgainFrom>[0];
     loadAgainFrom(hls, 0.04);
     // Not before: hls.js's loader is detached, and a chunk the detach aborted is still to mark it idle.

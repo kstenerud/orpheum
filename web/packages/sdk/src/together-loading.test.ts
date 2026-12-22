@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TogetherConnection, TogetherSnapshot } from "./together-connection.ts";
-import { cooperativeRunwayS, GroupLoading } from "./together-loading.ts";
+import { cooperativeRunwaySeconds, GroupLoading } from "./together-loading.ts";
 import { loadingRunwayEvent, loadingRunwayOf } from "./together-player-events.ts";
 import type { RosterMember } from "./together.ts";
 
@@ -33,7 +33,7 @@ describe("a short runway while another player is still loading (D285 §2)", () =
     const media = new EventTarget();
     const runways: (number | undefined)[] = [];
     media.addEventListener(loadingRunwayEvent, (event) => {
-      runways.push(loadingRunwayOf(event)?.aheadS);
+      runways.push(loadingRunwayOf(event)?.aheadSeconds);
     });
     let roster = [memberWith(9, false), memberWith(14, true)];
     const loading = new GroupLoading(
@@ -41,13 +41,13 @@ describe("a short runway while another player is still loading (D285 §2)", () =
       connectionWith(() => roster),
     );
     loading.follow("playing", true);
-    expect(runways).toEqual([cooperativeRunwayS]);
+    expect(runways).toEqual([cooperativeRunwaySeconds]);
     loading.follow("playing", true); // told once
     roster = [memberWith(9, false), memberWith(14, false)];
     loading.follow("playing", true);
-    expect(runways).toEqual([cooperativeRunwayS, undefined]);
+    expect(runways).toEqual([cooperativeRunwaySeconds, undefined]);
     roster = [memberWith(9, true), memberWith(14, false)]; // only itself loading: no runway
     loading.follow("playing", false);
-    expect(runways).toEqual([cooperativeRunwayS, undefined]);
+    expect(runways).toEqual([cooperativeRunwaySeconds, undefined]);
   });
 });

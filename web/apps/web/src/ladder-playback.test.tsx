@@ -30,7 +30,7 @@ const played = {
 
 /** The player's chunked playback, faked: it notes where each playback starts, its outages, its ending. */
 const fakePlayChunked = ((_video, _url, options): ChunkedPlayback => {
-  played.starts.push(options.startPositionS);
+  played.starts.push(options.startPositionSeconds);
   played.outages.push(options.outages);
   played.dataCaps.push(options.dataCapKbps);
   played.loadedPlaylists.push(options.loadedPlaylists);

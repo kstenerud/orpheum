@@ -492,15 +492,15 @@ describe("the player's full-screen overlay on a television (D407)", () => {
   it("reads where the film stands at each timeupdate only while it shows, at once as it opens, with one clock formatter (the efficiency audit, finding 7)", async () => {
     const formatted = vi.spyOn(Date.prototype, "toLocaleTimeString");
     const video = document.createElement("video");
-    let atS = 10;
-    Object.defineProperty(video, "currentTime", { get: () => atS });
+    let positionSeconds = 10;
+    Object.defineProperty(video, "currentTime", { get: () => positionSeconds });
     Object.defineProperty(video, "duration", { get: () => 3600 });
     await drawn(video);
     press("up"); // the remote shows it, hidden as the player opens (D418 §1)
     const scrub = (): string | null | undefined =>
       mounted?.container.querySelector('input[type="range"]')?.getAttribute("aria-valuetext");
-    const timeUpdate = (toS: number): void => {
-      atS = toS;
+    const timeUpdate = (toSeconds: number): void => {
+      positionSeconds = toSeconds;
       act(() => {
         video.dispatchEvent(new Event("timeupdate"));
       });
@@ -513,7 +513,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(shown()).toBe("hidden");
     timeUpdate(50);
     expect(scrub()).toBe("0:20");
-    atS = 70;
+    positionSeconds = 70;
     press("up"); // opens it, where the film stands now
     expect(scrub()).toBe("1:10");
     expect(formatted).not.toHaveBeenCalled();

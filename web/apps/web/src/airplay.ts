@@ -159,7 +159,7 @@ export function useAirPlayGrantOnOpening(
 
 /** Where the film stood as AirPlay ended, in s, and whether it was paused there. */
 interface AirPlayLeft {
-  readonly positionS: number;
+  readonly positionSeconds: number;
   readonly wasPaused: boolean;
 }
 
@@ -264,7 +264,7 @@ class AirPlayOffer {
         this.#isOn = false;
         tellAirPlayChanged();
         this.#handOffRef.current.takeBack({
-          positionS: video.currentTime,
+          positionSeconds: video.currentTime,
           wasPaused: video.paused,
         });
       },

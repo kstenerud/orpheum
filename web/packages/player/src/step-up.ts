@@ -20,7 +20,7 @@ export const stepUpBufferMs = 20_000;
  * step-up's own (stepUpBufferMs): what is enough to climb on is enough to stay on, and a climb that
  * does not hold is followed down once the buffer it spent falls under it.
  */
-export const holdsQualityAheadS: number = stepUpBufferMs / 1000;
+export const holdsQualityAheadSeconds: number = stepUpBufferMs / 1000;
 
 /**
  * A quality the player may play: its average bit rate, as its playlist's AVERAGE-BANDWIDTH says, the
@@ -98,15 +98,16 @@ export function highestCarried(
 export class StepUpShown {
   readonly #note: (note: string) => void;
   #waiting:
-    { readonly atMs: number; readonly fromLevel: number; readonly aheadS: number } | undefined;
+    | { readonly atMs: number; readonly fromLevel: number; readonly aheadSeconds: number }
+    | undefined;
 
   constructor(note: (note: string) => void) {
     this.#note = note;
   }
 
-  /** The ceiling stepped up at atMs, fromLevel playing, aheadS loaded ahead. */
-  steppedUp(atMs: number, fromLevel: number, aheadS: number): void {
-    this.#waiting ??= { atMs, fromLevel, aheadS };
+  /** The ceiling stepped up at atMs, fromLevel playing, aheadSeconds loaded ahead. */
+  steppedUp(atMs: number, fromLevel: number, aheadSeconds: number): void {
+    this.#waiting ??= { atMs, fromLevel, aheadSeconds };
   }
 
   /** The ceiling was lowered to level. */
@@ -123,7 +124,7 @@ export class StepUpShown {
     if (waiting !== undefined && playing > waiting.fromLevel) {
       this.#note(
         `stepped up to ${String(playing)} shown after ${String(Math.round(nowMs - waiting.atMs))} ms,` +
-          ` from ${String(waiting.fromLevel)}, ${waiting.aheadS.toFixed(1)} s loaded ahead at the step`,
+          ` from ${String(waiting.fromLevel)}, ${waiting.aheadSeconds.toFixed(1)} s loaded ahead at the step`,
       );
     }
   }

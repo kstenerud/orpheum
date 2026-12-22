@@ -8,16 +8,16 @@ import {
   aheadTargetOf,
   deviceFactsOf,
   keepForwardBuffer,
-  loadsAheadAtLeastS,
-  loadsAheadAtTopS,
-  loadsAheadBelowTopS,
+  loadsAheadAtLeastSeconds,
+  loadsAheadAtTopSeconds,
+  loadsAheadBelowTopSeconds,
   soundLimitBytes,
   videoLimitBytes,
   bufferLimitKindOf,
   deeperShareOfBufferLimit,
-  fullWithinS,
-  keptBehindS,
-  loadsAheadAfterOutageS,
+  fullWithinSeconds,
+  keptBehindSeconds,
+  loadsAheadAfterOutageSeconds,
   type AheadHls,
   type DeviceFacts,
 } from "./forward-buffer.ts";
@@ -49,44 +49,56 @@ describe("how far ahead a quality loads (forward-buffer-2026-10-29.md P1)", () =
 
   it("loads 30 s ahead below the top, the step-up's 20 s and a chunk, and 60 s at the top", () => {
     expect(aheadTargetOf({ level: levelAt(0.5), isTop: false, limitBytes: desktop })).toEqual({
-      aheadS: loadsAheadBelowTopS,
+      aheadSeconds: loadsAheadBelowTopSeconds,
       by: "below top",
     });
     expect(aheadTargetOf({ level: levelAt(3), isTop: true, limitBytes: desktop })).toEqual({
-      aheadS: loadsAheadAtTopS,
+      aheadSeconds: loadsAheadAtTopSeconds,
       by: "top",
     });
-    expect([loadsAheadBelowTopS, loadsAheadAtTopS]).toEqual([30, 60]);
+    expect([loadsAheadBelowTopSeconds, loadsAheadAtTopSeconds]).toEqual([30, 60]);
   });
 
   it("never loads a low quality further for its bytes, as hls.js's 60 MB did to ten minutes of 360p", () => {
-    expect(aheadTargetOf({ level: levelAt(0.4), isTop: false, limitBytes: desktop }).aheadS).toBe(
-      30,
-    );
+    expect(
+      aheadTargetOf({ level: levelAt(0.4), isTop: false, limitBytes: desktop }).aheadSeconds,
+    ).toBe(30);
   });
 
   it("is lowered by its group's runway, hls.js's own cut and the page's own, whichever is least", () => {
     const top = { level: levelAt(3), isTop: true, limitBytes: desktop };
-    expect(aheadTargetOf(top, { runwayS: 10 })).toEqual({ aheadS: 10, by: "runway" });
-    expect(aheadTargetOf(top, { cutS: 35, runwayS: 40 })).toEqual({ aheadS: 35, by: "cut" });
-    expect(aheadTargetOf(top, { atMostS: 10, cutS: 35 })).toEqual({ aheadS: 10, by: "page" });
+    expect(aheadTargetOf(top, { runwaySeconds: 10 })).toEqual({ aheadSeconds: 10, by: "runway" });
+    expect(aheadTargetOf(top, { cutSeconds: 35, runwaySeconds: 40 })).toEqual({
+      aheadSeconds: 35,
+      by: "cut",
+    });
+    expect(aheadTargetOf(top, { atMostSeconds: 10, cutSeconds: 35 })).toEqual({
+      aheadSeconds: 10,
+      by: "page",
+    });
     // Below the floor too: a runway is the group's, not a guess at the device's memory.
-    expect(aheadTargetOf(top, { runwayS: 5 }).aheadS).toBe(5);
+    expect(aheadTargetOf(top, { runwaySeconds: 5 }).aheadSeconds).toBe(5);
   });
 });
 
 describe("the bytes cap: a third of the browser's memory for a page's picture (forward-buffer-2026-10-29.md P2)", () => {
   it("holds the report's table: 46 s and 21 s at 9 and 20 Mb/s on a desktop, Firefox's 31 s, never below 20 s", () => {
-    const at = (mbps: number, limitBytes: number): { aheadS: number; by: string } => {
+    const at = (mbps: number, limitBytes: number): { aheadSeconds: number; by: string } => {
       const target = aheadTargetOf({ level: levelAt(mbps), isTop: true, limitBytes });
-      return { aheadS: Math.round(target.aheadS), by: target.by };
+      return { aheadSeconds: Math.round(target.aheadSeconds), by: target.by };
     };
-    expect(at(9, videoLimitBytes.ordinary)).toEqual({ aheadS: 47, by: "bytes" });
-    expect(at(20, videoLimitBytes.ordinary)).toEqual({ aheadS: 21, by: "bytes" });
-    expect(at(9, videoLimitBytes.firefox)).toEqual({ aheadS: 31, by: "bytes" });
-    expect(at(20, videoLimitBytes.firefox)).toEqual({ aheadS: loadsAheadAtLeastS, by: "floor" });
-    expect(at(9, videoLimitBytes.lowMemory)).toEqual({ aheadS: loadsAheadAtLeastS, by: "floor" });
-    expect(loadsAheadAtLeastS).toBe(20);
+    expect(at(9, videoLimitBytes.ordinary)).toEqual({ aheadSeconds: 47, by: "bytes" });
+    expect(at(20, videoLimitBytes.ordinary)).toEqual({ aheadSeconds: 21, by: "bytes" });
+    expect(at(9, videoLimitBytes.firefox)).toEqual({ aheadSeconds: 31, by: "bytes" });
+    expect(at(20, videoLimitBytes.firefox)).toEqual({
+      aheadSeconds: loadsAheadAtLeastSeconds,
+      by: "floor",
+    });
+    expect(at(9, videoLimitBytes.lowMemory)).toEqual({
+      aheadSeconds: loadsAheadAtLeastSeconds,
+      by: "floor",
+    });
+    expect(loadsAheadAtLeastSeconds).toBe(20);
   });
 
   it("caps below the top too, never above its own 30 s", () => {
@@ -95,7 +107,7 @@ describe("the bytes cap: a third of the browser's memory for a page's picture (f
       isTop: false,
       limitBytes: videoLimitBytes.cast,
     });
-    expect(target).toEqual({ aheadS: loadsAheadAtLeastS, by: "floor" });
+    expect(target).toEqual({ aheadSeconds: loadsAheadAtLeastSeconds, by: "floor" });
   });
 
   it("assumes each device's limit from its browser and its memory", () => {
@@ -165,15 +177,15 @@ describe("keeping hls.js to the target as its quality changes (P1, P2, P6)", () 
     expect(hls.config).toEqual({ maxBufferLength: 30, maxMaxBufferLength: 30 });
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 1 });
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 2 });
-    const atTopS = (videoLimitBytes.ordinary * 8) / 3 / 9e6;
-    expect(hls.config).toEqual({ maxBufferLength: atTopS, maxMaxBufferLength: atTopS });
+    const atTopSeconds = (videoLimitBytes.ordinary * 8) / 3 / 9e6;
+    expect(hls.config).toEqual({ maxBufferLength: atTopSeconds, maxMaxBufferLength: atTopSeconds });
     expect(notes.slice(1)).toEqual([
       "loads ahead 30.0 s (1.9 MB), by below top: level 0 of 0-2, 750/500 kb/s; cap 52.4 MB",
       "loads ahead 46.6 s (52.4 MB), by bytes: level 2 of 0-2, 13500/9000 kb/s; cap 52.4 MB",
     ]);
     stop();
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 0 });
-    expect(hls.config.maxBufferLength).toBe(atTopS);
+    expect(hls.config.maxBufferLength).toBe(atTopSeconds);
   });
 
   it("holds a 1 GB Fire TV's top to 20 s ahead, as Chromium's low-end limit would need", () => {
@@ -224,9 +236,9 @@ describe("the sound's own bytes cap it too: a third of the browser's memory for 
 
   it("holds a film's own 5.1 at 2.6 Mb/s on a 1 GB device to the floor, though its picture's bytes would allow 60 s", () => {
     const loading = { level: levelAt(1.2), isTop: true, limitBytes: videoLimitBytes.lowMemory };
-    expect(aheadTargetOf(loading)).toEqual({ aheadS: loadsAheadAtTopS, by: "top" });
+    expect(aheadTargetOf(loading)).toEqual({ aheadSeconds: loadsAheadAtTopSeconds, by: "top" });
     expect(aheadTargetOf({ ...loading, sound: soundAt(2.6, "lowMemory") })).toEqual({
-      aheadS: loadsAheadAtLeastS,
+      aheadSeconds: loadsAheadAtLeastSeconds,
       by: "sound floor",
     });
   });
@@ -235,7 +247,7 @@ describe("the sound's own bytes cap it too: a third of the browser's memory for 
     const top = { level: levelAt(3), isTop: true, limitBytes: videoLimitBytes.ordinary };
     const bySound = aheadTargetOf({ ...top, sound: soundAt(1.3, "ordinary") });
     expect(bySound.by).toBe("sound bytes");
-    expect(bySound.aheadS).toBeCloseTo((soundLimitBytes.ordinary * 8) / 3 / 1.3e6);
+    expect(bySound.aheadSeconds).toBeCloseTo((soundLimitBytes.ordinary * 8) / 3 / 1.3e6);
     expect(
       aheadTargetOf({
         level: levelAt(1),
@@ -243,7 +255,7 @@ describe("the sound's own bytes cap it too: a third of the browser's memory for 
         limitBytes: videoLimitBytes.lowMemory,
         sound: soundAt(0.096, "lowMemory"),
       }),
-    ).toEqual({ aheadS: loadsAheadBelowTopS, by: "below top" });
+    ).toEqual({ aheadSeconds: loadsAheadBelowTopSeconds, by: "below top" });
   });
 
   it("assumes Chromium's 12 MiB and its low-end 2 MiB, Firefox's 30 MiB and WebKit's 100 MB", () => {
@@ -299,7 +311,7 @@ describe("loading ahead by the picture's room (D464 §4)", () => {
   it("loads no further than lets the next chunk fit, below the floor, read again at each chunk of picture buffered", () => {
     const hls = new FakeHls();
     const notes: string[] = [];
-    let roomS: number | undefined = 6;
+    let roomSeconds: number | undefined = 6;
     keepForwardBuffer(hls as unknown as Parameters<typeof keepForwardBuffer>[0], {
       device: { userAgent: fireTvSilk, deviceMemoryGb: undefined },
       isTop: (level) => level >= 2,
@@ -307,7 +319,7 @@ describe("loading ahead by the picture's room (D464 §4)", () => {
       room: {
         limitBytes: () => 20_000_000,
         limitSaid: () => "from 2 refusals",
-        aheadS: () => roomS,
+        aheadSeconds: () => roomSeconds,
       },
     });
     expect(notes).toEqual([
@@ -316,16 +328,16 @@ describe("loading ahead by the picture's room (D464 §4)", () => {
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 2 });
     expect(hls.config).toEqual({ maxBufferLength: 6, maxMaxBufferLength: 6 });
     expect(notes.at(-1)).toMatch(/^loads ahead 6\.0 s .*, by room: level 2 .*; cap 6\.7 MB$/u);
-    roomS = 12;
+    roomSeconds = 12;
     hls.trigger(Hls.Events.FRAG_BUFFERED, { frag: { type: "main" } });
     expect(hls.config.maxBufferLength).toBe(12);
     expect(notes).toHaveLength(2); // the room moves at every chunk: noted as it began to bound
-    roomS = 3;
+    roomSeconds = 3;
     hls.trigger(Hls.Events.FRAG_BUFFERED, { frag: { type: "audio" } });
     expect(hls.config.maxBufferLength).toBe(12);
-    roomS = undefined;
+    roomSeconds = undefined;
     hls.trigger(Hls.Events.FRAG_BUFFERED, { frag: { type: "main" } });
-    expect(hls.config.maxBufferLength).toBe(loadsAheadAtLeastS);
+    expect(hls.config.maxBufferLength).toBe(loadsAheadAtLeastSeconds);
     expect(notes.at(-1)).toMatch(/^loads ahead 20\.0 s .*, by floor: level 2 /u);
   });
 });
@@ -334,28 +346,31 @@ describe("loading ahead by the picture's room (D464 §4)", () => {
 describe("loading deeper ahead once the link was out (D487)", () => {
   const desktop = videoLimitBytes.ordinary;
   /** What a buffer of limitBytes holds ahead loading deeper at rateBps, the rest beside it. */
-  const deeperS = (limitBytes: number, rateBps: number): number =>
-    (limitBytes * deeperShareOfBufferLimit * 8) / rateBps - keptBehindS - 10;
+  const deeperSeconds = (limitBytes: number, rateBps: number): number =>
+    (limitBytes * deeperShareOfBufferLimit * 8) / rateBps - keptBehindSeconds - 10;
 
-  it("loads loadsAheadAfterOutageS ahead at a quality whose bytes fit, at the top or below it", () => {
+  it("loads loadsAheadAfterOutageSeconds ahead at a quality whose bytes fit, at the top or below it", () => {
     const below = { level: levelAt(0.7), isTop: false, limitBytes: desktop, isDeeper: true };
-    expect(aheadTargetOf(below)).toEqual({ aheadS: loadsAheadAfterOutageS, by: "deeper" });
-    expect(aheadTargetOf({ ...below, isTop: true })).toEqual({
-      aheadS: loadsAheadAfterOutageS,
+    expect(aheadTargetOf(below)).toEqual({
+      aheadSeconds: loadsAheadAfterOutageSeconds,
       by: "deeper",
     });
-    expect([loadsAheadAfterOutageS, deeperShareOfBufferLimit]).toEqual([480, 2 / 3]);
+    expect(aheadTargetOf({ ...below, isTop: true })).toEqual({
+      aheadSeconds: loadsAheadAfterOutageSeconds,
+      by: "deeper",
+    });
+    expect([loadsAheadAfterOutageSeconds, deeperShareOfBufferLimit]).toEqual([480, 2 / 3]);
   });
 
   it("holds all it loads, the 30 s behind and a chunk to two thirds of the picture's memory and of the sound's", () => {
     const top = { level: levelAt(9), isTop: true, limitBytes: desktop, isDeeper: true };
     const byPicture = aheadTargetOf(top);
     expect(byPicture.by).toBe("deeper bytes");
-    expect(byPicture.aheadS).toBeCloseTo(deeperS(desktop, 9e6));
+    expect(byPicture.aheadSeconds).toBeCloseTo(deeperSeconds(desktop, 9e6));
     const sound = { rateBps: 256_000, limitBytes: soundLimitBytes.ordinary };
     const bySound = aheadTargetOf({ ...top, level: levelAt(0.7), sound });
     expect(bySound.by).toBe("deeper sound bytes");
-    expect(bySound.aheadS).toBeCloseTo(deeperS(soundLimitBytes.ordinary, 256_000));
+    expect(bySound.aheadSeconds).toBeCloseTo(deeperSeconds(soundLimitBytes.ordinary, 256_000));
   });
 
   it("never loads less than it would have, as a 1 GB Fire TV's top would", () => {
@@ -365,10 +380,13 @@ describe("loading deeper ahead once the link was out (D487)", () => {
 
   it("is lowered by its group's runway, hls.js's own cut, the page's own and the picture's room", () => {
     const deeper = { level: levelAt(0.7), isTop: false, limitBytes: desktop, isDeeper: true };
-    expect(aheadTargetOf(deeper, { runwayS: 10 })).toEqual({ aheadS: 10, by: "runway" });
-    expect(aheadTargetOf(deeper, { cutS: 35 })).toEqual({ aheadS: 35, by: "cut" });
-    expect(aheadTargetOf(deeper, { atMostS: 10 })).toEqual({ aheadS: 10, by: "page" });
-    expect(aheadTargetOf(deeper, { roomS: 12 })).toEqual({ aheadS: 12, by: "room" });
+    expect(aheadTargetOf(deeper, { runwaySeconds: 10 })).toEqual({
+      aheadSeconds: 10,
+      by: "runway",
+    });
+    expect(aheadTargetOf(deeper, { cutSeconds: 35 })).toEqual({ aheadSeconds: 35, by: "cut" });
+    expect(aheadTargetOf(deeper, { atMostSeconds: 10 })).toEqual({ aheadSeconds: 10, by: "page" });
+    expect(aheadTargetOf(deeper, { roomSeconds: 12 })).toEqual({ aheadSeconds: 12, by: "room" });
   });
 
   /** A forward buffer on a desktop whose page's outages are outages, read by the returned clock. */
@@ -394,13 +412,13 @@ describe("loading deeper ahead once the link was out (D487)", () => {
     const outages = new LinkOutages();
     const { hls, notes, clock } = keptWith(outages);
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 0 });
-    expect(hls.config.maxBufferLength).toBe(loadsAheadBelowTopS);
+    expect(hls.config.maxBufferLength).toBe(loadsAheadBelowTopSeconds);
     outages.lost("its loading stopped", 0);
     clock.nowMs = 381_300;
     hls.trigger(Hls.Events.FRAG_BUFFERED, { frag: { type: "main" } });
     expect(hls.config).toEqual({
-      maxBufferLength: loadsAheadAfterOutageS,
-      maxMaxBufferLength: loadsAheadAfterOutageS,
+      maxBufferLength: loadsAheadAfterOutageSeconds,
+      maxMaxBufferLength: loadsAheadAfterOutageSeconds,
     });
     expect(notes.slice(-2)).toEqual([
       "loads deeper ahead: its link was out 381.3 s (its loading stopped), back 0.0 s ago; until it stays good 10 min",
@@ -408,7 +426,7 @@ describe("loading deeper ahead once the link was out (D487)", () => {
     ]);
     clock.nowMs = 381_300 + deeperForMs;
     hls.trigger(Hls.Events.FRAG_BUFFERED, { frag: { type: "main" } });
-    expect(hls.config.maxBufferLength).toBe(loadsAheadBelowTopS);
+    expect(hls.config.maxBufferLength).toBe(loadsAheadBelowTopSeconds);
     expect(notes.slice(-2)).toEqual([
       "loads ahead as before: its link good 10 min since it was out 381.3 s (its loading stopped)",
       "loads ahead 30.0 s (1.9 MB), by below top: level 0 of 0-2, 750/500 kb/s; cap 52.4 MB",
@@ -425,7 +443,7 @@ describe("loading deeper ahead once the link was out (D487)", () => {
     const opened = keptWith(outages);
     opened.clock.nowMs = 22_000;
     opened.hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 0 });
-    expect(opened.hls.config.maxBufferLength).toBe(loadsAheadAfterOutageS);
+    expect(opened.hls.config.maxBufferLength).toBe(loadsAheadAfterOutageSeconds);
     expect(opened.notes.at(-2)).toBe(
       "loads deeper ahead: its link was out 20.0 s (a chunk failed (fragLoadError)), back 2.0 s ago; until it stays good 10 min",
     );
@@ -438,10 +456,10 @@ describe("loading deeper ahead once the link was out (D487)", () => {
     outages.lost("its loading stopped", 0);
     clock.nowMs = deeperAfterOutageAtLeastMs - 1;
     hls.trigger(Hls.Events.FRAG_BUFFERED, { frag: { type: "main" } });
-    expect(hls.config.maxBufferLength).toBe(loadsAheadBelowTopS);
+    expect(hls.config.maxBufferLength).toBe(loadsAheadBelowTopSeconds);
     const without = keptOn({ userAgent: desktopChrome, deviceMemoryGb: 8 });
     without.hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 0 });
-    expect(without.hls.config.maxBufferLength).toBe(loadsAheadBelowTopS);
+    expect(without.hls.config.maxBufferLength).toBe(loadsAheadBelowTopSeconds);
   });
 });
 
@@ -458,18 +476,18 @@ describe("whether the buffer is full (D501 §1)", () => {
     );
     hls.trigger(Hls.Events.LEVEL_SWITCHING, { level: 0 }); // below the top: 30 s ahead
     expect(buffer.isFull()).toBe(false); // nothing loaded yet
-    const loadedAt = (currentTime: number, endS: number): void => {
+    const loadedAt = (currentTime: number, endSeconds: number): void => {
       hls.media = {
         currentTime,
-        buffered: { length: 1, start: () => 90, end: () => endS } as unknown as TimeRanges,
+        buffered: { length: 1, start: () => 90, end: () => endSeconds } as unknown as TimeRanges,
       };
     };
-    loadedAt(100, 100 + loadsAheadBelowTopS - fullWithinS);
+    loadedAt(100, 100 + loadsAheadBelowTopSeconds - fullWithinSeconds);
     expect(buffer.isFull()).toBe(true);
-    loadedAt(100, 100 + loadsAheadBelowTopS - fullWithinS - 0.5);
+    loadedAt(100, 100 + loadsAheadBelowTopSeconds - fullWithinSeconds - 0.5);
     expect(buffer.isFull()).toBe(false);
     loadedAt(200, 140); // a seek past what is loaded
     expect(buffer.isFull()).toBe(false);
-    expect(fullWithinS).toBe(10);
+    expect(fullWithinSeconds).toBe(10);
   });
 });

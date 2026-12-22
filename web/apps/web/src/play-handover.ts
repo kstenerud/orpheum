@@ -10,7 +10,7 @@
  * readyState 0 for 1 s before its first frame).
  *
  * Ready is the same for hls.js and a browser's own HLS, both of which say what they hold in the
- * element's buffered ranges: the next holds from where the one on screen stands to handOverLeadS past
+ * element's buffered ranges: the next holds from where the one on screen stands to handOverLeadSeconds past
  * it (isReadyToTakeOver). The next is then sought to that place, again ahead while the one on screen
  * ran on through the seek, and, as the one on screen reaches where the next stands, the one on screen
  * is paused and the next played, in that order and in one task, so the sound never doubles and the
@@ -39,13 +39,13 @@ import type { Opened } from "./play-start-timing.ts";
 import { pressedVideoBeside, type PressedVideos } from "./video-pressed-for-play.ts";
 
 /** How far past where the one on screen stands the next must hold the film to take over, in s. */
-const handOverLeadS = 1;
+const handOverLeadSeconds = 1;
 
 /** HTMLMediaElement.HAVE_CURRENT_DATA, which a plain page may not define: a picture to show. */
 const haveCurrentData = 2;
 
 /**
- * Whether incoming holds the film from where outgoing stands to handOverLeadS past it, or to its end;
+ * Whether incoming holds the film from where outgoing stands to handOverLeadSeconds past it, or to its end;
  * or outgoing shows no picture to keep, having none yet, when there is nothing to wait for.
  */
 export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMediaElement): boolean {
@@ -53,8 +53,10 @@ export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMedi
     return true;
   }
   const from = outgoing.currentTime;
-  const endS = Number.isFinite(incoming.duration) ? incoming.duration : Number.POSITIVE_INFINITY;
-  const to = Math.min(from + handOverLeadS, endS);
+  const endSeconds = Number.isFinite(incoming.duration)
+    ? incoming.duration
+    : Number.POSITIVE_INFINITY;
+  const to = Math.min(from + handOverLeadSeconds, endSeconds);
   const { buffered } = incoming;
   for (let index = 0; index < buffered.length; index += 1) {
     if (buffered.start(index) <= from && buffered.end(index) >= to) {
@@ -69,7 +71,7 @@ export function isReadyToTakeOver(incoming: HTMLMediaElement, outgoing: HTMLMedi
  * how far the one on screen ran during the seek before, in s: a seek a little slower than the last
  * still ends ahead, to be waited for, not behind, to be sought once more (handOver).
  */
-const handOverMarginS = 0.1;
+const handOverMarginSeconds = 0.1;
 
 /** How many seeks a hand-over asks of the next before it takes over wherever it stands. */
 export const handOverSeeks = 3;
@@ -85,7 +87,7 @@ export const handOverSeeks = 3;
  * Pixel 3a, 2026-12-11: 0.4 s; Safari 26.6 on a Mac, the owner, 2026-12-11: about 0.2 s, every ask while
  * playing). A next behind as its seek ends is sought again, outgoing still playing and shown, to where
  * outgoing stands plus as far as outgoing ran during the seek just ended (measured on this device,
- * this seek) plus handOverMarginS. A next at or ahead of outgoing waits, out of sight, while outgoing
+ * this seek) plus handOverMarginSeconds. A next at or ahead of outgoing waits, out of sight, while outgoing
  * plays on to its place, looked at each animation frame and each timeupdate (which a hidden tab still
  * has); as outgoing gets there, outgoing is paused and incoming played, in that order and in one task,
  * so the film neither replays nor skips and the sound never doubles (takeOver). Outgoing paused
@@ -101,20 +103,20 @@ export function handOver(
   setHeardVolume(incoming, heardVolumeOf(outgoing)); // the person's, not a levelling's lowering (D436)
   incoming.muted = outgoing.muted;
   incoming.playbackRate = outgoing.playbackRate;
-  const seeking = { count: 0, askedAtS: 0 };
-  const seekTo = (placeS: number): void => {
+  const seeking = { count: 0, askedAtSeconds: 0 };
+  const seekTo = (placeSeconds: number): void => {
     seeking.count += 1;
-    seeking.askedAtS = outgoing.currentTime;
-    incoming.currentTime = placeS;
+    seeking.askedAtSeconds = outgoing.currentTime;
+    incoming.currentTime = placeSeconds;
   };
   const handing: { readonly onSeeked: () => void } = {
     onSeeked: () => {
-      const standsS = outgoing.currentTime;
-      if (!outgoing.paused && incoming.currentTime >= standsS) {
+      const standsSeconds = outgoing.currentTime;
+      if (!outgoing.paused && incoming.currentTime >= standsSeconds) {
         arrival.start();
       } else if (!outgoing.paused && seeking.count < handOverSeeks) {
-        const ranS = Math.max(standsS - seeking.askedAtS, 0);
-        seekTo(standsS + Math.min(ranS + handOverMarginS, handOverLeadS));
+        const ranSeconds = Math.max(standsSeconds - seeking.askedAtSeconds, 0);
+        seekTo(standsSeconds + Math.min(ranSeconds + handOverMarginSeconds, handOverLeadSeconds));
       } else {
         stop();
         takeOver(incoming, outgoing, done);

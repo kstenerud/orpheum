@@ -7,7 +7,7 @@ import {
   backToBackWithinMs,
   chunksNotHeld,
   chunksWhileStill,
-  heldAheadAtLeastS,
+  heldAheadAtLeastSeconds,
   arrivingWithinMs,
   giveUpFor,
   givenUpSample,
@@ -25,7 +25,7 @@ import {
   SmallChunkRun,
   startingLevel,
   standsStillAtMostMs,
-  standsWithAheadAtLeastS,
+  standsWithAheadAtLeastSeconds,
   steadyLevel,
   voiceCeiling,
   type ChunkOnItsWay,
@@ -69,13 +69,13 @@ describe("the share of the link the offer says (the constants sweep, 2026-10-20)
     expect(linkShare(17.5, 0.5)).toBeCloseTo((0.5 + linkShareWhenAhead) / 2);
     expect(linkShare(25, 0.5)).toBe(linkShareWhenAhead);
     // 5 Mb/s carries 3.1 Mb/s at the starting 70%, and only 1.3 Mb/s at half.
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 5_000_000, bufferAheadS: 0 })).toBe(2);
+    expect(steadyLevel({ levels, ceiling: 3, linkBps: 5_000_000, bufferAheadSeconds: 0 })).toBe(2);
     expect(
       steadyLevel({
         levels,
         ceiling: 3,
         linkBps: 5_000_000,
-        bufferAheadS: 0,
+        bufferAheadSeconds: 0,
         shareForQuality: 0.5,
       }),
     ).toBe(1);
@@ -87,13 +87,13 @@ const pictureOnItsWay: ChunkOnItsWay = {
   levels,
   loadingLevel: 3,
   lowestLevel: 0,
-  durationS: 10,
+  durationSeconds: 10,
   loadingMs: 6000,
   firstByteMs: 0,
   loadedBytes: 0,
   totalBytes: 0,
   linkBps: undefined,
-  bufferAheadS: 0,
+  bufferAheadSeconds: 0,
 };
 
 describe("giving up a chunk on its way (D265 §3)", () => {
@@ -143,7 +143,7 @@ describe("giving up a chunk on its way (D265 §3)", () => {
   it("waits while what is loaded ahead outlasts the rest of it", () => {
     // 2 Mb/s, the rest of a 6.4 MB chunk in under 20 s, with 30 s ahead.
     expect(
-      giveUpFor({ ...pictureOnItsWay, loadedBytes: 1_500_000, bufferAheadS: 30 }),
+      giveUpFor({ ...pictureOnItsWay, loadedBytes: 1_500_000, bufferAheadSeconds: 30 }),
     ).toBeUndefined();
   });
 
@@ -161,16 +161,18 @@ describe("giving up a chunk on its way (D265 §3)", () => {
 
 describe("what the next chunk is of as it plays (D265 §4)", () => {
   it("is the ceiling while nothing is measured", () => {
-    expect(steadyLevel({ levels, ceiling: 2, linkBps: undefined, bufferAheadS: 0 })).toBe(2);
+    expect(steadyLevel({ levels, ceiling: 2, linkBps: undefined, bufferAheadSeconds: 0 })).toBe(2);
   });
 
   it("is the highest within the buffer's share of the link, never above the ceiling", () => {
     // 5 Mb/s: 3.5 with nothing ahead carries 720p; 4.75 with plenty ahead, still 720p.
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 5_000_000, bufferAheadS: 0 })).toBe(2);
+    expect(steadyLevel({ levels, ceiling: 3, linkBps: 5_000_000, bufferAheadSeconds: 0 })).toBe(2);
     // 6 Mb/s: 4.2 with nothing ahead, 720p; 5.7 with plenty, the picture.
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 6_000_000, bufferAheadS: 0 })).toBe(2);
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 6_000_000, bufferAheadS: 30 })).toBe(3);
-    expect(steadyLevel({ levels, ceiling: 1, linkBps: 50_000_000, bufferAheadS: 30 })).toBe(1);
+    expect(steadyLevel({ levels, ceiling: 3, linkBps: 6_000_000, bufferAheadSeconds: 0 })).toBe(2);
+    expect(steadyLevel({ levels, ceiling: 3, linkBps: 6_000_000, bufferAheadSeconds: 30 })).toBe(3);
+    expect(steadyLevel({ levels, ceiling: 1, linkBps: 50_000_000, bufferAheadSeconds: 30 })).toBe(
+      1,
+    );
   });
 });
 
@@ -275,26 +277,28 @@ describe("a quality this device cannot play (D266)", () => {
         forMs: standsStillAtMostMs,
         chunksLoaded: chunksWhileStill,
         chunksNotHeld: 0,
-        loadedAheadS: 0,
+        loadedAheadSeconds: 0,
         arrivingForMs: 0,
-        pictureAheadS: 0,
+        pictureAheadSeconds: 0,
       }),
     ).toBe(true);
   });
 
-  it("is one whose video stood still, playing, with heldAheadAtLeastS loaded and no chunk coming", () => {
+  it("is one whose video stood still, playing, with heldAheadAtLeastSeconds loaded and no chunk coming", () => {
     const fullStill = {
       forMs: standsStillAtMostMs,
       chunksLoaded: 0,
       chunksNotHeld: 0,
       arrivingForMs: 0,
-      pictureAheadS: 0,
+      pictureAheadSeconds: 0,
     };
-    expect(isUnplayable({ ...fullStill, loadedAheadS: heldAheadAtLeastS })).toBe(true);
-    expect(isUnplayable({ ...fullStill, loadedAheadS: heldAheadAtLeastS - 1 })).toBe(false);
-    expect(isUnplayable({ ...fullStill, forMs: standsStillAtMostMs - 1, loadedAheadS: 30 })).toBe(
+    expect(isUnplayable({ ...fullStill, loadedAheadSeconds: heldAheadAtLeastSeconds })).toBe(true);
+    expect(isUnplayable({ ...fullStill, loadedAheadSeconds: heldAheadAtLeastSeconds - 1 })).toBe(
       false,
     );
+    expect(
+      isUnplayable({ ...fullStill, forMs: standsStillAtMostMs - 1, loadedAheadSeconds: 30 }),
+    ).toBe(false);
   });
 
   it("is, at once, one whose chunks the browser took and held nothing of", () => {
@@ -303,9 +307,9 @@ describe("a quality this device cannot play (D266)", () => {
         forMs: 1000,
         chunksLoaded: 2,
         chunksNotHeld,
-        loadedAheadS: 0,
+        loadedAheadSeconds: 0,
         arrivingForMs: 0,
-        pictureAheadS: 0,
+        pictureAheadSeconds: 0,
       }),
     ).toBe(true);
     expect(
@@ -313,9 +317,9 @@ describe("a quality this device cannot play (D266)", () => {
         forMs: 1000,
         chunksLoaded: 2,
         chunksNotHeld: chunksNotHeld - 1,
-        loadedAheadS: 0,
+        loadedAheadSeconds: 0,
         arrivingForMs: 0,
-        pictureAheadS: 0,
+        pictureAheadSeconds: 0,
       }),
     ).toBe(false);
   });
@@ -326,9 +330,9 @@ describe("a quality this device cannot play (D266)", () => {
         forMs: standsStillAtMostMs - 1,
         chunksLoaded: 10,
         chunksNotHeld: 0,
-        loadedAheadS: 0,
+        loadedAheadSeconds: 0,
         arrivingForMs: 0,
-        pictureAheadS: 0,
+        pictureAheadSeconds: 0,
       }),
     ).toBe(false);
     expect(
@@ -336,9 +340,9 @@ describe("a quality this device cannot play (D266)", () => {
         forMs: 60_000,
         chunksLoaded: chunksWhileStill - 1,
         chunksNotHeld: 0,
-        loadedAheadS: 0,
+        loadedAheadSeconds: 0,
         arrivingForMs: 0,
-        pictureAheadS: 0,
+        pictureAheadSeconds: 0,
       }),
     ).toBe(false);
   });
@@ -436,7 +440,12 @@ describe("what a chunk given up says of the link (bandwidth-sampling-2026-10-29.
   });
 
   it("is one that stood still for arrivesStillAtMostMs, holding nothing where it stands, while chunks arrived", () => {
-    const nothingHeld = { forMs: 0, chunksNotHeld: 0, loadedAheadS: 0, pictureAheadS: 0 };
+    const nothingHeld = {
+      forMs: 0,
+      chunksNotHeld: 0,
+      loadedAheadSeconds: 0,
+      pictureAheadSeconds: 0,
+    };
     const arriving = { ...nothingHeld, chunksLoaded: chunksWhileArrivingStill };
     expect(isUnplayable({ ...arriving, arrivingForMs: arrivesStillAtMostMs })).toBe(true);
     expect(isUnplayable({ ...arriving, arrivingForMs: arrivesStillAtMostMs - 1 })).toBe(false);
@@ -453,11 +462,15 @@ describe("what a chunk given up says of the link (bandwidth-sampling-2026-10-29.
     const soundless = {
       forMs: 0,
       chunksNotHeld: 0,
-      loadedAheadS: 0,
+      loadedAheadSeconds: 0,
       chunksLoaded: chunksWhileArrivingStill,
       arrivingForMs: arrivesStillAtMostMs,
     };
-    expect(isUnplayable({ ...soundless, pictureAheadS: standsWithAheadAtLeastS })).toBe(false);
-    expect(isUnplayable({ ...soundless, pictureAheadS: standsWithAheadAtLeastS - 0.1 })).toBe(true);
+    expect(isUnplayable({ ...soundless, pictureAheadSeconds: standsWithAheadAtLeastSeconds })).toBe(
+      false,
+    );
+    expect(
+      isUnplayable({ ...soundless, pictureAheadSeconds: standsWithAheadAtLeastSeconds - 0.1 }),
+    ).toBe(true);
   });
 });

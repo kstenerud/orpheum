@@ -63,7 +63,10 @@ function roomHolding(...held: readonly number[]): PictureRoom {
     note: ignored,
   });
   for (const sn of held) {
-    room.buffered({ sn, level: 0, startS: sn * 10.4, endS: (sn + 1) * 10.4, bytes: 1 }, null);
+    room.buffered(
+      { sn, level: 0, startSeconds: sn * 10.4, endSeconds: (sn + 1) * 10.4, bytes: 1 },
+      null,
+    );
   }
   return room;
 }

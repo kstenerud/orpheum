@@ -29,14 +29,14 @@ const loggedVideoEvents = [
 
 /** What the page says of its memory where it says anything (Chromium's performance.memory). */
 export interface MemorySample {
-  readonly atS: number;
+  readonly sinceStartSeconds: number;
   readonly usedMb: number;
   readonly totalMb: number;
   readonly limitMb: number;
 }
 
 /** The page's memory now, in MiB, or undefined where the browser does not say. */
-export function memoryOf(memory: unknown, atS: number): MemorySample | undefined {
+export function memoryOf(memory: unknown, sinceStartSeconds: number): MemorySample | undefined {
   if (typeof memory !== "object" || memory === null) {
     return undefined;
   }
@@ -49,7 +49,7 @@ export function memoryOf(memory: unknown, atS: number): MemorySample | undefined
   const limit = inMb("jsHeapSizeLimit");
   return used === undefined || total === undefined || limit === undefined
     ? undefined
-    : { atS, usedMb: used, totalMb: total, limitMb: limit };
+    : { sinceStartSeconds, usedMb: used, totalMb: total, limitMb: limit };
 }
 
 /** The receiver's log, on screen once asked for: its video's events, its page's refusals and memory. */
@@ -74,8 +74,8 @@ export class ReceiverLog {
 
   /** Notes line in the log, and on screen where the log shows (showLog). */
   note(line: string): void {
-    const atS = ((performance.now() - this.startedAtMs) / 1000).toFixed(1);
-    this.lines.push(`${atS} s ${line}`);
+    const sinceStartSeconds = ((performance.now() - this.startedAtMs) / 1000).toFixed(1);
+    this.lines.push(`${sinceStartSeconds} s ${line}`);
     if (this.lines.length > linesKept) {
       this.lines.shift();
     }

@@ -3,7 +3,12 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { dropChoicesS, linkCapChoicesKbps, useCapKbps, useDropLeftS } from "./link-debug.ts";
+import {
+  dropChoicesSeconds,
+  linkCapChoicesKbps,
+  useCapKbps,
+  useDropLeftSeconds,
+} from "./link-debug.ts";
 import { useServices } from "./services.ts";
 import { ValueChooser } from "./route-chooser.tsx";
 import type { BannerNotice } from "./banner-notice.ts";
@@ -23,7 +28,7 @@ export function LinkDebugTools(): JSX.Element | null {
   const { t } = useTranslation();
   const { linkDebug } = useServices();
   const capKbps = useCapKbps(linkDebug);
-  const leftS = useDropLeftS(linkDebug);
+  const leftSeconds = useDropLeftSeconds(linkDebug);
   if (linkDebug === undefined) {
     return null;
   }
@@ -43,11 +48,11 @@ export function LinkDebugTools(): JSX.Element | null {
           linkDebug.setCap(chosen > 0 ? chosen : undefined);
         }}
       />
-      {dropChoicesS.map((seconds) => (
+      {dropChoicesSeconds.map((seconds) => (
         <button
           key={seconds}
           type="button"
-          disabled={leftS > 0}
+          disabled={leftSeconds > 0}
           onClick={() => {
             linkDebug.dropFor(seconds * 1000);
           }}
@@ -55,7 +60,9 @@ export function LinkDebugTools(): JSX.Element | null {
           {t("debugTools.drop", { seconds })}
         </button>
       ))}
-      {leftS > 0 ? <output>{t("debugTools.dropped", { seconds: leftS })}</output> : null}
+      {leftSeconds > 0 ? (
+        <output>{t("debugTools.dropped", { seconds: leftSeconds })}</output>
+      ) : null}
     </div>
   );
 }

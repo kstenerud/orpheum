@@ -22,7 +22,7 @@ describe("where a chunked player starts on an offer", () => {
     expect(startOn({ ...offer, linkSharePercent: 80 }, 95_000)).toEqual({
       startAtBps: 1_896_000,
       linkSharePercent: 80,
-      startPositionS: 95,
+      startPositionSeconds: 95,
       startSteadiness: 0,
     });
   });
@@ -31,7 +31,7 @@ describe("where a chunked player starts on an offer", () => {
     expect(startOn({ ...offer, rememberedLinkKbps: 9636 }, 0)).toEqual({
       startAtBps: 1_896_000,
       linkSharePercent: 70,
-      startPositionS: 0,
+      startPositionSeconds: 0,
       startSteadiness: 0,
       rememberedLinkKbps: 9636,
     });
@@ -84,7 +84,7 @@ describe("where a chunked player starts on an offer", () => {
     expect(startOn({ ...offer, steadiness: 2 }, 0)).toEqual({
       startAtBps: 1_896_000,
       linkSharePercent: 70,
-      startPositionS: 0,
+      startPositionSeconds: 0,
       startSteadiness: 2,
     });
   });

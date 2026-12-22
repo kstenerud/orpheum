@@ -45,17 +45,17 @@ describe("the full-screen overlay just shown", () => {
     return hit !== null && element.contains(hit);
   }
 
-  /** The overlay over a paused film of 600 s at 100 s, in the page; where a seek has it since (atS). */
-  async function drawnOverAPausedFilm(): Promise<{ readonly atS: () => number }> {
+  /** The overlay over a paused film of 600 s at 100 s, in the page; where a seek has it since (positionSeconds). */
+  async function drawnOverAPausedFilm(): Promise<{ readonly positionSeconds: () => number }> {
     const video = document.createElement("video");
     video.style.cssText = "display: block; width: 640px; height: 360px";
-    let atS = 100;
+    let positionSeconds = 100;
     Object.defineProperty(video, "paused", { get: () => true });
     Object.defineProperty(video, "duration", { get: () => 600 });
     Object.defineProperty(video, "currentTime", {
-      get: () => atS,
+      get: () => positionSeconds,
       set: (to: number) => {
-        atS = to;
+        positionSeconds = to;
       },
     });
     const videoRef = createRef<HTMLVideoElement>();
@@ -71,7 +71,7 @@ describe("the full-screen overlay just shown", () => {
     act(() => {
       video.dispatchEvent(new Event("durationchange"));
     });
-    return { atS: () => atS };
+    return { positionSeconds: () => positionSeconds };
   }
 
   /**
@@ -101,7 +101,7 @@ describe("the full-screen overlay just shown", () => {
   }
 
   it("lets nothing hit its controls for half a second, and a click then does nothing; after, both work", async () => {
-    const { atS } = await drawnOverAPausedFilm();
+    const { positionSeconds } = await drawnOverAPausedFilm();
     vi.useFakeTimers(heldTime);
     tapThePicture();
     expect(control("").getAttribute("data-shown")).toBe("full");
@@ -113,7 +113,7 @@ describe("the full-screen overlay just shown", () => {
     expect(isHitAtItsMiddle(play)).toBe(false);
     expect(hitAtItsMiddle(forward)?.classList.contains(overlayShieldClass)).toBe(true);
     await userEvent.click(forward, { force: true });
-    expect(atS()).toBe(100);
+    expect(positionSeconds()).toBe(100);
     // The shield swallowed the click: the overlay did not take it for a tap on the picture.
     expect(control("").getAttribute("data-shown")).toBe("full");
     act(() => {
@@ -127,11 +127,11 @@ describe("the full-screen overlay just shown", () => {
     expect(isHitAtItsMiddle(forward)).toBe(true);
     expect(isHitAtItsMiddle(play)).toBe(true);
     await userEvent.click(forward);
-    expect(atS()).toBe(110);
+    expect(positionSeconds()).toBe(110);
   });
 
   it("keeps a touch that came down in the hold off every control to its lift, past the half second", async () => {
-    const { atS } = await drawnOverAPausedFilm();
+    const { positionSeconds } = await drawnOverAPausedFilm();
     vi.useFakeTimers(heldTime);
     tapThePicture();
     const scrub = control(".player-overlay__scrub input");
@@ -159,7 +159,7 @@ describe("the full-screen overlay just shown", () => {
     });
     expect(isHitAtItsMiddle(scrub)).toBe(true);
     expect(isHitAtItsMiddle(forward)).toBe(true);
-    expect(atS()).toBe(100);
+    expect(positionSeconds()).toBe(100);
     expect(control("").getAttribute("data-shown")).toBe("full");
   });
 });

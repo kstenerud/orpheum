@@ -17,7 +17,7 @@ it("carries the player's history where it played in chunks, and none where it ha
   const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
     onFailed: () => undefined,
     startAtBps: 1_992_000,
-    startPositionS: 0,
+    startPositionSeconds: 0,
     monotonicMs: () => 0,
     fetch: () => new Promise<Response>(() => undefined),
   });

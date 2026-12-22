@@ -93,9 +93,9 @@ async function heldAt(isOnReceiver: boolean): Promise<number> {
       byMemberId: 1,
     },
   });
-  const atS = video.currentTime;
+  const positionSeconds = video.currentTime;
   mounted.unmount();
-  return atS;
+  return positionSeconds;
 }
 
 describe("a Watch Together guest's page, its film on an AirPlay receiver (D522 §2)", () => {

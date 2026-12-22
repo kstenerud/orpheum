@@ -231,12 +231,12 @@ describe("holds, told alike by every device's driver", () => {
   // so the player stepped 10 s at each repeat and never waited for its release.
   it("seeks by a controller's held stick as by a remote's held arrow: by the time held, once, after its release", () => {
     const video = document.createElement("video");
-    const seeksS: number[] = [];
+    const seeksSeconds: number[] = [];
     Object.defineProperty(video, "duration", { value: 7200 });
     Object.defineProperty(video, "currentTime", {
       get: () => 0,
-      set: (toS: number) => {
-        seeksS.push(toS);
+      set: (toSeconds: number) => {
+        seeksSeconds.push(toSeconds);
       },
     });
     document.body.append(video);
@@ -251,27 +251,27 @@ describe("holds, told alike by every device's driver", () => {
     frames(6000);
     pad.axes = [0, 0, 0, 0];
     frames(seekRestMs - frameMs);
-    expect(seeksS).toEqual([]); // not before its release has rested
+    expect(seeksSeconds).toEqual([]); // not before its release has rested
     frames(2 * frameMs);
     // A 2-hour film held 6 s: 1 s at 144 s a second (2%), 1.5 s at 432 s (6%), 3.5 s at 1080 s (15%), less
     // the time its press and release were read late, under 150 ms at 66 ms polls (its travel since
     // its last repeat is added at its release); by its 50-odd repeats, 10 s each, it would be about
     // 500 s.
-    const heldS = (seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000) / 1000;
-    expect(seeksS).toHaveLength(1);
-    expect(seeksS[0]).toBeGreaterThan(heldS - 0.15 * 1080);
-    expect(seeksS[0]).toBeLessThanOrEqual(heldS);
+    const heldSeconds = (seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000) / 1000;
+    expect(seeksSeconds).toHaveLength(1);
+    expect(seeksSeconds[0]).toBeGreaterThan(heldSeconds - 0.15 * 1080);
+    expect(seeksSeconds[0]).toBeLessThanOrEqual(heldSeconds);
     stopPlayer();
   });
 
   it("seeks by a controller's held fast-forward trigger as by a held stick: by the time held, once, after its release", () => {
     const video = document.createElement("video");
-    const seeksS: number[] = [];
+    const seeksSeconds: number[] = [];
     Object.defineProperty(video, "duration", { value: 7200 });
     Object.defineProperty(video, "currentTime", {
       get: () => 0,
-      set: (toS: number) => {
-        seeksS.push(toS);
+      set: (toSeconds: number) => {
+        seeksSeconds.push(toSeconds);
       },
     });
     document.body.append(video);
@@ -286,13 +286,13 @@ describe("holds, told alike by every device's driver", () => {
     frames(6000);
     pad.buttons[7] = { pressed: false };
     frames(seekRestMs - frameMs);
-    expect(seeksS).toEqual([]);
+    expect(seeksSeconds).toEqual([]);
     frames(2 * frameMs);
     // As the stick's, the same film held the same 6 s (see there for the sum).
-    const heldS = (seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000) / 1000;
-    expect(seeksS).toHaveLength(1);
-    expect(seeksS[0]).toBeGreaterThan(heldS - 0.15 * 1080);
-    expect(seeksS[0]).toBeLessThanOrEqual(heldS);
+    const heldSeconds = (seekStepMs + 144_000 + 1.5 * 432_000 + 3.5 * 1_080_000) / 1000;
+    expect(seeksSeconds).toHaveLength(1);
+    expect(seeksSeconds[0]).toBeGreaterThan(heldSeconds - 0.15 * 1080);
+    expect(seeksSeconds[0]).toBeLessThanOrEqual(heldSeconds);
     stopPlayer();
   });
 });

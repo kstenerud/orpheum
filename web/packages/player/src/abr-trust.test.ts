@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  holdsQualityAheadS,
+  holdsQualityAheadSeconds,
   lookAtChunkEveryMs,
   lookForStepUpEveryMs,
   startingPlayedMs,
@@ -308,7 +308,7 @@ describe("a playback with plenty loaded ahead, which holds its quality (the owne
     expect(choosing.nextLevel()).toBe(3);
     hls.setVideoAside();
     // Less than the hold loaded: the link decides, on the evidence then.
-    hls.mainForwardBufferInfo = { len: holdsQualityAheadS - 5 };
+    hls.mainForwardBufferInfo = { len: holdsQualityAheadSeconds - 5 };
     expect(choosing.nextLevel()).toBe(2);
     expect(scene.steps.at(-1)).toMatch(/^ceiling 3 to 2: link; confident \d+ kb\/s/u);
   });
@@ -336,7 +336,7 @@ describe("a playback with plenty loaded ahead, which holds its quality (the owne
     const { hls, choosing } = chosen;
     pastStarting(chosen, 3, 20);
     expect(choosing.nextLevel()).toBe(3);
-    hls.mainForwardBufferInfo = { len: holdsQualityAheadS };
+    hls.mainForwardBufferInfo = { len: holdsQualityAheadSeconds };
     // A link genuinely slow: three samples of five say so.
     for (let index = 0; index < 3; index += 1) {
       loadAt(choosing, 3, { mbps: 1.5, seconds: 2 });
@@ -349,7 +349,7 @@ describe("a playback with plenty loaded ahead, which holds its quality (the owne
       ),
     ]);
     expect(choosing.steadiness()).toBe(0);
-    hls.mainForwardBufferInfo = { len: holdsQualityAheadS - 0.1 };
+    hls.mainForwardBufferInfo = { len: holdsQualityAheadSeconds - 0.1 };
     expect(choosing.nextLevel()).toBe(1);
     expect(scene.steps.at(-1)).toMatch(/^ceiling 3 to 1: link; /u);
   });
@@ -367,7 +367,7 @@ describe("a playback that swings (D352 §3)", () => {
     hls.currentLevel = 3;
     choosing.switched();
     waitMs(lookAtChunkEveryMs);
-    hls.mainForwardBufferInfo = { len: holdsQualityAheadS - 1 }; // the climb spent its buffer
+    hls.mainForwardBufferInfo = { len: holdsQualityAheadSeconds - 1 }; // the climb spent its buffer
     for (let index = 0; index < 3; index += 1) {
       loadAt(choosing, 3, { mbps: 4 }); // the link falls back, as three samples of five say
     }

@@ -11,11 +11,11 @@ import {
   isWaitingToPlay,
   loadedAheadSOf,
   standsStillAtMostMs,
-  standsWithAheadAtLeastS,
+  standsWithAheadAtLeastSeconds,
 } from "./abr-choice.ts";
 
 /** How far, in seconds, a video's position must move to be playing, not standing still. */
-const movedAtLeastS = 0.1;
+const movedAtLeastSeconds = 0.1;
 
 /**
  * How much faster than the clock a video's position may move between two looks and still count as
@@ -32,7 +32,7 @@ type Watched = Pick<HTMLMediaElement, "buffered" | "currentTime" | "paused" | "r
  */
 export class PlayedTime {
   #playedMs = 0;
-  #lastPosition: { readonly positionS: number; readonly atMs: number } | undefined;
+  #lastPosition: { readonly positionSeconds: number; readonly atMs: number } | undefined;
 
   /** Counts what media played since the last look, at nowMs; a look with no video starts afresh. */
   look(media: Watched | null, nowMs: number): void {
@@ -42,12 +42,12 @@ export class PlayedTime {
     }
     const last = this.#lastPosition;
     if (last !== undefined && !media.paused) {
-      const advanceMs = (media.currentTime - last.positionS) * 1000;
+      const advanceMs = (media.currentTime - last.positionSeconds) * 1000;
       if (advanceMs > 0 && advanceMs <= (nowMs - last.atMs) * playsAtMostTimesTheClock) {
         this.#playedMs += advanceMs;
       }
     }
-    this.#lastPosition = { positionS: media.currentTime, atMs: nowMs };
+    this.#lastPosition = { positionSeconds: media.currentTime, atMs: nowMs };
   }
 
   /** How long the video has played, in ms. */
@@ -62,7 +62,7 @@ export class PlayedTime {
  * not arriving.
  */
 export interface StillAt {
-  readonly positionS: number;
+  readonly positionSeconds: number;
   readonly sinceMs: number;
   readonly loadedSinceMs: number | undefined;
   /** Since when it has stood still with no load failing (undefined from a failure to the next look). */
@@ -70,7 +70,7 @@ export interface StillAt {
   readonly chunksLoaded: number;
   readonly chunksNotHeld: number;
   /** How far ahead it holds what it plays there, picture and sound (loadedAheadSOf), in seconds. */
-  readonly loadedAheadS: number;
+  readonly loadedAheadSeconds: number;
   /** What last showed its loads not arriving while it stood still (linkFailed); undefined for none. */
   readonly linkWhy: string | undefined;
 }
@@ -145,25 +145,28 @@ export class StandingStill {
   /**
    * Where media, waiting to play, has stood still since the last look, at nowMs, kept up to date;
    * undefined when it is not waiting, or has just moved and starts standing still afresh. Its time
-   * counts only while it holds standsWithAheadAtLeastS ahead.
+   * counts only while it holds standsWithAheadAtLeastSeconds ahead.
    */
   look(media: Watched | null, nowMs: number): StillAt | undefined {
     if (media === null || !isWaitingToPlay(media)) {
       this.#still = undefined;
       return undefined;
     }
-    const loadedAheadS = loadedAheadSOf(media);
-    const isLoaded = loadedAheadS >= standsWithAheadAtLeastS;
+    const loadedAheadSeconds = loadedAheadSOf(media);
+    const isLoaded = loadedAheadSeconds >= standsWithAheadAtLeastSeconds;
     const still = this.#still;
-    if (still === undefined || Math.abs(media.currentTime - still.positionS) > movedAtLeastS) {
+    if (
+      still === undefined ||
+      Math.abs(media.currentTime - still.positionSeconds) > movedAtLeastSeconds
+    ) {
       this.#still = {
-        positionS: media.currentTime,
+        positionSeconds: media.currentTime,
         sinceMs: nowMs,
         loadedSinceMs: isLoaded ? nowMs : undefined,
         arrivingSinceMs: nowMs,
         chunksLoaded: 0,
         chunksNotHeld: 0,
-        loadedAheadS,
+        loadedAheadSeconds,
         linkWhy: undefined,
         isNoted: false,
       };
@@ -171,7 +174,7 @@ export class StandingStill {
     }
     still.loadedSinceMs = isLoaded ? (still.loadedSinceMs ?? nowMs) : undefined;
     still.arrivingSinceMs ??= nowMs;
-    still.loadedAheadS = loadedAheadS;
+    still.loadedAheadSeconds = loadedAheadSeconds;
     return still;
   }
 
@@ -180,20 +183,20 @@ export class StandingStill {
    * nowMs (isUnplayable), with a note why; or, once a standing still has lasted standsStillAtMostMs
    * without being so, a note why not: what showed its loads not arriving, too little loaded ahead,
    * or too few chunks arrived. It holds the film ahead as far as both hls.js's picture,
-   * pictureAheadS, and the video, picture and sound, hold it.
+   * pictureAheadSeconds, and the video, picture and sound, hold it.
    */
-  judge(nowMs: number, pictureAheadS: number): StillJudged {
+  judge(nowMs: number, pictureAheadSeconds: number): StillJudged {
     const still = this.#still;
     if (still === undefined) {
       return { isUnplayable: false, note: undefined };
     }
     const forMs = still.loadedSinceMs === undefined ? 0 : nowMs - still.loadedSinceMs;
     const arrivingForMs = still.arrivingSinceMs === undefined ? 0 : nowMs - still.arrivingSinceMs;
-    const loadedAheadS = Math.min(pictureAheadS, still.loadedAheadS);
+    const loadedAheadSeconds = Math.min(pictureAheadSeconds, still.loadedAheadSeconds);
     const facts =
-      `stood still at ${still.positionS.toFixed(1)} s for ${String(Math.round(nowMs - still.sinceMs))} ms, ` +
-      `${String(Math.round(forMs))} ms of it with ${standsWithAheadAtLeastS.toFixed(0)} s loaded ahead; ` +
-      `${still.loadedAheadS.toFixed(1)} s ahead, ${pictureAheadS.toFixed(1)} s of picture, ` +
+      `stood still at ${still.positionSeconds.toFixed(1)} s for ${String(Math.round(nowMs - still.sinceMs))} ms, ` +
+      `${String(Math.round(forMs))} ms of it with ${standsWithAheadAtLeastSeconds.toFixed(0)} s loaded ahead; ` +
+      `${still.loadedAheadSeconds.toFixed(1)} s ahead, ${pictureAheadSeconds.toFixed(1)} s of picture, ` +
       `${String(still.chunksLoaded)} chunks arrived, ${String(still.chunksNotHeld)} not held`;
     const { chunksLoaded, chunksNotHeld } = still;
     if (
@@ -201,9 +204,9 @@ export class StandingStill {
         forMs,
         chunksLoaded,
         chunksNotHeld,
-        loadedAheadS,
+        loadedAheadSeconds,
         arrivingForMs,
-        pictureAheadS,
+        pictureAheadSeconds,
       })
     ) {
       return { isUnplayable: true, note: `judged unplayable: ${facts}` };

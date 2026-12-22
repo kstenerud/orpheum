@@ -106,7 +106,7 @@ export async function requestPlayback(
 
 const msPerSecond = 1000;
 
-/** Asks for the chunks a playback answered with playlists loads first from positionS (askStartAhead). */
+/** Asks for the chunks a playback answered with playlists loads first from positionSeconds (askStartAhead). */
 export type AskAhead = typeof askStartAhead;
 
 /**
@@ -136,7 +136,7 @@ export interface Preload {
  * half minute hls.js loads by itself. Three or more chunks of a film's
  * own picture, 12 MB of a film's, held a phone's link after its person had moved on (2026-10-07).
  */
-const preloadAheadS = 10;
+const preloadAheadSeconds = 10;
 
 /**
  * The browser's key that, set to "1", starts each film on its own picture with no film page preload
@@ -201,7 +201,7 @@ export function preloadOptionsOf(
     // A playback's own start, as the Play page's player starts it (D381).
     ...start({ ...offer, shouldStartByRememberedLink: !isStartThePages(offer) }, positionMs),
     monotonicMs,
-    loadsAheadAtMostS: preloadAheadS,
+    loadsAheadAtMostSeconds: preloadAheadSeconds,
     loadedPlaylists: offer.playlists, // the start's playlists, which hls.js need not ask for (D502 §3)
     fetch: ownMediaLoadsSender(), // by the page's own path, past the service worker (D627 §4)
     dataCapKbps: deviceDataCapKbps, // its first chunks within this device's cap (D488)

@@ -69,21 +69,21 @@ function heldByAFinger(): void {
 /** What the overlay's previous and next were pressed to do, and the film's time they may seek. */
 interface Film {
   readonly moved: string[];
-  readonly atS: () => number;
+  readonly positionSeconds: () => number;
 }
 
 /** Draws the overlay over a film filling a screen of the size given, previous and next with it. */
 async function drawnOn(screen: { readonly width: number; readonly height: number }): Promise<Film> {
   await page.viewport(screen.width, screen.height);
   const moved: string[] = [];
-  let atS = 100;
+  let positionSeconds = 100;
   const video = document.createElement("video");
   Object.defineProperty(video, "paused", { get: () => true });
   Object.defineProperty(video, "duration", { get: () => 600 });
   Object.defineProperty(video, "currentTime", {
-    get: () => atS,
+    get: () => positionSeconds,
     set: (to: number) => {
-      atS = to;
+      positionSeconds = to;
     },
   });
   video.style.display = "block";
@@ -116,7 +116,7 @@ async function drawnOn(screen: { readonly width: number; readonly height: number
     ),
   );
   overlay().parentElement?.prepend(video);
-  return { moved, atS: () => atS };
+  return { moved, positionSeconds: () => positionSeconds };
 }
 
 function overlay(): HTMLElement {
@@ -242,7 +242,7 @@ describe("the player's overlay on a touch phone (D538 §6, player-spec)", () => 
       // eslint-disable-next-line no-restricted-syntax -- waits out the double-tap window, the product's timer, to prove nothing more happens
       await new Promise((done) => setTimeout(done, doubleTapWaitMs * 2));
       expect(film.moved).toEqual(["next"]);
-      expect(film.atS()).toBe(90);
+      expect(film.positionSeconds()).toBe(90);
       expect(overlay().getAttribute("data-shown")).toBe("full");
     });
   }

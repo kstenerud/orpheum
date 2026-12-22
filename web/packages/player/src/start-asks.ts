@@ -72,35 +72,37 @@ export function absoluteOf(url: string, base: string = globalThis.location.href)
  */
 function chunksOf(playlist: Playlist): {
   readonly init: string | undefined;
-  readonly chunks: readonly { readonly url: string; readonly startsAtS: number }[];
+  readonly chunks: readonly { readonly url: string; readonly startsAtSeconds: number }[];
 } {
-  const chunks: { url: string; startsAtS: number }[] = [];
+  const chunks: { url: string; startsAtSeconds: number }[] = [];
   let init: string | undefined = undefined;
-  let startsAtS = 0;
-  let lengthS: number | undefined = undefined;
+  let startsAtSeconds = 0;
+  let lengthSeconds: number | undefined = undefined;
   for (const line of playlist.text.split("\n").map((each) => each.trim())) {
     const length = /^#EXTINF:([\d.]+)/u.exec(line)?.[1];
     init ??= /^#EXT-X-MAP:.*URI="([^"]+)"/u.exec(line)?.[1];
     if (length !== undefined) {
-      lengthS = Number(length);
-    } else if (line !== "" && !line.startsWith("#") && lengthS !== undefined) {
-      chunks.push({ url: line, startsAtS });
-      startsAtS += lengthS;
-      lengthS = undefined;
+      lengthSeconds = Number(length);
+    } else if (line !== "" && !line.startsWith("#") && lengthSeconds !== undefined) {
+      chunks.push({ url: line, startsAtSeconds });
+      startsAtSeconds += lengthSeconds;
+      lengthSeconds = undefined;
     }
   }
   return { init, chunks };
 }
 
 /**
- * The addresses a playlist's player loads first from positionS, each whole: its init, where it names
- * one, and the chunk holding positionS, the last where it is past them all; none for a playlist of
+ * The addresses a playlist's player loads first from positionSeconds, each whole: its init, where it names
+ * one, and the chunk holding positionSeconds, the last where it is past them all; none for a playlist of
  * no chunks.
  */
-export function firstLoadsOf(playlist: Playlist, positionS: number): readonly string[] {
+export function firstLoadsOf(playlist: Playlist, positionSeconds: number): readonly string[] {
   const { init, chunks } = chunksOf(playlist);
   // A point at a chunk's very start is that chunk's, as hls.js reads it (D626).
-  const chunk = chunks.findLast((each) => each.startsAtS <= positionS + startSlackS) ?? chunks[0];
+  const chunk =
+    chunks.findLast((each) => each.startsAtSeconds <= positionSeconds + startSlackSeconds) ??
+    chunks[0];
   if (chunk === undefined) {
     return [];
   }
@@ -109,7 +111,7 @@ export function firstLoadsOf(playlist: Playlist, positionS: number): readonly st
 }
 
 /** How far before a chunk's start a point still counts as that chunk's: a rounding's worth. */
-const startSlackS = 0.001;
+const startSlackSeconds = 0.001;
 
 /** What the asks of a start are made by. */
 export interface AskingOptions {
@@ -193,19 +195,19 @@ export class StartAsks {
 const asksByPlaylists = new WeakMap<object, StartAsks>();
 
 /**
- * Asks for the chunks a playback answered with playlists loads first from positionS, to be held for
+ * Asks for the chunks a playback answered with playlists loads first from positionSeconds, to be held for
  * the player that plays by those playlists (startAsksOf); asked once for an answer.
  */
 export function askStartAhead(
   playlists: AskedPlaylists,
-  positionS: number,
+  positionSeconds: number,
   options: AskingOptions = {},
 ): void {
   if (asksByPlaylists.has(playlists)) {
     return;
   }
   const urls = [playlists.picture, playlists.sound].flatMap((playlist) =>
-    playlist === undefined ? [] : firstLoadsOf(playlist, positionS),
+    playlist === undefined ? [] : firstLoadsOf(playlist, positionSeconds),
   );
   asksByPlaylists.set(playlists, new StartAsks(urls, options));
 }

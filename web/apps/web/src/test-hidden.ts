@@ -6,13 +6,17 @@
  */
 
 /**
- * Makes video a playing video at atS seconds, loaded, that pause and play move; returns whether it
+ * Makes video a playing video at positionSeconds seconds, loaded, that pause and play move; returns whether it
  * is paused now.
  */
-export function playingVideo(video: HTMLVideoElement, atS: number): () => boolean {
+export function playingVideo(video: HTMLVideoElement, positionSeconds: number): () => boolean {
   let isPaused = false;
   Object.defineProperty(video, "readyState", { value: 4, configurable: true });
-  Object.defineProperty(video, "currentTime", { value: atS, writable: true, configurable: true });
+  Object.defineProperty(video, "currentTime", {
+    value: positionSeconds,
+    writable: true,
+    configurable: true,
+  });
   Object.defineProperty(video, "paused", { get: () => isPaused, configurable: true });
   /* eslint-disable no-param-reassign -- the stand-in's whole purpose */
   video.pause = () => {

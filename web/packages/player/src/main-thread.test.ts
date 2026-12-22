@@ -28,9 +28,9 @@ class FakeVideo extends EventTarget {
     this.dispatchEvent(new Event("playing"));
   }
 
-  /** Seeks to atS, as the element tells it. */
-  seek(atS: number): void {
-    this.currentTime = atS;
+  /** Seeks to positionSeconds, as the element tells it. */
+  seek(positionSeconds: number): void {
+    this.currentTime = positionSeconds;
     this.dispatchEvent(new Event("seeking"));
   }
 }
