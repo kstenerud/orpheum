@@ -306,9 +306,9 @@ describe("a title's genres, by a remote", () => {
     walking = undefined;
   });
 
-  // b2.md Phase A: each genre is a link, on the page under its extras, above its cast (R70); a
+  // b2.md Phase A: each genre is a link, on the facts' line after its year, above Play (D795); a
   // remote moves along them by Right and follows one by OK to its library's page filtered by it.
-  it("reaches a film's genres over its cast, and OK opens its library's page filtered by one", async () => {
+  it("reaches a film's genres by Up from Play, and OK opens its library's page filtered by one", async () => {
     await page.viewport(1280, 800);
     const genred = {
       ...film,
@@ -325,19 +325,6 @@ describe("a title's genres, by a remote", () => {
     );
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("Play");
-    // The first Down reads its whole synopsis, scrolling, Play kept (focus-navigation.ts's reading
-    // gap); the next reaches its cast, under Play's column, the genres standing left of it at the
-    // page's edge; Up from the cast's first, measured from it once Right and Left have ended the
-    // straight run down from Play (D775 §2), reaches them.
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focusedName()).toBe("Play");
-    expect(window.scrollY).toBeGreaterThan(0);
-    await userEvent.keyboard("{ArrowDown}");
-    expect(isFocusIn(".credits")).toBe(true);
-    const castsFirst = document.activeElement;
-    await userEvent.keyboard("{ArrowRight}");
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(document.activeElement).toBe(castsFirst);
     await userEvent.keyboard("{ArrowUp}");
     expect(focusedName()).toBe("Crime");
     await userEvent.keyboard("{ArrowRight}");
@@ -376,7 +363,9 @@ describe("a title's cast list under its backdrop", () => {
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /items/103": crowded }, "/titles/103"),
     );
-    // The page shows the cast's first eight (R70).
+    // The page shows the cast's first eight (R70), once its fold is opened (D791).
+    await expect.poll(() => document.querySelector(".credits summary")).not.toBeNull();
+    document.querySelector<HTMLElement>(".credits summary")?.click();
     await expect.poll(() => document.querySelectorAll(".credit").length).toBe(8);
     const entries = [...document.querySelectorAll<HTMLElement>(".credit")];
     const covered = entries

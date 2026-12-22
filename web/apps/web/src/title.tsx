@@ -103,12 +103,12 @@ export function StreamLine(props: { readonly stream: Stream }): JSX.Element | nu
 /**
  * A title's page, a film's, an episode's or an extra's, as the owner laid it out
  * (plans/info-page-revamp.md, 2026-11-26), in the title template (title-head.tsx): its backdrop
- * behind its first screen; its picture, a check on it once watched; beside it its name, its year and
- * length alone, and the actions row: an episode's ⏮, Play's ▶, named Resume where it resumes, an
- * episode's ⏭, icons alone as the bar's (the owner, 2026-12-20), and the "…" of what is rarely used,
- * Mark as watched first; under them what it is about, whole; then its
- * extras, its parts; then a film's genres and an episode's aired place, and its cast's first eight
- * with "All cast and crew" (R70). Its files' technical detail is an admin's, in the "…"'s File
+ * behind its first screen; its name above its picture, a check on it once watched; beside it its
+ * year and a film's genres, its timing, "21:05 / 1:55:00" or the length alone (D795), and the
+ * actions row: an episode's ⏮, Play's ▶, named Resume where it resumes, an episode's ⏭, icons alone
+ * as the bar's (the owner, 2026-12-20), and the "…" of what is rarely used, Mark as watched first;
+ * under them what it is about, whole; then its extras, its parts; then an episode's aired place,
+ * and its cast, folded (D791). Its files' technical detail is an admin's, in the "…"'s File
  * information (R70). Play plays the first version's first file (firstPlayableFile), the one its page
  * warms up.
  */
@@ -176,7 +176,7 @@ export function TitleView(props: {
   );
 }
 
-/** The line above the actions row saying where its person stopped (D790), where it can be played. */
+/** The line above the actions row, its timing (D790, D795), where it can be played. */
 function progressOf(
   title: TitleDetail,
   started: { readonly resumeMs: number } | undefined,
@@ -193,28 +193,12 @@ function noChange(): void {
 }
 
 /**
- * What kind of title it is, under its extras (R70): a film's genres, each its library's page filtered
- * by it, the facts beside its name being its year and length alone; an episode's aired place where its
- * person watches its series in another ordering. Neither is a file's detail, so both are every
- * person's, on the page.
+ * An episode's aired place, under its extras (R70), where its person watches its series in another
+ * ordering. Not a file's detail, so every person's, on the page.
  */
 function TitleKinds(props: { readonly title: TitleDetail }): JSX.Element | null {
-  const { title } = props;
-  const place = title.episode;
-  const hasGenres = title.kind === "film" && (title.genres ?? []).length > 0;
-  if (!hasGenres && place?.ordering === undefined) {
-    return null;
-  }
-  return (
-    <>
-      {hasGenres ? (
-        <p className="title-head__facts">
-          <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
-        </p>
-      ) : null}
-      {place?.ordering === undefined ? null : <AiredPlace place={place} />}
-    </>
-  );
+  const place = props.title.episode;
+  return place?.ordering === undefined ? null : <AiredPlace place={place} />;
 }
 
 /**
@@ -384,19 +368,18 @@ function TitlePicture(props: { readonly title: TitleDetail }): JSX.Element {
 }
 
 /**
- * A title's quick details, one line beside its picture (plans/info-page-revamp.md §3): its year and
- * its length, and nothing else; its genres are under its extras (TitleKinds), its sound an admin's,
- * in File information.
+ * A title's quick details, one line beside its picture (plans/info-page-revamp.md §3): its year,
+ * then a film's genres, "2025 Horror, Thriller" (D795); its length is said by the timing line
+ * (TitleProgress), its sound an admin's, in File information.
  */
 function TitleFacts(props: { readonly title: TitleDetail }): JSX.Element {
-  const { t } = useTranslation();
   const { title } = props;
   return (
     <>
       {title.year === undefined ? null : <span>{title.year}</span>}
-      {title.runtimeMs === undefined ? null : (
-        <span>{t("title.runtime", { minutes: Math.round(title.runtimeMs / 60_000) })}</span>
-      )}
+      {title.kind === "film" ? (
+        <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
+      ) : null}
     </>
   );
 }

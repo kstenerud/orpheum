@@ -55,8 +55,11 @@
   gap: var(--space-6);
 }
 
-.title-head__words h1 {
-  margin-block: 0 var(--space-2);
+/* The name stands above the art and the words beside it (D795), so a long one runs the page's
+   width rather than the column's. */
+.title-head__name {
+  margin-block: 0;
+  padding-block-start: var(--space-4);
 }
 
 .title-head__facts {

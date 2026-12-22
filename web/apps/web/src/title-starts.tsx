@@ -5,7 +5,7 @@
  * what it does now; its triangle alone between an episode's ⏮ and ⏭ (play-button.tsx; the owner,
  * 2026-12-20), partway too, where it plays from where its person stopped and the line above the row
  * says where that is, "34:54 / 2:03:00" (D790; the owner, 2026-12-22: "The resume button takes up
- * too much space").
+ * too much space"); the line says the length alone where Play starts at the beginning (D795).
  * No From the start anywhere (the owner, 2026-12-20: "get rid of "from start" entirely"): the start
  * is had by dragging the timeline back (D773 §3).
  */
@@ -43,9 +43,9 @@ export function TitleStarts(props: Started): JSX.Element {
 }
 
 /**
- * The line above the actions row where its person stopped partway (D790): where, out of how long,
- * "34:54 / 2:03:00" as the bar says it (TimesLine), the point alone where the length is unknown.
- * Nothing where they have not started it.
+ * The line above the actions row, its timing (D790, D795): where its person stopped out of how long,
+ * "34:54 / 2:03:00" as the bar says it (TimesLine); the length alone where Play starts at the
+ * beginning, "1:55:00"; the point alone where the length is unknown. Nothing where neither is known.
  */
 export function TitleProgress(props: {
   readonly resumeMs: number;
@@ -53,15 +53,14 @@ export function TitleProgress(props: {
 }): JSX.Element | null {
   const { t, i18n } = useTranslation();
   const { resumeMs, durationMs } = props;
-  if (resumeMs <= 0) {
+  const length = durationMs > 0 ? clockText(durationMs, i18n.language) : undefined;
+  const at = resumeMs > 0 ? clockText(resumeMs, i18n.language) : undefined;
+  if (at === undefined && length === undefined) {
     return null;
   }
-  const at = clockText(resumeMs, i18n.language);
-  return (
-    <p className="title-head__progress">
-      {durationMs > 0
-        ? t("nowPlaying.place", { at, length: clockText(durationMs, i18n.language) })
-        : at}
-    </p>
-  );
+  let said = at ?? length;
+  if (at !== undefined && length !== undefined) {
+    said = t("nowPlaying.place", { at, length });
+  }
+  return <p className="title-head__progress">{said}</p>;
 }

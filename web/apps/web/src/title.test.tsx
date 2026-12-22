@@ -64,8 +64,11 @@ describe("TitleView", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
     expect(markup).toContain('src="/api/v1/bytes/art/b1/landscape-l.webp"');
     expect(markup).toContain('src="/api/v1/bytes/art/p1/portrait-m.webp"');
-    expect(markup).toContain("<h1>Metropolis</h1>");
-    expect(markup).toContain("170 min");
+    // Its name above its picture (D795), and no length in minutes: the timing line says it.
+    expect(markup).toContain(
+      '<h1 class="title-head__name">Metropolis</h1><div class="title-head__body">',
+    );
+    expect(markup).not.toContain("170 min");
     expect(markup).toContain('href="/titles/30"');
     expect(markup).toContain("Trailer");
     expect(markup).toContain("Behind the scenes");
@@ -144,7 +147,7 @@ describe("TitleView", () => {
       "This cannot be played now: the folder /media/films on devnas is missing.",
     );
     expect(missing).not.toContain('href="/play/1?item=10"');
-    expect(missing).toContain("<h1>Metropolis</h1>");
+    expect(missing).toContain('<h1 class="title-head__name">Metropolis</h1>');
     // A viewer is told it plainly, naming no folder or machine (R70).
     const forViewer = renderToStaticMarkup(withServices(view));
     expect(forViewer).toContain("This cannot be played now.");
@@ -659,10 +662,10 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     expect(place.location.pathname).toBe("/titles/41");
     // Its one read (D477 §2): no second for what plays after it.
     expect(heard.map((request) => request.methodAndPath)).not.toContain("GET /files/1/up-next");
-    // Its series and season are the trail above the page, its name the words' first.
-    const words = page.querySelector(".title-head__words");
+    // Its series and season are the trail above the page, its name above its picture (D795).
+    const body = page.querySelector(".title-head__body");
     expect(page.querySelector(".up-trail")?.textContent).toContain("Brass Arena");
-    expect(words?.firstElementChild?.tagName).toBe("H1");
+    expect(body?.previousElementSibling?.tagName).toBe("H1");
     mounted.unmount();
   });
   it("asks a film for no next episode", async () => {

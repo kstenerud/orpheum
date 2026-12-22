@@ -75,6 +75,10 @@ describe("a title's genres", () => {
     expect(mounted.container.querySelector(".title-head__genres")?.textContent).toBe(
       "Crime, Drama",
     );
+    // On the facts' line after its year (D795): "1927 Crime, Drama".
+    const facts = mounted.container.querySelector(".title-head__facts");
+    expect(facts?.firstElementChild?.textContent).toBe("1927");
+    expect(facts?.lastElementChild?.className).toBe("title-head__genres");
     await click(mounted.container.querySelectorAll(".title-head__genres a")[1]);
     expect(services.navigation.route()).toEqual({ screen: "browse", library: 3, genre: 18 });
   });
@@ -104,9 +108,7 @@ describe("a title's genres", () => {
     for (const [index, film] of films.entries()) {
       mounted = await mount(withServices(<TitleView title={film} />));
       expect(mounted.container.querySelector(".title-head__genres")).toBeNull();
-      expect(mounted.container.querySelector(".title-head__facts")?.textContent).toBe(
-        "1927170 min",
-      );
+      expect(mounted.container.querySelector(".title-head__facts")?.textContent).toBe("1927");
       mounted.unmount();
       mounted = await mount(withServices(<SeriesView series={series[index] ?? ungenredSeries} />));
       expect(mounted.container.querySelector(".title-head__genres")).toBeNull();

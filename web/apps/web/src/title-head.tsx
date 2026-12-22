@@ -17,8 +17,8 @@ import { libraryCrumb, type LibraryName } from "./upward.ts";
 
 /**
  * The first screen of a film's, an episode's and a series' page, one template (ui-audit-2026-11-04.md
- * R8): the backdrop behind it, not a band above it; the art; then, in reading order, the name, one
- * line of facts (a series' genres among them, GenreLinks), the status notes, the actions row, its
+ * R8): the backdrop behind it, not a band above it; the name, above the art (D795); the art; then,
+ * in reading order, one line of facts (the year, then the genres, GenreLinks), the status notes, the actions row, its
  * main action the page's arrival, so a remote's first OK plays (R1, R3), though a title's Previous
  * is drawn before it (before); and what it is about, clamped with More beside the art, or whole
  * under it (isOverviewWhole, plans/info-page-revamp.md). What else the page has follows it. The
@@ -36,10 +36,10 @@ export function TitleHead(props: {
   /** The poster, or an episode's still. */
   readonly art: ReactNode;
   readonly name: string;
-  /** The facts, each a span: the year, the length, the sound. */
+  /** The facts, each a span: the year, then the genres (D795). */
   readonly facts: ReactNode;
   readonly notes?: ReactNode;
-  /** The line above the actions row: where its person stopped partway (TitleProgress, D790). */
+  /** The line above the actions row: its timing (TitleProgress, D790, D795). */
   readonly progress?: ReactNode;
   /**
    * What the actions row has before its main action, never the arrival: a title's Previous
@@ -73,10 +73,10 @@ export function TitleHead(props: {
         className="title-head__backdrop"
         onLoaded={dimToReadable}
       />
+      <h1 className="title-head__name">{props.name}</h1>
       <div className="title-head__body">
         {props.art}
         <div className="title-head__words">
-          <h1>{props.name}</h1>
           <p className="title-head__facts">{props.facts}</p>
           <div ref={notesRef} className="title-head__notes">
             {props.notes}
@@ -124,8 +124,8 @@ function About(props: {
 }
 
 /**
- * A series' genres, one of its facts, and a film's, under its page's fold (b2.md Phase A,
- * plans/info-page-revamp.md): in its source's order, as the server
+ * A series' or a film's genres, its facts' after its year (b2.md Phase A, D795): in its source's
+ * order, as the server
  * sends them, each a link to the title's library's page filtered by it (D722: the library the person
  * came through, else the first listing it, as Up goes), the list pop-up's own genre address
  * (router.ts's ListFilters), so a remote reaches each as it does any link above the actions row.

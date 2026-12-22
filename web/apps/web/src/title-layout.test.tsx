@@ -135,12 +135,11 @@ describe("a film's and an episode's page", () => {
     expect(markup).not.toContain("title__file");
   });
 
-  // plans/info-page-revamp.md: beside the picture, the year and the length only.
-  it("says its facts on one line: year and length, and to a viewer not the sound its Play plays (R70)", () => {
+  // D795: beside the picture, the year then the genres, the length said by the timing line alone.
+  it("says its facts on one line: its year, no length, and to a viewer not the sound its Play plays (R70, D795)", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
-    expect(markup).toContain(
-      '<p class="title-head__facts"><span>1927</span><span>170 min</span></p>',
-    );
+    expect(markup).toContain('<p class="title-head__facts"><span>1927</span></p>');
+    expect(markup).toContain('<p class="title-head__progress">2:50:00</p>');
     expect(markup).not.toContain("TRUEHD · 7.1");
   });
 });

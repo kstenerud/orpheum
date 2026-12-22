@@ -144,7 +144,7 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
   });
 });
 
-describe("the line above a title's actions row where its person stopped partway (D790)", () => {
+describe("the timing line above a title's actions row (D790, D795)", () => {
   /** What the line says for a point and a length; null where none is drawn. */
   async function lineFor(resumeMs: number, durationMs: number): Promise<string | null> {
     const shown = await mount(<TitleProgress resumeMs={resumeMs} durationMs={durationMs} />);
@@ -157,8 +157,9 @@ describe("the line above a title's actions row where its person stopped partway 
     expect(await lineFor(2_094_000, 123 * 60_000)).toBe("34:54 / 2:03:00");
   });
 
-  it("says the point alone where the length is unknown, and nothing where it was not started", async () => {
+  it("says the point alone where the length is unknown, the length alone where it was not started, and nothing where neither is known", async () => {
     expect(await lineFor(61_000, 0)).toBe("1:01");
-    expect(await lineFor(0, 123 * 60_000)).toBeNull();
+    expect(await lineFor(0, 123 * 60_000)).toBe("2:03:00");
+    expect(await lineFor(0, 0)).toBeNull();
   });
 });
