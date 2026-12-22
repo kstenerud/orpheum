@@ -151,19 +151,19 @@ func Parse(payload []byte) (Record, error) {
 	return record, nil
 }
 
-// parseNeedsLines reads the needs lines, "<tag> <boundary>=<major>...", each tag once; none is nil.
+// parseNeedsLines reads the needs lines, "<tag> <boundary>=<major>...", each tag once; none is nil. A
+// pair it cannot read is a need not met, not a line refused (readNeeds).
 func parseNeedsLines(lines []string) (map[string]Needs, error) {
 	var byTag map[string]Needs
 	for _, line := range lines {
 		fields := strings.Split(line, " ")
-		needs, err := ParseNeeds(fields[1:])
-		if _, isRelease := parse(fields[0]); !isRelease || len(fields) < 2 || err != nil || byTag[fields[0]] != nil {
+		if _, isRelease := parse(fields[0]); !isRelease || len(fields) < 2 || byTag[fields[0]] != nil {
 			return nil, fmt.Errorf("%w: needs %q", ErrNotARecord, line)
 		}
 		if byTag == nil {
 			byTag = map[string]Needs{}
 		}
-		byTag[fields[0]] = needs
+		byTag[fields[0]] = readNeeds(fields[1:])
 	}
 	return byTag, nil
 }

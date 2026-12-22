@@ -127,6 +127,10 @@
 //   - With the release check the core asks its discovery "are we compatible?" and keeps the release
 //     it runs and what it speaks; a discovery before D586, which lacks the route, is unknown, and one
 //     that cannot answer keeps what it last said (D586 §6). TestRelease_AsksItsDiscoveryWhatItSpeaks.
+//   - The discovery's answer is read in every version the core knows; one answered that the core
+//     cannot read, a newer version or no discovery's, holds every release back and is the release
+//     check's problem until it is read (D785 §1, §5).
+//     TestRelease_ReadsEveryVersionOfItsDiscoverysAnswerAndHoldsBackOnOneItCannot.
 //   - A release whose needs the discovery does not speak is held back: no release is offered, a
 //     pending security fix's no more than another's, and the one held back is said with what it needs
 //     (D586 §4, §8); a discovery whose speech is unknown holds nothing back.

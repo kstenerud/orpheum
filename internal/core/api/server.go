@@ -219,6 +219,8 @@ type Server struct {
 	// request answers too (D723 §1); nil before ServeCompat.
 	compatStatement *compat.Statement
 	compatWords     compat.Words
+	// compatAskers counts the askers of compat.Path and of the start by version, role and release.
+	compatAskers compat.Askers
 
 	humaAPI      huma.API
 	mux          *http.ServeMux

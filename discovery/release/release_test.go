@@ -230,13 +230,43 @@ func TestNeeds_AreWrittenAsAPlainLineThatAnOlderCoreSkips(t *testing.T) {
 		t.Errorf("For(v0.3.1).Needs = %v; want the latest's", told.Needs)
 	}
 	readsAsAnOlderCore(t, payload)
-	for _, line := range []string{
-		"needs v0.3.3", "needs v0.3.3 discovery-core", "needs v0.3.3 discovery-core=2 discovery-core=3",
-		"needs v0.3.3 Discovery=2", "needs latest discovery-core=2", "needs v0.3.3 discovery-core=",
-	} {
+	for _, line := range []string{"needs v0.3.3", "needs latest discovery-core=2"} {
 		malformed := strings.Replace(string(payload), "needs v0.3.3 discovery-core=2 loader=1", line, 1)
 		if _, parseErr := release.Parse([]byte(malformed)); !errors.Is(parseErr, release.ErrNotARecord) {
 			t.Errorf("%q: %v; want ErrNotARecord", line, parseErr)
+		}
+	}
+}
+
+// A need a core cannot read, a boundary spelt as a later release may spell one, named twice or with
+// no major, is a need no discovery meets: the release is held back, and the record still holds, so
+// the rest of it, a security fix above all, is read (D785 §4). The writer still refuses one.
+func TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds(t *testing.T) {
+	t.Parallel()
+	record, err := aRecord("op1-x").Needing("v0.3.3", release.Needs{"discovery-core": "2"}, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := record.Payload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	speaks := compat.Speaks{"discovery-core": compat.RangeOf(1, 9), "discovery": compat.RangeOf(1, 9)}
+	for _, line := range []string{
+		"needs v0.3.3 discovery-core", "needs v0.3.3 discovery-core=2 discovery-core=3",
+		"needs v0.3.3 Discovery=2", "needs v0.3.3 discovery-core=", "needs v0.3.3 discoveryCore=2",
+	} {
+		unread := strings.Replace(string(payload), "needs v0.3.3 discovery-core=2", line, 1)
+		read, parseErr := release.Parse([]byte(unread))
+		if parseErr != nil || read.Latest != "v0.3.3" || len(read.Pending) != len(record.Pending) {
+			t.Errorf("%q: read as %+v, %v; want the record", line, read, parseErr)
+			continue
+		}
+		if read.For("v0.3.1").Needs.MetBy(speaks) {
+			t.Errorf("%q: read as needs %v, met by %v; want never met", line, read.Needs, speaks)
+		}
+		if _, writeErr := release.ParseNeeds(strings.Fields(line)[2:]); !errors.Is(writeErr, release.ErrNotANeed) {
+			t.Errorf("%q: the writer takes it (%v); want ErrNotANeed", line, writeErr)
 		}
 	}
 }

@@ -5,10 +5,14 @@ package compat_test
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/compat"
@@ -36,15 +40,16 @@ func served(t *testing.T, method, target string) *httptest.ResponseRecorder {
 	return recorder
 }
 
-// asked is what the handler answers to a GET of query, and the answer it reads as.
-func asked(t *testing.T, query string) (*httptest.ResponseRecorder, compat.AnswerV1) {
+// asked is what the handler answers to a GET of query, the answer it reads as, and the version the
+// answer names.
+func asked(t *testing.T, query string) (*httptest.ResponseRecorder, compat.Answer, int) {
 	t.Helper()
 	recorder := served(t, http.MethodGet, compat.Path+"?"+query)
-	var answer compat.AnswerV1
-	if err := strictjson.Unmarshal(recorder.Body.Bytes(), &answer); err != nil {
+	answer, version, err := compat.ReadAnswer(recorder.Body.Bytes())
+	if err != nil {
 		t.Fatalf("GET ?%s answered %q, not an answer: %v", query, recorder.Body.String(), err)
 	}
-	return recorder, answer
+	return recorder, answer, version
 }
 
 func TestCompat_GoldenIsTheFrozenShape(t *testing.T) {
@@ -68,7 +73,7 @@ func TestCompat_GoldenIsTheFrozenShape(t *testing.T) {
 	if !bytes.Equal(encoded, compacted.Bytes()) {
 		t.Errorf("version 1's answer encodes as\n%s\nnot the golden's\n%s", encoded, compacted.Bytes())
 	}
-	if answer.Compat != compat.Version || answer.Verdict != compat.VerdictAskerTooOld ||
+	if answer.Compat != 1 || answer.Verdict != compat.VerdictAskerTooOld ||
 		answer.Speaks["together"] != compat.RangeOf(3, 3) {
 		t.Errorf("the golden decodes as %+v", answer)
 	}
@@ -105,6 +110,9 @@ func TestVerdict_NamesTheSideTooOld(t *testing.T) {
 		{"a boundary the answerer does not name counts for nothing", compat.Speaks{
 			"api": compat.RangeOf(2, 2), "loader": compat.RangeOf(9, 9),
 		}, compat.VerdictOK},
+		{"a grease boundary counts for nothing", compat.Speaks{
+			"api": compat.RangeOf(2, 2), compat.GreasePrefix + "7": compat.RangeOf(0, 0),
+		}, compat.VerdictOK},
 		{"no boundary in common", compat.Speaks{"loader": compat.RangeOf(1, 1)}, compat.VerdictUnknown},
 		{"nothing said", nil, compat.VerdictUnknown},
 	} {
@@ -123,29 +131,49 @@ func TestQuestionOf_ReadsTheAskersName(t *testing.T) {
 
 func TestQuestionOf_ReadsWhatTheAskerSaysAndNothingMalformed(t *testing.T) {
 	t.Parallel()
-	recorder, answer := asked(t, "compat=1&role=web-client&release=v0.9.0&speaks=api:1-1,together:2-3")
-	if answer.Verdict != compat.VerdictOK || answer.Words != "ok to web-client" ||
-		answer.Recover != "https://example.org/ok" || answer.Release != "v1.2.3" || answer.Role != compat.RoleCore ||
-		answer.Speaks["together"] != compat.RangeOf(3, 4) {
+	recorder, answer, _ := asked(t, "answerVersion=2&role=web-client&release=v0.9.0&speaks=api:1-1,together:2-3")
+	if answer.Verdict != compat.VerdictOK || answer.VerdictMessage != "ok to web-client" ||
+		answer.RecoveryURL != "https://example.org/ok" || answer.Release != "v1.2.3" ||
+		answer.Role != compat.RoleCore || answer.Speaks["together"] != compat.RangeOf(3, 4) {
 		t.Errorf("a well-formed question was answered %s", recorder.Body.String())
 	}
 	for _, speaks := range []string{
 		"api:1-1,api:1-1", "api:2-1", "api:01-1", "api:+1-1", "API:1-1", "api:1", "api", "api:1-1,", "-api:1-1",
 	} {
-		if _, answer := asked(t, "speaks="+speaks); answer.Verdict != compat.VerdictUnknown {
+		if _, answer, _ := asked(t, "speaks="+speaks); answer.Verdict != compat.VerdictUnknown {
 			t.Errorf("speaks=%s was judged %q, want unknown", speaks, answer.Verdict)
 		}
 	}
-	if _, answer := asked(t, "role=a-teapot&speaks=api:1-1"); answer.Words != "ok to " {
-		t.Errorf("an unknown role was given to the words as %q", answer.Words)
+	if _, answer, _ := asked(t, "role=a-teapot&speaks=api:1-1"); answer.VerdictMessage != "ok to " {
+		t.Errorf("an unknown role was given to the words as %q", answer.VerdictMessage)
 	}
 }
 
-func TestHandler_AQuestionNamingNoVersionOrAnUnknownOneIsAnsweredInVersion1(t *testing.T) {
+// The meaning of this test turned with version 2 (D785 §1, amending D586 §7): a question naming no
+// version was answered in version 1, the only one there was, and is now answered in the newest, as a
+// question naming one this package does not write always was.
+func TestHandler_AQuestionNamingNoVersionOrAnUnknownOneIsAnsweredInTheNewest(t *testing.T) {
 	t.Parallel()
-	for _, query := range []string{"", "compat=1", "compat=2", "compat=999", "compat=0", "compat=-1", "compat=one"} {
-		if _, answer := asked(t, query+"&speaks=api:1-1"); answer.Compat != 1 || answer.Verdict != compat.VerdictOK {
-			t.Errorf("?%s was answered in version %d, %q; want version 1, ok", query, answer.Compat, answer.Verdict)
+	for _, query := range []string{
+		"", "compat=999", "compat=0", "compat=-1", "compat=one", "answerVersion=999", "answerVersion=0",
+		"answerVersion=", "answerVersion=one&compat=1",
+	} {
+		if _, answer, version := asked(t, query+"&speaks=api:1-1"); version != compat.Version ||
+			answer.Verdict != compat.VerdictOK {
+			t.Errorf("?%s was answered in version %d, %q; want version %d, ok", query, version, answer.Verdict,
+				compat.Version)
+		}
+	}
+}
+
+func TestHandler_AnswersEachVersionAskedByEitherKey(t *testing.T) {
+	t.Parallel()
+	for query, want := range map[string]int{
+		"compat=1": 1, "answerVersion=1": 1, "compat=2": 2, "answerVersion=2": 2, "answerVersion=2&compat=1": 2,
+		"answerVersion=1&compat=2": 1,
+	} {
+		if _, _, version := asked(t, query+"&speaks=api:1-1"); version != want {
+			t.Errorf("?%s was answered in version %d, want %d", query, version, want)
 		}
 	}
 }
@@ -155,8 +183,9 @@ func TestHandler_AGarbledQuestionIsStillAnsweredUnknown(t *testing.T) {
 	for _, query := range []string{
 		"", "speaks=%zz", "speaks=;;;&role=&release=%00", "compat=1&compat=2&speaks=api:1-1:2",
 	} {
-		recorder, answer := asked(t, query)
-		if recorder.Code != http.StatusOK || answer.Verdict != compat.VerdictUnknown || answer.Words != "unknown to " {
+		recorder, answer, _ := asked(t, query)
+		if recorder.Code != http.StatusOK || answer.Verdict != compat.VerdictUnknown ||
+			answer.VerdictMessage != "unknown to " {
 			t.Errorf("?%q was answered %d %s; want 200 and unknown", query, recorder.Code, recorder.Body.String())
 		}
 		for header, want := range map[string]string{
@@ -181,11 +210,98 @@ func TestHandler_AnswersAGETAlone(t *testing.T) {
 func TestAnswerOf_AnAnswererSpeakingNothingSaysAnEmptyMap(t *testing.T) {
 	t.Parallel()
 	answer := compat.AnswerOf(compat.Question{}, compat.Statement{Role: compat.RoleDiscovery}, words)
-	encoded, err := json.Marshal(answer)
+	for version := 1; version <= compat.Version; version++ {
+		encoded, err := json.Marshal(compat.Written(answer, version))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(encoded, []byte(`"speaks":{}`)) {
+			t.Errorf("an answerer speaking nothing answered %s in version %d, want speaks {}", encoded, version)
+		}
+	}
+}
+
+func TestHandler_GreasesEveryAnswerFromVersion2AndNoKeyOfAnyVersionIsTheGreaseKey(t *testing.T) {
+	t.Parallel()
+	for version := 1; version <= compat.Version; version++ {
+		recorder := served(t, http.MethodGet, compat.Path+"?answerVersion="+strconv.Itoa(version)+"&speaks=api:1-1")
+		var keys map[string]any
+		if err := json.Unmarshal(recorder.Body.Bytes(), &keys); err != nil {
+			t.Fatal(err)
+		}
+		if _, isGreased := keys[compat.GreaseKey]; isGreased != (version >= 2) {
+			t.Errorf("version %d's answer %s carries the grease key: %v, want %v", version,
+				recorder.Body.String(), isGreased, version >= 2)
+		}
+		named, err := json.Marshal(compat.Written(compat.Answer{Name: "orpheum-core"}, version))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fields map[string]any
+		if err := json.Unmarshal(named, &fields); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range slices.Sorted(maps.Keys(fields)) {
+			if key != compat.GreaseKey && strings.EqualFold(key, compat.GreaseKey) {
+				t.Errorf("version %d has the key %q, the grease key in another case", version, key)
+			}
+		}
+	}
+}
+
+func TestQueryOf_AsksForTheNewestWithAGreaseBoundaryAnAnswererPassesOver(t *testing.T) {
+	t.Parallel()
+	query := compat.QueryOf(compat.Question{
+		Role: compat.RoleCore, Name: "orpheum-core", Release: "v0.9.0",
+		Speaks: compat.Speaks{"discovery-core": compat.RangeOf(1, 1)},
+	}, 41)
+	if got := query.Get("speaks"); got != "discovery-core:1-1,grease-41:0-0" {
+		t.Errorf("the question speaks %q", got)
+	}
+	question := compat.QuestionOf(query)
+	if question.AnswerVersion != compat.Version || question.Role != compat.RoleCore ||
+		question.Name != "orpheum-core" || question.Release != "v0.9.0" ||
+		question.Speaks["grease-41"] != compat.RangeOf(0, 0) || query.Has("compat") {
+		t.Errorf("the question %v reads as %+v", query, question)
+	}
+	answer := compat.AnswerOf(question, compat.Statement{
+		Role: compat.RoleDiscovery, Speaks: compat.Speaks{"discovery-core": compat.RangeOf(1, 2)},
+	}, words)
+	if answer.Verdict != compat.VerdictOK {
+		t.Errorf("a question with its grease boundary was judged %q, want ok", answer.Verdict)
+	}
+}
+
+func TestReadAnswer_RefusesWhatNamesNoVersionItReads(t *testing.T) {
+	t.Parallel()
+	for _, body := range []string{
+		`{}`, `{"compat":0}`, `{"answerVersion":999}`, `{"answerVersion":"2"}`, `[1]`, `<!doctype html>`,
+	} {
+		if _, _, err := compat.ReadAnswer([]byte(body)); err == nil {
+			t.Errorf("%s was read as an answer", body)
+		}
+	}
+}
+
+func TestBoundaries_AreTheTwinFixturesNames(t *testing.T) {
+	t.Parallel()
+	text, err := os.ReadFile("testdata/boundaries.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(encoded, []byte(`"speaks":{}`)) {
-		t.Errorf("an answerer speaking nothing answered %s, want speaks {}", encoded)
+	var fixture struct {
+		Boundaries   []string `json:"boundaries"`
+		GreasePrefix string   `json:"greasePrefix"`
+	}
+	if err := strictjson.Unmarshal(text, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	names := []string{
+		compat.BoundaryAPI, compat.BoundaryDiscoveryCore, compat.BoundaryLoader, compat.BoundaryProtocol,
+		compat.BoundaryTogether,
+	}
+	if !slices.Equal(names, fixture.Boundaries) || fixture.GreasePrefix != compat.GreasePrefix {
+		t.Errorf("the boundaries are %v and %q, the twin fixture's %v and %q", names, compat.GreasePrefix,
+			fixture.Boundaries, fixture.GreasePrefix)
 	}
 }

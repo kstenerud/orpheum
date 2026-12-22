@@ -246,6 +246,10 @@ type Service struct {
 	release        Release
 	releaseAskedAt time.Time
 	releaseWait    time.Duration
+	// discoveryUnreadable is what was wrong with the discovery's answer of what it speaks at the last
+	// release check, when it answered one this core cannot read; "" for none. While it is said, every
+	// release is held back and the problem is the release's (askDiscoveryCompat, D785 §5).
+	discoveryUnreadable string
 	// releaseNowAt is when an admin last had the record read at once (CheckReleaseNow), and
 	// releaseChecking is held through each reading, so the loop's and an admin's never interleave.
 	releaseNowAt    time.Time

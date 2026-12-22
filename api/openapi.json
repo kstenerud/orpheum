@@ -285,6 +285,57 @@
         ],
         "type": "object"
       },
+      "AnswerV2": {
+        "properties": {
+          "answerVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recoveryUrl": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "speaks": {
+            "additionalProperties": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "verdict": {
+            "type": "string"
+          },
+          "verdictMessage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answerVersion",
+          "role",
+          "release",
+          "speaks",
+          "verdict",
+          "verdictMessage",
+          "recoveryUrl"
+        ],
+        "type": "object"
+      },
       "ArtBody": {
         "properties": {
           "backdropSha256": {
@@ -9576,14 +9627,14 @@
           "compat": {
             "$ref": "#/components/schemas/AnswerV1"
           },
+          "compatibilityAnswer": {
+            "$ref": "#/components/schemas/AnswerV2"
+          },
           "firstRead": {
             "description": "A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows",
             "type": "string"
           }
         },
-        "required": [
-          "compat"
-        ],
         "type": "object"
       },
       "StartCastInputBody": {

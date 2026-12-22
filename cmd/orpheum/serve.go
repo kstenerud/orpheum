@@ -738,7 +738,7 @@ func builtClientSpeaks(clientFiles fs.FS, hasClient bool) compat.Speaks {
 	if !isNamed {
 		return nil
 	}
-	return compat.Speaks{"loader": compat.RangeOf(major, major)}
+	return compat.Speaks{compat.BoundaryLoader: compat.RangeOf(major, major)}
 }
 
 // serveClient serves the built web client, clientFiles, at "/", and has every API answer name its

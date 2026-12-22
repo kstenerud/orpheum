@@ -3,6 +3,7 @@
 package api_test
 
 import (
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,12 +14,11 @@ import (
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/testutil"
-	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // askedCompat is what a core of release, not yet ready and with no one signed in, answers to the
 // question query asks.
-func askedCompat(t *testing.T, release, query string) (status int, header http.Header, answer compat.AnswerV1) {
+func askedCompat(t *testing.T, release, query string) (status int, header http.Header, answer compat.Answer) {
 	t.Helper()
 	return askedCompatOfClient(t, release, nil, query)
 }
@@ -26,7 +26,7 @@ func askedCompat(t *testing.T, release, query string) (status int, header http.H
 // askedCompatOfClient is what askedCompat answers, of a core whose built-in client speaks client.
 func askedCompatOfClient(
 	t *testing.T, release string, client compat.Speaks, query string,
-) (status int, header http.Header, answer compat.AnswerV1) {
+) (status int, header http.Header, answer compat.Answer) {
 	t.Helper()
 	server := api.NewServer(slog.New(slog.DiscardHandler))
 	server.ServeCompat(release, client)
@@ -42,8 +42,12 @@ func askedCompatOfClient(
 		t.Fatal(err)
 	}
 	defer func() { _ = response.Body.Close() }() //nolint:errcheck // read to its end
-	if err = strictjson.Decode(response.Body, &answer); err != nil {
-		t.Fatalf("the core's answer is not version 1's: %v", err)
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if answer, _, err = compat.ReadAnswer(body); err != nil {
+		t.Fatalf("the core's answer %s is no version's: %v", body, err)
 	}
 	return response.StatusCode, response.Header, answer
 }
@@ -94,9 +98,10 @@ func TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease(t *testing.T
 		{"", compat.VerdictUnknown, "could not tell whether it works with this page"},
 	} {
 		_, _, answer := askedCompat(t, "v0.1.0", test.query)
-		if answer.Verdict != test.verdict || !strings.Contains(answer.Words, test.says) || answer.Recover != "" {
+		isSaid := strings.Contains(answer.VerdictMessage, test.says)
+		if answer.Verdict != test.verdict || !isSaid || answer.RecoveryURL != "" {
 			t.Errorf("?%s was answered %q %q %q, want %q saying %q and no link",
-				test.query, answer.Verdict, answer.Words, answer.Recover, test.verdict, test.says)
+				test.query, answer.Verdict, answer.VerdictMessage, answer.RecoveryURL, test.verdict, test.says)
 		}
 	}
 }
@@ -122,9 +127,9 @@ func TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks(t *testing.T) {
 		if answer.Speaks["loader"] != compat.RangeOf(2, 2) || answer.Speaks["api"] != compat.RangeOf(1, 1) {
 			t.Errorf("the core speaks %v, want its client's loader 2-2 beside its own", answer.Speaks)
 		}
-		if answer.Verdict != test.verdict || !strings.Contains(answer.Words, test.says) {
+		if answer.Verdict != test.verdict || !strings.Contains(answer.VerdictMessage, test.says) {
 			t.Errorf("?%s was answered %q %q, want %q saying %q",
-				test.query, answer.Verdict, answer.Words, test.verdict, test.says)
+				test.query, answer.Verdict, answer.VerdictMessage, test.verdict, test.says)
 		}
 	}
 	_, _, answer := askedCompat(t, "v0.1.0", "role=loader&speaks=loader:1-1")
@@ -154,5 +159,31 @@ func TestCompat_TheCoreLogsTheAskersClaimsCapped(t *testing.T) {
 	logged := logs.AwaitEvent(t, "compatAsked", `"role":"loader"`, `"name":"orpheum-loader"`)
 	if strings.Contains(logged, long) || !strings.Contains(logged, `"release":"`+strings.Repeat("r", 64)+`"`) {
 		t.Errorf("the asker's release was logged uncapped or not at all (D675 §6): %s", logged)
+	}
+}
+
+func TestCompat_TheCoreCountsAskersByVersionRoleAndRelease(t *testing.T) {
+	t.Parallel()
+	logs := &testutil.Log{}
+	server := api.NewServer(slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	server.ServeCompat("v1.2.3", nil)
+	served := httptest.NewServer(server.Handler())
+	t.Cleanup(served.Close)
+	for range 3 {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet,
+			served.URL+compat.Path+"?compat=1&role=web-client&release=v0.8.44", http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response, err := served.Client().Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close() //nolint:errcheck // only the log is read
+	}
+	logs.AwaitEvent(t, "compatAskersCounted", `"answerVersion":1`, `"role":"web-client"`,
+		`"release":"v0.8.44"`, `"count":2`)
+	if counted := logs.CountLines("compatAskersCounted"); counted != 2 {
+		t.Errorf("three askers of one kind were logged %d times, want 2, at the first and the second", counted)
 	}
 }

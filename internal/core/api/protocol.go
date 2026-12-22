@@ -26,9 +26,6 @@ const OldestProtocolVersion = ProtocolVersion
 // TestCompat_TheCoreSpeaksTheAPIItsPrefixNames.
 const PrefixMajor = 1
 
-// protocolBoundary is the boundary D586's message names the protocol by, in its speaks (D675 §4).
-const protocolBoundary = "protocol"
-
 // coreName is the core's name as it says it beside its release (D675 §6).
 const coreName = "orpheum-core"
 

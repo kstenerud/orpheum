@@ -6,8 +6,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/compat"
@@ -110,6 +112,50 @@ func TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo(t *te
 	harness.createAdminAndSignIn(t)
 	if _, refused := harness.started(t, "not-a-session", "/"); refused.FirstRead != "" {
 		t.Errorf("a token the core does not know got a first read: %s", refused.FirstRead)
+	}
+}
+
+// A start answers its question in the version it asks, under that version's key alone: compat for
+// version 1, as a loader of v0.8.44 reads it, and compatibilityAnswer for version 2, for one naming
+// none and for one naming a version the core does not know, each as GET /compat answers it but for
+// the grease key, which the start's schema would otherwise name (D785 §2, §4).
+func TestStart_AnswersTheCompatibilityQuestionInTheVersionItAsks(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.server.ServeCompat("v1.2.3", compat.Speaks{"loader": compat.RangeOf(1, 1)})
+	asking := "role=loader&name=orpheum-loader&release=v0.0.1&speaks=protocol:1-1"
+	for query, version := range map[string]int{
+		"compat=1&" + asking: 1, "answerVersion=1&" + asking: 1, "answerVersion=2&" + asking: 2, asking: 2,
+		"compat=999&" + asking: 2,
+	} {
+		answered := harness.do(t, http.MethodGet, "/start?"+query+"&address=/", "", nil)
+		var keys map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(answered.body), &keys); err != nil {
+			t.Fatalf("GET /start?%s = %d %s", query, answered.status, answered.body)
+		}
+		_, hasV1 := keys["compat"]
+		newer, hasV2 := keys["compatibilityAnswer"]
+		if hasV1 != (version == 1) || hasV2 != (version == 2) {
+			t.Errorf("GET /start?%s answered the keys %v; want version %d's alone", query,
+				slices.Sorted(maps.Keys(keys)),
+				version)
+			continue
+		}
+		if version != 2 {
+			continue
+		}
+		var endpoint map[string]any
+		if err := json.Unmarshal([]byte(harness.compatAnswered(t, query).body), &endpoint); err != nil {
+			t.Fatal(err)
+		}
+		delete(endpoint, compat.GreaseKey)
+		var started map[string]any
+		if err := json.Unmarshal(newer, &started); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(started, endpoint) {
+			t.Errorf("GET /start?%s answered %s, not GET /compat's %v", query, newer, endpoint)
+		}
 	}
 }
 

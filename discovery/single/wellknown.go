@@ -33,7 +33,7 @@ func (discovery *Discovery) Compat() compat.Statement {
 	return compat.Statement{
 		Role: compat.RoleDiscovery, Release: discovery.parts.Release,
 		Speaks: compat.Speaks{
-			"discovery-core": compat.RangeOf(slices.Min(servedMajors()), slices.Max(servedMajors())),
+			compat.BoundaryDiscoveryCore: compat.RangeOf(slices.Min(servedMajors()), slices.Max(servedMajors())),
 		},
 	}
 }

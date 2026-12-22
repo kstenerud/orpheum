@@ -3,6 +3,7 @@
 package api
 
 import (
+	"context"
 	"maps"
 	"net/http"
 
@@ -24,17 +25,19 @@ func (server *Server) ServeCompat(release string, client compat.Speaks) {
 	statement := compat.Statement{
 		Role: compat.RoleCore, Name: coreName, Release: release,
 		Speaks: compat.Speaks{
-			protocolBoundary: compat.RangeOf(OldestProtocolVersion, ProtocolVersion),
-			"api":            compat.RangeOf(PrefixMajor, PrefixMajor),
-			"discovery-core": compat.RangeOf(discoveryproto.ProtocolMajor, discoveryproto.ProtocolMajor),
-			"together":       compat.RangeOf(OldestProtocolVersion, ProtocolVersion),
+			compat.BoundaryProtocol:      compat.RangeOf(OldestProtocolVersion, ProtocolVersion),
+			compat.BoundaryAPI:           compat.RangeOf(PrefixMajor, PrefixMajor),
+			compat.BoundaryDiscoveryCore: compat.RangeOf(discoveryproto.ProtocolMajor, discoveryproto.ProtocolMajor),
+			compat.BoundaryTogether:      compat.RangeOf(OldestProtocolVersion, ProtocolVersion),
 		},
 	}
 	maps.Copy(statement.Speaks, client)
 	server.compatStatement, server.compatWords = &statement, coreWords(release)
 	answer := compat.Handler(statement, server.compatWords)
 	server.mux.Handle("GET "+compat.Path, http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		server.logAsker(request)
+		question := compat.QuestionOf(request.URL.Query())
+		server.logAsker(request, question)
+		server.countAsker(request.Context(), question)
 		answer.ServeHTTP(writer, request)
 	}))
 }
@@ -43,13 +46,25 @@ func (server *Server) ServeCompat(release string, client compat.Speaks) {
 // itself, its name and its release, each capped as a hello's claims are (claimOf, D675 §6): a page
 // asks on every load, and a claim is the asker's word, never trusted.
 // TestCompat_TheCoreLogsTheAskersClaimsCapped.
-func (server *Server) logAsker(request *http.Request) {
-	question := compat.QuestionOf(request.URL.Query())
+func (server *Server) logAsker(request *http.Request, question compat.Question) {
 	asker := []any{
 		slogx.EventKey, "compatAsked", "role", string(question.Role),
 		nameKey, claimOf(question.Name), releaseKey, claimOf(question.Release),
 	}
 	server.logger.DebugContext(request.Context(), "compat: asked", append(asker, slogx.UserAgent(request))...)
+}
+
+// countAsker counts question's asker by the version it asked, its role and its release, and logs the
+// count at the info level the first time and at each doubling (compat.Askers): the evidence the owner
+// reads before a version of the answer is ever dropped (D785 §3).
+// TestCompat_TheCoreCountsAskersByVersionRoleAndRelease.
+func (server *Server) countAsker(ctx context.Context, question compat.Question) {
+	asker, count, isNotable := server.compatAskers.Count(question)
+	if !isNotable {
+		return
+	}
+	server.logger.InfoContext(ctx, "compat: askers of this kind so far", slogx.EventKey, "compatAskersCounted",
+		"answerVersion", asker.AnswerVersion, "role", string(asker.Role), releaseKey, asker.Release, "count", count)
 }
 
 // coreWords is what a core of release tells a person of each verdict. It names no link to recover

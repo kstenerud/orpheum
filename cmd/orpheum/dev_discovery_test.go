@@ -5,7 +5,6 @@
 package main
 
 import (
-	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -105,8 +104,8 @@ func TestDevDiscovery_AnswersTheCompatibilityQuestionAsThisBuildsRelease(t *test
 	}
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, compat.Path, http.NoBody))
-	var said compat.AnswerV1
-	if err := json.Unmarshal(recorder.Body.Bytes(), &said); err != nil {
+	said, _, err := compat.ReadAnswer(recorder.Body.Bytes())
+	if err != nil {
 		t.Fatalf("the answer %q is no statement: %v", recorder.Body.String(), err)
 	}
 	if want := build.This().Version; want == "" || said.Release != want {

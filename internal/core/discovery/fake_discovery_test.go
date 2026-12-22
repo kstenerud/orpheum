@@ -130,6 +130,8 @@ type fakeDiscovery struct {
 	// D586 (a not-found); compatAsks are the questions the core asked, in turn.
 	compat     *compat.Statement
 	compatAsks []compat.Question
+	// compatBody, where it is set, is the answer's bytes as they are, before compat is looked at.
+	compatBody []byte
 }
 
 // fakeKey is the one key the fake discovery takes.
@@ -184,6 +186,11 @@ func (fake *fakeDiscovery) servedWellKnown(writer http.ResponseWriter, request *
 		fake.compatAsks = append(fake.compatAsks, compat.QuestionOf(request.URL.Query()))
 		if fake.failing["GET "+compat.Path] {
 			http.Error(writer, "the discovery failed", http.StatusInternalServerError)
+			return true
+		}
+		if fake.compatBody != nil {
+			writer.Header().Set("Content-Type", "application/json")
+			_, _ = writer.Write(fake.compatBody) //nolint:errcheck // a test's answer
 			return true
 		}
 		if fake.compat == nil {

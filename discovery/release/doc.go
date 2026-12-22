@@ -40,6 +40,9 @@
 //     when it names the boundary and speaks the major, and nothing else meets one.
 //     TestNeeds_AreWrittenAsAPlainLineThatAnOlderCoreSkips,
 //     TestNeeds_AreMetByADiscoverySpeakingEachMajorNeeded.
+//   - A need a core cannot read is a need not met, holding its release back, never a record refused;
+//     the writer still refuses one (ParseNeeds, D785 §4).
+//     TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds.
 //   - A security release never needs more of the discovery than the release before it (D586 §8).
 //     TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt.
 //   - Versions are compared as semantic versions, a pre-release before its release.

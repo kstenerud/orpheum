@@ -45,6 +45,26 @@ func ParseNeeds(pairs []string) (Needs, error) {
 	return needs, nil
 }
 
+// readNeeds reads the pairs of a signed record's needs line as a core reads them: a pair ParseNeeds
+// would refuse, a boundary spelt in a way a later release may spell one or named twice, is kept as a
+// need of its own whole text with no value, which no discovery meets, so a record whose needs a core
+// cannot read holds that release back instead of being refused whole (D785 §4). The writer,
+// cmd/release-record, still refuses one (ParseNeeds).
+// TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds.
+func readNeeds(pairs []string) Needs {
+	needs := Needs{}
+	for _, pair := range pairs {
+		read, err := ParseNeeds([]string{pair})
+		name, _, _ := strings.Cut(pair, "=")
+		if _, isRepeat := needs[name]; err != nil || isRepeat {
+			needs[pair] = ""
+			continue
+		}
+		needs[name] = read[name]
+	}
+	return needs
+}
+
 // Pairs are the needs as a needs line writes them, "<boundary>=<value>", in the boundaries' order.
 func (needs Needs) Pairs() []string {
 	pairs := make([]string, 0, len(needs))

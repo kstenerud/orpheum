@@ -1,0 +1,5 @@
+{
+  "about": "The boundaries' names, which never change (D785 §4): they are in signed release records' needs and every answerer's speaks. discovery/compat's Boundary constants (TestBoundaries_AreTheTwinFixturesNames) and web/packages/sdk/src/compat.ts's compatBoundaries (compat.test.ts) are held to it, with the prefix of the grease boundary no answerer names.",
+  "boundaries": ["api", "discovery-core", "loader", "protocol", "together"],
+  "greasePrefix": "grease-"
+}

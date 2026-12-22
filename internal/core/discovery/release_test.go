@@ -405,11 +405,11 @@ func TestRelease_AsksItsDiscoveryWhatItSpeaks(t *testing.T) {
 	}
 	major := discoveryproto.ProtocolMajor
 	asked := built.setCompat(nil, true)
-	if len(asked) != 2 || asked[1].Compat != compat.Version || asked[1].Role != compat.RoleCore ||
-		asked[1].Release != "v0.1.0" || !maps.Equal(asked[1].Speaks, compat.Speaks{
-		"discovery-core": compat.RangeOf(major, major),
-	}) {
-		t.Errorf("the core asked %+v; want at each check, as a core of its release speaking its protocol", asked)
+	if len(asked) != 2 || asked[1].AnswerVersion != compat.Version || asked[1].Role != compat.RoleCore ||
+		asked[1].Release != "v0.1.0" || asked[1].Speaks["discovery-core"] != compat.RangeOf(major, major) ||
+		len(asked[1].Speaks) != 2 {
+		t.Errorf("the core asked %+v; want at each check, in the newest version, as a core of its release "+
+			"speaking its protocol and a grease boundary", asked)
 	}
 	built.clock.Advance(releaseCheckEvery)
 	built.service.step(ctx)
@@ -469,6 +469,53 @@ func TestRelease_HoldsBackAReleaseItsDiscoveryCannotServe(t *testing.T) {
 	if known = built.service.Release(); known.Latest != "v0.2.1" || known.HeldBack != nil ||
 		!known.LatestSince.Equal(built.clock.Now()) {
 		t.Errorf("once the discovery speaks discovery-core 2 the core knows %+v; want v0.2.1 offered from now", known)
+	}
+}
+
+// The core reads its discovery's answer in every version it knows: a discovery of v0.8.44 answers
+// version 1 to a question asking version 2, as it knows no other (D785 §1). One that answers what
+// the core cannot read, a newer version or no discovery's answer, holds every release back and is
+// the release check's problem, which Needs attention shows, until it is read again (D785 §5).
+func TestRelease_ReadsEveryVersionOfItsDiscoverysAnswerAndHoldsBackOnOneItCannot(t *testing.T) {
+	t.Parallel()
+	built := connected(t)
+	ctx := t.Context()
+	built.setRelease(aSecurityRelease())
+	setBody := func(body string) {
+		built.fake.mutex.Lock()
+		defer built.fake.mutex.Unlock()
+		built.fake.compatBody = []byte(body)
+	}
+	setBody(`{"compat":1,"role":"discovery","release":"v0.8.44","speaks":{"discovery-core":[1,1]},` +
+		`"verdict":"ok","words":"w","recover":""}`)
+	built.service.step(ctx)
+	if status, known := built.service.Status(), built.service.Release(); status.DiscoveryRelease != "v0.8.44" ||
+		status.DiscoverySpeaks["discovery-core"] != compat.RangeOf(1, 1) || known.Latest != "v0.2.1" ||
+		known.Problem != "" {
+		t.Errorf("from a discovery answering version 1 the core keeps %+v and knows %+v; want it read", status, known)
+	}
+	for _, body := range []string{
+		`{"answerVersion":3,"role":"discovery","speaks":{"discovery-core":[1,1]}}`,
+		`{"answerVersion":2,"role":"core","release":"v0.9.0","speaks":{},"verdict":"ok","verdictMessage":"",` +
+			`"recoveryUrl":""}`,
+		`<!doctype html><title>a page</title>`,
+	} {
+		setBody(body)
+		built.clock.Advance(releaseCheckEvery)
+		built.service.step(ctx)
+		known := built.service.Release()
+		if known.Latest != "" || known.HeldBack == nil || known.HeldBack.Version != "v0.2.1" ||
+			!strings.Contains(known.Problem, "no release is offered") || built.service.Status().DiscoverySpeaks != nil {
+			t.Errorf("from a discovery answering %s the core knows %+v; want v0.2.1 held back and the problem said",
+				body, known)
+		}
+	}
+	setBody(`{"answerVersion":2,"role":"discovery","release":"v0.9.1","speaks":{"discovery-core":[1,1]},` +
+		`"verdict":"ok","verdictMessage":"","recoveryUrl":"","grease":0}`)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	if known := built.service.Release(); known.Latest != "v0.2.1" || known.HeldBack != nil || known.Problem != "" {
+		t.Errorf("once the discovery's answer is read again the core knows %+v; want v0.2.1 offered", known)
 	}
 }
 

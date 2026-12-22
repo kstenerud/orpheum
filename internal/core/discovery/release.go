@@ -328,13 +328,18 @@ func (service *Service) adoptRecord(ctx context.Context, held publisherHeld, now
 	was := service.release
 	service.publisher = &held
 	service.releaseAskedAt, service.releaseWait = now, wait
+	if service.discoveryUnreadable != "" {
+		problems = append(slices.Clone(problems), service.discoveryUnreadable)
+	}
 	known := Release{
 		Latest: told.Latest, Digest: told.Digest, Location: told.Location, Security: told.Security,
 		CheckedAt: was.CheckedAt, LatestSince: was.LatestSince, Problem: strings.Join(problems, "; "),
 		isCaughtUp: was.isCaughtUp || isReached,
 	}
 	// An unknown discovery, nil, holds nothing back: every discovery before D586 lacks the question.
-	if speaks := service.status.DiscoverySpeaks; told.Latest != "" && speaks != nil && !told.Needs.MetBy(speaks) {
+	// One whose answer cannot be read holds every release back (D785 §5).
+	speaks := service.status.DiscoverySpeaks
+	if told.Latest != "" && (service.discoveryUnreadable != "" || speaks != nil && !told.Needs.MetBy(speaks)) {
 		known.HeldBack = &HeldBack{Version: told.Latest, Needs: maps.Clone(told.Needs)}
 		known.Latest, known.Digest, known.Location = "", "", ""
 	}

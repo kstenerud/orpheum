@@ -3,8 +3,10 @@
 package compat
 
 import (
+	"maps"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -13,15 +15,20 @@ import (
 // (D586 §6).
 const Path = "/.well-known/orpheum/compat"
 
-// Version is the newest version of the answer this package writes: what a question naming none,
-// or one it does not know, is answered in (D586 §7).
-const Version = 1
+// The query's keys that name the version of the answer an asker expects: AnswerVersionKey from
+// version 2 on, and CompatKey, version 1's, which every answerer before version 2 reads alone. An
+// answerer reads AnswerVersionKey, then CompatKey (D785 §2).
+const (
+	AnswerVersionKey = "answerVersion"
+	CompatKey        = "compat"
+)
 
 // Role is what an asker or an answerer is.
 type Role string
 
 // The roles. An asker is a web client, a loader, a native app or a core; an answerer is a core or a
-// discovery. A role a question names that is none of these is read as RoleUnknown.
+// discovery. A role a question names that is none of these is read as RoleUnknown. The values never
+// change: every release's asker and answerer says them.
 const (
 	RoleUnknown   Role = ""
 	RoleWebClient Role = "web-client"
@@ -50,9 +57,31 @@ func (versions Range) Newest() int {
 	return versions[1]
 }
 
-// Speaks is the range a side speaks on each boundary it names, by the boundary's name ("api",
-// "loader", "discovery-core", "together").
+// Speaks is the range a side speaks on each boundary it names, by the boundary's name: one of the
+// Boundary constants, or one a later release names.
 type Speaks map[string]Range
+
+// The boundaries' names, which never change: they are in signed release records' needs and in every
+// answerer's speaks, and an answerer before version 2 reads a name in lower case and digits joined by
+// a dash alone (D785 §4). The web's compat.ts names them too, and both are held to the twin fixture
+// testdata/boundaries.json: TestBoundaries_AreTheTwinFixturesNames.
+const (
+	// BoundaryAPI is the major the API's prefix names.
+	BoundaryAPI = "api"
+	// BoundaryLoader is the major of the discovery's loader interface a built client speaks.
+	BoundaryLoader = "loader"
+	// BoundaryDiscoveryCore is the major of the protocol between a discovery and a core.
+	BoundaryDiscoveryCore = "discovery-core"
+	// BoundaryProtocol is the core's protocol version (D675 §4).
+	BoundaryProtocol = "protocol"
+	// BoundaryTogether is the protocol's range under the name askers before D675 know, kept for them.
+	BoundaryTogether = "together"
+)
+
+// GreasePrefix begins a boundary no answerer ever names: an asker names one, "grease-<n>:0-0", beside
+// what it speaks, so that an answerer that refuses or misjudges a question naming a boundary it does
+// not know is found by its first asker, not by the first release that adds a boundary (D785 §4).
+const GreasePrefix = "grease-"
 
 // Verdict is which side, if either, is too old for the other.
 type Verdict string
@@ -68,8 +97,10 @@ const (
 // Question is what an asker says of itself: the version of the answer it expects, its role, its
 // release and what it speaks. Speaks is nil when the asker said none, or nothing readable.
 type Question struct {
-	Compat int
-	Role   Role
+	// AnswerVersion is the version of the answer to write: the one the asker named where this
+	// package writes it, and Version otherwise.
+	AnswerVersion int
+	Role          Role
 	// Name is the asker's codebase's name (D675 §6), "orpheum-web"; empty for none said.
 	Name    string
 	Release string
@@ -79,17 +110,42 @@ type Question struct {
 // boundaryName is a boundary's name as a question may spell it.
 var boundaryName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
-// QuestionOf reads a question from a GET's query: compat, role, name, release and speaks
-// ("api:1-1,loader:1-1"). Nothing in it is an error: a field missing or malformed is read as
-// unsaid, and a version of the answer that is none or unknown as Version.
+// QuestionOf reads a question from a GET's query: answerVersion, or where it has none version 1's
+// compat; role, name, release and speaks ("api:1-1,loader:1-1"). Nothing in it is an error: a field
+// missing or malformed is read as unsaid, and a version of the answer that is none or unknown as
+// Version.
 func QuestionOf(query url.Values) Question {
-	return Question{
-		Compat:  answerVersionOf(query.Get("compat")),
-		Role:    roleOf(query.Get("role")),
-		Name:    query.Get("name"),
-		Release: query.Get("release"),
-		Speaks:  speaksOf(query.Get("speaks")),
+	asked := query.Get(CompatKey)
+	if query.Has(AnswerVersionKey) {
+		asked = query.Get(AnswerVersionKey)
 	}
+	return Question{
+		AnswerVersion: answerVersionOf(asked),
+		Role:          roleOf(query.Get("role")),
+		Name:          query.Get("name"),
+		Release:       query.Get("release"),
+		Speaks:        speaksOf(query.Get("speaks")),
+	}
+}
+
+// QueryOf is question as an asker of this release writes it into a GET's query: asking for Version,
+// the newest this package reads, and naming the grease boundary grease beside what it speaks
+// (GreasePrefix). The question's own AnswerVersion is not read.
+func QueryOf(question Question, grease int) url.Values {
+	speaks := make([]string, 0, len(question.Speaks)+1)
+	for _, name := range slices.Sorted(maps.Keys(question.Speaks)) {
+		versions := question.Speaks[name]
+		speaks = append(speaks, name+":"+strconv.Itoa(versions.Oldest())+"-"+strconv.Itoa(versions.Newest()))
+	}
+	speaks = append(speaks, GreasePrefix+strconv.Itoa(grease)+":0-0")
+	query := url.Values{
+		AnswerVersionKey: {strconv.Itoa(Version)}, "role": {string(question.Role)},
+		"release": {question.Release}, "speaks": {strings.Join(speaks, ",")},
+	}
+	if question.Name != "" {
+		query.Set("name", question.Name)
+	}
+	return query
 }
 
 // answerVersionOf is the version of the answer text names when this package writes it, and

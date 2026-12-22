@@ -46,8 +46,13 @@ func (input *StartInput) Resolve(ctx huma.Context) []error {
 
 // StartBody is the start's answer: each part as its own endpoint answers it.
 type StartBody struct {
-	// Compat is the compatibility answer, as GET /compat answers the question the query asked.
-	Compat compat.AnswerV1 `json:"compat"`
+	// Compat is the compatibility answer in version 1, for a question asking version 1; absent for
+	// one asking another, which CompatibilityAnswer answers (D785 §2).
+	Compat *compat.AnswerV1 `json:"compat,omitempty"`
+	// CompatibilityAnswer is the compatibility answer in version 2, as GET /compat answers the
+	// question the query asked, for a question asking version 2, naming none or naming one this core
+	// does not know; absent for one asking version 1.
+	CompatibilityAnswer *compat.AnswerV2 `json:"compatibilityAnswer,omitempty"`
 	// ClientManifest is GET /client-manifest's answer; absent where that answers 404.
 	ClientManifest *ClientManifestBody `json:"clientManifest,omitempty"`
 	// ClientPage is the client's index.html, the bytes "/" serves, in unpadded base64url as the
@@ -124,7 +129,16 @@ func (server *Server) start(ctx context.Context, input *StartInput) (*StartOutpu
 		return nil, newError(http.StatusNotFound, CodeNotFound, "this server answers no start")
 	}
 	output := &StartOutput{}
-	output.Body.Compat = compat.AnswerOf(input.question, *server.compatStatement, server.compatWords)
+	answer := compat.AnswerOf(input.question, *server.compatStatement, server.compatWords)
+	server.countAsker(ctx, input.question)
+	switch input.question.AnswerVersion {
+	case 1:
+		written := compat.AnswerV1Of(answer)
+		output.Body.Compat = &written
+	default:
+		written := compat.AnswerV2Of(answer)
+		output.Body.CompatibilityAnswer = &written
+	}
 	if manifest, isSigned := server.signedClientManifest(dependencies); isSigned {
 		output.Body.ClientManifest = &manifest
 	}

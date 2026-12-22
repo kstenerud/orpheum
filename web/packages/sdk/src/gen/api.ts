@@ -3284,6 +3284,19 @@ export interface components {
             verdict: string;
             words: string;
         };
+        AnswerV2: {
+            /** Format: int64 */
+            answerVersion: number;
+            name?: string;
+            recoveryUrl: string;
+            release: string;
+            role: string;
+            speaks: {
+                [key: string]: number[] | null;
+            };
+            verdict: string;
+            verdictMessage: string;
+        };
         ArtBody: {
             backdropSha256?: string;
             /** @description A film's or series' 16:9 picture when it has no poster, shown above the mark of a missing poster; an other video's, shown alone (D496): GET /bytes/art/{sourceSha256}/landscape-s.webp */
@@ -6515,7 +6528,8 @@ export interface components {
         StartBody: {
             clientManifest?: components["schemas"]["ClientManifestBody"];
             clientPage?: string;
-            compat: components["schemas"]["AnswerV1"];
+            compat?: components["schemas"]["AnswerV1"];
+            compatibilityAnswer?: components["schemas"]["AnswerV2"];
             /** @description A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows */
             firstRead?: string;
         };

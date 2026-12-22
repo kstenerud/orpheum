@@ -45,8 +45,10 @@
 //     anyone, signed in or not, any origin, in words naming which side is too old (D586 §3, §6); the
 //     API's major it says is the one Prefix names, and the loader interface beside it the one its
 //     built-in client's build names (D586 §9). The asker's name and release are logged at the debug
-//     level, capped as a hello's claims are (D675 §6). TestCompat_AnsweredWithoutSignIn,
-//     TestCompat_TheCoreLogsTheAskersClaimsCapped,
+//     level, capped as a hello's claims are (D675 §6), and askers are counted by the version they
+//     asked, their role and their release, each kind logged at the info level at its first and each
+//     doubling (D785 §3). TestCompat_AnsweredWithoutSignIn,
+//     TestCompat_TheCoreLogsTheAskersClaimsCapped, TestCompat_TheCoreCountsAskersByVersionRoleAndRelease,
 //     TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease,
 //     TestCompat_TheCoreSpeaksTheAPIItsPrefixNames,
 //     TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks.
@@ -58,7 +60,10 @@
 //     not know gets no first read, and a part that cannot be read is left out for the client to read.
 //     The first read travels as bytes the loader hands on unread (D723 §2). The core names the screen
 //     of an address as the client's router does, by testdata/start-screens.json, which the client's
-//     twin test reads too (D723 §3, D642). TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo,
+//     twin test reads too (D723 §3, D642). The compatibility answer is in the version the question
+//     asks, under that version's key: compat for version 1, compatibilityAnswer for version 2 (D785
+//     §2). TestStart_AnswersTheCompatibilityQuestionInTheVersionItAsks,
+//     TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo,
 //     TestStart_TheFirstReadIsMeWithTheShellAndHomeAsTheirEndpointsAnswer,
 //     TestStart_ATitlesOrASeriesPageCarriesTheItemAsGetItemsAnswersIt,
 //     TestStart_SaysTheCastThisDeviceSendsAndTheSessionsAsMeTogetherDoes,
