@@ -15,6 +15,7 @@ import type { KeptPath } from "./kept-path.ts";
 import { StartRefusedPage } from "./client-failed.tsx";
 import { ClientFailedPage, clientFailedText } from "./loader-client-failed.tsx";
 import { PathRefusedNote } from "./loader-path-refused.tsx";
+import { refusalOf } from "./compat-asked.ts";
 import { ClientRefused } from "./loader-run-client.ts";
 import type { Session } from "./session.ts";
 import { tellCoreLog } from "./loader-core-log.ts";
@@ -127,7 +128,7 @@ export async function failedToRun(
   const { at, kept, session } = over;
   if (cause instanceof ClientRefused && cause.answer !== undefined) {
     kept.close();
-    showClientRefused(at, cause.answer, cause.message);
+    showClientRefused(at, refusalOf("loader", cause.answer), cause.message);
     return;
   }
   const isReloading = await reloadOnceWhenUncontrolled(cause, {

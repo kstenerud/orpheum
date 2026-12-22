@@ -129,13 +129,13 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
       async (request) =>
         new URL(request.url).pathname === compatPath
           ? Response.json({
-              compat: 1,
+              answerVersion: 2,
               role: "core",
               release: "v9.9.9",
               speaks: { loader: [2, 2] },
               verdict,
-              words: `the core's words for ${verdict}`,
-              recover: "https://example.invalid/how",
+              verdictMessage: `the core's words for ${verdict}`,
+              recoveryUrl: "https://example.invalid/how",
             })
           : await served.send(request);
     const outcomes: string[] = [];
@@ -147,7 +147,7 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
       } catch (problem: unknown) {
         outcomes.push(
           problem instanceof ClientRefused
-            ? `${verdict}: ${problem.reason}, ${problem.answer?.words ?? "no words"}`
+            ? `${verdict}: ${problem.reason}, ${problem.answer?.verdictMessage ?? "no words"}`
             : `${verdict}: failed`,
         );
       }
@@ -233,13 +233,13 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
 /** The core's answer to the question, with verdict. */
 function compatAnswering(verdict: string): Record<string, unknown> {
   return {
-    compat: 1,
+    answerVersion: 2,
     role: "core",
     release: "v9.9.9",
     speaks: { loader: [2, 2] },
     verdict,
-    words: `the core's words for ${verdict}`,
-    recover: "",
+    verdictMessage: `the core's words for ${verdict}`,
+    recoveryUrl: "",
   };
 }
 
@@ -374,6 +374,35 @@ describe("the core's client, from the core's one start (D723)", () => {
     }
     expect(outcomes).toEqual(["unsigned", "pageChanged", "refusedVersion", "incompatible"]);
     expect(heard.told).toEqual([]);
+  });
+
+  it("reads the start of a core before version 2, its answer of version 1 under compat (D785 §2)", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const outcomes: string[] = [];
+    for (const verdict of ["ok", "askerTooOld"]) {
+      const before = {
+        compat: 1,
+        role: "core",
+        release: "v0.9.0",
+        speaks: { loader: [2, 2] },
+        verdict,
+        words: `the core's words for ${verdict}`,
+        recover: "",
+      };
+      const send = coreStarting(served, { compat: before, asked: [] });
+      try {
+        await checkedClient(partsOf({ ...served, send }, heard));
+        outcomes.push("ran");
+      } catch (problem: unknown) {
+        outcomes.push(
+          problem instanceof ClientRefused
+            ? `${problem.reason}: ${problem.answer?.verdictMessage ?? "no words"}`
+            : String(problem),
+        );
+      }
+    }
+    expect(outcomes).toEqual(["ran", "incompatible: the core's words for askerTooOld"]);
   });
 });
 

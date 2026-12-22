@@ -2,24 +2,48 @@
 
 /**
  * The one question that never changes (D586 §3, §6, §7): "are we compatible?", asked of a core or
- * a discovery before anything else. The asker says its role, its release and the range it speaks
- * on each boundary; the answer says which side, if either, is too old, in words to show and a link
- * to recover by. The answer is read leniently, as the oldest asker must read the newest answerer:
- * a key it does not know is passed over and a verdict it does not know is read as unknown. Go's
- * discovery/compat is the answering side, and its golden the answer's frozen shape.
+ * a discovery before anything else. The asker says the version of the answer it reads, its role, its
+ * release and the range it speaks on each boundary; the answer says which side, if either, is too
+ * old, in words to show and a link to recover by. An answerer answers in the version asked, so this
+ * reader reads every version up to its own, each by its own reader (D785 §1): leniently, as the
+ * oldest asker must read the newest answerer, a key it does not know passed over and a verdict it
+ * does not know read as unknown. Go's discovery/compat is the answering side, and its goldens each
+ * version's frozen shape.
  */
 
 /** Where every core and discovery answers the question, outside every versioned prefix. */
 export const compatPath = "/.well-known/orpheum/compat";
 
-/** The version of the answer this reader expects. */
-const compatVersion = 1;
+/**
+ * The newest version of the answer this reader reads, which it asks for (D785 §1). Every version
+ * from 1 to it has its reader below and its golden beside Go's; raising it without either fails
+ * compat.test.ts.
+ */
+export const compatVersion = 2;
+
+/**
+ * The boundaries' names, which never change (D785 §4), held to Go's by the twin fixture
+ * discovery/compat/testdata/boundaries.json.
+ */
+export const compatBoundaries = {
+  api: "api",
+  discoveryCore: "discovery-core",
+  loader: "loader",
+  protocol: "protocol",
+  together: "together",
+} as const;
+
+/**
+ * The prefix of the boundary every question names and no answerer speaks, "grease-<n>:0-0", so an
+ * answerer that refuses a boundary it does not know is found before a real new one is (D785 §4).
+ */
+export const compatGreasePrefix = "grease-";
 
 /** What an asker is. */
 export type CompatRole = "web-client" | "loader" | "native" | "core";
 
 /** Which side, if either, is too old for the other: what the answering side judged. */
-type CompatVerdict = "ok" | "askerTooOld" | "answererTooOld" | "unknown";
+export type CompatVerdict = "ok" | "askerTooOld" | "answererTooOld" | "unknown";
 
 /** The versions of one boundary a side speaks, its oldest and its newest, both included. */
 type CompatRange = readonly [oldest: number, newest: number];
@@ -36,11 +60,11 @@ export interface CompatQuestion {
   readonly speaks: CompatSpeaks;
 }
 
-/** The answerer's answer: what it is, its verdict, and what to show a person. */
+/** The answerer's answer, in the newest shape whichever version it came in. */
 export interface CompatAnswered {
   readonly kind: "answered";
-  /** The version of the answer, which the answerer names. */
-  readonly compat: number;
+  /** The version of the answer the answerer names. */
+  readonly answerVersion: number;
   /** What the answerer is: "core" or "discovery", or one this reader does not know. */
   readonly role: string;
   /** The answerer's codebase's name (D675 §6), "orpheum-core"; absent when it says none, as Go omits it. */
@@ -48,10 +72,10 @@ export interface CompatAnswered {
   readonly release: string;
   readonly speaks: CompatSpeaks;
   readonly verdict: CompatVerdict;
-  /** What to tell the person, in the answerer's words. */
-  readonly words: string;
+  /** What to tell the person, in the answerer's words: what to show where the asker has none. */
+  readonly verdictMessage: string;
   /** The link they recover by; empty for none. */
-  readonly recover: string;
+  readonly recoveryUrl: string;
 }
 
 /** The question could not be asked, or what came back was no answer: an answerer older than it. */
@@ -77,16 +101,25 @@ function verdictOf(text: unknown): CompatVerdict {
   return verdicts.find((verdict) => verdict === text) ?? "unknown";
 }
 
+/** A grease boundary's number: any, so no answerer can come to expect one. */
+function greaseNumber(): number {
+  return (crypto.getRandomValues(new Uint16Array(1))[0] ?? 0) % 1000;
+}
+
 /**
  * The question as the answerer reads it from a GET's query: GET /compat's, and the core's start's
- * beside its own keys (D723 §1).
+ * beside its own keys (D723 §1). It asks for compatVersion under answerVersion, which an answerer
+ * reads before version 1's compat (D785 §2), and names a grease boundary beside the asker's own.
  */
-export function compatQueryOf(question: CompatQuestion): string {
-  const speaks = Object.entries(question.speaks)
-    .map(([name, [oldest, newest]]) => `${name}:${String(oldest)}-${String(newest)}`)
-    .join(",");
+export function compatQueryOf(question: CompatQuestion, grease: number = greaseNumber()): string {
+  const speaks = [
+    ...Object.entries(question.speaks).map(
+      ([name, [oldest, newest]]) => `${name}:${String(oldest)}-${String(newest)}`,
+    ),
+    `${compatGreasePrefix}${String(grease)}:0-0`,
+  ].join(",");
   return new URLSearchParams({
-    compat: String(compatVersion),
+    answerVersion: String(compatVersion),
     role: question.role,
     ...(question.name === undefined ? {} : { name: question.name }),
     release: question.release,
@@ -142,26 +175,58 @@ function textOf(text: unknown): string {
   return typeof text === "string" ? text : "";
 }
 
+/** The keys each version names the words and the link by: what its reader reads them from. */
+interface VersionKeys {
+  readonly verdictMessage: string;
+  readonly recoveryUrl: string;
+}
+
 /**
- * The answer body says, read leniently: keys it does not know passed over, a verdict it does not
- * know read as unknown, a field missing or of another type read as empty. Undefined when body is
- * not a JSON object at all.
+ * Every version this reader reads, by its number: version 1 said the words as "words" and the link
+ * as "recover" (D586 §7); version 2 as "verdictMessage" and "recoveryUrl" (D785 §2). A new version
+ * adds its reader here.
+ */
+export const compatReaders: Readonly<Record<number, VersionKeys>> = {
+  1: { verdictMessage: "words", recoveryUrl: "recover" },
+  2: { verdictMessage: "verdictMessage", recoveryUrl: "recoveryUrl" },
+};
+
+/**
+ * The version an answer names: answerVersion, else version 1's compat, else 1, as an answer
+ * before the version was named would be.
+ */
+function versionNamed(answer: ReadonlyMap<string, unknown>): number {
+  const named = answer.get("answerVersion");
+  const compat = answer.get("compat");
+  if (isVersion(named)) {
+    return named;
+  }
+  return isVersion(compat) ? compat : 1;
+}
+
+/**
+ * The answer body says, read by the reader of the version it names, leniently: keys it does not
+ * know passed over, a verdict it does not know read as unknown, a field missing or of another type
+ * read as empty, a version newer than this reader's read by its newest. Undefined when body is not
+ * a JSON object at all.
  */
 export function compatAnswerOf(body: unknown): CompatAnswered | undefined {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return undefined;
   }
   const answer = new Map<string, unknown>(Object.entries(body));
-  const compat = answer.get("compat");
+  const answerVersion = versionNamed(answer);
+  const keys = compatReaders[answerVersion] ?? compatReaders[compatVersion];
+  const name = textOf(answer.get("name"));
   return {
     kind: "answered",
-    compat: isVersion(compat) ? compat : compatVersion,
+    answerVersion,
     role: textOf(answer.get("role")),
-    ...(textOf(answer.get("name")) === "" ? {} : { name: textOf(answer.get("name")) }),
+    ...(name === "" ? {} : { name }),
     release: textOf(answer.get("release")),
     speaks: speaksOf(answer.get("speaks")),
     verdict: verdictOf(answer.get("verdict")),
-    words: textOf(answer.get("words")),
-    recover: textOf(answer.get("recover")),
+    verdictMessage: textOf(keys === undefined ? undefined : answer.get(keys.verdictMessage)),
+    recoveryUrl: textOf(keys === undefined ? undefined : answer.get(keys.recoveryUrl)),
   };
 }

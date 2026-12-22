@@ -16,14 +16,18 @@ import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 /** D586's answer of a core that says the page is too old, in its own words. */
 const pageTooOld: CompatResult = {
   kind: "answered",
-  compat: 1,
+  answerVersion: 2,
   role: "core",
   release: "v0.9.0",
   speaks: { api: [1, 1], protocol: [7, 7] },
   verdict: "askerTooOld",
-  words: "This page is older than the server. Reload it, or update the app.",
-  recover: "",
+  verdictMessage: "This page is older than the server. Reload it, or update the app.",
+  recoveryUrl: "",
 };
+
+/** What the page says for that answer: its own words, not the core's (D785 §4). */
+const pageTooOldWords =
+  "This page is older than this server can work with. Reload it to get the server's own.";
 
 let mounted: Mounted | undefined;
 beforeEach(() => {
@@ -68,7 +72,7 @@ describe("the page's live connection refused for its version (D675 §9–10)", (
     pageOf(undefined, pageTooOld);
     mounted = await mount(<Live isConnected={false} refusalReason="versionMismatch" />);
     await settleUntil(() => currentNotice() !== undefined);
-    expect(currentNotice()?.text).toBe(pageTooOld.words);
+    expect(currentNotice()?.text).toBe(pageTooOldWords);
   });
 
   it("says the versions differ where D586's message gives no words", async () => {

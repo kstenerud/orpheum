@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { apiPrefix } from "@orpheum/sdk/client";
-import { compatPath, type CompatResult } from "@orpheum/sdk/compat";
+import {
+  compatPath,
+  type CompatAnswered,
+  type CompatResult,
+  type CompatVerdict,
+} from "@orpheum/sdk/compat";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { coreProtocolVersion } from "@orpheum/sdk/together";
 import { describe, expect, it } from "vitest";
@@ -13,6 +18,8 @@ import {
   compatWaitMs,
   loaderSpeaks,
   ownOriginSpeaks,
+  refusalOf,
+  refusalWords,
   startedUnlessRefused,
   type CompatTimers,
 } from "./compat-asked.ts";
@@ -24,13 +31,13 @@ function coreAnswering(verdict: string, asked: URL[] = []): FetchRequest {
     asked.push(new URL(request.url));
     return Promise.resolve(
       Response.json({
-        compat: 1,
+        answerVersion: 2,
         role: "core",
         release: "v9.9.9",
         speaks: {},
         verdict,
-        words: `the core's words for ${verdict}`,
-        recover: "",
+        verdictMessage: `the core's words for ${verdict}`,
+        recoveryUrl: "",
       }),
     );
   };
@@ -113,7 +120,7 @@ describe("the client on the core's own origin, which asks before its first API c
     const did: string[] = [];
     await startedUnlessRefused(asked, {
       start: () => did.push("started"),
-      refused: (answer) => did.push(`refused: ${answer.words}`),
+      refused: (answer) => did.push(`refused: ${answer.verdictMessage}`),
       failed: (problem) => did.push(`failed: ${String(problem)}`),
     });
     return did;
@@ -147,5 +154,49 @@ describe("the client on the core's own origin, which asks before its first API c
       failed: (problem) => did.push(`failed: ${String(problem)}`),
     });
     expect(did).toEqual(["failed: Error: drawn wrong"]);
+  });
+});
+
+describe("the words a refusal is said in (D785 §4)", () => {
+  /** A core's answer of verdict, in its own words. */
+  function answered(verdict: CompatVerdict, over: Partial<CompatAnswered> = {}): CompatAnswered {
+    return {
+      kind: "answered",
+      answerVersion: 2,
+      role: "core",
+      release: "v9.9.9",
+      speaks: {},
+      verdict,
+      verdictMessage: "the answerer's own words",
+      recoveryUrl: "https://example.invalid/how",
+      ...over,
+    };
+  }
+
+  it.each([
+    ["web-client", "askerTooOld", "This page is older than this server can work with."],
+    ["loader", "askerTooOld", "The site this server was opened through is older than the server"],
+    ["web-client", "answererTooOld", "This server runs v9.9.9, older than this page works with."],
+    ["loader", "answererTooOld", "This server runs v9.9.9, older than this page works with."],
+  ] as const)("says a %s's refusal for %s in the page's own words", (asker, verdict, words) => {
+    expect(refusalWords(asker, answered(verdict))).toContain(words);
+    expect(refusalWords(asker, answered(verdict))).not.toContain("the answerer's own words");
+  });
+
+  it("says in the answerer's words what the page has no words for", () => {
+    expect(refusalWords("web-client", answered("unknown"))).toBe("the answerer's own words");
+    expect(refusalWords("native", answered("askerTooOld"))).toBe("the answerer's own words");
+    expect(refusalWords("web-client", answered("askerTooOld", { role: "discovery" }))).toBe(
+      "the answerer's own words",
+    );
+    expect(refusalWords("web-client", answered("answererTooOld", { release: "" }))).toBe(
+      "the answerer's own words",
+    );
+  });
+
+  it("keeps the answerer's way to recover", () => {
+    expect(refusalOf("loader", answered("askerTooOld")).recover).toBe(
+      "https://example.invalid/how",
+    );
   });
 });

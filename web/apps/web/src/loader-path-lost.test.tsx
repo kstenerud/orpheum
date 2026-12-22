@@ -379,13 +379,13 @@ describe("a core that refuses this loader before its client runs (D586 §6)", ()
     let shown: JSX.Element | undefined;
     const refused = new ClientRefused("incompatible", "The loader asked the server.", {
       kind: "answered",
-      compat: 1,
+      answerVersion: 2,
       role: "core",
       release: "v9.0.0",
       speaks: {},
       verdict: "askerTooOld",
-      words: "The site is too old for this server.",
-      recover: "https://example.invalid/how",
+      verdictMessage: "The site is too old for this server.",
+      recoveryUrl: "https://example.invalid/how",
     });
     await failedToRun(refused, {
       at: {
@@ -406,7 +406,9 @@ describe("a core that refuses this loader before its client runs (D586 §6)", ()
       throw new Error("no page was shown");
     }
     const page = await mount(shown);
-    expect(page.container.textContent).toContain("The site is too old for this server.");
+    expect(page.container.textContent).toContain(
+      "The site this server was opened through is older than the server can work with",
+    );
     expect(page.container.textContent).toContain("The loader asked the server.");
     expect(page.container.querySelector("a")?.getAttribute("href")).toBe(
       "https://example.invalid/how",

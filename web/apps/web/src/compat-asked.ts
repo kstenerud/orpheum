@@ -12,6 +12,7 @@
 import { apiPrefix } from "@orpheum/sdk/client";
 import {
   askCompat,
+  compatBoundaries,
   type CompatAnswered,
   type CompatQuestion,
   type CompatResult,
@@ -21,6 +22,8 @@ import {
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { coreProtocolVersion } from "@orpheum/sdk/together";
 
+import type { StartRefusal } from "./client-not-started.ts";
+import { i18n } from "./i18n.ts";
 import { loaderMajor } from "./loader-interface.ts";
 import { buildOfPage } from "./page-build.ts";
 
@@ -35,8 +38,8 @@ export const apiMajor: number = Number(apiPrefix.slice("/api/v".length));
  * and the API it reads the client's manifest by.
  */
 export const loaderSpeaks: CompatSpeaks = {
-  loader: [loaderMajor, loaderMajor],
-  api: [apiMajor, apiMajor],
+  [compatBoundaries.loader]: [loaderMajor, loaderMajor],
+  [compatBoundaries.api]: [apiMajor, apiMajor],
 };
 
 /**
@@ -45,8 +48,8 @@ export const loaderSpeaks: CompatSpeaks = {
  * core's own.
  */
 export const ownOriginSpeaks: CompatSpeaks = {
-  api: [apiMajor, apiMajor],
-  protocol: [coreProtocolVersion, coreProtocolVersion],
+  [compatBoundaries.api]: [apiMajor, apiMajor],
+  [compatBoundaries.protocol]: [coreProtocolVersion, coreProtocolVersion],
 };
 
 /**
@@ -131,7 +134,32 @@ export function refusingAnswer(result: CompatResult): CompatAnswered | undefined
 /** What happened, for a person to copy: who asked, and what the core answered. */
 export function refusalHappened(asker: CompatRole, answer: CompatAnswered): string {
   const release = answer.release === "" ? "of an unnamed release" : answer.release;
-  return `The ${asker} asked the server whether they work together; the server, ${release}, answered ${answer.verdict}: ${answer.words}`;
+  return `The ${asker} asked the server whether they work together; the server, ${release}, answered ${answer.verdict}: ${answer.verdictMessage}`;
+}
+
+/**
+ * What to tell the person of a core's answer naming a side too old, asked as asker: in the page's
+ * own words, through its catalogue in its own language, where it knows the verdict and the asker;
+ * the answerer's verdictMessage where it does not, an answerer other than a core, a verdict this
+ * page does not judge or a core naming no release (D785 §4).
+ */
+export function refusalWords(asker: CompatRole, answer: CompatAnswered): string {
+  const isCore = answer.role === "core";
+  if (isCore && answer.verdict === "askerTooOld" && asker === "web-client") {
+    return i18n.t("update.pageTooOld");
+  }
+  if (isCore && answer.verdict === "askerTooOld" && asker === "loader") {
+    return i18n.t("update.loaderTooOld");
+  }
+  if (isCore && answer.verdict === "answererTooOld" && answer.release !== "") {
+    return i18n.t("update.serverTooOld", { release: answer.release });
+  }
+  return answer.verdictMessage;
+}
+
+/** A core's refusal as the could-not-start page says it: refusalWords, and its way to recover. */
+export function refusalOf(asker: CompatRole, answer: CompatAnswered): StartRefusal {
+  return { words: refusalWords(asker, answer), recover: answer.recoveryUrl };
 }
 
 /**

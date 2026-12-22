@@ -45,19 +45,21 @@ const refused = {
 /** D586's answer of a core that says the page is too old, in its own words. */
 const pageTooOld: CompatResult = {
   kind: "answered",
-  compat: 1,
+  answerVersion: 2,
   role: "core",
   release: "v0.9.0",
   speaks: { api: [1, 1], protocol: [7, 7] },
   verdict: "askerTooOld",
-  words: "This page is older than the server. Reload it, or update the app.",
-  recover: "",
+  verdictMessage: "This page is older than the server. Reload it, or update the app.",
+  recoveryUrl: "",
 };
 
 /** D586's answer of a core that speaks the page's version. */
-const versionsAgree: CompatResult = { ...pageTooOld, verdict: "ok", words: "" };
+const versionsAgree: CompatResult = { ...pageTooOld, verdict: "ok", verdictMessage: "" };
 
-const pageTooOldWords = "This page is older than the server. Reload it, or update the app.";
+/** What the page says for pageTooOld: its own words, not the core's (D785 §4). */
+const pageTooOldWords =
+  "This page is older than this server can work with. Reload it to get the server's own.";
 
 beforeEach(() => {
   window.sessionStorage.clear();

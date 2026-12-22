@@ -11,7 +11,7 @@
 import type { CompatResult } from "@orpheum/sdk/compat";
 import type { TFunction } from "i18next";
 
-import { refusingAnswer } from "./compat-asked.ts";
+import { refusalWords, refusingAnswer } from "./compat-asked.ts";
 import { askCompatOfPage } from "./newer-client.ts";
 
 /** The words for a refusal for the version, what failed saying what the page could not do. */
@@ -21,8 +21,9 @@ function wordsOfVersionRefusal(
   t: TFunction,
 ): string {
   const refusing = asked === undefined ? undefined : refusingAnswer(asked);
-  if (refusing !== undefined && refusing.words !== "") {
-    return refusing.words;
+  const words = refusing === undefined ? "" : refusalWords("web-client", refusing);
+  if (words !== "") {
+    return words;
   }
   if (asked?.kind === "answered" && asked.verdict === "ok") {
     return `${failed} ${t("update.refusedBug")}`;

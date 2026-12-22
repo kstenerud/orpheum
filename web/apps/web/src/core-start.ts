@@ -101,7 +101,10 @@ function startAnsweredOf(body: unknown): StartAnswered | undefined {
   if (!isObject(body)) {
     return undefined;
   }
-  const compatBody: unknown = Reflect.get(body, "compat");
+  // The answer in the version asked, under the key of its version (D785 §2): compatibilityAnswer
+  // from version 2; compat from a core before it, which answers version 1 whatever is asked.
+  const newer: unknown = Reflect.get(body, "compatibilityAnswer");
+  const compatBody: unknown = newer === undefined ? Reflect.get(body, "compat") : newer;
   const compat = isObject(compatBody) ? compatAnswerOf(compatBody) : undefined;
   const manifest = manifestOf(Reflect.get(body, "clientManifest"));
   const pageText = optionalText(Reflect.get(body, "clientPage"));

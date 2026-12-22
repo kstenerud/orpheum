@@ -77,6 +77,14 @@ export const enUpdate = {
     versionsDiffer:
       "This page and the server are different versions, and one of them needs updating.",
     refusedBug: "This is a bug, and has been logged.",
+    // A core's answer naming a side too old, in the page's own words where it knows the verdict and
+    // who asked; the core's own words where it does not (D785 §4).
+    pageTooOld:
+      "This page is older than this server can work with. Reload it to get the server's own.",
+    loaderTooOld:
+      "The site this server was opened through is older than the server can work with, and needs updating first. Tell the person who runs your server.",
+    serverTooOld:
+      "This server runs {{release}}, older than this page works with. Ask the person who runs it to update it.",
     // A Cast receiver, refused for its version, ended the cast; casting again loads it afresh (D675
     // §9). With the update words, as a cast can be refused on any page.
     castStopped: "Casting stopped. Cast again.",

@@ -250,13 +250,13 @@ describe("a screen's code no longer served, as a newer client is", () => {
 describe("a page D586's message, asked as it starts, answers is too old (D675 §9)", () => {
   const pageTooOld: CompatAnswered = {
     kind: "answered",
-    compat: 1,
+    answerVersion: 2,
     role: "core",
     release: "v0.9.0",
     speaks: { api: [1, 1], protocol: [7, 7] },
     verdict: "askerTooOld",
-    words: "This page is older than the server. Reload it, or update the app.",
-    recover: "",
+    verdictMessage: "This page is older than the server. Reload it, or update the app.",
+    recoveryUrl: "",
   };
 
   it("reloads once per build in the tab's one mark, and again once a start was agreed to", () => {

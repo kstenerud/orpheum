@@ -86,8 +86,11 @@ export function coreStarting(
     if (new URL(request.url).pathname !== startPath) {
       return await served.send(request);
     }
+    // Under the key of the answer's version, as a core answers (D785 §2): compatibilityAnswer from
+    // version 2, compat before it.
+    const isNewer = typeof start.compat["answerVersion"] === "number";
     return Response.json({
-      compat: start.compat,
+      [isNewer ? "compatibilityAnswer" : "compat"]: start.compat,
       clientManifest: served.manifestBody,
       clientPage: base64url(new TextEncoder().encode(served.page)),
       ...(start.firstRead === undefined ? {} : { firstRead: start.firstRead }),

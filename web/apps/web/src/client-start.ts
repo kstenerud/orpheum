@@ -32,6 +32,7 @@ import {
   askCoreCompat,
   ownOriginSpeaks,
   refusalHappened,
+  refusalOf,
   startedUnlessRefused,
 } from "./compat-asked.ts";
 import { pageClientName } from "./page-build.ts";
@@ -350,7 +351,7 @@ function startOnOwnOrigin(mountedOn: HTMLElement, views: ClientViews): void {
           return;
         }
         drawStartRefused(parts.root, views, {
-          refusal: answer,
+          refusal: refusalOf("web-client", answer),
           happened: refusalHappened("web-client", answer),
         });
       },
