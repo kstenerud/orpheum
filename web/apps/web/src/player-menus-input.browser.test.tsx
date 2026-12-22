@@ -22,6 +22,7 @@ import { focusedName, isRingShown, tapOn } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { IsAdminContext } from "./is-admin.ts";
+import type { SoundRangeMode } from "./own-sound-keeping.ts";
 
 /** The screens the menus are driven on: a phone upright and on its side, a computer's, a television's. */
 const screens = [
@@ -35,6 +36,8 @@ const screens = [
 interface Noted {
   readonly audio: number[];
   readonly boost: boolean[];
+  /** The dynamic ranges chosen, where 🔊 offers them. */
+  readonly ranges: SoundRangeMode[];
 }
 
 /** The page's ways: a file whose timing is in step, so 🔊 holds This file, an admin's. */
@@ -57,9 +60,20 @@ afterEach(() => {
   window.localStorage.removeItem(limitedNetworkCapKbpsKey);
 });
 
-/** A film of two audio tracks and no subtitles, so 🔊 holds its Sound rows and ⚙ Quality. */
-function tracksNoting(noted: Noted): PlayerTracks {
+/**
+ * A film of two audio tracks and no subtitles, so 🔊 holds its Sound rows and ⚙ Quality; the device's
+ * dynamic ranges too where hasRanges, at Full range.
+ */
+function tracksNoting(noted: Noted, hasRanges: boolean): PlayerTracks {
+  const soundRangeMode = {
+    current: "full",
+    choose: (mode: SoundRangeMode) => {
+      noted.ranges.push(mode);
+    },
+    problem: undefined,
+  } as const;
   return {
+    ...(hasRanges ? { soundRangeMode } : {}),
     subtitles: {
       tracks: [],
       chosenTrackKey: undefined,
@@ -107,15 +121,15 @@ function videoOnTheLadder(): RefObject<HTMLVideoElement | null> {
 }
 
 /** Draws 🔊, 💬 and ⚙ at the screen's bottom right, as the overlay's row ends there. */
-async function drawnOn(screen: (typeof screens)[number]): Promise<Noted> {
+async function drawnOn(screen: (typeof screens)[number], hasRanges = false): Promise<Noted> {
   await page.viewport(screen.width, screen.height);
   forgetSoundOffsetSetInThisTab();
-  const noted: Noted = { audio: [], boost: [] };
+  const noted: Noted = { audio: [], boost: [], ranges: [] };
   mounted = await mount(
     withInputLayer(
       <div style={{ position: "fixed", right: "16px", bottom: "16px", display: "flex" }}>
         <IsAdminContext value>
-          <PlayerTracksContext value={tracksNoting(noted)}>
+          <PlayerTracksContext value={tracksNoting(noted, hasRanges)}>
             <PlayerMenusContext value={ways}>
               <PlayerMenus
                 videoRef={videoOnTheLadder()}
@@ -318,6 +332,48 @@ describe("🔊's Sound, ⚙'s Data saver and 💬, driven by each device (D538, 
       } finally {
         input.stop();
       }
+    });
+
+    it(`chooses a dynamic range from 🔊's drop-down by a remote, its list closing and 🔊 staying open, at ${at}`, async () => {
+      const noted = await drawnOn(screen, true);
+      const input = startInput({ goBack: () => false });
+      try {
+        opener("Sound").focus();
+        await userEvent.keyboard("{Enter}");
+        await expect.poll(() => document.activeElement?.getAttribute("role")).toBe("switch");
+        await userEvent.keyboard("{ArrowDown}");
+        expect(focusedName()).toBe("Full range");
+        await userEvent.keyboard("{Enter}");
+        // Its list opens over 🔊 on the range now (D408 §3).
+        await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(2);
+        await expect.poll(() => focusedName()).toBe("Full range");
+        expect(isRingShown()).toBe(true);
+        expect(isMenuOnScreen()).toBe(true);
+        await userEvent.keyboard("{ArrowDown}");
+        await userEvent.keyboard("{Enter}");
+        expect(noted.ranges).toEqual(["light"]);
+        await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
+        await expect
+          .poll(() => document.activeElement?.getAttribute("aria-haspopup"))
+          .toBe("dialog");
+        expect(document.activeElement?.closest("dialog")).not.toBeNull();
+        await userEvent.keyboard("{Escape}");
+        await closedOnto("Sound");
+      } finally {
+        input.stop();
+      }
+    });
+
+    it(`chooses a dynamic range from 🔊's drop-down by touch, 🔊 staying open, at ${at}`, async () => {
+      const noted = await drawnOn(screen, true);
+      tapOn(opener("Sound"));
+      await expect.poll(() => document.querySelector("dialog[open]")).not.toBeNull();
+      tapOn(row("Full range"));
+      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(2);
+      expect(isMenuOnScreen()).toBe(true);
+      tapOn(row("Night mode"));
+      expect(noted.ranges).toEqual(["night"]);
+      await expect.poll(() => document.querySelectorAll("dialog[open]").length).toBe(1);
     });
   }
 });

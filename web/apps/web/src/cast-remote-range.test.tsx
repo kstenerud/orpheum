@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CasteePlay } from "./play-castee.tsx";
-import { castingRemote, receiverSays, soundOpened } from "./test-castee.tsx";
+import { castingRemote, receiverSays, soundRangesOpened } from "./test-castee.tsx";
 import { click, type Mounted } from "./test-dom.tsx";
 
 /** The receiver's sound as it says it: levelling off, no boosted mix, at range. */
@@ -39,7 +39,7 @@ describe("the receiver's dynamic range on the cast's remote (D598 §3)", () => {
     const page = mounted.container;
     const server = drawn.sockets.session;
     await receiverSays(server, { delivery: "converted", sound: soundAt("full") });
-    await soundOpened(page);
+    await soundRangesOpened(page);
     expect(shown(page).map((each) => each.textContent)).toEqual(
       expect.arrayContaining(["Full range", "Light compression", "Night mode"]),
     );
@@ -54,7 +54,7 @@ describe("the receiver's dynamic range on the cast's remote (D598 §3)", () => {
     mounted = drawn.mounted;
     const page = mounted.container;
     await receiverSays(drawn.sockets.session, { delivery: "converted", sound: soundAt(undefined) });
-    await soundOpened(page);
+    await soundRangesOpened(page);
     expect(shown(page).some((each) => each.textContent === "Night mode")).toBe(false);
   });
 });

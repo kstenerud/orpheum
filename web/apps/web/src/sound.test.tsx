@@ -7,7 +7,7 @@ import { startGateOf } from "@orpheum/sdk/start-gate";
 import type { JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
-import { heldUpright } from "./test-castee.tsx";
+import { heldUpright, soundRangesOpened } from "./test-castee.tsx";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 
 import type { PlaybackDecision } from "./watching.ts";
@@ -590,6 +590,7 @@ async function asAnIphone(test: () => Promise<void>): Promise<void> {
 /** Chooses the range named text, from the one named from, in 🔊's Dynamic range (D774 §8). */
 async function rangeChosen(from: string, text: string): Promise<void> {
   const on = await soundMenu();
+  await soundRangesOpened(on.container);
   expect(on.container.querySelector('dialog [aria-current="true"]')?.textContent).toBe(from);
   await choosing(on, text);
 }

@@ -53,3 +53,14 @@
   background: var(--color-video-control);
   color: var(--color-on-video);
 }
+
+/* In a menu's list, its name at the row's start and its button at the end, as a stepper's are
+   (stepper.css), so 🔊's Dynamic range lines up with Sound timing's (the owner, 2026-12-22). */
+.list-box .route-chooser {
+  display: flex;
+  justify-content: space-between;
+}
+
+.list-box .route-chooser__field {
+  color: inherit;
+}

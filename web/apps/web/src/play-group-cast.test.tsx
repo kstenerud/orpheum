@@ -7,7 +7,7 @@ import "./i18n.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { PlayingOn } from "./cast-dialog.tsx";
-import { openedMenu, soundOpened } from "./test-castee.tsx";
+import { openedMenu, soundOpened, soundRangesOpened } from "./test-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
@@ -240,7 +240,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     const heard: Heard[] = [];
     const { mounted, session } = await castingToTheChromecast(heard, { soundRangeMode: "full" });
     const page = mounted.container;
-    await soundOpened(page);
+    await soundRangesOpened(page);
     expect(shown(page).map((each) => each.textContent)).toEqual(
       expect.arrayContaining(["Full range", "Light compression", "Night mode"]),
     );
@@ -264,7 +264,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
       refused,
     );
     const page = mounted.container;
-    await soundOpened(page);
+    await soundRangesOpened(page);
     await click(shown(page).find((each) => each.textContent === "Night mode"));
     await settleUntil(() => heard.some((each) => each.methodAndPath === "PUT /me/devices/2"));
     await new Promise((resolve) => setTimeout(resolve, 50)); // a sound message would go by now

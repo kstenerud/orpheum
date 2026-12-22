@@ -13,6 +13,7 @@ import { soundOffsetKeptAfterMs } from "./device-sound-offset-keeping.ts";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { buttonNamed, fire, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
+import { soundRangeOpener, soundRangesOpened } from "./test-castee.tsx";
 import { withServices } from "./test-services.tsx";
 import type { SoundRangeMode } from "./own-sound-keeping.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
@@ -126,9 +127,10 @@ function press(on: Mounted, name: string): void {
   });
 }
 
-/** The open menu's choice whose text is text, else undefined. */
+/** The open menu's choice whose text is text, else undefined: not a drop-down's button showing it. */
 function choiceNamed(on: Mounted, text: string): HTMLElement | undefined {
-  return [...on.container.querySelectorAll<HTMLElement>('dialog .list-box [role="button"]')].find(
+  const choices = 'dialog .list-box [role="button"]:not(.route-chooser__button)';
+  return [...on.container.querySelectorAll<HTMLElement>(choices)].find(
     (each) => each.textContent === text,
   );
 }
@@ -210,7 +212,9 @@ async function rangeMenuOpen(
       servedBy({ "PUT /me/preferences": [204, undefined], "GET /files/3/waits": [200, {}] }, heard),
     ),
   );
-  return await soundOpened(mounted);
+  const on = await soundOpened(mounted);
+  await soundRangesOpened(on.container);
+  return on;
 }
 
 describe("🔊's dynamic range (D336 §2, §5, D774 §8; R61)", () => {
@@ -234,6 +238,17 @@ describe("🔊's dynamic range (D336 §2, §5, D774 §8; R61)", () => {
     const on = await rangeMenuOpen("light", vi.fn(), []);
     expect(choiceNamed(on, "Light compression")?.getAttribute("aria-current")).toBe("true");
     expect(on.container.querySelectorAll('dialog [aria-current="true"]')).toHaveLength(1);
+  });
+
+  it("is a drop-down beside its name showing the range now, a choice closing its list and leaving 🔊 open (the owner, 2026-12-22)", async () => {
+    const on = await rangeMenuOpen("full", vi.fn(), []);
+    const opener = soundRangeOpener(on.container);
+    expect(opener?.textContent).toBe("Full range");
+    expect(on.container.querySelector(".route-chooser__field")?.textContent).toBe("Dynamic range");
+    await fire(choiceNamed(on, "Night mode"), new MouseEvent("click", { bubbles: true }));
+    expect(soundOpener(on)?.getAttribute("aria-expanded")).toBe("true");
+    expect(soundRangeOpener(on.container)?.getAttribute("aria-expanded")).toBe("false");
+    expect(soundRangeOpener(on.container)?.textContent).toBe("Night mode");
   });
 
   it("is not offered where the page asks for no film again at another range", async () => {

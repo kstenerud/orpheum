@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { choosing, opened, openedSubmenu, places } from "./test-player-menus.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
-import { heldUpright } from "./test-castee.tsx";
+import { heldUpright, soundRangesOpened } from "./test-castee.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
@@ -230,6 +230,7 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
       group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
     });
     await opened(mounted, "Sound");
+    await soundRangesOpened(mounted.container);
     await choosing(mounted, "Night mode");
     await settleUntil(() => (kept.plays ?? []).length === 2);
     const soundsAsked = (kept.plays ?? []).map((body) => {

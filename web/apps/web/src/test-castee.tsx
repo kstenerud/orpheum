@@ -47,6 +47,24 @@ export async function soundOpened(page: Element): Promise<void> {
   await click(opener);
 }
 
+/**
+ * Opens 🔊, then its Dynamic range's drop-down (sound-menu.tsx) where it is drawn and not open: the
+ * ranges are its list's choices.
+ */
+export async function soundRangesOpened(page: Element): Promise<void> {
+  await soundOpened(page);
+  const opener = soundRangeOpener(page);
+  if (opener === null || opener.getAttribute("aria-expanded") === "true") {
+    return;
+  }
+  await click(opener);
+}
+
+/** 🔊's Dynamic range's drop-down's button, showing the range now; null where 🔊 has none. */
+export function soundRangeOpener(page: Element): HTMLElement | null {
+  return page.querySelector<HTMLElement>("dialog .route-chooser__button[aria-haspopup]");
+}
+
 /** The cast's session saying its receiver, leading it, plays as playback says. */
 export async function receiverSays(
   server: ReturnType<typeof liveAndSession>["session"],

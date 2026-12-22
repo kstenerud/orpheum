@@ -7,7 +7,8 @@ import type { JSX, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FileSoundOffsetEntries } from "./file-sound-offset.tsx";
-import { ListEntry, ListNote, ListOption } from "./list-box.tsx";
+import { ListEntry, ListNote } from "./list-box.tsx";
+import { ValueChooser } from "./route-chooser.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { BoostBox } from "./sound.tsx";
 import type { FileOffsetOf } from "./sound-delay.tsx";
@@ -88,27 +89,27 @@ export function SoundRows(props: {
 }
 
 /**
- * 🔊's Dynamic range (D336 §2, §5, D774 §8): its heading over the ranges, the device's own marked,
- * and what failed in keeping the last one chosen; a cast's remote's too, over its receiver's range
- * (D598 §3). A range chosen closes 🔊, as any choice closes its pop-up.
+ * 🔊's Dynamic range (D336 §2, §5, D774 §8): a drop-down of the ranges beside its name, the device's
+ * own the one it shows (the owner, 2026-12-22: "The dynamic range should be a drop down"), and what
+ * failed in keeping the last one chosen; a cast's remote's too, over its receiver's range (D598 §3).
+ * Opening it and choosing in it leave 🔊 open: its own list closes at a choice, as any drop-down's.
  */
 export function SoundRangeModeEntries(props: { readonly state: SoundRangeModeState }): JSX.Element {
   const { t } = useTranslation();
   const { current, choose, problem } = props.state;
   return (
     <>
-      <SoundHeading text={t("play.soundRangeMode.menu")} />
-      {soundRangeModes.map((soundRangeMode) => (
-        <ListOption
-          key={soundRangeMode}
-          isCurrent={soundRangeMode === current}
-          onChoose={() => {
-            choose(soundRangeMode);
-          }}
-        >
-          {t(`play.soundRangeMode.${soundRangeMode}`)}
-        </ListOption>
-      ))}
+      <ListEntry isKeptOpen isInsetAsChoices>
+        <ValueChooser
+          fieldLabel={t("play.soundRangeMode.menu")}
+          choices={soundRangeModes.map((soundRangeMode) => ({
+            value: soundRangeMode,
+            label: t(`play.soundRangeMode.${soundRangeMode}`),
+          }))}
+          current={current}
+          onChoose={choose}
+        />
+      </ListEntry>
       {problem === undefined ? null : (
         <ListNote>
           <StatusNote told={{ kind: "problem", text: problem }} />
