@@ -197,6 +197,23 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F19 — `make check-pr-failed`'s test-browser step, `npm ci` in `.git/check-pr/tree/web`
+
+**Seen as:** `npm error EEXIST: file already exists, symlink '../../apps/web' ->
+'…/.git/check-pr/tree/web/node_modules/@orpheum/web'` from `web-deps` (Makefile:321), the step
+failing in 7 s before any test ran.
+
+**Occurrences:**
+- 2026-12-22 13:40 UTC, `make check-pr-failed` on main after the probe rounding fix, re-running
+  test-browser with web-lint-full, test-integration and the rest beside it in the same tree.
+
+**Cause, read:** `check-pr` installs once before its steps fork (`check-pr-locked: browsers`,
+which runs `web-deps`); `check-pr-failed` has no such prerequisite, so its parallel steps that
+need the web (test-browser, web-lint-full) each ran `npm ci` in a fresh tree at once.
+
+**Next step:** give `check-pr-failed` the same `browsers` prerequisite under the lock. A gate
+change, proposed to the owner (2026-12-22), not built.
+
 ### F18 — `scripts/tests/test_quiet_gate.py`, "fail fast lets the static steps running finish…"
 
 **Seen as:** `AssertionError: 'docs: a broken link' not found in 'lint: broken…'` at
