@@ -90,10 +90,6 @@ type Answer struct {
 	// FramesNotCounted is how the report counted no frames, the first of its playback's to; none
 	// otherwise, and for a report sent again.
 	FramesNotCounted FramesNotCounted
-	// FirstPlayOf is the person whose watching the playback keeps, as this report first says it played:
-	// their last thing played, if hidden, is shown again (D766 §5). 0 for every other report, and for a
-	// playback that keeps nobody's.
-	FirstPlayOf int64
 }
 
 // Chunks starts a playback on its film's ladder (D260), offers a stalled playback not on one a lower
@@ -172,7 +168,6 @@ func (service *Service) Report(
 	if !found {
 		return Answer{}, ErrNoToken
 	}
-	wasPlayed := playback.hasPlayed
 	playback.hasPlayed = hasPlayedBy(playback, report)
 	if isNew {
 		keepErr := service.keepReported(ctx, playback, holder.recordedUserID(), deviceID, now, report)
@@ -185,9 +180,6 @@ func (service *Service) Report(
 	answer := Answer{IsRepeat: !isNew, Playback: playback.identity()}
 	if !isNew {
 		return answer, nil
-	}
-	if !wasPlayed && playback.hasPlayed {
-		answer.FirstPlayOf = holder.recordedUserID()
 	}
 	answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
 	service.tokens.countFrames(token, report.Frames)

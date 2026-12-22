@@ -265,21 +265,6 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot().togetherChanges).toBe(0);
   });
 
-  it("counts each time the server says the person hid their last thing played, for the page to read Home again (D766 §5)", () => {
-    const sockets = fakeSockets();
-    const connection = createLiveConnection({
-      sessionToken: "session",
-      openSocket: sockets.open,
-      monotonicMs,
-    });
-    connection.open();
-    sockets.opened[0]!.onOpen();
-    expect(connection.snapshot().lastPlayedChanges).toBe(0);
-    sockets.opened[0]!.onMessage(JSON.stringify({ type: "lastPlayedChanged" }));
-    expect(connection.snapshot().lastPlayedChanges).toBe(1);
-    expect(connection.snapshot().devicesChanges).toBe(0);
-  });
-
   it("hands each guest receiver the core says is ready to those hearing then, and keeps none of it (D684 §1)", () => {
     const sockets = fakeSockets();
     const connection = createLiveConnection({

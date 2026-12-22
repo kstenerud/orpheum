@@ -91,7 +91,6 @@ LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN item_hidden ON item_hidden.user_id = play_position.user_id AND item_hidden.item_id = work.id
 LEFT JOIN work_watched ON work_watched.user_id = play_position.user_id AND work_watched.work_id = work.id
 WHERE play_position.user_id = sqlc.arg(user_id)
-  AND (CAST(sqlc.arg(is_played_here_only) AS INTEGER) = 0 OR play_position.report_seq > 0)
   AND EXISTS (
     SELECT 1 FROM version_library WHERE version_library.version_id = version.id
       AND version_library.file_id = own.file_id

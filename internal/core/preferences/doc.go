@@ -45,11 +45,6 @@
 //   - An admin's look at the files that failed is their own: the time of it, and the rows seen that
 //     keep no time (D583 §3). Enforced by
 //     TestLookAtFailedFiles_KeepsEachAdminsOwnLookAndTheUndatedRowsSeen.
-//   - A person's hiding of their last thing played, by the bar's ×, is theirs on every device, and
-//     only the moment of it is kept: it holds until a playback of theirs first plays after it, which
-//     is the last played again, nothing cleared, while a late report of a playback that played
-//     before it brings nothing back; another person's stays as it was (D766 §5). Enforced by
-//     TestHome_TheLastPlayedHiddenIsGoneUntilAPlaybackFirstPlays (internal/core/api).
 //   - The last subtitle and audio language a person chose in a series, or among a film's copies,
 //     is what its unwatched files start with, an episode added later and a file whose tracks changed
 //     included; a started file plays again with what was last used in it, which a choice made
@@ -124,5 +119,4 @@
 //     libraries.go: the libraries left out of Films and Series, and out of Home.
 //     sound_offset.go: a file's sound offset, every person's and a person's own (D537).
 //     subtitle_style.go: a work's subtitle style and a device's default (D658).
-//     last_played.go: when the person last hid their last thing played (D766 §5).
 package preferences

@@ -158,8 +158,6 @@ export interface LiveSnapshot {
    * (D752 §6).
    */
   readonly devicesChanges: number;
-  /** How many times, since the page loaded, the person hid their last thing played: read Home again (D766 §5). */
-  readonly lastPlayedChanges: number;
 }
 
 /**
@@ -236,7 +234,6 @@ const startingSnapshot: LiveSnapshot = {
   refusalReason: undefined,
   togetherChanges: 0,
   devicesChanges: 0,
-  lastPlayedChanges: 0,
 };
 
 /**
@@ -282,7 +279,6 @@ export const sendingSchema: GenericSchema<unknown, CastSending> = object({
 const changesCounted = {
   together: "togetherChanges",
   devicesChanged: "devicesChanges",
-  lastPlayedChanged: "lastPlayedChanges",
 } as const satisfies Record<string, keyof LiveSnapshot>;
 
 /** Whether message only says something of the person's changed (changesCounted). */
@@ -321,8 +317,6 @@ export type LiveMessage =
   | { readonly type: "together" }
   /** The person's devices changed, one renamed or gone: read them again (D752 §6). */
   | { readonly type: "devicesChanged" }
-  /** The person hid their last thing played, on any device of theirs: read Home again (D766 §5). */
-  | { readonly type: "lastPlayedChanged" }
   /** A guest receiver this device asked a grant for is ready (D684 §1). */
   | { readonly type: "guestReady"; readonly guestReady: GuestReady }
   /**
@@ -370,7 +364,6 @@ const liveSchemas: MessageSchemas<LiveMessage> = new Map<
   ["signedOut", object({ type: literal("signedOut") })],
   ["together", object({ type: literal("together") })],
   ["devicesChanged", object({ type: literal("devicesChanged") })],
-  ["lastPlayedChanged", object({ type: literal("lastPlayedChanged") })],
   [
     "guestReady",
     object({

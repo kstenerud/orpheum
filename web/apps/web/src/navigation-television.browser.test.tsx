@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
+import { deviceFilmKey, putDeviceFilm } from "./device-film.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
@@ -32,17 +33,20 @@ const libraries = [
   { id: 3, name: "Documentaries", kind: "film" },
 ];
 
-/** Home as the server answers it: one film played last, partway (D763). */
-const homeWithLastPlayed = {
-  continueWatching: [],
-  lastPlayed: {
-    id: 10,
-    kind: "movie",
-    name: "Metropolis",
-    fileId: 3,
-    positionMs: 500_000,
-    durationMs: 1_000_000,
-  },
+/** Home as the server answers it: nothing to continue, the bar's film being this device's (D787 §1). */
+const homeWithFilmPlayedHere = { continueWatching: [] };
+
+/** Title 10 as GET /items/{id} answers it: the film this device played as file 3, partway. */
+const titlePlayedHere = {
+  id: 10,
+  kind: "film",
+  name: "Metropolis",
+  art: {},
+  extras: null,
+  identificationState: "identified",
+  runtimeMs: 1_000_000,
+  playCount: 1,
+  versions: [{ id: 1, files: [{ id: 3, streams: null, resumePositionMs: 500_000 }] }],
 };
 
 /**
@@ -60,6 +64,9 @@ function answering(
     }
     if (home !== undefined && path.endsWith("/home")) {
       return Promise.resolve(Response.json(home));
+    }
+    if (home !== undefined && path.endsWith("/items/10")) {
+      return Promise.resolve(Response.json(titlePlayedHere));
     }
     return Promise.reject(new TypeError("Failed to fetch: a test has no network"));
   };
@@ -119,6 +126,7 @@ beforeEach(() => {
 afterEach(async () => {
   mounted?.unmount();
   mounted = undefined;
+  window.localStorage.removeItem(deviceFilmKey);
   await page.viewport(1280, 720);
 });
 
@@ -233,7 +241,8 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     "draws the bar of what plays as the computer's beside the rail inside the safe margins on $name, in the television's unit, the page kept clear of it (D777 §2)",
     async ({ width, height }) => {
       await page.viewport(width, height);
-      mounted = await mount(shell({}, libraries, { home: homeWithLastPlayed }));
+      putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
+      mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
       await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
       const bar = boxOf(".now-playing--television");
       // Beside the rail; a fortieth of the width at the side and a twentieth of the height below
@@ -255,7 +264,8 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   // D777 §1: the bar's controls are the arrows' as any other's, by D775's rule.
   it("reaches the bar's controls by the arrows: Down from the page into it, Right and Left along it, Up back to the page (D777 §1)", async () => {
     await page.viewport(1920, 1080);
-    mounted = await mount(shell({}, libraries, { home: homeWithLastPlayed }));
+    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
+    mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
     await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
     const bar = document.querySelector(".now-playing--television");
     const onThePage = [...document.querySelectorAll<HTMLElement>("main button")].find(
@@ -280,7 +290,8 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
   // don't make any special rules anymore about where focus moves on arrow key" (D775 §1, D777 §1).
   it("enters the bar by Right from the open panel's last row, level with it, the panel closing (D775 §1, D777 §1)", async () => {
     await page.viewport(1920, 1080);
-    mounted = await mount(shell({}, libraries, { home: homeWithLastPlayed }));
+    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
+    mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
     await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
     await openPanel();
     const last = panelRows().at(-1);

@@ -3469,9 +3469,6 @@
               "null"
             ]
           },
-          "lastPlayed": {
-            "$ref": "#/components/schemas/InProgressBody"
-          },
           "newestFilms": {
             "items": {
               "discriminator": {
@@ -14781,36 +14778,6 @@
         "summary": "The home screen: what the person is partway through, what is next, the newest films and series",
         "tags": [
           "Browse"
-        ],
-        "x-orpheum-capability": "signedIn"
-      }
-    },
-    "/home/last-played/hide": {
-      "post": {
-        "operationId": "hideLastPlayed",
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Hide the last thing played, which the bar shows while nothing plays, on every device until the person plays anything again (D766 §5)",
-        "tags": [
-          "Playback"
         ],
         "x-orpheum-capability": "signedIn"
       }

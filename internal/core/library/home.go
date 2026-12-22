@@ -55,8 +55,7 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 	isEveryLibrary, libraryIDsJSON := reach.QueryArgs()
 	rows, err := browser.database.Read().ListRecentPlayPositions(ctx, sqlcgen.ListRecentPlayPositionsParams{
 		UserID: userID, MaxRows: maxWorks * recentPositionsReadPerWork,
-		IsPlayedHereOnly: 0, // Trakt's resume points too: where its titles resume
-		IsEveryLibrary:   isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
+		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read the recent positions: %w", err)
@@ -109,53 +108,6 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 		return cmp.Compare(latestWatchedAt[second.ID], latestWatchedAt[first.ID])
 	})
 	return browser.withPostersAndFileNames(ctx, reach, userID, inProgress, partwayFileCountByTitle)
-}
-
-// LastPlayed is the work the person most recently played here, at any place (D763): just started,
-// partway or finished, at the latest position of it, its file and length, or nil where they played
-// none. A work hidden since its last watching is passed over for the next (D188), as in Continue
-// Watching; a position watched before its work was last marked by hand is a fresh start, at 0 (D370
-// §4). A resume point taken from their Trakt is not one played here (the owner, 2026-12-20: it
-// played another episode from the bar's ▶). The bar shows it while nothing plays.
-func (browser *Browser) LastPlayed(ctx context.Context, userID int64, reach auth.Reach) (*InProgress, error) {
-	isEveryLibrary, libraryIDsJSON := reach.QueryArgs()
-	rows, err := browser.database.Read().ListRecentPlayPositions(ctx, sqlcgen.ListRecentPlayPositionsParams{
-		UserID: userID, MaxRows: recentPositionsReadPerWork, IsPlayedHereOnly: 1,
-		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read the recent positions: %w", err)
-	}
-	latestWatchedAt := map[int64]int64{} // a work's most recent watching, in any file
-	for _, row := range rows {
-		if _, seen := latestWatchedAt[row.WorkID]; !seen {
-			latestWatchedAt[row.WorkID] = row.PositionReadAtMs
-		}
-		if row.HiddenAtMs != nil && *row.HiddenAtMs >= latestWatchedAt[row.WorkID] {
-			continue
-		}
-		last := InProgress{
-			Entry: Entry{
-				ID: row.WorkID, Kind: ListKind(row.Kind), Name: ptr.ValueOrZero(row.Name),
-				Year: ptr.ValueOrZero(row.Year),
-			},
-			FileID: row.FileID, PositionMs: row.PositionMs, DurationMs: row.DurationMs,
-		}
-		if IsBeforeMark(row.PositionReadAtMs, row.MarkedAtMs) {
-			last.PositionMs = 0
-		}
-		if row.Kind == TitleKindEpisode {
-			if last.Episode, err = browser.EpisodePlaceOf(ctx, userID, row.WorkID); err != nil {
-				return nil, err
-			}
-		}
-		shown, err := browser.withPostersAndFileNames(ctx, reach, userID, []InProgress{last}, nil)
-		if err != nil {
-			return nil, err
-		}
-		return &shown[0], nil
-	}
-	return nil, nil //nolint:nilnil // none played: no last thing played, and no failure
 }
 
 // withPostersAndFileNames gives each row its poster, or the picture shown in its place when it has

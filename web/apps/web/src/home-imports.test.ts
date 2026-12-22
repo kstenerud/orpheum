@@ -637,6 +637,12 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // Then, 2026-12-22, the loader 135 to 136 kB: the mover of the storage keys D783 renamed
 // (renamed-keys.ts, their old and new names), run at the loader's start before the magnification is
 // read, and removed after one release (D783 §5). No dependency came with it.
+// Then, 2026-12-22, a page that plays 730 to 731 kB, by under 1 kB at its edge (the page that joins a
+// session the one over): the bar keeps the film this device played (device-film.ts,
+// now-playing-device-film.ts, play-way-back.ts), the way back carries its poster and two lines
+// (player-back.tsx), and a guest's Leave asks first (together-leave.tsx), less the server's last
+// played that home-read.ts read (D787 §1-§3, P2, P18). No dependency came with it. Meant: the bar's
+// film is this device's.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 136,
@@ -645,7 +651,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 394,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 730,
+  playing: 731,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

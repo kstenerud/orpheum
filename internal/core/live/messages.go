@@ -46,11 +46,6 @@ const (
 	// devices again (GET /me/devices) rather than the message carrying them, so every list of devices
 	// open shows the new name at once (D752 §6: a renamed device kept its old name in a menu open).
 	MessageDevicesChanged MessageType = "devicesChanged"
-	// MessageLastPlayedChanged tells the device its person hid their last thing played, by the bar's ×
-	// on this device or another of theirs, or that a playback of theirs first played since, showing it
-	// again. Its page reads Home again (GET /home) rather than the message carrying it, so the bar of
-	// every device shows the same at once (D766 §5).
-	MessageLastPlayedChanged MessageType = "lastPlayedChanged"
 	// MessageError is an error in the API's one shape (D675 §8): a message refused, nothing in it acted
 	// on and the connection going on (UnknownKeyRefusal, D673), or the connection ended, its close next
 	// (Ending).
@@ -71,7 +66,7 @@ func (kind MessageType) IsKnown() bool {
 	switch kind {
 	case MessageHello, MessagePing, MessageFront,
 		MessageDevices, MessageReceive, MessageSending, MessagePong, MessageSignedOut, MessageTogether,
-		MessageDevicesChanged, MessageLastPlayedChanged, MessageError, MessageWelcome, MessageGuestReady:
+		MessageDevicesChanged, MessageError, MessageWelcome, MessageGuestReady:
 		return true
 	default:
 		return false

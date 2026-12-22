@@ -14,13 +14,6 @@ func (registry *Registry) TellDevicesChanged(userID int64) {
 	registry.tellEveryConnection(userID, MessageDevicesChanged)
 }
 
-// TellLastPlayedChanged tells every connection of userID that their last thing played was hidden, by
-// the bar's × on whichever device, or shown again as a playback of theirs first played
-// (MessageLastPlayedChanged, D766 §5).
-func (registry *Registry) TellLastPlayedChanged(userID int64) {
-	registry.tellEveryConnection(userID, MessageLastPlayedChanged)
-}
-
 // tellEveryConnection sends every connection of userID a bare message of kind.
 func (registry *Registry) tellEveryConnection(userID int64, kind MessageType) {
 	registry.mutex.Lock()

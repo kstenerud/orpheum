@@ -658,23 +658,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/home/last-played/hide": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Hide the last thing played, which the bar shows while nothing plays, on every device until the person plays anything again (D766 §5) */
-        post: operations["hideLastPlayed"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/interest/page": {
         parameters: {
             query?: never;
@@ -4414,7 +4397,6 @@ export interface components {
         };
         HomeOutputBody: {
             continueWatching: components["schemas"]["InProgressBody"][] | null;
-            lastPlayed?: components["schemas"]["InProgressBody"];
             newestFilms: (components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"])[] | null;
             newestSeries: (components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"])[] | null;
             nextUp: components["schemas"]["InProgressBody"][] | null;
@@ -9014,33 +8996,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HomeOutputBody"];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    hideLastPlayed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {
