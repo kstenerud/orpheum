@@ -20,7 +20,7 @@ export interface JumpState {
   /** What is loaded ahead, in seconds. */
   readonly aheadSeconds: number;
   /** The link's confident estimate, bits a second; undefined before it has one (LinkEstimate). */
-  readonly confidentBps: number | undefined;
+  readonly confidentBitsPerSecond: number | undefined;
   /** The headroom a step up asks at the playback's steadiness (D352 §3). */
   readonly headroom: number;
 }
@@ -54,14 +54,14 @@ export class StartJump {
     if (
       this.#phase !== "waiting" ||
       state.aheadSeconds < jumpsWithAheadSeconds ||
-      state.confidentBps === undefined
+      state.confidentBitsPerSecond === undefined
     ) {
       return undefined;
     }
     const carried = highestCarried({
       levels: state.levels,
       cap: state.ceiling,
-      estimateBps: state.confidentBps,
+      estimateBitsPerSecond: state.confidentBitsPerSecond,
       headroom: state.headroom,
     });
     const to = Math.min(carried, state.top);

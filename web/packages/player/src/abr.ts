@@ -224,7 +224,7 @@ export class Choosing<Chunk extends FollowedChunk> {
       loadMs: loading.end - loading.start,
       arrivingMs: measured.ms,
       bytes: measured.bytes,
-      paceBps: this.#paces.get(chunk),
+      paceBitsPerSecond: this.#paces.get(chunk),
       isFromCache: this.#options.fromCache(chunk.url),
     };
     const isAlone = measuresTheLink(loadedChunk);
@@ -311,10 +311,10 @@ export class Choosing<Chunk extends FollowedChunk> {
    * estimate, in kbit/s (D352 §1); undefined before reportsLinkFromSamples chunks measured it.
    */
   linkKbps(): number | undefined {
-    const estimateBps = this.#estimate.estimateBps();
-    return estimateBps === undefined || this.#estimate.count() < reportsLinkFromSamples
+    const estimateBitsPerSecond = this.#estimate.estimateBitsPerSecond();
+    return estimateBitsPerSecond === undefined || this.#estimate.count() < reportsLinkFromSamples
       ? undefined
-      : estimateBps / 1000;
+      : estimateBitsPerSecond / 1000;
   }
 
   /**
@@ -323,11 +323,11 @@ export class Choosing<Chunk extends FollowedChunk> {
    * sample, and the wait its first byte is expected to take; undefined with neither (P5).
    */
   nextChunkLink(): NextChunkLink | undefined {
-    const bps = this.#estimate.nextChunkBps(bufferAheadSeconds(this.#hls));
-    return bps === undefined
+    const bitsPerSecond = this.#estimate.nextChunkBitsPerSecond(bufferAheadSeconds(this.#hls));
+    return bitsPerSecond === undefined
       ? undefined
       : {
-          kbps: bps / 1000,
+          kbps: bitsPerSecond / 1000,
           firstByteMs: this.#estimate.firstByteMs(),
           from: this.#estimate.kept() > 0 ? "confident" : "remembered",
         };

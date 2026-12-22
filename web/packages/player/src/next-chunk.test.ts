@@ -26,11 +26,11 @@ function ranges(loaded: readonly (readonly [number, number])[]): TimeRanges {
 const resumedSpan: HeldSpan = { start: 1794.96, end: 1799.2 };
 
 /**
- * A quality of averageBps cut into chunks of 10.4 s from 0, with byte ranges for the chunks
+ * A quality of averageBitsPerSecond cut into chunks of 10.4 s from 0, with byte ranges for the chunks
  * byteRanges names, and hls.js's span loaded.
  */
 function listing(
-  averageBps: number,
+  averageBitsPerSecond: number,
   byteRanges: Readonly<Record<number, readonly number[]>> = {},
   span: HeldSpan = resumedSpan,
 ): ChunkListing {
@@ -44,7 +44,13 @@ function listing(
   return {
     loadLevel: 0,
     minAutoLevel: 0,
-    levels: [{ bitrate: averageBps, averageBitrate: averageBps, details: { fragments } }],
+    levels: [
+      {
+        bitrate: averageBitsPerSecond,
+        averageBitrate: averageBitsPerSecond,
+        details: { fragments },
+      },
+    ],
     mainForwardBufferInfo: span,
     config: { maxBufferLength: 30, maxMaxBufferLength: 30 },
   };

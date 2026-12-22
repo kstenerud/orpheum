@@ -14,7 +14,7 @@ const ready: StepUpState = {
   ],
   cap: 0,
   playing: 0,
-  estimateBps: stepUpHeadroom * 3_000_000,
+  estimateBitsPerSecond: stepUpHeadroom * 3_000_000,
   bufferedAheadMs: stepUpBufferMs,
   sinceChangeMs: 30_000,
   holdMs: 30_000,
@@ -25,8 +25,8 @@ const ready: StepUpState = {
 describe("stepping back up (D247 §9, D352 §2)", () => {
   it("climbs to the highest quality consistent samples carry", () => {
     expect(nextCap(ready)).toBe(3);
-    expect(nextCap({ ...ready, estimateBps: stepUpHeadroom * 2_000_000 })).toBe(2);
-    expect(nextCap({ ...ready, estimateBps: stepUpHeadroom * 3_000_000 - 1 })).toBe(2);
+    expect(nextCap({ ...ready, estimateBitsPerSecond: stepUpHeadroom * 2_000_000 })).toBe(2);
+    expect(nextCap({ ...ready, estimateBitsPerSecond: stepUpHeadroom * 3_000_000 - 1 })).toBe(2);
   });
 
   it("climbs one quality when its samples disagree", () => {
@@ -40,13 +40,13 @@ describe("stepping back up (D247 §9, D352 §2)", () => {
   });
 
   it("stays while any condition is short of it", () => {
-    expect(nextCap({ ...ready, estimateBps: stepUpHeadroom * 1_200_000 - 1 })).toBe(0);
+    expect(nextCap({ ...ready, estimateBitsPerSecond: stepUpHeadroom * 1_200_000 - 1 })).toBe(0);
     expect(nextCap({ ...ready, sinceChangeMs: ready.holdMs - 1 })).toBe(0);
     expect(nextCap({ ...ready, bufferedAheadMs: stepUpBufferMs - 1 })).toBe(0);
     expect(nextCap({ ...ready, cap: 1, playing: 0 })).toBe(1); // hls.js stepped down beneath the cap
   });
 
   it("never steps past the top", () => {
-    expect(nextCap({ ...ready, cap: 3, playing: 3, estimateBps: 1e9 })).toBe(3);
+    expect(nextCap({ ...ready, cap: 3, playing: 3, estimateBitsPerSecond: 1e9 })).toBe(3);
   });
 });

@@ -43,7 +43,7 @@ const fakePlayChunked = ((_video, _url, options): ChunkedPlayback => {
       played.destroyed += 1;
     },
     playing: () => undefined,
-    settledAtBps: () => undefined,
+    settledAtBitsPerSecond: () => undefined,
     estimateKbps: () => undefined,
     beyondTheLink: () => undefined,
     isAheadFull: () => false,

@@ -86,7 +86,7 @@ async function settled(heard: readonly Heard[]): Promise<string[]> {
 interface Preloads {
   readonly started: { url: string; positionMs: number; isStopped: boolean }[];
   /** What every preload says it settled on, and its player's last steps. */
-  settledAtBps: number | undefined;
+  settledAtBitsPerSecond: number | undefined;
   steps: string | undefined;
   readonly start: StartPreload;
 }
@@ -94,13 +94,13 @@ interface Preloads {
 function standInPreloads(): Preloads {
   const preloads: Preloads = {
     started: [],
-    settledAtBps: undefined,
+    settledAtBitsPerSecond: undefined,
     steps: undefined,
     start: (offer, positionMs): Preload => {
       const preload = { url: offer.url, positionMs, isStopped: false };
       preloads.started.push(preload);
       return {
-        settledAtBps: () => preloads.settledAtBps,
+        settledAtBitsPerSecond: () => preloads.settledAtBitsPerSecond,
         steps: () => preloads.steps,
         stop: () => {
           preload.isStopped = true;
@@ -517,7 +517,7 @@ describe("the film being watched (D258)", () => {
       { url: "/api/v1/bytes/media/chunks/a/master.m3u8", positionMs: 40_000, isStopped: false },
     ]);
     // It stepped down to the 1.2 Mb/s quality while the page was open.
-    preloads.settledAtBps = 1_896_000;
+    preloads.settledAtBitsPerSecond = 1_896_000;
     preloads.steps = "level 4; frag 4/0 loaded; level 1";
     const decision = await watching.decide(7, playableFormats);
     expect(decision.onLadder?.startAtBps).toBe(1_896_000);
@@ -535,7 +535,7 @@ describe("the film being watched (D258)", () => {
     const { watching } = watchingServed([], preloads);
     watching.warmUp(7, playableFormats);
     await settled([]);
-    preloads.settledAtBps = 1_896_000;
+    preloads.settledAtBitsPerSecond = 1_896_000;
     const settledOn = (await watching.decide(7, playableFormats)).onLadder;
     expect(settledOn !== undefined && isStartThePages(settledOn)).toBe(true);
     const unsettled = standInPreloads();

@@ -39,7 +39,7 @@ export interface StepUpState {
   /** The quality playing. */
   readonly playing: number;
   /** The link's confident estimate, bits a second (D352 §2, LinkEstimate). */
-  readonly estimateBps: number;
+  readonly estimateBitsPerSecond: number;
   readonly bufferedAheadMs: number;
   /** How long it has been since the cap or the quality playing last changed. */
   readonly sinceChangeMs: number;
@@ -76,11 +76,13 @@ export function nextCap(state: StepUpState): number {
  * measure of what the link carries, which a start held by its node's speed jumps to (start-jump.ts).
  */
 export function highestCarried(
-  state: Pick<StepUpState, "levels" | "cap" | "estimateBps" | "headroom">,
+  state: Pick<StepUpState, "levels" | "cap" | "estimateBitsPerSecond" | "headroom">,
 ): number {
   const isCarried = (index: number): boolean => {
     const level = state.levels[index];
-    return level !== undefined && state.headroom * level.averageBitrate <= state.estimateBps;
+    return (
+      level !== undefined && state.headroom * level.averageBitrate <= state.estimateBitsPerSecond
+    );
   };
   let highest = state.cap;
   while (isCarried(highest + 1)) {

@@ -261,7 +261,7 @@ export interface AheadLimits {
 
 /** The sound loading ahead as the target reads it: its rate, bits a second, and the browser's memory for it. */
 export interface AheadSound {
-  readonly rateBps: number;
+  readonly rateBitsPerSecond: number;
   readonly limitBytes: number;
 }
 
@@ -286,7 +286,7 @@ export function aheadTargetOf(
   let target: AheadTarget = loading.isTop
     ? { aheadSeconds: loadsAheadAtTopSeconds, by: "top" }
     : { aheadSeconds: loadsAheadBelowTopSeconds, by: "below top" };
-  const picture = { limitBytes: loading.limitBytes, rateBps: rateOf(loading.level) };
+  const picture = { limitBytes: loading.limitBytes, rateBitsPerSecond: rateOf(loading.level) };
   target = cappedByBytes(target, picture, ["bytes", "floor"]);
   if (loading.sound !== undefined) {
     target = cappedByBytes(target, loading.sound, ["sound bytes", "sound floor"]);
@@ -309,18 +309,18 @@ export function aheadTargetOf(
 }
 
 /**
- * target, no further than aheadShareOfBufferLimit of a buffer's limitBytes at rateBps, bounded by
+ * target, no further than aheadShareOfBufferLimit of a buffer's limitBytes at rateBitsPerSecond, bounded by
  * the first of bounds, but not below loadsAheadAtLeastSeconds for that, bounded by the second.
  */
 function cappedByBytes(
   target: AheadTarget,
-  buffer: { readonly limitBytes: number; readonly rateBps: number },
+  buffer: { readonly limitBytes: number; readonly rateBitsPerSecond: number },
   bounds: readonly [bytes: AheadBound, floor: AheadBound],
 ): AheadTarget {
-  if (buffer.rateBps <= 0) {
+  if (buffer.rateBitsPerSecond <= 0) {
     return target;
   }
-  const bytesSeconds = (buffer.limitBytes * aheadShareOfBufferLimit * 8) / buffer.rateBps;
+  const bytesSeconds = (buffer.limitBytes * aheadShareOfBufferLimit * 8) / buffer.rateBitsPerSecond;
   if (bytesSeconds >= target.aheadSeconds) {
     return target;
   }
@@ -338,11 +338,11 @@ function cappedByBytes(
 function deeperOf(
   target: AheadTarget,
   buffers: {
-    readonly picture: { readonly limitBytes: number; readonly rateBps: number };
+    readonly picture: { readonly limitBytes: number; readonly rateBitsPerSecond: number };
     readonly sound: AheadSound | undefined;
   },
 ): AheadTarget {
-  if (buffers.picture.rateBps <= 0) {
+  if (buffers.picture.rateBitsPerSecond <= 0) {
     return target;
   }
   let deeper = heldWithin(
@@ -358,18 +358,19 @@ function deeperOf(
 
 /**
  * target, no further than lets what is loaded ahead, with the heldBesideAheadSeconds beside it, fit in
- * deeperShareOfBufferLimit of a buffer's limitBytes at rateBps, bounded by by.
+ * deeperShareOfBufferLimit of a buffer's limitBytes at rateBitsPerSecond, bounded by by.
  */
 function heldWithin(
   target: AheadTarget,
-  buffer: { readonly limitBytes: number; readonly rateBps: number },
+  buffer: { readonly limitBytes: number; readonly rateBitsPerSecond: number },
   by: AheadBound,
 ): AheadTarget {
-  if (buffer.rateBps <= 0) {
+  if (buffer.rateBitsPerSecond <= 0) {
     return target;
   }
   const aheadSeconds =
-    (buffer.limitBytes * deeperShareOfBufferLimit * 8) / buffer.rateBps - heldBesideAheadSeconds;
+    (buffer.limitBytes * deeperShareOfBufferLimit * 8) / buffer.rateBitsPerSecond -
+    heldBesideAheadSeconds;
   return aheadSeconds < target.aheadSeconds ? { aheadSeconds, by } : target;
 }
 
@@ -425,7 +426,7 @@ export class ForwardBuffer {
   #setSeconds: number | undefined;
   #noted: AheadTarget | undefined;
   /** The sound loading, by its playlist, and the highest rate its chunks loaded at, bits a second. */
-  #sound: { readonly playlist: string; rateBps: number } | undefined;
+  #sound: { readonly playlist: string; rateBitsPerSecond: number } | undefined;
   readonly #outages: AheadOutages | undefined;
   /** The outage it was last noted to load deeper for (D487); undefined while it loads as before. */
   #deeperFor: Outage | undefined;
@@ -495,7 +496,7 @@ export class ForwardBuffer {
   #soundOf(): AheadSound | undefined {
     return this.#sound === undefined
       ? undefined
-      : { rateBps: this.#sound.rateBps, limitBytes: this.#soundLimitBytes };
+      : { rateBitsPerSecond: this.#sound.rateBitsPerSecond, limitBytes: this.#soundLimitBytes };
   }
 
   /**
@@ -511,11 +512,11 @@ export class ForwardBuffer {
     if (chunk.durationSeconds < soundRateFromAtLeastSeconds || chunk.bytes <= 0) {
       return;
     }
-    const rateBps = (chunk.bytes * 8) / chunk.durationSeconds;
+    const rateBitsPerSecond = (chunk.bytes * 8) / chunk.durationSeconds;
     if (this.#sound?.playlist !== chunk.playlist) {
-      this.#sound = { playlist: chunk.playlist, rateBps };
-    } else if (rateBps > this.#sound.rateBps) {
-      this.#sound.rateBps = rateBps;
+      this.#sound = { playlist: chunk.playlist, rateBitsPerSecond };
+    } else if (rateBitsPerSecond > this.#sound.rateBitsPerSecond) {
+      this.#sound.rateBitsPerSecond = rateBitsPerSecond;
     } else {
       return;
     }
@@ -585,15 +586,17 @@ export class ForwardBuffer {
     const media = this.#hls.media;
     const around = media === null ? undefined : loadedAround(media);
     const level = this.#hls.levels[this.#level];
-    const pictureRateBps = level === undefined ? 0 : rateOf(level);
-    const rateBps =
-      data.sourceBufferName === "audio" ? (this.#sound?.rateBps ?? 0) : pictureRateBps;
+    const pictureRateBitsPerSecond = level === undefined ? 0 : rateOf(level);
+    const rateBitsPerSecond =
+      data.sourceBufferName === "audio"
+        ? (this.#sound?.rateBitsPerSecond ?? 0)
+        : pictureRateBitsPerSecond;
     const loadedText =
       around === undefined
         ? "nothing loaded where it plays"
         : `${around.behindSeconds.toFixed(1)} s behind, ${around.aheadSeconds.toFixed(1)} s ahead` +
-          ` (about ${megabytes(((around.behindSeconds + around.aheadSeconds) * rateBps) / 8)}` +
-          ` at ${String(Math.round(rateBps / 1000))} kb/s)`;
+          ` (about ${megabytes(((around.behindSeconds + around.aheadSeconds) * rateBitsPerSecond) / 8)}` +
+          ` at ${String(Math.round(rateBitsPerSecond / 1000))} kb/s)`;
     const cutText =
       this.#cutSeconds === undefined ? "no cut" : `cut to ${this.#cutSeconds.toFixed(1)} s`;
     this.#note(`buffer full on ${data.sourceBufferName ?? "?"}: ${loadedText}; ${cutText}`);
@@ -660,29 +663,29 @@ export class ForwardBuffer {
    */
   #targetText(target: AheadTarget): string {
     const level = this.#hls.levels[this.#level];
-    const rateBps = level === undefined ? 0 : rateOf(level);
+    const rateBitsPerSecond = level === undefined ? 0 : rateOf(level);
     const levelText =
       level === undefined
         ? "no level yet"
         : `level ${String(this.#level)} of 0-${String(this.#hls.levels.length - 1)},` +
-          ` ${String(Math.round(level.bitrate / 1000))}/${String(Math.round(rateBps / 1000))} kb/s`;
+          ` ${String(Math.round(level.bitrate / 1000))}/${String(Math.round(rateBitsPerSecond / 1000))} kb/s`;
     const sound = this.#soundOf();
     const soundText =
       sound === undefined
         ? ""
-        : `; sound ${String(Math.round(sound.rateBps / 1000))} kb/s,` +
+        : `; sound ${String(Math.round(sound.rateBitsPerSecond / 1000))} kb/s,` +
           ` cap ${megabytes(sound.limitBytes * capShareOf(target))}`;
-    const [floorRateBps, floorLimitBytes] =
+    const [floorRateBitsPerSecond, floorLimitBytes] =
       target.by === "sound floor" && sound !== undefined
-        ? [sound.rateBps, sound.limitBytes]
-        : [rateBps, this.#pictureLimitBytes()];
+        ? [sound.rateBitsPerSecond, sound.limitBytes]
+        : [rateBitsPerSecond, this.#pictureLimitBytes()];
     const isFloor = target.by === "floor" || target.by === "sound floor";
     const overflowText =
-      isFloor && (target.aheadSeconds * floorRateBps) / 8 > floorLimitBytes
+      isFloor && (target.aheadSeconds * floorRateBitsPerSecond) / 8 > floorLimitBytes
         ? `; over its ${megabytes(floorLimitBytes)}, left to hls.js's cut`
         : "";
     return (
-      `loads ahead ${target.aheadSeconds.toFixed(1)} s (${megabytes((target.aheadSeconds * rateBps) / 8)})` +
+      `loads ahead ${target.aheadSeconds.toFixed(1)} s (${megabytes((target.aheadSeconds * rateBitsPerSecond) / 8)})` +
       `, by ${target.by}: ${levelText}; cap ${megabytes(this.#pictureLimitBytes() * capShareOf(target))}` +
       soundText +
       overflowText

@@ -24,7 +24,7 @@ import {
   playChunked,
   playerFoundUnplayableEvent,
   sendUnplayable,
-  settledAtBps,
+  settledAtBitsPerSecond,
   shareForQualityOf,
   tellChunkedLoading,
   tellMainThreadStalls,
@@ -166,8 +166,8 @@ describe("a chunk of a playback the core no longer has", () => {
 
 describe("where a playback's stepping has settled (D260 §3)", () => {
   it("is the quality it last loaded a chunk of, and nothing before it loads one", () => {
-    expect(settledAtBps({ levels, loadLevel: -1 })).toBeUndefined();
-    expect(settledAtBps({ levels, loadLevel: 1 })).toBe(1_992_000);
+    expect(settledAtBitsPerSecond({ levels, loadLevel: -1 })).toBeUndefined();
+    expect(settledAtBitsPerSecond({ levels, loadLevel: 1 })).toBe(1_992_000);
   });
 });
 

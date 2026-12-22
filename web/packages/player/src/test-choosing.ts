@@ -319,9 +319,9 @@ export function pastStarting(chosen: Chosen, level: number, ...mbps: number[]): 
 export const fireTvLadder: {
   bitrate: number;
   averageBitrate: number;
-}[] = [696_000, 2_000_000, 4_000_000, 8_000_000, 15_635_000].map((bps) => ({
-  bitrate: bps,
-  averageBitrate: bps,
+}[] = [696_000, 2_000_000, 4_000_000, 8_000_000, 15_635_000].map((bitsPerSecond) => ({
+  bitrate: bitsPerSecond,
+  averageBitrate: bitsPerSecond,
 }));
 
 /**

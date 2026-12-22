@@ -70,13 +70,13 @@ function estimateOf(...mbps: number[]): LinkEstimate {
 describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
   it("is the centre of the last five samples in log space, each counted once whatever its length", () => {
     // Two samples: the centre of their logs, the geometric mean.
-    expect(estimateOf(4, 16).estimateBps()).toBeCloseTo(8_000_000, -1);
+    expect(estimateOf(4, 16).estimateBitsPerSecond()).toBeCloseTo(8_000_000, -1);
     const estimate = estimateOf(1, 12, 12, 12, 12);
     // Five chunks later the slow one has left: the estimate is the link's.
     for (let index = 0; index < linkSamplesKept; index += 1) {
       estimate.add(sampleAt(12));
     }
-    expect(estimate.estimateBps()).toBeCloseTo(12_000_000, -1);
+    expect(estimate.estimateBitsPerSecond()).toBeCloseTo(12_000_000, -1);
     expect(estimate.kept()).toBe(linkSamplesKept);
     expect(estimate.count()).toBe(10);
   });
@@ -85,9 +85,9 @@ describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
     // The harmonic mean made these 69 kb/s, and a Fire TV fell from Aegis's own picture to its
     // lowest quality for 75 s (staging, 2026-10-28; bandwidth-sampling-2026-10-29.md §1.1).
     const aegis = estimateOf(14, 18, 15, 16, 0.014);
-    expect(aegis.estimateBps()).toBeGreaterThan(10_000_000);
+    expect(aegis.estimateBitsPerSecond()).toBeGreaterThan(10_000_000);
     // Nor by one fast one, a cache hit not told as one.
-    expect(estimateOf(10, 10, 10, 10, 1000).estimateBps()).toBeLessThan(15_000_000);
+    expect(estimateOf(10, 10, 10, 10, 1000).estimateBitsPerSecond()).toBeLessThan(15_000_000);
     // The spread is the samples' own once three are kept, never below its floor.
     expect(estimateOf(10, 10).spread()).toBe(assumedLogSpread);
     expect(estimateOf(10, 10, 10).spread()).toBe(logSpreadAtLeast);
@@ -95,25 +95,25 @@ describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
   });
 
   it("follows a fall once most of its samples say it", () => {
-    expect(estimateOf(12, 12, 12, 1, 1, 1).estimateBps()).toBeLessThan(2_000_000);
+    expect(estimateOf(12, 12, 12, 1, 1, 1).estimateBitsPerSecond()).toBeLessThan(2_000_000);
   });
 
   it("is read at a bound set by what is loaded ahead: the confident estimate and the next chunk's (P4)", () => {
     const steady = estimateOf(10, 10, 10, 10, 10);
     expect(steady.predictionError()).toBeCloseTo(0, 6);
     // With nothing loaded, 1.28 spreads (the floor, 0.3) over the root of five samples below.
-    expect(steady.confidentBps(0)).toBeCloseTo(
+    expect(steady.confidentBitsPerSecond(0)).toBeCloseTo(
       10_000_000 * Math.exp((-1.28 * 0.3) / Math.sqrt(5)),
       -1,
     );
     // The next chunk alone: its own luck is not averaged away.
-    expect(steady.nextChunkBps(0)).toBeCloseTo(
+    expect(steady.nextChunkBitsPerSecond(0)).toBeCloseTo(
       10_000_000 * Math.exp(-1.28 * 0.3 * Math.sqrt(1.2)),
       -1,
     );
     // From 20 s loaded, the median: the estimate itself.
-    expect(steady.confidentBps(20)).toBeCloseTo(10_000_000, -1);
-    expect(steady.confidentBps(30)).toBeCloseTo(10_000_000, -1);
+    expect(steady.confidentBitsPerSecond(20)).toBeCloseTo(10_000_000, -1);
+    expect(steady.confidentBitsPerSecond(30)).toBeCloseTo(10_000_000, -1);
     // Straight between the points: 1.06 at 5 s, 0.42 at 15 s.
     expect(boundDeviationsAt(5)).toBeCloseTo(1.06, 6);
     expect(boundDeviationsAt(15)).toBeCloseTo(0.42, 6);
@@ -123,14 +123,14 @@ describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
   });
 
   it("has no bound before any sample, and none but the next chunk's from a prior alone", () => {
-    expect(new LinkEstimate().estimateBps()).toBeUndefined();
-    expect(new LinkEstimate().confidentBps(0)).toBeUndefined();
-    expect(new LinkEstimate().nextChunkBps(0)).toBeUndefined();
-    expect(estimateOf(5).confidentBps(20)).toBeCloseTo(5_000_000, -1);
+    expect(new LinkEstimate().estimateBitsPerSecond()).toBeUndefined();
+    expect(new LinkEstimate().confidentBitsPerSecond(0)).toBeUndefined();
+    expect(new LinkEstimate().nextChunkBitsPerSecond(0)).toBeUndefined();
+    expect(estimateOf(5).confidentBitsPerSecond(20)).toBeCloseTo(5_000_000, -1);
     expect(estimateOf(5).predictionError()).toBeUndefined();
     const remembered = new LinkEstimate({ kbps: 17_000, logSpread: 0.3, countsAsSamples: 2 });
-    expect(remembered.confidentBps(0)).toBeUndefined();
-    expect(remembered.nextChunkBps(20)).toBeCloseTo(17_000_000, -1);
+    expect(remembered.confidentBitsPerSecond(0)).toBeUndefined();
+    expect(remembered.nextChunkBitsPerSecond(20)).toBeCloseTo(17_000_000, -1);
   });
 
   it("keeps a top quality through one slow sample of five where the old divisor cut it (failure 3)", () => {
@@ -147,7 +147,7 @@ describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
     }
     // The 80% bound for the mean, at 10 s loaded: 9.3 Mb/s in bandwidth-sampling §1.3, where
     // RobustMPC's divisor read 1.3 Mb/s, and 7.3 over this estimate.
-    expect((fireTv.confidentBps(10) ?? 0) / 1e6).toBeGreaterThan(9);
+    expect((fireTv.confidentBitsPerSecond(10) ?? 0) / 1e6).toBeGreaterThan(9);
   });
 
   it("agrees when its predictions erred at most a fifth, and not before it has predicted", () => {
@@ -160,11 +160,13 @@ describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
     const varying = estimateOf(4, 12, 3, 11);
     const mean = (4 + 12 + 3 + 11) / 4;
     // Its spread is wide: one chunk's bound is near its slowest, under half its mean.
-    expect((varying.nextChunkBps(0) ?? 0) / 1e6).toBeLessThan(3);
-    expect((varying.nextChunkBps(0) ?? 0) / 1e6).toBeLessThan(mean / 2);
-    expect(varying.confidentBps(0) ?? 0).toBeLessThan(varying.confidentBps(10) ?? 0);
+    expect((varying.nextChunkBitsPerSecond(0) ?? 0) / 1e6).toBeLessThan(3);
+    expect((varying.nextChunkBitsPerSecond(0) ?? 0) / 1e6).toBeLessThan(mean / 2);
+    expect(varying.confidentBitsPerSecond(0) ?? 0).toBeLessThan(
+      varying.confidentBitsPerSecond(10) ?? 0,
+    );
     // A steady link's bound is far nearer its centre.
-    expect((estimateOf(7, 8, 7.5, 7.2).nextChunkBps(0) ?? 0) / 1e6).toBeGreaterThan(4.5);
+    expect((estimateOf(7, 8, 7.5, 7.2).nextChunkBitsPerSecond(0) ?? 0) / 1e6).toBeGreaterThan(4.5);
   });
 
   it("is not ruled by one slow sample of five: the most extreme error is set aside", () => {
@@ -180,7 +182,7 @@ describe("the link's estimate (D352 §2, revised 2026-10-29)", () => {
       fireTv.add({ level: 3, bytes, arrivedMs, firstByteMs: 40 });
     }
     expect(fireTv.kept()).toBe(trimsErrorFromSamples);
-    expect((fireTv.estimateBps() ?? 0) / 1000).toBeCloseTo(11_488, -1); // the four good ones', where the harmonic mean made 7355
+    expect((fireTv.estimateBitsPerSecond() ?? 0) / 1000).toBeCloseTo(11_488, -1); // the four good ones', where the harmonic mean made 7355
     expect(fireTv.predictionError()).toBeLessThan(1); // where the slow one alone made it 404%
 
     // Two slow samples of five are a link that varies, and still count.
@@ -237,13 +239,13 @@ describe("the bound's calibration (bandwidth-sampling-2026-10-29.md P6, §6.8 te
       // transport's thousandth of it, taken as a sample all the same, the worst case for the
       // estimate: such a chunk is slower than any bound, and says nothing of the link's speed.
       const isStuck = random() < 0.05;
-      const bps = isStuck ? 10_000 : 10_000_000 * Math.exp(0.38 * normalOf(random));
-      const bound = estimate.nextChunkBps(0);
+      const bitsPerSecond = isStuck ? 10_000 : 10_000_000 * Math.exp(0.38 * normalOf(random));
+      const bound = estimate.nextChunkBitsPerSecond(0);
       if (bound !== undefined && !isStuck) {
         linksChunks += 1;
-        slower += bps < bound ? 1 : 0;
+        slower += bitsPerSecond < bound ? 1 : 0;
       }
-      estimate.add({ level: 0, bytes: 1_000_000, arrivedMs: 8e9 / bps, firstByteMs: 10 });
+      estimate.add({ level: 0, bytes: 1_000_000, arrivedMs: 8e9 / bitsPerSecond, firstByteMs: 10 });
     }
     expect(slower / linksChunks).toBeGreaterThan(0.07);
     expect(slower / linksChunks).toBeLessThan(0.13);
@@ -262,34 +264,34 @@ describe("the link its device remembers, as a prior (bandwidth-sampling-2026-10-
 
   it("outlives one bad early sample: a first chunk at 1 Mb/s reads near 12.6 Mb/s, not 1", () => {
     const one = fromRemembered(1);
-    expect((one.estimateBps() ?? 0) / 1e6).toBeGreaterThan(11);
+    expect((one.estimateBitsPerSecond() ?? 0) / 1e6).toBeGreaterThan(11);
     expect(one.prior()?.isKept).toBe(true);
     expect(one.countsAsSamples()).toBe(3);
     // A fast one and a slow one disagree with each other: the prior stays.
     const mixed = fromRemembered(17, 0.3);
     expect(mixed.prior()?.isKept).toBe(true);
-    expect((mixed.estimateBps() ?? 0) / 1e6).toBeGreaterThan(8);
+    expect((mixed.estimateBitsPerSecond() ?? 0) / 1e6).toBeGreaterThan(8);
   });
 
   it("is dropped when two of the playback's own samples agree against it: a real fall still lowers the estimate", () => {
     const fell = fromRemembered(1);
     fell.add(sampleAt(1.05));
     expect(fell.prior()).toMatchObject({ isKept: false, droppedAtSample: 2 });
-    expect((fell.estimateBps() ?? 0) / 1e6).toBeLessThan(1.2);
+    expect((fell.estimateBitsPerSecond() ?? 0) / 1e6).toBeLessThan(1.2);
     fell.add(sampleAt(0.95));
-    expect((fell.estimateBps() ?? 0) / 1e6).toBeLessThan(1.2);
+    expect((fell.estimateBitsPerSecond() ?? 0) / 1e6).toBeLessThan(1.2);
     // Two at 753 kb/s, a link that really was slow then, drop it too.
-    expect((fromRemembered(0.753, 0.753).estimateBps() ?? 0) / 1000).toBeCloseTo(753, -1);
+    expect((fromRemembered(0.753, 0.753).estimateBitsPerSecond() ?? 0) / 1000).toBeCloseTo(753, -1);
   });
 
   it("is retired once the playback's own samples fill the window, and counts nothing without a sample of its own", () => {
     const retired = fromRemembered(10, 10, 10, 10, 10, 10);
     expect(retired.prior()?.isKept).toBe(false);
     expect(retired.prior()?.droppedAtSample).toBeUndefined();
-    expect(retired.estimateBps()).toBeCloseTo(10_000_000, -1);
+    expect(retired.estimateBitsPerSecond()).toBeCloseTo(10_000_000, -1);
     // The prior alone is the centre, but no estimate the choices read.
     const unmeasured = fromRemembered();
-    expect(unmeasured.estimateBps()).toBeUndefined();
+    expect(unmeasured.estimateBitsPerSecond()).toBeUndefined();
     expect(Math.exp(unmeasured.centre() ?? 0)).toBeCloseTo(17_000_000, -1);
     expect(unmeasured.spread()).toBe(0.3);
     // One that counts as nothing, too old, is none.

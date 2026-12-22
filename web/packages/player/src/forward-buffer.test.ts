@@ -229,8 +229,8 @@ describe("the sound's own bytes cap it too: a third of the browser's memory for 
   const soundAt = (
     rateMbps: number,
     kind: keyof typeof soundLimitBytes,
-  ): { rateBps: number; limitBytes: number } => ({
-    rateBps: rateMbps * 1e6,
+  ): { rateBitsPerSecond: number; limitBytes: number } => ({
+    rateBitsPerSecond: rateMbps * 1e6,
     limitBytes: soundLimitBytes[kind],
   });
 
@@ -345,9 +345,9 @@ describe("loading ahead by the picture's room (D464 §4)", () => {
 // The owner's phone, out 6.4 minutes mid-film, held 30 s ahead and stalled (staging, 2026-11-14).
 describe("loading deeper ahead once the link was out (D487)", () => {
   const desktop = videoLimitBytes.ordinary;
-  /** What a buffer of limitBytes holds ahead loading deeper at rateBps, the rest beside it. */
-  const deeperSeconds = (limitBytes: number, rateBps: number): number =>
-    (limitBytes * deeperShareOfBufferLimit * 8) / rateBps - keptBehindSeconds - 10;
+  /** What a buffer of limitBytes holds ahead loading deeper at rateBitsPerSecond, the rest beside it. */
+  const deeperSeconds = (limitBytes: number, rateBitsPerSecond: number): number =>
+    (limitBytes * deeperShareOfBufferLimit * 8) / rateBitsPerSecond - keptBehindSeconds - 10;
 
   it("loads loadsAheadAfterOutageSeconds ahead at a quality whose bytes fit, at the top or below it", () => {
     const below = { level: levelAt(0.7), isTop: false, limitBytes: desktop, isDeeper: true };
@@ -367,7 +367,7 @@ describe("loading deeper ahead once the link was out (D487)", () => {
     const byPicture = aheadTargetOf(top);
     expect(byPicture.by).toBe("deeper bytes");
     expect(byPicture.aheadSeconds).toBeCloseTo(deeperSeconds(desktop, 9e6));
-    const sound = { rateBps: 256_000, limitBytes: soundLimitBytes.ordinary };
+    const sound = { rateBitsPerSecond: 256_000, limitBytes: soundLimitBytes.ordinary };
     const bySound = aheadTargetOf({ ...top, level: levelAt(0.7), sound });
     expect(bySound.by).toBe("deeper sound bytes");
     expect(bySound.aheadSeconds).toBeCloseTo(deeperSeconds(soundLimitBytes.ordinary, 256_000));

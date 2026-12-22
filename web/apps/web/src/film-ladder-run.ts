@@ -104,8 +104,8 @@ export function usePlaybackReads(
       isAheadFull: () => playbackRef.current?.isAheadFull() === true,
       isAtLowestRung: () => playbackRef.current?.isAtLowestRung() === true,
       loadingKbps: () => {
-        const bps = playbackRef.current?.settledAtBps();
-        return bps === undefined ? undefined : Math.round(bps / 1000);
+        const bitsPerSecond = playbackRef.current?.settledAtBitsPerSecond();
+        return bitsPerSecond === undefined ? undefined : Math.round(bitsPerSecond / 1000);
       },
       watchLinkWait: () => playbackRef.current?.watchLinkWait(),
     }),

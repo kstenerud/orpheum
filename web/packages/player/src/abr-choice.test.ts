@@ -69,12 +69,14 @@ describe("the share of the link the offer says (the constants sweep, 2026-10-20)
     expect(linkShare(17.5, 0.5)).toBeCloseTo((0.5 + linkShareWhenAhead) / 2);
     expect(linkShare(25, 0.5)).toBe(linkShareWhenAhead);
     // 5 Mb/s carries 3.1 Mb/s at the starting 70%, and only 1.3 Mb/s at half.
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 5_000_000, bufferAheadSeconds: 0 })).toBe(2);
+    expect(
+      steadyLevel({ levels, ceiling: 3, linkBitsPerSecond: 5_000_000, bufferAheadSeconds: 0 }),
+    ).toBe(2);
     expect(
       steadyLevel({
         levels,
         ceiling: 3,
-        linkBps: 5_000_000,
+        linkBitsPerSecond: 5_000_000,
         bufferAheadSeconds: 0,
         shareForQuality: 0.5,
       }),
@@ -92,7 +94,7 @@ const pictureOnItsWay: ChunkOnItsWay = {
   firstByteMs: 0,
   loadedBytes: 0,
   totalBytes: 0,
-  linkBps: undefined,
+  linkBitsPerSecond: undefined,
   bufferAheadSeconds: 0,
 };
 
@@ -136,7 +138,7 @@ describe("giving up a chunk on its way (D265 §3)", () => {
 
   it("waits for one the core is still making, on a link measured to carry it (D250 §5)", () => {
     expect(
-      giveUpFor({ ...pictureOnItsWay, firstByteMs: undefined, linkBps: 20_000_000 }),
+      giveUpFor({ ...pictureOnItsWay, firstByteMs: undefined, linkBitsPerSecond: 20_000_000 }),
     ).toBeUndefined();
   });
 
@@ -161,18 +163,26 @@ describe("giving up a chunk on its way (D265 §3)", () => {
 
 describe("what the next chunk is of as it plays (D265 §4)", () => {
   it("is the ceiling while nothing is measured", () => {
-    expect(steadyLevel({ levels, ceiling: 2, linkBps: undefined, bufferAheadSeconds: 0 })).toBe(2);
+    expect(
+      steadyLevel({ levels, ceiling: 2, linkBitsPerSecond: undefined, bufferAheadSeconds: 0 }),
+    ).toBe(2);
   });
 
   it("is the highest within the buffer's share of the link, never above the ceiling", () => {
     // 5 Mb/s: 3.5 with nothing ahead carries 720p; 4.75 with plenty ahead, still 720p.
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 5_000_000, bufferAheadSeconds: 0 })).toBe(2);
+    expect(
+      steadyLevel({ levels, ceiling: 3, linkBitsPerSecond: 5_000_000, bufferAheadSeconds: 0 }),
+    ).toBe(2);
     // 6 Mb/s: 4.2 with nothing ahead, 720p; 5.7 with plenty, the picture.
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 6_000_000, bufferAheadSeconds: 0 })).toBe(2);
-    expect(steadyLevel({ levels, ceiling: 3, linkBps: 6_000_000, bufferAheadSeconds: 30 })).toBe(3);
-    expect(steadyLevel({ levels, ceiling: 1, linkBps: 50_000_000, bufferAheadSeconds: 30 })).toBe(
-      1,
-    );
+    expect(
+      steadyLevel({ levels, ceiling: 3, linkBitsPerSecond: 6_000_000, bufferAheadSeconds: 0 }),
+    ).toBe(2);
+    expect(
+      steadyLevel({ levels, ceiling: 3, linkBitsPerSecond: 6_000_000, bufferAheadSeconds: 30 }),
+    ).toBe(3);
+    expect(
+      steadyLevel({ levels, ceiling: 1, linkBitsPerSecond: 50_000_000, bufferAheadSeconds: 30 }),
+    ).toBe(1);
   });
 });
 
@@ -189,7 +199,7 @@ describe("what measures the link (D265 §7)", () => {
     loadMs: 2000,
     arrivingMs: 1900,
     bytes: 1_000_000,
-    paceBps: undefined,
+    paceBitsPerSecond: undefined,
     isFromCache: undefined,
   };
 
@@ -211,8 +221,8 @@ describe("what measures the link (D265 §7)", () => {
 
   it("is a paced chunk only when the link, not its pace, held it back", () => {
     // 4.2 Mb/s arriving: at a 4.4 Mb/s pace, the pace held it; at 6 Mb/s, the link did.
-    expect(measuresTheLink({ ...loaded, paceBps: 4_400_000 })).toBe(false);
-    expect(measuresTheLink({ ...loaded, paceBps: 6_000_000 })).toBe(true);
+    expect(measuresTheLink({ ...loaded, paceBitsPerSecond: 4_400_000 })).toBe(false);
+    expect(measuresTheLink({ ...loaded, paceBitsPerSecond: 6_000_000 })).toBe(true);
   });
 });
 
@@ -260,13 +270,13 @@ describe("small chunks loaded back to back measure the link together (D414 §3)"
       loadMs: 250,
       arrivingMs: 200,
       bytes: 40_000,
-      paceBps: undefined,
+      paceBitsPerSecond: undefined,
       isFromCache: undefined,
     };
     expect(joinsSmallChunks(loaded)).toBe(true);
     expect(joinsSmallChunks({ ...loaded, bytes: measuresFromBytesAtLeast })).toBe(false); // alone
     expect(joinsSmallChunks({ ...loaded, isFromCache: true })).toBe(false);
-    expect(joinsSmallChunks({ ...loaded, paceBps: 2_000_000 })).toBe(false);
+    expect(joinsSmallChunks({ ...loaded, paceBitsPerSecond: 2_000_000 })).toBe(false);
   });
 });
 

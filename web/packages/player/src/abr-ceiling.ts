@@ -123,8 +123,8 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       return this.#choose(this.#forced, () => "forced by hls.js");
     }
     this.#lowerToDataCap();
-    const linkBps = this.#linkBps();
-    const inTheGroup = this.#groupsChoice(linkBps);
+    const linkBitsPerSecond = this.#linkBitsPerSecond();
+    const inTheGroup = this.#groupsChoice(linkBitsPerSecond);
     if (inTheGroup !== undefined) {
       return this.#choose(this.#clamped(inTheGroup.level), () => inTheGroup.why);
     }
@@ -132,7 +132,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     const carried = steadyLevel({
       levels: this.#hls.levels,
       ceiling,
-      linkBps,
+      linkBitsPerSecond,
       bufferAheadSeconds: bufferAheadSeconds(this.#hls),
       shareForQuality: this.#options.shareForQuality,
     });
@@ -147,7 +147,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     }
     const steady = held ?? carried;
     const level = this.#options.isVoiceLive()
-      ? Math.min(steady, voiceCeiling(this.#hls.levels, linkBps))
+      ? Math.min(steady, voiceCeiling(this.#hls.levels, linkBitsPerSecond))
       : steady;
     const clamped = this.#clamped(level);
     return this.#choose(clamped, () => {
@@ -178,11 +178,13 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * (D286 §2), or, for a while after a jump, the common quality (§3); never one found unplayable.
    */
   #groupsChoice(
-    linkBps: number | undefined,
+    linkBitsPerSecond: number | undefined,
   ): { readonly level: number; readonly why: string } | undefined {
     const unplayableFrom = this.#unplayableFrom ?? Number.POSITIVE_INFINITY;
     const kept =
-      this.#options.isInAGroup?.() === true ? keptOwnPicture(this.#hls.levels, linkBps) : undefined;
+      this.#options.isInAGroup?.() === true
+        ? keptOwnPicture(this.#hls.levels, linkBitsPerSecond)
+        : undefined;
     if (kept !== undefined && kept < unplayableFrom) {
       return { level: kept, why: "its group's: the film's own picture, its link carrying it" };
     }
@@ -326,7 +328,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
         firstByteMs: judged.firstByteMs,
         loadedBytes: judged.firstByteMs === undefined ? 0 : judged.loadedBytes,
         totalBytes: chunk.stats.total,
-        linkBps: this.#linkBps(),
+        linkBitsPerSecond: this.#linkBitsPerSecond(),
         bufferAheadSeconds: bufferAheadSeconds(this.#hls),
       }) !== undefined
     );
@@ -393,7 +395,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     return steadyLevel({
       levels: this.#hls.levels,
       ceiling: this.#ceilingNow(),
-      linkBps: this.#linkBps(),
+      linkBitsPerSecond: this.#linkBitsPerSecond(),
       bufferAheadSeconds: bufferAheadSeconds(this.#hls),
       shareForQuality: this.#options.shareForQuality,
     });
@@ -476,15 +478,17 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     const nowMs = this.#options.monotonicMs();
     this.#noteSteadiness(this.#steadiness.relax(nowMs));
     const ceiling = this.#ceiling;
-    const confidentBps = this.#estimate.confidentBps(bufferAheadSeconds(this.#hls));
-    if (ceiling === undefined || this.#isStarting || confidentBps === undefined) {
+    const confidentBitsPerSecond = this.#estimate.confidentBitsPerSecond(
+      bufferAheadSeconds(this.#hls),
+    );
+    if (ceiling === undefined || this.#isStarting || confidentBitsPerSecond === undefined) {
       return;
     }
     const raised = nextCap({
       levels: this.#hls.levels,
       cap: ceiling,
       playing: this.#hls.currentLevel,
-      estimateBps: confidentBps,
+      estimateBitsPerSecond: confidentBitsPerSecond,
       bufferedAheadMs: bufferAheadSeconds(this.#hls) * 1000,
       sinceChangeMs: nowMs - this.#changedAtMs,
       holdMs: this.#steadiness.holdMs(),
@@ -508,7 +512,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       ceiling: this.#ceilingNow(),
       top: this.#highestUp(),
       aheadSeconds,
-      confidentBps: this.#estimate.confidentBps(aheadSeconds),
+      confidentBitsPerSecond: this.#estimate.confidentBitsPerSecond(aheadSeconds),
       headroom: this.#steadiness.headroom(),
     });
     if (to !== undefined) {
@@ -566,7 +570,8 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
   /** Whether the estimate is reported yet: once reportsLinkFromSamples chunks measured it. */
   #isReported(): boolean {
     return (
-      this.#estimate.estimateBps() !== undefined && this.#estimate.count() >= reportsLinkFromSamples
+      this.#estimate.estimateBitsPerSecond() !== undefined &&
+      this.#estimate.count() >= reportsLinkFromSamples
     );
   }
 
@@ -629,13 +634,13 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * §4's share; undefined before it has one.
    */
   #confidentlyCarried(estimate: LinkEstimate): number | undefined {
-    const bps = estimate.confidentBps(bufferAheadSeconds(this.#hls));
-    return bps === undefined
+    const bitsPerSecond = estimate.confidentBitsPerSecond(bufferAheadSeconds(this.#hls));
+    return bitsPerSecond === undefined
       ? undefined
       : highestWithin(
           this.#hls.levels,
           this.#ceilingNow(),
-          linkShare(bufferAheadSeconds(this.#hls), this.#options.shareForQuality) * bps,
+          linkShare(bufferAheadSeconds(this.#hls), this.#options.shareForQuality) * bitsPerSecond,
         );
   }
 
@@ -782,7 +787,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
   }
 
   /** The link's estimate, every choice's (D352 §2); undefined before a chunk measured it. */
-  #linkBps(): number | undefined {
-    return this.#estimate.estimateBps();
+  #linkBitsPerSecond(): number | undefined {
+    return this.#estimate.estimateBitsPerSecond();
   }
 }

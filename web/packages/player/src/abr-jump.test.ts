@@ -20,14 +20,14 @@ import {
 useScene({ beforeEach, afterEach, vi });
 
 /** The start the core offered, held by its node's speed: 1896k's peak, quality 1 of four. */
-const heldStartBps = 1_896_000;
+const heldStartBitsPerSecond = 1_896_000;
 
 /**
- * A playback started within heldStartBps, held by its node's speed unless said, past its starting
+ * A playback started within heldStartBitsPerSecond, held by its node's speed unless said, past its starting
  * on a link measured at mbps, little loaded ahead yet.
  */
 function startedHeld(mbps: number, isStartHeldByNodeSpeed = true): Chosen {
-  const chosen = choosingFrom(heldStartBps, undefined, { isStartHeldByNodeSpeed });
+  const chosen = choosingFrom(heldStartBitsPerSecond, undefined, { isStartHeldByNodeSpeed });
   pastStarting(chosen, 1, mbps);
   for (let index = 0; index < linkSamplesKept; index += 1) {
     loadAt(chosen.choosing, 1, { mbps });
@@ -131,7 +131,7 @@ describe("a start its node's speed held jumps once to its link's quality (start-
   });
 
   it("starts within the start its offer gave, the link its device remembers notwithstanding (D381)", () => {
-    const chosen = choosingFrom(heldStartBps, undefined, {
+    const chosen = choosingFrom(heldStartBitsPerSecond, undefined, {
       rememberedLink: { kbps: 20_000, countsAsSamples: 2 },
       shouldStartByRememberedLink: true,
       isStartHeldByNodeSpeed: true,

@@ -140,7 +140,7 @@ export function startingCeiling(
   const level = steadyLevel({
     levels,
     ceiling: levels.length - 1,
-    linkBps: rememberedKbps * 1000,
+    linkBitsPerSecond: rememberedKbps * 1000,
     bufferAheadSeconds: 0,
     shareForQuality: start.shareForQuality,
   });
@@ -161,14 +161,16 @@ export function linkShare(
   return forQuality + clamped * (Math.max(forQuality, linkShareWhenAhead) - forQuality);
 }
 
-/** The highest quality no higher than highest whose average is within bps; the lowest when none is. */
+/** The highest quality no higher than highest whose average is within bitsPerSecond; the lowest when none is. */
 export function highestWithin(
   levels: readonly ChoiceLevel[],
   highest: number,
-  bps: number,
+  bitsPerSecond: number,
 ): number {
   return Math.max(
-    levels.findLastIndex((level, index) => index <= highest && level.averageBitrate <= bps),
+    levels.findLastIndex(
+      (level, index) => index <= highest && level.averageBitrate <= bitsPerSecond,
+    ),
     0,
   );
 }
@@ -188,7 +190,7 @@ export interface ChunkOnItsWay {
   readonly loadedBytes: number;
   readonly totalBytes: number;
   /** The link as measured, bits a second; undefined before anything was. */
-  readonly linkBps: number | undefined;
+  readonly linkBitsPerSecond: number | undefined;
   /** How long what is loaded ahead of the position plays for, in seconds. */
   readonly bufferAheadSeconds: number;
   /** The share of a link a quality may take, as the offer says; linkShareForQuality when absent. */
@@ -200,17 +202,17 @@ export interface ChunkOnItsWay {
  * link as measured, as hls.js judges a chunk with none yet; a chunk the core is still making is
  * waited for on a link that carries it (D250 §5). Before anything was measured, nothing.
  */
-function arrivingBps(chunk: ChunkOnItsWay): number {
+function arrivingBitsPerSecond(chunk: ChunkOnItsWay): number {
   if (chunk.firstByteMs === undefined || chunk.loadedBytes <= 0) {
-    return chunk.linkBps ?? 0;
+    return chunk.linkBitsPerSecond ?? 0;
   }
   const arrivingMs = Math.max(1, chunk.loadingMs - chunk.firstByteMs);
   return (chunk.loadedBytes * 8 * 1000) / arrivingMs;
 }
 
-/** How long, in seconds, bytes take to arrive at bps; forever when nothing arrives. */
-function secondsFor(bytes: number, bps: number): number {
-  return bps > 0 ? (bytes * 8) / bps : Number.POSITIVE_INFINITY;
+/** How long, in seconds, bytes take to arrive at bitsPerSecond; forever when nothing arrives. */
+function secondsFor(bytes: number, bitsPerSecond: number): number {
+  return bitsPerSecond > 0 ? (bytes * 8) / bitsPerSecond : Number.POSITIVE_INFINITY;
 }
 
 /** Whether a chunk on its way may be given up: above the lowest quality, and loading for half the time it plays. */
@@ -241,25 +243,25 @@ export function giveUpFor(chunk: ChunkOnItsWay): number | undefined {
   if (loading === undefined || !canBeGivenUp(chunk)) {
     return undefined;
   }
-  const bps = arrivingBps(chunk);
-  if (bps >= loading.averageBitrate) {
+  const bitsPerSecond = arrivingBitsPerSecond(chunk);
+  if (bitsPerSecond >= loading.averageBitrate) {
     return undefined;
   }
   const wholeBytes =
     chunk.totalBytes > 0 ? chunk.totalBytes : (loading.averageBitrate * durationSeconds) / 8;
-  const leftSeconds = secondsFor(Math.max(0, wholeBytes - chunk.loadedBytes), bps);
+  const leftSeconds = secondsFor(Math.max(0, wholeBytes - chunk.loadedBytes), bitsPerSecond);
   if (leftSeconds <= chunk.bufferAheadSeconds) {
     return undefined;
   }
   const chosen = Math.max(
-    highestWithin(levels, loadingLevel - 1, shareFor(chunk) * bps),
+    highestWithin(levels, loadingLevel - 1, shareFor(chunk) * bitsPerSecond),
     chunk.lowestLevel,
   );
   const chosenSeconds = secondsFor(
     ((levels[chosen]?.averageBitrate ?? 0) * durationSeconds) / 8,
-    bps,
+    bitsPerSecond,
   );
-  return chosenSeconds < leftSeconds || bps === 0 ? chosen : undefined;
+  return chosenSeconds < leftSeconds || bitsPerSecond === 0 ? chosen : undefined;
 }
 
 /**
@@ -383,18 +385,18 @@ export function givenUpText(chunk: {
 export function steadyLevel(choice: {
   readonly levels: readonly ChoiceLevel[];
   readonly ceiling: number;
-  readonly linkBps: number | undefined;
+  readonly linkBitsPerSecond: number | undefined;
   readonly bufferAheadSeconds: number;
   /** The share of a link a quality may take, as the offer says; linkShareForQuality when absent. */
   readonly shareForQuality?: number | undefined;
 }): number {
-  const { levels, ceiling, linkBps } = choice;
-  return linkBps === undefined
+  const { levels, ceiling, linkBitsPerSecond } = choice;
+  return linkBitsPerSecond === undefined
     ? ceiling
     : highestWithin(
         levels,
         ceiling,
-        linkShare(choice.bufferAheadSeconds, choice.shareForQuality) * linkBps,
+        linkShare(choice.bufferAheadSeconds, choice.shareForQuality) * linkBitsPerSecond,
       );
 }
 
@@ -403,10 +405,13 @@ export function steadyLevel(choice: {
  * never the pace its paced chunks arrive at, or the lowest when none is; any while nothing is
  * measured (D262 §2, D265 §6).
  */
-export function voiceCeiling(levels: readonly ChoiceLevel[], linkBps: number | undefined): number {
-  return linkBps === undefined
+export function voiceCeiling(
+  levels: readonly ChoiceLevel[],
+  linkBitsPerSecond: number | undefined,
+): number {
+  return linkBitsPerSecond === undefined
     ? levels.length - 1
-    : highestWithin(levels, levels.length - 1, voiceLinkShare * linkBps);
+    : highestWithin(levels, levels.length - 1, voiceLinkShare * linkBitsPerSecond);
 }
 
 /**
@@ -432,7 +437,7 @@ export interface LoadedChunk {
   readonly arrivingMs: number;
   readonly bytes: number;
   /** The pace it was asked to arrive at, bits a second; undefined when it was not paced. */
-  readonly paceBps: number | undefined;
+  readonly paceBitsPerSecond: number | undefined;
   /** Whether the browser says it came from its cache; undefined where it does not say (cache-hit.ts). */
   readonly isFromCache: boolean | undefined;
 }
@@ -451,11 +456,11 @@ export function measuresTheLink(chunk: LoadedChunk): boolean {
   if (chunk.bytes < measuresFromBytesAtLeast) {
     return false;
   }
-  if (chunk.paceBps === undefined) {
+  if (chunk.paceBitsPerSecond === undefined) {
     return true;
   }
-  const arrivedBps = (chunk.bytes * 8 * 1000) / Math.max(1, chunk.arrivingMs);
-  return arrivedBps <= pacedCountsAtMostShare * chunk.paceBps;
+  const arrivedBitsPerSecond = (chunk.bytes * 8 * 1000) / Math.max(1, chunk.arrivingMs);
+  return arrivedBitsPerSecond <= pacedCountsAtMostShare * chunk.paceBitsPerSecond;
 }
 
 /**
@@ -487,7 +492,7 @@ export function joinsSmallChunks(chunk: LoadedChunk): boolean {
   return (
     chunk.bytes < measuresFromBytesAtLeast &&
     !(chunk.isFromCache ?? chunk.loadMs < cacheHitUnderMs) &&
-    chunk.paceBps === undefined
+    chunk.paceBitsPerSecond === undefined
   );
 }
 
@@ -698,11 +703,13 @@ export function dataCapTop(levels: readonly ChoiceLevel[], capKbps: number | und
  */
 export function keptOwnPicture(
   levels: readonly ChoiceLevel[],
-  linkBps: number | undefined,
+  linkBitsPerSecond: number | undefined,
 ): number | undefined {
   const own = ownPictureLevel(levels);
   const picture = levels[own];
-  return picture !== undefined && linkBps !== undefined && linkBps >= picture.averageBitrate
+  return picture !== undefined &&
+    linkBitsPerSecond !== undefined &&
+    linkBitsPerSecond >= picture.averageBitrate
     ? own
     : undefined;
 }

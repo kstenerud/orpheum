@@ -211,7 +211,7 @@ export function isAtLowestRung(hls: {
  * The BANDWIDTH of the quality a playback last loaded a chunk of, where its stepping has settled so
  * far: a player made after it starts there (D260 §3). Undefined before it loads one.
  */
-export function settledAtBps(hls: {
+export function settledAtBitsPerSecond(hls: {
   readonly levels: readonly PlayedLevel[];
   readonly loadLevel: number;
 }): number | undefined {
@@ -222,8 +222,8 @@ export function settledAtBps(hls: {
 export interface ChunkedPlayback extends HlsPlayback {
   /** The quality playing, or undefined before one plays or where the browser chooses itself. */
   readonly playing: () => PlayedLevel | undefined;
-  /** settledAtBps, or undefined where the browser chooses itself. */
-  readonly settledAtBps: () => number | undefined;
+  /** settledAtBitsPerSecond, or undefined where the browser chooses itself. */
+  readonly settledAtBitsPerSecond: () => number | undefined;
   /** Whether a stall now is beyond the link, with both numbers (beyondTheLink, D247 §8). */
   readonly beyondTheLink: () => CannotKeepUp | undefined;
   /** Whether it loads its lowest quality (isAtLowestRung, D506 §3); never where the browser chooses itself. */
@@ -492,18 +492,20 @@ function choosingOf(
   return choosing && { linkKbps: () => choosing.linkKbps(), whyChose: abr.whyChose };
 }
 
+type Qualities = "playing" | "settledAtBitsPerSecond" | "beyondTheLink" | "isAtLowestRung";
+
 /**
- * What a chunked playback hls.js plays says of its qualities as it plays, read from hls: the one
+ * What a chunked playback hls.js plays says of its Qualities as it plays, read from hls: the one
  * playing, where its stepping settled, whether a stall is beyond the link linkKbps measures, and
  * whether it loads its lowest.
  */
 function qualitiesOf(
   hls: Hls,
   linkKbps: () => number | undefined,
-): Pick<ChunkedPlayback, "playing" | "settledAtBps" | "beyondTheLink" | "isAtLowestRung"> {
+): Pick<ChunkedPlayback, Qualities> {
   return {
     playing: () => hls.levels[hls.currentLevel],
-    settledAtBps: () => settledAtBps(hls),
+    settledAtBitsPerSecond: () => settledAtBitsPerSecond(hls),
     beyondTheLink: () => beyondTheLink(hls, linkKbps()),
     isAtLowestRung: () => isAtLowestRung(hls),
   };
@@ -521,7 +523,7 @@ function playWithoutHlsJs(
   const method = hlsMethod(hlsSupport(video));
   const unknowing = {
     playing: () => undefined,
-    settledAtBps: () => undefined,
+    settledAtBitsPerSecond: () => undefined,
     estimateKbps: () => undefined,
     beyondTheLink: () => undefined,
     isAtLowestRung: () => false,

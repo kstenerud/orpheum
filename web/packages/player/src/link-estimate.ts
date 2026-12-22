@@ -129,8 +129,8 @@ export interface RememberedLink {
 
 /** A sample as the estimate keeps it: its speed, and the estimate that stood before it came. */
 interface Kept extends LinkSample {
-  readonly bps: number;
-  readonly predictedBps: number | undefined;
+  readonly bitsPerSecond: number;
+  readonly predictedBitsPerSecond: number | undefined;
 }
 
 /** A point of the estimate in log space, and how many samples it counts as. */
@@ -254,24 +254,26 @@ export class LinkEstimate {
    */
   add(sample: LinkSample, bufferAheadSeconds = 0): void {
     const arrivedMs = Math.max(1, sample.arrivedMs);
-    const predictedBps = this.estimateBps();
+    const predictedBitsPerSecond = this.estimateBitsPerSecond();
     // Calibrated against the bound read with nothing loaded, the one whose quantile the log can check
     // (about one sample in ten slower): the bound a choice reads with 20 s loaded is the centre, which
     // half the samples fall below by construction (98 of 241 on a Fire TV's film, staging,
     // 2026-10-29), saying nothing of the estimate's calibration.
-    const boundBps = this.nextChunkBps(0);
-    const msAt = (bps: number | undefined): { readonly ms?: number } =>
-      bps === undefined ? {} : { ms: Math.round((sample.bytes * 8 * 1000) / bps) };
+    const boundBitsPerSecond = this.nextChunkBitsPerSecond(0);
+    const msAt = (bitsPerSecond: number | undefined): { readonly ms?: number } =>
+      bitsPerSecond === undefined
+        ? {}
+        : { ms: Math.round((sample.bytes * 8 * 1000) / bitsPerSecond) };
     // Expected at the centre, the prior's alone before any sample, so a start's first chunk counts too.
     const centre = this.centre();
     const expected = msAt(centre === undefined ? undefined : Math.exp(centre)).ms;
-    const bound = msAt(boundBps).ms;
-    const readBound = msAt(this.nextChunkBps(bufferAheadSeconds)).ms;
+    const bound = msAt(boundBitsPerSecond).ms;
+    const readBound = msAt(this.nextChunkBitsPerSecond(bufferAheadSeconds)).ms;
     this.#samples.push({
       ...sample,
       arrivedMs,
-      bps: Math.max(1, (sample.bytes * 8 * 1000) / arrivedMs),
-      predictedBps,
+      bitsPerSecond: Math.max(1, (sample.bytes * 8 * 1000) / arrivedMs),
+      predictedBitsPerSecond,
       ...(expected === undefined ? {} : { expectedMs: expected }),
       ...(bound === undefined ? {} : { boundMs: bound }),
       ...(readBound === undefined ? {} : { readBoundMs: readBound }),
@@ -344,7 +346,7 @@ export class LinkEstimate {
   }
 
   /** The estimate, e to the centre, in bits a second; undefined before the playback's own first sample. */
-  estimateBps(): number | undefined {
+  estimateBitsPerSecond(): number | undefined {
     const centre = this.centre();
     return centre === undefined || this.#samples.length === 0 ? undefined : Math.exp(centre);
   }
@@ -360,9 +362,12 @@ export class LinkEstimate {
   predictionError(): number | undefined {
     const errors = this.#samples
       .flatMap((sample) =>
-        sample.predictedBps === undefined
+        sample.predictedBitsPerSecond === undefined
           ? []
-          : [Math.abs(sample.predictedBps - sample.bps) / Math.max(sample.bps, 1)],
+          : [
+              Math.abs(sample.predictedBitsPerSecond - sample.bitsPerSecond) /
+                Math.max(sample.bitsPerSecond, 1),
+            ],
       )
       .sort((first, second) => first - second); // flatMap's own array
     const counted = this.#samples.length >= trimsErrorFromSamples ? errors.slice(0, -1) : errors;
@@ -373,8 +378,10 @@ export class LinkEstimate {
    * The confident estimate, for a choice held over many chunks with bufferAheadSeconds loaded ahead:
    * e^(centre − z × spread × √(1/n)); undefined before the playback's own first sample.
    */
-  confidentBps(bufferAheadSeconds: number): number | undefined {
-    return this.estimateBps() === undefined ? undefined : this.#boundBps(bufferAheadSeconds, 0);
+  confidentBitsPerSecond(bufferAheadSeconds: number): number | undefined {
+    return this.estimateBitsPerSecond() === undefined
+      ? undefined
+      : this.#boundBitsPerSecond(bufferAheadSeconds, 0);
   }
 
   /**
@@ -382,12 +389,12 @@ export class LinkEstimate {
    * e^(centre − z × spread × √(1 + 1/n)), from the prior alone before any sample; undefined with
    * neither.
    */
-  nextChunkBps(bufferAheadSeconds: number): number | undefined {
-    return this.#boundBps(bufferAheadSeconds, 1);
+  nextChunkBitsPerSecond(bufferAheadSeconds: number): number | undefined {
+    return this.#boundBitsPerSecond(bufferAheadSeconds, 1);
   }
 
   /** e^(centre − z × spread × √(chunks + 1/n)) at bufferAheadSeconds loaded ahead; undefined with no centre. */
-  #boundBps(bufferAheadSeconds: number, chunks: number): number | undefined {
+  #boundBitsPerSecond(bufferAheadSeconds: number, chunks: number): number | undefined {
     const centre = this.centre();
     const counted = this.countsAsSamples();
     if (centre === undefined || counted <= 0) {
@@ -433,7 +440,7 @@ export class LinkEstimate {
 
   /** The natural logs of the samples' speeds, oldest first. */
   #logs(): number[] {
-    return this.#samples.map((sample) => Math.log(sample.bps));
+    return this.#samples.map((sample) => Math.log(sample.bitsPerSecond));
   }
 
   /** Whether the prior counts: there is one, not dropped, and the window not yet the playback's own. */
@@ -497,8 +504,8 @@ export function linkSpreadOf(video: object): number | undefined {
  * before any sample.
  */
 export function estimateText(estimate: LinkEstimate, bufferAheadSeconds: number): string {
-  const estimated = estimate.estimateBps();
-  const confident = estimate.confidentBps(bufferAheadSeconds);
+  const estimated = estimate.estimateBitsPerSecond();
+  const confident = estimate.confidentBitsPerSecond(bufferAheadSeconds);
   if (estimated === undefined || confident === undefined) {
     return "unmeasured";
   }

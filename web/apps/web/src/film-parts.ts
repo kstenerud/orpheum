@@ -38,7 +38,7 @@ export interface FilmParts {
          */
         readonly isAtLowestRung: () => boolean;
         /**
-         * The peak rate, in kbit/s, of the quality it loads (ChunkedPlayback.settledAtBps,
+         * The peak rate, in kbit/s, of the quality it loads (ChunkedPlayback.settledAtBitsPerSecond,
          * @orpheum/player); undefined before its player is made, or where the browser chooses itself.
          */
         readonly loadingKbps: () => number | undefined;

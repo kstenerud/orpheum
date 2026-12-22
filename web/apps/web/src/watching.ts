@@ -124,7 +124,7 @@ export { warmUpKeptMs } from "@orpheum/sdk/warm-up";
 /** A hidden player filling a film's first buffer on its page (D260 §3). */
 export interface Preload {
   /** The BANDWIDTH of the quality its stepping settled on so far; undefined before it loads one. */
-  readonly settledAtBps: () => number | undefined;
+  readonly settledAtBitsPerSecond: () => number | undefined;
   /** Its player's last steps (diagnosisOf), for the playback's startup report; undefined for none. */
   readonly steps: () => string | undefined;
   readonly stop: () => void;
@@ -156,7 +156,7 @@ function startsOnFilmsPicture(): boolean {
 }
 
 /** The start rate that puts a player on a ladder's top quality. */
-const topOfTheLadderBps = Number.MAX_SAFE_INTEGER;
+const topOfTheLadderBitsPerSecond = Number.MAX_SAFE_INTEGER;
 
 /**
  * The ladder offers whose start the page chose itself, a warm-up's settled quality or the ladder's
@@ -180,7 +180,7 @@ export function isStartThePages(offer: object): boolean {
 /** answered, started at its ladder's top where this browser is set to (startsOnFilmsPicture). */
 function startedAsThisBrowserStarts(answered: PlaybackDecision): PlaybackDecision {
   return answered.onLadder !== undefined && startsOnFilmsPicture()
-    ? { ...answered, onLadder: withThePagesStart(answered.onLadder, topOfTheLadderBps) }
+    ? { ...answered, onLadder: withThePagesStart(answered.onLadder, topOfTheLadderBitsPerSecond) }
     : answered;
 }
 
@@ -238,7 +238,7 @@ const preloadInHiddenVideo: StartPreload = (offer, positionMs) => {
     () => undefined,
   );
   return {
-    settledAtBps: () => playback?.settledAtBps(),
+    settledAtBitsPerSecond: () => playback?.settledAtBitsPerSecond(),
     steps: () => stepsOf?.(),
     stop: () => {
       isStopped = true;
@@ -423,7 +423,7 @@ export class Watching {
         this.leave(decision.mediaToken);
       },
       played: (decision) => {
-        const settledAtBps = warm.preload?.settledAtBps();
+        const settledAtBitsPerSecond = warm.preload?.settledAtBitsPerSecond();
         const preloadSteps = warm.preload?.steps();
         if (warm.preload === undefined) {
           this.askFirstChunksAhead(decision, startsAtMs); // a page's warm-up, played now
@@ -434,9 +434,9 @@ export class Watching {
           decidedMs: performance.now(),
           preloadSteps,
         });
-        return settledAtBps === undefined || decision.onLadder === undefined
+        return settledAtBitsPerSecond === undefined || decision.onLadder === undefined
           ? decision
-          : { ...decision, onLadder: withThePagesStart(decision.onLadder, settledAtBps) };
+          : { ...decision, onLadder: withThePagesStart(decision.onLadder, settledAtBitsPerSecond) };
       },
     });
   }
