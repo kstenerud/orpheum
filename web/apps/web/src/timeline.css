@@ -38,8 +38,13 @@
    slider lets no part of it be styled alone. The line is filled to the thumb's centre
    (--timeline-along, timeline.tsx): a thumb's centre runs from half its width in from one end to
    half in from the other. */
-.timeline__range {
+/* The knob's width, which the times under the track stand clear of. */
+.timeline__range,
+.timeline__times--under {
   --timeline-thumb: 1rem;
+}
+
+.timeline__range {
   --timeline-line: 0.25rem;
   --timeline-filled: calc(
     var(--timeline-thumb) / 2 + var(--timeline-along, 0) * (100% - var(--timeline-thumb))
@@ -134,10 +139,12 @@
 
 /* The times apart from the slider (target-timeline.tsx: the overlay's and the cast remote's): under
    its track at its end, in the slider's own room for a finger, which they let through to it, as they
-   are read and never pressed (the owner, 2026-11-23). Its holder is the slider's positioned box. */
+   are read and never pressed (the owner, 2026-11-23). Its holder is the slider's positioned box.
+   A hair under the knob, which they touched (the owner, 2026-12-22: "just a hair lower so that it
+   doesn't collide with the knob"). */
 .timeline__times--under {
   position: absolute;
-  inset-block-start: calc(50% + var(--space-2));
+  inset-block-start: calc(50% + var(--timeline-thumb) / 2 + var(--space-1));
   inset-inline-end: var(--space-2);
   line-height: 1;
   white-space: nowrap;

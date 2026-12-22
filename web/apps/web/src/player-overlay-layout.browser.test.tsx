@@ -6,7 +6,7 @@
 // on a computer's screen and a television's. No row wraps, focus shows its ring and never lands on
 // nothing as the overlay hides and shows, and the remote's arrows reach every control.
 
-import { PlayUpwardContext } from "./play-upward.ts";
+import { PlayItemContext, PlayUpwardContext } from "./play-upward.ts";
 import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
@@ -19,6 +19,7 @@ import { commandEventName, startInput } from "./input-commands.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
+import { testServices } from "./test-services.tsx";
 import { focusedName, isRingShown } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
 import type { Upward } from "./upward.ts";
@@ -81,7 +82,10 @@ interface Film {
 }
 
 /** Draws the overlay over a film filling a screen of the size given, previous and next with it. */
-async function drawnOn(screen: { readonly width: number; readonly height: number }): Promise<Film> {
+async function drawnOn(
+  screen: { readonly width: number; readonly height: number },
+  film?: Record<string, unknown>,
+): Promise<Film> {
   await page.viewport(screen.width, screen.height);
   const moved: string[] = [];
   let positionSeconds = 100;
@@ -102,25 +106,34 @@ async function drawnOn(screen: { readonly width: number; readonly height: number
   mounted = await mount(
     withInputLayer(
       <PlayUpwardContext value={episodeUpward}>
-        <div
-          className="film-player__stage"
-          style={{ position: "relative", width: "100vw", height: "100vh" }}
-        >
-          <PlayerOverlay
-            videoRef={videoRef}
-            readLinkKbps={() => undefined}
-            failure={undefined}
-            moves={{
-              previous: () => {
-                moved.push("previous");
-              },
-              next: () => {
-                moved.push("next");
-              },
-            }}
-          />
-        </div>
+        <PlayItemContext value={film === undefined ? undefined : 7}>
+          <div
+            className="film-player__stage"
+            style={{ position: "relative", width: "100vw", height: "100vh" }}
+          >
+            <PlayerOverlay
+              videoRef={videoRef}
+              readLinkKbps={() => undefined}
+              failure={undefined}
+              moves={{
+                previous: () => {
+                  moved.push("previous");
+                },
+                next: () => {
+                  moved.push("next");
+                },
+              }}
+            />
+          </div>
+        </PlayItemContext>
       </PlayUpwardContext>,
+      testServices("token", "/play/4", (request) =>
+        Promise.resolve(
+          film !== undefined && new URL(request.url).pathname.endsWith("/items/7")
+            ? Response.json(film)
+            : new Response(null, { status: 404 }),
+        ),
+      ),
     ),
   );
   overlay().parentElement?.prepend(video);
@@ -281,6 +294,28 @@ describe("the player's overlay on a television whose browser says a finger point
     expect(isOneRowOnScreen(boxes)).toBe(true);
   });
 
+  // The owner, 2026-12-22, on the test Fire TV: the times stood level with the poster's second line,
+  // and "should be horizontally aligned to the poster".
+  it("stands the times level with the way back's poster, their middles one", async () => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
+    await drawnOn(
+      { width: 640, height: 360 },
+      { id: 7, kind: "film", name: "Film 3", year: 2019, genres: ["Drama"], art: {} },
+    );
+    await shown();
+    await expect.poll(() => overlay().querySelector(".player-back__poster")).not.toBeNull();
+    const middleOf = (selector: string): number => {
+      const box = overlay().querySelector(selector)?.getBoundingClientRect();
+      if (box === undefined || box.height === 0) {
+        throw new Error(`no ${selector} drawn`);
+      }
+      return box.top + box.height / 2;
+    };
+    expect(
+      Math.abs(middleOf(".player-overlay__times") - middleOf(".player-back__poster")),
+    ).toBeLessThanOrEqual(1);
+  });
+
   it("keeps an arrow that finds nothing its way, which Silk would else move by its own search", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     await drawnOn({ width: 960, height: 540 });
@@ -402,6 +437,18 @@ describe("the player's overlay on a computer's screen and a television's (D538 ย
       );
       expect(boxes.length).toBeGreaterThan(5);
       expect(isOneRowOnScreen(boxes)).toBe(true);
+    });
+
+    it(`stands the times under the track a hair clear of its knob at ${at}`, async () => {
+      await drawnOn(screen);
+      await shown();
+      const range = overlay().querySelector(".timeline__range")?.getBoundingClientRect();
+      const times = overlay().querySelector(".player-overlay__times")?.getBoundingClientRect();
+      if (range === undefined || times === undefined) {
+        throw new Error("no track or times drawn");
+      }
+      // The knob, 16 px, centred on the track, and a hair, 4 px, under it.
+      expect(times.top - (range.top + range.height / 2)).toBeGreaterThanOrEqual(8 + 4 - 0.5);
     });
 
     // D555 ยง8: on a computer and in full screen the overlay as it was, with a larger play and pause.
