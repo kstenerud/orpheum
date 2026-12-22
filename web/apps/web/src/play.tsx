@@ -17,7 +17,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { OpeningTop, PlayTop, usePlayUpward } from "./play-up.tsx";
+import { OpeningTop, PlayTop, playsOf, usePlayUpward } from "./play-up.tsx";
+import { useOpenedAs, useTitleOpenedFrom } from "./around-file.ts";
 import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import { useWayBackForTheBar } from "./play-way-back.ts";
 import { FilmPlayer, type FilmComposition, deliveryOf, heightOf } from "./film-player.tsx";
@@ -608,6 +609,9 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   return (
     <OriginalTriesContext value={tries}>
       {isOpenedOverAFilm ? <WindowHeldForTheFilm isFailed={opened.state === "failed"} /> : null}
+      {shown === undefined && opened.state === "failed" && receiving === undefined ? (
+        <FailedStartInTheBar fileId={props.fileId} />
+      ) : null}
       {shown === undefined ? (
         <OpeningTop isOwn={receiving === undefined && opened.state === "loading"}>
           <Loaded resource={opened} render={(value) => render(value, false)} />
@@ -627,6 +631,19 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
       )}
     </OriginalTriesContext>
   );
+}
+
+/**
+ * A film that failed to start goes in the bar, its way back the bar's (D787 §5): the failed page
+ * draws no player, so no ← nor way back of its own. The film is the title the page was opened as,
+ * none where it was opened by its address alone; its parent the one the opening top named.
+ */
+function FailedStartInTheBar(props: { readonly fileId: number }): null {
+  const title = useTitleOpenedFrom();
+  const plays = useMemo(() => (title === undefined ? undefined : playsOf(title)), [title]);
+  useDeviceFilmPlayed(props.fileId, useOpenedAs(), true);
+  useWayBackForTheBar(props.fileId, usePlayUpward(plays, title?.name), undefined);
+  return null;
 }
 
 /**
