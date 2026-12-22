@@ -41177,9 +41177,8 @@ and D752 left to the build: what the bar shows while nothing plays.
 3. **Leaving a film reads Home again** once its last report is answered, so the bar shows that film
    where it was left.
 
-**Proven by:** §1 `TestHome_LastPlayedIsTheLatestWorkPlayedAtAnyPlace`,
-`TestHome_LastPlayedPassesOverAWorkHiddenSince`, `now-playing.test.tsx`; §3 `play-home-again.test.tsx`,
-`playback-session.test.ts`.
+**Proven by:** §1 `now-playing.test.tsx`; §3 `play-home-again.test.tsx`, `playback-session.test.ts`.
+Home's last played and its Go tests went with D787 §3, the bar's film being this device's.
 
 **Status:** decided.
 
@@ -41297,7 +41296,7 @@ R24's rights on every surface; D764's window, its bare look, and how its two but
 - 2: control-set.test.ts (the bar's transport), now-playing.test.tsx (its ▶/⏸ in place; "opens the last thing played's Play page by the idle bar's ▶ on a computer whose browser has a window of the page's own, opening none"). Its picture-in-picture is suspended by D773 §1, its tests removed with the code; the ▶ opens the Play page in every browser.
 - 3: now-playing.test.tsx (the pill's words), play-layout.browser.test.tsx ("are the bar's one pill on a computer whose navigation is the rail, the overlay drawing none"; "arrives at its foot, every control in sight, where the screen is too short even so": the Play page's controls kept clear of the pill)
 - 4: now-playing.test.tsx (the × stopping a cast, leaving a guest's session, asking a host with others first, ending a session the host is alone in)
-- 5: now-playing.test.tsx (the × emptying the idle bar to the pill), TestHome_TheLastPlayedHiddenIsGoneUntilAPlaybackFirstPlays, TestHome_HidingTheLastPlayedTellsEveryPageOfThePersonAndNoOther, TestHome_LastPlayedPassesOverAResumePointTakenFromTrakt, TestResume_APauseAtTraktIsTakenOnce, live-connection.test.ts
+- 5: now-playing.test.tsx (the × emptying the idle bar to the pill), TestResume_APauseAtTraktIsTakenOnce. The server's last played, its hide and their tests went with D787 §3; the × empties this device's film instead (device-film.test.tsx).
 
 **Status:** built (2026-12-20). §2's picture-in-picture, and with it the bar of a film kept there,
 suspended by D773 §1 (2026-12-21) until it is redesigned.

@@ -356,6 +356,9 @@ time the interest is said is the code's to answer.
   files, 59 s), a documentation agent working in its worktree beside it. The same timeout at line
   317; the file passed alone at once after, 5 tests. The spot of the commit's retry, minutes later,
   failed it the same way.
+- 2026-12-22, an agent's pre-commit `make spot` in its worktree on the D787 build, another agent's
+  test run beside it: a failure in the file, which test not reported; it passed alone and on the
+  commit's retry. Beside it again another web test run, as the next step's suspect has it.
 
 **Read 2026-12-21 (the code):** the two are one step: `PlaybackSession.attachOn` makes the reports
 (`reportsOf` → `startPlayReports` → `watchStalls`) and then says the interest (`sayInterest`), in one
