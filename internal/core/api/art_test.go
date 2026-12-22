@@ -201,12 +201,12 @@ func TestDoctor_NamesAFileAtTwoPlacesAndWarnsWhenTheirNFOFilesDisagree(t *testin
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
 	copyID := librarytest.File(t, harness.database, librarytest.FileSpec{
-		LibraryID: 1, NodeID: 1, Path: "/m/Copy/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAt: 2,
+		LibraryID: 1, NodeID: 1, Path: "/m/Copy/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAtMs: 2,
 	})
 	for index, besideID := range []int64{1, copyID} {
 		nfoID := librarytest.File(t, harness.database, librarytest.FileSpec{
 			NodeID: 1, Path: fmt.Sprintf("/m/%d/Metropolis (1927).nfo", index), SidecarKind: "nfo",
-			AttachedToFile: besideID, FirstSeenAt: 2,
+			AttachedToFile: besideID, FirstSeenAtMs: 2,
 		})
 		storetest.ExecRaw(t, harness.databasePath, fmt.Sprintf(
 			"INSERT INTO file_nfo (file_id, body) VALUES (%d, CAST('<movie><title>%d</title></movie>' AS BLOB))",

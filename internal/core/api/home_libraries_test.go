@@ -93,7 +93,7 @@ func TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows(t *testing.T) {
 	librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "More films", Kind: "movie", MetadataSource: "nfo", Root: "/more"})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
-		LibraryID: 3, NodeID: 1, Path: "/more/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAt: 2,
+		LibraryID: 3, NodeID: 1, Path: "/more/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAtMs: 2,
 	})
 	// Brass Arena, which library 3 has no place of, stays off.
 	if got, want := harness.homeRows(t, admin), "watching [40 10], films [Metropolis], series []"; got != want {

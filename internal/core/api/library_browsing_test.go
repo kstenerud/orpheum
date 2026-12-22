@@ -39,12 +39,12 @@ func (harness testHarness) shelveOtherVideos(t *testing.T) {
 	} {
 		id := int64(40 + index)
 		librarytest.Title(t, harness.database, librarytest.TitleSpec{
-			ID: id, Library: 2, Kind: "other", IdentificationState: "identified", FollowedSource: "none", AddedAt: 4,
+			ID: id, Library: 2, Kind: "other", IdentificationState: "identified", FollowedSource: "none", AddedAtMs: 4,
 		})
-		librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: id, TitleID: id, CreatedAt: 4})
+		librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: id, TitleID: id, CreatedAtMs: 4})
 		librarytest.File(t, harness.database, librarytest.FileSpec{
 			ID: id, LibraryID: 2, NodeID: 1, Path: path, SizeBytes: 10, PayloadHash: []byte{byte(0x40 + index)},
-			Filing: "listed", VersionID: id, FirstSeenAt: 10 * int64(index+1), ModifiedAt: 5,
+			Filing: "listed", VersionID: id, FirstSeenAtMs: 10 * int64(index+1), ModifiedAtMs: 5,
 		})
 	}
 	storetest.ExecRaw(t, harness.databasePath,

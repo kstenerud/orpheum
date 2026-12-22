@@ -32,15 +32,15 @@ func (harness testHarness) shelve(t *testing.T) {
 	key := func(name string) string { return "X'" + hex.EncodeToString(sorter.Key(name)) + "'" }
 	librarytest.NodeWithLibrary(t, harness.database,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10, Library: 1, Year: 1995, AddedAt: 1})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10, Library: 1, Year: 1995, AddedAtMs: 1})
 	librarytest.Item(t, harness.database, librarytest.ItemSpec{
-		ID: 20, Kind: "series", LibraryID: 1, AddedAt: 2, IdentificationState: "identified",
+		ID: 20, Kind: "series", LibraryID: 1, AddedAtMs: 2, IdentificationState: "identified",
 	})
 	librarytest.Title(t, harness.database, librarytest.TitleSpec{
-		ID: 21, Library: 1, Kind: "episode", Year: 2008, AddedAt: 2,
+		ID: 21, Library: 1, Kind: "episode", Year: 2008, AddedAtMs: 2,
 	})
 	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 1, TitleID: 10})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 2, TitleID: 21, CreatedAt: 2})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 2, TitleID: 21, CreatedAtMs: 2})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 1, LibraryID: 1, NodeID: 1, Path: "/m/Metropolis (1927).mkv", SizeBytes: 1000, PayloadHash: []byte{0x01},
 		Filing: "listed", VersionID: 1,
@@ -81,7 +81,7 @@ func (harness testHarness) shelve(t *testing.T) {
 func checkDetailsPaths(t *testing.T, harness testHarness, user, admin string) {
 	t.Helper()
 	librarytest.File(t, harness.database, librarytest.FileSpec{
-		LibraryID: 1, NodeID: 1, Path: "/m/Copy/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAt: 2,
+		LibraryID: 1, NodeID: 1, Path: "/m/Copy/Metropolis (1927).mkv", Filing: "copy", CopyOf: 1, FirstSeenAtMs: 2,
 	})
 	detail := harness.do(t, http.MethodGet, "/items/10", user, nil)
 	if !strings.Contains(detail.body, `"codec":"truehd","language":"en","channelCount":8`) ||
@@ -332,8 +332,8 @@ func TestBrowse_ASeriesListsItsSeasonsAndASeasonComesAPageAtATime(t *testing.T) 
 	statements := []string{}
 	for index, episode := range []struct{ season, number int }{{1, 2}, {1, 3}, {0, 1}, {2, 1}, {0, 0}} {
 		id := int64(30 + index)
-		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Kind: "episode", AddedAt: 2})
-		librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: id, CreatedAt: 2})
+		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Kind: "episode", AddedAtMs: 2})
+		librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: id, CreatedAtMs: 2})
 		statements = append(statements,
 			fmt.Sprintf("INSERT INTO item_text (item_id, language, is_original, name) VALUES (%d, 'und', 1, 'E%d')", id,
 				id),
@@ -381,8 +381,8 @@ func (harness testHarness) longSeason(t *testing.T) []string {
 	statements := []string{}
 	for number := range 101 {
 		id := int64(200 + number)
-		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Kind: "episode", AddedAt: 2})
-		librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: id, CreatedAt: 2})
+		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Kind: "episode", AddedAtMs: 2})
+		librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: id, CreatedAtMs: 2})
 		statements = append(statements,
 			storetest.Positions(fmt.Sprintf(`(1, %d, 3, %d, %d)`, id, number+1, 20001+number)))
 	}
@@ -479,8 +479,8 @@ func TestBrowse_EpisodesAtTheSamePlaceArePagedWithNoRepeatAndNoSkip(t *testing.T
 	harness.shelveDVDOrder(t)
 	rows := []string{}
 	for id := int64(30); id < 35; id++ {
-		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Kind: "episode", AddedAt: 2})
-		librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: id, CreatedAt: 2})
+		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Kind: "episode", AddedAtMs: 2})
+		librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: id, CreatedAtMs: 2})
 		rows = append(rows, fmt.Sprintf("(1, %d, 3, 1, 30001)", id))
 	}
 	storetest.ExecRaw(t, harness.databasePath, storetest.Positions(strings.Join(rows, ", ")))
@@ -511,10 +511,10 @@ func TestBrowse_ASeriesSaysItsPersonsNextEpisode(t *testing.T) {
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 22, Library: 1, Kind: "episode", AddedAt: 2})
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 23, Library: 1, Kind: "episode", AddedAt: 2})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 3, TitleID: 22, CreatedAt: 2})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 4, TitleID: 23, CreatedAt: 2})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 22, Library: 1, Kind: "episode", AddedAtMs: 2})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 23, Library: 1, Kind: "episode", AddedAtMs: 2})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 3, TitleID: 22, CreatedAtMs: 2})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 4, TitleID: 23, CreatedAtMs: 2})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 3, LibraryID: 1, NodeID: 1, Path: "/m/BB/S01E02.mkv", SizeBytes: 10, PayloadHash: []byte{0x03},
 		Filing: "listed", VersionID: 3,

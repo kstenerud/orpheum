@@ -300,7 +300,7 @@ func TestPlayback_ADirectReadOfAFileGoneFromItsPlaceReadsItsCopy(t *testing.T) {
 	backup := librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "Backup", Kind: "movie", MetadataSource: "nfo", Root: "/backup"})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
-		LibraryID: backup, NodeID: 1, Path: "/backup/Film (2001).mp4", Filing: "copy", CopyOf: 1, FirstSeenAt: 3,
+		LibraryID: backup, NodeID: 1, Path: "/backup/Film (2001).mp4", Filing: "copy", CopyOf: 1, FirstSeenAtMs: 3,
 	})
 	first := nodeproto.BytesFile{
 		RootPath: "/media", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b", FileID: 1,
@@ -400,11 +400,11 @@ func TestPlayback_SaysWhatItPlaysAndWhereItLives(t *testing.T) {
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveDVDOrder(t) // Metropolis (10, file 1); episodes 21-24 of series 20, files 2-5
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 30, Library: 1, Kind: "other", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 6, TitleID: 30, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 30, Library: 1, Kind: "other", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 6, TitleID: 30, CreatedAtMs: 3})
 	// Metropolis's trailer, an extra, which goes up to Metropolis's page (D367 §2).
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "extra", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 8, TitleID: 31, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "extra", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 8, TitleID: 31, CreatedAtMs: 3})
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO extra_relation
 		(owner_work, extra_work, extra_type, asserted_by)
 		VALUES (10, 31, 'trailer', 'scanner')`)

@@ -60,10 +60,10 @@ func TestLibraryAdmin_AGiveBetweenLibrariesOfOneKindKeepsTheSameItem(t *testing.
 	alice := storetest.InsertUser(t, world.database, "alice", "admin")
 	bob := storetest.InsertUser(t, world.database, "bob", "user")
 	librarytest.Watch(t, world.database, librarytest.WatchSpec{
-		UserID: alice, FileID: fileID, PositionMs: 2_000, ReadAt: 1_700_000_000_000,
+		UserID: alice, FileID: fileID, PositionMs: 2_000, ReadAtMs: 1_700_000_000_000,
 	})
 	librarytest.Watch(t, world.database, librarytest.WatchSpec{
-		UserID: bob, FileID: fileID, PositionMs: 4_900, ReadAt: 1_700_000_000_000,
+		UserID: bob, FileID: fileID, PositionMs: 4_900, ReadAtMs: 1_700_000_000_000,
 	})
 	kept := func() []string {
 		t.Helper()

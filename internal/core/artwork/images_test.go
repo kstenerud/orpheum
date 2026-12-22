@@ -210,7 +210,7 @@ func TestTake_ARefusedImageBesideTheMediaIsOwedAgainOnceAScanHasSeenItsFile(t *t
 	nodeID, libraryID := bench.inLibrary(t, "nfo")
 	librarytest.File(t, bench.database, librarytest.FileSpec{
 		ID: 40, LibraryID: libraryID, NodeID: nodeID, Path: "/m/Film/poster.jpg",
-		Filing: "attached", FirstSeenAt: 1, LastSeenAt: 1000,
+		Filing: "attached", FirstSeenAtMs: 1, LastSeenAtMs: 1000,
 	})
 	poster := LocalImage{ItemID: bench.itemID, Kind: library.ArtPoster, FileID: 40, SizeBytes: 1, ModifiedAtMs: 1}
 	ref := localRef(poster)

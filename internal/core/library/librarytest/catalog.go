@@ -81,7 +81,7 @@ type ItemSpec struct {
 	ID                  int64  // 0: let the database choose
 	Kind                string // movie/series/episode/extra/other/person; defaults to "movie"
 	LibraryID           int64  // the library whose pass files it (item.filing_library_id); 0: none
-	AddedAt             int64  // defaults to 1
+	AddedAtMs           int64  // defaults to 1
 	Year                int64  // 0: NULL
 	FollowedSource      string // "": NULL; else nfo/tmdb/tvdb/none
 	FollowedSourceID    string // "": NULL
@@ -92,7 +92,7 @@ type ItemSpec struct {
 func Item(t *testing.T, database *store.Database, spec ItemSpec) int64 {
 	t.Helper()
 	kind := defaultString(spec.Kind, "movie")
-	addedAt := defaultInt(spec.AddedAt, 1)
+	addedAt := defaultInt(spec.AddedAtMs, 1)
 	var state string
 	switch kind {
 	case "person":
@@ -135,7 +135,7 @@ type TitleSpec struct {
 	FollowedSource      string // "": NULL; else nfo/tmdb/tvdb/none
 	FollowedSourceID    string // "": NULL
 	IdentificationState string // defaults to "identified"
-	AddedAt             int64  // the item's added_at; defaults to 1
+	AddedAtMs           int64  // the item's added_at; defaults to 1
 }
 
 // Title adds an item of the title's kind and the title row on it, and returns their shared id.
@@ -143,7 +143,7 @@ func Title(t *testing.T, database *store.Database, spec TitleSpec) int64 {
 	t.Helper()
 	kind := defaultString(spec.Kind, "movie")
 	itemID := Item(t, database, ItemSpec{
-		ID: spec.ID, Kind: kind, LibraryID: spec.Library, AddedAt: spec.AddedAt, Year: spec.Year,
+		ID: spec.ID, Kind: kind, LibraryID: spec.Library, AddedAtMs: spec.AddedAtMs, Year: spec.Year,
 		FollowedSource: spec.FollowedSource, FollowedSourceID: spec.FollowedSourceID,
 		IdentificationState: defaultString(spec.IdentificationState, "identified"),
 	})
@@ -160,16 +160,16 @@ func Title(t *testing.T, database *store.Database, spec TitleSpec) int64 {
 
 // VersionSpec is a version row a test builds directly.
 type VersionSpec struct {
-	ID        int64 // 0: let the database choose
-	TitleID   int64 // required
-	CreatedAt int64 // defaults to 1
-	RemovedAt int64 // 0: none
+	ID          int64 // 0: let the database choose
+	TitleID     int64 // required
+	CreatedAtMs int64 // defaults to 1
+	RemovedAtMs int64 // 0: none
 }
 
 // Version adds a version row and returns its id.
 func Version(t *testing.T, database *store.Database, spec VersionSpec) int64 {
 	t.Helper()
-	createdAt := defaultInt(spec.CreatedAt, 1)
+	createdAt := defaultInt(spec.CreatedAtMs, 1)
 	var id int64
 	if spec.ID != 0 {
 		storetest.ExecRaw(t, database.Path(), fmt.Sprintf(
@@ -187,8 +187,8 @@ func Version(t *testing.T, database *store.Database, spec VersionSpec) int64 {
 			t.Fatalf("version: %v", err)
 		}
 	}
-	if spec.RemovedAt != 0 {
-		removedAt := spec.RemovedAt
+	if spec.RemovedAtMs != 0 {
+		removedAt := spec.RemovedAtMs
 		err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 			return queries.RemoveVersion(t.Context(), sqlcgen.RemoveVersionParams{RemovedAtMs: &removedAt, ID: id})
 		})
@@ -211,7 +211,7 @@ type FileSpec struct {
 	Path            string // required
 	ReportedPathRaw []byte // nil: path's own bytes, as a scan of an NFC name would report it
 	SizeBytes       int64  // 0: NULL
-	ModifiedAt      int64  // 0: NULL
+	ModifiedAtMs    int64  // 0: NULL
 	PayloadHash     []byte // nil: NULL
 	PayloadBytes    int64  // 0: NULL
 	// Filing defaults to "listed": listed, extra or unidentified is a video as LibraryID's kind files
@@ -224,9 +224,9 @@ type FileSpec struct {
 	CopyOf            int64  // 0: none; the file it is a copy of, at another place (Filing "copy")
 	AttachedToFile    int64  // 0: none; the video's place, whose id is its file's unless it is a copy
 	SidecarKind       string // "": an ordinary file; else nfo/subtitle/image
-	FirstSeenAt       int64  // defaults to 1
-	LastSeenAt        int64  // defaults to FirstSeenAt; a different value needs an explicit ID (below)
-	RemovedAt         int64  // 0: none
+	FirstSeenAtMs     int64  // defaults to 1
+	LastSeenAtMs      int64  // defaults to FirstSeenAtMs; a different value needs an explicit ID (below)
+	RemovedAtMs       int64  // 0: none
 	OpensubtitlesHash string // "": NULL
 	FilesystemDevice  int64  // 0: NULL
 	Inode             int64  // 0: NULL
@@ -306,8 +306,8 @@ func fileWithChosenID(t *testing.T, database *store.Database, spec FileSpec) int
 	t.Helper()
 	reportedPathRaw := fileReportedPathRaw(spec)
 	filing := placeFiling(rowFiling(spec))
-	firstSeenAt := defaultInt(spec.FirstSeenAt, 1)
-	lastSeenAt := defaultInt(spec.LastSeenAt, firstSeenAt)
+	firstSeenAt := defaultInt(spec.FirstSeenAtMs, 1)
+	lastSeenAt := defaultInt(spec.LastSeenAtMs, firstSeenAt)
 	// A copy's place holds the file it is a copy of; any other place holds its own file, by its id.
 	fileID := spec.ID
 	if spec.CopyOf != 0 {
@@ -324,7 +324,7 @@ func fileWithChosenID(t *testing.T, database *store.Database, spec FileSpec) int
 		 error_detail_json, first_seen_at_ms, last_seen_at_ms, filesystem_device, inode)
 		 VALUES (%d, %d, %d, %s, %s, %s, %s, %s, %s, %d, %d, %s, %s)`,
 		spec.ID, fileID, spec.NodeID, sqlString(spec.Path), sqlBlob(reportedPathRaw),
-		sqlNullableInt(spec.ModifiedAt), sqlString(filing), sqlNullableString(spec.FilingReason),
+		sqlNullableInt(spec.ModifiedAtMs), sqlString(filing), sqlNullableString(spec.FilingReason),
 		sqlNullableString(spec.ErrorDetailJSON), firstSeenAt, lastSeenAt,
 		sqlNullableInt(spec.FilesystemDevice), sqlNullableInt(spec.Inode)))
 	return spec.ID
@@ -356,8 +356,8 @@ func insertSidecarFile(t *testing.T, database *store.Database, spec FileSpec) in
 	if spec.SizeBytes != 0 {
 		sizeBytes = &spec.SizeBytes
 	}
-	if spec.ModifiedAt != 0 {
-		modifiedAt = &spec.ModifiedAt
+	if spec.ModifiedAtMs != 0 {
+		modifiedAt = &spec.ModifiedAtMs
 	}
 	if spec.PayloadBytes != 0 {
 		payloadBytes = &spec.PayloadBytes
@@ -379,7 +379,7 @@ func insertSidecarFile(t *testing.T, database *store.Database, spec FileSpec) in
 		return queries.InsertPlace(t.Context(), sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: spec.NodeID, Path: spec.Path, ReportedPathRaw: fileReportedPathRaw(spec),
 			ModifiedAtMs: modifiedAt, ReadOutcome: "read", FilingReason: filingReason,
-			SeenAtMs: defaultInt(spec.FirstSeenAt, 1),
+			SeenAtMs: defaultInt(spec.FirstSeenAtMs, 1),
 		})
 	})
 	if err != nil {
@@ -395,8 +395,8 @@ func insertOrdinaryFile(t *testing.T, database *store.Database, spec FileSpec) i
 	if spec.SizeBytes != 0 {
 		sizeBytes = &spec.SizeBytes
 	}
-	if spec.ModifiedAt != 0 {
-		modifiedAt = &spec.ModifiedAt
+	if spec.ModifiedAtMs != 0 {
+		modifiedAt = &spec.ModifiedAtMs
 	}
 	if spec.PayloadBytes != 0 {
 		payloadBytes = &spec.PayloadBytes
@@ -430,7 +430,7 @@ func insertOrdinaryFile(t *testing.T, database *store.Database, spec FileSpec) i
 		return queries.InsertPlace(t.Context(), sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: spec.NodeID, Path: spec.Path, ReportedPathRaw: fileReportedPathRaw(spec),
 			ModifiedAtMs: modifiedAt, ReadOutcome: placeFiling(rowFiling(spec)), FilingReason: filingReason,
-			ErrorDetailJSON: errorDetailJSON, SeenAtMs: defaultInt(spec.FirstSeenAt, 1),
+			ErrorDetailJSON: errorDetailJSON, SeenAtMs: defaultInt(spec.FirstSeenAtMs, 1),
 			FilesystemDevice: filesystemDevice, Inode: inode,
 		})
 	})
@@ -503,8 +503,8 @@ func applyPlaceFollowUps(t *testing.T, queries *sqlcgen.Queries, spec FileSpec, 
 			return fmt.Errorf("attached_to_file: %w", err)
 		}
 	}
-	if spec.RemovedAt != 0 {
-		removedAt := spec.RemovedAt
+	if spec.RemovedAtMs != 0 {
+		removedAt := spec.RemovedAtMs
 		err := queries.TombstoneFile(t.Context(), sqlcgen.TombstoneFileParams{RemovedAtMs: &removedAt, ID: id})
 		if err != nil {
 			return fmt.Errorf("removed_at: %w", err)

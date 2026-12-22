@@ -55,8 +55,8 @@ func (world *frameWorld) video(t *testing.T, spec librarytest.TitleSpec) (titleI
 	world.nextFile++
 	fileID = librarytest.File(t, database, librarytest.FileSpec{
 		ID: world.nextFile, LibraryID: world.libraryID, NodeID: world.nodeID,
-		Path: fmt.Sprintf("/m/video-%d.mkv", world.nextFile), SizeBytes: 5000, ModifiedAt: 7, PayloadHash: []byte{1, 2},
-		VersionID: versionID, FirstSeenAt: 1, LastSeenAt: 10,
+		Path: fmt.Sprintf("/m/video-%d.mkv", world.nextFile), SizeBytes: 5000, ModifiedAtMs: 7,
+		PayloadHash: []byte{1, 2}, VersionID: versionID, FirstSeenAtMs: 1, LastSeenAtMs: 10,
 	})
 	probe, err := json.Marshal(nodeproto.Probe{
 		Format: nodeproto.ProbeFormat{DurationMs: 600_000},

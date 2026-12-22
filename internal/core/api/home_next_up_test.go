@@ -20,8 +20,8 @@ import (
 func (harness testHarness) shelveEpisode(t *testing.T, number int64) {
 	t.Helper()
 	title, file := 20+number, number+1
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: title, Library: 1, Kind: "episode", AddedAt: 2})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: file, TitleID: title, CreatedAt: 2})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: title, Library: 1, Kind: "episode", AddedAtMs: 2})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: file, TitleID: title, CreatedAtMs: 2})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: file, LibraryID: 1, NodeID: 1, Path: fmt.Sprintf("/m/BB/S01E%02d.mkv", number), SizeBytes: 10,
 		PayloadHash: []byte(fmt.Sprint(file)), Filing: "listed", VersionID: file,
@@ -158,13 +158,13 @@ func TestNextUp_HoldsTheSeriesOfTheLibrariesThePersonReachesMostRecentFirst(t *t
 	harness.shelveSixEpisodes(t)
 	// A second series, 50, of one episode, 51, and its second, 52, on files 9 and 10.
 	librarytest.Item(t, harness.database, librarytest.ItemSpec{
-		ID: 50, Kind: "series", LibraryID: 1, AddedAt: 2, IdentificationState: "identified",
+		ID: 50, Kind: "series", LibraryID: 1, AddedAtMs: 2, IdentificationState: "identified",
 	})
 	for _, title := range []int64{51, 52} {
 		file := title - 42
 		librarytest.Title(t, harness.database,
-			librarytest.TitleSpec{ID: title, Library: 1, Kind: "episode", AddedAt: 2})
-		librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: file, TitleID: title, CreatedAt: 2})
+			librarytest.TitleSpec{ID: title, Library: 1, Kind: "episode", AddedAtMs: 2})
+		librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: file, TitleID: title, CreatedAtMs: 2})
 		librarytest.File(t, harness.database, librarytest.FileSpec{
 			ID: file, LibraryID: 1, NodeID: 1, Path: fmt.Sprintf("/m/X/S01E%02d.mkv", title-50), SizeBytes: 10,
 			PayloadHash: []byte(fmt.Sprint(file)), Filing: "listed", VersionID: file,
@@ -177,7 +177,7 @@ func TestNextUp_HoldsTheSeriesOfTheLibrariesThePersonReachesMostRecentFirst(t *t
 		storetest.Positions("(3, 51, 1, 1, 10001), (3, 52, 1, 2, 10002)"))
 	watch := func(fileID, at int64) {
 		librarytest.Watch(t, harness.database, librarytest.WatchSpec{
-			UserID: partnerID, FileID: fileID, PositionMs: 1000, ReadAt: at,
+			UserID: partnerID, FileID: fileID, PositionMs: 1000, ReadAtMs: at,
 		})
 	}
 	watch(2, 10) // Brass Arena's first episode

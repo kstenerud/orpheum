@@ -504,7 +504,7 @@ func TestService_AnImageBesideTheMediaIsReadByItsNodeAndShownOverTheProviders(t 
 		librarytest.Library{Name: "L", Kind: "movie", MetadataSource: "nfo_then_tmdb", Root: "/m"})
 	fileID := librarytest.File(t, bench.database, librarytest.FileSpec{
 		ID: 40, LibraryID: libraryID, NodeID: nodeID, Path: "/m/Film/poster.jpg",
-		SizeBytes: 5, ModifiedAt: 7, Filing: "attached", FilingReason: "image",
+		SizeBytes: 5, ModifiedAtMs: 7, Filing: "attached", FilingReason: "image",
 	})
 	localSum := sha256.Sum256([]byte("the file beside the film"))
 	bench.node.answer = func(command nodeproto.Artwork) nodeproto.ArtworkResult {

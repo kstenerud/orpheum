@@ -109,7 +109,7 @@ func TestIngest_ASubtitleBesideACopyIsATrackOfTheFileItIsACopyOf(t *testing.T) {
 	}
 	copyID := librarytest.File(t, world.database, librarytest.FileSpec{
 		LibraryID: backupID, NodeID: world.nodeID, Path: "/backup/Metropolis (1927).mkv", Filing: "copy",
-		CopyOf: fileID, PayloadHash: payloadHash, FirstSeenAt: 3,
+		CopyOf: fileID, PayloadHash: payloadHash, FirstSeenAtMs: 3,
 	})
 	// A scan of Backup that still sees its copy (as its own, unrelated scan would) alongside the
 	// subtitle beside it: attachSidecars runs over the two together, as it does in production.

@@ -137,7 +137,7 @@ func TestHome_TheLastPlayedHiddenIsGoneUntilAPlaybackFirstPlays(t *testing.T) {
 	harness.shelveFilms(t)
 	harness.fileFilmsAsTitles(t)
 	librarytest.Watch(t, harness.database, librarytest.WatchSpec{
-		UserID: partnerID, FileID: 2, PositionMs: 30_000, ReadAt: 100,
+		UserID: partnerID, FileID: 2, PositionMs: 30_000, ReadAtMs: 100,
 	})
 	closed := harness.play(t, owner, chrome(2))
 	harness.report(t, owner, closed, reportBody(1, 20_000, 0))

@@ -16,7 +16,7 @@ import (
 func TestItem_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
-	chosen := librarytest.Item(t, database, librarytest.ItemSpec{ID: 20, Kind: "series", LibraryID: 0, AddedAt: 5})
+	chosen := librarytest.Item(t, database, librarytest.ItemSpec{ID: 20, Kind: "series", LibraryID: 0, AddedAtMs: 5})
 	if chosen != 20 {
 		t.Fatalf("Item with ID 20 returned %d", chosen)
 	}
@@ -67,13 +67,13 @@ func TestTitle_MakesTheItemAndTheTitleRowTogether(t *testing.T) {
 }
 
 // TestVersion_LetsTheDatabaseChooseOrTakesAChosenID covers both of Version's paths and that
-// RemovedAt tombstones it afterward.
+// RemovedAtMs tombstones it afterward.
 func TestVersion_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
 	titleID := librarytest.Title(t, database, librarytest.TitleSpec{ID: 10})
 
-	chosen := librarytest.Version(t, database, librarytest.VersionSpec{ID: 20, TitleID: titleID, CreatedAt: 3})
+	chosen := librarytest.Version(t, database, librarytest.VersionSpec{ID: 20, TitleID: titleID, CreatedAtMs: 3})
 	if chosen != 20 {
 		t.Fatalf("Version with ID 20 returned %d", chosen)
 	}
@@ -83,7 +83,7 @@ func TestVersion_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 		t.Errorf("version 20 = %v, want %v", got, want)
 	}
 
-	removed := librarytest.Version(t, database, librarytest.VersionSpec{TitleID: titleID, RemovedAt: 9})
+	removed := librarytest.Version(t, database, librarytest.VersionSpec{TitleID: titleID, RemovedAtMs: 9})
 	got = storetest.QueryRaw(t, database.Path(),
 		"SELECT work_id, created_at_ms, removed_at_ms FROM version WHERE id = "+itoa(removed))
 	if want := []string{"10|1|9"}; !slices.Equal(got, want) {
@@ -118,7 +118,7 @@ func TestFile_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 
 	chosen := librarytest.File(t, database, librarytest.FileSpec{
 		ID: 50, LibraryID: libraryID, NodeID: nodeID, Path: "/media/Locked", Filing: "errored",
-		FilingReason: "permissionDenied", FirstSeenAt: 7000, LastSeenAt: 9000,
+		FilingReason: "permissionDenied", FirstSeenAtMs: 7000, LastSeenAtMs: 9000,
 	})
 	if chosen != 50 {
 		t.Fatalf("File with ID 50 returned %d", chosen)

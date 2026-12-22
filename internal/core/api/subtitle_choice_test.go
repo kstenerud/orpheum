@@ -26,10 +26,10 @@ const episodeProbe = `{"format":{"formatNames":["matroska"],"durationMs":1200000
 // has English sound, its default, and French.
 func (harness testHarness) shelveEpisodes(t *testing.T) {
 	t.Helper()
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 22, Library: 1, Kind: "episode", AddedAt: 3})
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 23, Library: 1, Kind: "episode", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 5, TitleID: 22, CreatedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 6, TitleID: 23, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 22, Library: 1, Kind: "episode", AddedAtMs: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 23, Library: 1, Kind: "episode", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 5, TitleID: 22, CreatedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 6, TitleID: 23, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 5, LibraryID: 1, NodeID: 1, Path: "/m/BB/S01E02.mkv", SizeBytes: 10, Filing: "listed", VersionID: 5,
 		PayloadHash: []byte{0x01, 0x02},
@@ -81,11 +81,13 @@ func (harness testHarness) shelveEpisodes(t *testing.T) {
 // does: its title, its file, and the file's tracks.
 func (harness testHarness) addEpisode(t *testing.T, titleID, fileID int64, tracks string) {
 	t.Helper()
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: titleID, Library: 1, Kind: "episode", AddedAt: 4})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: fileID, TitleID: titleID, CreatedAt: 4})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{
+		ID: titleID, Library: 1, Kind: "episode", AddedAtMs: 4,
+	})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: fileID, TitleID: titleID, CreatedAtMs: 4})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: fileID, LibraryID: 1, NodeID: 1, Path: fmt.Sprintf("/m/BB/E%d.mkv", fileID), SizeBytes: 10,
-		Filing: "listed", VersionID: fileID, FirstSeenAt: 4, LastSeenAt: 4, PayloadHash: []byte{0x01, 0x02},
+		Filing: "listed", VersionID: fileID, FirstSeenAtMs: 4, LastSeenAtMs: 4, PayloadHash: []byte{0x01, 0x02},
 	})
 	librarytest.Probe(t, harness.database, librarytest.ProbeSpec{FileID: fileID, ProbeJSON: episodeProbe})
 	storetest.ExecRaw(t, harness.databasePath,

@@ -19,8 +19,8 @@ func TestItem_SaysAnExtrasTypeInCamelCase(t *testing.T) {
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveDVDOrder(t) // Metropolis (10, file 1)
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "extra", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 8, TitleID: 31, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "extra", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 8, TitleID: 31, CreatedAtMs: 3})
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO extra_relation
 		(owner_work, extra_work, extra_type, asserted_by)
 		VALUES (10, 31, 'behind_the_scenes', 'scanner')`)

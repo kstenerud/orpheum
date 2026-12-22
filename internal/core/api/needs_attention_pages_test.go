@@ -235,8 +235,8 @@ func TestNeedsAttention_PagesCountTitlesToCheckAsNotices(t *testing.T) {
 	if before := attentionPages(t, harness, admin); before.TitlesToCheck != nil {
 		t.Errorf("with every title well, Titles to check lists %+v; want nothing", before.TitlesToCheck)
 	}
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 11, Library: 1, Year: 1950, AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 3, TitleID: 11, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 11, Library: 1, Year: 1950, AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 3, TitleID: 11, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 3, LibraryID: 1, NodeID: 1, Path: "/m/Mister 517 (1950).mp4", SizeBytes: 1000, PayloadHash: []byte{0x03},
 		Filing: "listed", VersionID: 3,

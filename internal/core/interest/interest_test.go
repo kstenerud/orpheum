@@ -290,7 +290,7 @@ func TestRaiser_ALookAtASeasonRaisesItsEpisodes(t *testing.T) {
 	t.Parallel()
 	database := seriesOfSix(t)
 	// Season 2's first episode finished: the series' Next Up is 24.
-	librarytest.Watch(t, database, librarytest.WatchSpec{FileID: 230, PositionMs: 1000, ReadAt: 5})
+	librarytest.Watch(t, database, librarytest.WatchSpec{FileID: 230, PositionMs: 1000, ReadAtMs: 5})
 	now := clocktest.NewFake(time.Date(2026, 10, 24, 12, 0, 0, 0, time.UTC))
 	register := NewRegister(now)
 	record := &raising{}
@@ -349,20 +349,20 @@ func TestRaiser_ALookAtASeriesRaisesItsNextUpAlone(t *testing.T) {
 		{
 			"partway: it, though a later one is finished",
 			[]librarytest.WatchSpec{
-				{FileID: 220, PositionMs: 500, ReadAt: 9}, {FileID: 240, PositionMs: 1000, ReadAt: 3},
+				{FileID: 220, PositionMs: 500, ReadAtMs: 9}, {FileID: 240, PositionMs: 1000, ReadAtMs: 3},
 			},
 			jobs.Interested{ItemIDs: []int64{20, 22}, FileIDs: []int64{220}},
 		},
 		{
 			"finished: the one after",
 			[]librarytest.WatchSpec{
-				{FileID: 210, PositionMs: 1000, ReadAt: 3}, {FileID: 220, PositionMs: 1000, ReadAt: 4},
+				{FileID: 210, PositionMs: 1000, ReadAtMs: 3}, {FileID: 220, PositionMs: 1000, ReadAtMs: 4},
 			},
 			jobs.Interested{ItemIDs: []int64{20, 23}, FileIDs: []int64{230}},
 		},
 		{
 			"the last finished: the series alone",
-			[]librarytest.WatchSpec{{FileID: 260, PositionMs: 1000, ReadAt: 3}},
+			[]librarytest.WatchSpec{{FileID: 260, PositionMs: 1000, ReadAtMs: 3}},
 			jobs.Interested{ItemIDs: []int64{20}},
 		},
 	} {
@@ -446,7 +446,7 @@ func TestRaiser_ALookAtASeriesFollowsTheOrderingItsPersonWatchesItIn(t *testing.
 		storetest.Positions(`(2, 23, 1, 1, 10001), (2, 21, 1, 2, 10002), (2, 26, 2, 1, 20001)`),
 		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 		 VALUES (1, 'item', 20, 'episodeOrdering', '"tmdb:dvd"', 1)`)
-	librarytest.Watch(t, database, librarytest.WatchSpec{FileID: 230, PositionMs: 1000, ReadAt: 5})
+	librarytest.Watch(t, database, librarytest.WatchSpec{FileID: 230, PositionMs: 1000, ReadAtMs: 5})
 	now := clocktest.NewFake(time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC))
 	register := NewRegister(now)
 	record := &raising{}

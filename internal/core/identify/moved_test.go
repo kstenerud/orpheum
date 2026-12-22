@@ -35,7 +35,7 @@ func (lib *testLibrary) watchedMoved() (personID, fileID int64) {
 		lib.t.Fatal(err)
 	}
 	librarytest.Watch(lib.t, lib.database, librarytest.WatchSpec{
-		UserID: personID, FileID: fileID, PositionMs: 5_000, ReadAt: watchedAtMs,
+		UserID: personID, FileID: fileID, PositionMs: 5_000, ReadAtMs: watchedAtMs,
 	})
 	return personID, fileID
 }

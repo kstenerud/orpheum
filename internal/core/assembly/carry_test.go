@@ -29,7 +29,7 @@ func TestMetadataJobs_ThePassCarriesWhatWasWatchedToAVideoFiledAsAnotherKind(t *
 	}
 	personID := storetest.InsertUser(t, world.database, "alice", "admin")
 	librarytest.Watch(t, world.database, librarytest.WatchSpec{
-		UserID: personID, FileID: fileID, PositionMs: 5_000, ReadAt: 1_700_000_000_000,
+		UserID: personID, FileID: fileID, PositionMs: 5_000, ReadAtMs: 1_700_000_000_000,
 	})
 	storetest.ExecRaw(t, world.database.Path(),
 		fmt.Sprintf("UPDATE library_root SET retired_at_ms = 1 WHERE library_id = %d", world.libraryID))

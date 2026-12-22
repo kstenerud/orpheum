@@ -20,10 +20,10 @@ func TestContinueWatching_ARowCarriesItsKindAndThePictureItShowsWithNoPoster(t *
 	harness := newHarness(t)
 	user := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 40, Library: 1, Kind: "other", AddedAt: 3})
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 50, Library: 1, AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 40, TitleID: 40, CreatedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 50, TitleID: 50, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 40, Library: 1, Kind: "other", AddedAtMs: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 50, Library: 1, AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 40, TitleID: 40, CreatedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 50, TitleID: 50, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 40, LibraryID: 1, NodeID: 1, Path: "/m/home video.mkv", SizeBytes: 40, PayloadHash: []byte{0x40},
 		Filing: "listed", VersionID: 40,

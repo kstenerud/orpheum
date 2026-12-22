@@ -501,7 +501,7 @@ func TestSystem_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead(t *testing
 		ID: 4, LibraryID: 1, NodeID: 1, Path: "/media/Locked", Filing: "errored", FilingReason: "permissionDenied",
 		ErrorDetailJSON: `{"text":"permission denied","ownerUid":0,"groupGid":0,"modeText":"drwxr-x---",` +
 			`"occurrenceCount":1}`,
-		FirstSeenAt: 7000, LastSeenAt: 9000,
+		FirstSeenAtMs: 7000, LastSeenAtMs: 9000,
 	})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 5, LibraryID: 1, NodeID: 1, Path: "/media/Locked/Inside.mkv", Filing: "listed",

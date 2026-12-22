@@ -31,7 +31,7 @@ func (harness testHarness) continueWatching(t *testing.T, sessionToken string) [
 func (harness testHarness) setPositionReadAt(t *testing.T, fileID, positionMs, positionReadAt int64) {
 	t.Helper()
 	librarytest.Watch(t, harness.database, librarytest.WatchSpec{
-		FileID: fileID, PositionMs: positionMs, ReadAt: positionReadAt,
+		FileID: fileID, PositionMs: positionMs, ReadAtMs: positionReadAt,
 	})
 }
 
@@ -53,9 +53,9 @@ func TestContinueWatching_EachWorkOnceAtItsLatestPositionPartwayThrough(t *testi
 	librarytest.Probe(t, harness.database, librarytest.ProbeSpec{
 		FileID: 1, ProbeJSON: `{"format":{"durationMs":1000000}}`, DurationMs: 1000000,
 	})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 3, TitleID: 10, CreatedAt: 3})
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 30, Library: 1, Kind: "extra", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 4, TitleID: 30, CreatedAt: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 3, TitleID: 10, CreatedAtMs: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 30, Library: 1, Kind: "extra", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 4, TitleID: 30, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 3, LibraryID: 1, NodeID: 1, Path: "/m/Metropolis (1927) - 720p.mkv", SizeBytes: 500,
 		PayloadHash: []byte{0x03}, Filing: "listed", VersionID: 3,

@@ -31,10 +31,10 @@ func (harness testHarness) shelveDVDOrder(t *testing.T) {
 		{22, 3, "/m/BB/S01E02.mkv"}, {23, 4, "/m/BB/S01E03.mkv"}, {24, 5, "/m/BB/S02E01.mkv"},
 	} {
 		librarytest.Title(t, harness.database, librarytest.TitleSpec{
-			ID: episode.titleID, Library: 1, Kind: "episode", AddedAt: 2,
+			ID: episode.titleID, Library: 1, Kind: "episode", AddedAtMs: 2,
 		})
 		librarytest.Version(t, harness.database,
-			librarytest.VersionSpec{ID: episode.fileID, TitleID: episode.titleID, CreatedAt: 2})
+			librarytest.VersionSpec{ID: episode.fileID, TitleID: episode.titleID, CreatedAtMs: 2})
 		librarytest.File(t, harness.database, librarytest.FileSpec{
 			ID: episode.fileID, LibraryID: 1, NodeID: 1, Path: episode.path, SizeBytes: 10,
 			PayloadHash: []byte{byte(episode.fileID)}, //nolint:gosec // a test's small id, 3-5

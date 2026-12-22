@@ -230,7 +230,7 @@ func TestHandleMakeChunks_ARunRefusedForItsFilmGoneFromItsPlaceReadsTheCopyBesid
 	backup := librarytest.LibraryOn(t, service.database, 1,
 		librarytest.Library{Name: "Backup", Kind: "movie", MetadataSource: "nfo", Root: "/m2"})
 	librarytest.File(t, service.database, librarytest.FileSpec{
-		LibraryID: backup, NodeID: 1, Path: "/m2/f1.mkv", Filing: "copy", CopyOf: 1, FirstSeenAt: 3,
+		LibraryID: backup, NodeID: 1, Path: "/m2/f1.mkv", Filing: "copy", CopyOf: 1, FirstSeenAtMs: 3,
 	})
 	gone := nodeproto.MakeChunksReport{
 		State: nodeproto.RunRefused, LastChunk: -1, Refusal: "no such file", RefusalCode: nodeproto.RefusedGone,

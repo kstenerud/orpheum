@@ -34,7 +34,7 @@ func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 			Path:      fmt.Sprintf("/media/Metropolis %d.mkv", fileID),
 			SizeBytes: 10, PayloadHash: []byte{byte(fileID)}, //nolint:gosec // a test's small id, 1-4
 			Filing: "listed", VersionID: 20,
-			RemovedAt: int64(removedAt),
+			RemovedAtMs: int64(removedAt),
 		})
 		librarytest.Probe(t, database, librarytest.ProbeSpec{FileID: int64(fileID)})
 		librarytest.Stream(t, database, librarytest.StreamSpec{

@@ -120,7 +120,7 @@ func TestUpNext_IsTheNextEpisodeInThePersonsOrdering(t *testing.T) {
 			t.Errorf("DVD order, after file %d: %s; want %s", fileID, got, want)
 		}
 	}
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 6, TitleID: 21, CreatedAt: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 6, TitleID: 21, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 6, LibraryID: 1, NodeID: 1, Path: "/m/BB/S01E01 again.mkv", SizeBytes: 10, PayloadHash: []byte{0x06},
 		Filing: "listed", VersionID: 6,
@@ -217,8 +217,8 @@ func TestUpNext_PreviousIsTheEpisodeBeforeInThePersonsOrdering(t *testing.T) {
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveDVDOrder(t) // aired: 21 (file 2), 22 (3), 23 (4), then 24 (5); DVD: 23, 21, 24
 	// A featurette of episode 21, an extra with a file of its own.
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "extra", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 8, TitleID: 31, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "extra", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 8, TitleID: 31, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 8, LibraryID: 1, NodeID: 1, Path: "/m/BB/Featurette.mkv", SizeBytes: 10, PayloadHash: []byte{0x08},
 		Filing: "extra", VersionID: 8,

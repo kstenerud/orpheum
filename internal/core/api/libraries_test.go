@@ -655,21 +655,21 @@ func TestFiles_PagesWhatTheScannerSaw(t *testing.T) {
 	librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
-		ID: 1, LibraryID: 1, NodeID: 1, Path: "/m/a.mkv", Filing: "listed", FirstSeenAt: 1, LastSeenAt: 2,
+		ID: 1, LibraryID: 1, NodeID: 1, Path: "/m/a.mkv", Filing: "listed", FirstSeenAtMs: 1, LastSeenAtMs: 2,
 	})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 2, LibraryID: 1, NodeID: 1, Path: "/m/b.txt", Filing: "skipped", FilingReason: "extension",
-		FirstSeenAt: 1, LastSeenAt: 2,
+		FirstSeenAtMs: 1, LastSeenAtMs: 2,
 	})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 3, LibraryID: 1, NodeID: 1, Path: "/m/c.mkv", Filing: "errored", FilingReason: "permissionDenied",
-		FirstSeenAt: 1, LastSeenAt: 2,
+		FirstSeenAtMs: 1, LastSeenAtMs: 2,
 	})
 	otherID := librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "Other", Kind: "other", MetadataSource: "nfo", Root: "/o"})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 4, LibraryID: otherID, NodeID: 1, Path: "/o/d.mkv", Filing: "skipped", FilingReason: "extension",
-		FirstSeenAt: 1, LastSeenAt: 2,
+		FirstSeenAtMs: 1, LastSeenAtMs: 2,
 	})
 	var page struct {
 		Files      []api.FileBody `json:"files"`

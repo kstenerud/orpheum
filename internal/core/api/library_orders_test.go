@@ -26,8 +26,8 @@ func (harness testHarness) shelveDatedFilms(t *testing.T) {
 	key := func(name string) string { return "X'" + hex.EncodeToString(sorter.Key(name)) + "'" }
 	for index, name := range []string{"Arkon", "Beta", "Ceremony", "Destiny"} {
 		id := int64(11 + index)
-		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Year: 1980, AddedAt: 3})
-		librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: id, TitleID: id, CreatedAt: 3})
+		librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: id, Library: 1, Year: 1980, AddedAtMs: 3})
+		librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: id, TitleID: id, CreatedAtMs: 3})
 		librarytest.File(t, harness.database, librarytest.FileSpec{
 			ID: id, LibraryID: 1, NodeID: 1, Path: "/m/" + name + ".mkv", SizeBytes: 10,
 			PayloadHash: []byte{byte(id)}, Filing: "listed", VersionID: id,
@@ -39,10 +39,10 @@ func (harness testHarness) shelveDatedFilms(t *testing.T) {
 				id, key(name)))
 	}
 	librarytest.Item(t, harness.database, librarytest.ItemSpec{
-		ID: 30, Kind: "series", LibraryID: 1, AddedAt: 3, IdentificationState: "identified",
+		ID: 30, Kind: "series", LibraryID: 1, AddedAtMs: 3, IdentificationState: "identified",
 	})
-	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "episode", AddedAt: 3})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 31, TitleID: 31, CreatedAt: 3})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 31, Library: 1, Kind: "episode", AddedAtMs: 3})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 31, TitleID: 31, CreatedAtMs: 3})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 31, LibraryID: 1, NodeID: 1, Path: "/m/Copper Kettle/S01E01.mkv", SizeBytes: 10, PayloadHash: []byte{31},
 		Filing: "listed", VersionID: 31,
@@ -127,12 +127,12 @@ func TestBrowse_OtherVideosRunEitherWay(t *testing.T) {
 		}
 	}
 	librarytest.Title(t, harness.database, librarytest.TitleSpec{
-		ID: 43, Library: 2, Kind: "other", IdentificationState: "identified", FollowedSource: "none", AddedAt: 4,
+		ID: 43, Library: 2, Kind: "other", IdentificationState: "identified", FollowedSource: "none", AddedAtMs: 4,
 	})
-	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 43, TitleID: 43, CreatedAt: 4})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 43, TitleID: 43, CreatedAtMs: 4})
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 43, LibraryID: 2, NodeID: 1, Path: "/h/Trip/alpha.mp4", SizeBytes: 10, PayloadHash: []byte{0x43},
-		Filing: "listed", VersionID: 43, FirstSeenAt: 50, ModifiedAt: 5,
+		Filing: "listed", VersionID: 43, FirstSeenAtMs: 50, ModifiedAtMs: 5,
 	})
 	storetest.ExecRaw(t, harness.databasePath,
 		"INSERT INTO item_text (item_id, language, is_original, name, search_alternates) "+

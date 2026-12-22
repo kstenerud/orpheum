@@ -36,7 +36,7 @@ func placedFilm(t *testing.T) placed {
 	fileID := world.liveFilesByPath()[root+"/Metropolis.mkv"].ID
 	librarytest.File(t, world.database, librarytest.FileSpec{
 		LibraryID: backupID, NodeID: world.nodeID, Path: backupPlace, Filing: "copy", CopyOf: fileID,
-		FirstSeenAt: 3,
+		FirstSeenAtMs: 3,
 	})
 	return placed{shelf: world, backupID: backupID, titleID: titleID, fileID: fileID}
 }
@@ -191,7 +191,7 @@ func TestSubtitleTracks_ASubtitleBesideACopyIsOfferedWhereItsPlaceIsReached(t *t
 	copyID := world.liveFilesByPath()[backupPlace].ID
 	subtitle := librarytest.File(t, world.database, librarytest.FileSpec{
 		NodeID: world.nodeID, Path: "/backup/Metropolis.en.srt", SidecarKind: "subtitle", AttachedToFile: copyID,
-		FirstSeenAt: 3,
+		FirstSeenAtMs: 3,
 	})
 	librarytest.Stream(t, world.database, librarytest.StreamSpec{
 		BytesFile: subtitle, VideoFile: fileID, Kind: "subtitle", Codec: "subrip", Language: "en",

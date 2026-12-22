@@ -55,16 +55,16 @@ func newCopiesBench(t *testing.T) *copiesBench {
 	librarytest.Version(t, database, librarytest.VersionSpec{ID: 2, TitleID: 11})
 	payload := []byte{0x0e}
 	bench.first = librarytest.File(t, database, librarytest.FileSpec{
-		LibraryID: bench.libraryID, NodeID: bench.nodeID, Path: firstPlace, SizeBytes: 100, ModifiedAt: 5,
-		PayloadHash: payload, VersionID: 1, FirstSeenAt: 1,
+		LibraryID: bench.libraryID, NodeID: bench.nodeID, Path: firstPlace, SizeBytes: 100, ModifiedAtMs: 5,
+		PayloadHash: payload, VersionID: 1, FirstSeenAtMs: 1,
 	})
 	bench.second = librarytest.File(t, database, librarytest.FileSpec{
-		LibraryID: bench.libraryID, NodeID: bench.nodeID, Path: secondPlace, SizeBytes: 100, ModifiedAt: 7,
-		PayloadHash: payload, VersionID: 2, FirstSeenAt: 2,
+		LibraryID: bench.libraryID, NodeID: bench.nodeID, Path: secondPlace, SizeBytes: 100, ModifiedAtMs: 7,
+		PayloadHash: payload, VersionID: 2, FirstSeenAtMs: 2,
 	})
 	bench.subtitle = librarytest.File(t, database, librarytest.FileSpec{
 		NodeID: bench.nodeID, Path: root + "/Backup/Metropolis (1927).en.srt", SidecarKind: "subtitle",
-		AttachedToFile: bench.second, FirstSeenAt: 2,
+		AttachedToFile: bench.second, FirstSeenAtMs: 2,
 	})
 	for _, fileID := range []int64{bench.first, bench.second} {
 		librarytest.Stream(t, database, librarytest.StreamSpec{BytesFile: fileID, StreamIndex: 0, Kind: "video"})
