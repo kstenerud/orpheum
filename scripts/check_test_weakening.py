@@ -68,6 +68,9 @@ GO_TEST_FUNC = re.compile(r"^func (Test\w+|Fuzz\w+|Benchmark\w+)\(", re.M)
 # Any function or method of a Go test file: a helper is one that is not a test.
 GO_FUNC = re.compile(r"^func (?:\([^)]*\) )?(\w+)\(", re.M)
 TS_TEST_CASE = re.compile(r"""\b(?:it|test)\(\s*(["'`])(.+?)\1""")
+# `it.each(cases)("name", …)`: a table's test, named after its table (the owner, 2026-12-22).
+TS_EACH_CASE = re.compile(r"\b(?:it|test)\.each\(")
+TS_CASE_NAME = re.compile(r"""\(\s*(["'`])(.+?)\1""")
 PY_TEST_FUNC = re.compile(r"^\s*def (test_\w+)\(", re.M)
 NEW_SKIP = re.compile(r"\bt\.Skip(?:Now|f)?\(|\.(?:skip|todo|only)\(")
 PY_SKIP = re.compile(r"\bself\.skipTest\(|@(?:unittest\.)?(?:skip\w*|expectedFailure)\b")
@@ -113,6 +116,11 @@ def test_bodies(path: str, text: str) -> dict[str, str]:
     found = {}
     for m in TS_TEST_CASE.finditer(text):
         found[m.group(2)] = text[m.start():_bracket_end(text, text.index("(", m.start()), "(", ")")]
+    for m in TS_EACH_CASE.finditer(text):
+        call = _bracket_end(text, m.end() - 1, "(", ")")
+        named = TS_CASE_NAME.match(text, call)
+        if named:
+            found[named.group(2)] = text[m.start():_bracket_end(text, call, "(", ")")]
     return found
 
 

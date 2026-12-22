@@ -312,6 +312,16 @@ class TestWeakening(unittest.TestCase):
         self.assertIn("test 'pauses' was removed", whats)
         self.assertIn("1 new skip/only/todo", whats)
 
+    def test_a_typescript_case_turned_into_a_table_keeps_its_name(self):
+        """The owner, 2026-12-22: an `it.each` test read as removed needed a Test-Weakened trailer."""
+        before = 'it("reads each version", () => {\n  expect(read(1)).toBe(1);\n});\n'
+        after = ('it.each([1, f(2)])(\n  "reads each version",\n  (version) => {\n'
+                 '    expect(read(version)).toBe(version);\n  },\n);\n')
+        self.assertEqual(tw.test_names("a.test.ts", after), {"reads each version"})
+        self.assertEqual(tw.compare("a.test.ts", before, after), [])
+        dropped = after.replace("expect(read(version)).toBe(version);", "")
+        self.assertIn("assertions went from 1 to 0", [w.what for w in tw.compare("a.test.ts", before, dropped)])
+
     def test_a_new_golden_is_not_weakening_but_a_changed_one_is(self):
         golden = "internal/store/testdata/golden/schema-v0002.sql"
         self.assertIsNone(tw.golden_weakening("A", golden))
