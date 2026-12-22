@@ -182,8 +182,9 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(controls?.querySelector(':is(button, [role=button])[aria-label="Play"]')).not.toBeNull();
   });
 
-  // R42: the phone's player says no time the film ends, its length known.
-  it("draws no time the film ends on a phone held upright (R42)", async () => {
+  // P10 (D787): an upright phone's player says the time the film ends once, in the bar, its length
+  // known; neither the panel nor the picture says it.
+  it("says the time the film ends once, in the bar, on a phone held upright (P10)", async () => {
     heldByAFinger();
     const stage = await playPageAt(390, 844);
     const video = stage.querySelector("video")!;
@@ -193,7 +194,12 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     });
     await expect.poll(() => document.querySelector(".page-controls .remote-pad")).not.toBeNull();
     expect(document.querySelector(".convenience-area__ends")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/Ends /u);
+    await expect.poll(() => (document.body.textContent.match(/Ends /gu) ?? []).length).toBe(1);
+    const ends = [...document.querySelectorAll("body *")].find(
+      (element) => element.children.length === 0 && element.textContent.includes("Ends "),
+    );
+    expect(ends?.closest(".now-playing")).not.toBeNull();
+    expect(ends?.closest(".page-controls")).toBeNull();
   });
 
   // The owner, 2026-11-26: "The playback position and total time display should be directly under
@@ -212,27 +218,31 @@ describe("the Play page upright and on its side (D555 §8)", () => {
   });
 
   // The owner, 2026-11-28: "On the playback page we don't need the full path back to the top
-  // library, nor do we need a second copy of the title."
-  it("heads the page with its one ← up to what plays on a phone held upright, no trail, no second name (R41)", async () => {
-    heldByAFinger();
-    await playPageAt(390, 844);
-    expect(document.querySelector(".up-trail")).toBeNull();
-    const headings = [...document.querySelectorAll("h1")];
-    expect(headings.map((heading) => heading.textContent)).toEqual(["Film 3"]);
-    expect(document.querySelector(".player-back")?.getAttribute("href")).toMatch(/\/103$/u);
-    expect(document.body.textContent.split("Film 3").length - 1).toBe(1);
-  });
-
-  // The owner, staging, 2026-12-20: two ←s on a computer's player, the page's above the picture with
-  // the title under it, and the overlay's over it.
-  it("has its one ←, the overlay's, over the picture on a computer, and no ←, name or trail above it (R41, R51)", async () => {
-    await playPageAt(1280, 800);
-    expect(document.querySelector(".up-trail")).toBeNull();
-    const backs = [...document.querySelectorAll(".player-back")];
-    expect(backs.map((back) => back.closest(".player-overlay") !== null)).toEqual([true]);
-    expect(backs[0]?.getAttribute("href")).toMatch(/\/103$/u);
-    expect(document.querySelector("h1.play__title")).toBeNull();
-  });
+  // library, nor do we need a second copy of the title." D787 (P1, P4): the one way back in a window
+  // is the bar's ‹, which names the film; none stands above the picture or over it, and the page's
+  // heading is the screen reader's alone.
+  for (const [layout, width, height] of [
+    ["a phone held upright", 390, 844],
+    ["a computer", 1280, 800],
+  ] as const) {
+    it(`has its one way back, the bar's ‹ up to what plays, and no trail or second name, on ${layout} (R41, P1, P4)`, async () => {
+      if (width < height) {
+        heldByAFinger();
+      }
+      await playPageAt(width, height);
+      expect(document.querySelector(".up-trail")).toBeNull();
+      await expect.poll(() => document.querySelectorAll(".player-back").length).toBe(1);
+      const back = document.querySelector(".player-back")!;
+      expect(back.closest(".now-playing")).not.toBeNull();
+      expect(back.closest(".player-overlay")).toBeNull();
+      expect(back.getAttribute("href")).toMatch(/\/103$/u);
+      const headings = [...document.querySelectorAll("h1")];
+      expect(headings.map((heading) => [heading.textContent, heading.className])).toEqual([
+        ["Film 3", "play__title play__title--unseen"],
+      ]);
+      expect((document.body.textContent.match(/Film 3/gu) ?? []).length).toBe(2);
+    });
+  }
 
   // The owner, 2026-11-28: "Ideally the page should not scroll". The film's box alone gives way: on a
   // short phone the picture is drawn smaller, whole, and the pad's last row ends above the screen's
