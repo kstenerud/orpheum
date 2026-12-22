@@ -166,9 +166,8 @@ describe("the scrub bar where its viewer may not seek (D740's slice 8)", () => {
   });
 });
 
-// R52: when the film ends shows under the times while the slider has focus, as on a television, which
-// has no hover, or while the pointer rests on it, and not otherwise.
-describe("when the film ends, under the overlay's times (R52)", () => {
+// P10: where no bar says it, when the film ends stands in the times' one line, with no hover or focus.
+describe("when the film ends, by the overlay's times (P10)", () => {
   let mounted: Mounted | undefined;
   afterEach(() => {
     mounted?.unmount();
@@ -176,7 +175,7 @@ describe("when the film ends, under the overlay's times (R52)", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows while the slider has focus, and not before", async () => {
+  it("shows on a television in the times' one line, with nothing focused or pointed at", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
     );
@@ -194,33 +193,11 @@ describe("when the film ends, under the overlay's times (R52)", () => {
       </div>,
     );
     const ends = mounted.container.querySelector(".timeline__ends");
-    expect(ends?.textContent).toMatch(/^Ends: /u);
-    const isShown = (): boolean => ends?.checkVisibility() === true;
-    expect(isShown()).toBe(false);
-    mounted.container.querySelector<HTMLInputElement>(".timeline__range")?.focus();
-    await expect.poll(isShown).toBe(true);
-  });
-  it("shows on a computer while the pointer rests on the slider, where a title on the times never showed", async () => {
-    const film = {
-      positionMs: 60_000,
-      durationMs: 600_000,
-      isPaused: true,
-      isReady: true,
-      playOrPause: () => undefined,
-      seekTo: () => undefined,
-    };
-    mounted = await mount(
-      <div style={{ position: "relative", padding: "4rem 2rem", width: "40rem" }}>
-        <TargetTimeline target={film} timesClassName="x" />
-        <p className="elsewhere">elsewhere</p>
-      </div>,
-    );
-    const ends = mounted.container.querySelector(".timeline__ends");
-    const isShown = (): boolean => ends?.checkVisibility() === true;
-    // The pointer rests beside the slider, not on it.
-    await userEvent.hover(mounted.container.querySelector<HTMLElement>(".elsewhere")!);
-    await expect.poll(isShown).toBe(false);
-    await userEvent.hover(mounted.container.querySelector<HTMLInputElement>(".timeline__range")!);
-    await expect.poll(isShown).toBe(true);
+    const times = mounted.container.querySelector<HTMLElement>(".timeline__times--under");
+    expect(ends?.textContent).toMatch(/^ · Ends /u);
+    expect(ends?.checkVisibility()).toBe(true);
+    // One line: the times' box is one line high, Ends inside it.
+    const fontPx = Number.parseFloat(getComputedStyle(times ?? document.body).fontSize);
+    expect(times?.getBoundingClientRect().height).toBeLessThan(fontPx * 1.5);
   });
 });

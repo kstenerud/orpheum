@@ -144,24 +144,6 @@
   pointer-events: none;
 }
 
-/* When the film ends, under the times apart (target-timeline.tsx, R52), beside them in the slider's
-   box and not in them, so the times read as times: shown while the slider has focus, as a remote's
-   person moves through the film, or while a mouse's pointer rests on it. */
-.timeline__ends {
-  display: none;
-  position: absolute;
-  inset-block-start: calc(50% + var(--space-2) + 1lh + var(--space-1));
-  inset-inline-end: var(--space-2);
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.timeline:focus-within ~ .timeline__ends,
-:where(:root[data-input="mouse"]) .timeline:hover ~ .timeline__ends {
-  display: block;
-}
-
 /* The slider alone, its times drawn elsewhere (the overlay's, under it). */
 .timeline--alone {
   grid-template-columns: minmax(0, 1fr);

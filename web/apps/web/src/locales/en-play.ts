@@ -41,7 +41,6 @@ export const enPlay = {
     skipPreview: "Skip preview",
     skipCredits: "Skip credits",
     where: "Where the film stands",
-    endsAt: "Ends: {{time}}",
     mute: "Mute",
     unmute: "Sound on",
     seekedForward: "+{{seconds}}",

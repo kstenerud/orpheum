@@ -469,8 +469,12 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(shown()).toBe("full");
   });
 
-  // R52: no line under the way up says when the film ends; its time says it on hover.
-  it("says when the film ends on hover of its time, and in no line of its own, whatever is on offer (R52)", async () => {
+  // P10: no line under the way up says when the film ends; in full screen its times say it.
+  it("says when the film ends by its times in full screen, and in no line of its own, whatever is on offer (P10)", async () => {
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => document.body,
+    });
     const video = document.createElement("video");
     Object.defineProperty(video, "currentTime", { get: () => 10 });
     Object.defineProperty(video, "duration", { get: () => 3600 });
@@ -483,10 +487,11 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     expect(mounted?.container.querySelector(".offer")).not.toBeNull();
     expect(mounted?.container.querySelector(".convenience-area__ends")).toBeNull();
     expect(mounted?.container.querySelector(".player-overlay__top")?.textContent).not.toMatch(
-      /Ends: /u,
+      /Ends /u,
     );
     const ends = mounted?.container.querySelector(".player-overlay .timeline__ends");
-    expect(ends?.textContent).toMatch(/^Ends: /u);
+    expect(ends?.textContent).toMatch(/^ · Ends /u);
+    Reflect.deleteProperty(document, "fullscreenElement");
   });
 
   it("reads where the film stands at each timeupdate only while it shows, at once as it opens, with one clock formatter (the efficiency audit, finding 7)", async () => {
@@ -507,8 +512,6 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     };
     timeUpdate(20);
     expect(scrub()).toBe("0:20");
-    // R52: when it ends, under the time, shown on hover or focus of the slider.
-    expect(mounted?.container.querySelector(".timeline__ends")?.textContent).toMatch(/^Ends: /);
     press("back"); // hides it
     expect(shown()).toBe("hidden");
     timeUpdate(50);

@@ -192,7 +192,7 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     });
     await expect.poll(() => document.querySelector(".page-controls .remote-pad")).not.toBeNull();
     expect(document.querySelector(".convenience-area__ends")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/Ends: /u);
+    expect(document.body.textContent).not.toMatch(/Ends /u);
   });
 
   // The owner, 2026-11-26: "In portrait mode, the scrub bar can be much closer to the video frame

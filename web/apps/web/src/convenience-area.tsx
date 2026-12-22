@@ -16,7 +16,7 @@ export type OfferPiece = ComponentType<FilmParts & OfferPlace>;
 /**
  * The overlay's convenience area: the offer while one is on, which shows alone while the rest of the
  * overlay is hidden, at the film's bottom-right on its own backing (R56; player-overlay.css), above
- * the rows. When the film ends is said on hover of its time instead (R52, target-timeline.tsx).
+ * the rows. When the film ends is said by its times or the bar instead (P10, target-timeline.tsx).
  */
 export function ConvenienceArea(props: {
   readonly film: FilmParts;
