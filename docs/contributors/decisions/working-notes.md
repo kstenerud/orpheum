@@ -42620,3 +42620,22 @@ info page should line up vertically with the left of the time line above it".
 … drawn bare as they are, the first icon under the line above").
 
 **Status:** decided; not built.
+
+## D800 — A Watch Together guest's way back is ×, for it leaves the session, amending D787 §7
+
+**Decided by the owner** (2026-12-22), of the guest's way back in full screen and in the bar, drawn ‹
+as everyone's is: "Actually now that I think about it, when a device is a watch together guest, the
+"<" button should really be an "X", since it exits watch together mode...".
+
+1. **A guest's way back is drawn ×, not ‹,** in full screen and in the bar alike (P17, D787 §7): it
+   does not go to a page above but asks P18's question and leaves the session. Everyone else's stays ‹.
+2. **Full screen's way back names the session's film for a guest,** as the session names it to every
+   member (D762, D787 §9): its poster, its name and its show and place or year and genres, a guest by
+   link who reads no title (D469 §4) too. It drew a bare ‹ in a button's box (the owner, 2026-12-22:
+   "I don't see the episode info, only a "<" button that looks different than usual").
+
+**Proven by:** `play-up-overlay-back.test.tsx` ("is a × that asks before leaving, where the page has no
+page above it") and `play-group-way-back.test.tsx` ("is a × with the poster, the session's name for the
+episode and its show and place").
+
+**Status:** decided; not built.

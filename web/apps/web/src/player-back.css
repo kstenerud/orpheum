@@ -8,6 +8,10 @@
   width: 44px;
   height: 44px;
   border-radius: var(--radius-control);
+  /* A guest's is a button (player-back.tsx), drawn as the link is, with no box of its own. */
+  border: 0;
+  padding: 0;
+  background: none;
   color: inherit;
 }
 

@@ -67,6 +67,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A page said "The server could not be reached" after 40 s with the core there; its report said only "TypeError: Failed to fetch". | [A Response made from a stream that fails reads as "Failed to fetch" or an AbortError, never the stream's own error](#a-response-made-from-a-stream-that-fails-reads-as-failed-to-fetch-or-an-aborterror-never-the-streams-own-error) |
 | Firefox on a Linux laptop never signed in to the production core ("can't reach the server from this network"); Chromium on it did. | [pion's UDP mux on every address gives several host candidates one socket, and a connection never chooses a pair](#pions-udp-mux-on-every-address-gives-several-host-candidates-one-socket-and-a-connection-never-chooses-a-pair) |
 | A dialog closed on Escape left focus on the page's start, not on the button that opened it. | [A modal dialog removed from the page while open gives focus back to nothing](#a-modal-dialog-removed-from-the-page-while-open-gives-focus-back-to-nothing) |
+| A Watch Together guest in full screen, after answering "Keep watching", could touch nothing on the screen. | [A modal dialog inside an element hidden with display none stays modal, drawn nowhere](#a-modal-dialog-inside-an-element-hidden-with-display-none-stays-modal-drawn-nowhere) |
 | A name typed in a list's Sort and filter, then Escape, left the pop-up open and the name cleared. | [Escape in a search field with text clears it, and does not close the dialog around it](#escape-in-a-search-field-with-text-clears-it-and-does-not-close-the-dialog-around-it) |
 | On a phone held upright, the player's Report a problem showed for a moment and went, with the Settings menu it came from. | [A phone's keyboard turns the page's orientation to landscape](#a-phones-keyboard-turns-the-pages-orientation-to-landscape) |
 | Opening a drop-down mid-page scrolled the page up to its top first; closing it scrolled back to the button, not to where the page was. | [A modal dialog given position relative is laid out at the page's top, not the screen's](#a-modal-dialog-given-position-relative-is-laid-out-at-the-pages-top-not-the-screens) |
@@ -2996,6 +2997,25 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   Firefox without `giveFocusBack`, `document.activeElement` being `<body>` (2026-10-27). **[doc]** the HTML
   standard's dialog removing steps remove the element from the top layer and run no focusing steps; only
   its close steps restore the previously focused element.
+
+
+### A modal dialog inside an element hidden with display none stays modal, drawn nowhere
+
+- **Technology:** `HTMLDialogElement.showModal()`, seen in Chrome on Android (a Pixel 3a, 2026-12-22).
+- **Symptom:** a Watch Together guest in full screen pressed the way back, answered "Keep watching" to
+  the question to leave, and the screen answered no touch at all, the film playing on (the owner,
+  2026-12-22: "the screen no longer responds to touches and I'm completely stuck").
+- **Cause:** the player's overlay hid on its time while the question in it was open, and a hidden
+  overlay is `display: none`. A modal dialog whose ancestor is `display: none` stays open and stays
+  modal, so everything outside it is inert, yet it draws no box (its rectangle 0, 0, 0, 0): nothing on
+  the screen could be touched, the dialog included.
+- **What we do:** the guest's question to leave holds the overlay shown as an open menu does
+  (`useLeaveQuestion`'s `onOpenChange`, `web/apps/web/src/together-leave.tsx`, given the overlay's
+  `onMenuOpenChange` in `player-overlay.tsx`), so a dialog's ancestor is never hidden while it is open.
+- **Evidence:** **[measured]** on the Pixel 3a in Android Chrome, the open dialog's
+  `getBoundingClientRect()` was 0, 0, 0, 0 inside the hidden overlay, and touches anywhere did nothing
+  (2026-12-22). `web/apps/web/src/player-overlay-leave.test.tsx` fails without the hold, the overlay
+  hiding while the question is open.
 
 
 ### Escape in a search field with text clears it, and does not close the dialog around it

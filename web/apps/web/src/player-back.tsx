@@ -22,7 +22,7 @@ import { useTranslation } from "react-i18next";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { overlayUpClass } from "./overlay-up.ts";
 import { useBackPress } from "./player-back-press.ts";
-import { BackIcon } from "./player-icons.tsx";
+import { BackIcon, CloseIcon } from "./player-icons.tsx";
 import { Link } from "./link.tsx";
 import { Poster } from "./poster.tsx";
 import { routeHref, type Route } from "./router.ts";
@@ -50,6 +50,12 @@ export interface BackArrowProps {
   /** The title's page, which the film's poster and lines open apart from ‹ (D789). */
   readonly info?: Route | undefined;
   readonly leaving?: GuestLeaving | undefined;
+  /**
+   * Told as a guest's question to leave opens and closes, by which the overlay that draws it stays
+   * shown while it is asked: hidden, it would hide the open question and leave it modal, every touch
+   * refused (idiosyncrasies.md, the owner, 2026-12-22).
+   */
+  readonly onQuestionOpenChange?: ((isOpen: boolean) => void) | undefined;
 }
 
 /**
@@ -109,10 +115,13 @@ export function BackArrow(props: BackArrowProps): JSX.Element {
   );
 }
 
-/** A guest's way back (P17): a button that asks P18's question, drawn beside it while asked. */
+/**
+ * A guest's way back (P17): a button that asks P18's question, drawn beside it while asked, marked ×,
+ * not ‹, for it leaves Watch Together (D800).
+ */
 function GuestsWayBack(props: BackArrowProps & { readonly leaving: GuestLeaving }): JSX.Element {
   const { t } = useTranslation();
-  const leave = useLeaveQuestion(props.leaving);
+  const leave = useLeaveQuestion(props.leaving, props.onQuestionOpenChange);
   return (
     <>
       <button
@@ -124,7 +133,7 @@ function GuestsWayBack(props: BackArrowProps & { readonly leaving: GuestLeaving 
         onClick={leave.ask}
         {...(props.isOverTheFilm === true ? {} : beforeArrivalMark)}
       >
-        <Inside {...props} />
+        <Inside {...props} isLeaving />
       </button>
       {leave.question}
     </>
@@ -148,14 +157,18 @@ function classOf(props: BackArrowProps): string {
     .join(" ");
 }
 
-/** What the way back draws: its film's, or the ← with the parent's name over the film, or the heading. */
-function Inside(props: BackArrowProps): JSX.Element {
+/**
+ * What the way back draws: its film's, or the ← with the parent's name over the film, or the heading;
+ * a guest's (isLeaving) × in the place of the arrow (D800).
+ */
+function Inside(props: BackArrowProps & { readonly isLeaving?: boolean }): JSX.Element {
+  const isLeaving = props.isLeaving === true;
   if (props.film !== undefined) {
-    return <WayBackInside film={props.film} />;
+    return <WayBackInside film={props.film} isLeaving={isLeaving} />;
   }
   return (
     <>
-      <BackIcon />
+      {isLeaving ? <CloseIcon /> : <BackIcon />}
       {props.isOverTheFilm === true && props.parent !== undefined ? (
         <span className="player-overlay__title" aria-hidden>
           {props.parent.label}
@@ -166,21 +179,24 @@ function Inside(props: BackArrowProps): JSX.Element {
   );
 }
 
-/** The way back's film: ‹ in a 44 px box, the poster, the title and under it its line. */
-function WayBackInside(props: { readonly film: WayBackFilm }): JSX.Element {
+/** The way back's film: ‹ (a guest's ×) in a 44 px box, the poster, the title and under it its line. */
+function WayBackInside(props: {
+  readonly film: WayBackFilm;
+  readonly isLeaving: boolean;
+}): JSX.Element {
   return (
     <>
-      <WayBackArrow />
+      <WayBackArrow isLeaving={props.isLeaving} />
       <WayBackFilmShown film={props.film} />
     </>
   );
 }
 
-/** The way back's ‹, in a 44 px box. */
-function WayBackArrow(): JSX.Element {
+/** The way back's ‹, or a guest's × (isLeaving, D800), in a 44 px box. */
+function WayBackArrow(props: { readonly isLeaving?: boolean }): JSX.Element {
   return (
     <span className="player-back__arrow">
-      <BackIcon />
+      {props.isLeaving === true ? <CloseIcon /> : <BackIcon />}
     </span>
   );
 }

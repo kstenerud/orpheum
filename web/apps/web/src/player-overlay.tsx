@@ -297,7 +297,11 @@ export function OverlayRows({
   const pill = <NowPlayingPill isCompact />;
   // The one way back (player-back.tsx), its film named (P9), marked by overlayUpClass, by which Up
   // next puts itself away (step 6).
-  const back = isFullScreen ? <OverlayBack isFilmNamed /> : undefined;
+  // A guest's question to leave holds the overlay shown as a menu does: its hiding would hide the
+  // open question, modal still, and every touch with it (the owner, 2026-12-22).
+  const back = isFullScreen ? (
+    <OverlayBack isFilmNamed onQuestionOpenChange={onMenuOpenChange} />
+  ) : undefined;
   return (
     <OverlayRowsOf
       top={

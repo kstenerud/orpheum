@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { PlayItemContext, PlayLeavingContext, PlayUpwardContext } from "./play-upward.ts";
+import "./cast-words.ts";
+import {
+  PlayItemContext,
+  PlayLeavingContext,
+  PlayUpwardContext,
+  PlayWayBackFilmContext,
+} from "./play-upward.ts";
+import { wayBackLine, type WayBackFilm } from "./player-back.tsx";
 import { browserStorage } from "./browser-storage.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -12,7 +19,7 @@ import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abilities";
 import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import type { PlayerSeen } from "@orpheum/player";
-import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
+import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useDeviceFilmPlayed } from "./device-film-played.ts";
@@ -206,7 +213,8 @@ function guestsComposition(
  * its menus drawn (the owner, 2026-11-26: "put in their relative submenus") as the page's own, with no
  * page above it and so no Up (PlayUpwardContext), unless a cast's receiver takes the guest's part,
  * whose remote holds its choices (D407 §12): a receiver's page has no upward. Full screen's way back
- * names the film (PlayItemContext, P9) and asks before the guest leaves (GuestsWayOut).
+ * names the film as the session names it (PlayWayBackFilmContext, P9), a guest by link reading no
+ * title, and asks before the guest leaves (GuestsWayOut).
  */
 function GuestsPage(props: {
   /** The playback's, by which the page names its film. */
@@ -217,6 +225,7 @@ function GuestsPage(props: {
   readonly children: ReactNode;
 }): JSX.Element {
   const { isOnAReceiver } = props;
+  const film = useSessionsWayBackFilm(useGuestFilm().following.connection);
   useDeviceFilmPlayed(props.fileId, props.decision.plays?.itemId, true);
   const { titleName } = props.decision;
   const upward = useMemo(
@@ -234,16 +243,39 @@ function GuestsPage(props: {
           {/* The notes for testing in ⚙'s For testers, as the Play page's own player keeps them
               (play.tsx's PlayArea), none under the film; a receiver's in place (D774 §7). */}
           <PlayItemContext value={props.decision.plays?.itemId}>
-            <GuestsWayOut>
-              <ForTestersContext value={isOnAReceiver ? undefined : panel}>
-                {props.children}
-                <ForTestersHome />
-              </ForTestersContext>
-            </GuestsWayOut>
+            <PlayWayBackFilmContext value={film}>
+              <GuestsWayOut>
+                <ForTestersContext value={isOnAReceiver ? undefined : panel}>
+                  {props.children}
+                  <ForTestersHome />
+                </ForTestersContext>
+              </GuestsWayOut>
+            </PlayWayBackFilmContext>
           </PlayItemContext>
         </PlayUpwardContext>
       </IsGuestContext>
     </>
+  );
+}
+
+/**
+ * The film full screen's way back names on a guest's page (P9), as the session names it to every
+ * member, a guest by link who reads no title among them too (D762, D787 §9): its name, else "A film",
+ * its poster and its second line; undefined while nothing plays.
+ */
+function useSessionsWayBackFilm(connection: TogetherConnection): WayBackFilm | undefined {
+  const { t } = useTranslation();
+  const group = useSyncExternalStore(connection.subscribe, () => connection.snapshot().group);
+  return useMemo(
+    () =>
+      group === undefined || group.fileId === 0
+        ? undefined
+        : {
+            posterSha256: group.posterSha256,
+            title: group.filmName ?? t("cast.aFilm"),
+            line: wayBackLine(t, group),
+          },
+    [group, t],
   );
 }
 

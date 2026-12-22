@@ -6,7 +6,12 @@ import { useTranslation } from "react-i18next";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { useBackTarget } from "./input-told.ts";
-import { PlayItemContext, PlayLeavingContext, PlayUpwardContext } from "./play-upward.ts";
+import {
+  PlayItemContext,
+  PlayLeavingContext,
+  PlayUpwardContext,
+  PlayWayBackFilmContext,
+} from "./play-upward.ts";
 import { BackArrow, wayBackLine, type WayBackFilm } from "./player-back.tsx";
 import { posterOf, useTitleReadIfAny } from "./title-read.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
@@ -235,17 +240,30 @@ function UpByTheRemote(props: { readonly up: Route }): null {
  * up to the page above what plays; a remote's Back hides the overlay first (D407 §5, Q5), and while
  * Up next shows, a press on it puts that away instead (the owner, 2026-11-23). Given isFilmNamed,
  * full screen's (P9): ‹, the title's poster and its two lines, its name and wayBackLine's, once the
- * title is read; the bare ← until then, and on a television's top row. A guest's asks before they
- * leave (PlayLeavingContext), with no page above it. Nothing on a cast's receiver.
+ * title is read (or as the page's session names it, PlayWayBackFilmContext); the bare ← until then,
+ * and on a television's top row. A guest's asks before they leave (PlayLeavingContext), with no page
+ * above it, onQuestionOpenChange told as it asks. Nothing on a cast's receiver.
  */
-export function OverlayBack(props: { readonly isFilmNamed?: boolean }): JSX.Element | null {
+export function OverlayBack(props: {
+  readonly isFilmNamed?: boolean;
+  /** Told as a guest's question to leave opens and closes (BackArrow's onQuestionOpenChange). */
+  readonly onQuestionOpenChange?: ((isOpen: boolean) => void) | undefined;
+}): JSX.Element | null {
   const upward = use(PlayUpwardContext);
   const itemId = use(PlayItemContext);
-  const film = useWayBackFilm(props.isFilmNamed === true ? itemId : undefined);
+  const film = useOverlaysWayBackFilm(props.isFilmNamed === true, itemId);
   const leaving = use(PlayLeavingContext);
   const parent = upward === undefined ? undefined : parentOf(upward);
   if (leaving !== undefined && upward !== undefined) {
-    return <BackArrow parent={parent} isOverTheFilm film={film} leaving={leaving} />;
+    return (
+      <BackArrow
+        parent={parent}
+        isOverTheFilm
+        film={film}
+        leaving={leaving}
+        onQuestionOpenChange={props.onQuestionOpenChange}
+      />
+    );
   }
   if (parent === undefined) {
     return null;
@@ -255,6 +273,19 @@ export function OverlayBack(props: { readonly isFilmNamed?: boolean }): JSX.Elem
   const info: Route | undefined =
     film === undefined || itemId === undefined ? undefined : { screen: "title", itemId };
   return <BackArrow parent={parent} isOverTheFilm film={film} info={info} />;
+}
+
+/**
+ * The film full screen's way back names where isFilmNamed: the page's session's (PlayWayBackFilmContext),
+ * else that of the title itemId, read; undefined where not named.
+ */
+function useOverlaysWayBackFilm(
+  isFilmNamed: boolean,
+  itemId: number | undefined,
+): WayBackFilm | undefined {
+  const given = use(PlayWayBackFilmContext);
+  const read = useWayBackFilm(isFilmNamed && given === undefined ? itemId : undefined);
+  return isFilmNamed ? (given ?? read) : undefined;
 }
 
 /** The way back's film of the title itemId (P9), undefined while unread or where none is named. */

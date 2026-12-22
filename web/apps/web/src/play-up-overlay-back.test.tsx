@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // Full screen's way back on the Play page of a guest's group film (P17, P18; D787 §7): the page has
-// no page above it, and its ‹ asks before the guest leaves, as the bar's does.
+// no page above it, and its × (D800) asks before the guest leaves, as the bar's does.
 
 import "./i18n.ts";
 
@@ -28,7 +28,7 @@ const leaving = {
 };
 
 describe("full screen's way back for a guest (P17, P18; D787 §7)", () => {
-  it("is a ‹ that asks before leaving, where the page has no page above it", async () => {
+  it("is a × that asks before leaving, where the page has no page above it", async () => {
     mounted = await mount(
       withServices(
         <PlayUpwardContext value={noPageAbove}>

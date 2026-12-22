@@ -68,9 +68,13 @@ export function LeaveButton(props: GuestLeaving): JSX.Element {
  * The same question opened by something other than Leave (the ‹, the browser's Back): ask opens it;
  * question is what to draw meanwhile, null while not asked. Leave ends the membership as LeaveButton's
  * does; Keep watching, Escape or a press outside close it, nothing sent. The request is the caller's
- * hook's, so it outlives the question closing as Leave is pressed.
+ * hook's, so it outlives the question closing as Leave is pressed. onOpenChange is told as it opens
+ * and closes (BackArrow's onQuestionOpenChange).
  */
-export function useLeaveQuestion(leaving: GuestLeaving | undefined): {
+export function useLeaveQuestion(
+  leaving: GuestLeaving | undefined,
+  onOpenChange?: (isOpen: boolean) => void,
+): {
   readonly ask: () => void;
   readonly isBusy: boolean;
   readonly question: JSX.Element | null;
@@ -89,6 +93,7 @@ export function useLeaveQuestion(leaving: GuestLeaving | undefined): {
           }}
           onClose={() => {
             setIsAsking(false);
+            onOpenChange?.(false);
           }}
         />
       ) : null}
@@ -98,6 +103,7 @@ export function useLeaveQuestion(leaving: GuestLeaving | undefined): {
   return {
     ask: () => {
       setIsAsking(true);
+      onOpenChange?.(true);
     },
     isBusy,
     question: isAsking || problem !== undefined ? question : null,
