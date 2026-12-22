@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The bar while nothing plays (D752, D766): ×, the last thing its person played, where they stopped,
- * ▶, then the pill (now-playing-chips.tsx); the pill alone with nothing to show; on a television
- * the same (D777 §2). In the first page's code, as every page draws it; the playing form's code loads once something is on (now-playing-code.tsx).
+ * The bar while nothing plays (D752, D766): ×, the film this device played (D787 §1), where it
+ * stopped, ▶, then the pill (now-playing-chips.tsx); on that film's Play page its way back (P1–P3);
+ * the pill alone with nothing to show; on a television the same (D777 §2). In the first page's code,
+ * as every page draws it; the playing form's code loads once something is on (now-playing-code.tsx).
  */
 
 import "./now-playing-words.ts";
@@ -12,15 +13,24 @@ import "./now-playing.css";
 import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useRowNamer, type ContinueWatchingRow } from "./continue-watching.tsx";
 import { clockText } from "./date-time-text.ts";
+import { emptyDeviceFilm, type DeviceFilm } from "./device-film.ts";
 import { useEndsAt } from "./ends-at.ts";
 import { coversBottomAttribute } from "./focus-engine.ts";
-import { useHideLastPlayed, useHomeForTheBar } from "./home-read.ts";
 import { Link } from "./link.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
 import { NowPlayingPill } from "./now-playing-chips.tsx";
+import {
+  posterOf,
+  resumeOf,
+  useShownDeviceFilm,
+  useTitleName,
+  useVideoTimes,
+  type ShownDeviceFilm,
+} from "./now-playing-device-film.ts";
 import { IconButton } from "./icon-button.tsx";
+import type { PlayWayBack } from "./play-way-back.ts";
+import { BackArrow } from "./player-back.tsx";
 import { CloseIcon, PlayIcon } from "./player-icons.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, type Route } from "./router.ts";
@@ -78,95 +88,109 @@ export const barCoversThePagesFoot: Readonly<Record<typeof coversBottomAttribute
 };
 
 /**
- * The idle bar: the last played where hasLastPlayed (none on the Play page, whose film it is, nor for
- * a guest by link, who has no history to read) and its person has not hidden it, in the bar's four
- * parts (D766 §B1), on a television too (D777 §2); else the pill alone (B13). Talk, given in a session before its first film, stands
- * before the pill in either: it is there the whole session, not only while a film plays (the owner,
- * 2026-12-20).
+ * The idle bar: the film this device played where hasFilm (none for a guest by link, who has no
+ * history to read; D787 §1), in the bar's four parts (D766 §B1), on a television too (D777 §2); on
+ * that film's own Play page its way back and the pill (P1–P3); else the pill alone (B13). Talk, given
+ * in a session before its first film, stands before the pill in either: it is there the whole
+ * session, not only while a film plays (the owner, 2026-12-20).
  */
 export function IdleBar(props: {
   readonly form: BarForm;
-  readonly hasLastPlayed: boolean;
+  readonly hasFilm: boolean;
   /** Talk, in a session (now-playing-bar.tsx); this code loads none of the session's own. */
   readonly talk?: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
   const isGuest = useCompany().kind === "guest";
-  const isWanted = props.hasLastPlayed && !isGuest;
-  const row = useHomeForTheBar(isWanted)?.lastPlayed;
-  const shown = isWanted && row !== undefined && row.unavailable === undefined ? row : undefined;
-  const isPhone = props.form === "tabs";
+  const shown = useShownDeviceFilm(props.hasFilm && !isGuest);
   const pill = (
     <div className="now-playing__end">
       {props.talk}
-      <NowPlayingPill isCompact={isPhone} />
+      <NowPlayingPill isCompact={props.form === "tabs"} />
     </div>
   );
-  if (shown === undefined) {
-    return (
-      <section
-        className={barClassOf(props.form, "pill")}
-        aria-label={t("nowPlaying.bar")}
-        {...barCoversThePagesFoot}
-      >
-        <div className="now-playing__control-row">{pill}</div>
-      </section>
-    );
-  }
   return (
     <section
-      className={barClassOf(props.form, "lastPlayed")}
+      className={barClassOf(props.form, shown === undefined ? "pill" : "lastPlayed")}
       aria-label={t("nowPlaying.bar")}
       {...barCoversThePagesFoot}
     >
-      <div className="now-playing__film-row">
-        {isPhone ? null : <HideButton />}
-        <LastPlayed row={shown} />
-        {isPhone ? <HideButton /> : null}
-      </div>
-      <div className="now-playing__control-row">
-        <div className="now-playing__transport">
-          <PlayLastPlayed row={shown} />
-        </div>
-        {pill}
-      </div>
+      {shown === undefined ? (
+        <div className="now-playing__control-row">{pill}</div>
+      ) : (
+        <DeviceFilmRows shown={shown} pill={pill} />
+      )}
     </section>
   );
 }
 
-/** The idle bar's ×: its last thing played hidden, on every device of the person's (B13). */
-function HideButton(): JSX.Element {
+/**
+ * The film's two rows: × first in every form (P11), the film and ▶; on its own Play page the way
+ * back where × stands elsewhere (P3), and no transport, the player's above being it (P1).
+ */
+function DeviceFilmRows(props: {
+  readonly shown: ShownDeviceFilm;
+  readonly pill: ReactNode;
+}): JSX.Element {
+  const { shown, pill } = props;
+  if (shown.wayBack !== undefined) {
+    return (
+      <>
+        <div className="now-playing__film-row">
+          <DeviceFilmWayBack shown={shown} wayBack={shown.wayBack} />
+        </div>
+        <div className="now-playing__control-row">{pill}</div>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="now-playing__film-row">
+        <ForgetButton fileId={shown.film.fileId} />
+        <DeviceFilmOpener shown={shown} />
+      </div>
+      <div className="now-playing__control-row">
+        <div className="now-playing__transport">
+          <PlayDeviceFilm film={shown.film} />
+        </div>
+        {pill}
+      </div>
+    </>
+  );
+}
+
+/** The idle bar's ×: this device's film out of the bar, on this device alone (D787 §3, §5). */
+function ForgetButton(props: { readonly fileId: number }): JSX.Element {
   const { t } = useTranslation();
-  const { isBusy, hide } = useHideLastPlayed();
   return (
     <IconButton
       size="bar"
       label={t("nowPlaying.close")}
       icon={<CloseIcon />}
-      isDisabled={isBusy}
-      onClick={hide}
+      onClick={() => {
+        emptyDeviceFilm(props.fileId);
+      }}
     />
   );
 }
 
 /**
- * The film last played, at any place (D763: just started, partway or finished), from Home's read as
- * the tab holds it, read by the bar where the tab holds none (useHomeForTheBar); leaving a film reads
- * Home again (play-video.ts): its poster, name, where its person stopped and when it would end, one
- * press to its Play page (D766 §B4).
+ * The film this device played: its poster, name, where the server last heard it stood and when it
+ * would end, one press to its Play page (D766 §B4), resuming there.
  */
-function LastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
-  const nameOf = useRowNamer();
-  const { row } = props;
+function DeviceFilmOpener(props: { readonly shown: ShownDeviceFilm }): JSX.Element {
+  const nameOf = useTitleName();
+  const { film, title } = props.shown;
+  const durationMs = title.runtimeMs ?? 0;
   return (
-    <Link to={playRouteOf(row)} className="now-playing__open">
+    <Link to={playRouteOf(film)} className="now-playing__open">
       <span className="now-playing__thumb">
-        <Poster sourceSha256={row.posterSha256} isTile />
+        <Poster sourceSha256={posterOf(title)} isTile />
       </span>
       <span className="now-playing__words">
-        <span className="now-playing__title">{nameOf(row)}</span>
-        {row.durationMs > 0 ? (
-          <TimesLine positionMs={row.positionMs} durationMs={row.durationMs} />
+        <span className="now-playing__title">{nameOf(title)}</span>
+        {durationMs > 0 ? (
+          <TimesLine positionMs={resumeOf(title, film.fileId)} durationMs={durationMs} />
         ) : null}
       </span>
     </Link>
@@ -174,14 +198,37 @@ function LastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
 }
 
 /**
- * The idle bar's transport, ▶ alone, an icon with no words (D766 §B5): the last thing played from
- * where its person stopped, on its Play page, playing, in every browser: no window over the page
- * until picture-in-picture is redesigned (D773 §1).
+ * On the film's own Play page, the way back (P1–P3): ‹, poster, title and the player's own times,
+ * live (P5), one press up to the page's parent, as ← did (P2).
  */
-function PlayLastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
+function DeviceFilmWayBack(props: {
+  readonly shown: ShownDeviceFilm;
+  readonly wayBack: PlayWayBack;
+}): JSX.Element {
+  const nameOf = useTitleName();
+  const times = useVideoTimes(props.wayBack.video);
+  const { title } = props.shown;
+  return (
+    <BackArrow
+      parent={props.wayBack.parent}
+      film={{
+        posterSha256: posterOf(title),
+        title: nameOf(title),
+        line: times.durationMs > 0 ? <TimesLine {...times} /> : undefined,
+      }}
+    />
+  );
+}
+
+/**
+ * The idle bar's transport, ▶ alone, an icon with no words (D766 §B5): this device's film from where
+ * it stopped, on its Play page, playing, in every browser: no window over the page until
+ * picture-in-picture is redesigned (D773 §1).
+ */
+function PlayDeviceFilm(props: { readonly film: DeviceFilm }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <Link to={playRouteOf(props.row)} className="now-playing__play" label={t("nowPlaying.play")}>
+    <Link to={playRouteOf(props.film)} className="now-playing__play" label={t("nowPlaying.play")}>
       <PlayIcon className="now-playing__play-icon" />
     </Link>
   );
@@ -209,7 +256,7 @@ export function TimesLine(props: {
   );
 }
 
-/** The Play page of row's film, from where its person stopped. */
-function playRouteOf(row: ContinueWatchingRow): Extract<Route, { screen: "play" }> {
-  return { screen: "play", fileId: row.fileId, itemId: row.id, start: resumes };
+/** The Play page of this device's film, from where it stopped. */
+function playRouteOf(film: DeviceFilm): Extract<Route, { screen: "play" }> {
+  return { screen: "play", fileId: film.fileId, itemId: film.itemId, start: resumes };
 }

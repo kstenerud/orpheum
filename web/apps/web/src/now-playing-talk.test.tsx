@@ -65,7 +65,7 @@ async function hostedBar(
     withServices(
       <LiveProvider>
         <SessionVoiceContext value={voice}>
-          <NowPlayingPlace form={form} hasLastPlayed={false} />
+          <NowPlayingPlace form={form} hasFilm={false} />
         </SessionVoiceContext>
       </LiveProvider>,
       { ...services, openTogetherSocket: sockets.openSocket },

@@ -37,6 +37,8 @@ import {
   type Playing,
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
+import { usePlayWayBack } from "./play-way-back.ts";
+import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
@@ -45,10 +47,10 @@ import { useMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
 
-/** The bar's form, and whether its idle form may show the last thing played (now-playing.tsx). */
+/** The bar's form, and whether its idle form may show this device's film (now-playing.tsx). */
 interface BarPlace {
   readonly form: BarForm;
-  readonly hasLastPlayed: boolean;
+  readonly hasFilm: boolean;
 }
 
 /**
@@ -139,10 +141,13 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
   if (isOnItsPlayer) {
     return (
       <section
-        className={barClassOf(place.form, "pill")}
+        className={barClassOf(place.form, "lastPlayed")}
         aria-label={t("nowPlaying.bar")}
         {...barCoversThePagesFoot}
       >
+        <div className="now-playing__film-row">
+          <WayBack playing={playing} />
+        </div>
         <div className="now-playing__control-row">{end}</div>
       </section>
     );
@@ -155,9 +160,8 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
     >
       <Progress playing={playing} />
       <div className="now-playing__film-row">
-        {isPhone ? null : <CloseButton playing={playing} />}
+        <CloseButton playing={playing} />
         <Opener playing={playing} />
-        {isPhone ? <CloseButton playing={playing} /> : null}
       </div>
       <div className="now-playing__control-row">
         <div className="now-playing__transport">
@@ -166,6 +170,29 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
         {end}
       </div>
     </section>
+  );
+}
+
+/**
+ * On its film's Play page, the way back where × stands elsewhere (P1–P3): ‹, poster, title and
+ * where it stands, one press up to the page's parent (usePlayWayBack), as ← did.
+ */
+function WayBack(props: { readonly playing: Playing }): JSX.Element {
+  const { playing } = props;
+  const { source } = playing;
+  const wayBack = usePlayWayBack(playing.fileId);
+  return (
+    <BackArrow
+      parent={wayBack?.parent}
+      film={{
+        posterSha256: playing.posterSha256,
+        title: playing.title,
+        line:
+          source.durationMs > 0 ? (
+            <TimesLine positionMs={source.positionMs} durationMs={source.durationMs} />
+          ) : undefined,
+      }}
+    />
   );
 }
 

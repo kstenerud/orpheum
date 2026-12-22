@@ -266,9 +266,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
           </NowPlayingBarDrawnContext>
         </LibraryOrderMovingContext>
       </ShellMain>
-      {isBarDrawn ? (
-        <NowPlayingPlace form={props.form} hasLastPlayed={props.currentScreen !== "play"} />
-      ) : null}
+      {isBarDrawn ? <NowPlayingPlace form={props.form} hasFilm /> : null}
       {own.dialogs}
     </div>
   );

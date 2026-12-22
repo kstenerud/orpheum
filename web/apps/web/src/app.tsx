@@ -171,7 +171,7 @@ function LinkGuestsBar(): JSX.Element | null {
   // None while the page asks them to answer their link (useIsTheJoinAsked).
   const isTheJoinAsked = useIsTheJoinAsked();
   return form === "television" || isTheJoinAsked ? null : (
-    <NowPlayingPlace form={form} hasLastPlayed={false} />
+    <NowPlayingPlace form={form} hasFilm={false} />
   );
 }
 

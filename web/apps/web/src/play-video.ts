@@ -23,6 +23,7 @@ import { useUprightLeavesFullScreen } from "./phone-turned.ts";
 import { usePhoneOnItsSide } from "./phone-width.ts";
 import type { DecideAgain, DecideAgainCause } from "./play-opened.ts";
 import { useNotesPlayingHere } from "./playing-here.ts";
+import { deviceFilmReported } from "./device-film.ts";
 import { pausedAndLengthOf } from "./reopen.ts";
 import { keepThePressForTheStart } from "./start-refused.ts";
 import type { PlaybackDecision } from "./watching.ts";
@@ -213,10 +214,11 @@ export function useAttachedToItsSession(props: {
     attachmentRef.current = attached;
     return () => {
       attachmentRef.current = undefined;
-      // Home is read again once the video's last report has landed: the bar's last thing played
-      // is then this film, where it was left (D763).
+      // Once the video's last report has landed, Home is read again (D763) and the bar asks the
+      // server's verdict on its film: finished or not (D787 §1).
       void attached.release().then(() => {
         readHomeAgain();
+        deviceFilmReported();
       });
     };
   }, [session, videoRef, mediaToken, resumePositionMs, linkReader, failureOf, readHomeAgain]);

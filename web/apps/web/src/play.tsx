@@ -17,7 +17,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { OpeningTop, PlayTop } from "./play-up.tsx";
+import { OpeningTop, PlayTop, usePlayUpward } from "./play-up.tsx";
+import { useDeviceFilmPlayed } from "./device-film-played.ts";
+import { useWayBackForTheBar } from "./play-way-back.ts";
 import { FilmPlayer, type FilmComposition, deliveryOf, heightOf } from "./film-player.tsx";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -208,6 +210,9 @@ function PlayerView(
   const isOwn = receiving === undefined;
   useNotesWhereItPlays(isOwn, { fileId, video, startPositionMs: resumePositionMs }, isStartPaused);
   usePlayedMediaMetadata(isOwn ? decision.plays?.itemId : undefined, isOwn ? titleName : undefined);
+  // The bar's film is the one this device plays, each episode as it comes (D787 §1).
+  useDeviceFilmPlayed(fileId, decision.plays?.itemId, isOwn);
+  useWayBackForTheBar(fileId, usePlayUpward(decision.plays, titleName), video ?? undefined);
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
       <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>

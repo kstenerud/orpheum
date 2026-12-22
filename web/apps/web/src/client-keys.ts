@@ -25,6 +25,8 @@ const clientKeys = new Set([
   "orpheum.together.viewer",
   // The credential and session a tab was last handed for each of its casts (the owner, 2026-12-03).
   "orpheum.together.casts",
+  // The film this browser played, the bar's (device-film.ts, D787 §1–§2).
+  "orpheum.film.thisDevice",
   // That the session a guest by link alone was in ended in this tab, for its page loaded again, and
   // the site its join named, where the guest goes on (D781).
   "orpheum.together.endedHere",

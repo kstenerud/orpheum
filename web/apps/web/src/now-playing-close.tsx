@@ -4,7 +4,9 @@
  * The bar's × (D766 §B11–B12): it closes what plays and empties the bar, by what is on. A cast
  * alone stops, its receiver too; a guest
  * leaves the session, the others watching on; a host ends it, asked first while anyone else is in it
- * (B12), its cast stopped with it. Each also hides the last thing played, so the bar is empty after. Each by the one way its own control does it already: the sheet's
+ * (B12), its cast stopped with it. Each also takes the film out of this device's bar
+ * (device-film.ts, D787 §3), so the bar is empty after. Each by the one way its own control does it
+ * already: the sheet's
  * Leave (useTogetherLeaving), Watch Together's End (useHostRequests), Stop casting (useCastEnding).
  */
 
@@ -16,7 +18,7 @@ import { useTranslation } from "react-i18next";
 
 import { useCastEnding } from "./cast-ending.ts";
 import { ConfirmDialog } from "./confirm-button.tsx";
-import { useHideLastPlayed } from "./home-read.ts";
+import { emptyDeviceFilm } from "./device-film.ts";
 import type { Playing } from "./now-playing-read.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { CloseIcon } from "./player-icons.tsx";
@@ -101,13 +103,12 @@ function useClose(playing: Playing): Closing {
   const { end } = useHostRequests();
   const hostsOver = useHostsSessionOver();
   const { over } = useSessionEnd(useToken() !== undefined, undefined);
-  const lastPlayed = useHideLastPlayed();
   const { cast, together } = playing;
-  const isBusy = castEnding.isBusy || leaving.isBusy || ending.isBusy || lastPlayed.isBusy;
+  const isBusy = castEnding.isBusy || leaving.isBusy || ending.isBusy;
   const problem = castEnding.problem ?? leaving.problem ?? ending.problem;
   const close = (): void => {
-    // Closing empties the bar: the film it played is not offered back as the last played (Q4).
-    lastPlayed.hide();
+    // Closing empties the bar: the film it played is not offered back as this device's (D787 §3).
+    emptyDeviceFilm(playing.fileId);
     if (together?.isHost === false) {
       leaving.leave(together.membership, (reason) => {
         over.end(reason);
