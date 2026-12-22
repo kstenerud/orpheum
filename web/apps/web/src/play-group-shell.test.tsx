@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import type { OpenTogetherSocket, RosterMember } from "@orpheum/sdk/together";
+import type { RosterMember } from "@orpheum/sdk/together";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,118 +20,22 @@ import {
   refusal,
   servedBy,
   settleUntil,
-  type Answers,
-  type Heard,
-  type Mounted,
   wordsWithoutChips,
 } from "./test-dom.tsx";
-import { directDecision } from "./test-fixtures.ts";
+import {
+  keptSockets,
+  linkGuest,
+  onTheGroupsFilm,
+  signedInGuest,
+  welcome,
+} from "./test-group-guest.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
-import { fakeTogetherServer, liveAndSession, iceOfSessionOne } from "./test-together.ts";
+import { liveAndSession, iceOfSessionOne } from "./test-together.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { HostsSessionPanel } from "./together-people.tsx";
 import { isSessionPanelOpen } from "./session-panel-open.ts";
 import type { SessionDetails } from "./hosted-details.ts";
 import { atPhoneWidth } from "./test-phone-width.ts";
-
-const welcome = {
-  type: "welcome",
-  rights: noRight,
-  tuning: startingTuning,
-  seq: 1,
-  sessionId: 1,
-  memberId: 2,
-  deviceId: 8,
-  group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
-  roster: [
-    { id: 1, name: "Karl", isHost: true, devices: [{ id: 3, role: "video" }] },
-    { id: 2, name: "Gran", devices: [{ id: 8, role: "video" }] },
-  ],
-};
-
-/** A signed-in guest's App at address, keeping their membership of session 1; more answered too. */
-function signedInGuest(
-  address: string,
-  more: Answers = {},
-): {
-  readonly services: ReturnType<typeof servedBy>;
-  readonly sockets: ReturnType<typeof liveAndSession>;
-  readonly heard: Heard[];
-} {
-  window.localStorage.setItem(
-    "orpheum.together.viewer",
-    JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
-  );
-  const sockets = liveAndSession(1); // the shell's live connection opens first
-  const heard: Heard[] = [];
-  return {
-    services: {
-      ...servedBy(
-        {
-          ...iceOfSessionOne,
-          "GET /me": [200, { id: 4, name: "Gran", role: "user", isAdmin: false }],
-          "GET /client-settings": [200, {}],
-          "GET /me/together": [200, { sessions: [] }],
-          "GET /libraries": [200, { libraries: [] }],
-          "GET /home": [200, { continueWatching: [] }],
-          "GET /items": [200, { items: [], nextCursor: "" }],
-          "POST /together/playback": [200, directDecision({})],
-          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
-          ...more,
-        },
-        heard,
-        "token",
-      ),
-      navigation: createNavigation(fakePlace(address)),
-      openTogetherSocket: sockets.openSocket,
-    },
-    sockets,
-    heard,
-  };
-}
-
-/**
- * A socket a page opened: the role its hello said, or its last role message since, and whether the
- * page has closed it.
- */
-interface KeptSocket {
-  role: string | undefined;
-  isClosed: boolean;
-}
-
-/** openSocket, keeping each socket it opens, oldest first. */
-function keptSockets(openSocket: OpenTogetherSocket): {
-  readonly openSocket: OpenTogetherSocket;
-  readonly opened: KeptSocket[];
-} {
-  const opened: KeptSocket[] = [];
-  return {
-    opened,
-    openSocket: (listeners) => {
-      const kept: KeptSocket = { role: undefined, isClosed: false };
-      opened.push(kept);
-      const socket = openSocket(listeners);
-      return {
-        send: (text) => {
-          const message: unknown = JSON.parse(text);
-          if (
-            typeof message === "object" &&
-            message !== null &&
-            ["hello", "role"].includes(String(Reflect.get(message, "type")))
-          ) {
-            const role: unknown = Reflect.get(message, "role");
-            kept.role = typeof role === "string" ? role : "video";
-          }
-          socket.send(text);
-        },
-        close: (...closing) => {
-          kept.isClosed = true;
-          socket.close(...closing);
-        },
-      };
-    },
-  };
-}
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -224,32 +127,18 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  /** The bar's left zone, which leads to the Play page of the group's film (D740's slice 7). */
-  const toTheFilm = ".now-playing a.now-playing__open";
-
-  /** A signed-in guest on the About page, the bar shown and its session saying film 5 plays. */
-  async function guestElsewhere(answers: Answers = {}): Promise<{
-    readonly made: ReturnType<typeof signedInGuest>;
-    readonly mounted: Mounted;
-  }> {
-    const made = signedInGuest("/about", answers);
-    const mounted = await mount(withServices(<App />, made.services));
-    await made.sockets.live.accept();
-    await settleUntil(() => made.sockets.session.openedCount() > 0);
-    await made.sockets.session.acceptEach();
-    await made.sockets.session.say({
+  // Held on the group's film while in the session (P16, D787 §7): play-group-held.test.tsx's.
+  it("goes to the Play page of the group's film from another of the app's pages opened at its address, a member still (P16, D787 §7)", async () => {
+    const { services, sockets } = signedInGuest("/about");
+    const mounted = await mount(withServices(<App />, services));
+    await sockets.live.accept();
+    await settleUntil(() => sockets.session.openedCount() > 0); // what the group plays
+    await sockets.session.acceptEach();
+    await sockets.session.say({
       ...welcome,
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
-    await settleUntil(() => mounted.container.querySelector(toTheFilm) !== null);
-    return { made, mounted };
-  }
-
-  it("goes elsewhere in the app a member still, and comes back by the bar to the Play page of the group's film (D722 §7, D740's slice 7)", async () => {
-    const { made, mounted } = await guestElsewhere();
-    const { services } = made;
-    expect(services.navigation.route()).toEqual({ screen: "about" });
-    await click(mounted.container.querySelector(toTheFilm));
+    await settleUntil(() => services.navigation.route().screen === "play");
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(mounted.container.querySelector("dialog[open]")).toBeNull();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
@@ -262,8 +151,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
     });
     try {
-      const { mounted } = await guestElsewhere();
-      await click(mounted.container.querySelector(toTheFilm));
+      const { mounted } = await onTheGroupsFilm(<App />);
       const talks = (): Element[] => [...document.querySelectorAll(".together-voice__talk")];
       await settleUntil(() => talks().length > 0);
       expect(talks()).toHaveLength(1);
@@ -275,8 +163,9 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
   });
 
   it("leaves from the session's panel, opened by the bar's pill: the page staying, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07; R25)", async () => {
-    const { made, mounted } = await guestElsewhere({ "POST /together/leave": [204, undefined] });
-    const { services, heard, sockets } = made;
+    const { services, heard, sockets, mounted } = await onTheGroupsFilm(<App />, {
+      "POST /together/leave": [204, undefined],
+    });
     await click(
       mounted.container.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
     );
@@ -303,11 +192,10 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
 
   // Moved from play-group-over.test.tsx: the Leave beside the film it pressed is gone (D782 §2).
   it("takes a signed-in guest home whose Leave the server answers with no such session", async () => {
-    const { made, mounted } = await guestElsewhere({
+    const { services, sockets, mounted } = await onTheGroupsFilm(<App />, {
       "GET /me/together": [200, { sessions: [] }],
       "POST /together/leave": refusal(404, "notFound"),
     });
-    const { services, sockets } = made;
     await click(
       mounted.container.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
     );
@@ -337,7 +225,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(isSessionPanelOpen()).toBe(false);
     // The bar stands on every page (D752 §2): idle, leading to no film of the session's.
     await settleUntil(() => mounted.container.querySelector(".now-playing") !== null);
-    expect(mounted.container.querySelector(toTheFilm)).toBeNull();
+    expect(mounted.container.querySelector(".now-playing__film-row")).toBeNull();
     mounted.unmount();
   });
 
@@ -421,39 +309,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     mounted.unmount();
   });
 
-  /**
-   * A signed-in guest's App on the Play page of film 5, the group's, tapped and connected, its voice
-   * attached; its sockets each kept with whether they were closed, the shell's live one first.
-   */
-  async function onTheGroupsFilm(more: Answers = {}): Promise<{
-    readonly services: ReturnType<typeof servedBy>;
-    readonly sockets: ReturnType<typeof liveAndSession>;
-    readonly opened: readonly KeptSocket[];
-    readonly mounted: Awaited<ReturnType<typeof mount>>;
-  }> {
-    const { services, sockets } = signedInGuest("/play/5", more);
-    const kept = keptSockets(sockets.openSocket);
-    const mounted = await mount(
-      withServices(<App />, { ...services, openTogetherSocket: kept.openSocket }),
-    );
-    await sockets.live.accept();
-    await settleUntil(() => sockets.session.openedCount() > 0); // whose the film is
-    await sockets.session.acceptEach();
-    const playing = { ...welcome, group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 } };
-    await sockets.session.say(playing);
-    const { container } = mounted;
-    await settleUntil(() => buttonWithText(container, "Tap to continue") !== undefined);
-    await click(buttonWithText(container, "Tap to continue"));
-    await sockets.session.acceptEach();
-    await sockets.session.say(playing);
-    // Heard from the start: the voice takes calls on the page's own device, which plays and talks.
-    await settleUntil(() => kept.opened[1]?.role === "both");
-    await sockets.session.acceptEach();
-    return { services, sockets, opened: kept.opened, mounted };
-  }
-
   it("goes on to the Play page of the group's next film in the same connection and voice: nothing closed or opened again, so the others never see them leave and join (the owner, 2026-12-04)", async () => {
-    const { services, sockets, opened, mounted } = await onTheGroupsFilm();
+    const { services, sockets, opened, mounted } = await onTheGroupsFilm(<App />);
     const before = opened.length;
     const open = opened.filter((socket) => !socket.isClosed);
     // The shell's live connection, and the page's one device, its player's and its voice's.
@@ -478,7 +335,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
   });
 
   it("waits on the Play page where they are as the group's film stops, never sent to /together, the stage saying so (D774 §2)", async () => {
-    const { services, sockets, opened, mounted } = await onTheGroupsFilm();
+    const { services, sockets, opened, mounted } = await onTheGroupsFilm(<App />);
     const open = opened.filter((socket) => !socket.isClosed);
     await sockets.session.say({
       type: "group",
@@ -500,7 +357,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       value: { enumerateDevices: () => Promise.resolve([{ kind: "audioinput" }]) },
     });
     try {
-      const { sockets, mounted } = await onTheGroupsFilm();
+      const { sockets, mounted } = await onTheGroupsFilm(<App />);
       const talks = (): Element[] => [...document.querySelectorAll(".together-voice__talk")];
       await settleUntil(() => talks().length > 0);
       await sockets.session.say({
@@ -527,23 +384,26 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     }
   });
 
-  // A member still, the guest elsewhere has the bar read the session (D752 §2): the page's one
-  // connection stays (D759), no longer a player's or a voice's.
-  it("keeps the session's one connection as the guest goes elsewhere from the group's film, its voice still and its role the bar's", async () => {
-    const { services, opened, mounted } = await onTheGroupsFilm();
+  // Held on the group's film (P16, D787 §7), the page's one connection stays (D759) as another of
+  // the app's pages is opened and the guest is taken back.
+  it("keeps the session's one connection as another of the app's pages is opened from the group's film, the guest taken back to it", async () => {
+    const { services, opened, mounted } = await onTheGroupsFilm(<App />);
     const before = opened.length;
     act(() => {
       services.navigation.go({ screen: "about" });
     });
-    await settleUntil(() => opened[1]?.role === "panel");
+    await settleUntil(() => {
+      const route = services.navigation.route();
+      return route.screen === "play" && route.fileId === 5;
+    });
+    await settleUntil(() => buttonWithText(mounted.container, "Tap to continue") !== undefined);
     expect(opened.map((socket) => socket.isClosed)).toEqual([false, false]);
     expect(opened).toHaveLength(before);
-    expect(mounted.container.querySelector(toTheFilm)).not.toBeNull();
     mounted.unmount();
   });
 
   it("closes the session's connection and voice still as the host ends it", async () => {
-    const { services, sockets, opened, mounted } = await onTheGroupsFilm();
+    const { services, sockets, opened, mounted } = await onTheGroupsFilm(<App />);
     const sessions = opened.slice(1);
     await sockets.session.say({ type: "ended", reason: "hostEnded" });
     await settleUntil(() => services.navigation.route().screen === "home");
@@ -654,26 +514,6 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
 });
 
 describe("a guest by link alone on the Play page of the group's film (D740's slice 8)", () => {
-  /** A guest by link alone's App at address, keeping their membership of session 1. */
-  function linkGuest(address: string): {
-    readonly services: ReturnType<typeof servedBy>;
-    readonly server: ReturnType<typeof fakeTogetherServer>;
-  } {
-    window.localStorage.setItem(
-      "orpheum.together.viewer",
-      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
-    );
-    const server = fakeTogetherServer(); // signed in to nothing: no live connection of the app's
-    return {
-      services: {
-        ...servedBy({ ...iceOfSessionOne, "POST /together/playback": [200, directDecision({})] }),
-        navigation: createNavigation(fakePlace(address)),
-        openTogetherSocket: server.openSocket,
-      },
-      server,
-    };
-  }
-
   const playing = { ...welcome, group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 } };
 
   it("goes from their page to the Play page of the film the group plays, bare, a member still", async () => {

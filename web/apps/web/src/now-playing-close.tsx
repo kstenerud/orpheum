@@ -2,12 +2,11 @@
 
 /**
  * The bar's × (D766 §B11–B12): it closes what plays and empties the bar, by what is on. A cast
- * alone stops, its receiver too; a guest
- * leaves the session, the others watching on; a host ends it, asked first while anyone else is in it
- * (B12), its cast stopped with it. Each also takes the film out of this device's bar
+ * alone stops, its receiver too; a host ends the session, asked first while anyone else is in it
+ * (B12), its cast stopped with it. A guest's bar has none: they leave by its ‹ alone, asked first (P16,
+ * D787 §7). Each also takes the film out of this device's bar
  * (device-film.ts, D787 §3), so the bar is empty after. Each by the one way its own control does it
- * already: the sheet's
- * Leave (useTogetherLeaving), Watch Together's End (useHostRequests), Stop casting (useCastEnding).
+ * already: Watch Together's End (useHostRequests), Stop casting (useCastEnding).
  */
 
 import "./now-playing-words.ts";
@@ -23,11 +22,9 @@ import type { Playing } from "./now-playing-read.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { CloseIcon } from "./player-icons.tsx";
 import { ApiProblem, problemText } from "./problem.ts";
-import { useToken } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useHostRequests } from "./together-hosting.ts";
-import { useTogetherLeaving } from "./together-leaving.ts";
-import { noteEndingHere, useHostsSessionOver, useSessionEnd } from "./together-session-end.ts";
+import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
 import { useRequest } from "./use-request.ts";
 
 /**
@@ -98,23 +95,15 @@ function useClose(playing: Playing): Closing {
   const { t } = useTranslation();
   const describe = (cause: unknown): string => problemText(t, cause);
   const castEnding = useCastEnding(playing.cast?.castId ?? 0, "stopped");
-  const leaving = useTogetherLeaving(describe);
   const ending = useRequest(describe);
   const { end } = useHostRequests();
   const hostsOver = useHostsSessionOver();
-  const { over } = useSessionEnd(useToken() !== undefined, undefined);
   const { cast, together } = playing;
-  const isBusy = castEnding.isBusy || leaving.isBusy || ending.isBusy;
-  const problem = castEnding.problem ?? leaving.problem ?? ending.problem;
+  const isBusy = castEnding.isBusy || ending.isBusy;
+  const problem = castEnding.problem ?? ending.problem;
   const close = (): void => {
     // Closing empties the bar: the film it played is not offered back as this device's (D787 §3).
     emptyDeviceFilm(playing.fileId);
-    if (together?.isHost === false) {
-      leaving.leave(together.membership, (reason) => {
-        over.end(reason);
-      });
-      return;
-    }
     if (together?.isHost === true) {
       const id = together.membership.sessionId;
       ending.runRequest(async () => {

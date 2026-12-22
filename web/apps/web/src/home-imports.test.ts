@@ -643,15 +643,21 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // (player-back.tsx), and a guest's Leave asks first (together-leave.tsx), less the server's last
 // played that home-read.ts read (D787 §1-§3, P2, P18). No dependency came with it. Meant: the bar's
 // film is this device's.
+// Then, 2026-12-22, the entry 322 to 323 kB, every other page 394 to 395 and a page that plays 731 to
+// 733 (the page that joins a session the one over), each by under 2 kB at its edge: a guest is held
+// on the Play page of the group's film in the routing itself (together-guest-held.tsx, P16, D787
+// §7), whose Back asks P18's question, so the question (together-leave.tsx, confirm-button.tsx) and
+// the leaving (together-leaving.ts) now load with the entry, where the bar's chunk had carried them.
+// No dependency came with it. Meant: a guest leaves only by saying so.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 136,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 322,
+  "apps/web/src/client-main.tsx": 323,
   /** Every other page that plays nothing. */
-  other: 394,
+  other: 395,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 731,
+  playing: 733,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

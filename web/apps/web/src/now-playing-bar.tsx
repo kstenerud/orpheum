@@ -12,7 +12,7 @@ import "./now-playing-words.ts";
 import "./now-playing.css";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import { useMemo, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useNotesTheBarPlays } from "./bar-plays.ts";
@@ -37,16 +37,15 @@ import {
   type Playing,
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
-import { useLinkGuest } from "./play-guest.ts";
 import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
 import { useRoute } from "./services.ts";
+import { useGuestsLeaving } from "./together-guest-held.tsx";
 import type { GuestLeaving } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
-import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
 
@@ -117,17 +116,6 @@ function GuestBar(props: {
 }
 
 /**
- * A guest's leaving by the bar's ‹ on the Play page (P17): asked first, then ended where the pop-up's
- * Leave ends it, a guest by link's page told so (useLinkGuest), a signed-in guest's as Watching with's.
- */
-function useGuestsLeaving(membership: Membership): GuestLeaving {
-  const linkGuest = useLinkGuest();
-  const { over } = useSessionEnd(true, undefined);
-  const onLeft = linkGuest?.onOver ?? over.end;
-  return useMemo(() => ({ membership, onLeft }), [membership, onLeft]);
-}
-
-/**
  * The bar, four parts in one order whatever plays (D766 §B1): ×, what plays, the transport, then
  * Talk while in a session and the pill. On a computer one row, the transport centred on the window
  * (B2); on a phone two, ×, the poster and the title over the transport, Talk and the pill (B3)
@@ -144,7 +132,9 @@ function Bar(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { playing, place } = props;
-  const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId);
+  // A guest's bar is always the way back's: they are held on the Play page of the group's film,
+  // which they leave only by its ‹, asked first, and have no × (P16, D787 §7).
+  const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId) || props.leaving !== undefined;
   useNotesTheBarPlays(playing.fileId, playing.source);
   // Talk the whole session, its first film not yet on too (the owner, 2026-12-20).
   const talk = playing.together === undefined ? null : <SessionTalk isOverVideo={false} isBare />;

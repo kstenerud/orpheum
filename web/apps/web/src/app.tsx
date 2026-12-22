@@ -75,7 +75,8 @@ import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
 import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts";
 import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
-import type { Membership } from "./together-storage.ts";
+import { GuestHeld } from "./together-guest-held.tsx";
+import { forgetMembership, type Membership } from "./together-storage.ts";
 import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
@@ -178,8 +179,8 @@ function LinkGuestsBar(): JSX.Element | null {
 
 /**
  * Whether the route is a guest by link's, signed in to nothing (GuestsWayIn): their page
- * (/together), or, kept a membership by this browser, a film's Play page, the group's film played
- * there (D740's slice 8).
+ * (/together), or, kept a membership by this browser, any page, held to the Play page of the group's
+ * film while in the session (D740's slice 8; GuestHeld, P16, D787 §7).
  */
 function isLinkGuestsPage(
   route: Route,
@@ -189,18 +190,23 @@ function isLinkGuestsPage(
   if (token !== undefined) {
     return false;
   }
-  return route.screen === "together" || (route.screen === "play" && viewing !== undefined);
+  return route.screen === "together" || viewing !== undefined;
 }
 
 /**
  * Has the tab forget everything it holds of the session as it changes, signed out or signed in anew,
  * in the one place that does (session-forgetting.ts), so no one's page draws what an earlier session
- * read: drawn in the same render, before any page under it reads what it remembers.
+ * read: drawn in the same render, before any page under it reads what it remembers. A sign-in ended
+ * elsewhere, as a 401 ends it, lets a signed-in guest's session go too: they go to sign in, not to a
+ * guest by link's page holding them (P16, D787 §7).
  */
 function useTheSessionForgottenAsItChanges(token: string | undefined): void {
   const [heldOf, setHeldOf] = useState(token);
   if (token !== heldOf) {
     forgetTheSession();
+    if (token === undefined) {
+      forgetMembership(browserStorage(), "viewer");
+    }
     setHeldOf(token);
   }
 }
@@ -379,7 +385,9 @@ function PersonSignedIn(props: {
                     onSignOut={signOut}
                   >
                     <MeContext value={signedInMe}>
-                      <Screen route={route} />
+                      <GuestHeld>
+                        <Screen route={route} />
+                      </GuestHeld>
                     </MeContext>
                     {shownDebugPanel === undefined ? null : <DebugDrawer panel={shownDebugPanel} />}
                   </AppShell>

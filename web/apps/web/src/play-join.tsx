@@ -21,6 +21,7 @@ import {
 } from "./together-viewer-address.ts";
 import { NoSessionHere, SessionOver } from "./together-viewer-outside.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
+import { GuestHeld } from "./together-guest-held.tsx";
 import { GuestSessionHolder } from "./together-voice.tsx";
 import { useHeldGuestSession } from "./together-voice-hold.ts";
 import { AsksWhatPlays } from "./together-what-plays.tsx";
@@ -100,7 +101,9 @@ export function GuestsWayIn(props: {
   return (
     <LinkGuestContext value={linkGuest}>
       <GuestSessionHolder devices={devices}>
-        <LinkGuestsPage membership={membership} />
+        <GuestHeld>
+          <LinkGuestsPage membership={membership} />
+        </GuestHeld>
       </GuestSessionHolder>
       {props.bar}
     </LinkGuestContext>

@@ -46,7 +46,7 @@ async function asAGuest(
   mounted = placed.mounted;
   await placed.sockets.session.accept();
   await placed.sockets.session.say(welcome);
-  await settleUntil(() => opener() !== null);
+  await settleUntil(() => wayBack() !== null);
   return placed;
 }
 
@@ -60,8 +60,11 @@ const theBar = (
 
 const within = (): HTMLElement => barIn(mounted);
 
-/** The film row's press: to the player or the remote. */
-const opener = (): HTMLElement | null => within().querySelector(".now-playing__open");
+/**
+ * The film row's ‹, a guest's way back wherever they are: they are held on the Play page of the
+ * group's film, and have no × (P16, D787 §7).
+ */
+const wayBack = (): HTMLElement | null => within().querySelector(".now-playing__film-row button");
 
 /** What the bar's one pill says (D766 §3). */
 const pill = (): HTMLElement | null =>
@@ -82,9 +85,9 @@ async function pressTheWayBack(placed: PlacedBar): Promise<HTMLDialogElement> {
   act(() => {
     placed.services.navigation.go({ screen: "play", fileId: 4, start: resumes });
   });
-  await settleUntil(() => within().querySelector(".now-playing__film-row button") !== null);
+  await settleUntil(() => wayBack() !== null);
   expect(within().querySelector(".now-playing__film-row a")).toBeNull();
-  await click(within().querySelector<HTMLElement>(".now-playing__film-row button") ?? undefined);
+  await click(wayBack() ?? undefined);
   return await openDialog();
 }
 
@@ -92,7 +95,7 @@ describe("a Watch Together guest's bar (D766)", () => {
   it("opens the session sheet by a guest's pill, on a role that may not host: Leave, and no Invite", async () => {
     const { sockets } = await asAGuest();
     // A group that names no film, as a server's that cannot read it.
-    expect(within().querySelector(".now-playing__title")?.textContent).toBe("A film");
+    expect(within().querySelector(".player-back__title")?.textContent).toBe("A film");
     expect(pill()?.getAttribute("aria-label")).toBe(
       "Playing and watching: On This device · Together",
     );
@@ -115,17 +118,21 @@ describe("a Watch Together guest's bar (D766)", () => {
       {},
       { ...guestsWelcome, group: { ...namedFilm, itemId: 2, posterSha256: poster } },
     );
-    expect(within().querySelector(".now-playing__title")?.textContent).toBe("Metropolis");
+    expect(within().querySelector(".player-back__title")?.textContent).toBe("Metropolis");
     expect(within().querySelector("img")?.getAttribute("src")).toContain(poster);
     expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /items/2");
   });
 
-  it("leaves a guest's session by the ×, the others watching on, the session not ended (D766 §B11)", async () => {
-    const { heard } = await asAGuest({ "POST /together/leave": [204, null] });
-    await click(buttonNamed(within(), "Close"));
-    await settleUntil(() => asked(heard, "POST /together/leave"));
-    expect(asked(heard, "DELETE /together/8")).toBe(false);
-    expect(document.querySelector("dialog[open]")).toBeNull();
+  it("has no × on a guest's bar, off the Play page or on it, nor a link elsewhere: their ‹ alone leaves, asked first (P16, D787 §7)", async () => {
+    const placed = await asAGuest({ "POST /together/leave": [204, null] });
+    expect(buttonNamed(within(), "Close")).toBeUndefined();
+    expect(within().querySelector(".now-playing__open")).toBeNull();
+    act(() => {
+      placed.services.navigation.go({ screen: "play", fileId: 4, start: resumes });
+    });
+    await settleUntil(() => wayBack() !== null);
+    expect(buttonNamed(within(), "Close")).toBeUndefined();
+    expect(asked(placed.heard, "POST /together/leave")).toBe(false);
   });
 
   it("asks a guest before their ‹ on the Play page leaves, and leaves only by the question's Leave, as the pop-up's does (P17, P18)", async () => {
@@ -157,7 +164,7 @@ describe("a Watch Together guest's bar (D766)", () => {
     mounted = placed.mounted;
     await placed.sockets.session.accept();
     await placed.sockets.session.say(guestsWelcome);
-    await settleUntil(() => opener() !== null);
+    await settleUntil(() => wayBack() !== null);
     const question = await pressTheWayBack(placed);
     expect(onOver).not.toHaveBeenCalled();
     expect(asked(placed.heard, "POST /together/leave")).toBe(false);
