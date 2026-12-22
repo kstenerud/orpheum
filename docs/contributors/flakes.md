@@ -197,6 +197,19 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F17 — `together-dialogs.browser.test.tsx`, "is slice 5's invite whole on 960×540…", in Firefox
+
+**Seen as:** `AssertionError: the link: expected false to be true` at `together-dialogs.browser.test.tsx:209`
+
+**Occurrences:**
+- 2026-12-22 04:51 UTC, the Stop hook's `make check` on main, while the SQL rename's cherry-pick
+  ran its spot beside it. Its turn changed only storage-key constants, tests of the key mover and
+  flakes.md; the one change near Watch Together renamed a constant in `together-storage.ts`, which
+  the invite does not read.
+
+**Next step:** read whether the poll before line 209 waits for the link's element and not for its
+layout to settle; if so, let it wait for what `isShownWhole` measures.
+
 ### F16 — `acceptance.spec.ts:190`, "two browsers stay in step and talk under the home profile", in Chromium
 
 **Seen as:** `Error: the host's concealed share` at `together-pages.ts:372`
