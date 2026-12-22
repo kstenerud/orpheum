@@ -16,10 +16,10 @@ import (
 // file's work, which its unwatched files follow (D230). It writes through queries, the transaction
 // that read tracks. ErrNoTrack is a track the file does not have.
 func (service *Service) ChooseSubtitle(
-	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, choice Used, tracks []Track,
+	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, choice TrackUsed, tracks []Track,
 ) error {
 	kept := keptChoice{
-		usedAxis: axisSubtitleTrackUsed, used: Used{IsOff: true},
+		trackUsedAxis: axisSubtitleTrackUsed, trackUsed: TrackUsed{IsOff: true},
 		languageAxis: axisSubtitleLanguage, language: Language{IsOff: true},
 	}
 	if !choice.IsOff {
@@ -27,7 +27,7 @@ func (service *Service) ChooseSubtitle(
 		if track == nil {
 			return ErrNoTrack
 		}
-		kept.used, kept.language = usedTrack(*track), Language{Description: track.Description}
+		kept.trackUsed, kept.language = asTrackUsed(*track), Language{Description: track.Description}
 	}
 	return service.choose(ctx, queries, userID, fileID, kept)
 }
@@ -42,7 +42,7 @@ func (service *Service) ChooseAudio(
 		return ErrNoTrack
 	}
 	return service.choose(ctx, queries, userID, fileID, keptChoice{
-		usedAxis: axisAudioTrackUsed, used: usedTrack(*track),
+		trackUsedAxis: axisAudioTrackUsed, trackUsed: asTrackUsed(*track),
 		languageAxis: axisAudioLanguage, language: Language{Description: track.Description},
 	})
 }
@@ -50,18 +50,18 @@ func (service *Service) ChooseAudio(
 // keptChoice is a choice as it is kept: what was used in the file, and the work's language, each
 // at its axis.
 type keptChoice struct {
-	usedAxis     string
-	used         Used
-	languageAxis string
-	language     Language
+	trackUsedAxis string
+	trackUsed     TrackUsed
+	languageAxis  string
+	language      Language
 }
 
 // choose keeps a choice as what was used in the file, and as the work's language.
 func (service *Service) choose(
 	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, kept keptChoice,
 ) error {
-	inFile := place{userID: userID, scope: scopeFile, scopeID: fileID, axis: kept.usedAxis}
-	if err := service.set(ctx, queries, replacing, inFile, kept.used); err != nil {
+	inFile := place{userID: userID, scope: scopeFile, scopeID: fileID, axis: kept.trackUsedAxis}
+	if err := service.set(ctx, queries, replacing, inFile, kept.trackUsed); err != nil {
 		return err
 	}
 	workID, found, err := workOf(ctx, queries, fileID)
@@ -77,7 +77,7 @@ func (service *Service) choose(
 // it (D230 §2), while a choice made in it is what it keeps. The audio is nil when the file has
 // none.
 func (service *Service) KeepUsed(
-	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, subtitle Used, audio *Used,
+	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, subtitle TrackUsed, audio *TrackUsed,
 ) error {
 	inFile := place{userID: userID, scope: scopeFile, scopeID: fileID, axis: axisSubtitleTrackUsed}
 	if err := service.set(ctx, queries, unlessKept, inFile, subtitle); err != nil {

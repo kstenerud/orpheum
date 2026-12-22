@@ -583,7 +583,7 @@ func (service *Service) startingChoices(
 		}
 	}
 	var used usedTracks
-	used.subtitle, used.audio = preferences.UsedIn(started.Preferences, tracks, mainAudio)
+	used.subtitle, used.audio = preferences.TracksUsedIn(started.Preferences, tracks, mainAudio)
 	if used.audio != nil {
 		for index := range audio {
 			if audio[index].StreamID == used.audio.StreamID {
@@ -761,7 +761,7 @@ func (service *Service) FetchSubtitle(
 	if err != nil {
 		return subtitles.Fetched{}, err
 	}
-	if err := service.ChooseSubtitle(ctx, userID, fileID, preferences.Used{TrackRef: fetched.Track}); err != nil {
+	if err := service.ChooseSubtitle(ctx, userID, fileID, preferences.TrackUsed{TrackRef: fetched.Track}); err != nil {
 		return subtitles.Fetched{}, err
 	}
 	return fetched, nil

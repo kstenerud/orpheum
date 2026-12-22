@@ -421,7 +421,7 @@ func (server *Server) chooseFileTracks(
 			return nil, invalidRequestAt(http.StatusBadRequest, "body.subtitleChoice",
 				"a subtitle choice is one track, a stream or a fetched one, or off")
 		}
-		err = dependencies.Playback.ChooseSubtitle(ctx, userID, fileID, preferences.Used{
+		err = dependencies.Playback.ChooseSubtitle(ctx, userID, fileID, preferences.TrackUsed{
 			TrackRef: preferences.TrackRef{StreamID: choice.StreamID, FetchedSubtitleID: choice.FetchedSubtitleID},
 			IsOff:    choice.IsOff,
 		})

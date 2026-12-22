@@ -75,11 +75,11 @@ func TestKeepUsed_LeavesAChoiceMadeInTheFile(t *testing.T) {
 	english := Track{TrackRef{StreamID: 8}, Description{Language: "en", Kind: KindPlain}}
 	tracks := Tracks{Subtitles: []Track{english, french}}
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
-		if err := service.ChooseSubtitle(t.Context(), queries, userID, fileID, Used{TrackRef: french.TrackRef},
+		if err := service.ChooseSubtitle(t.Context(), queries, userID, fileID, TrackUsed{TrackRef: french.TrackRef},
 			tracks.Subtitles); err != nil {
 			return err
 		}
-		return service.KeepUsed(t.Context(), queries, userID, fileID, usedTrack(english), nil)
+		return service.KeepUsed(t.Context(), queries, userID, fileID, asTrackUsed(english), nil)
 	})
 	if err != nil {
 		t.Fatal(err)

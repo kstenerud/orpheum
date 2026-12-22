@@ -181,8 +181,8 @@ type tokenPlayback struct {
 // usedTracks are the subtitle and audio tracks a playback started with; audio is nil for a file
 // with no sound.
 type usedTracks struct {
-	subtitle preferences.Used
-	audio    *preferences.Used
+	subtitle preferences.TrackUsed
+	audio    *preferences.TrackUsed
 }
 
 // tokens are the playbacks in progress, in memory: a restart ends them, and the client asks for

@@ -78,18 +78,18 @@ type Tracks struct {
 	Audio     []Track
 }
 
-// Used is what played in a file: a track, or, for subtitles, none (D230 §2). It keeps what the
+// TrackUsed is what played in a file: a track, or, for subtitles, none (D230 §2). It keeps what the
 // track is, so a rescan's new stream ids find it again.
-type Used struct {
+type TrackUsed struct {
 	TrackRef
 	IsOff bool         `json:"isOff,omitempty"`
 	Track *Description `json:"track,omitempty"`
 }
 
-// usedTrack is a track as what was used in its file.
-func usedTrack(track Track) Used {
+// asTrackUsed is a track as the one used in its file.
+func asTrackUsed(track Track) TrackUsed {
 	description := track.Description
-	return Used{TrackRef: track.TrackRef, Track: &description}
+	return TrackUsed{TrackRef: track.TrackRef, Track: &description}
 }
 
 // Language is a person's last choice in a work (D230 §3): a language, with the kind and title of
@@ -178,15 +178,15 @@ func (service *Service) ForFile(
 	if err != nil {
 		return Preferences{}, fmt.Errorf("read the preferences for file %d: %w", fileID, err)
 	}
-	var subtitleTrackUsed, audioTrackUsed *Used
+	var subtitleTrackUsed, audioTrackUsed *TrackUsed
 	for _, preference := range own {
 		switch preference.Axis {
 		case axisSubtitleOffsetMs:
 			prefs.SubtitleOffsetMs, err = strconv.ParseInt(preference.ValueJSON, 10, 64)
 		case axisSubtitleTrackUsed:
-			subtitleTrackUsed, err = decode[Used](preference.ValueJSON)
+			subtitleTrackUsed, err = decode[TrackUsed](preference.ValueJSON)
 		case axisAudioTrackUsed:
-			audioTrackUsed, err = decode[Used](preference.ValueJSON)
+			audioTrackUsed, err = decode[TrackUsed](preference.ValueJSON)
 		}
 		if err != nil {
 			return Preferences{}, fmt.Errorf("read the %s of file %d: %w", preference.Axis, fileID, err)
@@ -303,7 +303,7 @@ func workOf(ctx context.Context, queries *sqlcgen.Queries, fileID int64) (int64,
 // startingTrack is the track a playback starts with (D230 §2, §3): what was last used in the file,
 // found again by what it is when a rescan gave it a new id; else, for a file never started or whose
 // used track is gone, the track matching the work's language; nil for none, or off.
-func startingTrack(tracks []Track, used *Used, language *Language) *TrackRef {
+func startingTrack(tracks []Track, used *TrackUsed, language *Language) *TrackRef {
 	if used != nil && used.IsOff {
 		return nil
 	}
@@ -342,7 +342,7 @@ func isSamePrimaryLanguage(a, b string) bool {
 
 // foundAgain is the track used names among tracks: by its id, or, when a rescan gave it a new one,
 // by what it is; nil when used is nil or off, or its track is gone.
-func foundAgain(tracks []Track, used *Used) *Track {
+func foundAgain(tracks []Track, used *TrackUsed) *Track {
 	if used == nil || used.IsOff {
 		return nil
 	}
@@ -389,13 +389,13 @@ func matchingTrack(tracks []Track, described Description, sameLanguage func(a, b
 	return best
 }
 
-// UsedIn is what a playback that starts with prefs uses: its subtitle track or none, and its audio
+// TracksUsedIn is what a playback that starts with prefs uses: its subtitle track or none, and its audio
 // track, the file's main one, mainAudio, when prefs names none; nil when the file has no audio.
-func UsedIn(prefs Preferences, tracks Tracks, mainAudio *TrackRef) (subtitle Used, audio *Used) {
-	subtitle = Used{IsOff: true}
+func TracksUsedIn(prefs Preferences, tracks Tracks, mainAudio *TrackRef) (subtitle TrackUsed, audio *TrackUsed) {
+	subtitle = TrackUsed{IsOff: true}
 	if prefs.Subtitle != nil {
 		if track := trackByRef(tracks.Subtitles, *prefs.Subtitle); track != nil {
-			subtitle = usedTrack(*track)
+			subtitle = asTrackUsed(*track)
 		}
 	}
 	played := cmp.Or(prefs.Audio, mainAudio)
@@ -403,7 +403,7 @@ func UsedIn(prefs Preferences, tracks Tracks, mainAudio *TrackRef) (subtitle Use
 		return subtitle, nil
 	}
 	if track := trackByRef(tracks.Audio, *played); track != nil {
-		used := usedTrack(*track)
+		used := asTrackUsed(*track)
 		return subtitle, &used
 	}
 	return subtitle, nil

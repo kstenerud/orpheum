@@ -22,7 +22,7 @@ import (
 // which the file's work's unwatched files follow (D230). What it reads, the file and its tracks, it
 // reads in the transaction that keeps the choice, so a rescan committed meanwhile cannot leave it
 // deciding on what is gone. A track the file does not have is preferences.ErrNoTrack.
-func (service *Service) ChooseSubtitle(ctx context.Context, userID, fileID int64, choice preferences.Used) error {
+func (service *Service) ChooseSubtitle(ctx context.Context, userID, fileID int64, choice preferences.TrackUsed) error {
 	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, err := library.PlayableFile(ctx, queries, fileID); err != nil {
 			return err
