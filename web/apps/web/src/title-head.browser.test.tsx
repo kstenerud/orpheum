@@ -542,33 +542,42 @@ describe("a title page's picture, synopsis, fold and Play", () => {
     expect(icon.height).toBeCloseTo(24, 0);
   });
 
-  // "▶ Resume from ‹time›" (D774 §6): the triangle a line's height, the page's small room before its words.
-  it("draws Resume from's triangle at 1.25rem, its words after it by the page's small room", async () => {
-    await page.viewport(1366, 768);
+  // The owner, 2026-12-22: "The resume button takes up too much space" (D790). Partway, Play is its
+  // triangle alone as where nothing was watched, and where its person stopped stands on a line of its
+  // own between the facts and the actions row.
+  it("draws Resume as Play's triangle alone, where its person stopped on its own line above the actions row", async () => {
+    await page.viewport(390, 844);
     const resuming = {
       ...film,
+      runtimeMs: 123 * 60_000,
       versions: [
-        { id: 1, files: [{ id: 1030, path: "/m/a.mkv", streams: [], resumePositionMs: 61_000 }] },
+        {
+          id: 1,
+          files: [{ id: 1030, path: "/m/a.mkv", streams: [], resumePositionMs: 2_094_000 }],
+        },
       ],
     };
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /items/103": resuming }, "/titles/103"),
     );
     await expect
-      .poll(() => document.querySelector("a.title__play")?.textContent)
-      .toBe("Resume from 1:01");
-    const play = document.querySelector<HTMLElement>("a.title__play");
-    const icon = play?.querySelector("svg")?.getBoundingClientRect() ?? new DOMRect();
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-    expect(icon.width).toBeCloseTo(1.25 * rem, 0);
-    expect(icon.height).toBeCloseTo(1.25 * rem, 0);
-    const words = document.createRange();
-    const text = [...(play?.childNodes ?? [])].find((node) => node.nodeType === Node.TEXT_NODE);
-    if (text === undefined) {
-      throw new Error("Resume from drew no words");
-    }
-    words.selectNodeContents(text);
-    expect(words.getBoundingClientRect().left - icon.right).toBeCloseTo(tokenPx("--space-2"), 0);
+      .poll(() => document.querySelector("a.title__play-link")?.getAttribute("aria-label"))
+      .toBe("Resume from 34:54");
+    const play = document.querySelector<HTMLElement>("a.title__play-link")!;
+    expect(play.textContent).toBe("");
+    const progress = document.querySelector<HTMLElement>(".title-head__progress")!;
+    expect(progress.textContent).toBe("34:54 / 2:03:00");
+    const row = document
+      .querySelector<HTMLElement>(".title-head__actions")!
+      .getBoundingClientRect();
+    const facts = document
+      .querySelector<HTMLElement>(".title-head__facts")!
+      .getBoundingClientRect();
+    const line = progress.getBoundingClientRect();
+    expect(line.top).toBeGreaterThanOrEqual(facts.bottom);
+    expect(line.bottom).toBeLessThanOrEqual(row.top);
+    // The row no taller than Play's own box: no words in it wrapping to a second line.
+    expect(play.getBoundingClientRect().height).toBeLessThanOrEqual(tokenPx("--size-control") + 1);
   });
 
   it("lays Play out in the actions row itself, its holder drawing no box of its own", async () => {

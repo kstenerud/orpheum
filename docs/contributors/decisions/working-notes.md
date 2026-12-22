@@ -42391,3 +42391,25 @@ film was played from Home.
 page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)").
 
 **Status:** decided; not built.
+
+## D790 — A title's Resume is Play's triangle alone, where its person stopped on a line above the actions row, amending D774 §6
+
+**Decided by the owner** (2026-12-22), on staging: "The resume button takes up too much space.
+Instead, let's put the progress on a line above the button row, and then just show the same play
+button we show when the film is not half watched." Asked what the line says: "34:54 / 2:03:00".
+The title page's first press for a film partly played was "▶ Resume from ‹time›" in words (D774 §6),
+wider than the row's other presses.
+
+1. **A title partly played has Play's own ▶**, the triangle alone, as one not started has; its name
+   to a screen reader stays "Resume from ‹time›", and a press resumes there as before. **Amends
+   D774 §6**, whose Resume carried its words.
+2. **Where its person stopped is a line of its own above the actions row**, below the notes: the
+   point out of the length ("34:54 / 2:03:00", the bar's own words), the point alone where the
+   length is unknown, and no line where nothing was played.
+
+**Proven by:** `title-starts.test.tsx` ("draws Resume as Play's triangle alone where its person
+stopped partway, named Resume from the point"; "says the point out of the length, as the bar does"),
+`title.test.tsx`, `title-head.browser.test.tsx` ("draws Resume as Play's triangle alone, where its
+person stopped on its own line above the actions row").
+
+**Status:** decided; not built.

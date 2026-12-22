@@ -39,6 +39,8 @@ export function TitleHead(props: {
   /** The facts, each a span: the year, the length, the sound. */
   readonly facts: ReactNode;
   readonly notes?: ReactNode;
+  /** The line above the actions row: where its person stopped partway (TitleProgress, D790). */
+  readonly progress?: ReactNode;
   /**
    * What the actions row has before its main action, never the arrival: a title's Previous
    * (plans/info-page-revamp.md, "The action buttons").
@@ -79,6 +81,7 @@ export function TitleHead(props: {
           <div ref={notesRef} className="title-head__notes">
             {props.notes}
           </div>
+          {props.progress}
           <div className="page-actions title-head__actions" data-focus-container="">
             {props.before}
             {/* Its holder marks the arrival, the first control in it, past what comes before it. */}

@@ -100,27 +100,3 @@ export function PlayIconLink(props: {
     </Link>
   );
 }
-
-/**
- * The one Play with its words after its triangle: a title's first press where its person stopped
- * partway, "▶ Resume from 33:45" (D774 §6), a link that plays (actionOf) as PlayIconLink does.
- */
-export function PlayWordedLink(props: {
-  readonly film: PlayedFilm;
-  /** Its words while this film is not on and no screen is picked: "Resume from 33:45". */
-  readonly words: string;
-}): JSX.Element {
-  const action = usePlayAction(props.film, props.words);
-  return (
-    <Link
-      to={action.to}
-      className="title__play"
-      onFollow={() => {
-        resumeTheBarsFilm(props.film.fileId);
-      }}
-    >
-      <PlayIcon className="title__play-icon" />
-      {action.name}
-    </Link>
-  );
-}

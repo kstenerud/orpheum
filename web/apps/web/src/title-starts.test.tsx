@@ -13,7 +13,7 @@ import { sending } from "./test-castee.tsx";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import { TitleStarts } from "./title-starts.tsx";
+import { TitleProgress, TitleStarts } from "./title-starts.tsx";
 import { feedSession } from "./session-store.ts";
 import { keepMembership } from "./together-storage.ts";
 
@@ -82,14 +82,15 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     expect(links()).toEqual(["Resume from 1:01 /play/4?item=2"]);
   });
 
-  // "▶ Resume from ‹time›" in words as before the revamp, not the triangle alone (D774 §6).
-  it("draws Resume from in words after Play's triangle where its person stopped partway", async () => {
+  // The owner, 2026-12-22: "The resume button takes up too much space" (D790): its triangle alone,
+  // as where nothing was watched, its words its name.
+  it("draws Resume as Play's triangle alone where its person stopped partway, named Resume from the point", async () => {
     await starts({ resumeMs: 61_000 });
     const play = mounted?.container.querySelector("a");
-    expect(play?.className).toBe("title__play");
+    expect(play?.className).toBe("icon-button title__play-link");
     expect(play?.querySelector("svg")).not.toBeNull();
-    expect(play?.textContent).toBe("Resume from 1:01");
-    expect(play?.hasAttribute("aria-label")).toBe(false);
+    expect(play?.textContent).toBe("");
+    expect(play?.getAttribute("aria-label")).toBe("Resume from 1:01");
   });
 
   it("says Open remote in its words where its person stopped partway and a receiver has taken a cast of it", async () => {
@@ -140,5 +141,24 @@ describe("the starts on a title's page (D722 §7, D740 §1, D755 §3)", () => {
     sessionPlays(8);
     await settleUntil(() => links()[0] === "Play /play/4?item=2");
     expect(links()).toEqual(["Play /play/4?item=2"]);
+  });
+});
+
+describe("the line above a title's actions row where its person stopped partway (D790)", () => {
+  /** What the line says for a point and a length; null where none is drawn. */
+  async function lineFor(resumeMs: number, durationMs: number): Promise<string | null> {
+    const shown = await mount(<TitleProgress resumeMs={resumeMs} durationMs={durationMs} />);
+    const text = shown.container.querySelector(".title-head__progress")?.textContent ?? null;
+    shown.unmount();
+    return text;
+  }
+
+  it("says the point out of the length, as the bar does", async () => {
+    expect(await lineFor(2_094_000, 123 * 60_000)).toBe("34:54 / 2:03:00");
+  });
+
+  it("says the point alone where the length is unknown, and nothing where it was not started", async () => {
+    expect(await lineFor(61_000, 0)).toBe("1:01");
+    expect(await lineFor(0, 123 * 60_000)).toBeNull();
   });
 });

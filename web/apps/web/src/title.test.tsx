@@ -574,7 +574,7 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     })),
   });
 
-  it("names its Play Resume with the point its own read carries, its warm-up unanswered, and offers no From the start", async () => {
+  it("names its Play Resume with the point its own read carries, its warm-up unanswered, the point out of the length above the row, and offers no From the start", async () => {
     const services = servedBy({
       "GET /items/10": [200, resumingAt(754_000)],
       // The warm-up readies the start; the label waits on none of it (D477 §3).
@@ -587,11 +587,13 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
       withServices(<Title id={10} />, { ...services, navigation: createNavigation(place) }),
     );
     const page = mounted.container;
-    // Its words drawn after its triangle, not its triangle alone (D774 §6).
-    const play = (): Element | null => page.querySelector("a.title__play");
-    await settleUntil(() => play()?.textContent === "Resume from 12:34");
+    // Its triangle alone, named Resume, the point out of the length on the line above (D790).
+    const play = (): Element | null => page.querySelector("a.title__play-link");
+    await settleUntil(() => play()?.getAttribute("aria-label") === "Resume from 12:34");
     expect(play()?.querySelector("svg")).not.toBeNull();
-    expect(page.querySelector("a.title__play-link")).toBeNull();
+    expect(play()?.textContent).toBe("");
+    expect(page.querySelector("a.title__play")).toBeNull();
+    expect(page.querySelector(".title-head__progress")?.textContent).toBe("12:34 / 2:50:00");
     // Resume plays where the server says it left off, as Play always has; no From the start, on the
     // actions row or under the "…" (the owner, 2026-12-20: "get rid of "from start" entirely").
     expect(play()?.getAttribute("href")).toBe("/play/1?item=10");

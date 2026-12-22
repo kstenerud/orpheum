@@ -67,6 +67,13 @@
   color: var(--color-muted);
 }
 
+/* Where its person stopped partway, on a line of its own above the actions row (D790). */
+.title-head__progress {
+  margin-block: 0 var(--space-2);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The main actions' holder and the "…"'s, there to mark one the arrival (the main actions where
    something plays, else the "…"); no box of its own in the row. */
 .title-head__main,

@@ -31,7 +31,7 @@ import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { Link } from "./link.tsx";
 import { resumes, type Route } from "./router.ts";
 import { useReadAgainAsCastEnds } from "./read-again-as-cast-ends.ts";
-import { TitleStarts } from "./title-starts.tsx";
+import { TitleProgress, TitleStarts } from "./title-starts.tsx";
 import { useEpisodeReached } from "./episode-page-reached.ts";
 import { i18n } from "./i18n.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
@@ -148,6 +148,7 @@ export function TitleView(props: {
             <MarkingNotes marking={marking} isTraktWaiting={title.isTraktWaiting} />
           </>
         }
+        progress={progressOf(title, started)}
         before={isEpisode ? <SequenceMove to={title.previous} isForward={false} /> : null}
         actions={
           <>
@@ -173,6 +174,17 @@ export function TitleView(props: {
       <TitleCast credits={title.credits} />
     </article>
   );
+}
+
+/** The line above the actions row saying where its person stopped (D790), where it can be played. */
+function progressOf(
+  title: TitleDetail,
+  started: { readonly resumeMs: number } | undefined,
+): JSX.Element | null {
+  if (started === undefined) {
+    return null;
+  }
+  return <TitleProgress resumeMs={started.resumeMs} durationMs={title.runtimeMs ?? 0} />;
 }
 
 /** What a page told of nothing calls: nothing. */
