@@ -63,6 +63,17 @@ leaves none and does not spend the day's mark.
   `tree`, its choices go through `gate_audit.decided`, and `make gate-audit` counts the runs on a tree
   an earlier run had passed. (2) waits on what that count shows.
 
+### 2026-12-22: make check-turn
+
+- **Runs:** 32 in the day to 03:25 UTC, median 64 s, 6 failed. The slowest, 182 s against a budget
+  of 90 s (2026-12-21 17:48), ran at a load of 8 rising to 38: its parallel steps each took several
+  times their usual length (`go-vet` 172 s, `web-typecheck` 161 s, `web-format-check` 160 s). As on
+  12-21, the load made it slow, not a lost verdict: agents' builds and tests ran beside it.
+- **Needed, or tossed?** No verdict was seen thrown away. `check-generated-sql` was kept by its
+  pass, and `web-test` ran only what the changes reached. `go-fmt` and `web-format-check` recorded
+  no skip, so their trees had changed since their last pass, as that turn's Go and web edits did.
+  No proposal.
+
 ### 2026-12-21: make check-turn
 
 - **Runs:** 15 in the day to 05:00 UTC, median 45 s, 4 failed, 946 s in all. The slowest, 158 s
