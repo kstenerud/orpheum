@@ -36,6 +36,7 @@ import {
   useLeavesAtTheCastsEnd,
 } from "./castee-moves-followed.ts";
 import { CasteeCentre } from "./castee-start.tsx";
+import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import { useHoldsRemote } from "./session-store.ts";
 import { useCasteeStart } from "./castee-starting.ts";
 import {
@@ -168,6 +169,21 @@ function useIsInASession(): boolean {
 }
 
 /**
+ * The cast's title (useRemoteTitle), put in the bar as this device's film, each episode as the cast
+ * moves on, as the player puts its own (D787 §1); not a signed-in guest's, whose bar has the host's
+ * (D787 §6).
+ */
+function useCastTitlePlayed(
+  casts: Resource<readonly Cast[]>,
+  sent: CastOn,
+): ReturnType<typeof useRemoteTitle> {
+  const title = useRemoteTitle(casts, sent);
+  const isAGuest = useMembership(browserStorage, "viewer") !== undefined;
+  useDeviceFilmPlayed(sent.fileId, title.itemId, !isAGuest);
+  return title;
+}
+
+/**
  * The castee's stage holds no video: its presses, keys and commands go to the castee, its target.
  */
 const noVideo: RefObject<HTMLVideoElement | null> = { current: null };
@@ -225,7 +241,7 @@ function CasteePlaying(props: {
   const target = useCasteeTarget({ worked: hosted ?? props.cast, cast: props.cast, sent, isHeard });
   const around = useAroundTold(sent.fileId, onAround);
   const moves = useRemoteMoves(sent, around);
-  const title = useRemoteTitle(props.casts, sent);
+  const title = useCastTitlePlayed(props.casts, sent);
   const start = useCasteeStart(target, isHeard, props.cast.snapshot); // D569 §2
   // The keys wait through the start as its buttons do (D569 §2): a TV loading may already say a place.
   const stageRef = useCasteeCommands(start.isDisabled ? { ...target, isReady: false } : target);

@@ -88,10 +88,12 @@ export function useRemoteTitle(
 ): {
   readonly upward: ReturnType<typeof usePlayUpward> | undefined;
   readonly art: ArtBody | undefined;
+  /** The title's item, where read: the film the bar names as this device's (D787 §1). */
+  readonly itemId: number | undefined;
 } {
   const title = useCastTitle(casts, sent);
   const upward = usePlayUpward(title === undefined ? undefined : playsOf(title), title?.name);
-  return { upward: title === undefined ? undefined : upward, art: title?.art };
+  return { upward: title === undefined ? undefined : upward, art: title?.art, itemId: title?.id };
 }
 
 /**
