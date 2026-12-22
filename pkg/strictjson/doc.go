@@ -10,7 +10,8 @@
 // Orpheum controls; UnmarshalKnownKeys is Unmarshal refusing a key it does not know (D670). A
 // Foreign's Unmarshal and Decode are for another's (D458): anything JSON allows,
 // within the same limits, a repeated key keeping the value its Repeats says. Each refusal wraps
-// ErrRefused and names the rule, the path ($."key"[index]) and the byte offset. A document that is
+// ErrRefused and names the rule, the path ($."key"[index]) and the byte offset. WrittenOrOlder is
+// a renamed key's value, under its new name or else its older one. A document that is
 // not JSON at all is refused with encoding/json's own *json.SyntaxError, and one that is JSON but
 // does not fit the target, with encoding/json's own errors, as callers knew them.
 //
@@ -51,6 +52,8 @@
 //     cut from the document before it is decoded, so nothing of theirs is merged in.
 //     TestForeign_ARepeatedKeyKeepsTheValueItsSenderKeeps,
 //     TestForeign_FirstWinsReadsFfprobesRepeatedTagAsFfprobeShowsIt.
+//   - A renamed key is read by WrittenOrOlder alone: its new name first, else its older name, else
+//     nothing, whatever its type (D783 §7, D786 §6). TestWrittenOrOlder_IsTheNewNameElseTheOlderElseNothing.
 //   - No compiled file outside this package decodes with encoding/json.
 //     TestArch_JSONIsDecodedStrictly.
 //   - It is public, for the public discovery packages as for the module, and imports nothing of
@@ -63,5 +66,6 @@
 //
 // # Where to change
 //
-//   - strictjson.go; foreign.go for a foreign sender's rules.
+//   - strictjson.go; foreign.go for a foreign sender's rules; older_name.go for a renamed key's
+//     reading (WrittenOrOlder).
 package strictjson

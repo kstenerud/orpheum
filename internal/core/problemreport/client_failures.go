@@ -48,17 +48,8 @@ func (gathered *gatheredClientFailure) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("read a report's page failure: %w", err)
 	}
 	*gathered = gatheredClientFailure(read.written)
-	gathered.FailedAtMs = writtenOrOlder(gathered.FailedAtMs, read.AtMs)
+	gathered.FailedAtMs = strictjson.WrittenOrOlder(gathered.FailedAtMs, read.AtMs)
 	return nil
-}
-
-// writtenOrOlder is an instant a report's gathering keeps, as written, else as an older core wrote it
-// under its older name, else none (D783 §7).
-func writtenOrOlder(writtenMs int64, olderMs *int64) int64 {
-	if writtenMs == 0 && olderMs != nil {
-		return *olderMs
-	}
-	return writtenMs
 }
 
 // gatherClientFailures is the page's list as a report keeps it, its newest MaxClientFailures.

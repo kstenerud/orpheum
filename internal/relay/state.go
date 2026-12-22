@@ -64,7 +64,7 @@ func (record *householdRecord) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("read the relay's record: %w", err)
 	}
 	*record = householdRecord(read.written)
-	record.CodeExpiresAtMs = writtenOrOlder(record.CodeExpiresAtMs, read.CodeExpiresAt)
+	record.CodeExpiresAtMs = strictjson.WrittenOrOlder(record.CodeExpiresAtMs, read.CodeExpiresAt)
 	return nil
 }
 
@@ -82,17 +82,8 @@ func (core *pairedCore) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("read a paired core: %w", err)
 	}
 	*core = pairedCore(read.written)
-	core.PairedAtMs = writtenOrOlder(core.PairedAtMs, read.PairedAt)
+	core.PairedAtMs = strictjson.WrittenOrOlder(core.PairedAtMs, read.PairedAt)
 	return nil
-}
-
-// writtenOrOlder is an instant as it is written, or, when it is not, as a relay before this one wrote
-// it under its older key (D783 §7).
-func writtenOrOlder(writtenMs int64, olderMs *int64) int64 {
-	if writtenMs == 0 && olderMs != nil {
-		return *olderMs
-	}
-	return writtenMs
 }
 
 // stateStore is a household relay's state directory.

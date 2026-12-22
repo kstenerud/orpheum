@@ -53,7 +53,7 @@ func (gathered *gatheredStranger) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("read a report's stranger's report: %w", err)
 	}
 	*gathered = gatheredStranger(read.written)
-	gathered.KeptAtMs = writtenOrOlder(gathered.KeptAtMs, read.AtMs)
+	gathered.KeptAtMs = strictjson.WrittenOrOlder(gathered.KeptAtMs, read.AtMs)
 	return nil
 }
 

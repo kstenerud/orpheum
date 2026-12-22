@@ -59,8 +59,8 @@ func (gathered *gatheredFailedFile) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("read a report's file that failed: %w", err)
 	}
 	*gathered = gatheredFailedFile(read.written)
-	gathered.FirstFailedAtMs = writtenOrOlder(gathered.FirstFailedAtMs, read.FirstAtMs)
-	gathered.LastFailedAtMs = writtenOrOlder(gathered.LastFailedAtMs, read.LastAtMs)
+	gathered.FirstFailedAtMs = strictjson.WrittenOrOlder(gathered.FirstFailedAtMs, read.FirstAtMs)
+	gathered.LastFailedAtMs = strictjson.WrittenOrOlder(gathered.LastFailedAtMs, read.LastAtMs)
 	return nil
 }
 
