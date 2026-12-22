@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { useBackTarget } from "./input-told.ts";
-import { PlayItemContext, PlayUpwardContext } from "./play-upward.ts";
+import { PlayItemContext, PlayLeavingContext, PlayUpwardContext } from "./play-upward.ts";
 import { BackArrow, wayBackLine, type WayBackFilm } from "./player-back.tsx";
 import { posterOf, useTitleReadIfAny } from "./title-read.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
@@ -235,13 +235,18 @@ function UpByTheRemote(props: { readonly up: Route }): null {
  * up to the page above what plays; a remote's Back hides the overlay first (D407 §5, Q5), and while
  * Up next shows, a press on it puts that away instead (the owner, 2026-11-23). Given isFilmNamed,
  * full screen's (P9): ‹, the title's poster and its two lines, its name and wayBackLine's, once the
- * title is read; the bare ← until then, and on a television's top row. Nothing on a cast's receiver.
+ * title is read; the bare ← until then, and on a television's top row. A guest's asks before they
+ * leave (PlayLeavingContext), with no page above it. Nothing on a cast's receiver.
  */
 export function OverlayBack(props: { readonly isFilmNamed?: boolean }): JSX.Element | null {
   const upward = use(PlayUpwardContext);
   const itemId = use(PlayItemContext);
   const film = useWayBackFilm(props.isFilmNamed === true ? itemId : undefined);
+  const leaving = use(PlayLeavingContext);
   const parent = upward === undefined ? undefined : parentOf(upward);
+  if (leaving !== undefined && upward !== undefined) {
+    return <BackArrow parent={parent} isOverTheFilm film={film} leaving={leaving} />;
+  }
   if (parent === undefined) {
     return null;
   }

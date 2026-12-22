@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { PlayUpwardContext } from "./play-upward.ts";
+import { PlayItemContext, PlayLeavingContext, PlayUpwardContext } from "./play-upward.ts";
+import { browserStorage } from "./browser-storage.ts";
+import { useGuestsLeaving } from "./together-guest-held.tsx";
+import { useMembership } from "./together-membership.ts";
+import type { Membership } from "./together-storage.ts";
 import "./together-viewer.css";
 
 import type { CannotKeepUp } from "@orpheum/sdk/together";
@@ -154,7 +158,7 @@ function GroupFilmPlays(
   );
   return (
     <GuestFilmContext value={film}>
-      <GuestsPage titleName={decision.titleName} isOnAReceiver={isOnAReceiver === true}>
+      <GuestsPage decision={decision} isOnAReceiver={isOnAReceiver === true}>
         <GuestsCommands
           connection={connection}
           fileId={props.fileId}
@@ -200,23 +204,24 @@ function guestsComposition(
  * The guest's page: the film's name over its player; its sound and subtitles the guest's own (IsGuestContext), and
  * its menus drawn (the owner, 2026-11-26: "put in their relative submenus") as the page's own, with no
  * page above it and so no Up (PlayUpwardContext), unless a cast's receiver takes the guest's part,
- * whose remote holds its choices (D407 §12): a receiver's page has no upward.
+ * whose remote holds its choices (D407 §12): a receiver's page has no upward. Full screen's way back
+ * names the film (PlayItemContext, P9) and asks before the guest leaves (GuestsWayOut).
  */
 function GuestsPage(props: {
-  readonly titleName: string | undefined;
+  /** The playback's, by which the page names its film. */
+  readonly decision: PlaybackDecision;
   readonly isOnAReceiver: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
-  const { titleName, isOnAReceiver } = props;
+  const { isOnAReceiver } = props;
+  const { titleName } = props.decision;
   const upward = useMemo(
     () => (isOnAReceiver ? undefined : { crumbs: [], here: titleName ?? "" }),
     [isOnAReceiver, titleName],
   );
   const panel = usePanel("for-testers");
   const name =
-    props.titleName === undefined ? null : (
-      <p className="together-viewer__title">{props.titleName}</p>
-    );
+    titleName === undefined ? null : <p className="together-viewer__title">{titleName}</p>;
   return (
     <>
       {name}
@@ -224,10 +229,14 @@ function GuestsPage(props: {
         <PlayUpwardContext value={upward}>
           {/* The notes for testing in ⚙'s For testers, as the Play page's own player keeps them
               (play.tsx's PlayArea), none under the film; a receiver's in place (D774 §7). */}
-          <ForTestersContext value={isOnAReceiver ? undefined : panel}>
-            {props.children}
-            <ForTestersHome />
-          </ForTestersContext>
+          <PlayItemContext value={props.decision.plays?.itemId}>
+            <GuestsWayOut>
+              <ForTestersContext value={isOnAReceiver ? undefined : panel}>
+                {props.children}
+                <ForTestersHome />
+              </ForTestersContext>
+            </GuestsWayOut>
+          </PlayItemContext>
         </PlayUpwardContext>
       </IsGuestContext>
     </>
@@ -252,6 +261,27 @@ interface GuestFilm {
   /** What the player tells its playback session: its link and its failure (PlayerSeen). */
   readonly player: PlayerSeen;
   readonly sound: GuestSoundOf; // the guest's range and boost (D598 §2)
+}
+
+/** Gives children the guest's leaving (PlayLeavingContext), where this browser keeps their membership. */
+function GuestsWayOut(props: { readonly children: ReactNode }): ReactNode {
+  const membership = useMembership(browserStorage, "viewer");
+  return membership === undefined ? (
+    props.children
+  ) : (
+    <LeavingGiven membership={membership}>{props.children}</LeavingGiven>
+  );
+}
+
+function LeavingGiven(props: {
+  readonly membership: Membership;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <PlayLeavingContext value={useGuestsLeaving(props.membership)}>
+      {props.children}
+    </PlayLeavingContext>
+  );
 }
 
 const GuestFilmContext = createContext<GuestFilm | undefined>(undefined);

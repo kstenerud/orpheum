@@ -2,6 +2,8 @@
 
 import { createContext, type Context } from "react";
 
+import type { GuestLeaving } from "./together-leave.tsx";
+
 import type { Upward } from "./upward.ts";
 
 /**
@@ -19,3 +21,11 @@ export const PlayUpwardContext: Context<Upward | undefined> = createContext<Upwa
 export const PlayItemContext: Context<number | undefined> = createContext<number | undefined>(
   undefined,
 );
+
+/**
+ * A guest's leaving, where the Play page plays their group's film: full screen's ‹ asks P18's question
+ * before it, as the bar's does (P17, D787 §7); undefined for anyone else.
+ */
+export const PlayLeavingContext: Context<GuestLeaving | undefined> = createContext<
+  GuestLeaving | undefined
+>(undefined);
