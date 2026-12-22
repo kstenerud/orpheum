@@ -6,19 +6,46 @@
  * playing alone on this device stops with its place kept for Resume, no browser putting it in
  * picture-in-picture until that is redesigned (D773 §1). With company a session's film goes on. In
  * full screen the same ←, over the film (R51): Esc and the exit icon leave full screen, ← the player.
+ * Given the film, it is the way back of the bar and of full screen's bottom (P1–P3, P9; D787): ‹,
+ * the poster and two lines, one press; a guest's asks to leave instead (P17, P18).
  */
 
+import "./now-playing-words.ts";
 import "./player-back.css";
 
-import type { JSX } from "react";
+import type { TFunction } from "i18next";
+import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { overlayUpClass } from "./overlay-up.ts";
 import { useBackPress } from "./player-back-press.ts";
 import { BackIcon } from "./player-icons.tsx";
+import { Poster } from "./poster.tsx";
 import { routeHref } from "./router.ts";
+import { useLeaveQuestion, type GuestLeaving } from "./together-leave.tsx";
 import type { Crumb } from "./upward.ts";
+
+/** The film the way back names (P1, P9): its poster and its two lines. */
+export interface WayBackFilm {
+  readonly posterSha256: string | undefined;
+  /** The first line: the film's or the episode's name, as the bar names it. */
+  readonly title: string;
+  /**
+   * The second line: in the bar its times (TimesLine); in full screen wayBackLine's. None: the title
+   * alone, centred on the poster's height (P9).
+   */
+  readonly line?: ReactNode;
+}
+
+/** BackArrow's props, each said there. */
+export interface BackArrowProps {
+  readonly parent: Crumb | undefined;
+  readonly isOverTheFilm?: boolean | undefined;
+  readonly heading?: string | undefined;
+  readonly film?: WayBackFilm | undefined;
+  readonly leaving?: GuestLeaving | undefined;
+}
 
 /**
  * The player's ←, up to parent, the page of what plays (home where none is known): the player is
@@ -27,37 +54,140 @@ import type { Crumb } from "./upward.ts";
  * hears a press on it to put itself away (up-next-offer.ts). Under the film, heading, the name of
  * what plays, after the ←, part of its press: a tap on the name goes up as one on the arrow does (the
  * owner, 2026-12-20: "the film title should be considered part of the back button").
+ *
+ * Given film, the way back (P2, P9): ‹, poster and two lines, one press, the ‹ where the bar's × stands
+ * elsewhere (P3), with the overlay's mark too where isOverTheFilm. Given leaving, a guest's: a button
+ * that asks P18's question, the membership ended only by its Leave (P17), the page told by onLeft as
+ * the pop-up's Leave tells it.
  */
-export function BackArrow(props: {
-  readonly parent: Crumb | undefined;
-  readonly isOverTheFilm?: boolean | undefined;
-  readonly heading?: string | undefined;
-}): JSX.Element {
+export function BackArrow(props: BackArrowProps): JSX.Element {
   const { t } = useTranslation();
   const { to, press } = useBackPress(props.parent);
   const isOver = props.isOverTheFilm === true;
-  const isTitled = !isOver && props.heading !== undefined;
+  if (props.leaving !== undefined) {
+    return <GuestsWayBack {...props} leaving={props.leaving} />;
+  }
   return (
     <a
       href={routeHref(to)}
-      className={[
-        "player-back",
-        isOver ? overlayUpClass : "",
-        isTitled ? "player-back--titled" : "",
-      ]
-        .filter((name) => name !== "")
-        .join(" ")}
+      className={classOf(props)}
       aria-label={t("trail.back", { name: props.parent?.label ?? t("trail.home") })}
       onClick={press}
       {...(isOver ? {} : beforeArrivalMark)}
     >
+      <Inside {...props} />
+    </a>
+  );
+}
+
+/** A guest's way back (P17): a button that asks P18's question, drawn beside it while asked. */
+function GuestsWayBack(props: BackArrowProps & { readonly leaving: GuestLeaving }): JSX.Element {
+  const { t } = useTranslation();
+  const leave = useLeaveQuestion(props.leaving);
+  return (
+    <>
+      <button
+        type="button"
+        className={classOf(props)}
+        aria-label={t("together.leave")}
+        aria-haspopup="dialog"
+        disabled={leave.isBusy}
+        onClick={leave.ask}
+        {...(props.isOverTheFilm === true ? {} : beforeArrivalMark)}
+      >
+        <Inside {...props} />
+      </button>
+      {leave.question}
+    </>
+  );
+}
+
+/** Whether the bare ← has the name of what plays after it, under the film. */
+function isTitledOf(props: BackArrowProps): boolean {
+  return props.isOverTheFilm !== true && props.film === undefined && props.heading !== undefined;
+}
+
+/** The way back's classes, by its form. */
+function classOf(props: BackArrowProps): string {
+  return [
+    "player-back",
+    props.isOverTheFilm === true ? overlayUpClass : "",
+    isTitledOf(props) ? "player-back--titled" : "",
+    props.film === undefined ? "" : "player-back--film",
+  ]
+    .filter((name) => name !== "")
+    .join(" ");
+}
+
+/** What the way back draws: its film's, or the ← with the parent's name over the film, or the heading. */
+function Inside(props: BackArrowProps): JSX.Element {
+  if (props.film !== undefined) {
+    return <WayBackInside film={props.film} />;
+  }
+  return (
+    <>
       <BackIcon />
-      {isOver && props.parent !== undefined ? (
+      {props.isOverTheFilm === true && props.parent !== undefined ? (
         <span className="player-overlay__title" aria-hidden>
           {props.parent.label}
         </span>
       ) : null}
-      {isTitled ? <h1 className="play__title">{props.heading}</h1> : null}
-    </a>
+      {isTitledOf(props) ? <h1 className="play__title">{props.heading}</h1> : null}
+    </>
   );
+}
+
+/** The way back's film: ‹ in a 44 px box, the poster, the title and under it its line. */
+function WayBackInside(props: { readonly film: WayBackFilm }): JSX.Element {
+  const { film } = props;
+  return (
+    <>
+      <span className="player-back__arrow">
+        <BackIcon />
+      </span>
+      <span className="player-back__poster">
+        <Poster sourceSha256={film.posterSha256} isTile />
+      </span>
+      <span className="player-back__words">
+        <span className="player-back__title">{film.title}</span>
+        {film.line === undefined ? null : <span className="player-back__line">{film.line}</span>}
+      </span>
+    </>
+  );
+}
+
+/** What the way back's second line is made from (P9): any of it may be unknown. */
+export interface WayBackFacts {
+  readonly showName?: string | undefined;
+  readonly seasonNumber?: number | undefined;
+  readonly episodeNumber?: number | undefined;
+  readonly year?: number | undefined;
+  readonly genres?: readonly string[] | undefined;
+}
+
+/**
+ * The way back's second line in full screen (P9): an episode's show and place, "The show · S1 E4"; a
+ * film's year and first two genres, "2019 · Drama, Mystery", either alone where the other is
+ * unknown; undefined where none is, the name standing alone.
+ */
+export function wayBackLine(t: TFunction, facts: WayBackFacts): string | undefined {
+  const { showName, seasonNumber, episodeNumber, year } = facts;
+  if (showName !== undefined && seasonNumber !== undefined && episodeNumber !== undefined) {
+    return t("nowPlaying.wayBackEpisode", {
+      show: showName,
+      season: seasonNumber,
+      episode: episodeNumber,
+    });
+  }
+  if (showName !== undefined) {
+    return showName;
+  }
+  const genres = (facts.genres ?? []).slice(0, 2).join(", ");
+  if (year !== undefined && genres !== "") {
+    return t("nowPlaying.wayBackYearAndGenres", { year: String(year), genres });
+  }
+  if (year !== undefined) {
+    return String(year);
+  }
+  return genres === "" ? undefined : genres;
 }

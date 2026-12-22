@@ -21,6 +21,9 @@ export const enNowPlaying = {
       "{{names, list}} are watching with you. Closing stops the film for all {{count}} of you and ends the session.",
     stopConfirm: "Stop for everyone",
     keepWatching: "Keep watching",
+    // The way back's second line (P9; player-back.tsx's wayBackLine).
+    wayBackEpisode: "{{show}} · S{{season}} E{{episode}}",
+    wayBackYearAndGenres: "{{year}} · {{genres}}",
     asLastHeard: "As last heard: reconnecting to the server",
     place: "{{at}} / {{length}}",
     sheet: {
