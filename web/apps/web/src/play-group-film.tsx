@@ -164,7 +164,7 @@ function GroupFilmPlays(
           <FilmPlayer
             decision={decision}
             moved={moved}
-            ladderStartMs={place.ladderStartMs}
+            ladderStartPositionMs={place.ladderStartPositionMs}
             composition={composition}
           />
         </GuestsCommands>

@@ -126,10 +126,10 @@ export class SeekAhead {
    */
   #held:
     | {
-        readonly fromMs: number;
+        readonly wentDownMonoMs: number;
         readonly direction: -1 | 1;
         readonly mostMs: number;
-        lastAtMs: number;
+        movedMonoMs: number;
       }
     | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -199,19 +199,25 @@ export class SeekAhead {
     let moveMs = seekStepMs;
     if (hold === "continue" && held?.direction === direction) {
       moveMs =
-        heldTravelMs(nowMs - held.fromMs, mostMs) -
-        heldTravelMs(held.lastAtMs - held.fromMs, mostMs);
-      held.lastAtMs = nowMs;
+        heldTravelMs(nowMs - held.wentDownMonoMs, mostMs) -
+        heldTravelMs(held.movedMonoMs - held.wentDownMonoMs, mostMs);
+      held.movedMonoMs = nowMs;
     } else {
       this.#held =
-        hold === undefined ? undefined : { fromMs: nowMs, direction, mostMs, lastAtMs: nowMs };
+        hold === undefined
+          ? undefined
+          : { wentDownMonoMs: nowMs, direction, mostMs, movedMonoMs: nowMs };
     }
     const baseMs = this.shownMs(fromMs);
-    const toMs = Math.min(Math.max(baseMs + direction * moveMs, 0), mostMs);
+    const toPositionMs = Math.min(Math.max(baseMs + direction * moveMs, 0), mostMs);
     if (hold !== undefined) {
       this.#hearRelease();
     }
-    this.aim(toMs, this.#stopHearingReleases === undefined ? seekRestMs : heldRestMs, askedBy);
+    this.aim(
+      toPositionMs,
+      this.#stopHearingReleases === undefined ? seekRestMs : heldRestMs,
+      askedBy,
+    );
   }
 
   /** Makes a waiting seek now: play or pause pressed while choosing. */
@@ -274,8 +280,8 @@ export class SeekAhead {
     }
     const nowMs = this.#now();
     const moveMs =
-      heldTravelMs(nowMs - held.fromMs, held.mostMs) -
-      heldTravelMs(held.lastAtMs - held.fromMs, held.mostMs);
+      heldTravelMs(nowMs - held.wentDownMonoMs, held.mostMs) -
+      heldTravelMs(held.movedMonoMs - held.wentDownMonoMs, held.mostMs);
     if (moveMs > 0) {
       this.#aimMs = Math.min(Math.max(aimMs + held.direction * moveMs, 0), held.mostMs);
       this.#ways.changed();

@@ -52,17 +52,17 @@ export const touchClockEvents = ["pointerdown", "pointerup", "touchstart", "touc
  * (idiosyncrasies.md).
  */
 export class TouchClock {
-  private lastAtMs = -Infinity;
+  private lastTappedMonoMs = -Infinity;
 
   readonly heard = (event: Event): void => {
     const isMouse = "pointerType" in event && event.pointerType === "mouse";
     if (!isMouse) {
-      this.lastAtMs = event.timeStamp;
+      this.lastTappedMonoMs = event.timeStamp;
     }
   };
 
   isATouchsClick(click: MouseEvent): boolean {
-    return isWithinATapsClick(click, this.lastAtMs);
+    return isWithinATapsClick(click, this.lastTappedMonoMs);
   }
 }
 

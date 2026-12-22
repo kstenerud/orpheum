@@ -35,7 +35,7 @@ export const SideTapsContext: Context<SideTaps | undefined> = createContext<Side
 /** A run of taps on one of previous and next: how many, and when the last came, in ms. */
 interface TapRun {
   readonly count: number;
-  readonly lastAtMs: number;
+  readonly lastTappedMonoMs: number;
 }
 
 /**
@@ -76,15 +76,15 @@ export function useSideTapsOf(
     }
     const tappedMonoMs = event.timeStamp;
     const run = runRef.current;
-    if (run !== undefined && tappedMonoMs - run.lastAtMs <= doubleTapWaitMs) {
+    if (run !== undefined && tappedMonoMs - run.lastTappedMonoMs <= doubleTapWaitMs) {
       clearTimeout(waitRef.current);
       waitRef.current = undefined;
       const count = run.count + 1;
-      runRef.current = { count, lastAtMs: tappedMonoMs };
+      runRef.current = { count, lastTappedMonoMs: tappedMonoMs };
       sideTaps.seekBySide(isForward ? 1 : -1, count);
       return;
     }
-    runRef.current = { count: 1, lastAtMs: tappedMonoMs };
+    runRef.current = { count: 1, lastTappedMonoMs: tappedMonoMs };
     waitRef.current = setTimeout(() => {
       waitRef.current = undefined;
       onMove();

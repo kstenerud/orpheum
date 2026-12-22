@@ -217,7 +217,7 @@ function PlayerView(
             <FilmPlayer
               decision={props.decision}
               moved={moved}
-              ladderStartMs={resumePositionMs}
+              ladderStartPositionMs={resumePositionMs}
               composition={pageComposition(props, isPlayedByHandOver)}
             />
             <ForTesters>

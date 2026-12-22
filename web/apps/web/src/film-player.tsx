@@ -110,7 +110,7 @@ export function deliveryOf(
 /**
  * The film, playing as the server decided, the one player every page composes (the owner,
  * 2026-10-11: "The play view and controls should ideally be reusable and composable"): on the
- * ladder a stalled player moved to (D247 §2), on its film's ladder from ladderStartMs (D260), or the
+ * ladder a stalled player moved to (D247 §2), on its film's ladder from ladderStartPositionMs (D260), or the
  * original. Each owns the video and its stage, and says why it cannot play.
  */
 export function FilmPlayer(props: FilmPlayerProps): JSX.Element {
@@ -128,7 +128,7 @@ interface FilmPlayerProps {
   readonly decision: PlaybackDecision;
   readonly moved: MovedDown | undefined;
   /** Where a film on its ladder starts, in ms. */
-  readonly ladderStartMs: number;
+  readonly ladderStartPositionMs: number;
   readonly composition: FilmComposition;
 }
 
@@ -155,7 +155,7 @@ function PlayedFilm(props: FilmPlayerProps): JSX.Element {
     return (
       <ChunkedFilm
         offer={onLadder}
-        positionMs={props.ladderStartMs}
+        positionMs={props.ladderStartPositionMs}
         composition={composition}
         mediaToken={airPlayToken}
         isOnLadder

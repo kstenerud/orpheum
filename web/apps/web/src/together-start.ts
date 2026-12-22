@@ -92,9 +92,9 @@ export function viewersStartOf(
 export function viewersStartPlace(
   start: ViewersStart,
   answeredMs: number,
-): { readonly ladderStartMs: number; readonly aheadStartPositionMs: number | undefined } {
+): { readonly ladderStartPositionMs: number; readonly aheadStartPositionMs: number | undefined } {
   return {
-    ladderStartMs: answeredMs,
+    ladderStartPositionMs: answeredMs,
     aheadStartPositionMs: start.isAheadOfPlayingGroup ? answeredMs : undefined,
   };
 }

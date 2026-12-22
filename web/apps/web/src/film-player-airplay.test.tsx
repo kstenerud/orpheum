@@ -56,7 +56,7 @@ describe("a film on its ladder, offered to AirPlay from the Cast menu (D473)", (
         <FilmPlayer
           decision={decision}
           moved={moved}
-          ladderStartMs={0}
+          ladderStartPositionMs={0}
           composition={composition}
         />,
         servedBy({}),

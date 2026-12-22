@@ -87,12 +87,12 @@ describe("a Watch Together viewer's start (D628 §4)", () => {
   it("begins at the place the core answered, and waits there only where it asked ahead of a playing group", () => {
     const playing = viewersStartOf(groupAt600s("playing"), 0, undefined);
     expect(viewersStartPlace(playing, 610_000)).toEqual({
-      ladderStartMs: 610_000,
+      ladderStartPositionMs: 610_000,
       aheadStartPositionMs: 610_000,
     });
     const paused = viewersStartOf(groupAt600s("paused"), 0, undefined);
     expect(viewersStartPlace(paused, 590_000)).toEqual({
-      ladderStartMs: 590_000,
+      ladderStartPositionMs: 590_000,
       aheadStartPositionMs: undefined,
     });
   });
