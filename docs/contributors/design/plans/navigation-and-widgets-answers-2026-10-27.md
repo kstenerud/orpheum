@@ -9106,3 +9106,12 @@ amending D535 and D649:
 
 Not in the next release (the owner, 2026-12-22, agreeing the lead's proposal); the release after. That release already carries the D783
 renames, compat v2 and migrations 0124–0126, and nothing in it needs this.
+
+### Next batch: a film whose picture is upright (the owner, 2026-12-22)
+
+On a phone, full screen turns to landscape today, which the owner finds fine. Orpheum's code locks no
+orientation, so the browser or the phone's own player does it. The one case the owner wants full
+screen to stay upright is a film whose picture is itself upright, and its whole design is still to do:
+its full screen, and its picture and controls on the Play page and the remote. Raised while answering
+the "player's way back" fit report's P8, which this leaves alone: a landscape film has no upright full
+screen to lay out. To design with the owner, not yet ordered.
