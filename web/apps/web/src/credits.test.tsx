@@ -168,6 +168,17 @@ describe("a title's people", () => {
     );
   });
 
+  it("folds a series' people under Cast as a title's are, until its summary is pressed (D796)", async () => {
+    const shown = await mount(withServices(<SeriesView series={longRun} />));
+    const fold = shown.container.querySelector("details.credits");
+    expect(fold?.hasAttribute("open")).toBe(false);
+    const summary = fold?.querySelector(":scope > summary");
+    expect(summary?.textContent).toBe("Cast");
+    await click(summary);
+    expect(fold?.hasAttribute("open")).toBe(true);
+    shown.unmount();
+  });
+
   it("makes initials of a name's first and last words", () => {
     expect(initialsOf("Oren de Talisk")).toBe("OT");
     expect(initialsOf("Corvanne")).toBe("C");

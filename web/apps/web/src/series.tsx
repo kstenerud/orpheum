@@ -21,7 +21,8 @@ import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-
 import { rescanAction } from "./rescan-action.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { StatusNotes, StatusTray } from "./status-cues.tsx";
-import { TitlePeople } from "./credits.tsx";
+// A series' people fold under Cast as a title's do (D796, amending D791 §2).
+import { TitleCast } from "./credits.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { PosterRow } from "./poster-row.tsx";
 import { Poster, Still } from "./poster.tsx";
@@ -148,7 +149,7 @@ export function SeriesView(props: {
         onWatchedChanged={onWatchedChanged}
         given={props.shownSeason}
       />
-      <TitlePeople credits={series.credits} />
+      <TitleCast credits={series.credits} />
     </article>
   );
 }

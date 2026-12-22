@@ -138,7 +138,7 @@ export function TitlePeople(props: { readonly credits: Credits | undefined }): J
 export const castShownFirst = 8;
 
 /**
- * A title's people on its page (R70), folded under "Cast" until opened (D791), so that the d-pad's
+ * A title's or a series' people on its page (R70), folded under "Cast" until opened (D791, D796), so that the d-pad's
  * way down from the page's first screen to the bar passes one row, not the cast's: its cast's first
  * eight in billing order, and, where it credits more, "All cast and crew", which opens them all, the
  * cast whole and its directors and writers (TitlePeople), in a dialog. Nothing when the title credits
