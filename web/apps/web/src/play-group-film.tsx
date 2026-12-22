@@ -7,7 +7,8 @@ import {
   PlayUpwardContext,
   PlayWayBackFilmContext,
 } from "./play-upward.ts";
-import { wayBackLine, type WayBackFilm } from "./player-back.tsx";
+import type { WayBackFilm } from "./play-upward.ts";
+import { wayBackLine } from "./player-back.tsx";
 import { browserStorage } from "./browser-storage.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
 import { useMembership } from "./together-membership.ts";

@@ -1,11 +1,22 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createContext, type Context } from "react";
+import { createContext, type Context, type ReactNode } from "react";
 
-import type { WayBackFilm } from "./player-back.tsx";
-import type { GuestLeaving } from "./together-leave.tsx";
+import type { GuestLeaving } from "./together-leaving.ts";
 
 import type { Upward } from "./upward.ts";
+
+/** The film the way back names (P1, P9): its poster and its two lines. */
+export interface WayBackFilm {
+  readonly posterSha256: string | undefined;
+  /** The first line: the film's or the episode's name, as the bar names it. */
+  readonly title: string;
+  /**
+   * The second line: in the bar its times (TimesLine); in full screen wayBackLine's. None: the title
+   * alone, centred on the poster's height (P9).
+   */
+  readonly line?: ReactNode;
+}
 
 /**
  * A Play page's upward, for the player's full-screen overlay, which shows its Up and what plays

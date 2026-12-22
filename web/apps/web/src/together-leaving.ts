@@ -18,6 +18,12 @@ import { FilmUnderTheMembershipContext } from "./together-film-membership.ts";
 import { membershipHeaders, type Membership } from "./together-storage.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
+/** A guest's way out: their membership, and what their page does once it has ended (how, by reason). */
+export interface GuestLeaving {
+  readonly membership: Membership;
+  readonly onLeft: (reason: TogetherEndReason) => void;
+}
+
 /** Leaving: the request's state, and the action. */
 export interface TogetherLeaving extends RequestState {
   /** Ends the membership; then tells onLeft how: left, or gone where the session was. */

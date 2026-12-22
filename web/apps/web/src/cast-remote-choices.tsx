@@ -213,7 +213,7 @@ function ReceiverMore(props: {
  * Off first; their timing while one is on; and Find subtitles where the remote knows the file;
  * nothing where it offers no choice and none can be found.
  */
-export function ReceiverSubtitles(props: {
+function ReceiverSubtitles(props: {
   /** What the receiver says of its picture, undefined until it says it: then no subtitles. */
   readonly picture: PlaybackPicture | undefined;
   readonly connection: CarriesPictureChoices;

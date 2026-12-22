@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { deviceFilmKey, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
+import { thisDeviceKey, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
@@ -259,9 +259,9 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   it("shows another tab's film as it starts it, by the storage event (D787 §2)", async () => {
     await place(titleServed(), "rail", { hasFilm: true });
     expect(playOfIdle()).toBeNull();
-    window.localStorage.setItem(deviceFilmKey, JSON.stringify({ fileId: 3, itemId: 10 }));
+    window.localStorage.setItem(thisDeviceKey, JSON.stringify({ fileId: 3, itemId: 10 }));
     act(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: deviceFilmKey }));
+      window.dispatchEvent(new StorageEvent("storage", { key: thisDeviceKey }));
     });
     await settleUntil(() => playOfIdle() !== null);
     expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");

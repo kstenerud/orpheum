@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AppShell, type AppShellProps } from "./app-shell.tsx";
-import { deviceFilmKey, putDeviceFilm } from "./device-film.ts";
+import { thisDeviceKey, putDeviceFilm } from "./device-film.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
@@ -135,7 +135,7 @@ beforeEach(() => {
 afterEach(async () => {
   mounted?.unmount();
   mounted = undefined;
-  window.localStorage.removeItem(deviceFilmKey);
+  window.localStorage.removeItem(thisDeviceKey);
   await page.viewport(1280, 720);
 });
 

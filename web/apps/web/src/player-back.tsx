@@ -16,7 +16,7 @@ import "./now-playing-words.ts";
 import "./player-back.css";
 
 import type { TFunction } from "i18next";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { beforeArrivalMark } from "./focus-navigation.ts";
@@ -26,20 +26,10 @@ import { BackIcon, CloseIcon } from "./player-icons.tsx";
 import { Link } from "./link.tsx";
 import { Poster } from "./poster.tsx";
 import { routeHref, type Route } from "./router.ts";
-import { useLeaveQuestion, type GuestLeaving } from "./together-leave.tsx";
+import { useLeaveQuestion } from "./together-leave.tsx";
+import type { GuestLeaving } from "./together-leaving.ts";
+import type { WayBackFilm } from "./play-upward.ts";
 import type { Crumb } from "./upward.ts";
-
-/** The film the way back names (P1, P9): its poster and its two lines. */
-export interface WayBackFilm {
-  readonly posterSha256: string | undefined;
-  /** The first line: the film's or the episode's name, as the bar names it. */
-  readonly title: string;
-  /**
-   * The second line: in the bar its times (TimesLine); in full screen wayBackLine's. None: the title
-   * alone, centred on the poster's height (P9).
-   */
-  readonly line?: ReactNode;
-}
 
 /** BackArrow's props, each said there. */
 export interface BackArrowProps {

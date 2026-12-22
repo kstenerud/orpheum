@@ -12,7 +12,7 @@ import { useSyncExternalStore } from "react";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The storage key kept while the face is not shown (client-keys.ts); none kept is shown. */
-export const talkingFaceHiddenKey = "orpheum.together.isTalkingFaceHidden";
+export const isTalkingFaceHiddenKey = "orpheum.together.isTalkingFaceHidden";
 
 /** The choice as last read or made, read from storage once. */
 let isKnownShown: boolean | undefined;
@@ -21,8 +21,8 @@ let isKnownShown: boolean | undefined;
 const listeners = new Set<() => void>();
 
 /** Whether this browser shows who talks. */
-export function isTalkingFaceShown(storage: () => StringStorage = browserStorage): boolean {
-  isKnownShown ??= storage().getItem(talkingFaceHiddenKey) !== "1";
+function isTalkingFaceShown(storage: () => StringStorage = browserStorage): boolean {
+  isKnownShown ??= storage().getItem(isTalkingFaceHiddenKey) !== "1";
   return isKnownShown;
 }
 
@@ -32,9 +32,9 @@ export function showTalkingFace(
   storage: () => StringStorage = browserStorage,
 ): void {
   if (isShown) {
-    storage().removeItem(talkingFaceHiddenKey);
+    storage().removeItem(isTalkingFaceHiddenKey);
   } else {
-    storage().setItem(talkingFaceHiddenKey, "1");
+    storage().setItem(isTalkingFaceHiddenKey, "1");
   }
   isKnownShown = isShown;
   for (const listener of listeners) {

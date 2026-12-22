@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { deviceFilmKey, emptyDeviceFilm, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
+import { thisDeviceKey, emptyDeviceFilm, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -19,14 +19,14 @@ describe("the film this device played, the bar's (D787 §1–§2)", () => {
   it("keeps the film in every tab's storage, and reads none where what it holds is not of its shape", () => {
     putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 2 });
     expect(readDeviceFilm()).toEqual({ fileId: 3, itemId: 10, playCountAtStart: 2 });
-    expect(JSON.parse(window.localStorage.getItem(deviceFilmKey) ?? "null")).toEqual({
+    expect(JSON.parse(window.localStorage.getItem(thisDeviceKey) ?? "null")).toEqual({
       fileId: 3,
       itemId: 10,
       playCountAtStart: 2,
     });
-    window.localStorage.setItem(deviceFilmKey, '{"fileId":"3"}');
+    window.localStorage.setItem(thisDeviceKey, '{"fileId":"3"}');
     expect(readDeviceFilm()).toBeUndefined();
-    window.localStorage.setItem(deviceFilmKey, "not json");
+    window.localStorage.setItem(thisDeviceKey, "not json");
     expect(readDeviceFilm()).toBeUndefined();
   });
 

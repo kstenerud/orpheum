@@ -5,7 +5,6 @@ apps/web/src/action-row.css | .action-row__buttons
 apps/web/src/banner.css | .banner__actions
 apps/web/src/cast.css | .cast-remote__buttons
 apps/web/src/offer-card.css | .offer-card__buttons
-apps/web/src/page-controls.css | .page-controls__offers
 apps/web/src/page.css | .page__actions
 apps/web/src/play.css | .play__link-debug
 apps/web/src/player-controls.css | .player-controls__buttons

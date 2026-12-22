@@ -9,21 +9,13 @@
 
 import "./now-playing-words.ts";
 
-import type { TogetherEndReason } from "@orpheum/sdk/together";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
-import { useTogetherLeaving } from "./together-leaving.ts";
-import type { Membership } from "./together-storage.ts";
-
-/** A guest's way out: their membership, and what their page does once it has ended (how, by reason). */
-export interface GuestLeaving {
-  readonly membership: Membership;
-  readonly onLeft: (reason: TogetherEndReason) => void;
-}
+import { useTogetherLeaving, type GuestLeaving } from "./together-leaving.ts";
 
 /** The question's words, the pop-up's and the ‹'s alike (P18). */
 function useLeaveWords(): {

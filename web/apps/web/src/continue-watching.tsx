@@ -86,7 +86,7 @@ export function rowName(
  * How a row is named where it is shown, Continue Watching's card and the idle bar's last played
  * (now-playing-idle.tsx): its film's name, or its series, place in the watched ordering and name.
  */
-export function useRowNamer(): (row: ContinueWatchingRow) => string {
+function useRowNamer(): (row: ContinueWatchingRow) => string {
   const { t } = useTranslation();
   return (row) =>
     rowName(

@@ -10,22 +10,18 @@
  * Back), the host's end or removal, a sign-in ended elsewhere (app.tsx), a membership gone stale.
  */
 
-import { useEffect, useMemo, type JSX, type ReactNode } from "react";
+import { useMemo, type JSX, type ReactNode } from "react";
 
 import { browserStorage } from "./browser-storage.ts";
 import { useBrowserBackAnswered } from "./navigation-behaviour.ts";
 import { useLinkGuest } from "./play-guest.ts";
-import { routeHref, type Route } from "./router.ts";
-import { useRoute, useServices } from "./services.ts";
-import { useLeaveQuestion, type GuestLeaving } from "./together-leave.tsx";
+import { routeHref } from "./router.ts";
+import { useHeldToTheGuestsPage } from "./together-guest-hold.ts";
+import { useLeaveQuestion } from "./together-leave.tsx";
+import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership } from "./together-membership.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
-
-/** The pages a guest in a session may be on: the Play page of the group's film, and their own. */
-function isTheGuestsPage(route: Route): boolean {
-  return route.screen === "play" || route.screen === "together";
-}
 
 /**
  * The app's pages, held to the guest's own while this browser keeps a guest's membership; drawn as
@@ -45,14 +41,7 @@ function HeldOnTheirPage(props: {
   readonly membership: Membership;
   readonly children: ReactNode;
 }): JSX.Element {
-  const { navigation } = useServices();
-  const route = useRoute();
-  const isTheirs = isTheGuestsPage(route);
-  useEffect(() => {
-    if (!isTheirs) {
-      navigation.replace({ screen: "together" });
-    }
-  }, [isTheirs, navigation]);
+  const { route, isTheirs } = useHeldToTheGuestsPage();
   const { ask, question } = useLeaveQuestion(useGuestsLeaving(props.membership));
   // Laid again at each page, as a move to the next of the group's films lets every hold go.
   useBrowserBackAnswered(ask, routeHref(route));

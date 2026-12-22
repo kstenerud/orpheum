@@ -14,7 +14,7 @@ import { browserStorage, type StringStorage } from "./browser-storage.ts";
 export const neededMsKey: string = "orpheum.start.neededMs";
 
 /** The storage key the last seeks' times are kept under (client-keys.ts), as the starts' are. */
-export const seekNeededMsKey: string = "orpheum.seek.neededMs";
+export const seekNeededMsKey: string = "orpheum.start.seekNeededMs";
 
 /**
  * How many of the device's last starts the kept measure is the larger of (D631 §2): a start slow

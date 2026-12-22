@@ -12,7 +12,8 @@ import {
   PlayUpwardContext,
   PlayWayBackFilmContext,
 } from "./play-upward.ts";
-import { BackArrow, wayBackLine, type WayBackFilm } from "./player-back.tsx";
+import type { WayBackFilm } from "./play-upward.ts";
+import { BackArrow, wayBackLine } from "./player-back.tsx";
 import { posterOf, useTitleReadIfAny } from "./title-read.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";

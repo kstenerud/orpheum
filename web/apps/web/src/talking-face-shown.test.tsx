@@ -12,7 +12,7 @@ import { personColourOf } from "./person-chip.tsx";
 import { feedSession, noteOthersTalking, noteTalking } from "./session-store.ts";
 import { TalkingFace } from "./talking-face-shown.tsx";
 import { TalkingFaceSwitch } from "./talking-face-switch.tsx";
-import { forgetTalkingFaceChoice, talkingFaceHiddenKey } from "./talking-face-choice.ts";
+import { forgetTalkingFaceChoice, isTalkingFaceHiddenKey } from "./talking-face-choice.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
@@ -30,7 +30,7 @@ afterEach(() => {
   noteOthersTalking(credential, undefined);
   noteTalking(credential, undefined);
   forgetMembership(browserStorage(), "viewer");
-  browserStorage().removeItem(talkingFaceHiddenKey);
+  browserStorage().removeItem(isTalkingFaceHiddenKey);
   forgetTalkingFaceChoice();
 });
 
@@ -139,17 +139,17 @@ describe("the switch for who talks, Show who's talking (the owner, 2026-12-22; D
     });
     expect(face(on)).toBeNull();
     expect(theSwitch(on)?.getAttribute("aria-checked")).toBe("false");
-    expect(browserStorage().getItem(talkingFaceHiddenKey)).toBe("1");
+    expect(browserStorage().getItem(isTalkingFaceHiddenKey)).toBe("1");
     await act(async () => {
       theSwitch(on)?.click();
       await Promise.resolve();
     });
     expect(face(on)).not.toBeNull();
-    expect(browserStorage().getItem(talkingFaceHiddenKey)).toBeNull();
+    expect(browserStorage().getItem(isTalkingFaceHiddenKey)).toBeNull();
   });
 
   it("keeps the face hidden on the next page, read from this browser's storage", async () => {
-    browserStorage().setItem(talkingFaceHiddenKey, "1");
+    browserStorage().setItem(isTalkingFaceHiddenKey, "1");
     forgetTalkingFaceChoice();
     const on = await drawnWithTheSwitch();
     await heard([3]);

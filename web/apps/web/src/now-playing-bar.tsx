@@ -44,7 +44,7 @@ import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
 import { useRoute } from "./services.ts";
 import { useGuestsLeaving } from "./together-guest-held.tsx";
-import type { GuestLeaving } from "./together-leave.tsx";
+import type { GuestLeaving } from "./together-leaving.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";

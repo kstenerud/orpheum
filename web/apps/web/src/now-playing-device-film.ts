@@ -29,7 +29,7 @@ export interface ShownDeviceFilm {
 }
 
 /** Whether the server's answer on film's title says the bar drops it: finished, or unplayable. */
-export function isDroppedBy(film: DeviceFilm, title: TitleDetail): boolean {
+function isDroppedBy(film: DeviceFilm, title: TitleDetail): boolean {
   if (title.unavailable !== undefined) {
     return true;
   }

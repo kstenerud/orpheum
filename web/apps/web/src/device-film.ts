@@ -17,7 +17,7 @@ import { useSyncExternalStore } from "react";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The key the film is kept under, in every tab's shared storage (client-keys.ts). */
-export const deviceFilmKey = "orpheum.film.thisDevice";
+export const thisDeviceKey = "orpheum.film.thisDevice";
 
 /** The film this device played: its file, its title, and the title's play count as it started. */
 export interface DeviceFilm {
@@ -41,7 +41,7 @@ function told(): void {
 
 /** The film storage holds, undefined where it holds none or one no release of this shape wrote. */
 export function readDeviceFilm(storage: StringStorage = browserStorage()): DeviceFilm | undefined {
-  return filmOf(storage.getItem(deviceFilmKey));
+  return filmOf(storage.getItem(thisDeviceKey));
 }
 
 function filmOf(text: string | null): DeviceFilm | undefined {
@@ -73,7 +73,7 @@ function numberIn(value: unknown, key: string): number | undefined {
 
 /** Puts film in the bar of every tab: a start, the latest winning (D787 §2). */
 export function putDeviceFilm(film: DeviceFilm, storage: StringStorage = browserStorage()): void {
-  storage.setItem(deviceFilmKey, JSON.stringify(film));
+  storage.setItem(thisDeviceKey, JSON.stringify(film));
   told();
 }
 
@@ -85,7 +85,7 @@ export function emptyDeviceFilm(fileId?: number, storage: StringStorage = browse
   if (fileId !== undefined && readDeviceFilm(storage)?.fileId !== fileId) {
     return;
   }
-  storage.removeItem(deviceFilmKey);
+  storage.removeItem(thisDeviceKey);
   told();
 }
 
@@ -98,7 +98,7 @@ export function deviceFilmReported(): void {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   const onStorage = (event: StorageEvent): void => {
-    if (event.key === null || event.key === deviceFilmKey) {
+    if (event.key === null || event.key === thisDeviceKey) {
       listener();
     }
   };
@@ -111,7 +111,7 @@ function subscribe(listener: () => void): () => void {
 
 /** The film's stored text, the snapshot every tab compares. */
 function snapshot(): string | null {
-  return browserStorage().getItem(deviceFilmKey);
+  return browserStorage().getItem(thisDeviceKey);
 }
 
 /**
