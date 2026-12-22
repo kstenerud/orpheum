@@ -19,6 +19,10 @@
   contract name under D227; sql.md §1's unit rule for columns and setting keys dates from it. What
   follows grew since.
 - **Nothing was renamed.** Every proposal waits for the owner.
+- **Ruled (the owner, 2026-12-22, D783):** the draft standard is adopted with rule 3's option (b),
+  `…AtMs` / `_at_ms`; keys that are data are camelCase (S9); the renames are built now; a renamed
+  storage key is read once under its old name; rule 9's four gates are built. The standard is
+  [standards/naming.md](../../standards/naming.md).
 
 ## The short answer
 

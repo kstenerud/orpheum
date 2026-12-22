@@ -18,7 +18,8 @@ none.
 
 ## 1. Naming
 
-Names match [schema.md](../design/plans/schema.md), and sqlc turns them into Go names
+A name that crosses a seam follows [naming.md](naming.md), which wins here. Names match
+[schema.md](../design/plans/schema.md), and sqlc turns them into Go names
 (`payload_hash` becomes `PayloadHash`), so a poor column name is a poor field name everywhere.
 
 | Thing | Rule | Example |
@@ -26,9 +27,11 @@ Names match [schema.md](../design/plans/schema.md), and sqlc turns them into Go 
 | Table | singular noun, `snake_case`, the domain's word | `title`, `library_root`, `prepared_rendition` |
 | Key | `id INTEGER PRIMARY KEY AUTOINCREMENT` on any table something references; never reissued, never a UUID (D173, D179) | `title.id` |
 | Reference | `<table>_id`, or a role name when two point at one table | `library_id`, `source_file` |
-| Time | integer milliseconds since the epoch, server clock, named `…_at` | `created_at`, `removed_at` |
+| Time | integer milliseconds since the epoch, server clock, named `…_at_ms` (D783 §2) | `created_at_ms`, `removed_at_ms` |
 | Client time | a client's monotonic clock, named `…_mono_ms` (D165) | `happened_mono_ms` |
-| Other quantities | the unit in the name: `_ms` for milliseconds, any other unit spelled out, a setting key's too (D227 §6; since 2026-09-30 for setting keys) | `runtime_ms`, `check_every_hours`, `segment_length_seconds`, `size_bytes` |
+| Date | a calendar date as an integer `YYYYMMDD`, named `…_on` | `released_on` |
+| Other quantities | the unit in the name, from [naming.md](naming.md) §3's list, a setting key's and a preference axis's too (D227 §6, D783) | `runtime_ms`, `check_every_hours`, `segment_length_seconds`, `size_bytes` |
+| A key that is data | a setting key or a preference axis is camelCase, as the JSON (D783 §3) | `limitedNetworkCapKbps` |
 | Boolean | `INTEGER NOT NULL CHECK (x IN (0,1))`, named as a predicate in new columns | `is_original` |
 | Closed vocabulary | `TEXT` with a `CHECK (… IN (…))`, mirrored by a Go type with constants | `job.state` |
 | Index | `<table>_<purpose>` | `job_next`, `item_text_original` |

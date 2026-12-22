@@ -42068,3 +42068,36 @@ A round of looks the owner judged on staging (docs/contributors/standards/design
 - 5: web/apps/web/src/focus-navigation.browser.test.tsx ("the rail's foot under the bar of what plays (the owner, 2026-12-21)")
 
 **Status:** decided.
+
+## D783 — One naming standard across the seams: one stem per concept, a word means one thing, the unit in the name with an instant `…AtMs`, keys that are data in camelCase, amending sql.md §1, go.md §3 and typescript.md's Naming
+
+**Date:** 2026-12-22. **Amends:** sql.md §1's `…_at` (D227 §6), go.md §3 and §11's `…At`, typescript.md's unit examples.
+
+The owner ruled on the draft standard that ends
+[naming-audit-2026-12-21.md](../design/research/naming-audit-2026-12-21.md) (the owner, 2026-12-22:
+"Agreed on the proposed standard, following option b (AtMs, not At). The SQL standard to be updated
+to conform. This handles situations where a future value requires more precise instants."). The
+standard is [standards/naming.md](../standards/naming.md); the language standards point to it for
+anything that crosses a seam.
+
+1. **The draft's nine rules are the standard,** with the choices below made.
+2. **An instant is `…AtMs` / `_at_ms` on every side**: epoch milliseconds on the server's clock. A
+   bare `…At` / `_at` is retired from columns, wire keys, setting keys, storage keys and log keys,
+   so that a future instant held more finely can say its own unit. Inside Go a `time.Time` keeps
+   `…At`, its type carrying the unit. **Amends sql.md §1** (`…_at` was epoch ms by convention).
+3. **A key that is data is camelCase** (the audit's S9): the preference axes move to camelCase, as
+   the `setting` table's keys, the JSON and the logs already are.
+4. **The renames are built now** (the owner, 2026-12-22), beside the revamp's remaining work: the
+   audit's findings A1–A5, W, H, S, N and K, under this standard. The columns change by one appended
+   migration (production's migrations are live, D272 §5); the API's keys change on both ends at once
+   with no shim (beta).
+5. **A renamed browser storage key is read once under its old name**: on first load the new code
+   moves an old key's value to its new key and removes the old key, so a tester keeps their
+   settings. The mover is removed after one release.
+6. **Four gates check the standard** (the owner, 2026-12-22, rule 9): a Go field's `json` tag is
+   its name in camelCase unless a reason stands beside it; a unit word in a field's `doc:` tag
+   without that unit in its name fails; an integer instant on the wire is `…AtMs` and a `time.Time`
+   with a `json` tag fails; a storage key's constant is its last segment plus `Key`, and a key uses
+   dots only.
+
+**Status:** decided; not built: the standard is written (naming.md), and the renames, the mover and the gates (§2–§6) are not.

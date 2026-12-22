@@ -35,6 +35,7 @@ branch gates (`make check-pr`) run on pull requests. Gate files are the owner's 
 | File | Covers |
 | --- | --- |
 | [go.md](go.md) | the server, the node, the tools |
+| [naming.md](naming.md) | names across the seams: one stem per concept, one meaning per word, the unit in the name |
 | [sql.md](sql.md) | SQLite, sqlc, migrations |
 | [typescript.md](typescript.md) | the web client, cast receiver, SDK and player; React; CSS |
 | [page-state.md](page-state.md) | the web client's state that outlives a render: its six lifetimes, one mechanism each, and the registry of storage keys |

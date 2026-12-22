@@ -57,7 +57,9 @@ say so; the owner changes it.
 ## 3. Naming
 
 A name says what the thing **is**, in the domain's words, so a reader at a use site needs no
-trip to the declaration (yoloAI's "name for the reader's distance").
+trip to the declaration (yoloAI's "name for the reader's distance"). A name that crosses a seam
+(a JSON tag, a nodeproto field, a log key, a setting key) follows [naming.md](naming.md), which
+wins here.
 
 - **Words, not abbreviations.** `libraryID`, `payloadHash`, `preparedRendition`, not `libID`,
   `ph`, `pr`. Accepted short forms, because every Go reader knows them: `ctx`, `err`, `id`,
@@ -71,7 +73,7 @@ trip to the declaration (yoloAI's "name for the reader's distance").
 - **Booleans read as predicates:** `isRemote`, `hasSubtitles`, `canSetRate`, `needsReentry`.
   **Review-only.**
 - **Units are in the type or the name.** A duration is a `time.Duration`, a moment a
-  `time.Time`; anything else says its unit: `positionMs`, `sizeBytes`, `bitrateKbps`,
+  `time.Time`; anything else says its unit, from [naming.md](naming.md) §3's list: `positionMs`, `sizeBytes`, `bitRateKbps`,
   `checkEveryHours`, matching the schema's `*_ms` columns. **Enforced by:** revive `time-naming`
   forbids a unit suffix on a `time.Duration` (the type already says it); the suffix on a plain
   integer is **review-only**.
@@ -300,7 +302,7 @@ describe in a phrase, and give it that phrase as its name.
   `clocktest.NewFake` in tests. No test sleeps to make time pass. **Enforced by:** `[clock]`
   (`time.Now`, `time.Since`, `time.Until` outside `internal/platform/clock`).
 - **Stored times are `int64` milliseconds since the epoch** (`Now().UnixMilli()`), named
-  `…At` or `…Ms`, as the schema's are. A client's monotonic time is `…MonoMs` and never mixed
+  `…AtMs`, as the schema's `…_at_ms` are (D783 §2); a `time.Time` is `…At`. A client's monotonic time is `…MonoMs` and never mixed
   with server time (D66, D165). **Review-only.**
 - **Durations are `time.Duration`** in Go and converted at the boundary. **Enforced by:**
   durationcheck (no `Duration * Duration`), revive `time-naming`.

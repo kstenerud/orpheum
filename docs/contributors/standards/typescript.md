@@ -136,11 +136,12 @@ provides when it exists), `no-alert`, `eqeqeq`, `no-param-reassign`, `prefer-con
 | **No cryptic abbreviations**: `button`, not `btn`; `message`, not `msg`; `error`, not `err`/`e`; `event`, not `evt`. `props`, `ref` and `env` are allowed as React/Vite vocabulary | `unicorn/name-replacements` (identifiers and filenames) |
 | **No `utils`, `helpers`, `common`, `misc` or `shared` modules**: a module is named for what it holds (`duration-format.ts`, not `utils.ts`) | `no-restricted-imports` pattern; dependency-cruiser `no-utility-modules`; `unicorn/name-replacements` on the filename |
 | **File names are kebab-case** and name the main export: `AppShell` lives in `app-shell.tsx` | `unicorn/filename-case` |
-| **Units in names where the type does not carry them**: `positionSeconds`, `offsetMilliseconds`, `sizeBytes`, `bitrateBitsPerSecond` | review-only |
+| **Units in names where the type does not carry them**, from [naming.md](naming.md) §3's list: `positionSeconds`, `offsetMs`, `sizeBytes`, `bitRateKbps`, `startedAtMs` | review-only |
 | **Components are named for what they show**: `PosterCard`, `SeasonEpisodeList`, not `Item`, `Wrapper`, `Container` | review-only |
 | No leading or trailing underscores except unused parameters | `naming-convention` |
 | **Named exports only**, so the import site uses the definition's name. Tool configs are exempt | `no-restricted-syntax: ExportDefaultDeclaration` |
 | JSON on the wire is `camelCase`; generated types carry the server's names unchanged | the Go side's JSON tags; the generator |
+| **A name that crosses a seam** (a wire field's copy, a storage key, a log key) follows [naming.md](naming.md), which wins here | [naming.md](naming.md) |
 
 ## Module and package boundaries
 
