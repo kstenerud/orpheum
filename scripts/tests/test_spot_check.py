@@ -216,6 +216,42 @@ class Wiring(unittest.TestCase):
 
 
 class Record(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.passes = Path(tempfile.mkdtemp(prefix="spot-passes-")) / "passes"
+
+    def spot(self, web, ran: list[str], tree: str = "tree-1", status: int = 0) -> int:
+        from unittest import mock
+
+        import gate_audit
+        with mock.patch.object(spot_check, "changed_paths", lambda base: ["web/a.ts"]), \
+                mock.patch.object(spot_check, "plan", lambda *a, **k: spot_check.Plan()), \
+                mock.patch.object(spot_check, "runs", lambda *a: [web]), \
+                mock.patch.object(spot_check, "execute", lambda run: (ran.append(run.label), (run, status, 0.1, ""))[1]), \
+                mock.patch.object(spot_check, "journal_web_run", lambda *a: None), \
+                mock.patch.object(spot_check.gate_runs, "tree", lambda: tree), \
+                mock.patch.object(spot_check.gate_runs, "record", lambda record: None), \
+                mock.patch.object(gate_audit, "decided", lambda step, why: None), \
+                mock.patch.object(spot_check, "passes_path", lambda: self.passes), \
+                mock.patch.object(sys, "argv", ["spot_check.py"]), mock.patch("sys.stdout"):
+            return spot_check.main()
+
+    def test_a_tree_that_passed_the_same_runs_is_not_run_again_but_another_tree_or_choice_is(self):
+        # The owner, 2026-12-22: "agreed" to the spot audit's proposal, keyed by tree and the runs chosen.
+        ran: list[str] = []
+        web = spot_check.Run("vitest, 1 test file(s)", ["vitest", "a.test.ts"])
+        self.assertEqual((self.spot(web, ran), self.spot(web, ran)), (0, 0))
+        self.assertEqual(ran, ["vitest, 1 test file(s)"], "the second run on the passed tree runs nothing")
+        self.spot(spot_check.Run("vitest, 2 test file(s)", ["vitest", "a.test.ts", "b.test.ts"]), ran)
+        self.spot(web, ran, tree="tree-2")
+        self.assertEqual(ran, ["vitest, 1 test file(s)", "vitest, 2 test file(s)", "vitest, 1 test file(s)"])
+
+    def test_a_failed_run_is_kept_as_no_pass_so_the_next_runs_again(self):
+        ran: list[str] = []
+        web = spot_check.Run("vitest, 1 test file(s)", ["vitest", "a.test.ts"])
+        self.assertEqual((self.spot(web, ran, status=1), self.spot(web, ran)), (1, 0))
+        self.assertEqual(ran, ["vitest, 1 test file(s)", "vitest, 1 test file(s)"])
+
     def test_a_runs_record_names_the_tree_it_ran_on_and_its_choices_are_recorded_for_the_audit(self):
         from unittest import mock
 
@@ -230,6 +266,7 @@ class Record(unittest.TestCase):
                 mock.patch.object(spot_check.gate_runs, "tree", lambda: "tree-1"), \
                 mock.patch.object(spot_check.gate_runs, "record", recorded.append), \
                 mock.patch.object(gate_audit, "decided", lambda step, why: said.append((step, why))), \
+                mock.patch.object(spot_check, "passes_path", lambda: self.passes), \
                 mock.patch.object(sys, "argv", ["spot_check.py"]), mock.patch("sys.stdout"):
             self.assertEqual(spot_check.main(), 0)
         self.assertEqual(recorded[0]["tree"], "tree-1")

@@ -46,12 +46,19 @@ the working tree's uncommitted and untracked files), and runs, at once:
 
 What it cannot run in the time (the dev build's Go lint, generated code, the integration and browser
 tiers) it names, so a green is never read as `make check`'s.
+
+A run on a tree that already passed the same runs against the same commit says so and ends: 27 runs
+a day, a commit's spot after the one run while working, ran their tests again (the gate audit of
+make spot, 2026-12-22; the owner's "agreed" the same day). The pass is keyed by the runs chosen as
+well as the tree, so the same tree against a new HEAD runs what it now chooses.
 """
 
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
+import json
 import os
 import re
 import shlex
@@ -402,6 +409,43 @@ def say_choices(planned: list[Run], not_run: list[str]) -> None:
         gate_audit.decided("spot", f"not run here: {gap}")
 
 
+# How many passes are kept, newest last: a commit's spot follows the one run while working within
+# minutes, so the last few hundred hold every repeat worth sparing.
+PASSES_KEPT = 200
+
+
+def passes_path() -> Path:
+    """Where the passes are kept: in the git common directory, so a pass holds in every worktree, as
+    area_stamp.py keeps make check's."""
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
+                            text=True, check=True).stdout.strip()
+    return Path(common) / "orpheum-spot-passes"
+
+
+def pass_key(tree: str | None, base: str, planned: list[Run]) -> str | None:
+    """What a pass vouches for: the tree, the commit it was compared against and the runs that
+    change chose. The tree alone is not enough: after a commit, the same tree against the new HEAD
+    chooses other runs, which no pass on it ran (the gate audit of make spot, 2026-12-22). None
+    when the tree or the base cannot be read, and the runs run."""
+    base_commit = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
+                                 capture_output=True, text=True, check=False).stdout.strip()
+    if tree is None or not base_commit:
+        return None
+    chosen = [[run.command, run.cwd] for run in planned]
+    return hashlib.sha256(json.dumps([tree, base_commit, chosen]).encode()).hexdigest()
+
+
+def has_passed(key: str) -> bool:
+    path = passes_path()
+    return path.is_file() and key in path.read_text().split()
+
+
+def keep_pass(key: str) -> None:
+    path = passes_path()
+    kept = path.read_text().split() if path.is_file() else []
+    path.write_text("\n".join([*kept, key][-PASSES_KEPT:]) + "\n")
+
+
 def is_browser_test(path: str) -> bool:
     """Whether path is a browser-mode test, which spot leaves to make check."""
     return ".browser.test." in path
@@ -439,6 +483,15 @@ def main() -> int:
     spot = plan(without_removed_packages(paths), module, importers, readers=go_test_readers(module, go_tests()))
     planned = runs(spot, module, args.base)
     tree = gate_runs.tree()
+    key = pass_key(tree, args.base, planned)
+    if key is not None and has_passed(key):
+        print(f"spot: this tree passed these same runs against {args.base}; not run again")
+        gate_audit.decided("spot", "the tree passed these same runs; not run again")
+        gate_runs.record({"start": gate_runs.started_at(began), "target": "spot",
+                          "seconds": round(time.monotonic() - started), "exit": 0, "worktree": gate_runs.worktree(),
+                          "loadBefore": load_before, "loadAfter": gate_runs.load(), "cpu": gate_runs.cpu_used(cpu_before),
+                          "paths": len(paths), "tree": tree, "steps": []})
+        return 0
     tested_from = slow_tests.now()
     with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(planned)))) as pool:
         results = list(pool.map(execute, planned))
@@ -457,6 +510,8 @@ def main() -> int:
                       "steps": [[run.label, round(seconds, 1)] for run, _, seconds, _ in
                                 sorted(results, key=lambda done: -done[2])][:gate_runs.STEPS_KEPT],
                       **what_failed(results)})
+    if not failed and key is not None:
+        keep_pass(key)
     over = f", over its {BUDGET_S} s budget (D279)" if took > BUDGET_S else ""
     print(f"spot: {len(paths)} changed path(s), {'FAILED' if failed else 'passed'} in {took:.0f} s{over}. "
           "Not make check: run it before the commit.")

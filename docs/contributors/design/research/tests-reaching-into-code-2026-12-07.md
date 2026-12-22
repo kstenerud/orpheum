@@ -117,7 +117,7 @@ checksum). They stay.
   A completeness claim, which is (b)'s kind, but made by a Go test reading TypeScript. The D642 way
   is a vectors file of the keys the Go side writes and the client's test reads; the API document
   (`api/openapi.json`) would carry them if it declared the keys, and today declares only the
-  client-settings schema. Left; the owner's call. `web/apps/web/src/locales/setting-words.test.ts`
+  client-settings schema. Left; the owner's call. Decided (the owner, 2026-12-22: "agreed"): a keys file both sides' tests read, built with D783's S9 rename of the setting keys. `web/apps/web/src/locales/setting-words.test.ts`
   is the same claim from the other side (below).
 - `internal/store/admin_away_test.go` reads `migrations/0105_admin_away_allowed.sql` and runs it:
   it executes the unit under test by its file, so the read is the call, not a look. It could drive
@@ -172,7 +172,7 @@ Not changed; each a candidate for the owner under D642's "nothing exported, kept
 parameter for a test's sake".
 
 - `internal/core/api/server.go`: `togetherSilence` is an atomic only so a test can shorten the
-  silence limit (`export_test.go`'s `TogetherSilence`).
+  silence limit (`export_test.go`'s `TogetherSilence`). Accepted (the owner, 2026-12-22: "agreed"): it bounds a live socket's reads, which the fake clock cannot drive; code-debt.md says so.
 - `export_test.go` files exporting internals to external tests: `internal/core/api` (14),
   `internal/core/rtcapi` (11), `internal/core/identify` (7), `internal/node/byteserver` (5),
   `internal/store`, `discovery/trust`, `internal/node/execx` (1 each). Test-only files, but each

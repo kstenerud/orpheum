@@ -76,6 +76,10 @@ leaves none and does not spend the day's mark.
 - **Proposal, for the owner:** 12-21's (2), now that (1) shows the repeats are common (17% of runs):
   spot keeps its pass keyed by the working tree, as `area_stamp` keeps make check's steps, and a run
   on a tree that passed says so and ends. Saves up to ~930 s a day at today's rate.
+- **Agreed** (the owner, 2026-12-22: "agreed"), keyed by the tree, the commit compared against and
+  the runs chosen, not the tree alone.
+- **Built:** `spot_check.pass_key`; a pass is kept in the git common directory (the last 200), and a
+  run whose key passed says so and ends. Its planning still runs first, the reach's cost included.
 
 ### 2026-12-22: make check and make check-browser
 

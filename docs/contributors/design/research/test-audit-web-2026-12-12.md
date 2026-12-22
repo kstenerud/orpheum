@@ -151,6 +151,7 @@ Rule to adopt: never assert `paused` on a fixture shorter than the poll plus the
   - video-pressed-for-play.ts:106
 - *Why they exist.* The app keeps per-page-load state in module scope, and a file's tests share one module graph.
 - *Change.* Add them to the research doc as one more family. The by-construction fix is per-mount state supplied by the mount (a provider) instead of module singletons. It is wide, so it is the owner's call.
+- *Decided (the owner, 2026-12-22: "agreed").* After the UI revamp ships, as its own batch; in code-debt.md until then.
 - *Risk.* None to record; medium to rebuild.
 
 **F10. cast.spec:187's fixed 1 s wait.** A negative check ("Escape ends nothing") needs a window. Keep it; listed only as the one fixed sleep left in cast.spec.
