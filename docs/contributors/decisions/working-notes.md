@@ -42344,5 +42344,9 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
 11. **P10's one wording is "Ends 21:40"**, without the colon of `playerControls.endsAt` (the brief).
     **P14's room is the bar's alone:** no Play page and no guest's page draws the phone's tabs
     (`hasNavigationAround`).
+12. **While the playback opens, the page keeps its ← and the film's name above the film**, P4
+    notwithstanding: the bar has no way back until the film's start is known, and no state may be left
+    without one ("Who has no ‹ in the bar"). Once the film plays, the bar's ‹ is the one way back
+    (the build's reading, the owner agreeing, 2026-12-22: "yes that sounds fine").
 
 **Status:** decided; not built. The brief is the build, as one slice under the design cycle.
