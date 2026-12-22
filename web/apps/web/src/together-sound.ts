@@ -33,7 +33,7 @@ export interface GuestSoundKeeper {
 }
 
 /** The storage key a guest by link's sound is kept under in their browser (client-keys.ts). */
-export const guestSoundKey = "orpheum.together.sound";
+export const soundKey = "orpheum.together.sound";
 
 /** A kept value as the object it holds, everything in it; empty where it holds none. */
 function keptObjectOf(kept: string | null): object {
@@ -62,13 +62,13 @@ function soundOf(kept: string | null): GuestSound {
  * membership it joined with is (D598 §2, D267 §1).
  */
 export function browserKeptSound(storage: () => StringStorage = browserStorage): GuestSoundKeeper {
-  const read = (): GuestSound => soundOf(storage().getItem(guestSoundKey));
+  const read = (): GuestSound => soundOf(storage().getItem(soundKey));
   return {
     read: () => Promise.resolve(read()),
     keep: (change) => {
       // Kept beside what else the value holds: the ranges of the guest's Chromecasts.
-      const kept = keptObjectOf(storage().getItem(guestSoundKey));
-      storage().setItem(guestSoundKey, JSON.stringify({ ...kept, ...read(), ...change }));
+      const kept = keptObjectOf(storage().getItem(soundKey));
+      storage().setItem(soundKey, JSON.stringify({ ...kept, ...read(), ...change }));
       return Promise.resolve();
     },
   };
@@ -102,7 +102,7 @@ export function castSoundRangeKept(
   name: string,
   storage: () => StringStorage = browserStorage,
 ): SoundRange | undefined {
-  const ranges = castSoundRangesIn(keptObjectOf(storage().getItem(guestSoundKey)));
+  const ranges = castSoundRangesIn(keptObjectOf(storage().getItem(soundKey)));
   return Object.hasOwn(ranges, name) ? ranges[name] : undefined;
 }
 
@@ -112,9 +112,9 @@ export function keepCastSoundRange(
   range: SoundRange,
   storage: () => StringStorage = browserStorage,
 ): void {
-  const kept = keptObjectOf(storage().getItem(guestSoundKey));
+  const kept = keptObjectOf(storage().getItem(soundKey));
   const ranges = { ...castSoundRangesIn(kept), [name]: range };
-  storage().setItem(guestSoundKey, JSON.stringify({ ...kept, [castSoundRangesField]: ranges }));
+  storage().setItem(soundKey, JSON.stringify({ ...kept, [castSoundRangesField]: ranges }));
 }
 
 /**

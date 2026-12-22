@@ -41,7 +41,7 @@ name in camelCase, or carries a reason), once built; otherwise review.
 | --- | --- | --- |
 | `user` | a signed-in account (D416) | `person` |
 | `person` | a credited actor | a user |
-| `device` | one browser profile or one app install, as the `device` table and `orpheum.deviceId` mean | a disk, a machine |
+| `device` | one browser profile or one app install, as the `device` table and `orpheum.session.deviceId` mean | a disk, a machine |
 | `disk` | a node's storage device (`disk_key`) | `device` |
 | `node` | a media machine | `machine` |
 | `core` | the server | |

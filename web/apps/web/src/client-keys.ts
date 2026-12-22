@@ -91,7 +91,7 @@ const clientKeys = new Set([
   // That the note on what a page over plain http cannot do was dismissed (plain-http-note.tsx).
   "orpheum.plainHttp.isNoteDismissed",
   // Until when, and for which fix, the admin snoozed the security update's banner (update.tsx
-  // securityUpdateSnoozeKey).
+  // snoozedKey).
   "orpheum.securityUpdate.snoozed",
   // The steps the tab took from finding its core to running its client (the SDK's steps.ts).
   "orpheum.sdk.steps",

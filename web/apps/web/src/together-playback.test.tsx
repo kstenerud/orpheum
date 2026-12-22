@@ -23,7 +23,7 @@ import { useGroupFilmPlayback } from "./together-film-session.ts";
 import {
   browserKeptSound,
   castSoundRangeKept,
-  guestSoundKey,
+  soundKey,
   keepCastSoundRange,
   preferencesKeptSound,
   type GuestSoundKeeper,
@@ -130,7 +130,7 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     mounted = await mount(withServices(<GroupFilm sound={keeper} />, services));
     await settleUntil(() => mounted?.container.textContent === "played");
     expect(soundsAsked(heard)).toEqual([{ soundRange: "night", isDialogueBoostOn: true }]);
-    expect(JSON.parse(storage.getItem(guestSoundKey) ?? "{}")).toEqual({
+    expect(JSON.parse(storage.getItem(soundKey) ?? "{}")).toEqual({
       soundRange: "night",
       isDialogueBoostOn: true,
     });
@@ -148,7 +148,7 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     expect(castSoundRangeKept("Kitchen", () => storage)).toBe("light");
     expect(castSoundRangeKept("toString", () => storage)).toBeUndefined();
     expect(await keeper.read()).toEqual({ soundRange: "light", isDialogueBoostOn: true });
-    storage.setItem(guestSoundKey, JSON.stringify({ castSoundRanges: { "Lounge TV": "loud" } }));
+    storage.setItem(soundKey, JSON.stringify({ castSoundRanges: { "Lounge TV": "loud" } }));
     expect(castSoundRangeKept("Lounge TV", () => storage)).toBeUndefined();
   });
 

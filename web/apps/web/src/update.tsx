@@ -20,7 +20,7 @@ export const composeUpdateCommand = "docker compose pull && docker compose up -d
  */
 export const composeUpdateCommandWindows = "docker compose pull\ndocker compose up -d";
 
-export const securityUpdateSnoozeKey = "orpheum.securityUpdate.snoozed";
+export const snoozedKey = "orpheum.securityUpdate.snoozed";
 
 /** How long a snooze hides the banner: a day (security-updates.md Part B). */
 export const snoozeLastsMs: number = 24 * 60 * 60 * 1000;
@@ -30,13 +30,13 @@ export const snoozeLastsMs: number = 24 * 60 * 60 * 1000;
  * at nowMs. A snooze of another fix hides nothing: a new fix is shown at once.
  */
 export function isSnoozed(storage: StringStorage, fixedIn: string, nowMs: number): boolean {
-  const [until = "", snoozedFix] = (storage.getItem(securityUpdateSnoozeKey) ?? "").split(" ");
+  const [until = "", snoozedFix] = (storage.getItem(snoozedKey) ?? "").split(" ");
   return snoozedFix === fixedIn && nowMs < Number(until);
 }
 
 /** Snoozes the banner of the fix in fixedIn, in this browser, for a day from nowMs. */
 export function snooze(storage: StringStorage, fixedIn: string, nowMs: number): void {
-  storage.setItem(securityUpdateSnoozeKey, `${String(nowMs + snoozeLastsMs)} ${fixedIn}`);
+  storage.setItem(snoozedKey, `${String(nowMs + snoozeLastsMs)} ${fixedIn}`);
 }
 
 /** The update state the shell reads for an admin and keeps current, and how to read it again now. */

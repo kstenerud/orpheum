@@ -10,7 +10,7 @@
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The storage key the last starts' times are kept under (client-keys.ts): whole ms, comma-separated. */
-export const startNeededKey: string = "orpheum.start.neededMs";
+export const neededMsKey: string = "orpheum.start.neededMs";
 
 /**
  * How many of the device's last starts the kept measure is the larger of (D631 §2): a start slow
@@ -52,7 +52,7 @@ export interface StartNeededMemory {
 export function startNeededMemory(
   storage: () => StringStorage = browserStorage,
 ): StartNeededMemory {
-  const read = (): number[] => startTimesOf(storage().getItem(startNeededKey));
+  const read = (): number[] => startTimesOf(storage().getItem(neededMsKey));
   return {
     recall: () => {
       const times = read();
@@ -64,7 +64,7 @@ export function startNeededMemory(
         return;
       }
       const times = [...read(), rounded].slice(-startsMeasuredKept);
-      storage().setItem(startNeededKey, times.join(","));
+      storage().setItem(neededMsKey, times.join(","));
     },
   };
 }

@@ -15,7 +15,7 @@ import {
   type Answer,
   type Heard,
 } from "./test-dom.tsx";
-import { soundLatencyKey } from "./sound-latency.ts";
+import { latencyMsKey } from "./sound-latency.ts";
 import { noteStartEntered, noteStartMounted } from "./start-marks.ts";
 import { testServices } from "./test-services.tsx";
 import {
@@ -284,17 +284,17 @@ describe("a playback asked for on a limited network (D488, D769)", () => {
 
 describe("a playback asked for on a device whose sound through Web Audio is late (D436)", () => {
   afterEach(() => {
-    window.localStorage.removeItem(soundLatencyKey);
+    window.localStorage.removeItem(latencyMsKey);
   });
 
   it("tells the core so, which a device never measured or on time does not", async () => {
     const heard: Heard[] = [];
     const { watching } = watchingServed(heard);
     await watching.decide(7, playableFormats);
-    window.localStorage.setItem(soundLatencyKey, "12");
+    window.localStorage.setItem(latencyMsKey, "12");
     await watching.decide(7, playableFormats, { cause: "playPage" });
     // The owner's TCL TV's latency, kept (staging, 2026-11-06).
-    window.localStorage.setItem(soundLatencyKey, "426");
+    window.localStorage.setItem(latencyMsKey, "426");
     await watching.decide(7, playableFormats, { cause: "playPage" });
     const asked = heard.filter((request) => request.methodAndPath === "POST /playback");
     expect(asked.map((request) => bodyField(request, "isWebAudioLate"))).toEqual([

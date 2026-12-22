@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resumes } from "./router.ts";
 import { App } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
-import { castReceivingKey } from "./cast-receiving-mark.ts";
+import { receivingKey } from "./cast-receiving-mark.ts";
 import { commandEventName } from "./input-commands.ts";
 import { mount, pressToStartTheCast, settleUntil, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
@@ -158,7 +158,7 @@ describe("a guest receiver's page (D469 §4)", () => {
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
-    tabStorage().removeItem(castReceivingKey);
+    tabStorage().removeItem(receivingKey);
   });
 
   it("asks for no route the core refuses a guest, through its cast's film played and its remote's sound and subtitle choices", async () => {

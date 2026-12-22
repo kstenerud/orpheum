@@ -10,11 +10,11 @@
 import type { StringStorage } from "./browser-storage.ts";
 
 /** The tab's key that holds the id of the cast it receives, while it receives one. */
-export const castReceivingKey = "orpheum.cast.receiving";
+export const receivingKey = "orpheum.cast.receiving";
 
 /** Marks the tab as receiving the cast castId. */
 export function markReceiving(storage: StringStorage, castId: number): void {
-  storage.setItem(castReceivingKey, String(castId));
+  storage.setItem(receivingKey, String(castId));
 }
 
 /**
@@ -22,10 +22,10 @@ export function markReceiving(storage: StringStorage, castId: number): void {
  * with it was receiving as it unloaded (D383 §2).
  */
 export function wasReceiving(storage: StringStorage): boolean {
-  return storage.getItem(castReceivingKey) !== null;
+  return storage.getItem(receivingKey) !== null;
 }
 
 /** Forgets the mark: receiving is over here. */
 export function forgetReceiving(storage: StringStorage): void {
-  storage.removeItem(castReceivingKey);
+  storage.removeItem(receivingKey);
 }

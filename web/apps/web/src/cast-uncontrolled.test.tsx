@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
-import { castReceivingKey } from "./cast-receiving-mark.ts";
+import { receivingKey } from "./cast-receiving-mark.ts";
 import { PlayOrSendOn } from "./play-or-send-on.tsx";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
@@ -46,7 +46,7 @@ describe("a page loaded again while its tab received a cast (D383 §2, D384 §1)
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
-    tabStorage().removeItem(castReceivingKey);
+    tabStorage().removeItem(receivingKey);
   });
 
   /**
@@ -59,7 +59,7 @@ describe("a page loaded again while its tab received a cast (D383 §2, D384 §1)
     readonly live: FakeTogetherServer;
     readonly shown: Mounted;
   }> {
-    tabStorage().setItem(castReceivingKey, "5");
+    tabStorage().setItem(receivingKey, "5");
     const place = fakePlace("/titles/3");
     place.history.pushState({ appDepth: 1, inPlace: "/titles/10" }, "", "/play/7");
     const navigation = createNavigation(place, false, false);
@@ -99,7 +99,7 @@ describe("a page loaded again while its tab received a cast (D383 §2, D384 §1)
     await settleUntil(() => navigation.route().screen !== "play");
     expect(navigation.route()).toEqual({ screen: "home" });
     expect(place.addresses).toEqual(["/titles/3", "/"]);
-    expect(tabStorage().getItem(castReceivingKey)).toBeNull();
+    expect(tabStorage().getItem(receivingKey)).toBeNull();
   });
 
   it("receives its cast again where the server hands it, and plays the film", async () => {

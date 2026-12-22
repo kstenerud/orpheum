@@ -21,11 +21,11 @@ import { corePrefix } from "./session.ts";
  * Where a client origin keeps the core it reached, with its fingerprint and realm; at one origin,
  * which names no core, its id too.
  */
-export const keptCoreKey = "orpheum.loader.core";
+export const coreKey = "orpheum.loader.core";
 
 /** The id of the core kept at this client origin, when one is and its id was kept with it. */
 function keptCoreIdOf(storage: StringStorage | undefined): string | undefined {
-  const text = storageThatNeverThrows(storage).getItem(keptCoreKey);
+  const text = storageThatNeverThrows(storage).getItem(coreKey);
   try {
     const kept: unknown = text === null ? undefined : JSON.parse(text);
     const coreId: unknown =
@@ -103,7 +103,7 @@ export function bindOneOrigin(
   if (!isOneOrigin(clientOrigins) || kept === undefined || kept === coreId) {
     return;
   }
-  storageThatNeverThrows(storage).removeItem(keptCoreKey);
+  storageThatNeverThrows(storage).removeItem(coreKey);
   removeUnownedKeys(storage, (key) => !key.startsWith(corePrefix(kept)));
 }
 

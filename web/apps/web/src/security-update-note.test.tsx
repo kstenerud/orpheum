@@ -23,13 +23,13 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { HowToUpdateView, UpdateChecking, UpdateSystem } from "./update-page.tsx";
-import { securityUpdateSnoozeKey, snoozeLastsMs } from "./update.tsx";
+import { snoozedKey, snoozeLastsMs } from "./update.tsx";
 import type { Update } from "./update-read.ts";
 
 let mounted: Mounted | undefined;
 
 beforeEach(() => {
-  localStorage.removeItem(securityUpdateSnoozeKey);
+  localStorage.removeItem(snoozedKey);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-31T09:00:00Z"));
 });
@@ -38,7 +38,7 @@ afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
   vi.useRealTimers();
-  localStorage.removeItem(securityUpdateSnoozeKey);
+  localStorage.removeItem(snoozedKey);
 });
 
 const command = "docker run --rm ghcr.io/kstenerud/orpheum:v0.3.3 install-script | sh";

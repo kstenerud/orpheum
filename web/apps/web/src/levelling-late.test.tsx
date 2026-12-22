@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";
 import { Play } from "./play.tsx";
-import { soundLatencyKey } from "./sound-latency.ts";
+import { latencyMsKey } from "./sound-latency.ts";
 import { mount, playbackCauses, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
@@ -18,7 +18,7 @@ let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
-  window.localStorage.removeItem(soundLatencyKey);
+  window.localStorage.removeItem(latencyMsKey);
   vi.unstubAllGlobals();
 });
 
@@ -66,21 +66,21 @@ async function playedCauses(fileId: number, decision: PlaybackDecision): Promise
 describe("a raise on a device whose sound through Web Audio is late (D436)", () => {
   it("asks for its film again, onto its ladder, once", async () => {
     // The owner's TCL TV's latency, kept (staging, 2026-11-06).
-    window.localStorage.setItem(soundLatencyKey, "426");
+    window.localStorage.setItem(latencyMsKey, "426");
     expect(await playedCauses(31, ownFileLevelledBy(4.5))).toEqual(["playPage", "raiseWanted"]);
   });
 
   it("is not asked of a lowering, which the element's own volume makes", async () => {
-    window.localStorage.setItem(soundLatencyKey, "426");
+    window.localStorage.setItem(latencyMsKey, "426");
     expect(await playedCauses(32, ownFileLevelledBy(-11.6))).toEqual(["playPage"]);
   });
 
   it("is not asked where Web Audio is on time, or not yet measured", async () => {
     stubWebAudio();
-    window.localStorage.setItem(soundLatencyKey, "12");
+    window.localStorage.setItem(latencyMsKey, "12");
     expect(await playedCauses(33, ownFileLevelledBy(4.5))).toEqual(["playPage"]);
     mounted?.unmount();
-    window.localStorage.removeItem(soundLatencyKey);
+    window.localStorage.removeItem(latencyMsKey);
     expect(await playedCauses(34, ownFileLevelledBy(4.5))).toEqual(["playPage"]);
   });
 });

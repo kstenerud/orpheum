@@ -166,7 +166,7 @@ export function forgetEndedHere(storage: StringStorage): void {
  * keeps its own. Kept in the tab, as the host's membership is, and forgotten as the cast ends or the
  * person signs out.
  */
-const castMembershipsKey = "orpheum.together.casts";
+const castsKey = "orpheum.together.casts";
 
 /** A cast's membership: the session its credential was made for, and the credential. */
 export type CastMembership = Pick<Membership, "sessionId" | "credential">;
@@ -176,7 +176,7 @@ export function readCastMemberships(storage: StringStorage): ReadonlyMap<number,
   const kept = new Map<number, CastMembership>();
   let stored: unknown;
   try {
-    stored = JSON.parse(storage.getItem(castMembershipsKey) ?? "{}");
+    stored = JSON.parse(storage.getItem(castsKey) ?? "{}");
   } catch {
     return kept; // not what this tab wrote
   }
@@ -201,14 +201,14 @@ function writeCastMemberships(
   kept: ReadonlyMap<number, CastMembership>,
 ): void {
   if (kept.size === 0) {
-    storage.removeItem(castMembershipsKey);
+    storage.removeItem(castsKey);
     return;
   }
   const stored: Record<string, CastMembership> = {};
   for (const [castId, each] of kept) {
     stored[String(castId)] = { sessionId: each.sessionId, credential: each.credential };
   }
-  storage.setItem(castMembershipsKey, JSON.stringify(stored));
+  storage.setItem(castsKey, JSON.stringify(stored));
 }
 
 /** Keeps, in this tab, the credential and session the cast castId was last handed in. */
@@ -225,7 +225,7 @@ export function keepCastMembership(
 /** Forgets the cast memberships of castIds, their casts ended; every one this tab keeps for none. */
 export function forgetCastMemberships(storage: StringStorage, castIds?: Iterable<number>): void {
   if (castIds === undefined) {
-    storage.removeItem(castMembershipsKey);
+    storage.removeItem(castsKey);
     return;
   }
   const kept = new Map(readCastMemberships(storage));

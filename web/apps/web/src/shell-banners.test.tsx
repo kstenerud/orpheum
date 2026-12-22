@@ -9,7 +9,7 @@ import { isNoteDismissedKey as isLocalNetworkNoteDismissedKey } from "./local-ne
 import { isNoteDismissedKey as isPlainHttpNoteDismissedKey } from "./plain-http-note.tsx";
 import { ShellBanners } from "./shell-banners.tsx";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
-import { securityUpdateSnoozeKey } from "./update.tsx";
+import { snoozedKey } from "./update.tsx";
 import { withServices } from "./test-services.tsx";
 import type { Update } from "./update-read.ts";
 
@@ -32,7 +32,7 @@ describe("the shell's banners (D538 §1)", () => {
     for (const key of [isPlainHttpNoteDismissedKey, isLocalNetworkNoteDismissedKey]) {
       localStorage.removeItem(key);
     }
-    localStorage.removeItem(securityUpdateSnoozeKey);
+    localStorage.removeItem(snoozedKey);
   });
 
   /** The banners' words shown, top to bottom. */

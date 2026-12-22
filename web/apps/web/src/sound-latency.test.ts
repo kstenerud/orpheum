@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { StringStorage } from "./browser-storage.ts";
-import { soundLatencyKey, soundLatencyMemory } from "./sound-latency.ts";
+import { latencyMsKey, soundLatencyMemory } from "./sound-latency.ts";
 
 /** A storage in memory, holding what is set on it. */
 function heldStorage(): {
@@ -29,20 +29,20 @@ describe("this device's memory of its sound's latency (a Fire TV, 2026-10-28)", 
     const memory = soundLatencyMemory(storage);
     expect(memory.recall()).toBeUndefined();
     memory.keep(331);
-    expect(held.get(soundLatencyKey)).toBe("331");
+    expect(held.get(latencyMsKey)).toBe("331");
     expect(soundLatencyMemory(storage).recall()).toBe(331);
   });
 
   it("reads nothing kept that is no latency, and keeps none", () => {
     const { storage, held } = heldStorage();
     for (const kept of ["", "-5", "3.5", "2001", "loud"]) {
-      held.set(soundLatencyKey, kept);
+      held.set(latencyMsKey, kept);
       expect(soundLatencyMemory(storage).recall()).toBeUndefined();
     }
-    held.delete(soundLatencyKey);
+    held.delete(latencyMsKey);
     for (const ms of [-1, 2.5, 2001, Number.NaN]) {
       soundLatencyMemory(storage).keep(ms);
     }
-    expect(held.has(soundLatencyKey)).toBe(false);
+    expect(held.has(latencyMsKey)).toBe(false);
   });
 });

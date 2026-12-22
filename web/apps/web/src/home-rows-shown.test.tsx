@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { browserStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
-import { homeRowsShownKey, rememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
+import { rowsShownKey, rememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import type { Resource } from "./resource.ts";
 import { MeContext, type Me } from "./signed-in-me.ts";
 import type { Services } from "./services.ts";
@@ -45,7 +45,7 @@ function homeOf(services: Services, account?: number): JSX.Element {
 
 /** Keeps on this device the rows each account last showed, last the account to draw Home last. */
 function keepRows(byAccount: Readonly<Record<number, readonly HomeRowKind[]>>, last: number): void {
-  browserStorage().setItem(homeRowsShownKey, JSON.stringify({ last, byAccount }));
+  browserStorage().setItem(rowsShownKey, JSON.stringify({ last, byAccount }));
 }
 
 const libraries = { libraries: [{ id: 1, name: "Films", kind: "film" }] };
@@ -59,12 +59,12 @@ const homeAnswer = {
 describe("Home's rows from its first frame (the owner, 2026-11-28)", () => {
   let mounted: Mounted | undefined;
   beforeEach(() => {
-    browserStorage().removeItem(homeRowsShownKey);
+    browserStorage().removeItem(rowsShownKey);
   });
   afterEach(() => {
     mounted?.unmount();
     mounted = undefined;
-    browserStorage().removeItem(homeRowsShownKey);
+    browserStorage().removeItem(rowsShownKey);
   });
 
   it("draws the rows this device last showed, headings and waiting posters, until the read answers", async () => {

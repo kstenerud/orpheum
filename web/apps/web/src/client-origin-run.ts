@@ -34,7 +34,7 @@ import { type KeptPath, keepPath } from "./kept-path.ts";
 import type { ClientFilesMessage } from "./client-files.ts";
 import { isFilmPlayingOn } from "./page-freezes.ts";
 import type { LoaderConfig } from "./loader-config.ts";
-import { keptCoreKey, linkAt } from "./loader-one-origin.ts";
+import { coreKey, linkAt } from "./loader-one-origin.ts";
 import { loaderMajor, loaderMinor, type OrpheumLoader } from "./loader-interface.ts";
 import {
   keyRefusedAddress,
@@ -76,7 +76,7 @@ export interface AtClientOrigin {
  */
 export function keepCore(storage: StringStorage | undefined, core: KeptCore): void {
   storageThatNeverThrows(storage).setItem(
-    keptCoreKey,
+    coreKey,
     JSON.stringify({ coreId: core.coreId, fingerprint: core.fingerprint, realm: core.realm ?? "" }),
   );
 }
@@ -102,7 +102,7 @@ export function followingKept(
 
 /** The core this origin reached before, when it did. */
 function keptCore(storage: StringStorage | undefined, coreId: string): KeptCore | undefined {
-  const text = storageThatNeverThrows(storage).getItem(keptCoreKey);
+  const text = storageThatNeverThrows(storage).getItem(coreKey);
   try {
     const kept: unknown = text === null ? undefined : JSON.parse(text);
     if (typeof kept !== "object" || kept === null) {
@@ -519,13 +519,13 @@ export function useClientOriginParts(
     reachWays: { isNeededHidden },
     ...holdingsOf(sessionOfCore),
     forgetCore: () => {
-      storageThatNeverThrows(at.storage).removeItem(keptCoreKey);
+      storageThatNeverThrows(at.storage).removeItem(coreKey);
     },
     onKeyRefused: (core) => {
       forgetRefusedKey(heldAt(at), { core, loaderOrigin: at.loaderOrigin, go: goBy });
     },
     onGone: () => {
-      storageThatNeverThrows(at.storage).removeItem(keptCoreKey);
+      storageThatNeverThrows(at.storage).removeItem(coreKey);
       goBy(goneAddress(at.loaderOrigin, at.coreId));
     },
     onConnected: async (core: KeptCore, reaching: Reaching) => {

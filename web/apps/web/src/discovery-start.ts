@@ -126,11 +126,11 @@ export function whenSignedOut(
 }
 
 /** Where this device keeps the realm its person asked it to remember (D297 §5). */
-const keptRealmKey = "orpheum.discovery.realm";
+const realmKey = "orpheum.discovery.realm";
 
 /** The realm this device was asked to remember, when it was. */
 export function rememberedRealm(refusable: StringStorage | undefined): string | undefined {
-  return storageThatNeverThrows(refusable).getItem(keptRealmKey) ?? undefined;
+  return storageThatNeverThrows(refusable).getItem(realmKey) ?? undefined;
 }
 
 /** Keeps realm for this device's next sign-in, or, undefined, forgets any it kept. */
@@ -140,9 +140,9 @@ export function rememberRealm(
 ): void {
   const storage = storageThatNeverThrows(refusable);
   if (realm === undefined) {
-    storage.removeItem(keptRealmKey);
+    storage.removeItem(realmKey);
   } else {
-    storage.setItem(keptRealmKey, realm);
+    storage.setItem(realmKey, realm);
   }
 }
 

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StringStorage } from "./browser-storage.ts";
 import type { LoaderConfig } from "./loader-config.ts";
-import { keptCoreKey } from "./loader-one-origin.ts";
+import { coreKey } from "./loader-one-origin.ts";
 import { followingKept } from "./client-origin-run.ts";
 
 /** Go's chains of key changes (discovery/proof's rekey_vectors_test.go), as far as this test reads. */
@@ -66,7 +66,7 @@ describe("a client origin's core whose key changed (D618 §4)", () => {
       );
     const follow = followingKept({ config, storage }, core, coreFetch);
     expect(await follow.follows(fingerprintOf(0), fingerprintOf(2))).toBe(true);
-    expect(JSON.parse(items.get(keptCoreKey) ?? "null")).toEqual({
+    expect(JSON.parse(items.get(coreKey) ?? "null")).toEqual({
       coreId: vectors.coreId,
       fingerprint: fingerprintOf(2),
       realm: "",

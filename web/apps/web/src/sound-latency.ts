@@ -13,7 +13,7 @@ import type { SoundLatencyMemory } from "@orpheum/player/without-hls";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The storage key the latency is kept under (client-keys.ts), in whole ms. */
-export const soundLatencyKey = "orpheum.sound.latencyMs";
+export const latencyMsKey = "orpheum.sound.latencyMs";
 
 /** The longest latency kept, in ms: a value beyond it, or below 0, is no latency's, and is not read. */
 const longestKeptLatencyMs = 2000;
@@ -32,10 +32,10 @@ export function soundLatencyMemory(
   storage: () => StringStorage = browserStorage,
 ): SoundLatencyMemory {
   return {
-    recall: () => latencyOf(storage().getItem(soundLatencyKey)),
+    recall: () => latencyOf(storage().getItem(latencyMsKey)),
     keep: (ms) => {
       if (Number.isInteger(ms) && ms >= 0 && ms <= longestKeptLatencyMs) {
-        storage().setItem(soundLatencyKey, String(ms));
+        storage().setItem(latencyMsKey, String(ms));
       }
     },
   };

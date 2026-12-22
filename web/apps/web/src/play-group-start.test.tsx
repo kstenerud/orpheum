@@ -12,7 +12,7 @@ import { buttonWithText, click, mount, servedBy, settleUntil, type Heard } from 
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
-import { startNeededKey } from "./start-needed.ts";
+import { neededMsKey } from "./start-needed.ts";
 import { firstJoinLeadMs, startAheadOfPointMs } from "./together-start.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
@@ -89,7 +89,7 @@ describe("a Watch Together viewer's start", () => {
   });
 
   it("asks ahead of its playing group by the larger of its device's last two starts and half a second (D631 §3)", async () => {
-    window.localStorage.setItem(startNeededKey, "3000,1200");
+    window.localStorage.setItem(neededMsKey, "3000,1200");
     const body = await startsAsTheGroup("playing");
     const pointMs = body["startPointMs"] as number;
     expect(pointMs).toBeGreaterThanOrEqual(603_500);
@@ -98,7 +98,7 @@ describe("a Watch Together viewer's start", () => {
   });
 
   it("asks 2 s ahead where what its device kept is no start's (D631 §2)", async () => {
-    window.localStorage.setItem(startNeededKey, "fast,1200");
+    window.localStorage.setItem(neededMsKey, "fast,1200");
     const body = await startsAsTheGroup("playing");
     expect(body).toMatchObject({ startBehindMs: firstJoinLeadMs });
   });

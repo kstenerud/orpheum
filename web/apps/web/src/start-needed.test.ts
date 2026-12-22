@@ -10,7 +10,7 @@ import { reportVideoEvents } from "./play-state-video-events.ts";
 import {
   keepStartNeeded,
   longestStartKeptMs,
-  startNeededKey,
+  neededMsKey,
   startNeededMemory,
 } from "./start-needed.ts";
 
@@ -51,7 +51,7 @@ describe("this device's memory of what its starts needed (D631 §2)", () => {
     const memory = startNeededMemory(storage);
     expect(memory.recall()).toBeUndefined();
     memory.keep(2400);
-    expect(held.get(startNeededKey)).toBe("2400");
+    expect(held.get(neededMsKey)).toBe("2400");
     expect(startNeededMemory(storage).recall()).toBe(2400);
   });
 
@@ -62,7 +62,7 @@ describe("this device's memory of what its starts needed (D631 §2)", () => {
     memory.keep(1200);
     expect(memory.recall()).toBe(4300);
     memory.keep(1800);
-    expect(held.get(startNeededKey)).toBe("1200,1800");
+    expect(held.get(neededMsKey)).toBe("1200,1800");
     expect(memory.recall()).toBe(1800);
   });
 
@@ -70,7 +70,7 @@ describe("this device's memory of what its starts needed (D631 §2)", () => {
     const { storage, held } = heldStorage();
     const absurd = String(longestStartKeptMs + 1);
     for (const kept of ["", "-5", "3.5", absurd, "slow", "1,2,3", "2000,", "NaN"]) {
-      held.set(startNeededKey, kept);
+      held.set(neededMsKey, kept);
       expect(startNeededMemory(storage).recall()).toBeUndefined();
     }
     held.clear();
@@ -78,7 +78,7 @@ describe("this device's memory of what its starts needed (D631 §2)", () => {
     memory.keep(-1);
     memory.keep(Number.NaN);
     memory.keep(longestStartKeptMs + 1);
-    expect(held.has(startNeededKey)).toBe(false);
+    expect(held.has(neededMsKey)).toBe(false);
   });
 
   it("keeps nothing, and fails nothing, where the browser refuses its storage", () => {
@@ -94,7 +94,7 @@ describe("this device's memory of what its starts needed (D631 §2)", () => {
     const memory = startNeededMemory(storage);
     keepStartNeeded("once", 2000, memory);
     keepStartNeeded("once", 9000, memory);
-    expect(held.get(startNeededKey)).toBe("2000");
+    expect(held.get(neededMsKey)).toBe("2000");
   });
 });
 
@@ -151,7 +151,7 @@ describe("a start's measure of what it needed (D631 §1)", () => {
     vi.advanceTimersByTime(5000); // a viewer's start waits paused ahead of its group
     video.dispatchEvent(new Event("playing"));
     reporting.stop();
-    expect(window.localStorage.getItem(startNeededKey)).toBe("2400");
+    expect(window.localStorage.getItem(neededMsKey)).toBe("2400");
   });
 
   it("is taken at its playing where the browser said nothing of being able to play first", () => {
@@ -160,7 +160,7 @@ describe("a start's measure of what it needed (D631 §1)", () => {
     vi.advanceTimersByTime(1700);
     video.dispatchEvent(new Event("playing"));
     reporting.stop();
-    expect(window.localStorage.getItem(startNeededKey)).toBe("1700");
+    expect(window.localStorage.getItem(neededMsKey)).toBe("1700");
   });
 
   it("is not taken while its video seeks to where the start resumes", () => {
@@ -169,12 +169,12 @@ describe("a start's measure of what it needed (D631 §1)", () => {
     const reporting = startedOn(video, "seeking", hearingReporter().reporter);
     vi.advanceTimersByTime(300);
     video.dispatchEvent(new Event("canplay"));
-    expect(window.localStorage.getItem(startNeededKey)).toBeNull();
+    expect(window.localStorage.getItem(neededMsKey)).toBeNull();
     seeking.is = false;
     vi.advanceTimersByTime(900);
     video.dispatchEvent(new Event("canplay"));
     reporting.stop();
-    expect(window.localStorage.getItem(startNeededKey)).toBe("1200");
+    expect(window.localStorage.getItem(neededMsKey)).toBe("1200");
   });
 
   it("keeps nothing for a start that never became able to play", () => {
@@ -183,7 +183,7 @@ describe("a start's measure of what it needed (D631 §1)", () => {
     vi.advanceTimersByTime(3000);
     reporting.stop(); // the page left, or the player failed, before it could play
     video.dispatchEvent(new Event("canplay"));
-    expect(window.localStorage.getItem(startNeededKey)).toBeNull();
+    expect(window.localStorage.getItem(neededMsKey)).toBeNull();
   });
 
   it("keeps nothing where the browser refuses its storage, and the start goes on to be told", () => {
@@ -197,7 +197,7 @@ describe("a start's measure of what it needed (D631 §1)", () => {
     video.dispatchEvent(new Event("canplay"));
     video.dispatchEvent(new Event("playing"));
     reporting.stop();
-    expect(window.localStorage.getItem(startNeededKey)).toBeNull();
+    expect(window.localStorage.getItem(neededMsKey)).toBeNull();
     expect(startups).toHaveLength(1);
   });
 });

@@ -21,7 +21,7 @@ import { useMe } from "./signed-in-me.ts";
 import type { HomeRows } from "./home-read.ts";
 
 /** The key this device keeps the kinds under (client-keys.ts). */
-export const homeRowsShownKey = "orpheum.home.rowsShown";
+export const rowsShownKey = "orpheum.home.rowsShown";
 
 /** A row of Home's, in Home's order: Continue Watching, Next Up, the newest films, the newest series. */
 export type HomeRowKind = "continueWatching" | "nextUp" | "film" | "series";
@@ -55,7 +55,7 @@ function kindsIn(value: unknown): HomeRowKind[] {
 function keptRows(): KeptRows {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(browserStorage().getItem(homeRowsShownKey) ?? "null");
+    parsed = JSON.parse(browserStorage().getItem(rowsShownKey) ?? "null");
   } catch {
     return { byAccount: {} };
   }
@@ -87,7 +87,7 @@ export function rememberedRowsShown(account: number | undefined): readonly HomeR
 function keepRowsShown(account: number, rows: readonly HomeRowKind[]): void {
   const kept = keptRows();
   const next: KeptRows = { last: account, byAccount: { ...kept.byAccount, [account]: rows } };
-  browserStorage().setItem(homeRowsShownKey, JSON.stringify(next));
+  browserStorage().setItem(rowsShownKey, JSON.stringify(next));
 }
 
 /**

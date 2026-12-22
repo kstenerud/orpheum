@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { useReceiving } from "./cast-receiver.tsx";
-import { castReceivingKey } from "./cast-receiving-mark.ts";
+import { receivingKey } from "./cast-receiving-mark.ts";
 import { LiveProvider } from "./live.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -303,7 +303,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
       start: resumes,
     });
     expect(mounted.container.textContent).not.toContain("receiving");
-    expect(tabStorage().getItem(castReceivingKey)).toBeNull();
+    expect(tabStorage().getItem(receivingKey)).toBeNull();
   });
 
   // The owner's staging, 2026-10-29: casting Forward to the Summit, the person started Watch Together;
@@ -403,6 +403,6 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     await click(buttonWithText(mounted.container, "take back"));
     expect(services.navigation.route()).toEqual({ screen: "home" });
     expect(mounted.container.textContent).not.toContain("receiving");
-    expect(tabStorage().getItem(castReceivingKey)).toBeNull();
+    expect(tabStorage().getItem(receivingKey)).toBeNull();
   });
 });
