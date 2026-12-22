@@ -303,10 +303,16 @@
   grid-column: 1 / -1;
 }
 
+/* The times stand on the poster's foot, not its middle (the owner, 2026-12-22: "The difference in
+   empty space between the bottom of each item and the scrub bar is jarring. Let's try aligning it
+   to the bottom of the poster part"): the row's foot, less the room the way back's 44 px arrow
+   leaves under the poster it centres (player-back.css). */
 .player-overlay__scrub--back > .player-overlay__times {
   position: static;
   grid-row: 1;
   grid-column: 2;
+  align-self: end;
+  margin-block-end: calc((44px - var(--player-back-poster-height, 40px)) / 2);
 }
 
 .player-controls__start > .player-overlay__up,

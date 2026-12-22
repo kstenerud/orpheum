@@ -296,7 +296,8 @@ describe("the player's overlay on a television whose browser says a finger point
 
   // The owner, 2026-12-22, on the test Fire TV: the times stood level with the poster's second line,
   // and "should be horizontally aligned to the poster".
-  it("stands the times level with the way back's poster, their middles one", async () => {
+  // The owner, 2026-12-22: their middles one looked low, the space under each to the track unequal.
+  it("stands the times on the way back's poster's foot, their bottoms one", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     await drawnOn(
       { width: 640, height: 360 },
@@ -304,15 +305,15 @@ describe("the player's overlay on a television whose browser says a finger point
     );
     await shown();
     await expect.poll(() => overlay().querySelector(".player-back__poster")).not.toBeNull();
-    const middleOf = (selector: string): number => {
+    const bottomOf = (selector: string): number => {
       const box = overlay().querySelector(selector)?.getBoundingClientRect();
       if (box === undefined || box.height === 0) {
         throw new Error(`no ${selector} drawn`);
       }
-      return box.top + box.height / 2;
+      return box.bottom;
     };
     expect(
-      Math.abs(middleOf(".player-overlay__times") - middleOf(".player-back__poster")),
+      Math.abs(bottomOf(".player-overlay__times") - bottomOf(".player-back__poster")),
     ).toBeLessThanOrEqual(1);
   });
 
