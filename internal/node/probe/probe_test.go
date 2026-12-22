@@ -265,6 +265,26 @@ func TestParse_NonsenseNumbersAreZero(t *testing.T) {
 	}
 }
 
+// A bit rate is read in whole kbit/s rounded up, so a copied track's rate, a ceiling its playlist
+// states, is never below what it sends, and a track of a few hundred bit/s is not read as having none.
+func TestParse_ABitRateIsRoundedUpToTheKbps(t *testing.T) {
+	t.Parallel()
+	huge, err := Parse([]byte(`{"format":{"bit_rate":"9223372036854775807"},"streams":[]}`))
+	if err != nil || huge.Format.BitRateKbps != 9_223_372_036_854_776 {
+		t.Errorf("the largest rate reads %d kbit/s (%v), want 9223372036854776", huge.Format.BitRateKbps, err)
+	}
+	record, err := Parse([]byte(`{"format":{"bit_rate":"4000001"},
+		"streams":[{"index":0,"codec_type":"audio","bit_rate":"128000"},
+		{"index":1,"codec_type":"audio","bit_rate":"640"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.Format.BitRateKbps != 4001 || record.Streams[0].BitRateKbps != 128 || record.Streams[1].BitRateKbps != 1 {
+		t.Errorf("read %d kbit/s, streams %d and %d; want 4001, 128 and 1", record.Format.BitRateKbps,
+			record.Streams[0].BitRateKbps, record.Streams[1].BitRateKbps)
+	}
+}
+
 func TestProbe_RunsFFprobeOnTheFileProtocolOnly(t *testing.T) {
 	t.Parallel()
 	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{Stdout: string(recordedFFprobeOutput(t))})

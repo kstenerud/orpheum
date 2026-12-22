@@ -107,7 +107,7 @@ func (raw rawOutput) toProbe() (nodeproto.Probe, error) {
 		Format: nodeproto.ProbeFormat{
 			FormatNames:    make([]string, 0, len(names)),
 			DurationMs:     parseSecondsAsMs(raw.Format.Duration),
-			BitRateKbps:    parseNonNegativeInt(raw.Format.BitRate) / 1000,
+			BitRateKbps:    kbpsOf(raw.Format.BitRate),
 			ContainerTitle: tagValue(raw.Format.Tags, "title"),
 			RecordedAtMs:   raw.recordedAtMs(),
 		},
@@ -220,7 +220,7 @@ func (stream rawStream) toProbeStream() nodeproto.ProbeStream {
 		ContainerTitle:    tagValue(stream.Tags, "title"),
 		Disposition:       dispositionFlagsSet(stream.Disposition),
 		DurationMs:        streamDurationMs(stream),
-		BitRateKbps:       parseNonNegativeInt(stream.BitRate) / 1000,
+		BitRateKbps:       kbpsOf(stream.BitRate),
 	}
 	switch stream.CodecType {
 	case videoKind:
@@ -324,6 +324,16 @@ func streamDurationMs(stream rawStream) int64 {
 		return 0
 	}
 	return parseNonNegativeInt(hours)*3_600_000 + parseNonNegativeInt(minutes)*60_000 + parseSecondsAsMs(seconds)
+}
+
+// kbpsOf is the bit/s ffprobe says in whole kbit/s, rounded up, as the core rounds every rate it
+// states (internal/core/chunks): a rate is a ceiling a stream is planned under, a playlist's BANDWIDTH
+// or a data cap, so it is never below what the stream sends, and a track of a few hundred bit/s is
+// not read as having none (D784 §6). Divided before it is rounded, so the largest rate a file can
+// claim does not wrap.
+func kbpsOf(bpsText string) int64 {
+	bps := parseNonNegativeInt(bpsText)
+	return bps/1000 + min(1, bps%1000)
 }
 
 // parseNonNegativeInt parses ffprobe's integers-as-strings; "N/A", empty or nonsense is zero.

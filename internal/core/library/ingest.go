@@ -503,11 +503,11 @@ type olderProbeStream struct {
 	BitRateBps *int64 `json:"bitRateBps"`
 }
 
-// kbpsOrOlder is a kept probe's bit rate as written, else the older bitRateBps in whole kbit/s, cut
-// as a node cuts it.
+// kbpsOrOlder is a kept probe's bit rate as written, else the older bitRateBps in whole kbit/s,
+// rounded up as a node rounds it (internal/node/probe kbpsOf).
 func kbpsOrOlder(writtenKbps int64, olderBps *int64) int64 {
 	if writtenKbps == 0 && olderBps != nil {
-		return *olderBps / 1000
+		return *olderBps/1000 + min(1, max(0, *olderBps%1000))
 	}
 	return writtenKbps
 }
