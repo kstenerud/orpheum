@@ -28,11 +28,38 @@ const AnnouncementSkew = 2 * time.Minute
 const SelfTestHousehold = "relay-self-test"
 
 // Announcement is the body a relay POSTs to a discovery each minute an allocation on its public
-// listeners works (D567 §1): its name, as the discovery names it in its TURN URLs, and when, in
-// Unix milliseconds.
+// listeners works (D567 §1): its name, as the discovery names it in its TURN URLs, and when it was
+// announced, in Unix milliseconds. It is written under its older name, at, too, and read under
+// either, for one release (D786 §3): the signature is over the body's bytes as sent, checked before
+// the body is read, so a body naming its time twice is signed and checked as one.
 type Announcement struct {
-	Name string `json:"name"`
-	At   int64  `json:"at"`
+	Name          string `json:"name"`
+	AnnouncedAtMs int64  `json:"announcedAtMs"`
+}
+
+type announcementFields Announcement
+
+type announcementWire struct {
+	announcementFields
+	// Older name: announcedAtMs, sent and read for one release (D786 §3, §5).
+	At *int64 `json:"at"`
+}
+
+// MarshalJSON writes the announcement under its new names and its older ones (D786 §3).
+func (announcement Announcement) MarshalJSON() ([]byte, error) {
+	at := announcement.AnnouncedAtMs
+	return json.Marshal(announcementWire{announcementFields(announcement), &at})
+}
+
+// UnmarshalJSON reads the announcement under its new names, else its older ones (D786 §3).
+func (announcement *Announcement) UnmarshalJSON(data []byte) error {
+	var wire announcementWire
+	if err := strictjson.Unmarshal(data, &wire); err != nil {
+		return fmt.Errorf("read an announcement: %w", err)
+	}
+	*announcement = Announcement(wire.announcementFields)
+	announcement.AnnouncedAtMs = strictjson.WrittenOrOlder(announcement.AnnouncedAtMs, wire.At)
+	return nil
 }
 
 // ErrNotAnAnnouncement is a body that is not a relay's announcement, a signature that does not
@@ -45,7 +72,7 @@ func SignAnnouncement(secret Secret, name string, at time.Time) (body []byte, si
 	if name == "" {
 		return nil, "", fmt.Errorf("%w: no name", ErrNotAnAnnouncement)
 	}
-	body, err = json.Marshal(Announcement{Name: name, At: at.UnixMilli()})
+	body, err = json.Marshal(Announcement{Name: name, AnnouncedAtMs: at.UnixMilli()})
 	if err != nil {
 		return nil, "", fmt.Errorf("an announcement: %w", err)
 	}
@@ -65,7 +92,7 @@ func ReadAnnouncement(secret Secret, body []byte, signature string, now time.Tim
 	if announcement.Name == "" {
 		return Announcement{}, fmt.Errorf("%w: no name", ErrNotAnAnnouncement)
 	}
-	if off := now.Sub(time.UnixMilli(announcement.At)).Abs(); off > AnnouncementSkew {
+	if off := now.Sub(time.UnixMilli(announcement.AnnouncedAtMs)).Abs(); off > AnnouncementSkew {
 		return Announcement{}, fmt.Errorf("%w: its time is %s from the discovery's", ErrNotAnAnnouncement, off)
 	}
 	return announcement, nil

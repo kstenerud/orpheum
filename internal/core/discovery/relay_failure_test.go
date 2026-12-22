@@ -48,7 +48,7 @@ func TestReportRelayFailure_TheNextHeartbeatCarriesItAtOnceAndOnce(t *testing.T)
 	if count := heartbeatCount(built); count != before+1 {
 		t.Fatalf("%d heartbeats after the failure; want one more than %d, at once", count, before)
 	}
-	want := []discoveryproto.RelayFailure{{Name: "relay.example", FailedAt: failedAt.UnixMilli()}}
+	want := []discoveryproto.RelayFailure{{Name: "relay.example", FailedAtMs: failedAt.UnixMilli()}}
 	if sent := sentRelayFailures(t, built); !slices.Equal(sent, want) {
 		t.Errorf("the heartbeat carried %+v; want %+v", sent, want)
 	}

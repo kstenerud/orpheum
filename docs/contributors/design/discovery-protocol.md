@@ -201,7 +201,7 @@ is spent by its first attempt, right or wrong, and wrong keys are refused (`wron
 per core and per site (built: 10 and 30 an hour). In the same write the account's core claimed
 before is removed: its records and sessions go, its names and signalling just after (D312 §15), and
 the new core takes its realm. Its identity key is remembered as removed, so when it enrols again
-its `/status` carries `removedAt`, its System page says it was removed from the account, and only a
+its `/status` carries `removedAtMs`, its System page says it was removed from the account, and only a
 new key claims it again. A claimed core's `/status` names
 the account's address (`account`), which its System page shows (D310 §5). The own discovery takes
 keys from its command line with the open beta (D310 §7); until then it answers `/claim` with
@@ -210,7 +210,7 @@ nothing and keeps its claim code.
 The rest of this section is the beta's first design, by the operator's claim, kept until phase C's step 6.
 
 1. **Enrolment** (built). `POST /challenge {publicKey}` → `{nonce}`;
-   `POST /enrol {publicKey, nonce, signature}` → `{coreId, claimCode, claimExpiresAt}` (Unix ms).
+   `POST /enrol {publicKey, nonce, signature}` → `{coreId, claimCode, claimExpiresAtMs}` (Unix ms).
    The body carries no version (§5; X11; built). A nonce works once. Enrolment is idempotent per public key: the same key gets the
    same pending core and `coreId`, with a fresh code once the old one expired (C12; `single` does
    this). A double click on *Connect* enrols once (C12; built).
@@ -286,7 +286,7 @@ no signature on every request.
   its admin says so on the System page, or when it restarts. The core holds its signalling
   connection, and so answers the ping, only while its own health check passes. The discovery tells
   the instance it kept of each copy it refused, on the signalling connection: `{"type":
-  "copyRefused", "offerId": "", "address": "<ip>", "at": <unix ms>}`, which needs no reply. The
+  "copyRefused", "offerId": "", "address": "<ip>", "refusedAtMs": <unix ms>}`, which needs no reply. The
   session request carries **`installationId`**, made once and kept across restarts, never in a
   backup; the discovery remembers the installation that last held the realm, admits it at once, and
   refuses any other while the last holder is away and its window of a few minutes lasts:
@@ -319,13 +319,13 @@ with ±20% jitter, and at once when an address or mapping changes:
     {"address": "198.51.100.9",  "port": 443,   "source": "configured"},
     {"address": "192.168.1.20",  "port": 443,   "source": "interface", "scope": "lan"}
   ],
-  "turn": [{"urls": ["turn:198.51.100.9:3478"], "username": "…", "credential": "…"}]
+  "turnServers": [{"urls": ["turn:198.51.100.9:3478"], "username": "…", "credential": "…"}]
 }
 ```
 
 Since 1.1 (D567 §3) it may carry `relayFailures`, at most eight: each hosted relay the core asked
 for an address in an answer and that gave none within two seconds, by the host its TURN URLs name,
-and when the core marked it, in Unix ms, `[{"name": "relay.example", "failedAt": 1795780800000}]`.
+and when the core marked it, in Unix ms, `[{"name": "relay.example", "failedAtMs": 1795780800000}]`.
 A failure is carried by one heartbeat, sent at once, and is left out when there is none.
 
 The body carries no version (C13, §5; built). `configured` candidates are built (2026-10-14). **The code must change:** the heartbeat is a `PUT /addresses` every 5 minutes, without jitter, and nothing rides on
@@ -380,7 +380,7 @@ the signalling connection.
   They let a core whose heartbeat leaves over a carrier's shared IPv4 have its devices at home
   recognised (§3.2); they are kept as the heartbeat is, never published and never returned to a
   client (D356 §9).
-- `turn`: a TURN server the owner runs, passed to the core's clients; the owner's relay, never the
+- `turnServers`: a TURN server the owner runs, passed to the core's clients; the owner's relay, never the
   paid service's. Its credentials are **time-limited** (the TURN REST pattern: a username of
   `<expiry>:<id>`, a password that is an HMAC under a secret the core and the TURN server share),
   minted by the core and refreshed with each heartbeat, never the static long-term ones (C14). Built
@@ -700,9 +700,9 @@ A third, `stun.cloudflare.com`, was taken by D291 §6 (G8); it is named on the p
 NAT measurement's second server waits with the measurement (§2.6). For the thin path any public STUN
 server will do (coherence §3.2).
 
-Since 1.1 (D567 §3), a TURN server among `iceServers` may carry `announcedAt`: when the discovery
+Since 1.1 (D567 §3), a TURN server among `iceServers` may carry `announcedAtMs`: when the discovery
 last read that relay's signed announcement that it works (hosted-relay.md §6), in Unix ms, left out
-when it knows nothing. A core takes back a relay it marked failed once `announcedAt` is after the
+when it knows nothing. A core takes back a relay it marked failed once `announcedAtMs` is after the
 failure, and, of a discovery that sends none, five minutes after it.
 
 ## 3. Client ↔ discovery
@@ -871,7 +871,7 @@ code.
 owner's TURN (§2.4); there is no `owner` field (D290 §13).
 
 - **`state`** is the core's state as the discovery knows it (D293 §6), so a household member is
-  told the cause when it is the core's (§3.6): `online`, `offline` (with `"offlineSince"`, Unix
+  told the cause when it is the core's (§3.6): `online`, `offline` (with `"wentOfflineAtMs"`, Unix
   ms), `paused` for a lapse, or `restoring` [I: the spellings, from U7's causes]. The client shows
   the dead-end message only for `online` (§3.6).
 - **`clientPrefix`** is the client's network prefix as the discovery sees it (D293 §8): the
@@ -1156,9 +1156,19 @@ discoveries upgrade on their own schedule):
   and `Serves`; `single` refuses another major, or none, with `unsupportedVersion` naming what it
   serves, on every call, `/signal` included.
 - **1.1** (2026-11-27, D567): the heartbeat's `relayFailures` (§2.4) and the TURN server's
-  `announcedAt` in the status (§2.9). Both are optional, and each side ignores a field it does not
+  `announcedAtMs` in the status (§2.9). Both are optional, and each side ignores a field it does not
   know, so 1.0 and 1.1 speak to each other: a 1.0 discovery gets no failures read, and its cores
   take a relay back after five minutes.
+- **D786** (2026-12-22): the keys follow naming.md (D783): an instant ends `AtMs`, a list says what
+  it holds. `claimExpiresAt`, `expiresAt` (a link token's), `removedAt`, `announcedAt`,
+  `failedAt`, `offlineSince`, `claimedAt` and a copy refusal's `at` become `claimExpiresAtMs`,
+  `expiresAtMs`, `removedAtMs`, `announcedAtMs`, `failedAtMs`, `wentOfflineAtMs`, `claimedAtMs`
+  and `refusedAtMs`; the heartbeat's `turn` becomes `turnServers`, a signal's and a realm sign-in's
+  `tag` becomes `realmTag`, a locate hash's `uses` becomes `usesAllowed`, a dead end's try's
+  `ended` becomes `ending`, and a relay's announcement's `at` becomes `announcedAtMs`. For one
+  release each body is sent under both names, the same value under each, and read under either,
+  the new first (`discoveryproto/older_names.go`), so a peer of either release reads it; the older
+  names then go in a change of their own (D786 §5).
 - **A break is a new major** (`/core/v2`).
 - **The window is promised from the public launch** (D292 §3), as D273 §7 states it: a major is
   served while it is one of the two before the newest, and in any case for at least six months after

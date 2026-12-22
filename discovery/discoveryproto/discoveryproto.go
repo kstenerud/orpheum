@@ -82,12 +82,12 @@ type EnrolRequest struct {
 	Signature []byte `json:"signature"`
 }
 
-// EnrolResponse is the pending core's id and the code its owner claims it by, until ClaimExpiresAt
-// (Unix milliseconds).
+// EnrolResponse is the pending core's id and the code its owner claims it by, until
+// ClaimExpiresAtMs (Unix milliseconds).
 type EnrolResponse struct {
-	CoreID         string `json:"coreId"`
-	ClaimCode      string `json:"claimCode"`
-	ClaimExpiresAt int64  `json:"claimExpiresAt"`
+	CoreID           string `json:"coreId"`
+	ClaimCode        string `json:"claimCode"`
+	ClaimExpiresAtMs int64  `json:"claimExpiresAtMs"`
 }
 
 // SessionRequest opens a session: the core's id, the instance asking, and its signature over the
@@ -186,13 +186,13 @@ type LinkTokenRequest struct {
 	Name     string `json:"name"`
 }
 
-// LinkTokenResponse is the link token, base64url of 128 random bits, for one use until ExpiresAt
+// LinkTokenResponse is the link token, base64url of 128 random bits, for one use until ExpiresAtMs
 // (Unix ms, a day on), and the account site's page to send the browser to with it. A new token
 // replaces the core's last.
 type LinkTokenResponse struct {
-	Token     string `json:"token"`
-	ExpiresAt int64  `json:"expiresAt"`
-	LinkURL   string `json:"linkUrl"`
+	Token       string `json:"token"`
+	ExpiresAtMs int64  `json:"expiresAtMs"`
+	LinkURL     string `json:"linkUrl"`
 }
 
 // ClaimResponse is a claim taken: the address of the account the core is now its server.
@@ -220,14 +220,14 @@ type StatusResponse struct {
 	// Realm is what a person signs in to the core by at the client's page, the realm its host's
 	// account at the discovery gave it; none at a discovery that has no realms, as the free one an
 	// owner runs (D297 §1).
-	Realm          string `json:"realm,omitempty"`
-	ClaimCode      string `json:"claimCode,omitempty"`
-	ClaimExpiresAt int64  `json:"claimExpiresAt,omitempty"`
+	Realm            string `json:"realm,omitempty"`
+	ClaimCode        string `json:"claimCode,omitempty"`
+	ClaimExpiresAtMs int64  `json:"claimExpiresAtMs,omitempty"`
 	// Account is the address of the account a claimed core is the server of, at a discovery with
-	// accounts (D310 §5); RemovedAt, when a pending core's identity key was removed from an account
+	// accounts (D310 §5); RemovedAtMs, when a pending core's identity key was removed from an account
 	// because another core was claimed for it (D312 §15), in Unix ms.
-	Account   string `json:"account,omitempty"`
-	RemovedAt int64  `json:"removedAt,omitempty"`
+	Account     string `json:"account,omitempty"`
+	RemovedAtMs int64  `json:"removedAtMs,omitempty"`
 	// IsHouseholdsOwnDiscovery is the discovery saying it is a household's own single discovery,
 	// holding this one core, which `orpheum discovery` alone says; absent, as from a hosted service
 	// and every discovery before D638, it is not, and the core never asks it for its recent log
@@ -268,19 +268,19 @@ type ICEServer struct {
 	URLs       []string `json:"urls"`
 	Username   string   `json:"username,omitempty"`
 	Credential string   `json:"credential,omitempty"`
-	// AnnouncedAt is, for a hosted relay a status names, the Unix millisecond of the relay's last
+	// AnnouncedAtMs is, for a hosted relay a status names, the Unix millisecond of the relay's last
 	// announcement as the discovery received it: a core that marked the relay failed takes it back
 	// once this is after the failure (D567 §3). Absent from a discovery older than protocol 1.1.
-	AnnouncedAt int64 `json:"announcedAt,omitempty"`
+	AnnouncedAtMs int64 `json:"announcedAtMs,omitempty"`
 }
 
 // RelayFailure is a hosted relay that gave a core no relayed candidate within its wait (D567 §3):
 // the relay's name, its TURN URLs' host, and the Unix millisecond the core marked it failed. A core
 // sends each in its heartbeats until one is answered; a discovery counts it once by core, name and
-// FailedAt.
+// FailedAtMs.
 type RelayFailure struct {
-	Name     string `json:"name"`
-	FailedAt int64  `json:"failedAt"`
+	Name       string `json:"name"`
+	FailedAtMs int64  `json:"failedAtMs"`
 }
 
 // MaxRelayFailures is the most failures a heartbeat carries: a core keeps the latest for each relay.
@@ -292,7 +292,8 @@ type AddressesRequest struct {
 	OrpheumVersion string      `json:"orpheumVersion"`
 	APIMajor       int         `json:"apiMajor"`
 	Candidates     []Candidate `json:"candidates"`
-	TURN           []ICEServer `json:"turn,omitempty"`
+	// TURNServers are the owner's own TURN servers, passed to the core's clients; once "turn" (D786 §2).
+	TURNServers []ICEServer `json:"turnServers,omitempty"`
 	// KeySalt is the core's key salt, base64url of 16 bytes made once at its first start: what a
 	// person's version-2 away-from-home key is salted by, which the discovery gives a page asking
 	// PathRealmSalt for the core's realm (D527 §2.2).
@@ -387,7 +388,7 @@ const (
 	SignalRealm = "realm"
 	// SignalCopyRefused is the discovery telling the instance it kept that it refused a copy of the
 	// core (RefusalAnotherInstance): Address is the address the copy asked from as the discovery saw
-	// it, an IP address with no port, and At when, in Unix milliseconds. Its OfferID is empty and the
+	// it, an IP address with no port, and RefusedAtMs when, in Unix milliseconds. Its OfferID is empty and the
 	// core sends no reply; a core before D437 ignores it, as it ignores any type it does not know
 	// (D437 §4).
 	SignalCopyRefused = "copyRefused"
@@ -418,18 +419,19 @@ type SignalMessage struct {
 	KeyProof []byte `json:"keyProof,omitempty"`
 	Reason   string `json:"reason,omitempty"`
 	// Person and Ask are a realm sign-in's, on a SignalRealm: who it is for (proof.RealmPerson) and
-	// its proof (proof.RealmAsk); Tag is the core's answer to one (proof.RealmTag), beside PublicKey.
-	Person string `json:"person,omitempty"`
-	Ask    string `json:"ask,omitempty"`
-	Tag    string `json:"tag,omitempty"`
+	// its proof (proof.RealmAsk); RealmTag is the core's answer to one (proof.RealmTag), beside
+	// PublicKey, once "tag" (D786 §2).
+	Person   string `json:"person,omitempty"`
+	Ask      string `json:"ask,omitempty"`
+	RealmTag string `json:"realmTag,omitempty"`
 	// ClientNetwork is, on an offer, the network the client's offer came from as the discovery saw its
 	// source (HouseNetworkOf), "2a0f:5000:1:2::/64"; none when it came over IPv4. The core learns it as
 	// a house network once the offer's connection proves itself from home (D356 §1, §2).
 	ClientNetwork string `json:"clientNetwork,omitempty"`
-	// Address and At are a SignalCopyRefused's: where the refused copy asked from, and when, Unix
-	// milliseconds.
-	Address string `json:"address,omitempty"`
-	At      int64  `json:"at,omitempty"`
+	// Address and RefusedAtMs are a SignalCopyRefused's: where the refused copy asked from, and when
+	// it was refused, Unix milliseconds; once "at" (D786 §1).
+	Address     string `json:"address,omitempty"`
+	RefusedAtMs int64  `json:"refusedAtMs,omitempty"`
 }
 
 // ACMEAccountRequest is the core's ACME account, as its CA named it, which the discovery's CAA at
@@ -449,12 +451,12 @@ type ACMEChallengeRequest struct {
 }
 
 // LocateHash is one link a discovery may find the core by: its secret's hash (link.LocateHash), how
-// many seconds it lives from now, and how many times it may locate, none meaning as often as asked
-// until it ends (the protocol's §3.1; C3).
+// many seconds it lives from now, and UsesAllowed, how many times it may still locate, none meaning
+// as often as asked until it ends (the protocol's §3.1; C3). UsesAllowed was once "uses" (D786 §2).
 type LocateHash struct {
 	Hash             string `json:"hash"`
 	ExpiresInSeconds int64  `json:"expiresInSeconds"`
-	Uses             int    `json:"uses,omitempty"`
+	UsesAllowed      int    `json:"usesAllowed,omitempty"`
 }
 
 // LocateHashesRequest is every link a discovery may find the core by; any it held and this does not

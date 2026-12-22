@@ -34,8 +34,9 @@ const (
 
 // EnrolKey is the live key, kept as its SHA-256 verifier only, never the key itself (D194).
 type EnrolKey struct {
-	Verifier  []byte `json:"verifier"`
-	ExpiresAt int64  `json:"expiresAt"`
+	Verifier []byte `json:"verifier"`
+	// ExpiresAtMs is when the key stops claiming, Unix ms.
+	ExpiresAtMs int64 `json:"expiresAtMs"`
 	// WrongTries is the wrong keys tried while it lives; at keyTries it is spent.
 	WrongTries int `json:"wrongTries,omitempty"`
 }
@@ -51,7 +52,7 @@ func MakeKey(store Store, now time.Time, random io.Reader) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("write a key: %w", err)
 	}
-	kept := &EnrolKey{Verifier: keyVerifier(key), ExpiresAt: now.Add(keyLasts).UnixMilli()}
+	kept := &EnrolKey{Verifier: keyVerifier(key), ExpiresAtMs: now.Add(keyLasts).UnixMilli()}
 	err = store.Update(func(record *Record) error {
 		record.Key = kept
 		return nil
@@ -87,7 +88,7 @@ func (discovery *Discovery) claimByKey(writer http.ResponseWriter, request *http
 		switch {
 		case held == nil || held.State != discoveryproto.StatePending:
 			return ErrNotPending
-		case live == nil || !now.Before(time.UnixMilli(live.ExpiresAt)):
+		case live == nil || !now.Before(time.UnixMilli(live.ExpiresAtMs)):
 			return errNoLiveKey
 		case readErr != nil || subtle.ConstantTimeCompare(live.Verifier, keyVerifier(typed)) != 1:
 			live.WrongTries++
@@ -97,7 +98,7 @@ func (discovery *Discovery) claimByKey(writer http.ResponseWriter, request *http
 			isWrong = true
 			return nil
 		}
-		held.State, held.ClaimCode, held.ClaimExpiresAt = discoveryproto.StateClaimed, "", 0
+		held.State, held.ClaimCode, held.ClaimExpiresAtMs = discoveryproto.StateClaimed, "", 0
 		record.Key = nil
 		return nil
 	})

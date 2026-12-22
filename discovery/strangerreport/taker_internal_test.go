@@ -84,7 +84,7 @@ func TestTaker_EachReportKeptIsALineOfTheCurrentFile(t *testing.T) {
 	}
 	var report Report
 	if err := json.Unmarshal(lines[2], &report); err != nil || report.Message != "2" || report.Page != "/" ||
-		!report.At.Equal(clockAt) {
+		report.ReceivedAtMs != clockAt.UnixMilli() {
 		t.Errorf("the last line is %s (%v)", lines[2], err)
 	}
 	info, err := folder.Stat(CurrentFile)
@@ -168,6 +168,27 @@ func TestTaker_OnlyTheNewestAreKept(t *testing.T) {
 	}
 	if len(reports) != 50 || reports[0].Message != "5" || reports[49].Message != "54" {
 		t.Errorf("kept %d, the oldest %q", len(reports), reports[0].Message)
+	}
+}
+
+// A report a taker before D786 kept, its time under "at" as a date string, reads back as received
+// then, as one kept since, under "receivedAtMs", does (D786 §4, D783 §7).
+func TestTaker_AReportKeptBeforeTheRenameReadsBack(t *testing.T) {
+	t.Parallel()
+	folder := temporaryFolder(t)
+	clockAt := time.Date(2026, time.November, 29, 12, 0, 0, 0, time.UTC)
+	lines := `{"at":"2026-11-29T11:00:00Z","code":"unknown","message":"older","page":"/"}` + "\n" +
+		`{"receivedAtMs":1796386500000,"code":"unknown","message":"newer","page":"/"}` + "\n"
+	if err := folder.WriteFile(CurrentFile, []byte(lines), fileMode); err != nil {
+		t.Fatal(err)
+	}
+	reports, err := takerAt(t, folder, &clockAt).Newest(10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	olderAt := time.Date(2026, time.November, 29, 11, 0, 0, 0, time.UTC).UnixMilli()
+	if len(reports) != 2 || reports[0].ReceivedAtMs != olderAt || reports[1].ReceivedAtMs != 1796386500000 {
+		t.Errorf("kept %+v; want the older received at %d and the newer at 1796386500000", reports, olderAt)
 	}
 }
 

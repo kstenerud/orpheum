@@ -85,7 +85,7 @@ func TestAnnounce_TestsItselfAndPostsASignedAnnouncementEachMinute(t *testing.T)
 			t.Fatalf("round %d: a %s of %s: %v; want a POST signed under the discovery's secret", round,
 				got.method, got.body, err)
 		}
-		if announcement.Name != "relay.test" || announcement.At != stage.clock.Now().UnixMilli() {
+		if announcement.Name != "relay.test" || announcement.AnnouncedAtMs != stage.clock.Now().UnixMilli() {
 			t.Errorf("round %d: %+v; want relay.test at %d", round, announcement, stage.clock.Now().UnixMilli())
 		}
 		if !stage.clock.AwaitArmed(patiently(t), armedTimers) {

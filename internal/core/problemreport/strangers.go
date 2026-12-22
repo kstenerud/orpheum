@@ -80,7 +80,7 @@ func gatherStrangers(newest func(most int) ([]strangerreport.Report, error)) *ga
 	gathered := &gatheredStrangers{Reports: make([]gatheredStranger, 0, len(reports))}
 	for _, each := range reports {
 		gathered.Reports = append(gathered.Reports, gatheredStranger{
-			KeptAtMs: each.At.UnixMilli(), Code: each.Code, Message: each.Message, Page: each.Page,
+			KeptAtMs: each.ReceivedAtMs, Code: each.Code, Message: each.Message, Page: each.Page,
 			Version: each.Version, Trace: each.Trace,
 		})
 	}
@@ -96,7 +96,7 @@ func (gathered *gatheredStrangers) strangers() *Strangers {
 	kept := &Strangers{Absent: gathered.Absent}
 	for _, each := range gathered.Reports {
 		kept.Reports = append(kept.Reports, strangerreport.Report{
-			At: time.UnixMilli(each.KeptAtMs).UTC(), Code: each.Code, Message: each.Message, Page: each.Page,
+			ReceivedAtMs: each.KeptAtMs, Code: each.Code, Message: each.Message, Page: each.Page,
 			Version: each.Version, Trace: each.Trace,
 		})
 	}
@@ -123,8 +123,9 @@ func (builder *builder) strangers(kept *Strangers) *strangersModel {
 	built := &strangersModel{absent: builder.freeText(kept.Absent)}
 	for _, each := range kept.Reports {
 		built.reports = append(built.reports, strangerModel{
-			at: each.At, code: each.Code, version: each.Version, message: builder.freeText(each.Message),
-			page: builder.freeText(each.Page), traced: builder.freeText(strangerreport.TraceText(each.Trace)),
+			at: time.UnixMilli(each.ReceivedAtMs).UTC(), code: each.Code, version: each.Version,
+			message: builder.freeText(each.Message), page: builder.freeText(each.Page),
+			traced: builder.freeText(strangerreport.TraceText(each.Trace)),
 		})
 	}
 	return built

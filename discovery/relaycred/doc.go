@@ -22,6 +22,10 @@
 //     base64 over its body, and one under another secret, of a changed body or more than
 //     AnnouncementSkew from the reader's clock is refused. Enforced by
 //     TestReadAnnouncement_ReadsASignedOneWithinTwoMinutesAndRefusesAnythingElse.
+//   - An announcement is sent with its instant under announcedAtMs and, for one release, under its
+//     older at too, and one signed under either reads; the signature covers the body's bytes as
+//     sent, so the keys it holds do not matter to it (D786 §3).
+//     TestReadAnnouncement_ReadsOneSignedUnderEitherName.
 //   - The relay's own household, SelfTestHousehold, is a household's name and none a discovery
 //     makes. Enforced by TestSelfTestHousehold_IsAHouseholdNoDiscoveryNames.
 //   - Imports nothing from internal/ and no TURN library. Enforced by

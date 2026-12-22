@@ -60,7 +60,7 @@ func (discovery *Discovery) realmSignIn(writer http.ResponseWriter, request *htt
 	}
 	answer(writer, discoveryproto.ClientRealmResponse{
 		LocateResponse: discoveryproto.LocateResponse{PathsResponse: paths, BootstrapToken: token},
-		PublicKey:      answered.PublicKey, Tag: answered.Tag,
+		PublicKey:      answered.PublicKey, RealmTag: answered.Tag,
 	})
 }
 

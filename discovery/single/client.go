@@ -199,12 +199,12 @@ func (discovery *Discovery) pathsFor(
 	}
 	if held.Addresses != nil {
 		paths.APIMajor = held.Addresses.APIMajor
-		paths.ICEServers = append(paths.ICEServers, held.Addresses.TURN...)
+		paths.ICEServers = append(paths.ICEServers, held.Addresses.TURNServers...)
 	}
 	if isOnline, since := discovery.signal.Standing(); !isOnline {
 		paths.State = discoveryproto.CoreOffline
 		if !since.IsZero() {
-			paths.OfflineSince = since.UnixMilli()
+			paths.WentOfflineAtMs = since.UnixMilli()
 		}
 	}
 	return paths, true
@@ -297,7 +297,7 @@ func deadEndWord(word string) string {
 func deadEndReasonAttrs(asked discoveryproto.DeadEndRequest, remoteAddress string) []any {
 	tried := make([]string, 0, min(len(asked.Tried), discoveryproto.MaxDeadEndTries))
 	for _, each := range asked.Tried[:min(len(asked.Tried), discoveryproto.MaxDeadEndTries)] {
-		tried = append(tried, deadEndWord(each.Kind)+":"+deadEndWord(each.Ended))
+		tried = append(tried, deadEndWord(each.Kind)+":"+deadEndWord(each.Ending))
 	}
 	seenOver := "unknown"
 	if prefix := prefixOf(remoteAddress); strings.Contains(prefix, ":") {

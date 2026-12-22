@@ -44,7 +44,7 @@ func answerRealms(t *testing.T, built clientStage) {
 				proof.VerifyRealmAsk(realmKey, "karlnas", asked.Person, asked.Ask) {
 				reply = discoveryproto.SignalMessage{
 					Type: discoveryproto.SignalRealm, OfferID: asked.OfferID, PublicKey: []byte("the core's key"),
-					Tag: "the core's tag",
+					RealmTag: "the core's tag",
 				}
 			}
 			if asked.Type == discoveryproto.SignalOffer {
@@ -85,7 +85,7 @@ func TestRealmSignIn_ARightOneIsTheCoresPathsKeyAndTagAndItsOffersGoUnderThePers
 	if code, refusal := built.ask(t, discoveryproto.PathRealmSignIn, karlsSignIn(), &answered); code != http.StatusOK {
 		t.Fatalf("karl's sign-in answered %d %q", code, refusal)
 	}
-	if answered.CoreID != built.coreID || answered.BootstrapToken == "" || answered.Tag != "the core's tag" ||
+	if answered.CoreID != built.coreID || answered.BootstrapToken == "" || answered.RealmTag != "the core's tag" ||
 		string(answered.PublicKey) != "the core's key" {
 		t.Errorf("karl's sign-in gave %+v; want the core's paths, a bootstrap token, its key and its tag", answered)
 	}

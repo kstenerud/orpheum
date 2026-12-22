@@ -153,7 +153,7 @@ func TestSignal_TheServingCoreSaysACopyWasRefused(t *testing.T) {
 	})
 	refusedAt := time.Date(2026, 11, 6, 9, 30, 0, 0, time.UTC)
 	built.fake.signals <- discoveryproto.SignalMessage{
-		Type: discoveryproto.SignalCopyRefused, Address: "203.0.113.7", At: refusedAt.UnixMilli(),
+		Type: discoveryproto.SignalCopyRefused, Address: "203.0.113.7", RefusedAtMs: refusedAt.UnixMilli(),
 	}
 	line := log.AwaitEvent(t, "copyRefused")
 	status := built.service.Status()

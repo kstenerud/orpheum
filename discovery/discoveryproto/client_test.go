@@ -37,14 +37,16 @@ func TestIsRealm_AMasterOfFiveToThirtyTwoAndASubrealmAfterOneDot(t *testing.T) {
 	}
 }
 
-// A realm sign-in's answer says when its core was claimed under "claimedAt", the key the SDK's
-// realm.ts reads to date the warning that the realm's server changed, and says nothing when the
-// discovery does not know, which the page reads as no date (D312 §2).
+// A realm sign-in's answer says when its core was claimed under "claimedAtMs", and for one release
+// "claimedAt" too, the keys the SDK's realm.ts reads to date the warning that the realm's server
+// changed, and says nothing when the discovery does not know, which the page reads as no date
+// (D312 §2, D786 §3).
 func TestClientRealmResponse_SaysWhenItsCoreWasClaimedUnderTheKeyThePageReads(t *testing.T) {
 	t.Parallel()
-	dated, err := json.Marshal(ClientRealmResponse{ClaimedAt: 1760000000000})
-	if err != nil || !strings.Contains(string(dated), `"claimedAt":1760000000000`) {
-		t.Errorf("a claimed core's answer = %s, %v; want claimedAt", dated, err)
+	dated, err := json.Marshal(ClientRealmResponse{ClaimedAtMs: 1760000000000})
+	if err != nil || !strings.Contains(string(dated), `"claimedAtMs":1760000000000`) ||
+		!strings.Contains(string(dated), `"claimedAt":1760000000000`) {
+		t.Errorf("a claimed core's answer = %s, %v; want claimedAtMs and claimedAt", dated, err)
 	}
 	undated, err := json.Marshal(ClientRealmResponse{})
 	if err != nil || strings.Contains(string(undated), "claimedAt") {
@@ -58,14 +60,15 @@ func TestDeadEndRequest_TheReasonRoundTrips(t *testing.T) {
 	sent := DeadEndRequest{
 		PathsRequest: PathsRequest{Locator: "a-locator"},
 		IPv6:         HasIPv6No, Cause: DeadEndCauseNoIPv6,
-		Tried: []DeadEndTry{{Kind: PathKindIPv6, Ended: "unreachable"}, {Kind: PathKindWebRTC, Ended: "failed"}},
+		Tried: []DeadEndTry{{Kind: PathKindIPv6, Ending: "unreachable"}, {Kind: PathKindWebRTC, Ending: "failed"}},
 	}
 	encoded, err := json.Marshal(sent)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const want = `{"locator":"a-locator","ipv6":"no",` +
-		`"tried":[{"kind":"ipv6","ended":"unreachable"},{"kind":"webrtc","ended":"failed"}],"cause":"noIpv6"}`
+		`"tried":[{"kind":"ipv6","ending":"unreachable","ended":"unreachable"},` +
+		`{"kind":"webrtc","ending":"failed","ended":"failed"}],"cause":"noIpv6"}`
 	if string(encoded) != want {
 		t.Errorf("the reason encodes as %s; want %s", encoded, want)
 	}

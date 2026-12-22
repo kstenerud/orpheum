@@ -144,7 +144,7 @@ func (signal *Signal) CopyRefused(ctx context.Context, address string, when time
 		return ErrCoreNotConnected
 	}
 	message := discoveryproto.SignalMessage{
-		Type: discoveryproto.SignalCopyRefused, Address: address, At: when.UnixMilli(),
+		Type: discoveryproto.SignalCopyRefused, Address: address, RefusedAtMs: when.UnixMilli(),
 	}
 	if err := wsjson.Write(ctx, connection, message); err != nil {
 		return fmt.Errorf("tell the core a copy was refused: %w", err)
@@ -238,7 +238,7 @@ func (signal *Signal) Realm(ctx context.Context, person, ask string) (RealmAnswe
 	if err != nil {
 		return RealmAnswer{}, err
 	}
-	return RealmAnswer{PublicKey: reply.PublicKey, Tag: reply.Tag}, nil
+	return RealmAnswer{PublicKey: reply.PublicKey, Tag: reply.RealmTag}, nil
 }
 
 // pass sends message to the core under a new id and waits for its reply of type taken: at once

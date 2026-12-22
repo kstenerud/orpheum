@@ -91,11 +91,12 @@ type RealmSaltResponse struct {
 type ClientRealmResponse struct {
 	LocateResponse
 	PublicKey []byte `json:"publicKey"`
-	Tag       string `json:"tag"`
-	// ClaimedAt is when the realm's core was claimed for its account, Unix ms, 0 when the discovery
+	// RealmTag is the core's tag (proof.RealmTag), once "tag" (D786 §2).
+	RealmTag string `json:"realmTag"`
+	// ClaimedAtMs is when the realm's core was claimed for its account, Unix ms, 0 when the discovery
 	// does not say: a page that remembers another core for the realm says since when it changed
-	// (D312 §2). The tag does not cover it; it only dates the warning.
-	ClaimedAt int64 `json:"claimedAt,omitempty"`
+	// (D312 §2). The tag does not cover it; it only dates the warning. Once "claimedAt".
+	ClaimedAtMs int64 `json:"claimedAtMs,omitempty"`
 }
 
 // PathsRequest names the core by what the device holds: its locator, which the core handed it, or the
@@ -139,11 +140,12 @@ type PathsResponse struct {
 	CoreID   string    `json:"coreId"`
 	APIMajor int       `json:"apiMajor"`
 	State    CoreState `json:"state"`
-	// OfflineSince is when the core went offline, Unix ms; 0 while it is online.
-	OfflineSince int64       `json:"offlineSince,omitempty"`
-	ClientPrefix string      `json:"clientPrefix"`
-	Paths        []Path      `json:"paths"`
-	ICEServers   []ICEServer `json:"iceServers"`
+	// WentOfflineAtMs is when the core went offline, Unix ms; 0 while it is online. Once
+	// "offlineSince" (D786 §1).
+	WentOfflineAtMs int64       `json:"wentOfflineAtMs,omitempty"`
+	ClientPrefix    string      `json:"clientPrefix"`
+	Paths           []Path      `json:"paths"`
+	ICEServers      []ICEServer `json:"iceServers"`
 	// IPv6Probe is an https URL of a name with only an AAAA record, which the page fetches during its
 	// first race to tell a network with no IPv6 from IPv6 that got no answer (D398 §7, the owner's
 	// agreement of 2026-11-03): an answer of any status means IPv6, a failure within about a second
@@ -171,8 +173,9 @@ type DeadEndRequest struct {
 // PathKindWebRTC) and how it ended, as the web client's DirectEnding names it ("noAnswer",
 // "unreachable", "refused", "notWaited", "answered"), or "failed" for WebRTC.
 type DeadEndTry struct {
-	Kind  string `json:"kind"`
-	Ended string `json:"ended"`
+	Kind string `json:"kind"`
+	// Ending is how the try ended; once "ended" (D786 §2).
+	Ending string `json:"ending"`
 }
 
 // The HasIPv6 values: the page knows its network has IPv6, knows it has none, or cannot tell (D398 §1).

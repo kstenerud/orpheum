@@ -308,8 +308,8 @@ func (service *Service) watchHealth(ctx context.Context, connection *websocket.C
 // one serves: where it asked from, and when (D437 §4).
 func (service *Service) copyRefused(ctx context.Context, said discoveryproto.SignalMessage) {
 	refusedAt := service.parts.Clock.Now()
-	if said.At > 0 {
-		refusedAt = time.UnixMilli(said.At)
+	if said.RefusedAtMs > 0 {
+		refusedAt = time.UnixMilli(said.RefusedAtMs)
 	}
 	service.mutex.Lock()
 	service.status.CopyRefusedFrom, service.status.CopyRefusedAt = said.Address, refusedAt
@@ -440,7 +440,7 @@ func (service *Service) askStandingSoon() bool {
 // ReportRelayFailuresWith, D567 §3). It waits on nothing: the answer that found the failure is on its
 // way. A relay already waiting keeps its latest failure alone.
 func (service *Service) ReportRelayFailure(ctx context.Context, failure rtcapi.RelayFailure) {
-	reported := discoveryproto.RelayFailure{Name: failure.Name, FailedAt: failure.At.UnixMilli()}
+	reported := discoveryproto.RelayFailure{Name: failure.Name, FailedAtMs: failure.At.UnixMilli()}
 	service.mutex.Lock()
 	service.relayFailures = slices.DeleteFunc(service.relayFailures, func(held discoveryproto.RelayFailure) bool {
 		return held.Name == reported.Name

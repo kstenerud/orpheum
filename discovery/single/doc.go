@@ -39,6 +39,11 @@
 //     by TestSession_TheLastHolderIsAdmittedAtOnceAndAnotherWaitsItsWindow and
 //     TestSession_TheLastHolderOutlivesARestartAndItsWindowCountsFromIt.
 //
+//   - A record written before D786, its instants under their older names (claimExpiresAt,
+//     lastSeenAt, a key's expiresAt), reads as the same record and is written back under the new
+//     names alone (D786 §4, D783 §7). Enforced by
+//     TestFileStore_ARecordWrittenBeforeTheRenameReadsAndIsWrittenUnderTheNewNames.
+//
 //   - A session for a core it does not hold is refused saying to enrol again. Enforced by
 //     TestSession_ForACoreItDoesNotHoldSaysToEnrolAgain.
 //

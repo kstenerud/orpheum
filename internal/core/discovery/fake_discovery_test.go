@@ -375,7 +375,9 @@ func (fake *fakeDiscovery) serveHTTP(writer http.ResponseWriter, request *http.R
 		}
 		fake.publicKey, fake.state, fake.refusal = enrol.PublicKey, discoveryproto.StatePending, nil
 		fake.enrolCount++
-		fake.answer(writer, discoveryproto.EnrolResponse{CoreID: fakeCoreID, ClaimCode: "abcd-efgh", ClaimExpiresAt: 1})
+		fake.answer(writer, discoveryproto.EnrolResponse{
+			CoreID: fakeCoreID, ClaimCode: "abcd-efgh", ClaimExpiresAtMs: 1,
+		})
 	case "POST /session":
 		var opened discoveryproto.SessionRequest
 		fake.read(request, &opened)
@@ -415,7 +417,7 @@ func (fake *fakeDiscovery) serveSigned(writer http.ResponseWriter, request *http
 		fake.answer(writer, discoveryproto.StatusResponse{
 			State: fake.state, Zone: fakeZone, ICEServers: []discoveryproto.ICEServer{{URLs: []string{fakeSTUN}}},
 			Realm:   fake.realm,
-			Account: fake.account, RemovedAt: fake.removedAt, IsHouseholdsOwnDiscovery: fake.isHouseholdsOwn,
+			Account: fake.account, RemovedAtMs: fake.removedAt, IsHouseholdsOwnDiscovery: fake.isHouseholdsOwn,
 		})
 	case "POST /claim":
 		fake.claimByKey(writer, request)
@@ -675,7 +677,7 @@ func (fake *fakeDiscovery) linkToken(writer http.ResponseWriter, request *http.R
 	if page == "" {
 		page = "https://account.orpheum-core.example/link?token=a-link-token"
 	}
-	fake.answer(writer, discoveryproto.LinkTokenResponse{Token: "a-link-token", ExpiresAt: 1, LinkURL: page})
+	fake.answer(writer, discoveryproto.LinkTokenResponse{Token: "a-link-token", ExpiresAtMs: 1, LinkURL: page})
 }
 
 // labelOf is a key's label as the discovery reads it from the wire; "" for bytes that are no key,

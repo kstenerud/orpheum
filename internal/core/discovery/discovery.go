@@ -455,7 +455,7 @@ func (service *Service) enrol(ctx context.Context, opened held) (Status, error) 
 	was := service.status
 	service.status = Status{
 		Issuer: issuer, BaseURL: baseURL, CoreID: enrolled.CoreID, State: discoveryproto.StatePending,
-		ClaimCode: enrolled.ClaimCode, ClaimExpiresAt: time.UnixMilli(enrolled.ClaimExpiresAt),
+		ClaimCode: enrolled.ClaimCode, ClaimExpiresAt: time.UnixMilli(enrolled.ClaimExpiresAtMs),
 		DeprecatedUntil: service.status.DeprecatedUntil, // what this connect's calls were told
 	}
 	wasHeld := service.held
@@ -609,14 +609,14 @@ func (service *Service) askStatus(ctx context.Context, status Status) time.Durat
 	service.status.Realm, service.status.Account = answered.Realm, answered.Account
 	service.status.IsStatedHouseholdsOwn = answered.IsHouseholdsOwnDiscovery
 	service.status.RemovedAt = time.Time{}
-	if answered.RemovedAt != 0 {
-		service.status.RemovedAt = time.UnixMilli(answered.RemovedAt)
+	if answered.RemovedAtMs != 0 {
+		service.status.RemovedAt = time.UnixMilli(answered.RemovedAtMs)
 	}
 	service.failures, service.isUnreachable = 0, false
 	service.status.ClaimCode, service.status.ClaimExpiresAt = answered.ClaimCode, time.Time{}
 	service.status.ICEServers = answered.ICEServers
 	if answered.ClaimCode != "" {
-		service.status.ClaimExpiresAt = time.UnixMilli(answered.ClaimExpiresAt)
+		service.status.ClaimExpiresAt = time.UnixMilli(answered.ClaimExpiresAtMs)
 	}
 	service.mutex.Unlock()
 	service.changed(ctx, was, answered)
@@ -716,7 +716,7 @@ func (service *Service) heartbeat(ctx context.Context, status Status) time.Durat
 		request.KeySalt = base64.RawURLEncoding.EncodeToString(service.parts.KeySalt)
 	}
 	if service.parts.TURN != nil {
-		request.TURN = service.parts.TURN(ctx)
+		request.TURNServers = service.parts.TURN(ctx)
 	}
 	if service.parts.ProbeNonce != nil {
 		nonce, err := service.parts.ProbeNonce()

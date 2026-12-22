@@ -21,13 +21,13 @@ type Core struct {
 	ID        string               `json:"id"`
 	PublicKey []byte               `json:"publicKey"`
 	State     discoveryproto.State `json:"state"`
-	// ClaimCode is the code its owner claims it by while it is pending, until ClaimExpiresAt (Unix
+	// ClaimCode is the code its owner claims it by while it is pending, until ClaimExpiresAtMs (Unix
 	// ms).
-	ClaimCode      string `json:"claimCode,omitempty"`
-	ClaimExpiresAt int64  `json:"claimExpiresAt,omitempty"`
-	// Addresses is its last heartbeat, and LastSeenAt when it came (Unix ms); none before the first.
-	Addresses  *discoveryproto.AddressesRequest `json:"addresses,omitempty"`
-	LastSeenAt int64                            `json:"lastSeenAt,omitempty"`
+	ClaimCode        string `json:"claimCode,omitempty"`
+	ClaimExpiresAtMs int64  `json:"claimExpiresAtMs,omitempty"`
+	// Addresses is its last heartbeat, and LastSeenAtMs when it came (Unix ms); none before the first.
+	Addresses    *discoveryproto.AddressesRequest `json:"addresses,omitempty"`
+	LastSeenAtMs int64                            `json:"lastSeenAtMs,omitempty"`
 	// HolderInstallationID is the installation that last held its realm, admitted at once when it
 	// asks again; empty while none has, or the last was a core before D437 (D437 §5).
 	HolderInstallationID string `json:"holderInstallationId,omitempty"`
@@ -46,6 +46,45 @@ type Record struct {
 	// Key is the live key the core is claimed by, which `orpheum discovery key` made; none while none
 	// lives.
 	Key *EnrolKey `json:"key,omitempty"`
+}
+
+// UnmarshalJSON reads the core as the record holds it, or as a discovery before D786 kept it, its
+// claim's expiry as claimExpiresAt and its last heartbeat's time as lastSeenAt (D786 §4, D783 §7):
+// the next write keeps them under their new names alone. The older reading goes after one release.
+func (core *Core) UnmarshalJSON(data []byte) error {
+	type written Core
+	var read struct {
+		written
+		// Older name: read once from a record written before D786; it goes after one release.
+		ClaimExpiresAt *int64 `json:"claimExpiresAt"`
+		// Older name: read once from a record written before D786; it goes after one release.
+		LastSeenAt *int64 `json:"lastSeenAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read the discovery's core: %w", err)
+	}
+	*core = Core(read.written)
+	core.ClaimExpiresAtMs = strictjson.WrittenOrOlder(core.ClaimExpiresAtMs, read.ClaimExpiresAt)
+	core.LastSeenAtMs = strictjson.WrittenOrOlder(core.LastSeenAtMs, read.LastSeenAt)
+	return nil
+}
+
+// UnmarshalJSON reads the live key as the record holds it, or as a discovery before D786 kept it,
+// its expiry as expiresAt (D786 §4, D783 §7): the next write keeps it as expiresAtMs alone. The older
+// reading goes after one release.
+func (key *EnrolKey) UnmarshalJSON(data []byte) error {
+	type written EnrolKey
+	var read struct {
+		written
+		// Older name: read once from a record written before D786; it goes after one release.
+		ExpiresAt *int64 `json:"expiresAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read the discovery's key: %w", err)
+	}
+	*key = EnrolKey(read.written)
+	key.ExpiresAtMs = strictjson.WrittenOrOlder(key.ExpiresAtMs, read.ExpiresAt)
+	return nil
 }
 
 // Store keeps the record. Update changes it under a lock, read and written whole; the server and

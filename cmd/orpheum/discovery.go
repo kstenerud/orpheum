@@ -437,12 +437,12 @@ func logActivation(logger *slog.Logger) func(context.Context, auth.Activation) {
 // protocol 1.1 (D567 §3).
 func relayAnnouncedAt(servers []discoveryproto.ICEServer, name string) (time.Time, bool) {
 	for _, server := range servers {
-		if server.AnnouncedAt <= 0 {
+		if server.AnnouncedAtMs <= 0 {
 			continue
 		}
 		for _, each := range server.URLs {
 			if rtcapi.RelayName(each) == name {
-				return time.UnixMilli(server.AnnouncedAt), true
+				return time.UnixMilli(server.AnnouncedAtMs), true
 			}
 		}
 	}

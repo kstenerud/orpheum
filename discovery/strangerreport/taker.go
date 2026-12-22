@@ -101,12 +101,36 @@ var ErrNoFolder = errors.New("a stranger's report taker needs a folder")
 
 // Report is a stranger's report as kept (D590 §3), its sender not known.
 type Report struct {
-	At      time.Time    `json:"at"`
-	Code    string       `json:"code"`
-	Message string       `json:"message,omitempty"`
-	Page    string       `json:"page"`
-	Version string       `json:"version,omitempty"`
-	Trace   []TraceEntry `json:"trace,omitempty"`
+	// ReceivedAtMs is when the taker received it, Unix ms.
+	ReceivedAtMs int64        `json:"receivedAtMs"`
+	Code         string       `json:"code"`
+	Message      string       `json:"message,omitempty"`
+	Page         string       `json:"page"`
+	Version      string       `json:"version,omitempty"`
+	Trace        []TraceEntry `json:"trace,omitempty"`
+}
+
+// UnmarshalJSON reads a report as it is kept, or as a taker before D786 kept it, its time then at,
+// a date string (D786 §4, D783 §7): what is written next keeps receivedAtMs alone. The older reading
+// goes after one release.
+func (report *Report) UnmarshalJSON(data []byte) error {
+	type written Report
+	var read struct {
+		written
+		// Older name: read once from a file written before D786; it goes after one release.
+		At *time.Time `json:"at"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a stranger's report: %w", err)
+	}
+	*report = Report(read.written)
+	var olderMs *int64
+	if read.At != nil {
+		atMs := read.At.UnixMilli()
+		olderMs = &atMs
+	}
+	report.ReceivedAtMs = strictjson.WrittenOrOlder(report.ReceivedAtMs, olderMs)
+	return nil
 }
 
 // body is a report as a sender writes it: only these fields, each in its form.
@@ -219,7 +243,8 @@ func (taker *Taker) reportOf(site string, body []byte, now time.Time) (Report, b
 		return Report{}, false
 	}
 	return Report{
-		At: now, Code: sent.Code, Message: sent.Message, Page: sent.Page, Version: sent.Version, Trace: sent.Trace,
+		ReceivedAtMs: now.UnixMilli(), Code: sent.Code, Message: sent.Message, Page: sent.Page,
+		Version: sent.Version, Trace: sent.Trace,
 	}, true
 }
 

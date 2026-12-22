@@ -57,7 +57,7 @@ func newClientStageWithRealm(t *testing.T, realm string) clientStage {
 	if status := built.call(t, http.MethodPut, discoveryproto.PathLocateHashes, token,
 		discoveryproto.LocateHashesRequest{Hashes: []discoveryproto.LocateHash{
 			{Hash: locateHash(everyUseSecret), ExpiresInSeconds: 3600},
-			{Hash: locateHash(oneUseSecret), ExpiresInSeconds: 3600, Uses: 1},
+			{Hash: locateHash(oneUseSecret), ExpiresInSeconds: 3600, UsesAllowed: 1},
 		}}, nil); status != http.StatusNoContent {
 		t.Fatalf("registering the links answered %d", status)
 	}
@@ -233,8 +233,9 @@ func TestPaths_ALocatorOrALiveBootstrapTokenFindsTheCoreAndSaysHowItStands(t *te
 	built.dial(t, built.token)
 	built.logs.AwaitLine(t, "the core's signalling connected")
 	if status, _ := built.ask(t, discoveryproto.PathPaths, discoveryproto.PathsRequest{Locator: aLocator},
-		&paths); status != http.StatusOK || paths.State != discoveryproto.CoreOnline || paths.OfflineSince != 0 {
-		t.Errorf("with its signalling connected the core is %q since %d; want online", paths.State, paths.OfflineSince)
+		&paths); status != http.StatusOK || paths.State != discoveryproto.CoreOnline || paths.WentOfflineAtMs != 0 {
+		t.Errorf("with its signalling connected the core is %q since %d; want online",
+			paths.State, paths.WentOfflineAtMs)
 	}
 	built.advance(bootstrapLasts)
 	for name, asked := range map[string]discoveryproto.PathsRequest{
@@ -451,9 +452,9 @@ func TestDeadEnd_LogsWhyAsThePageJudgedItAndCountsAnOldBody(t *testing.T) {
 		PathsRequest: discoveryproto.PathsRequest{Locator: aLocator},
 		IPv6:         discoveryproto.HasIPv6No, Cause: discoveryproto.DeadEndCauseNoIPv6,
 		Tried: []discoveryproto.DeadEndTry{
-			{Kind: discoveryproto.PathKindIPv6, Ended: "unreachable"},
-			{Kind: discoveryproto.PathKindWebRTC, Ended: "failed"},
-			{Kind: "a stranger's\nwords", Ended: "failed"},
+			{Kind: discoveryproto.PathKindIPv6, Ending: "unreachable"},
+			{Kind: discoveryproto.PathKindWebRTC, Ending: "failed"},
+			{Kind: "a stranger's\nwords", Ending: "failed"},
 		},
 	}
 	if status, code := built.ask(t, discoveryproto.PathDeadEnd, why, &nothing); status != http.StatusNoContent {
@@ -490,7 +491,7 @@ func TestDeadEnd_LogsASecureConnectionThatNeverCompletedAsItsCause(t *testing.T)
 	why := discoveryproto.DeadEndRequest{
 		PathsRequest: discoveryproto.PathsRequest{Locator: aLocator},
 		IPv6:         discoveryproto.HasIPv6Yes, Cause: discoveryproto.DeadEndCauseSecureUnfinished,
-		Tried: []discoveryproto.DeadEndTry{{Kind: discoveryproto.PathKindWebRTC, Ended: "failed"}},
+		Tried: []discoveryproto.DeadEndTry{{Kind: discoveryproto.PathKindWebRTC, Ending: "failed"}},
 	}
 	if status, code := built.ask(t, discoveryproto.PathDeadEnd, why, &nothing); status != http.StatusNoContent {
 		t.Fatalf("a dead end with its reason answered %d %q", status, code)

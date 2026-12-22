@@ -143,7 +143,7 @@ func (built *stage) awaitCopyRefused(t *testing.T, served <-chan discoveryproto.
 	select {
 	case told := <-served:
 		if told.Type != discoveryproto.SignalCopyRefused || told.Address != "127.0.0.1" ||
-			told.At != built.clock().UnixMilli() {
+			told.RefusedAtMs != built.clock().UnixMilli() {
 			t.Errorf("the serving core was told %+v; want copyRefused from 127.0.0.1 now", told)
 		}
 	case <-t.Context().Done():

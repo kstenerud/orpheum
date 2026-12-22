@@ -20,7 +20,7 @@ func TestReadAnnouncement_ReadsASignedOneWithinTwoMinutesAndRefusesAnythingElse(
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"name":"relay.example","at":` + "1795780800000" + `}`; string(body) != want {
+	if want := `{"name":"relay.example","announcedAtMs":1795780800000,"at":1795780800000}`; string(body) != want {
 		t.Errorf("the body is %s; want %s", body, want)
 	}
 	mac := hmac.New(sha256.New, []byte(testKey))
@@ -30,7 +30,7 @@ func TestReadAnnouncement_ReadsASignedOneWithinTwoMinutesAndRefusesAnythingElse(
 	}
 	for _, now := range []time.Time{signedAt, signedAt.Add(AnnouncementSkew), signedAt.Add(-AnnouncementSkew)} {
 		read, readErr := ReadAnnouncement(secret, body, signature, now)
-		if readErr != nil || read != (Announcement{Name: "relay.example", At: signedAt.UnixMilli()}) {
+		if readErr != nil || read != (Announcement{Name: "relay.example", AnnouncedAtMs: signedAt.UnixMilli()}) {
 			t.Errorf("read at %s: %+v, %v; want it as signed", now, read, readErr)
 		}
 	}
@@ -60,6 +60,25 @@ func TestReadAnnouncement_ReadsASignedOneWithinTwoMinutesAndRefusesAnythingElse(
 	}
 	if _, _, err := SignAnnouncement(secret, "", signedAt); err == nil {
 		t.Error("an announcement with no name was signed")
+	}
+}
+
+// An announcement signed by a relay before D786, its instant under "at" alone, reads as the same
+// announcement as one signed under "announcedAtMs" alone: the signature covers the body's bytes as
+// sent, whichever keys they hold, and is checked before the body is read (D786 §3).
+func TestReadAnnouncement_ReadsOneSignedUnderEitherName(t *testing.T) {
+	t.Parallel()
+	secret := testSecret(t, testKey)
+	signedAt := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
+	want := Announcement{Name: "relay.example", AnnouncedAtMs: signedAt.UnixMilli()}
+	for _, body := range []string{
+		`{"name":"relay.example","at":1795780800000}`,
+		`{"name":"relay.example","announcedAtMs":1795780800000}`,
+	} {
+		read, err := ReadAnnouncement(secret, []byte(body), announcementSignature(secret, []byte(body)), signedAt)
+		if err != nil || read != want {
+			t.Errorf("%s reads as %+v, %v; want %+v", body, read, err, want)
+		}
 	}
 }
 

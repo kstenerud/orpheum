@@ -49,7 +49,7 @@ func enrollingDiscovery(t *testing.T) (*httptest.Server, string) {
 		case discoveryproto.PathChallenge:
 			answer = discoveryproto.ChallengeResponse{Nonce: "a-nonce"}
 		case discoveryproto.PathEnrol:
-			answer = discoveryproto.EnrolResponse{CoreID: "k7xq2", ClaimCode: "WXYZ-2345", ClaimExpiresAt: 1}
+			answer = discoveryproto.EnrolResponse{CoreID: "k7xq2", ClaimCode: "WXYZ-2345", ClaimExpiresAtMs: 1}
 		case discoveryproto.PathSession:
 			answer = discoveryproto.SessionResponse{Token: "a-token", ExpiresInSeconds: 3600}
 		case discoveryproto.PathStatus:
@@ -74,7 +74,7 @@ func enrollingDiscovery(t *testing.T) (*httptest.Server, string) {
 			_ = json.NewDecoder(request.Body).Decode(&asked) //nolint:errcheck // a wrong body shows in the page
 			page := "https://account.example/link?" +
 				url.Values{"back": {asked.ReturnTo}, "name": {asked.Name}}.Encode()
-			answer = discoveryproto.LinkTokenResponse{Token: "t", ExpiresAt: 1, LinkURL: page}
+			answer = discoveryproto.LinkTokenResponse{Token: "t", ExpiresAtMs: 1, LinkURL: page}
 		case discoveryproto.PathRekey:
 			writer.WriteHeader(http.StatusNoContent)
 			return

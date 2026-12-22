@@ -56,14 +56,14 @@ func TestSignal_ARealmSignInIsAnsweredByTheCoresTagUnderThePersonsKey(t *testing
 	}
 	reply := testutil.Receive(t, built.fake.replies, "the core's answer")
 	if reply.Type != discoveryproto.SignalRealm || string(reply.PublicKey) != string(built.key.Public().Encoding()) ||
-		!proof.VerifyRealmTag(key, fakeCoreID, built.key.Public(), reply.Tag) {
+		!proof.VerifyRealmTag(key, fakeCoreID, built.key.Public(), reply.RealmTag) {
 		t.Errorf("karl's sign-in was answered %+v; want the core's key and its tag under his key", reply)
 	}
 	built.fake.signals <- discoveryproto.SignalMessage{
 		Type: discoveryproto.SignalRealm, OfferID: "2", Person: "karl", Ask: "a guess",
 	}
 	reply = testutil.Receive(t, built.fake.replies, "the core's refusal")
-	if reply.Type != discoveryproto.SignalRefusal || reply.Tag != "" {
+	if reply.Type != discoveryproto.SignalRefusal || reply.RealmTag != "" {
 		t.Errorf("a guess was answered %+v; want it refused, with no tag", reply)
 	}
 }

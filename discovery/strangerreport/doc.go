@@ -35,6 +35,9 @@
 //   - Newest reads the newest across both files, the oldest first, passing over a line that is not
 //     a report; what was written outlasts a restart. TestTaker_OnlyTheNewestAreKept,
 //     TestTaker_ARestartKeepsWhatWasWritten.
+//   - A report kept before D786, its time under at as a date string, reads as received then, and
+//     is kept under receivedAtMs, Unix ms, alone (D786 §4).
+//     TestTaker_AReportKeptBeforeTheRenameReadsBack.
 //   - Take answers nothing, so no caller can answer a sender by what came of its report.
 //     Its signature.
 //   - It is public, for Connect as for the module, and imports nothing of the module's but pkg/.

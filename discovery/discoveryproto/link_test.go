@@ -23,8 +23,8 @@ func TestLink_ThePathsAndKeysAreTheOnesConnectBuildsAgainst(t *testing.T) {
 	}{
 		{discoveryproto.LinkTokenRequest{ReturnTo: "r", Name: "n"}, `{"returnTo":"r","name":"n"}`},
 		{
-			discoveryproto.LinkTokenResponse{Token: "t", ExpiresAt: 1, LinkURL: "u"},
-			`{"token":"t","expiresAt":1,"linkUrl":"u"}`,
+			discoveryproto.LinkTokenResponse{Token: "t", ExpiresAtMs: 1, LinkURL: "u"},
+			`{"token":"t","expiresAtMs":1,"linkUrl":"u","expiresAt":1}`,
 		},
 		{discoveryproto.RealmSaltRequest{Realm: "r"}, `{"realm":"r"}`},
 		{discoveryproto.RealmSaltResponse{Salt: "s"}, `{"salt":"s"}`},

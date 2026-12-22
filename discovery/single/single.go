@@ -325,7 +325,7 @@ func (discovery *Discovery) enrol(writer http.ResponseWriter, request *http.Requ
 		switch {
 		case held != nil && string(held.PublicKey) == string(enrolling.PublicKey):
 		case held != nil && (held.State != discoveryproto.StatePending ||
-			discovery.parts.Now().Before(time.UnixMilli(held.ClaimExpiresAt))):
+			discovery.parts.Now().Before(time.UnixMilli(held.ClaimExpiresAtMs))):
 			return errAnotherCore
 		default:
 			isReplaced = held != nil
@@ -358,7 +358,7 @@ func (discovery *Discovery) enrol(writer http.ResponseWriter, request *http.Requ
 		"discoveryCoreEnrolled",
 		"coreId", enrolled.ID, "state", enrolled.State)
 	answer(writer, discoveryproto.EnrolResponse{
-		CoreID: enrolled.ID, ClaimCode: enrolled.ClaimCode, ClaimExpiresAt: enrolled.ClaimExpiresAt,
+		CoreID: enrolled.ID, ClaimCode: enrolled.ClaimCode, ClaimExpiresAtMs: enrolled.ClaimExpiresAtMs,
 	})
 }
 
@@ -371,7 +371,7 @@ func (discovery *Discovery) status(writer http.ResponseWriter, request *http.Req
 			return ErrNoCore
 		}
 		if record.Core.State == discoveryproto.StatePending &&
-			!discovery.parts.Now().Before(time.UnixMilli(record.Core.ClaimExpiresAt)) {
+			!discovery.parts.Now().Before(time.UnixMilli(record.Core.ClaimExpiresAtMs)) {
 			if codeErr := discovery.newClaimCode(record.Core); codeErr != nil {
 				return codeErr
 			}
@@ -391,7 +391,7 @@ func (discovery *Discovery) status(writer http.ResponseWriter, request *http.Req
 		State: held.State, ICEServers: discovery.parts.ICEServers, IsHouseholdsOwnDiscovery: true,
 	}
 	if held.State == discoveryproto.StatePending {
-		status.ClaimCode, status.ClaimExpiresAt = held.ClaimCode, held.ClaimExpiresAt
+		status.ClaimCode, status.ClaimExpiresAtMs = held.ClaimCode, held.ClaimExpiresAtMs
 	} else {
 		status.Zone, status.Realm = discovery.parts.Zone, proof.RealmName(discovery.parts.Realm)
 	}
@@ -410,7 +410,7 @@ func (discovery *Discovery) keepLocateHashes(writer http.ResponseWriter, request
 	for _, hash := range sent.Hashes {
 		next := locatable{
 			expires:   now.Add(time.Duration(hash.ExpiresInSeconds) * time.Second),
-			isLimited: hash.Uses > 0, usesLeft: hash.Uses,
+			isLimited: hash.UsesAllowed > 0, usesLeft: hash.UsesAllowed,
 		}
 		// A link sent again keeps the uses spent since: the core counts them only as it registers.
 		if held, isHeld := discovery.locateHashes[hash.Hash]; isHeld && next.isLimited && held.isLimited {
@@ -454,7 +454,7 @@ func (discovery *Discovery) addresses(writer http.ResponseWriter, request *http.
 		if record.Core == nil {
 			return ErrNoCore
 		}
-		record.Core.Addresses, record.Core.LastSeenAt = &heartbeat, discovery.parts.Now().UnixMilli()
+		record.Core.Addresses, record.Core.LastSeenAtMs = &heartbeat, discovery.parts.Now().UnixMilli()
 		return nil
 	})
 	if err != nil {
@@ -535,10 +535,10 @@ func (discovery *Discovery) Claim(typed string) error {
 			return ErrNotPending
 		case held.ClaimCode != code:
 			return ErrWrongCode
-		case !discovery.parts.Now().Before(time.UnixMilli(held.ClaimExpiresAt)):
+		case !discovery.parts.Now().Before(time.UnixMilli(held.ClaimExpiresAtMs)):
 			return ErrCodeExpired
 		}
-		held.State, held.ClaimCode, held.ClaimExpiresAt = discoveryproto.StateClaimed, "", 0
+		held.State, held.ClaimCode, held.ClaimExpiresAtMs = discoveryproto.StateClaimed, "", 0
 		return nil
 	})
 }
@@ -550,7 +550,7 @@ func (discovery *Discovery) newClaimCode(held *Core) error {
 		return fmt.Errorf("make a claim code: %w", err)
 	}
 	held.ClaimCode = safe32code.Device(raw)
-	held.ClaimExpiresAt = discovery.parts.Now().Add(claimLasts).UnixMilli()
+	held.ClaimExpiresAtMs = discovery.parts.Now().Add(claimLasts).UnixMilli()
 	return nil
 }
 

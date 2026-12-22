@@ -34,7 +34,7 @@ func TestMake_AReportHoldsTheNewestStrangersReportsOldestFirstAndSaysTheirSender
 	var kept []strangerreport.Report
 	for count := range problemreport.MaxStrangerReports + 3 {
 		kept = append(kept, strangerreport.Report{
-			At: keeperStart.Add(time.Duration(count-100) * time.Second), Code: "unknown",
+			ReceivedAtMs: keeperStart.Add(time.Duration(count-100) * time.Second).UnixMilli(), Code: "unknown",
 			Message: fmt.Sprintf("stranger-%02d", count), Page: "/welcome", Version: "v0.9.0",
 			Trace: []strangerreport.TraceEntry{{Function: "render", File: "/assets/index-abc.js", Line: 3, Column: 9}},
 		})
@@ -110,7 +110,7 @@ func TestRender_AStrangersReportIsPlainTextScrubbedInTheShareableForm(t *testing
 		t.Errorf("a report with no strangers gathered has their section:\n%s", shareable)
 	}
 	report.Strangers = &problemreport.Strangers{Reports: []strangerreport.Report{{
-		At: made.Add(-time.Minute), Code: "unknown", Page: "/welcome", Version: "v0.9.0",
+		ReceivedAtMs: made.Add(-time.Minute).UnixMilli(), Code: "unknown", Page: "/welcome", Version: "v0.9.0",
 		Message: "about " + title + " </details><script>x</script> [a link](https://example.com/?token=secret)",
 	}}}
 	shareable := shareable(t, report).Whole

@@ -51,6 +51,6 @@ func (service *Service) answerRealm(
 		slogx.EventKey, "realmSignInTaken", "offerId", asked.OfferID, "outcome", realmOutcomeTaken)
 	return discoveryproto.SignalMessage{
 		Type: discoveryproto.SignalRealm, OfferID: asked.OfferID, PublicKey: public.Encoding(),
-		Tag: proof.RealmTag(key, coreID, public),
+		RealmTag: proof.RealmTag(key, coreID, public),
 	}
 }

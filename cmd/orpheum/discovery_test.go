@@ -138,8 +138,8 @@ func TestRelayAnnouncedAt_IsReadFromTheTURNServerNamingTheRelay(t *testing.T) {
 	servers := []discoveryproto.ICEServer{
 		{URLs: []string{"turn:old.example:3478?transport=udp"}},
 		{
-			URLs:        []string{"turn:relay.example:3478?transport=udp", "turns:relay.example:443?transport=tcp"},
-			AnnouncedAt: 1795780800000,
+			URLs:          []string{"turn:relay.example:3478?transport=udp", "turns:relay.example:443?transport=tcp"},
+			AnnouncedAtMs: 1795780800000,
 		},
 	}
 	if at, isKnown := relayAnnouncedAt(servers, "relay.example"); !isKnown || at.UnixMilli() != 1795780800000 {
