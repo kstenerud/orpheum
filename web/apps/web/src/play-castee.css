@@ -13,8 +13,16 @@
 }
 
 /* The page under it scrolls no more: the castee's page is all there is. */
-html:has(.castee-play) {
+html:has(.castee-play:not(.castee-play--in-page)) {
   overflow: hidden;
+}
+
+/* A guest by link's (guest-cast-page.tsx): in their page, under their own top bar and above their
+   panel, as tall as the window, which scrolls to them (D797 §1). */
+.castee-play--in-page {
+  position: relative;
+  inset: auto;
+  block-size: 100dvh;
 }
 
 /* One column (D548 §1, P12): the offer area taking what is left, its picture at its top, and the

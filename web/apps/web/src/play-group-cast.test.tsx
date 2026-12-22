@@ -13,6 +13,7 @@ import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
 import {
   debugPanelIf,
+  buttonNamed,
   buttonWithText,
   click,
   mount,
@@ -58,6 +59,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
           "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
+          "GET /files/5/trickplay": [404, {}],
         },
         [],
         "token",
@@ -93,7 +95,10 @@ describe("a signed-in guest's Play page of the group's film while their device c
       },
     });
     expect(mounted.container.querySelector("video")).toBeNull();
-    expect(mounted.container.textContent).toContain("Playing on Fire TV");
+    // The cast page every cast draws, named for the device (D797 §1).
+    expect(
+      mounted.container.querySelector('.castee-play[aria-label="On: Fire TV"]'),
+    ).not.toBeNull();
     // Its session is told it plays no film, so it never leads in its receiver's place (D374 §1).
     const states = sockets.session.heard.filter((each) => each["type"] === "state");
     expect(states.at(-1)).toMatchObject({ fileId: 0, isPlaying: false });
@@ -108,6 +113,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
         "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
         "GET /me/together": [200, { sessions: [] }],
+        "GET /files/5/trickplay": [404, {}],
       },
       [],
       "token",
@@ -143,11 +149,66 @@ describe("a signed-in guest's Play page of the group's film while their device c
     });
     // The cast's controls hold no Watch Together of their own: the bar's pill opens the session
     // sheet, which holds Leave (now-playing.test.tsx).
-    await settleUntil(() => mounted.container.querySelector(".together-viewer__viewing") !== null);
+    await settleUntil(() => mounted.container.querySelector(".castee-play") !== null);
     expect(mounted.container.querySelector(".together-panel")).toBeNull();
-    const stage = mounted.container.querySelector(".together-viewer__viewing");
+    const stage = mounted.container.querySelector(".castee-play");
     expect(stage).not.toBeNull();
     expect(stage?.querySelector('[aria-label^="Watch Together"]')).toBeNull();
+    mounted.unmount();
+  });
+
+  it("draws the cast page every cast draws: the pad, and the timeline the group's film's length (D797 §1)", async () => {
+    const services = servedBy(
+      {
+        ...iceOfSessionOne,
+        "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+        "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
+        "GET /me/together": [200, { sessions: [] }],
+        "GET /files/5/trickplay": [404, {}],
+      },
+      [],
+      "token",
+    );
+    const sockets = liveAndSession(1);
+    const mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <GroupFilmPage {...viewer} />
+        </LiveProvider>,
+        { ...services, openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await sockets.live.accept();
+    await sockets.session.acceptEach();
+    await sockets.session.say(welcome);
+    const playing = {
+      state: "playing",
+      positionMs: 70_000,
+      rate: 1,
+      fileId: 5,
+      durationMs: 5_400_000,
+    };
+    await sockets.session.say({ type: "group", seq: 2, group: playing });
+    await sockets.live.say({
+      type: "sending",
+      sending: {
+        castId: 9,
+        receiverDeviceId: 2,
+        receiverName: "Fire TV",
+        fileId: 0,
+        itemName: "",
+        durationMs: 0,
+        isAccepted: true,
+      },
+    });
+    // Wide, as the test's window is, the player's overlay over the castee's picture (CasteeWindow).
+    await settleUntil(() => mounted.container.querySelector(".castee-play__window") !== null);
+    const page = mounted.container.querySelector<HTMLElement>(".castee-play__window");
+    expect(buttonNamed(page!, "Pause")).not.toBeUndefined();
+    expect(page?.querySelector<HTMLInputElement>(".timeline__range")?.max).toBe("5400000");
+    // None of the old stack's words over it: the page is the device's name and its controls.
+    expect(mounted.container.textContent).not.toContain("Playing on");
     mounted.unmount();
   });
 });
@@ -180,6 +241,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
           "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
+          "GET /files/5/trickplay": [404, {}],
           "PUT /me/devices/2": keeping,
         },
         heard,
@@ -232,7 +294,9 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
         isGuestReceiver: true,
       },
     });
-    await settleUntil(() => mounted.container.textContent.includes("Playing on Lounge TV"));
+    await settleUntil(
+      () => mounted.container.querySelector('.castee-play[aria-label="On: Lounge TV"]') !== null,
+    );
     return { mounted, session: sockets.session };
   }
 

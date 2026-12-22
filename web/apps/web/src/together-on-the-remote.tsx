@@ -4,33 +4,17 @@ import { useSessionVoice } from "./session-voice.ts";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
-import type { TogetherConnection } from "@orpheum/sdk/together-connection";
-import type {
-  CarriesPictureChoices,
-  CarriesSoundChoices,
-} from "@orpheum/sdk/together-connection-abilities";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
-import { ownCasteePictureIn, ownCasteeSoundRangeModeIn } from "./castee-target.ts";
+import { GuestsCastPage, type GuestsRemote, type KeepsRange } from "./guest-cast-page.tsx";
 import { Stack } from "./layout.tsx";
-import { SoundMenuOf } from "./over-video-menu.tsx";
-import { problemText } from "./problem.ts";
-import { SessionRemote } from "./session-remote.tsx";
-import { SoundRangeModeEntries } from "./sound-menu.tsx";
 import { keepCastSoundRangeMode } from "./together-sound.ts";
 import { SessionTalk } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
 import { useCastSent } from "./session-store.ts";
-
-/** Leaves a menu's opening and closing to the menu: nothing over the remote waits on it. */
-function noOverlay(): void {
-  // The cast's remote has no overlay to hold shown, as the film's has.
-}
 
 /**
  * Watch Together on a guest's page while it casts the group's film, the phone showing no film
@@ -50,12 +34,6 @@ export function TogetherOnTheRemote(): JSX.Element {
   );
 }
 
-/** The guest's session as their cast's remote works it: the group's controls, and the device's sound and subtitles. */
-type GuestsRemote = TogetherConnection & CarriesSoundChoices & CarriesPictureChoices;
-
-/** Keeps a range chosen for the device a guest casts to, before the device hears it (D598 §3). */
-type KeepsRange = (range: PlayerSoundRangeMode) => Promise<void>;
-
 /** A range a device signed in as the person keeps itself, as its own press would (D469). */
 const keptByTheDevice: KeepsRange = () => Promise.resolve();
 
@@ -69,11 +47,16 @@ const keptByTheDevice: KeepsRange = () => Promise.resolve();
  */
 export function useCastingTheGroupsFilm(
   snapshot: TogetherSnapshot | undefined,
-  guestCast: { readonly castingTo: string | undefined; readonly stop: () => void } | undefined,
+  guestCast: { readonly castingTo: string | undefined } | undefined,
 ): {
   readonly isCasting: boolean;
   readonly stage:
-    | { readonly castingTo: string; readonly keepRange: KeepsRange; readonly onStop?: () => void }
+    | {
+        readonly castingTo: string;
+        readonly keepRange: KeepsRange;
+        /** A guest by link's: the page keeps their own top bar and panel (GuestsCastPage). */
+        readonly isInPage: boolean;
+      }
     | undefined;
 } {
   const keepFor = useRangeKeeping();
@@ -89,9 +72,10 @@ export function useCastingTheGroupsFilm(
       keepCastSoundRangeMode(castingTo, range);
       return Promise.resolve();
     };
-    return { isCasting, stage: { castingTo, keepRange, onStop: guests.stop } };
+    return { isCasting, stage: { castingTo, keepRange, isInPage: true } };
   }
-  return { isCasting, stage: { castingTo, keepRange: trayKeepsRange(keepFor, sending) } };
+  const keepRange = trayKeepsRange(keepFor, sending);
+  return { isCasting, stage: { castingTo, keepRange, isInPage: false } };
 }
 
 /**
@@ -110,88 +94,22 @@ function trayKeepsRange(
 }
 
 /**
- * A guest's stage while their device casts the group's film (play-group.tsx's ViewingArea): the
- * device it plays on, the cast's controls, Watch Together's among them, the phone the control centre
- * (D440 §5), and, where onStop is given, Stop casting: a guest by link's, whose cast is not the
- * tray's (D518). Its 💬 and 🎧 are the device's subtitles and its dynamic range, each where it says them.
+ * A guest's stage while their device casts the group's film (play-group.tsx's ViewingArea): the cast
+ * page every cast draws (GuestsCastPage, D797 §1), the phone the control centre (D440 §5), and what
+ * lies behind the remote. A guest by link's Stop casting is their top bar's, by Cast (D518).
  */
 export function CastingStage(props: {
   readonly snapshot: TogetherSnapshot | undefined;
   readonly connection: GuestsRemote | undefined;
   readonly castingTo: string;
   readonly keepRange: KeepsRange;
-  readonly onStop?: (() => void) | undefined;
+  readonly isInPage: boolean;
 }): JSX.Element {
-  const { t } = useTranslation();
   return (
-    <section className="together-viewer__viewing" aria-label={t("together.stage")}>
-      <p>{t("cast.playingOn", { name: props.castingTo })}</p>
-      {props.onStop === undefined ? null : (
-        <button type="button" onClick={props.onStop}>
-          {t("cast.stop")}
-        </button>
-      )}
-      <SessionRemote snapshot={props.snapshot} connection={props.connection} durationMs={0} />
-      <CastingSubtitles snapshot={props.snapshot} connection={props.connection} />
-      <CastingSound {...props} />
-      <TogetherOnTheRemote />
-    </section>
-  );
-}
-
-/**
- * 💬 Subtitles on a guest's cast's remote (playback-assembled-once.md §4 B4), the cast remote's own
- * menu (ReceiverSubtitles): the tracks the device playing in the guest's part offers, the one it
- * shows and their timing, shown where it says them. A choice goes through the session, which relays
- * it to the guest's other devices, the device showing it; nothing is kept, as a guest keeps no
- * choice (D469 §4), and no subtitles are found, a guest being refused the person's routes.
- */
-function CastingSubtitles(props: {
-  readonly snapshot: TogetherSnapshot | undefined;
-  readonly connection: GuestsRemote | undefined;
-}): JSX.Element | null {
-  const picture = ownCasteePictureIn(props.snapshot);
-  if (picture === undefined || props.connection === undefined) {
-    return null;
-  }
-  return <ReceiverSubtitles picture={picture} connection={props.connection} onFind={undefined} />;
-}
-
-/**
- * 🔊 on a guest's cast's remote (R61, D774 §12), its Dynamic range alone (D598 §3), the cast remote's words
- * and rows (cast-remote-choices.tsx's ReceiverSoundRangeMode): shown where the device taking the guest's
- * part says the range it plays at. A range chosen is kept for the device (keepRange), then sent it
- * through the session, which relays it to the guest's other devices: the device asks for the group's
- * film again at it, from where the group is, the group told nothing. A keeping that fails sends
- * nothing and says why under the ranges.
- */
-function CastingSound(props: {
-  readonly snapshot: TogetherSnapshot | undefined;
-  readonly connection: GuestsRemote | undefined;
-  readonly keepRange: KeepsRange;
-}): JSX.Element | null {
-  const { t } = useTranslation();
-  const [problem, setProblem] = useState<string | undefined>(undefined);
-  const { connection, keepRange } = props;
-  const current = ownCasteeSoundRangeModeIn(props.snapshot);
-  if (current === undefined || connection === undefined) {
-    return null;
-  }
-  const choose = (range: PlayerSoundRangeMode): void => {
-    keepRange(range).then(
-      () => {
-        setProblem(undefined);
-        connection.chooseSound({ kind: "soundRangeMode", mode: range });
-      },
-      (cause: unknown) => {
-        setProblem(problemText(t, cause));
-      },
-    );
-  };
-  return (
-    <SoundMenuOf isSilent={false} onOpenChange={noOverlay}>
-      <SoundRangeModeEntries state={{ current, choose, problem }} />
-    </SoundMenuOf>
+    <>
+      <GuestsCastPage {...props} />
+      <TogetherBehindTheRemote />
+    </>
   );
 }
 

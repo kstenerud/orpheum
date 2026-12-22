@@ -42573,7 +42573,9 @@ pages".
 
 **Proven by:** `title-head.browser.test.tsx` ("stands the year and the genres under the poster"),
 `title-genres.test.tsx` ("shows an episode's genres, its series', in the server's order, as a film's
-(D797)"); §1's by the cast page's tests, named when built.
+(D797)"); §1's by `play-group-cast.test.tsx` ("draws the cast page every cast draws: the pad, and the
+timeline the group's film's length (D797 §1)") and `guest-cast-page.browser.test.tsx` ("leaves a
+guest by link's top bar to take a press, and their page to scroll on to their panel").
 
 **Status:** decided; not built.
 

@@ -103,6 +103,17 @@ export function ownCasteePictureIn(
   return ownCasteeSays(snapshot, (playback) => playback.picture);
 }
 
+/**
+ * How a Watch Together guest's castee plays the group's film (D797 §1), as it says in the guest's
+ * session: the playback of a device of this remote's member besides this one; undefined where none
+ * says one, its menus then waiting for it.
+ */
+export function ownCasteePlaybackIn(
+  snapshot: TogetherSnapshot | undefined,
+): PlaybackReport | undefined {
+  return ownCasteeSays(snapshot, (playback) => playback);
+}
+
 /** What read finds in the playback of a device of this remote's member besides this one, the first that says it. */
 function ownCasteeSays<Said>(
   snapshot: TogetherSnapshot | undefined,
