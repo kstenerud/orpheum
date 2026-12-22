@@ -196,16 +196,17 @@ export async function litPill(page: Page, timeout = 30_000): Promise<ReturnType<
 }
 
 /**
- * A control of the castee's page by its name: its remote's pad or the menus' row under it, laid out
- * as the remote in every mode (the owner, 2026-11-26), with no overlay over the key frame. The pad
- * hides with the controls while the castee plays, so the pointer moves over the key frame first.
+ * A control of the castee's page by its name. Held upright, the phone's panel under the key frame
+ * (CasteePanel, .castee-play__page); off it, the player's own overlay over the key frame (CasteeWindow,
+ * .castee-play__window; D787, P20), which a test's landscape window draws. Either hides with the
+ * controls while the castee plays, so the pointer moves over the key frame first.
  */
 export async function shownOverTheCastee(
   page: Page,
   name: string | RegExp,
 ): Promise<ReturnType<Page["locator"]>> {
   await shownOver(page, ".castee-play__stage", name);
-  return page.locator(".castee-play__page").getByRole("button", { name });
+  return page.locator(".castee-play__page, .castee-play__window").getByRole("button", { name });
 }
 
 /** The overlay's control by its name, the pointer moved over what (a selector) first, as a person's. */

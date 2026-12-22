@@ -197,25 +197,6 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
-### F20 — `cast.spec.ts`, "a person casts to another of their devices, … the receiver's Escape ends nothing", in Chromium
-
-**Seen as:** `cast.spec.ts:149:1` with `Test timeout of 120000ms exceeded.`
-
-**Occurrences:**
-- 2026-12-22 ~22:30 UTC, `make inventory`'s browser-tier on main (its timed pass, alone), after
-  the UI batch's commits (the remote-pad menus row, the way back's padding, the full-screen problem
-  line's width, the walks of D789/D792/D793). Both pages ended on Home: one with the first card
-  focused, as a receiver waits; the other with the bar holding the warm-up film paused at 0:00 "On
-  This device · Alone", as a sender holds a cast's film once the cast has ended. No trace was kept,
-  so the step it hung on is not known. A cast that ended leaves the receiver no video, and
-  `isPlaying`/`isPaused` read it by `locator.evaluate`, which waits for the element past its poll's
-  timeout: an ended cast would show as this timeout, not as an assertion's failure.
-
-**Next step:** run it alone (`make browser-tier E2E_ARGS='--grep "Escape ends nothing"'`). If it
-fails, the cast ends early, maybe under D802 (a cast's end returns its film to the phone): find which
-step ends it. If it passes, give the video reads a timeout of their own, so the next occurrence
-names its step.
-
 ### F19 — `make check-pr-failed`'s test-browser step, `npm ci` in `.git/check-pr/tree/web`
 
 **Seen as:** `npm error EEXIST: file already exists, symlink '../../apps/web' ->

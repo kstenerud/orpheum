@@ -75,11 +75,14 @@ function castRemote(sender: Page): ReturnType<Page["getByRole"]> {
   return sender.getByRole("heading", { name: /^On: /u });
 }
 
-/** The film the remote's cast plays, named by the ← over its heading: "Back to ‹film›". */
+/**
+ * The film the remote's cast plays, named by the remote's h1 over its "On:" heading: the way back is
+ * the bar's off a television, no longer a ← over the remote naming the film (D787 §4).
+ */
 function castRemoteFilm(sender: Page, film: string): ReturnType<Page["getByRole"]> {
   return sender
     .getByRole("region", { name: /^On: /u })
-    .getByRole("link", { name: `Back to ${film}`, exact: true });
+    .getByRole("heading", { level: 1, name: film, exact: true });
 }
 
 /**
