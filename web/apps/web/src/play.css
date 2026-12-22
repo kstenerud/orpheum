@@ -124,10 +124,10 @@
   background: var(--color-video-background);
 }
 
-/* The controls under the film held upright close under it, the page's room between its parts not
-   between them (page-controls.css; the owner, 2026-11-26). */
+/* The controls under the film held upright at the page's foot, by the thumb, the picture at its top
+   and the room to spare between them (P12). */
 .play .film-player__stage + .page-controls {
-  margin-block-start: calc(-1 * var(--space-4));
+  margin-block-start: auto;
 }
 
 /* The page of a film held upright fits the screen, its controls all in sight without a scroll (the
@@ -141,6 +141,7 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
+  background: var(--color-video-background);
 }
 
 .app-shell:has(.play-slot .play > .film-player__stage + .page-controls) > * {
@@ -157,7 +158,10 @@
 
 .play:has(> .film-player__stage + .page-controls)::after {
   flex: none;
-  block-size: var(--now-playing-room, 0px);
+  /* The bar's room and the line over its top (now-playing.css), and no gap of the column's before
+     it: the controls' foot is the main's step above the bar, 12 px (P12). */
+  block-size: calc(var(--now-playing-room, 0px) + 1px);
+  margin-block-start: calc(-1 * var(--space-4));
   content: "";
 }
 
@@ -179,7 +183,7 @@
 .app-shell__main > .play-slot > .play:has(> .film-player__stage + .page-controls),
 .app-shell__main > .play-slot > .play-layer > .play:has(> .film-player__stage + .page-controls) {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
 }

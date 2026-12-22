@@ -10,7 +10,7 @@
   container: castee-play / size;
   inset: 0 0 calc(var(--navigation-bottom-room, 0px) + var(--now-playing-room, 0px));
   overflow: auto;
-  background: var(--color-surface);
+  background: var(--color-video-background);
 }
 
 /* The page under it scrolls no more: the castee's page is all there is. */
@@ -18,11 +18,12 @@ html:has(.castee-play) {
   overflow: hidden;
 }
 
-/* One column (D548 §1): the bar, the offer area taking what is left, the timeline, the pad and the
-   menus' row, in a thumb's reach at the bottom. */
+/* One column (D548 §1, P12): the offer area taking what is left, its picture at its top, and the
+   phone's panel (phone-player.css) at the foot, in a thumb's reach, a step and a half above the bar
+   and a step in from the sides. */
 .castee-play__page {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   block-size: 100%;
   max-inline-size: 28rem;
   margin-inline: auto;
@@ -70,13 +71,17 @@ html:has(.castee-play) {
   white-space: nowrap;
 }
 
-/* The offer area (D548 §2): the castee's picture 16:9, as large as its cell lets it; upright at the cell's
-   foot, so the timeline is close under it (the owner, 2026-11-26). */
+.castee-play__page > .phone-player__panel {
+  margin: 0 var(--space-4) var(--space-3);
+}
+
+/* The offer area (D548 §2): the castee's picture 16:9, as large as its cell lets it; upright at the
+   cell's top, the room to spare between it and the panel (P12). */
 .castee-play__offer-cell {
   display: grid;
   min-block-size: 0;
   min-inline-size: 0;
-  place-items: end center;
+  place-items: start center;
   align-self: stretch;
   container-type: size;
 }
@@ -98,13 +103,20 @@ html:has(.castee-play) {
   inset: 0;
 }
 
-/* Up next or a skip top-right over the picture, as over the video. */
-.castee-play__offers > * {
+/* Up next or a skip at the picture's bottom-right, as over the player's (P21; phone-player.css): the
+   card itself, so the page's selector outweighs the card's own place (offer-card.css). */
+.castee-play__stage > .castee-play__offers > * {
   position: absolute;
   z-index: var(--layer-raised);
-  inset-block-start: var(--space-3);
+  inset-block-end: var(--space-3);
   inset-inline-end: var(--space-3);
   max-inline-size: calc(100% - 2 * var(--space-3));
+  max-block-size: calc(100% - 2 * var(--space-3));
+}
+
+/* The card no wider than its corner leaves it, inside the picture. */
+.castee-play__offers .offer-card {
+  max-width: 100%;
 }
 
 /* A small picture shows the offer's words alone, its still too small to read. */
@@ -112,13 +124,6 @@ html:has(.castee-play) {
   .castee-play__offers .offer-card__still {
     display: none;
   }
-}
-
-/* Upright, the track a step under the castee's picture, its slider's room for a finger over the frame's
-   foot, which takes no press (the owner, 2026-11-26: "In portrait mode, the scrub bar can be much
-   closer to the video frame since the frame itself is non-interactive"). */
-.castee-play__page > .remote-pad__timeline {
-  margin: calc(var(--space-4) - var(--size-control) / 2) var(--space-4) 0;
 }
 
 /* Not yet reached: the page faint as its pad is (remote-pad.css). */
@@ -152,21 +157,30 @@ html:has(.castee-play) {
     place-items: center;
   }
 
-  .castee-play__page > .remote-pad__timeline {
+  /* The panel's pieces the grid's own here, the panel no box of its own. */
+  .castee-play__page > .phone-player__panel {
+    display: contents;
+  }
+
+  .phone-player__panel > .phone-player__top {
+    grid-area: bar;
+  }
+
+  .phone-player__panel > .remote-pad__timeline {
     grid-area: timeline;
     margin-block: 0 var(--space-2);
   }
 
-  .castee-play__page > .remote-pad {
+  .phone-player__panel > .remote-pad {
     grid-area: pad;
     align-self: end;
   }
 
-  .castee-play__page > .remote-pad__menus {
+  .castee-play__page > .phone-player__panel > .remote-pad__menus {
     --remote-pad-menus-start: var(--space-2);
-    --remote-pad-menus-end: var(--space-2);
 
     grid-area: buttons;
+    padding-block-end: calc(var(--tall) * var(--space-2) + var(--short) * var(--space-1));
   }
 }
 

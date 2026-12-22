@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Where the Up next card sits on a phone held upright, as a real browser lays it out: in the
- * controls' panel under the picture, all of it on the screen and inside the panel. The card ran off
- * the screen's left edge there, its words' first letters cut off (the owner, 2026-12-04).
+ * Where the Up next card sits on a phone held upright, as a real browser lays it out: over the
+ * picture, in its bottom-right corner (P21), all of it inside the picture. The card once ran off the
+ * screen's left edge, its words' first letters cut off (the owner, 2026-12-04).
  */
 
 // Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
@@ -111,7 +111,7 @@ async function upNextOfferedAt(width: number, height: number, episodeName: strin
   await expect
     .poll(() => {
       video.dispatchEvent(new Event("timeupdate"));
-      return document.querySelector(".page-controls .offer-card") !== null;
+      return document.querySelector(".phone-player__offers .offer-card") !== null;
     })
     .toBe(true);
 }
@@ -131,21 +131,34 @@ describe("Up next on a phone held upright", () => {
     [360, 780, "Bag", "a short name"],
     [412, 915, longName, "a name longer than a line"],
   ] as const) {
-    it(`lies wholly on the screen and inside the controls' panel at ${String(width)}×${String(height)}, with ${named}`, async () => {
+    it(`lies wholly inside the picture, in its bottom-right corner, its words without the still, at ${String(width)}×${String(height)}, with ${named} (P21)`, async () => {
       await upNextOfferedAt(width, height, episodeName);
-      const panel = boxOf(".page-controls");
-      const card = boxOf(".page-controls .offer-card");
-      expect(panel.left).toBeGreaterThanOrEqual(0);
-      expect(panel.right).toBeLessThanOrEqual(width);
-      expect(card.left).toBeGreaterThanOrEqual(panel.left);
-      expect(card.right).toBeLessThanOrEqual(panel.right);
+      const picture = boxOf(".film-player__stage");
+      const card = boxOf(".phone-player__offers .offer-card");
+      expect(picture.left).toBeGreaterThanOrEqual(0);
+      expect(picture.right).toBeLessThanOrEqual(width);
+      expect(card.left).toBeGreaterThanOrEqual(picture.left);
+      expect(card.top).toBeGreaterThanOrEqual(picture.top);
+      expect(picture.right - card.right).toBeCloseTo(12, 0);
+      expect(picture.bottom - card.bottom).toBeCloseTo(12, 0);
+      expect(document.querySelector(".page-controls .offer-card")).toBeNull();
+      const still = document.querySelector(".phone-player__offers .offer-card__still");
+      expect(still === null || still.getBoundingClientRect().width === 0).toBe(true);
       // Its words too: the number and the name start inside the card, none of them cut off.
-      const words = boxOf(".page-controls .offer-card__offer");
+      const words = boxOf(".phone-player__offers .offer-card__offer");
       expect(words.left).toBeGreaterThanOrEqual(card.left);
       expect(words.right).toBeLessThanOrEqual(card.right);
-      expect(document.querySelector(".page-controls .offer-card__offer")?.textContent).toContain(
-        episodeName,
-      );
+      expect(
+        document.querySelector(".phone-player__offers .offer-card__offer")?.textContent,
+      ).toContain(episodeName);
+      // A press on it is its own, not the picture's under it.
+      for (const each of document.querySelectorAll<HTMLElement>(
+        ".phone-player__offers .offer-card :is(button, [role=button])",
+      )) {
+        const at = each.getBoundingClientRect();
+        const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+        expect(hit !== null && each.contains(hit), each.textContent).toBe(true);
+      }
     });
   }
 });

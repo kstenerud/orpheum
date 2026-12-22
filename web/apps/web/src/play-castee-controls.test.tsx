@@ -505,7 +505,9 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       await casting({});
       const page = mounted!.container;
       expect(exitFullscreen).toHaveBeenCalledOnce();
-      expect(page.querySelector(".castee-play__page > .remote-pad")).not.toBeNull();
+      expect(
+        page.querySelector(".castee-play__page .phone-player__panel > .remote-pad"),
+      ).not.toBeNull();
       expect(page.querySelector(".player-overlay")).toBeNull();
       expect(buttonNamed(page, "Full screen")).toBeUndefined();
       exitFullscreen.mockClear();

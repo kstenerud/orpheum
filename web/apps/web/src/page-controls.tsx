@@ -45,7 +45,8 @@ interface ControlsGiven {
  * filling the window where the browser refuses; hasPressesOnTheFilm has a mouse's click on the film
  * play or pause it and its double click put it full screen or leave (the two clicks' play and pause
  * undoing each other), a finger's never (usePressesOnTheFilm); note is a line the overlay draws
- * under its way up (PlayerOverlay). Over the film too, in and out of
+ * under its way up (PlayerOverlay). Held upright, the offers alone are over the picture, at its
+ * bottom-right (OffersOverThePicture, P21). Over the film too, in and out of
  * full screen, the Pill that tells a long stretch skipped, or the dialog that the film cannot go on
  * (SkippedPopUp), and a Google Cast device being connected, with Cancel (D570 §2). The switch is made in the Play page's pieces, not in the film player's stage,
  * which Watch Together's guest shares (the plan's §6 audit).
@@ -65,7 +66,11 @@ export function OverTheFilm(
   usePressesOnTheFilm(film.videoRef, hasPressesOnTheFilm === true);
   return (
     <>
-      {isOver ? <PlayerOverlay {...film} offer={offer} moves={moves} note={note} /> : null}
+      {isOver ? (
+        <PlayerOverlay {...film} offer={offer} moves={moves} note={note} />
+      ) : (
+        <OffersOverThePicture film={film} offer={offer} />
+      )}
       <SkippedPopUp videoRef={film.videoRef} />
       <ChromecastConnectingOverTheFilm />
     </>
@@ -77,16 +82,17 @@ export function OverTheFilm(
  * D407 §9): nothing is drawn over the video then. As full screen ends unasked (a Fire TV's Back, a
  * computer's Escape, which the page never hears), focus goes to play, from where ⤢ returns and the
  * next Back goes to the film's page (D407 §7). In full screen, nothing: the overlay is the controls.
- * The stretches the player skipped are heard here, drawn or not, so the bar's sign names each.
+ * The stretches the player skipped are heard here, drawn or not, so the bar's sign names each. The
+ * offers are over the picture, not here (OverTheFilm, P21).
  */
-export function PageControls(props: FilmParts & ControlsGiven): JSX.Element | null {
-  const { offer, moves, ...film } = props;
+export function PageControls(props: FilmParts & Pick<ControlsGiven, "moves">): JSX.Element | null {
+  const { moves, ...film } = props;
   const isOver = useHasControlsOverThePicture();
   const playRef = useRef<HTMLDivElement>(null);
   usePlayFocusedAsFullScreenEnds(isOver, playRef);
   const skipped = useSkippedStretches(film.videoRef);
   return isOver ? null : (
-    <ControlsBar film={film} offer={offer} moves={moves} playRef={playRef} skipped={skipped} />
+    <ControlsBar film={film} moves={moves} playRef={playRef} skipped={skipped} />
   );
 }
 
@@ -98,22 +104,21 @@ const noMenuHeld = (): void => undefined;
  * R42; the owner, 2026-11-26: "the layout in portrait for local playback" is the remote's 3×3 pad):
  * the timeline with the time under it; the pad, its buttons those
  * the device shows (useControlSet) and can press now, no volume's row, a phone's level its own
- * (D555 §10); the menus' row, end-aligned, its menus those the device shows and ⤢ last; then the
- * offers as ordinary buttons, Up next or Still watching (convenience-area.tsx), after a television's
- * ‹, its one way up. No sign of Cast or Watch Together, and no time the film ends (R42, R44): the
+ * (D555 §10); the buttons' row, its menus those the device shows from under back 10 s and ⤢ under
+ * forward 10 s (P13); at the panel's top the note of what was skipped and a television's ‹, its one
+ * way up. No sign of Cast or Watch Together, and no time the film ends (R42, R44): the
  * chip row's menus are the film's own. Always shown. The video is a
  * stop for the arrows and Tab, where Left and Right seek and OK and Space play and pause
  * (player-commands.ts), and Down goes into the pad, to play.
  */
 function ControlsBar(props: {
   readonly film: FilmParts;
-  readonly offer: OfferPiece | undefined;
   readonly moves: SequenceMoves | undefined;
   readonly playRef: RefObject<HTMLDivElement | null>;
   /** The stretches the player stepped over in this viewing, told by a sign in the bar. */
   readonly skipped: readonly SkippedStretch[];
 }): JSX.Element {
-  const { film, offer, moves, playRef, skipped } = props;
+  const { film, moves, playRef, skipped } = props;
   const { videoRef } = film;
   const barRef = useRef<HTMLDivElement>(null);
   const source = useVideoTarget(videoRef);
@@ -135,29 +140,30 @@ function ControlsBar(props: {
       pad={{ moves, shown: padShown, sound: undefined, isSoundDisabled: false, playRef }}
       chips={<TargetMenus target={source} shown={shown} onOpenChange={noMenuHeld} />}
       fullScreenOf={shown.includes("fullScreen") ? videoRef : undefined}
-    >
-      <BarOffers film={film} offer={offer} skipped={skipped} isTv={isTv} />
-    </PhonePlayer>
+      top={
+        <>
+          <SkippedSign stretches={skipped} />
+          {isTv ? <OverlayBack /> : null}
+        </>
+      }
+    />
   );
 }
 
 /**
- * The bar's end: the warning sign of what was skipped (SkippedSign), a television's ‹, and the
- * offers as ordinary buttons (ConvenienceArea).
+ * The offers over the picture of a device held upright out of full screen (P21, R56): Up next, Skip
+ * and Still watching at the picture's bottom-right, 12 px in, their card's words without its still
+ * (phone-player.css), where they move none of the controls under it (PageControls). A press on one
+ * is the offer's alone: the film takes a mouse's clicks on its video only (usePressesOnTheFilm).
  */
-function BarOffers(props: {
+function OffersOverThePicture(props: {
   readonly film: FilmParts;
   readonly offer: OfferPiece | undefined;
-  readonly skipped: readonly SkippedStretch[];
-  readonly isTv: boolean;
 }): JSX.Element {
   const areaRef = useRef<HTMLDivElement>(null);
   const [hasOffer, setHasOffer] = useState(false);
   return (
-    <div className="page-controls__offers">
-      <SkippedSign stretches={props.skipped} />
-      {props.isTv ? <OverlayBack /> : null}
-      {/* Back is left to the page, which it leaves for the film's (D407 §7). */}
+    <div className="phone-player__offers">
       <ConvenienceArea
         film={props.film}
         offer={props.offer}

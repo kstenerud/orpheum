@@ -1,47 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /* The player's controls under the film outside full screen, every device's (page-controls.tsx,
-   D407 §9): the timeline, the buttons and the offers on the video's dark ground, nothing over the
-   film. Always shown. */
-.page-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0 var(--space-4) var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--color-video-scrim);
-  color: var(--color-on-video);
-}
+   D407 §9): the phone's panel (phone-player.css), nothing over the film but its offers. Always
+   shown. Where the panel stands on the page is the Play page's (play.css). */
 
-/* The track a step under the film, the slider's room for a finger over the picture's foot, which
-   takes no press (the owner, 2026-11-26: "In portrait mode, the scrub bar can be much closer to the
-   video frame since the frame itself is non-interactive"). */
-.page-controls > .remote-pad__timeline {
-  margin-block-start: calc(var(--space-4) - var(--size-control) / 2);
-}
-
-/* The offers and a television's ‹ lie in a row of ordinary buttons, not in a corner of the film. */
-.page-controls__offers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* The offers' area as wide as the row lets it be, and the card no wider than the area, its words
-   wrapping: the area's own most, 60 % of the row (player-overlay.css, a share of the film's width
-   for a corner of it), left a card as wide as its words, laid to the area's end, past the panel's
-   and the screen's left edge on a phone held upright (the owner, 2026-12-04). */
-.page-controls__offers .convenience-area {
-  max-width: 100%;
-  margin-inline-start: 0;
-}
-
-.page-controls__offers .convenience-area .offer-card {
-  max-width: 100%;
-}
-
-/* A short screen: the pad closer set and its buttons smaller, so the page fits (D548 §5;
+/* A short screen: the pad closer set and its buttons smaller, so the page fits (D548 §5, P14;
    remote-pad.css). */
 @media (height < 46rem) {
   .page-controls {

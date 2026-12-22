@@ -354,7 +354,7 @@ function UnderTheGuestsFilm(props: FilmParts): JSX.Element {
   const hostControls = useHostControlsLine();
   return (
     <>
-      <PageControls {...props} offer={GuestsUpNext} moves={moves} />
+      <PageControls {...props} moves={moves} />
       {isOver ? null : hostControls}
       <GuestStalls {...props} />
     </>

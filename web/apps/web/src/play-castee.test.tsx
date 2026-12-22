@@ -62,7 +62,9 @@ describe("the Play page over the castee (D555 §5, §8)", () => {
     vi.stubGlobal("matchMedia", heldUpright);
     await casting();
     expect(page().querySelector(".castee-play h2")?.textContent).toBe("On: Fire TV");
-    const pad = page().querySelector<HTMLElement>(".castee-play__page > .remote-pad");
+    const pad = page().querySelector<HTMLElement>(
+      ".castee-play__page .phone-player__panel > .remote-pad",
+    );
     expect(pad).not.toBeNull();
     expect(buttonNamed(pad!, "Play")?.hasAttribute("aria-disabled")).toBe(false);
     expect(page().querySelector(".castee-play__page .timeline__range")).not.toBeNull();

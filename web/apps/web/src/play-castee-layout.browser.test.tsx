@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { CasteePlay } from "./play-castee.tsx";
-import { castingRemote, receiverSays, welcome } from "./test-castee.tsx";
+import { castingRemote, catNext, pausedAt, receiverSays, welcome } from "./test-castee.tsx";
 import type { Mounted } from "./test-dom.tsx";
 
 let mounted: Mounted | undefined;
@@ -30,14 +30,24 @@ afterEach(() => {
 /** The parts of the castee's page, by their selectors. */
 const bar = ".castee-play__top";
 const offer = ".castee-play__stage";
-const timeline = ".castee-play__page > .remote-pad__timeline";
-const pad = ".castee-play__page > .remote-pad";
-const buttons = ".castee-play__page > .remote-pad__menus";
+const timeline = ".castee-play__page .phone-player__panel > .remote-pad__timeline";
+const pad = ".castee-play__page .phone-player__panel > .remote-pad";
+const buttons = ".castee-play__page .phone-player__panel > .remote-pad__menus";
 
 /** The castee's Play page on film 4 in a window width × height, its receiver saying the film's level, muted. */
 async function casteeAt(width: number, height: number): Promise<HTMLElement> {
+  const drawn = await drawnAt(width, height);
+  return drawn.mounted.container;
+}
+
+/** casteeAt's page on answers too, with the sockets a test speaks for the castee on. */
+async function drawnAt(
+  width: number,
+  height: number,
+  answers: Parameters<typeof castingRemote>[0] = {},
+): Promise<Awaited<ReturnType<typeof castingRemote>>> {
   await page.viewport(width, height);
-  const drawn = await castingRemote({}, [], { remote: CasteePlay, onPlayHere: vi.fn() });
+  const drawn = await castingRemote(answers, [], { remote: CasteePlay, onPlayHere: vi.fn() });
   mounted = drawn.mounted;
   await receiverSays(drawn.sockets.session, {
     delivery: "direct",
@@ -60,7 +70,7 @@ async function casteeAt(width: number, height: number): Promise<HTMLElement> {
   if (slider !== null) {
     await userEvent.unhover(slider);
   }
-  return drawn.mounted.container;
+  return drawn;
 }
 
 /** Where part (a selector under the page) is drawn; it fails the test when there is none. */
@@ -111,13 +121,45 @@ function inkOf(container: HTMLElement, name: string): string {
   return button === null ? "" : getComputedStyle(button).color;
 }
 
-/** That the menus' row's last button ends at the row's end, inside its edge alone: the row is end-aligned. */
-function expectMenusAtTheEnd(container: HTMLElement): void {
-  const row = container.querySelector<HTMLElement>(buttons)!;
-  const last = [...row.querySelectorAll<HTMLElement>("[role=button], button")].at(-1)!;
-  const end =
-    row.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(row).paddingRight);
-  expect(Math.abs(last.getBoundingClientRect().right - end)).toBeLessThan(1.5);
+/** The buttons' row's buttons as drawn, in their order. */
+function rowButtonsOf(container: HTMLElement): HTMLElement[] {
+  return [
+    ...container.querySelectorAll<HTMLElement>(`${buttons} :is([role=button], button)`),
+  ].filter((button) => button.getBoundingClientRect().width > 0);
+}
+
+/** A box's middle across. */
+function middleOf(box: DOMRect): number {
+  return box.left + box.width / 2;
+}
+
+/**
+ * That the buttons' row stands centred under pause, within 1 px (P13): its first and last as far
+ * either side, and of three the middle one under it. A menu with nothing in it is not drawn, and the
+ * receiver here says no tracks, so the row holds what this receiver offers.
+ */
+function expectRowCentredUnderPause(container: HTMLElement): void {
+  const row = rowButtonsOf(container).map((button) => middleOf(button.getBoundingClientRect()));
+  expect(row.length).toBeGreaterThan(0);
+  const play = middleOf(boxOf(container, `${pad} [aria-label="Play"]`));
+  expect(Math.abs((row[0]! + row.at(-1)!) / 2 - play), row.join(" ")).toBeLessThan(1);
+  if (row.length % 2 === 1) {
+    expect(Math.abs(row[(row.length - 1) / 2]! - play)).toBeLessThan(1);
+  }
+}
+
+/** Where each of the page's buttons is drawn, a line each, as the test reads that none moved. */
+function buttonPlaces(container: HTMLElement): string {
+  return [
+    ...container.querySelectorAll<HTMLElement>(
+      `${pad} button, ${buttons} :is([role=button], button)`,
+    ),
+  ]
+    .map((button) => {
+      const box = button.getBoundingClientRect();
+      return `${button.ariaLabel ?? ""} ${String(box.left)},${String(box.top)}`;
+    })
+    .join("\n");
 }
 
 /**
@@ -129,13 +171,6 @@ function expectNoEndsLine(container: HTMLElement): void {
   expect(container.querySelector(bar)).toBeNull();
   expect(container.querySelector(".convenience-area__ends")).toBeNull();
   expect(container.innerText).not.toMatch(/Ends: /u);
-}
-
-/** That the timeline's track's middle is 16 px under frame, the slider's thumb clear of it. */
-function expectTrackAStepUnder(container: HTMLElement, frame: string): void {
-  const range = boxOf(container, `${timeline} input[type="range"]`);
-  const middle = range.top + range.height / 2;
-  expect(Math.abs(middle - boxOf(container, frame).bottom - 16)).toBeLessThan(1.5);
 }
 
 /**
@@ -169,7 +204,7 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expectTimeCloseUnderAtItsEnd(await casteeAt(780, 360));
   });
 
-  it("lays a phone upright out as one column, the pad at the bottom under the offer area, Play 60 px and the others 48 px (R43), Mute pressed in the status blue", async () => {
+  it("lays a phone upright out as one column, the panel at the bottom under the offer area, Play 60 px and the others 48 px (R43), Mute pressed in the status blue", async () => {
     const upright = await casteeAt(360, 780);
     expectAllInside(upright, 360, 780);
     expectFits(upright, 780);
@@ -182,8 +217,15 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expect(timelineBox.top + timelineBox.height / 2).toBeGreaterThanOrEqual(offerBox.bottom);
     expect(padBox.top).toBeGreaterThanOrEqual(timelineBox.bottom);
     expect(buttonsBox.top).toBeGreaterThanOrEqual(padBox.bottom);
-    // The room left over goes above the pad: the menus end at the bottom of the screen.
-    expect(780 - buttonsBox.bottom).toBeLessThan(2);
+    // The room left over goes between the picture and the panel, the panel a step and a half above
+    // the page's foot and its last buttons two steps clear of it (P12).
+    expect(780 - boxOf(upright, ".phone-player__panel").bottom).toBeCloseTo(12, 0);
+    const lowest = Math.max(
+      ...rowButtonsOf(upright).map((each) => each.getBoundingClientRect().bottom),
+    );
+    expect(780 - lowest).toBeCloseTo(24, 0);
+    expect(buttonsBox.bottom).toBeLessThanOrEqual(780);
+    expect(offerBox.top).toBeLessThan(16.5);
     expect(offerBox.left).toBeCloseTo(16, 0);
     expect(padSize(upright, "Play")).toBeCloseTo(60, 0);
     expect(padSize(upright, "Back 10 s")).toBeCloseTo(48, 0);
@@ -191,10 +233,10 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     // Polled: the row waited, drawn, until the castee said its sound, and its colour eases over.
     await expect.poll(() => inkOf(upright, "Mute") === inkOf(upright, "Volume up")).toBe(false);
     expect(inkOf(upright, "Mute")).not.toBe(inkOf(upright, "Volume up"));
-    expectMenusAtTheEnd(upright);
+    expectRowCentredUnderPause(upright);
   });
 
-  it("lays a phone on its side out as two columns, the pad's 15rem at the end, Play 60 px and the others 48 px (R43), all within its height", async () => {
+  it("lays a phone on its side out as two columns, the pad's 15rem at the end, its short screen's Play 52 px and the others 44 px (R43, P14), all within its height", async () => {
     const side = await casteeAt(780, 360);
     expectAllInside(side, 780, 360);
     expectFits(side, 360);
@@ -203,9 +245,9 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     const padBox = boxOf(side, pad);
     expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
     expect(padBox.width).toBeCloseTo(240, 0);
-    expect(padSize(side, "Play")).toBeCloseTo(60, 0);
-    expect(padSize(side, "Back 10 s")).toBeCloseTo(48, 0);
-    expect(padSize(side, "Volume up")).toBeCloseTo(48, 0);
+    expect(padSize(side, "Play")).toBeCloseTo(52, 0);
+    expect(padSize(side, "Back 10 s")).toBeCloseTo(44, 0);
+    expect(padSize(side, "Volume up")).toBeCloseTo(44, 0);
   });
 
   it("lays a computer out as two columns, the pad's 22rem at the end, Play 60 px (R43)", async () => {
@@ -218,7 +260,7 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
     expect(padBox.width).toBeCloseTo(352, 0);
     expect(padSize(wide, "Play")).toBeCloseTo(60, 0);
-    expectMenusAtTheEnd(wide);
+    expectRowCentredUnderPause(wide);
   });
 
   // The bar of what plays is on every page (D752 §2), fixed along the window's foot: a page it
@@ -241,28 +283,73 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expect(offerBox.width).toBeGreaterThanOrEqual(740 * 0.3);
   });
 
-  // The page felt cramped once every control was on (the owner, 2026-11-25): the timeline sits close
-  // under the card, the buttons row has a step more above it. The owner, 2026-11-26: "In portrait
-  // mode, the scrub bar can be much closer to the video frame since the frame itself is
-  // non-interactive": the track's middle 16 px under the key frame.
-  it("keeps the timeline's track a step under the card and a step above the buttons row, on a phone upright", async () => {
-    const upright = await casteeAt(390, 844);
-    expectTrackAStepUnder(upright, offer);
-    const firstButton = boxOf(upright, `${buttons} [role=button]`);
-    expect(firstButton.top - boxOf(upright, pad).bottom).toBeGreaterThanOrEqual(11.5);
-  });
-
-  it("draws the timeline's track a step under the card on a phone upright with its browser's bars too", async () => {
-    expectTrackAStepUnder(await casteeAt(390, 660), offer);
-  });
-
   it("fits a phone upright with its browser's bars, nothing to scroll to", async () => {
     const bars = await casteeAt(390, 660);
     expectAllInside(bars, 390, 660);
     expectFits(bars, 660);
     expectSixteenByNine(bars);
-    expect(padSize(bars, "Play")).toBeCloseTo(60, 0);
+    expect(padSize(bars, "Play")).toBeCloseTo(52, 0);
     expect(boxOf(bars, offer).width).toBeCloseTo(390 - 32, 0);
+  });
+
+  // P14: a phone 360 wide with its browser's bars and the bar of what plays, 587 px in all.
+  it("fits a phone 360 wide with its browser's bars and the bar, nothing scrolled, no button under 44 px, the panel 12 above the bar and its last buttons 24 clear (P12–P14)", async () => {
+    document.documentElement.style.setProperty("--now-playing-room", "49px");
+    try {
+      const phone = await casteeAt(360, 587);
+      const scroller = phone.querySelector<HTMLElement>(".castee-play")!;
+      expect(scroller.scrollHeight).toBe(scroller.clientHeight);
+      const all = [
+        ...phone.querySelectorAll<HTMLElement>(".castee-play :is(button, [role=button])"),
+      ].filter((each) => each.getBoundingClientRect().width > 0);
+      expect(all.length).toBeGreaterThan(3);
+      for (const each of all) {
+        const box = each.getBoundingClientRect();
+        expect(Math.min(box.width, box.height), each.ariaLabel ?? "").toBeGreaterThanOrEqual(43.5);
+      }
+      expect(padSize(phone, "Back 10 s")).toBeCloseTo(44, 0);
+      expect(padSize(phone, "Play")).toBeCloseTo(52, 0);
+      const panel = boxOf(phone, ".phone-player__panel");
+      expect(panel.left).toBeCloseTo(16, 0);
+      expect(360 - panel.right).toBeCloseTo(16, 0);
+      expect(587 - 49 - panel.bottom).toBeCloseTo(12, 0);
+      const lowest = Math.max(
+        ...rowButtonsOf(phone).map((each) => each.getBoundingClientRect().bottom),
+      );
+      expect(587 - 49 - lowest).toBeCloseTo(24, 0);
+      expectRowCentredUnderPause(phone);
+    } finally {
+      document.documentElement.style.removeProperty("--now-playing-room");
+    }
+  });
+
+  it("offers Up next in the picture's bottom-right corner, its words without the still, moving no button, its press not the picture's (P21)", async () => {
+    const drawn = await drawnAt(360, 587, { "GET /files/4/up-next": [200, catNext] });
+    const container = drawn.mounted.container;
+    const before = buttonPlaces(container);
+    await drawn.sockets.session.say({ type: "group", seq: 4, group: pausedAt(575_000) });
+    await expect
+      .poll(() => container.querySelector(".offer-card .offer-card__take"))
+      .not.toBeNull();
+    const card = container.querySelector<HTMLElement>(".offer-card")!;
+    const picture = boxOf(container, offer);
+    const box = card.getBoundingClientRect();
+    expect(box.left, `${JSON.stringify(box)} in ${JSON.stringify(picture)}`).toBeGreaterThanOrEqual(
+      picture.left,
+    );
+    expect(box.top, `${JSON.stringify(box)} in ${JSON.stringify(picture)}`).toBeGreaterThanOrEqual(
+      picture.top,
+    );
+    expect(picture.right - box.right).toBeCloseTo(12, 0);
+    expect(picture.bottom - box.bottom).toBeCloseTo(12, 0);
+    const still = card.querySelector(".offer-card__still");
+    expect(still === null || still.getBoundingClientRect().width === 0).toBe(true);
+    for (const each of card.querySelectorAll<HTMLElement>("button, [role=button]")) {
+      const at = each.getBoundingClientRect();
+      const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+      expect(hit !== null && each.contains(hit), each.ariaLabel ?? each.textContent).toBe(true);
+    }
+    expect(buttonPlaces(container)).toBe(before);
   });
 
   it("takes a press on the start's Cancel, though its sign over the picture takes none (D569 §5)", async () => {

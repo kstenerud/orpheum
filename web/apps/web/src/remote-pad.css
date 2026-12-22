@@ -52,27 +52,56 @@
   opacity: var(--remote-pad-faint);
 }
 
-/* The menus' row at the end, ⤢ last (D548 §7). */
+/* On a short screen the pad's buttons 44 px and its play 52 (P14), each a fingertip's still. */
+.remote-pad .icon-button--pad {
+  --icon-button-size: calc(
+    var(--tall) * var(--size-pad-button) + var(--short) * var(--size-control)
+  );
+}
+
+.remote-pad .icon-button--pad-play {
+  --icon-button-size: calc(var(--tall) * var(--size-pad-play) + var(--short) * 3.25rem);
+}
+
+/* The buttons' row on the pad's three columns, as wide as it and as far in (P13, D787 §8): with ⤢,
+   the menus from the first column's middle, the first centred under back 10 s, and ⤢ under forward
+   10 s; without it, the menus centred, the middle one under pause. A button's height before it has
+   one: a castee says its menus a moment after its page opens, and the row growing then moved the pad
+   over it (the owner, 2026-11-28). Above and below, what the page sets, else a step and a half; on a
+   short screen a quarter step. */
 .remote-pad__menus {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  /* The sides a step in: six buttons, a Watch Together session's, fit one line on a phone 390 wide.
-     Above and below, what the page sets (a castee's two columns), else a step and a half; on a short
-     screen a quarter step. */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  min-block-size: var(--size-control);
   padding: calc(
       var(--tall) * var(--remote-pad-menus-start, var(--space-3)) + var(--short) * var(--space-1)
     )
-    var(--space-2)
+    var(--space-4)
     calc(var(--tall) * var(--remote-pad-menus-end, var(--space-4)) + var(--short) * var(--space-1));
 }
 
-/* The row is a button's height before it has one: a castee says its menus a moment after its page
-   opens, and the row growing then moved the pad over it (the owner, 2026-11-28). It takes no width:
-   its margin gives back the gap after it. */
-.remote-pad__menus::before {
-  block-size: var(--size-control);
-  margin-inline-end: calc(-1 * var(--space-2));
-  content: "";
+.remote-pad__chips {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* The first menu's middle at the first column's: half a column in (a grid area's percentage is of
+   its own width, here two columns), less half a button. */
+.remote-pad__menus--split > .remote-pad__chips {
+  grid-column: 1 / 3;
+  justify-content: flex-start;
+  padding-inline-start: calc(25% - var(--size-control) / 2);
+}
+
+.remote-pad__menus--split > .remote-pad__end {
+  grid-column: 3;
+}
+
+/* A castee's menus come in a box of their own (RemoteButtons), laid out as the row's. */
+.remote-pad__chips > .cast-remote__buttons {
+  display: contents;
 }

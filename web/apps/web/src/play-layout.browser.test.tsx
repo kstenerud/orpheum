@@ -12,8 +12,9 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
+import { playerSkippedEvent } from "@orpheum/player";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { fillsWindowClass, toggleFullScreen } from "./film-fullscreen.ts";
@@ -195,17 +196,6 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(document.body.textContent).not.toMatch(/Ends /u);
   });
 
-  // The owner, 2026-11-26: "In portrait mode, the scrub bar can be much closer to the video frame
-  // since the frame itself is non-interactive."
-  it("draws the timeline's track a step under the picture on a phone held upright", async () => {
-    heldByAFinger();
-    const stage = await playPageAt(390, 844);
-    const video = stage.querySelector("video")!.getBoundingClientRect();
-    const range = boxOf('.page-controls input[type="range"]');
-    const middle = range.top + range.height / 2;
-    expect(Math.abs(middle - video.bottom - 16)).toBeLessThan(1.5);
-  });
-
   // The owner, 2026-11-26: "The playback position and total time display should be directly under
   // the scrub bar on the right-hand side, right up close so that there's just enough clearance for
   // the position gadget to not overlap."
@@ -373,7 +363,7 @@ describe("the film's choices, the menus' in every layout (the owner, 2026-11-26)
     expect(isAChoiceShown()).toBe(false);
   });
 
-  it("are not under the film on a phone held upright, whose pad's menus' row holds them, end-aligned, its ⤢ last", async () => {
+  it("are not under the film on a phone held upright, whose pad's menus' row holds them, its ⤢ last", async () => {
     heldByAFinger();
     await playPageAt(390, 844);
     expect(isAChoiceShown()).toBe(false);
@@ -381,34 +371,147 @@ describe("the film's choices, the menus' in every layout (the owner, 2026-11-26)
       .poll(() => document.querySelector(".page-controls .remote-pad__menus"))
       .not.toBeNull();
     expect(document.querySelector(".page-controls .remote-pad")).not.toBeNull();
-    const menus = document.querySelector<HTMLElement>(".page-controls .remote-pad__menus")!;
-    const last = [...menus.querySelectorAll<HTMLElement>(":is(button, [role=button])")].at(-1)!;
-    expect(last.getAttribute("aria-label")).toBe("Full screen");
-    const end =
-      menus.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(menus).paddingRight);
-    expect(Math.abs(last.getBoundingClientRect().right - end)).toBeLessThan(1.5);
+    expect(rowButtons().at(-1)?.getAttribute("aria-label")).toBe("Full screen");
+  });
+});
+
+/** The buttons of the pad's menus' row under the film, in order. */
+function rowButtons(): HTMLElement[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      ".page-controls .remote-pad__menus :is(button, [role=button])",
+    ),
+  ];
+}
+
+/** Every button of the controls under the film, by name, at its place now. */
+function buttonPlaces(): string {
+  return [...document.querySelectorAll<HTMLElement>(".page-controls :is(button, [role=button])")]
+    .map((button) => {
+      const box = button.getBoundingClientRect();
+      return `${button.ariaLabel ?? ""} ${String(box.left)} ${String(box.top)}`;
+    })
+    .join("\n");
+}
+
+/** The middle of a box across. */
+function middleOf(box: DOMRect): number {
+  return box.left + box.width / 2;
+}
+
+// P12–P14 (D787): the controls one panel by the thumb, the row balanced on the pad's columns, and a
+// phone 360 wide with its browser's bars (587 px of page, the bar of what plays in it) fitting it all.
+describe("the controls under the film on a phone held upright (P12–P14, D787)", () => {
+  /**
+   * The Play page held upright at a screen's size as while its film plays: the notes of its failed
+   * load, which the walk's media gives every film and a playing one has none of, put away.
+   */
+  async function playingUprightAt(width: number, height: number): Promise<void> {
+    heldByAFinger();
+    await playPageAt(width, height);
+    const put = document.createElement("style");
+    put.textContent = ".play > .status-line { display: none; }";
+    document.head.append(put);
+    onTestFinished(() => {
+      put.remove();
+    });
+  }
+
+  it("are one grey panel at the page's foot, 16 px from the sides and 12 above the bar, its last buttons 24 px clear of it, on a black page", async () => {
+    await playingUprightAt(360, 587);
+    const panel = document.querySelector<HTMLElement>(".page-controls .phone-player__panel")!;
+    const box = panel.getBoundingClientRect();
+    expect(box.left).toBeCloseTo(16, 0);
+    expect(360 - box.right).toBeCloseTo(16, 0);
+    expect(getComputedStyle(panel).backgroundColor).toBe("rgb(38, 38, 44)");
+    expect(getComputedStyle(document.querySelector(".app-shell")!).backgroundColor).toBe(
+      "rgb(0, 0, 0)",
+    );
+    expect(panel.querySelector(".remote-pad__timeline")).not.toBeNull();
+    expect(panel.querySelector(".remote-pad")).not.toBeNull();
+    expect(panel.querySelector(".remote-pad__menus")).not.toBeNull();
+    await expect.poll(() => boxOf(".now-playing").top - box.bottom).toBeCloseTo(12, 0);
+    const lowest = Math.max(...rowButtons().map((button) => button.getBoundingClientRect().bottom));
+    expect(boxOf(".now-playing").top - lowest).toBeCloseTo(24, 0);
+    expect(boxOf("video").top).toBeLessThan(box.top);
   });
 
-  // The lead's walk, staging, 2026-11-26: hosting Watch Together on a phone 392 wide, the row's six
-  // buttons (🔈, Talk, Subtitles, Sound, ⚙, ⤢) wrapped, ⤢ alone on a second line under the screen's end.
-  it("has room in the pad's menus' row for a Watch Together session's six buttons in one line on a phone held upright", async () => {
-    heldByAFinger();
-    await playPageAt(390, 844);
+  it("fit a phone 360 wide with its browser's bars, nothing scrolled, no button under 44 px, the pad's 44 and its play 52, its rows 8 apart (P14)", async () => {
+    await playingUprightAt(360, 587);
+    const page = document.documentElement;
+    expect(page.scrollHeight).toBe(page.clientHeight);
+    const buttons = [
+      ...document.querySelectorAll<HTMLElement>(".page-controls :is(button, [role=button])"),
+    ].filter((button) => button.getBoundingClientRect().width > 0);
+    expect(buttons.length).toBeGreaterThan(3);
+    for (const button of buttons) {
+      const box = button.getBoundingClientRect();
+      expect(Math.min(box.width, box.height), button.ariaLabel ?? "").toBeGreaterThanOrEqual(43.5);
+    }
+    expect(boxOf('.page-controls .remote-pad [aria-label="Back 10 s"]').height).toBeCloseTo(44, 0);
+    expect(boxOf('.page-controls .remote-pad [aria-label="Play"]').height).toBeCloseTo(52, 0);
+    expect(getComputedStyle(document.querySelector(".page-controls .remote-pad")!).rowGap).toBe(
+      "8px",
+    );
+    const video = boxOf("video");
+    expect(video.height).toBeCloseTo((video.width * 9) / 16, 0);
+  });
+
+  it("keep the pad's usual sizes on a taller screen (P14)", async () => {
+    await playingUprightAt(390, 844);
+    expect(boxOf('.page-controls .remote-pad [aria-label="Back 10 s"]').height).toBeCloseTo(48, 0);
+    expect(boxOf('.page-controls .remote-pad [aria-label="Play"]').height).toBeCloseTo(60, 0);
+  });
+
+  it("make the picture smaller, its shape kept, on a screen shorter still, before anything scrolls (P14)", async () => {
+    await playingUprightAt(360, 480);
+    const page = document.documentElement;
+    expect(page.scrollHeight).toBe(page.clientHeight);
     await expect
-      .poll(() =>
-        document.querySelector(".page-controls .remote-pad__menus :is(button, [role=button])"),
-      )
-      .not.toBeNull();
-    const menus = document.querySelector<HTMLElement>(".page-controls .remote-pad__menus")!;
-    const style = getComputedStyle(menus);
-    const room =
-      menus.clientWidth -
-      Number.parseFloat(style.paddingLeft) -
-      Number.parseFloat(style.paddingRight);
-    const button = menus
-      .querySelector<HTMLElement>(":is(button, [role=button])")!
-      .getBoundingClientRect().width;
-    expect(room).toBeGreaterThanOrEqual(6 * button + 5 * Number.parseFloat(style.columnGap));
+      .poll(() => boxOf(".now-playing").top - boxOf(".page-controls .phone-player__panel").bottom)
+      .toBeCloseTo(12, 0);
+    const video = boxOf("video");
+    expect(video.height).toBeLessThan((360 - 32) * (9 / 16) - 1);
+    // The box gives way, and the picture in it is drawn whole in its shape.
+    expect(getComputedStyle(document.querySelector("video")!).objectFit).toBe("contain");
+  });
+
+  it("set the row's first button under back 10 s and ⤢ under forward 10 s (P13)", async () => {
+    await playingUprightAt(360, 587);
+    await expect.poll(() => rowButtons().length).toBeGreaterThan(1);
+    const row = rowButtons();
+    const back = boxOf('.page-controls .remote-pad [aria-label="Back 10 s"]');
+    const forward = boxOf('.page-controls .remote-pad [aria-label="Forward 10 s"]');
+    expect(Math.abs(middleOf(row[0]!.getBoundingClientRect()) - middleOf(back))).toBeLessThan(1);
+    expect(row.at(-1)?.getAttribute("aria-label")).toBe("Full screen");
+    expect(
+      Math.abs(middleOf(row.at(-1)!.getBoundingClientRect()) - middleOf(forward)),
+    ).toBeLessThan(1);
+    const tops = new Set(row.map((button) => Math.round(button.getBoundingClientRect().top)));
+    expect(tops.size).toBe(1);
+  });
+
+  it("move no button as the note of a stretch skipped comes, at the panel's top (P21)", async () => {
+    await playingUprightAt(360, 587);
+    await expect.poll(() => rowButtons().length).toBeGreaterThan(1);
+    const before = buttonPlaces();
+    act(() => {
+      document
+        .querySelector("video")!
+        .dispatchEvent(
+          new CustomEvent(playerSkippedEvent, { detail: { fromMs: 60_000, toMs: 62_000 } }),
+        );
+    });
+    const sign = document.querySelector(".phone-player__top [role=button]");
+    expect(sign).not.toBeNull();
+    expect(sign!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      boxOf('.page-controls input[type="range"]').top + 0.5,
+    );
+    const after = buttonPlaces()
+      .split("\n")
+      .filter((line) => !line.startsWith("What is wrong"))
+      .join("\n");
+    expect(after).toBe(before);
   });
 });
 

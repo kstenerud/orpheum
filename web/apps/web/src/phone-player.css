@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The phone's player upright (phone-player.tsx; P12–P14, P21), the player's and the remote's alike:
+   the controls one grey panel at the page's foot, the timeline with its time under it, the pad and
+   the buttons' row, the last of them two steps clear of the bar (the panel's own step under them
+   and the page's step above the bar, which each page keeps: play.css, play-castee.css).
+   Where each page lays the panel, and how far in from the screen's sides, is its own sheet's. */
+.phone-player__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+/* The panel's own step under its last buttons, whatever the screen's height (P12). */
+.phone-player__panel > .remote-pad__menus {
+  padding-block-end: var(--space-3);
+}
+
+/* What stands at the panel's top, the note of a stretch skipped and a television's ‹ (P21): above
+   the timeline, taking no room while it is empty. The panel stands at the page's foot, so as it comes
+   the panel grows upward, into the room above it, and no button moves. */
+.phone-player__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.phone-player__top:empty {
+  display: none;
+}
+
+/* The timeline a step in from the panel's sides, as far as the pad's columns. */
+.phone-player__panel > .remote-pad__timeline {
+  margin-inline: var(--space-4);
+}
+
+/* The offers over the picture (P21): Up next, Skip and Still watching in its bottom-right corner, a
+   step and a half in, never past its edges, their card's words without its still, which a picture
+   a phone's width across has no room to show. Over the picture, they move no button. */
+.phone-player__offers {
+  position: absolute;
+  z-index: var(--layer-video-offer);
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: flex;
+  justify-content: flex-end;
+  /* As wide as the picture less its steps, so a long name wraps inside it; the strip itself takes
+     no press, which is the picture's, and the card in it takes its own. */
+  inline-size: calc(100% - 2 * var(--space-3));
+  max-block-size: calc(100% - 2 * var(--space-3));
+  pointer-events: none;
+}
+
+.phone-player__offers .convenience-area {
+  min-width: 0;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.phone-player__offers .offer-card {
+  max-width: 100%;
+}
+
+.phone-player__offers .offer-card__still {
+  display: none;
+}

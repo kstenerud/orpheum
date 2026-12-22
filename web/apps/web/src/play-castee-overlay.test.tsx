@@ -34,7 +34,9 @@ describe("the Play page's controls over the castee, the remote's pad in every la
       }
       const { sockets } = await casting();
       const page = mounted!.container;
-      const pad = page.querySelector<HTMLElement>(".castee-play__page > .remote-pad");
+      const pad = page.querySelector<HTMLElement>(
+        ".castee-play__page .phone-player__panel > .remote-pad",
+      );
       expect(pad).not.toBeNull();
       expect(page.querySelector(".player-overlay")).toBeNull();
       expect(page.querySelector("video")).toBeNull();

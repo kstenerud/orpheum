@@ -333,11 +333,11 @@ function OverlayOnAComputer(props: FilmParts): JSX.Element {
 
 /**
  * The player's controls under the film outside full screen, every device's (D407 §9,
- * page-controls.tsx), the page's offers among them as ordinary buttons.
+ * page-controls.tsx); the page's offers are over the picture (OverTheFilm, P21).
  */
 export function ControlsUnderTheFilm(props: FilmParts): JSX.Element | null {
   const moves = useSequenceMoves(use(UpNextContext));
-  return <PageControls {...props} offer={PlayersOffers} moves={moves} />;
+  return <PageControls {...props} moves={moves} />;
 }
 
 /**

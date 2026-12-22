@@ -126,7 +126,7 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
         <div className="film-player__stage">
           <OverTheFilm {...film} hasPressesOnTheFilm offer={offered} />
         </div>
-        <PageControls {...film} offer={offered} />
+        <PageControls {...film} />
       </PlayUpwardContext>
     );
     mounted = await mount(withServices(page));
@@ -143,10 +143,12 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     return mounted?.container.querySelector<HTMLElement>(".page-controls");
   }
 
-  it("is the remote's pad under the film, nothing over it: the timeline, ⏪ ▶ ⏩ in the pad, no volume's row, and the menus' row end-aligned with ⤢ last, a stop for the arrows (the owner, 2026-11-26)", async () => {
+  it("is the remote's pad under the film, nothing over it but the offers' empty corner: the timeline, ⏪ ▶ ⏩ in the pad, no volume's row, and the menus' row with ⤢ last, a stop for the arrows (the owner, 2026-11-26; P21)", async () => {
     const { video, videoRef } = stagedVideo(() => false);
     const stage = await drawn(video, videoRef);
-    expect([...stage.children]).toEqual([video]);
+    const corner = stage.querySelector(":scope > .phone-player__offers");
+    expect([...stage.children]).toEqual([video, corner]);
+    expect(buttonNames(corner)).toEqual([]);
     expect(stage.contains(bar() ?? null)).toBe(false);
     expect(bar()?.hasAttribute(playerControlsAttribute)).toBe(true);
     expect(buttonNames(bar()?.querySelector(".remote-pad"))).toEqual([
@@ -442,7 +444,8 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     act(() => {
       setFillsWindow(stage, false);
     });
-    expect([...stage.children]).toEqual([video]);
+    expect(stage.querySelector(".player-overlay")).toBeNull();
+    expect([...stage.children]).toEqual([video, stage.querySelector(".phone-player__offers")]);
     expect(document.activeElement).toBe(
       bar()?.querySelector(':is(button, [role=button])[aria-label="Pause"]'),
     );
@@ -539,12 +542,12 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   });
 
   // R42: the phone's player says no time the film ends, offer or none.
-  it("draws an offer among its buttons, and no time the film ends, offer or none (R42)", async () => {
+  it("draws an offer over the picture, in its corner, none among its buttons, and no time the film ends, offer or none (R42, P21)", async () => {
     const { video, videoRef } = stagedVideo(() => true);
     const stage = await drawn(video, videoRef, OfferedAtOnce);
-    expect([...stage.children]).toEqual([video]);
-    expect(buttonNames(bar()?.querySelector(".page-controls__offers"))).toEqual(["Up next"]);
-    const area = bar()?.querySelector(".page-controls__offers .convenience-area");
+    expect(buttonNames(stage.querySelector(".phone-player__offers"))).toEqual(["Up next"]);
+    expect(bar()?.querySelector(".convenience-area")).toBeNull();
+    const area = stage.querySelector(".phone-player__offers .convenience-area");
     expect(area?.hasAttribute("data-has-offer")).toBe(true);
     expect(area?.children).toHaveLength(1);
     expect(document.querySelector(".convenience-area__ends")).toBeNull();
@@ -554,11 +557,22 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     expect(document.querySelector(".convenience-area__ends")).toBeNull();
   });
 
-  it("carries a television's ‹, its one way up, among the offers", async () => {
+  it("carries a television's ‹, its one way up, at the panel's top above the timeline (P21)", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     const { video, videoRef } = stagedVideo(() => false);
     await drawn(video, videoRef);
-    expect(bar()?.querySelector(".page-controls__offers .player-overlay__up")).not.toBeNull();
+    const top = bar()?.querySelector(".phone-player__panel > .phone-player__top:first-child");
+    expect(top?.querySelector(".player-overlay__up")).not.toBeNull();
+  });
+
+  it("puts the note of a stretch skipped at the panel's top, above the timeline (P21)", async () => {
+    const { video, videoRef } = stagedVideo(() => true);
+    await drawn(video, videoRef);
+    skipped(video, 2_530_000, 2_532_300);
+    const top = bar()?.querySelector(".phone-player__panel > .phone-player__top:first-child");
+    expect(
+      top?.querySelector('[aria-label="What is wrong: Part of the film was skipped"]'),
+    ).not.toBeNull();
   });
 });
 
