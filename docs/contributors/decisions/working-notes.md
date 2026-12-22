@@ -42151,3 +42151,62 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
    version read it.
 
 **Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands; §3's axes land with it and its wire names with the wire words slice.
+
+## D785 — The compatibility answer is versioned: answered in the version asked, read in every version up to the reader's, and no version dropped but on the owner's word, amending D586 §6–7
+
+**Date:** 2026-12-22. **Amends:** D586 §6–7 (one frozen answer, `compat=1`, whose shape never
+changes).
+
+D783's renames reached the compatibility answer's `words` and `recover`, which D586 froze. The owner
+(2026-12-22): "I'm not so much concerned about naming conformity as I am about the ability to
+increment the version number without all hell breaking loose. Now would be the perfect time to test
+this in a real situation." Version 2 is that test.
+
+1. **One answer inside, a writer and a reader for each version.** An answerer builds one answer in
+   the newest shape and writes it in the version asked; a reader reads every version up to its own
+   into that shape. Adding version 3 is four steps, each refused by a test when missing: its shape,
+   its writer, its golden beside the others in `discovery/compat/testdata/golden/`, and its reader
+   in Go and TypeScript.
+2. **Version 2 renames three keys**: `compat` is `answerVersion`, `words` is `verdictMessage`,
+   `recover` is `recoveryUrl`. A question names its version by `answerVersion`, else `compat`;
+   one naming none, or a version the answerer does not write, is answered in the newest. A core's
+   start answers under `compat` for a question of version 1 and under `compatibilityAnswer` from
+   version 2, so a loader of either version finds its answer where it looks.
+3. **A bump never drops a version.** Every answerer counts its askers by the version asked, role
+   and release, capped, and logs each kind at the info level at its first and at each doubling, in
+   the core and in Connect. Only the owner drops a version, on those counts.
+4. **Hardening.** Every asker sends a grease boundary, `grease-N:0-0`, which every answerer back to
+   v0.8.44 passes over, and every version-2 answer carries a `grease` key a reader passes over, so
+   an asker or reader that refuses the unknown fails in tests, not in the field; the boundary names
+   are constants in Go and TypeScript tied by one twin fixture, `testdata/boundaries.json`; a
+   release record's need a core cannot read is not met, holding that release back, while the writer
+   stays strict; a discovery answer that cannot be read holds releases back as a Needs attention
+   problem, and a 404 means its versions are unknown; `together` stays as `protocol`'s alias; and
+   the page says a core's refusal for its own side or the core's in its own words, the server's
+   words its fallback.
+5. **The answers of a released version are fixtures.** v0.8.44's GET answers of a core and of a
+   single discovery, made by that tag's own handlers, are read by today's readers and answered in
+   the same bytes by today's answerers. v0.8.44 had no start, so none is a fixture.
+
+The releases that meet during a rollout, each pair as it reads the other:
+
+| Asker | Answerer | What happens |
+| --- | --- | --- |
+| A loader before D785, fresh or kept by its worker | a core of D785 | asks `compat=1`, is answered version 1 at `/compat` and under `compat` in its start |
+| A loader of D785 | a core before D785 | asks `answerVersion=2`, is answered version 1 under `compat`; reads it by its version 1 reader |
+| A page open across the core's upgrade | the upgraded core | its next question is answered in the version it asks; a refusal says its side in its words |
+| A core of D785 | Connect or a single discovery before D785 | answered version 1, read by its version 1 reader; its releases are offered as before |
+| A core of D785 | a discovery answering 404 | its versions unknown, as before D785 |
+| A core of D785 | a discovery answering what cannot be read | a Needs attention problem; releases held back |
+| A core before D785 | Connect or a single discovery of D785 | asks `compat=1`, answered version 1 |
+| The Mac app of D785 | a core of either | asks version 2, reads `release`, which every version names (VQ540) |
+| The Mac app before D785 | a core of D785 | asks `compat=1`, answered version 1 |
+
+**Proven by:**
+- 1: `TestVersions_EachVersionIsWrittenReadAndPinnedByItsGolden`; `TestCompat_GoldenIsTheFrozenShape`; `TestReadAnswer_RefusesWhatNamesNoVersionItReads`; web/packages/sdk/src/compat.test.ts
+- 2: `TestHandler_AQuestionNamingNoVersionOrAnUnknownOneIsAnsweredInTheNewest`; `TestHandler_AnswersEachVersionAskedByEitherKey`; `TestStart_AnswersTheCompatibilityQuestionInTheVersionItAsks`; web/apps/web/src/loader-run-client.test.ts ("reads the start of a core before version 2, its answer of version 1 under compat (D785 §2)")
+- 3: `TestAskers_CountsByVersionRoleAndReleaseAndSaysWhenACountIsWorthLogging`; `TestAskers_HoldAnAskersClaimToWhatAReleaseIsAndToABoundedNumberOfKinds`; `TestCompat_TheCoreCountsAskersByVersionRoleAndRelease`
+- 4: `TestHandler_GreasesEveryAnswerFromVersion2AndNoKeyOfAnyVersionIsTheGreaseKey`; `TestQueryOf_AsksForTheNewestWithAGreaseBoundaryAnAnswererPassesOver`; `TestBoundaries_AreTheTwinFixturesNames`; `TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds`; `TestRelease_ReadsEveryVersionOfItsDiscoverysAnswerAndHoldsBackOnOneItCannot`; web/apps/web/src/compat-asked.test.ts ("the words a refusal is said in (D785 §4)")
+- 5: `TestReleases_AReleasedAnswerIsReadAndItsQuestionIsAnsweredInItsBytes`
+
+**Status:** decided; not built: §3's count in Connect, whose change waits on Connect's own commit; the Mac app's asking of version 2 waits on VQ540.
