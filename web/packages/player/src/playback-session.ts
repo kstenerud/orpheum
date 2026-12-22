@@ -260,7 +260,7 @@ export class PlaybackSession {
       return;
     }
     if (choice.kind === "soundRangeMode") {
-      this.chooseRange(choice.range);
+      this.chooseRange(choice.mode);
     } else if (choice.kind === "boost") {
       this.chooseBoost(choice.isOn);
     }
@@ -473,9 +473,9 @@ export class PlaybackSession {
       this.become({ phase: "asking" });
     }
     try {
-      const askedMs = performance.now();
+      const askedMonoMs = performance.now();
       const decision = await ask();
-      this.options.decided?.(decision, { askedMs, decidedMs: performance.now() });
+      this.options.decided?.(decision, { askedMs: askedMonoMs, decidedMs: performance.now() });
       if (askedAs !== this.asks || this.endedFor !== undefined) {
         this.overtaken(decision);
         return undefined;

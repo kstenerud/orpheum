@@ -250,7 +250,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
       { methodAndPath: "PUT /me/devices/2", body: { soundRangeMode: "night" } },
     ]);
     expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { type: "sound", sound: { kind: "soundRangeMode", range: "night" } },
+      { type: "sound", sound: { kind: "soundRangeMode", mode: "night" } },
     ]);
     mounted.unmount();
   });

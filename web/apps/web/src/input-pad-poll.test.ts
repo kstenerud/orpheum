@@ -104,7 +104,7 @@ describe("the pads' poll", () => {
       },
     });
     vi.advanceTimersByTime(padPollEveryMs);
-    const pressedAtMs = performance.now() + padPollEveryMs;
+    const pressedMonoMs = performance.now() + padPollEveryMs;
     const pad = pads[0];
     if (pad !== undefined) {
       pad.buttons[7] = { pressed: true }; // the right trigger: fast forward
@@ -118,7 +118,7 @@ describe("the pads' poll", () => {
       Math.floor((polledMs - padPollEveryMs - stickRepeatFirstMs) / stickRepeatEachMs) + 1;
     expect(repeatsMs).toHaveLength(expected);
     for (const [at, repeatMs] of repeatsMs.entries()) {
-      const dueMs = pressedAtMs + stickRepeatFirstMs + at * stickRepeatEachMs;
+      const dueMs = pressedMonoMs + stickRepeatFirstMs + at * stickRepeatEachMs;
       expect(repeatMs).toBeGreaterThanOrEqual(dueMs);
       expect(repeatMs).toBeLessThan(dueMs + padPollEveryMs);
     }

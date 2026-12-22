@@ -55,9 +55,9 @@ function heldOf(loaded: StartingPlaylists | undefined): Map<string, string> {
 
 /** The stats of a playlist answered from memory: loaded whole the moment it was asked for. */
 function answeredAtOnce(text: string): LoaderStats {
-  const now = performance.now();
+  const nowMonoMs = performance.now();
   const stats = freshStats();
-  stats.loading = { start: now, first: now, end: now };
+  stats.loading = { start: nowMonoMs, first: nowMonoMs, end: nowMonoMs };
   stats.loaded = text.length;
   stats.total = text.length;
   return stats;

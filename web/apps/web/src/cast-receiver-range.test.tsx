@@ -59,7 +59,7 @@ describe("a receiver's dynamic range, worked by its cast's remote (D598 §3)", (
     await tracksOn(panel, heard, askedAgain);
     expect(panel.read()?.soundRangeMode).toBe("light");
     await act(async () => {
-      panel.choose({ kind: "soundRangeMode", range: "night" });
+      panel.choose({ kind: "soundRangeMode", mode: "night" });
       await Promise.resolve();
     });
     await settleUntil(() => askedAgain.mock.calls.length > 0);

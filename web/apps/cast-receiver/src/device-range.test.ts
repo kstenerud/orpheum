@@ -125,7 +125,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
       JSON.stringify({
         type: "sound",
         fromDeviceId: 5,
-        sound: { kind: "soundRangeMode", range: "night" },
+        sound: { kind: "soundRangeMode", mode: "night" },
       }),
     );
     await vi.waitFor(() => {

@@ -86,7 +86,7 @@ export async function requestPlayback(
   fileId: number,
   asked: StartAsked & { readonly playableFormats: PlayableFormats },
 ): Promise<PlaybackDecision> {
-  const askedMs = performance.now();
+  const askedMonoMs = performance.now();
   const { cause, startPositionMs, durationMs, itemId } = asked;
   const decision = await requestPlaybackOfTheCore(
     api,
@@ -98,7 +98,7 @@ export async function requestPlayback(
   );
   noteDecisionTimes(
     decision.mediaToken,
-    { askedMs, decidedMs: performance.now() },
+    { askedMs: askedMonoMs, decidedMs: performance.now() },
     { isWarmUp: isWarmUpCause(cause) },
   );
   return decision;
@@ -308,7 +308,7 @@ export class Watching {
        * When the press that asks it was made, on nowMs's clock, where it is a press's warm-up
        * (warm-on-press.ts), which comes once the press's code has loaded.
        */
-      readonly pressedMs?: number | undefined;
+      readonly pressedMonoMs?: number | undefined;
       /**
        * Where the press's Play starts, where its link says one: Next up's from 0:00 (D743 §4).
        * Undefined where the film resumes, as a film's page's warm-up does.
@@ -316,10 +316,10 @@ export class Watching {
       readonly startPositionMs?: number | undefined;
     } = {},
   ): void {
-    const { isOverWebrtc = () => false, itemId, pressedMs, startPositionMs } = asked;
+    const { isOverWebrtc = () => false, itemId, pressedMonoMs, startPositionMs } = asked;
     // A press's warm-up come after the Play page it opened asked its own: it would ask again, and
     // preload in a hidden video beside the film playing to its end (together.spec.ts's flake).
-    if (this.isDecidedSince(fileId, pressedMs)) {
+    if (this.isDecidedSince(fileId, pressedMonoMs)) {
       return;
     }
     this.watch(fileId);
@@ -331,7 +331,7 @@ export class Watching {
     const decision = this.ask(
       fileId,
       { playableFormats, cause: "filmPage", itemId, startPositionMs },
-      pressedMs !== undefined,
+      pressedMonoMs !== undefined,
     );
     const warm: Warm = {
       decision,
@@ -418,7 +418,7 @@ export class Watching {
       return this.ask(fileId, { playableFormats, ...asked });
     }
     // Its start is timed from Play, not from opening the page: what the person waits for.
-    const pressedMs = performance.now();
+    const pressedMonoMs = performance.now();
     return playOnWarmUp(warm, {
       nowMs: this.nowMs(),
       askAgain: (cause) => this.ask(fileId, { playableFormats, ...asked, cause }),
@@ -439,7 +439,7 @@ export class Watching {
         }
         warm.preload?.stop();
         noteDecisionTimes(decision.mediaToken, {
-          askedMs: pressedMs,
+          askedMs: pressedMonoMs,
           decidedMs: performance.now(),
           preloadSteps,
         });

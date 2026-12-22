@@ -139,7 +139,7 @@ function SendsNight(props: {
 }): JSX.Element | null {
   const kept = useKeptByTheSender(props.connection, props.sending).connection;
   useEffect(() => {
-    kept?.chooseSound({ kind: "soundRangeMode", range: "night" });
+    kept?.chooseSound({ kind: "soundRangeMode", mode: "night" });
   }, [kept]);
   return null;
 }

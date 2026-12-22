@@ -580,7 +580,7 @@ export class CastDevice {
     this.stopPanels();
     const panels = this.panelsFor(decision, (range) => {
       // Asked again where it plays, at the range the sender kept for this device (D598 §3).
-      this.session?.chooseSound({ kind: "soundRangeMode", range });
+      this.session?.chooseSound({ kind: "soundRangeMode", mode: range });
     });
     this.startingPanels = panels;
     return panels.sound.startingSound();

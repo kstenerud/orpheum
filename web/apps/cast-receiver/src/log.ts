@@ -54,7 +54,7 @@ export function memoryOf(memory: unknown, sinceStartSeconds: number): MemorySamp
 
 /** The receiver's log, on screen once asked for: its video's events, its page's refusals and memory. */
 export class ReceiverLog {
-  private readonly startedAtMs = performance.now();
+  private readonly startedMonoMs = performance.now();
   private readonly lines: string[] = [];
 
   constructor(
@@ -74,7 +74,7 @@ export class ReceiverLog {
 
   /** Notes line in the log, and on screen where the log shows (showLog). */
   note(line: string): void {
-    const sinceStartSeconds = ((performance.now() - this.startedAtMs) / 1000).toFixed(1);
+    const sinceStartSeconds = ((performance.now() - this.startedMonoMs) / 1000).toFixed(1);
     this.lines.push(`${sinceStartSeconds} s ${line}`);
     if (this.lines.length > linesKept) {
       this.lines.shift();
@@ -92,7 +92,7 @@ export class ReceiverLog {
   noteMemory(): void {
     const sample = memoryOf(
       Reflect.get(performance, "memory"),
-      Math.round((performance.now() - this.startedAtMs) / 1000),
+      Math.round((performance.now() - this.startedMonoMs) / 1000),
     );
     if (sample !== undefined) {
       this.note(`memory ${String(sample.usedMb)} of ${String(sample.limitMb)} MiB`);

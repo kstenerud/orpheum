@@ -213,7 +213,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
     const { asked, session } = sessionOf({ kind: "group", credential: "member-1" });
     await session.started;
     session.reportNow();
-    session.chooseSound({ kind: "soundRangeMode", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", mode: "night" });
     await expect.poll(() => session.state.phase).toBe("playing");
     session.reportNow();
     await expect
@@ -226,7 +226,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
   it("asks again where it plays for a dynamic range chosen, letting go of the one it played", async () => {
     const { asked, started, session } = sessionOf(own);
     await session.started;
-    session.chooseSound({ kind: "soundRangeMode", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", mode: "night" });
     await expect.poll(() => started).toHaveLength(2);
     expect(started[1]).toBe("/media/7-2.m3u8 at 60 s");
     expect(whats(asked)).toContain("DELETE /playback/media-1 replaced");
@@ -296,7 +296,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
   it("asks nothing for the range it already plays at", async () => {
     const { asked, session } = sessionOf(own);
     await session.started;
-    session.chooseSound({ kind: "soundRangeMode", range: "full" });
+    session.chooseSound({ kind: "soundRangeMode", mode: "full" });
     expect(whats(asked)).toEqual(["POST /playback"]);
   });
 
@@ -402,7 +402,7 @@ describe("a playback session of a page that attaches its own player (playback-as
   it("asks a session's film again for a range chosen, starting where the view says", async () => {
     const { asked, started, session } = sessionOf({ kind: "group", credential: "member-1" });
     await session.started;
-    session.chooseSound({ kind: "soundRangeMode", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", mode: "night" });
     await expect.poll(() => started).toHaveLength(2);
     expect(started[1]).toBe("/media/7-2.m3u8 at 5 s");
     expect(groupAsks(asked)[1]).toMatchObject({ soundRangeMode: "night" });
@@ -421,7 +421,7 @@ describe("a playback session of a page that attaches its own player (playback-as
       },
     });
     await session.started;
-    session.chooseSound({ kind: "soundRangeMode", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", mode: "night" });
     await expect.poll(() => groupAsks(asked)).toHaveLength(2);
     expect(groupAsks(asked)).toEqual([
       expect.objectContaining({

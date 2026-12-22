@@ -70,7 +70,7 @@ export function useKeptByTheSender(
       chooseSound: (choice) => {
         if (choice.kind === "soundRangeMode") {
           keep(
-            setMyDeviceSoundRangeMode(api, receiverDeviceId, choice.range).then(() => {
+            setMyDeviceSoundRangeMode(api, receiverDeviceId, choice.mode).then(() => {
               connection.chooseSound(choice);
             }),
           );

@@ -145,7 +145,7 @@ interface PadMemory {
 interface PadPolled {
   readonly pad: PadState;
   readonly before: PadMemory | undefined;
-  readonly nowMs: number;
+  readonly nowMonoMs: number;
 }
 
 /** Pad's button as a press tells it. */
@@ -199,7 +199,7 @@ function tellAxes({ pad, before }: PadPolled, handlers: PadHandlers): number[] {
  * handlers at each repeat. A button not held, or a pad not standard, is kept no more.
  */
 function nextRepeats(
-  { pad, before, nowMs }: PadPolled,
+  { pad, before, nowMonoMs }: PadPolled,
   handlers: PadHandlers,
 ): ReadonlyMap<number, number> {
   const repeats = new Map<number, number>();
@@ -207,7 +207,7 @@ function nextRepeats(
     return repeats;
   }
   for (const button of pad.pressed.filter((each) => isSeekPadButton(each))) {
-    const step = buttonRepeatStep(before?.repeats.get(button), nowMs);
+    const step = buttonRepeatStep(before?.repeats.get(button), nowMonoMs);
     repeats.set(button, step.nextAtMs);
     if (step.shouldRepeat) {
       handlers.onButtonRepeat(buttonPressOf(pad, button));
@@ -220,14 +220,14 @@ function nextRepeats(
  * A standard pad's arrow's hold after this poll, its left stick's or else its D-pad's: told to
  * handlers as it is let go, and as it moves, a repeat where it was held that way already.
  */
-function nextHold({ pad, before, nowMs }: PadPolled, handlers: PadHandlers): StickHold {
+function nextHold({ pad, before, nowMonoMs }: PadPolled, handlers: PadHandlers): StickHold {
   const hold = before?.hold ?? stickAtRest;
   if (!pad.isStandard) {
     return hold;
   }
   const direction =
     stickDirectionOf(pad.axes[0] ?? 0, pad.axes[1] ?? 0) ?? dpadDirectionOf(pad.pressed);
-  const step = stickStep(hold, direction, nowMs);
+  const step = stickStep(hold, direction, nowMonoMs);
   tellArrow(hold, step, handlers);
   return step.hold;
 }
@@ -387,16 +387,16 @@ function stopPolling(): void {
  * connected or no one listens.
  */
 function poll(): void {
-  const nowMs = performance.now();
+  const nowMonoMs = performance.now();
   const read = readPads(chosenOkButton());
   greet(read);
   letGoneGo(read, everyListener);
   for (const pad of read) {
-    const polled = { pad, before: memories.get(pad.index), nowMs };
+    const polled = { pad, before: memories.get(pad.index), nowMonoMs };
     memories.set(pad.index, tellChanges(polled, everyListener));
   }
   everyListener.onRead(read);
-  cost = { polls: cost.polls + 1, spentMs: cost.spentMs + (performance.now() - nowMs) };
+  cost = { polls: cost.polls + 1, spentMs: cost.spentMs + (performance.now() - nowMonoMs) };
   if (read.length === 0 || listeners.length === 0) {
     stopPolling();
   }

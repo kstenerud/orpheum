@@ -159,9 +159,9 @@ describe("a Chromecast's dynamic range, as its cast's remote works it (D598 §3)
     const askAgain = vi.fn();
     const panel = atRange(askAgain);
     expect(panel.read()?.soundRangeMode).toBe("light");
-    panel.choose({ kind: "soundRangeMode", range: "light" });
+    panel.choose({ kind: "soundRangeMode", mode: "light" });
     expect(askAgain).not.toHaveBeenCalled();
-    panel.choose({ kind: "soundRangeMode", range: "night" });
+    panel.choose({ kind: "soundRangeMode", mode: "night" });
     expect(askAgain).toHaveBeenCalledTimes(1);
   });
 

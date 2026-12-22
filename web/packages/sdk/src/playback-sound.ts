@@ -132,7 +132,7 @@ export const soundChoiceSchema: GenericSchema<unknown, SoundChoice> = variant("k
   object({ kind: literal("boost"), isOn: optional(boolean(), false) }),
   object({ kind: literal("audioTrack"), streamId: pipe(number(), minValue(1)) }),
   object({ kind: literal("soundOffset"), ms: optional(number(), 0) }),
-  object({ kind: literal("soundRangeMode"), range: picklist(playerSoundRangeModes) }),
+  object({ kind: literal("soundRangeMode"), mode: picklist(playerSoundRangeModes) }),
   object({ kind: literal("channel"), ...soundChannelFields }),
 ]);
 
@@ -142,7 +142,7 @@ export type SoundChoice =
   | { readonly kind: "audioTrack"; readonly streamId: number }
   | { readonly kind: "soundOffset"; readonly ms: number }
   /** The range the device plays sound at, kept as its own; its film is asked for again (D598 §3). */
-  | { readonly kind: "soundRangeMode"; readonly range: PlayerSoundRangeMode }
+  | { readonly kind: "soundRangeMode"; readonly mode: PlayerSoundRangeMode }
   | ({ readonly kind: "channel" } & SoundChannel);
 
 /** A track as a player sends it: its language and title cut to the server's bounds. */

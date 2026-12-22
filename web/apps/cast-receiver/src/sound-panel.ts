@@ -194,7 +194,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
         this.chooseVolume(choice.level, choice.isMuted);
         return;
       case "soundRangeMode":
-        this.chooseRange(choice.range);
+        this.chooseRange(choice.mode);
         return;
     }
   };

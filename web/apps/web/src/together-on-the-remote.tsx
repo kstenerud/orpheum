@@ -181,7 +181,7 @@ function CastingSound(props: {
     keepRange(range).then(
       () => {
         setProblem(undefined);
-        connection.chooseSound({ kind: "soundRangeMode", range });
+        connection.chooseSound({ kind: "soundRangeMode", mode: range });
       },
       (cause: unknown) => {
         setProblem(problemText(t, cause));

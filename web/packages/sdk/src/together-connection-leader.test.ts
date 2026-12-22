@@ -344,16 +344,16 @@ describe("a film's sound between a player and its remote", () => {
     });
     const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     for (const sent of [
-      { kind: "soundRangeMode", range: "light" },
-      { kind: "soundRangeMode", range: "louder" },
+      { kind: "soundRangeMode", mode: "light" },
+      { kind: "soundRangeMode", mode: "louder" },
       { kind: "soundRangeMode" },
     ]) {
       socket.listeners().onMessage(JSON.stringify({ type: "sound", fromDeviceId: 3, sound: sent }));
     }
-    expect(heard).toEqual([{ kind: "soundRangeMode", range: "light" }]);
+    expect(heard).toEqual([{ kind: "soundRangeMode", mode: "light" }]);
     // A range not known, or none, is refused and reported, where it was dropped unsaid.
     expect(reported.mock.calls.map((call) => String(call[1]))).toEqual(
-      ['sound.range: expected ("full" | "light" | "night")', "sound.range: missing"].map(
+      ['sound.mode: expected ("full" | "light" | "night")', "sound.mode: missing"].map(
         (why) => `Error: the session socket refused a message: type "sound" at ${why}`,
       ),
     );

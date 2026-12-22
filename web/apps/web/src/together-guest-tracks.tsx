@@ -49,7 +49,7 @@ export function GuestTracksProvider(
   const soundRangeMode = useSoundRangeModeChoice(
     decision.preferences.soundRangeMode,
     (range) => {
-      onKept({ kind: "soundRangeMode", range });
+      onKept({ kind: "soundRangeMode", mode: range });
     },
     (chosen) => keeper.keep({ soundRangeMode: chosen }),
   );

@@ -96,7 +96,7 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
       : { kind: "soundRangeMode", range: range.current },
     (chosen) => {
       if (chosen.kind === "soundRangeMode") {
-        range.choose(chosen.range);
+        range.choose(chosen.mode);
       }
     },
   );

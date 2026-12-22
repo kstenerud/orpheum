@@ -72,10 +72,10 @@ export function useWhereItStood(
       stoodRef.current = { positionMs, isPaused };
     } else if (wasLedRef.current && snapshot !== undefined && snapshot.status !== "ended") {
       // The leader lost while the session goes on: the receiver gone, where it likely got to.
-      const lostAtMs = Math.max(monotonicMs() - lostBeforeGoneMs, snapshot.groupReceivedMonoMs);
-      const likelyMs = expectedGroupPositionMs(snapshot, lostAtMs);
-      if (likelyMs !== undefined) {
-        stoodRef.current = { positionMs: likelyMs, isPaused };
+      const lostMonoMs = Math.max(monotonicMs() - lostBeforeGoneMs, snapshot.groupReceivedMonoMs);
+      const likelyPositionMs = expectedGroupPositionMs(snapshot, lostMonoMs);
+      if (likelyPositionMs !== undefined) {
+        stoodRef.current = { positionMs: likelyPositionMs, isPaused };
       }
     }
     wasLedRef.current = isLed;

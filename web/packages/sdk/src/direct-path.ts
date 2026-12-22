@@ -43,8 +43,8 @@ export function firstDirectPath(
   } = {},
 ): Promise<string | undefined> {
   const { answerMs: waitMs = directPathWaitMs, betterMs = betterPathGraceMs, tell } = waits;
-  const startedMs = performance.now();
-  const afterMs = (): number => Math.round(performance.now() - startedMs);
+  const startedMonoMs = performance.now();
+  const afterMs = (): number => Math.round(performance.now() - startedMonoMs);
   return new Promise((resolve) => {
     const answered: (string | undefined)[] = urls.map(() => undefined);
     const failed = urls.map(() => false);

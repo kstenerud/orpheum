@@ -94,11 +94,11 @@ class MadeWaits {
     if (!isBeingMade(data) || frag === undefined) {
       return;
     }
-    const nowMs = performance.now();
+    const nowMonoMs = performance.now();
     if (this.#beingMade?.frag !== frag) {
-      this.#beingMade = { frag, sinceMs: nowMs };
+      this.#beingMade = { frag, sinceMs: nowMonoMs };
     }
-    if (nowMs - this.#beingMade.sinceMs >= chunkBeingMadeWaitMs && errorAction?.retryConfig) {
+    if (nowMonoMs - this.#beingMade.sinceMs >= chunkBeingMadeWaitMs && errorAction?.retryConfig) {
       errorAction.retryConfig = { ...beingMadeRetry, maxNumRetry: 0 };
     }
   }

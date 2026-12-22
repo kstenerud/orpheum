@@ -343,7 +343,7 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
 
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */
   function rangeChosen(range: PlayerSoundRangeMode): string {
-    const sound = { kind: "soundRangeMode", range };
+    const sound = { kind: "soundRangeMode", mode: range };
     return JSON.stringify({ type: "sound", fromDeviceId: 8, sound });
   }
 

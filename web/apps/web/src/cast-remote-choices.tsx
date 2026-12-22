@@ -359,7 +359,7 @@ function ReceiverSoundRangeMode(props: {
   const state = {
     current: sound.soundRangeMode,
     choose: (range: PlayerSoundRangeMode) => {
-      connection.chooseSound({ kind: "soundRangeMode", range });
+      connection.chooseSound({ kind: "soundRangeMode", mode: range });
     },
     problem: undefined,
   };

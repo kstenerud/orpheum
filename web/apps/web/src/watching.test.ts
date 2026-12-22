@@ -162,7 +162,7 @@ describe("a playback's first chunks (D627)", () => {
   it("are asked for as a press's warm-up is answered, and a page's only once its Play page takes it", async () => {
     const heard: Heard[] = [];
     const pressed = watchingServed(heard);
-    pressed.watching.warmUp(7, playableFormats, { isOverWebrtc: () => true, pressedMs: 0 });
+    pressed.watching.warmUp(7, playableFormats, { isOverWebrtc: () => true, pressedMonoMs: 0 });
     await settled(heard);
     expect(askedAhead).toEqual([`${picture("a")} from 40`]);
     askedAhead.length = 0;
@@ -311,12 +311,12 @@ describe("the film being watched (D258)", () => {
     const { watching } = watchingServed(heard);
     watching.warmUp(7, playableFormats);
     await settled(heard);
-    const pressedMs = performance.now();
+    const pressedMonoMs = performance.now();
     const decision = await watching.decide(7, playableFormats);
     expect(decision.mediaToken).toBe("a");
     expect(await settled(heard)).toEqual(["POST /playback"]);
     // Its start is timed from Play, not from opening the page.
-    expect(decisionTimesOf("a")?.askedMs).toBeGreaterThanOrEqual(pressedMs);
+    expect(decisionTimesOf("a")?.askedMs).toBeGreaterThanOrEqual(pressedMonoMs);
   });
 
   it("tells a press's warm-up's start its way to the Play page, up to the page's taking of it (staging, 2026-12-06)", async () => {
@@ -324,7 +324,7 @@ describe("the film being watched (D258)", () => {
     const { watching } = watchingServed(heard);
     // A Continue Watching tile's press: the route's change begins the way, then its warm-up asks.
     noteStartEntered(performance.now());
-    watching.warmUp(7, playableFormats, { pressedMs: 0 });
+    watching.warmUp(7, playableFormats, { pressedMonoMs: 0 });
     await settled(heard);
     noteStartMounted(performance.now());
     const decision = await watching.decide(7, playableFormats);

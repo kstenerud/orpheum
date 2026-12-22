@@ -188,12 +188,12 @@ function holdAtCap(
 ): { readonly stop: () => void; readonly abort: () => void } {
   const { stats, capKbps, callbacks, context } = arrived;
   const bytes = stats.loaded;
-  const nowMs = performance.now();
-  const firstMs = stats.loading.first > 0 ? stats.loading.first : nowMs;
+  const arrivedMonoMs = performance.now();
+  const firstMs = stats.loading.first > 0 ? stats.loading.first : arrivedMonoMs;
   const fromMs = Math.max(firstMs, link.busyUntilMs);
   const dueMs = fromMs + msAtCap(bytes, capKbps);
   link.busyUntilMs = dueMs;
-  if (dueMs <= nowMs) {
+  if (dueMs <= arrivedMonoMs) {
     callbacks.onSuccess(arrived.response, stats, context, arrived.details);
     done();
     return { stop: () => undefined, abort: () => undefined };
@@ -210,7 +210,7 @@ function holdAtCap(
     stats.loading.end = Math.max(stats.loading.end, performance.now());
     done();
     callbacks.onSuccess(arrived.response, stats, context, arrived.details);
-  }, dueMs - nowMs);
+  }, dueMs - arrivedMonoMs);
   const stop = (): void => {
     clearInterval(progress);
     clearTimeout(due);

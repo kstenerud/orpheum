@@ -45,7 +45,7 @@ describe("the receiver's dynamic range on the cast's remote (D598 §3)", () => {
     );
     await click(shown(page).find((each) => each.textContent === "Night mode"));
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { type: "sound", sound: { kind: "soundRangeMode", range: "night" } },
+      { type: "sound", sound: { kind: "soundRangeMode", mode: "night" } },
     ]);
   });
 

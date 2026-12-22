@@ -199,11 +199,11 @@ export class GuestPart {
     if (choice.kind !== "soundRangeMode" || together !== this.together) {
       return;
     }
-    this.soundRangeMode = choice.range;
-    if (this.playingFileId === 0 || choice.range === this.playingRange) {
+    this.soundRangeMode = choice.mode;
+    if (this.playingFileId === 0 || choice.mode === this.playingRange) {
       return;
     }
-    this.options.note(`asking for the group's film again at the range ${choice.range}`);
+    this.options.note(`asking for the group's film again at the range ${choice.mode}`);
     this.session?.chooseSound(choice);
   }
 

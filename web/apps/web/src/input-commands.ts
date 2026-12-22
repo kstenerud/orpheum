@@ -158,10 +158,10 @@ function createKeyHolds(): KeyHolds {
   return {
     down: (event, command) => {
       const key = heldKeyOf(event);
-      const nowMs = performance.now();
+      const nowMonoMs = performance.now();
       const lastDownMs = held.get(key)?.lastDownMs;
-      const isHeld = lastDownMs !== undefined && nowMs - lastDownMs <= keyRepeatsWithinMs;
-      held.set(key, { command, lastDownMs: nowMs });
+      const isHeld = lastDownMs !== undefined && nowMonoMs - lastDownMs <= keyRepeatsWithinMs;
+      held.set(key, { command, lastDownMs: nowMonoMs });
       return isHeld || event.repeat ? "continue" : "start";
     },
     up: (event) => {
