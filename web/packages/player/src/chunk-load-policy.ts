@@ -14,7 +14,7 @@ import {
 
 /**
  * How long a chunk may take to begin arriving: longer than the core holds a request for one a run
- * is still making, at most 30 s (chunkHoldMs; by default it does not), so a chunk on its way is
+ * is still making, at most 30 s (chunkHoldSeconds; by default it does not), so a chunk on its way is
  * waited for, not given up on (D247 §10).
  */
 export const chunkFirstByteWaitMs = 30_000;

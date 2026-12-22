@@ -612,7 +612,7 @@
 //     TestUpNext_PreviousIsTheEpisodeBeforeInThePersonsOrdering (internal/core/api).
 //
 //   - Which ordering a person sees a series in is answered in one place, ViewingOrdering: their
-//     choice, the preference episode_ordering at the series' work scope, when the series still has
+//     choice, the preference episodeOrdering at the series' work scope, when the series still has
 //     it; else aired, the files' order until an admin can name another (D159 §1, D210 §5;
 //     episode-orderings.md §7 Q3). The series' page's seasons, a season's page, an episode's label
 //     on its page and in Continue Watching, Next Up and what interest raises all follow it; aired's

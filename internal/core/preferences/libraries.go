@@ -11,20 +11,20 @@ import (
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
-// axisLeftOutOfHome is a person's axis at the user scope: the libraries they leave out of Home,
+// axisLeftOutOfHomeLibraryIDs is a person's axis at the user scope: the libraries they leave out of Home,
 // whose rows draw on every other library they reach (D366 §5).
-const axisLeftOutOfHome = "left_out_of_home"
+const axisLeftOutOfHomeLibraryIDs = "leftOutOfHomeLibraryIds"
 
 // LeftOutOfHome are the libraries userID leaves out of Home, in id order; none until they leave one
 // out, every library they reach on Home by default (D366 §5).
 func (service *Service) LeftOutOfHome(ctx context.Context, userID int64) ([]int64, error) {
-	return service.leftOut(ctx, userID, axisLeftOutOfHome)
+	return service.leftOut(ctx, userID, axisLeftOutOfHomeLibraryIDs)
 }
 
 // SetLeftOutOfHome keeps the libraries userID leaves out of Home, each once, in id order: a library
 // they do not reach is kept too, and leaves nothing out of Home until it is given them.
 func (service *Service) SetLeftOutOfHome(ctx context.Context, userID int64, libraryIDs []int64) error {
-	return service.setLeftOut(ctx, userID, axisLeftOutOfHome, libraryIDs)
+	return service.setLeftOut(ctx, userID, axisLeftOutOfHomeLibraryIDs, libraryIDs)
 }
 
 // leftOut are the libraries userID leaves out of the place axis names, in id order.

@@ -35,7 +35,7 @@ func TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing(t *
 		t.Errorf("a quality below 0: %v; want ErrNoLimitedQuality", err)
 	}
 	storetest.ExecRaw(t, database.Path(),
-		`UPDATE preference SET value_json = '"fast"' WHERE axis = 'limited_network_cap_kbps'`)
+		`UPDATE preference SET value_json = '"fast"' WHERE axis = 'limitedNetworkCapKbps'`)
 	if got, err := service.LimitedNetworkCapKbps(t.Context(), userID); err != nil ||
 		got != DefaultLimitedNetworkCapKbps {
 		t.Errorf("a kept value this build cannot read: %d, %v; want the default", got, err)

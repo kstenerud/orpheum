@@ -52,7 +52,7 @@ func TestNodeHold_AChunkAskedWhileItsNodeIsSilentIsRelayedOnceItAnswersAgain(t *
 	}
 	harness.logs.AwaitEvent(t, "nodeReadHeld", `"level":"INFO"`, `"nodeId":1,`, `"fileId":1,`, `"heldMs":0,`,
 		`"endedBy":"askAgain"`)
-	harness.setSetting(t, "chunkHoldMs", "20000")
+	harness.setSetting(t, "chunkHoldSeconds", "20")
 	harness.nodeBytes.mutex.Lock()
 	harness.nodeBytes.silentAsks = 8
 	harness.nodeBytes.mutex.Unlock()
@@ -75,7 +75,7 @@ func TestNodeHold_AChunkHeldForASilentNodeIs503OnceTheNodeNoLongerCountsAsConnec
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	base := harness.chunkedFilmOne(t, user)
-	harness.setSetting(t, "chunkHoldMs", "20000")
+	harness.setSetting(t, "chunkHoldSeconds", "20")
 	asks := 0
 	harness.nodeBytes.mutex.Lock()
 	harness.nodeBytes.isSilent = true

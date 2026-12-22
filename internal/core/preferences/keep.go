@@ -19,7 +19,7 @@ func (service *Service) ChooseSubtitle(
 	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, choice Used, tracks []Track,
 ) error {
 	kept := keptChoice{
-		usedAxis: axisSubtitleUsed, used: Used{IsOff: true},
+		usedAxis: axisSubtitleTrackUsed, used: Used{IsOff: true},
 		languageAxis: axisSubtitleLanguage, language: Language{IsOff: true},
 	}
 	if !choice.IsOff {
@@ -42,7 +42,7 @@ func (service *Service) ChooseAudio(
 		return ErrNoTrack
 	}
 	return service.choose(ctx, queries, userID, fileID, keptChoice{
-		usedAxis: axisAudioUsed, used: usedTrack(*track),
+		usedAxis: axisAudioTrackUsed, used: usedTrack(*track),
 		languageAxis: axisAudioLanguage, language: Language{Description: track.Description},
 	})
 }
@@ -79,14 +79,14 @@ func (service *Service) choose(
 func (service *Service) KeepUsed(
 	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, subtitle Used, audio *Used,
 ) error {
-	inFile := place{userID: userID, scope: scopeFile, scopeID: fileID, axis: axisSubtitleUsed}
+	inFile := place{userID: userID, scope: scopeFile, scopeID: fileID, axis: axisSubtitleTrackUsed}
 	if err := service.set(ctx, queries, unlessKept, inFile, subtitle); err != nil {
 		return err
 	}
 	if audio == nil {
 		return nil
 	}
-	inFile.axis = axisAudioUsed
+	inFile.axis = axisAudioTrackUsed
 	return service.set(ctx, queries, unlessKept, inFile, *audio)
 }
 
@@ -100,13 +100,13 @@ func (service *Service) KeepSubtitleOffset(
 
 // SetDialogueBoost keeps whether the person plays with the dialogue boost, for every file (D83).
 func (service *Service) SetDialogueBoost(ctx context.Context, userID int64, isOn bool) error {
-	return service.setPersonalSwitch(ctx, userID, axisDialogueBoost, isOn)
+	return service.setPersonalSwitch(ctx, userID, axisIsDialogueBoostOn, isOn)
 }
 
 // SetAutoplay keeps whether the next episode plays by itself as one ends, for the person
 // (plans/up-next.md).
 func (service *Service) SetAutoplay(ctx context.Context, userID int64, isOn bool) error {
-	return service.setPersonalSwitch(ctx, userID, axisAutoplay, isOn)
+	return service.setPersonalSwitch(ctx, userID, axisIsAutoplayOn, isOn)
 }
 
 // setPersonalSwitch keeps one of the person's own choices that is on or off, for every file.

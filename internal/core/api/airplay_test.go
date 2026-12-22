@@ -346,7 +346,7 @@ func (harness testHarness) heldChunk(t *testing.T, user string, asks int) (chunk
 }
 
 // A chunk not made yet is held under a grant until it is made, past the second or so the lab's
-// second run saw 425s after, and served: hls.js's chunkHoldMs, 0 by default, does not cut it short
+// second run saw 425s after, and served: the core's chunkHoldSeconds, 0 by default, does not cut it short
 // (D473; the lab's second run, 2026-11-13).
 func TestAirPlay_AChunkNotMadeYetIsHeldUntilItIsMade(t *testing.T) {
 	t.Parallel()

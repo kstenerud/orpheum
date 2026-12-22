@@ -67,7 +67,7 @@
   of that store that will reach it soon (its last chunk made is before it, and within about 60 s
   of film), or queues one from it at play-now priority, and answers 425 with `Retry-After` at once
   (D250 §5): a player counts a held request as the chunk's download, and took its link for slower.
-  A hold, asking the node again each quarter second, is the setting `chunkHoldMs` (0); the
+  A hold, asking the node again each quarter second, is the setting `chunkHoldSeconds` (0); the
   player asks again every second or two for over a minute and a half.
 - **A run goes on while a player wants it** (D309, which replaced D250 §5's distances). Each player
   wants one picture and its sound from a position: said by it (`PUT /playback/{token}/interest`, as

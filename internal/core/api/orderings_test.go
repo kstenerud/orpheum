@@ -130,7 +130,7 @@ func TestOrderings_APersonsChosenOrderingIsTheSeriesTheySee(t *testing.T) {
 	}
 	before := harness.playState(t)
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO preference (user_id, scope, scope_id, axis, value_json,
-		set_at_ms) VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`)
+		set_at_ms) VALUES (1, 'item', 20, 'episodeOrdering', '"tmdb:dvd"', 1)`)
 	if got, want := harness.seriesSummary(t, user), "tmdb:dvd seasons[1:2,2:1] next 21:1:2"; got != want {
 		t.Errorf("chosen: %s; want %s, the DVD order's discs and 21 after 23", got, want)
 	}
@@ -162,7 +162,7 @@ func TestOrderings_APersonsChosenOrderingIsTheSeriesTheySee(t *testing.T) {
 		t.Errorf("Continue Watching = %+v; want 21, at disc 1's second", rows)
 	}
 	storetest.ExecRaw(t, harness.databasePath,
-		`UPDATE preference SET value_json = '"tmdb:gone"' WHERE axis = 'episode_ordering'`)
+		`UPDATE preference SET value_json = '"tmdb:gone"' WHERE axis = 'episodeOrdering'`)
 	if got, want := harness.seriesSummary(t, user), "aired seasons[1:3,2:1] next 21:1:1"; got != want {
 		t.Errorf("a choice the series no longer has: %s; want %s", got, want)
 	}
@@ -369,7 +369,7 @@ func TestOrderings_AnAdminSetsTheFilesOrderWhichOneWhoNeverChoseWatchesIn(t *tes
 		t.Errorf("never chosen, files in DVD order: %s; want %s", got, want)
 	}
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO preference (user_id, scope, scope_id, axis, value_json,
-		set_at_ms) VALUES (1, 'item', 20, 'episode_ordering', '"aired"', 1)`)
+		set_at_ms) VALUES (1, 'item', 20, 'episodeOrdering', '"aired"', 1)`)
 	if got, want := harness.seriesSummary(t, admin), "aired seasons[1:3,2:1] next 21:1:1"; got != want {
 		t.Errorf("chosen aired: %s; want %s", got, want)
 	}

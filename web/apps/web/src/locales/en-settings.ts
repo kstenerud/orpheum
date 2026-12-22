@@ -76,7 +76,7 @@ export const enSettingsCatalogue = {
       "During a renewal, the record that proves the name is the server's takes a moment to reach the DNS servers the certificate authority asks. It is checked after this long.",
     certificateRenewBeforeDays:
       "The server's HTTPS certificate lasts 90 days. It is renewed this long before it expires, so a renewal that fails has many daily retries before it matters.",
-    chunkHoldMs:
+    chunkHoldSeconds:
       "When a player asks for a chunk that's still being made, the server can hold the request until it's ready instead of answering at once. A player counts the wait as download time and may think its link is slower than it is, so the starting value holds nothing.",
     chunkInterestLapsesAfterSeconds:
       "A playing player asks for chunks every few seconds and reports every ten. When one has said nothing for this long, it's taken to have crashed or lost its link, and its encoding stops.",
@@ -251,7 +251,7 @@ export const enSettingsCatalogue = {
     certificateRenewBeforeDays: "How long before it expires the server's certificate is renewed.",
     chunkCpuCeilingKeptSeconds:
       "How long a playback moved off a quality its node could not keep up with stays below it.",
-    chunkHoldMs:
+    chunkHoldSeconds:
       "How long a request for a chunk not made yet is held before the player is told to ask again.",
     chunkInterestLapsesAfterSeconds:
       "How long a silent player keeps its film being encoded for a slow link.",
@@ -437,8 +437,7 @@ export const enSettingsCatalogue = {
       "How far a Watch Together player that can only jump may drift before it does.",
     togetherSettleAfterChangeMs:
       "How long after a play, jump or speed change a Watch Together player's position is not checked.",
-    togetherSnapSeeksBeyondSeconds:
-      "How far a Watch Together jump must go to be moved to a keyframe.",
+    togetherSnapSeeksBeyondMs: "How far a Watch Together jump must go to be moved to a keyframe.",
     togetherIdleSessionEndHours:
       "How long a Watch Together session with nothing playing and no one doing anything lasts before it ends.",
     togetherLinkLifetimeSeconds: "How long a Watch Together link lets its person in.",

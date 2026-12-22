@@ -1349,16 +1349,16 @@ file ([D173](../../decisions/working-notes.md)); a series-wide offset would be t
 `work` scope, which is what D90 asked for.
 
 **A subtitle or audio choice is kept twice, and copied nowhere** ([D230](../../decisions/working-notes.md#d230--the-last-subtitle-and-audio-language-chosen-in-a-series-follows-its-unwatched-episodes-worked-out-at-play-time)).
-At `work` scope (a series, or a film's title, by its item id) `subtitle_language` and
-`audio_language` hold the person's last choice there: `{"language","kind","containerTitle"}`, or
-`{"isOff":true}` for subtitles. At `file` scope `subtitle_used` and `audio_used` hold what was
+At `work` scope (a series, or a film's title, by its item id) `subtitleLanguage` and
+`audioLanguage` hold the person's last choice there: `{"language","kind","containerTitle"}`, or
+`{"isOff":true}` for subtitles. At `file` scope `subtitleTrackUsed` and `audioTrackUsed` hold what was
 last used in a started file: `{"streamId"|"fetchedSubtitleId","track":{…}}`, the track and what
 it is, or `{"isOff":true}`; a choice in the file writes it, and the first play report of a file
 with none writes what the playback started with. A file's tracks are matched when it plays: its
-own `…_used` found again, else the work's language, of the same kind, then the same title.
+own `…Used` found again, else the work's language, of the same kind, then the same title.
 
 **A subtitle style is kept for a work and as a device's default, never per file**
-([D658](../../decisions/working-notes.md)): `subtitle_style` at `work` scope is the style the person
+([D658](../../decisions/working-notes.md)): `subtitleStyle` at `work` scope is the style the person
 chose in the work's player menu, and at `device` scope the device's default; each is `"automatic"`,
 `"simple"` or `"full"` as a JSON string. A playback is drawn in the work's, else the device's, else
 the client's own default, Simple on a television (D658 §3).

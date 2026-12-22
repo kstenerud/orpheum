@@ -14,7 +14,7 @@ import (
 
 // axisLibraryOrder is a person's axis at the user scope: the order they keep their libraries in, and
 // how many of them, from the first, are their favourites (D722 §4).
-const axisLibraryOrder = "library_order"
+const axisLibraryOrder = "libraryOrder"
 
 // ErrLibraryOrder is an order of libraries that cannot be kept: a library named twice, one the
 // person does not reach, or a count of favourites that is not a count of the libraries named.

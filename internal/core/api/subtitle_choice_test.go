@@ -338,8 +338,8 @@ func TestSubtitleChoice_IsFoundAgainWhenARescanRewritesTheFilesTracks(t *testing
 	}
 }
 
-// What is kept is read from the axes D230 names: a work's subtitle_language, as a language, kind
-// and containerTitle, and a file's subtitle_used, a track and what it is.
+// What is kept is read from the axes D230 names: a work's subtitleLanguage, as a language, kind
+// and containerTitle, and a file's subtitleTrackUsed, a track and what it is.
 func TestSubtitleChoice_IsReadFromTheWorksLanguageAndTheFilesUsedTrack(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -349,10 +349,10 @@ func TestSubtitleChoice_IsReadFromTheWorksLanguageAndTheFilesUsedTrack(t *testin
 	storetest.ExecRaw(t, harness.databasePath,
 		"UPDATE stream SET container_title = 'Signs' WHERE id = 53",
 		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms) VALUES
-		 (1, 'item', 20, 'subtitle_language', '{"language":"fr","kind":"plain","containerTitle":"Signs"}', 1),
-		 (1, 'file', 2, 'subtitle_used', '{"streamId":99,"track":{"language":"es","kind":"plain"}}', 1)`)
+		 (1, 'item', 20, 'subtitleLanguage', '{"language":"fr","kind":"plain","containerTitle":"Signs"}', 1),
+		 (1, 'file', 2, 'subtitleTrackUsed', '{"streamId":99,"track":{"language":"es","kind":"plain"}}', 1)`)
 	if got := harness.subtitlesIn(t, user, 2, 5); got[5] != "53" || got[2] != "51" {
-		t.Errorf("stored as subtitle_language and subtitle_used: files start with %v, want 5 French (53) "+
+		t.Errorf("stored as subtitleLanguage and subtitleTrackUsed: files start with %v, want 5 French (53) "+
 			"and 2 its used Spanish found again (51)", got)
 	}
 }

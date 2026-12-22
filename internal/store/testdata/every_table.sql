@@ -160,9 +160,9 @@ INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, l
 INSERT INTO item_hidden (user_id, item_id, hidden_at_ms) VALUES (1, 1, 1790000000000);
 INSERT INTO work_watched (user_id, work_id, watched_at_ms, marked_at_ms) VALUES (1, 1, 1790000000000, 1790000000000);
 INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
-  VALUES (2, 'file', 1, 'subtitle_offset_ms', '-250', 1790000000000),
-         (2, 'item', 3, 'audio_language', '{"language":"en","kind":"plain"}', 1790000000000),
-         (2, 'user', 0, 'limited_network_cap_kbps', '1296', 1790000000000);
+  VALUES (2, 'file', 1, 'subtitleOffsetMs', '-250', 1790000000000),
+         (2, 'item', 3, 'audioLanguage', '{"language":"en","kind":"plain"}', 1790000000000),
+         (2, 'user', 0, 'limitedNetworkCapKbps', '1296', 1790000000000);
 INSERT INTO limited_network (user_id, network, marked_at_ms) VALUES (2, '198.51.100.7', 1790000000000);
 INSERT INTO provider_response (item_id, provider, part, fetched_at_ms, last_asked_at_ms, body_gzip)
   VALUES (1, 'tmdb', '', 1790000000000, 1790000300000, X'1F8B0800');

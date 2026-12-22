@@ -242,7 +242,7 @@ func TestChunks_AChunkTheNodeHasNotMadeIsAskedForAndRelayedOnceItIs(t *testing.T
 	}
 	harness.logs.AwaitEvent(t, "chunkWaited", `"level":"INFO"`, `"wantedChunk":0,`, `"outcome":"served"`,
 		`"heldMs":0,`, `"isFirstOfPlayback":true`)
-	harness.setSetting(t, "chunkHoldMs", "20000") // a hold, where one is set
+	harness.setSetting(t, "chunkHoldSeconds", "20") // a hold, where one is set
 	chunk := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, "")
 	if chunk.status != http.StatusOK || chunk.body != "chunk one" ||
 		chunk.header.Get("Content-Type") != "video/iso.segment" ||

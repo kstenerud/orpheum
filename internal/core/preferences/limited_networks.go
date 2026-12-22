@@ -20,7 +20,7 @@ import (
 
 // axisLimitedNetworkCapKbps is a person's own axis: their cap on a limited network, kbit/s; 0 is no
 // limit (D780 §4).
-const axisLimitedNetworkCapKbps = "limited_network_cap_kbps"
+const axisLimitedNetworkCapKbps = "limitedNetworkCapKbps"
 
 // DefaultLimitedNetworkCapKbps is a person's quality for limited networks until they choose one: the
 // default ladder's 480p rung with its sound, 1200 and 96 kbit/s, about 0.6 GB an hour (D488 §1), so

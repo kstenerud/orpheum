@@ -12,7 +12,7 @@ import (
 )
 
 // A player's wait for a chunk being made, a HEAD beside its GET's quick 425, is held while the chunk is
-// made, though chunkHoldMs holds no GET, and answered with the chunk's head, no body, once it is: the
+// made, though chunkHoldSeconds holds no GET, and answered with the chunk's head, no body, once it is: the
 // player asks for it again then, not on a timer, and the wait is apart from the GET hls.js times as the
 // chunk's download (D625 §2, D250 §5).
 func TestChunks_AWaitForAChunkBeingMadeIsHeldUntilItIsMadeAndAnsweredWithItsHead(t *testing.T) {
@@ -35,7 +35,7 @@ func TestChunks_AWaitForAChunkBeingMadeIsHeldUntilItIsMadeAndAnsweredWithItsHead
 	harness.nodeBytes.mutex.Unlock()
 	if asked := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, ""); asked.status !=
 		http.StatusTooEarly {
-		t.Fatalf("a chunk not made, asked for: %d; want 425 at once, chunkHoldMs holding no GET", asked.status)
+		t.Fatalf("a chunk not made, asked for: %d; want 425 at once, chunkHoldSeconds holding no GET", asked.status)
 	}
 	askedAt := harness.clock.Now()
 	waited := harness.askBytePath(t, http.MethodHead, base+"q700k432p/00001.m4s", user, true, "")

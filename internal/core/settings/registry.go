@@ -114,7 +114,7 @@ const (
 	ShouldTogetherNudgeKeepPitch                   Key = "shouldTogetherNudgeKeepPitch"
 	ShouldTogetherVoiceCancelEcho                  Key = "shouldTogetherVoiceCancelEcho"
 	ShouldTogetherVoiceBrowserLevelMicrophone      Key = "shouldTogetherVoiceBrowserLevelMicrophone"
-	ChunkHoldMs                                    Key = "chunkHoldMs"
+	ChunkHoldSeconds                               Key = "chunkHoldSeconds"
 	ChunkRunSlowestSpeedPercent                    Key = "chunkRunSlowestSpeedPercent"
 	ChunkKeptAheadSeconds                          Key = "chunkKeptAheadSeconds"
 	ChunkKeptLikelySeconds                         Key = "chunkKeptLikelySeconds"
@@ -604,8 +604,8 @@ func chunkDefinitions() []Definition {
 			"seconds after a paused or silent player was last heard that the chunks it played are kept as "+
 				"maybe played again; after them they are the first removed when the node needs room (D309 §8)"),
 			"D309 §8: the owner, 2026-10-17: \"After 20 minutes they might as well start the process anew\""),
-		sourced(integerSetting(ChunkHoldMs, "0", 0, 30_000,
-			"ms a request for a chunk not made yet is held for it before the player is told to ask again; "+
+		sourced(durationSetting(ChunkHoldSeconds, time.Second, "0", 0, 30,
+			"seconds a request for a chunk not made yet is held for it before the player is told to ask again; "+
 				"a player counts a hold as the chunk's download, and takes its link for slower (D250 §5)"),
 			"D250 §5: answered at once, where it was held 20 s (playback-in-practice.md §3)"),
 		sourced(integerSetting(PlayLadderWaitMs, "2000", 0, 30_000,

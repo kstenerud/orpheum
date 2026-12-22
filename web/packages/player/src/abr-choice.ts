@@ -51,7 +51,7 @@ export const asksAgainAfterAtMostMs = 16_000;
  * Whether a chunk on its way is to be asked for again, the asksAgain-th time in a row since a chunk
  * last loaded (from 0): answered, its head come, with nothing of it arriving for asksAgainAfterMs,
  * doubled for each time before, up to asksAgainAfterAtMostMs. One not yet answered is hls.js's to
- * time out, since the core may hold it while it is made (chunkHoldMs).
+ * time out, since the core may hold it while it is made (chunkHoldSeconds).
  */
 export function isToAskAgain(
   chunk: { readonly isAnswered: boolean; readonly sinceArrivedMs: number },

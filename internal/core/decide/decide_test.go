@@ -229,7 +229,7 @@ func TestDecide_TheBoostPreparesOnlyASourceWithACentre(t *testing.T) {
 	}
 	got := decide.Decide(decide.Input{Probe: surround, PlayableFormats: formats, IsDialogueBoostOn: true})
 	if got.Profile != decide.Remux || !slices.Equal(got.NotDirectReasons, []decide.Reason{decide.ReasonDialogueBoost}) {
-		t.Errorf("5.1 with the boost on: %+v, want remux for dialogue_boost", got)
+		t.Errorf("5.1 with the boost on: %+v, want remux for isDialogueBoostOn", got)
 	}
 	got = decide.Decide(decide.Input{Probe: surround, PlayableFormats: browser})
 	if !slices.Equal(got.NotDirectReasons, []decide.Reason{decide.ReasonAudioCodec}) {

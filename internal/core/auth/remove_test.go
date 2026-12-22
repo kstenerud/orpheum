@@ -19,7 +19,7 @@ func setPreference(t *testing.T, database *store.Database, userID int64) {
 	t.Helper()
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
-			UserID: userID, Scope: "user", Axis: "dialogue_boost", ValueJSON: "true", SetAtMs: 1,
+			UserID: userID, Scope: "user", Axis: "isDialogueBoostOn", ValueJSON: "true", SetAtMs: 1,
 		})
 	})
 	if err != nil {

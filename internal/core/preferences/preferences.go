@@ -127,17 +127,17 @@ const (
 	scopeUser   = "user"
 	scopeDevice = "device" // one of the person's devices (D103)
 	// A file's.
-	axisSubtitleOffsetMs = "subtitle_offset_ms"
-	axisSubtitleUsed     = "subtitle_used"
-	axisAudioUsed        = "audio_used"
+	axisSubtitleOffsetMs  = "subtitleOffsetMs"
+	axisSubtitleTrackUsed = "subtitleTrackUsed"
+	axisAudioTrackUsed    = "audioTrackUsed"
 	// A work's.
-	axisSubtitleLanguage = "subtitle_language"
-	axisAudioLanguage    = "audio_language"
+	axisSubtitleLanguage = "subtitleLanguage"
+	axisAudioLanguage    = "audioLanguage"
 	// A work's, and a device's default (D658).
-	axisSubtitleStyle = "subtitle_style"
+	axisSubtitleStyle = "subtitleStyle"
 	// A person's own.
-	axisDialogueBoost = "dialogue_boost"
-	axisAutoplay      = "autoplay"
+	axisIsDialogueBoostOn = "isDialogueBoostOn"
+	axisIsAutoplayOn      = "isAutoplayOn"
 	// A switch's value is JSON, as value_json keeps it.
 	valueTrue  = "true"
 	valueFalse = "false"
@@ -147,7 +147,7 @@ const (
 // by the ordering's name, "aired" or a provider's ("tmdb:<group id>"), as episode-orderings.md §4
 // has it (D159 §1). Only a person sets it, on the series' page; it is never inferred from what
 // they watch (D159 §4). Its resolver is internal/core/library's ViewingOrdering.
-const AxisEpisodeOrdering = "episode_ordering"
+const AxisEpisodeOrdering = "episodeOrdering"
 
 // ErrNoTrack is a choice naming a track the file does not have.
 var ErrNoTrack = errors.New("no such track in this file")
@@ -178,15 +178,15 @@ func (service *Service) ForFile(
 	if err != nil {
 		return Preferences{}, fmt.Errorf("read the preferences for file %d: %w", fileID, err)
 	}
-	var subtitleUsed, audioUsed *Used
+	var subtitleTrackUsed, audioTrackUsed *Used
 	for _, preference := range own {
 		switch preference.Axis {
 		case axisSubtitleOffsetMs:
 			prefs.SubtitleOffsetMs, err = strconv.ParseInt(preference.ValueJSON, 10, 64)
-		case axisSubtitleUsed:
-			subtitleUsed, err = decode[Used](preference.ValueJSON)
-		case axisAudioUsed:
-			audioUsed, err = decode[Used](preference.ValueJSON)
+		case axisSubtitleTrackUsed:
+			subtitleTrackUsed, err = decode[Used](preference.ValueJSON)
+		case axisAudioTrackUsed:
+			audioTrackUsed, err = decode[Used](preference.ValueJSON)
 		}
 		if err != nil {
 			return Preferences{}, fmt.Errorf("read the %s of file %d: %w", preference.Axis, fileID, err)
@@ -199,8 +199,8 @@ func (service *Service) ForFile(
 	if err != nil {
 		return Preferences{}, err
 	}
-	prefs.Subtitle = startingTrack(tracks.Subtitles, subtitleUsed, work.subtitle)
-	prefs.Audio = startingTrack(tracks.Audio, audioUsed, work.audio)
+	prefs.Subtitle = startingTrack(tracks.Subtitles, subtitleTrackUsed, work.subtitle)
+	prefs.Audio = startingTrack(tracks.Audio, audioTrackUsed, work.audio)
 	deviceStyle, err := service.DeviceSubtitleStyleOf(ctx, queries, userID, deviceID)
 	if err != nil {
 		return Preferences{}, err
@@ -240,9 +240,9 @@ func personalSwitches(ctx context.Context, queries *sqlcgen.Queries, userID int6
 	}
 	for _, preference := range personal {
 		switch preference.Axis {
-		case axisDialogueBoost:
+		case axisIsDialogueBoostOn:
 			switches.IsDialogueBoostOn = preference.ValueJSON == valueTrue
-		case axisAutoplay:
+		case axisIsAutoplayOn:
 			switches.IsAutoplayOn = preference.ValueJSON != valueFalse
 		}
 	}

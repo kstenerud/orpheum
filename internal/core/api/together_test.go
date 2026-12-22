@@ -660,13 +660,16 @@ func TestTogether_TheStartingWaitsAreTheSettingsStarts(t *testing.T) {
 		key    settings.Key
 		copied time.Duration
 	}{
-		{settings.TogetherSnapSeeksBeyondSeconds, together.StartingSnapSeeksBeyond},
 		{settings.TogetherLinkLifetimeSeconds, together.StartingLinkLifetime},
 		{settings.TogetherIdleSessionEndHours, together.StartingIdleEnd},
 	} {
 		if start := settings.StartingDuration(held.key); start != held.copied {
 			t.Errorf("%s starts at %s; together's copy is %s", held.key, start, held.copied)
 		}
+	}
+	snapKey := settings.TogetherSnapSeeksBeyondMs
+	if start := settings.StartingInt(snapKey); start != together.StartingSnapSeeksBeyond.Milliseconds() {
+		t.Errorf("%s starts at %d ms; together's copy is %s", snapKey, start, together.StartingSnapSeeksBeyond)
 	}
 }
 
@@ -675,7 +678,7 @@ func TestTogether_TheStartingWaitsAreTheSettingsStarts(t *testing.T) {
 func TestTogetherTuning_CarriesTheSnapSetting(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
-	harness.setSetting(t, string(settings.TogetherSnapSeeksBeyondSeconds), "12")
+	harness.setSetting(t, string(settings.TogetherSnapSeeksBeyondMs), "12000")
 	tuning, err := harness.server.TogetherTuning(t.Context(), harness.server.Dependencies().Load())
 	if err != nil || tuning.SnapSeeksBeyondMs != 12_000 {
 		t.Errorf("the tuning's snap = %d ms (%v); want the 12 s set", tuning.SnapSeeksBeyondMs, err)

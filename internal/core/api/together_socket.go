@@ -197,6 +197,7 @@ func (server *Server) togetherTuning(ctx context.Context, dependencies *Dependen
 		{settings.TogetherNudgeMostPercent, &tuning.NudgeMostPercent},
 		{settings.TogetherSeekDriftBeyondMs, &tuning.SeekDriftBeyondMs},
 		{settings.TogetherSeekOnlyDriftLeftAloneMs, &tuning.SeekOnlyLeaveDriftUpToMs},
+		{settings.TogetherSnapSeeksBeyondMs, &tuning.SnapSeeksBeyondMs},
 		{settings.TogetherCatchUpBufferPercent, &tuning.CatchUpBufferPercent},
 		{settings.TogetherSettleAfterChangeMs, &tuning.SettleAfterChangeMs},
 	} {
@@ -206,12 +207,6 @@ func (server *Server) togetherTuning(ctx context.Context, dependencies *Dependen
 		}
 		*read.into = value
 	}
-	snapKey := settings.TogetherSnapSeeksBeyondSeconds
-	snapBeyond, err := dependencies.Settings.Duration(ctx, snapKey)
-	if err != nil {
-		return together.Tuning{}, server.settingsError(ctx, "read "+string(snapKey), err)
-	}
-	tuning.SnapSeeksBeyondMs = snapBeyond.Milliseconds()
 	for _, read := range []struct {
 		key  settings.Key
 		into *bool

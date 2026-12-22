@@ -3571,7 +3571,7 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
 
 - **Cause:** [source] the sample is `total − min(ttfb, ttfbEstimate)`, and the TTFB EWMA barely weighs one long
   wait (`abr-controller.ts:534-541`, `ewma-bandwidth-estimator.ts:62-68`).
-- **What we do:** a chunk that is not ready is answered at once with 425, never held (`chunkHoldMs` defaults to
+- **What we do:** a chunk that is not ready is answered at once with 425, never held (`chunkHoldSeconds` defaults to
   0). `internal/core/api/chunks.go:35-39,196-201`.
 - **Evidence:** D250 §5; `research/playback-in-practice.md` §3; suspected on [staging] 2026-10-06.
   **[web]** no public report found (searched hls.js issues for TTFB and first-byte estimates, 2026-10-08). The

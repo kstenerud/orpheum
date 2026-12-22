@@ -48,7 +48,7 @@
 //
 //   - A sound plays as it is wherever the playable formats say the device plays its codec and its
 //     channels; how the device makes sound plays no part. Only the person's dialogue boost, on, over
-//     a sound of more than two channels converts it, for dialogue_boost; a stereo sound has no centre
+//     a sound of more than two channels converts it, for isDialogueBoostOn; a stereo sound has no centre
 //     to raise (D336 §1, §2). Enforced by TestDecide_TheBoostPreparesOnlyASourceWithACentre.
 //
 //   - A sound levelling raises, on a device whose sound through Web Audio lags past D436's bound,

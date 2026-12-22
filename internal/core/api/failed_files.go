@@ -83,7 +83,7 @@ func (server *Server) getFailedFiles(ctx context.Context, input *AuthorizationHe
 	if err != nil {
 		return nil, server.logInternalError(ctx, "list the files that failed", err)
 	}
-	look, err := dependencies.Preferences.FailedFilesLook(ctx, principal.UserID)
+	look, err := dependencies.Preferences.FailedFilesLastLook(ctx, principal.UserID)
 	if err != nil {
 		return nil, server.logInternalError(ctx, "read the admin's look at the files that failed", err)
 	}
@@ -140,7 +140,7 @@ func (server *Server) failedFilesUnseen(
 	if err != nil {
 		return 0, server.logInternalError(ctx, "list the files that failed", err)
 	}
-	look, err := dependencies.Preferences.FailedFilesLook(ctx, userID)
+	look, err := dependencies.Preferences.FailedFilesLastLook(ctx, userID)
 	if err != nil {
 		return 0, server.logInternalError(ctx, "read the admin's look at the files that failed", err)
 	}

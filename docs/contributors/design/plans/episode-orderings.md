@@ -336,7 +336,7 @@ order's places, read through the `series_member` view; `sequence_member` is gone
 Each step ends green and carries a test that fails when it is reverted (D190). Tests use
 fixtures and the fake provider (`internal/core/identify/identifytest`), never TMDB.
 
-1. **The resolver, with only aired.** A `preference` axis `episode_ordering` at scope `work`, a
+1. **The resolver, with only aired.** A `preference` axis `episodeOrdering` at scope `work`, a
    function that resolves a person's ordering for a series (§4), and the **V** queries of §5
    taking an ordering name. Nothing visible changes. *Test:* with a second ordering inserted by
    fixture, a preference for it changes the series page's groups, the season page, the episode

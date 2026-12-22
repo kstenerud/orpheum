@@ -44,7 +44,7 @@ func TestChunks_AHeldChunkIsAskedAgainAsSoonAsItsNodeSaysItMadeIt(t *testing.T) 
 	command := harness.nextCommand(t)
 	// Held now, the request finds the chunk not made at its first ask, during which its node says it
 	// made it; the node has it at the next ask.
-	harness.setSetting(t, "chunkHoldMs", "20000")
+	harness.setSetting(t, "chunkHoldSeconds", "20")
 	target := nodeproto.PathBytesChunks + "1/chunks-q700k432p/" + harness.filmOnesStoreKey(t, "q700k432p",
 		grid.ID()) + "/00001.m4s"
 	madeThrough, hasSaid := 1, false

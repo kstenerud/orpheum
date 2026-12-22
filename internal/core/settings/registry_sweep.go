@@ -46,7 +46,7 @@ const (
 	ChunkLookaheadSeconds                  Key = "chunkLookaheadSeconds"
 	ChunkRunSpanSeconds                    Key = "chunkRunSpanSeconds"
 	ChunkRunSpeedWindowSeconds             Key = "chunkRunSpeedWindowSeconds"
-	TogetherSnapSeeksBeyondSeconds         Key = "togetherSnapSeeksBeyondSeconds"
+	TogetherSnapSeeksBeyondMs              Key = "togetherSnapSeeksBeyondMs"
 	PortMappingLeaseSeconds                Key = "portMappingLeaseSeconds"
 	PortMappingRetrySeconds                Key = "portMappingRetrySeconds"
 	PortMappingPermanentRenewSeconds       Key = "portMappingPermanentRenewSeconds"
@@ -254,8 +254,8 @@ func chunkTimingDefinitions() []Definition {
 // togetherSweepDefinitions are Watch Together's server-side values the constants sweep made settings.
 func togetherSweepDefinitions() []Definition {
 	return []Definition{
-		sourced(durationSetting(TogetherSnapSeeksBeyondSeconds, time.Second, "30", 5, 600,
-			"seconds a Watch Together seek must jump to be snapped to a keyframe: a jump along the timeline "+
+		sourced(integerSetting(TogetherSnapSeeksBeyondMs, "30000", 5000, 600_000,
+			"ms a Watch Together seek must jump to be snapped to a keyframe: a jump along the timeline "+
 				"is imprecise, but a short skip by a key or a button snapped back would never move on (D285 §1)"),
 			"D285 §1: thirty seconds"),
 	}

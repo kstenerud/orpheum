@@ -86,7 +86,7 @@ The handoff is the specification; this is only what the plan below leans on.
     list. Films and Series are `Browse` in `browse.tsx`, which the library page shares `PosterGrid`,
     `AlphabetRail` and `ListingTools` with. Old addresses move in `movedPath` (`router.ts`).
   - **No per-library "hide" set by the admin exists.** "Show on Home" is each person's own choice
-    (`left_out_of_home`, D366 §5); `left_out_libraries` is each person's choice of what Films and
+    (`leftOutOfHomeLibraryIds`, D366 §5); `left_out_libraries` is each person's choice of what Films and
     Series gather (D349), which loses its meaning with them.
   - **No order of libraries set by the admin exists:** the server and the client both sort by name.
   - **A library's item count is not sent to a person who does not administer**

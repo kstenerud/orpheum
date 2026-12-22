@@ -290,7 +290,7 @@ func TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid(t
 			started_at_ms,
 			ended_at_ms) VALUES (` + user + `, FILE, 0, 600000, 1, 2)`), false},
 		{"preference", rowBySQL(`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
-			VALUES (` + user + `, 'item', 40, 'subtitle_language', '"en"', 1)`), false},
+			VALUES (` + user + `, 'item', 40, 'subtitleLanguage', '"en"', 1)`), false},
 		{
 			"purged_watching", rowBySQL(`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms,
 			last_watched_at_ms) VALUES (` + user + `, (SELECT id FROM version WHERE work_id = 40), 1, 600000, 1)`),

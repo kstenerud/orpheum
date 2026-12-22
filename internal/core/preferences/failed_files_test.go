@@ -21,18 +21,18 @@ func TestLookAtFailedFiles_KeepsEachAdminsOwnLookAndTheUndatedRowsSeen(t *testin
 	alice := storetest.InsertUser(t, database, "alice", "admin")
 	bob := storetest.InsertUser(t, database, "bob", "admin")
 
-	look, err := service.FailedFilesLook(t.Context(), alice)
+	look, err := service.FailedFilesLastLook(t.Context(), alice)
 	if err != nil || !look.At.IsZero() || len(look.UndatedKeys) != 0 {
 		t.Fatalf("look before any = %+v, %v; want the zero look", look, err)
 	}
 	if _, err = service.LookAtFailedFiles(t.Context(), alice, []string{"7/pictures/"}); err != nil {
 		t.Fatal(err)
 	}
-	look, err = service.FailedFilesLook(t.Context(), alice)
+	look, err = service.FailedFilesLastLook(t.Context(), alice)
 	if err != nil || !look.At.Equal(looked) || !slices.Equal(look.UndatedKeys, []string{"7/pictures/"}) {
 		t.Errorf("alice's look = %+v, %v; want at %v with the row seen", look, err, looked)
 	}
-	if bobs, bobsErr := service.FailedFilesLook(t.Context(), bob); bobsErr != nil || !bobs.At.IsZero() {
+	if bobs, bobsErr := service.FailedFilesLastLook(t.Context(), bob); bobsErr != nil || !bobs.At.IsZero() {
 		t.Errorf("bob's look = %+v, %v; want none: alice's look is her own", bobs, bobsErr)
 	}
 
@@ -40,7 +40,7 @@ func TestLookAtFailedFiles_KeepsEachAdminsOwnLookAndTheUndatedRowsSeen(t *testin
 	if _, err = service.LookAtFailedFiles(t.Context(), alice, nil); err != nil {
 		t.Fatal(err)
 	}
-	look, err = service.FailedFilesLook(t.Context(), alice)
+	look, err = service.FailedFilesLastLook(t.Context(), alice)
 	if err != nil || !look.At.Equal(looked.Add(time.Hour)) || len(look.UndatedKeys) != 0 {
 		t.Errorf("alice's second look = %+v, %v; want an hour on, with no undated row", look, err)
 	}

@@ -15,10 +15,13 @@ func TestMigrate_APersonsLimitedNetworkCapIsCarriedToItsNewAxisByStep0123(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	var before []Step
+	var before, through []Step
 	for _, step := range steps {
 		if step.Version < 123 {
 			before = append(before, step)
+		}
+		if step.Version <= 123 {
+			through = append(through, step) // a later step renames the axes (0125)
 		}
 	}
 	database := openTemporary(t)
@@ -31,7 +34,7 @@ func TestMigrate_APersonsLimitedNetworkCapIsCarriedToItsNewAxisByStep0123(t *tes
 		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at) VALUES
 		(1, 'user', 0, 'limited_kbps', '2500', 1), (1, 'user', 0, 'dialogue_boost', 'true', 1)`,
 	)
-	if err = database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+	if err = database.migrate(t.Context(), through, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
 	rows := queryRows(t, database, "SELECT axis, value_json FROM preference ORDER BY axis", 2)

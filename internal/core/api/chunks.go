@@ -44,12 +44,12 @@ const streamPlaylistName = "stream.m3u8"
 
 // chunkAskEvery is how often a request held for a chunk its node has not made asks the node again
 // when the node says nothing of making it (chunks.md §3; the owner, 2026-12-06): under a tenth of a chunk, so a chunk
-// whose notice was lost is relayed soon after it is made. How long it is held is chunkHoldMs, by
+// whose notice was lost is relayed soon after it is made. How long it is held is chunkHoldSeconds, by
 // default not at all: hls.js counts a hold as the chunk's download, and on a held chunk took a link
 // of megabits for one of kilobits (D250 §5).
 const chunkAskEvery = 250 * time.Millisecond
 
-// chunkHoldLongest is the longest a request is held for a chunk not made yet: chunkHoldMs's most,
+// chunkHoldLongest is the longest a request is held for a chunk not made yet: chunkHoldSeconds's most,
 // an AirPlay grant's hold (airPlayHold), and a player's wait for a chunk being made (headChunkFile,
 // D625 §2). A player over WebRTC hears from a request at least this often (silentAtMostMs).
 const chunkHoldLongest = 30 * time.Second
@@ -222,7 +222,7 @@ type chunkFileAsked struct {
 
 // chunkFileOf is the file asked of the playback token names: a stream's playlist, which the core
 // writes, or its init or a chunk, relayed from the film's node and waited for while it is made, for
-// chunkHoldMs or holdAtLeast, whichever is longer (relayChunkFile).
+// chunkHoldSeconds or holdAtLeast, whichever is longer (relayChunkFile).
 func (server *Server) chunkFileOf(
 	ctx context.Context, dependencies *Dependencies, token string, chunked chunks.Playback, asked chunkFileAsked,
 	holdAtLeast time.Duration,
@@ -292,7 +292,7 @@ var errNotMadeYet = errors.New("the node has not made it yet")
 // relayChunkFile relays a store's init or chunk from its node. One the node has not made is asked
 // for (chunks.Service.Want), and the node asked again as soon as it says it made it (chunks.MadeWatch,
 // the owner, 2026-12-06), or after chunkAskEvery when no word of it comes, a notice being best effort, until it has it,
-// for up to chunkHoldMs or holdAtLeast, whichever is longer, after which the player is told to ask
+// for up to chunkHoldSeconds or holdAtLeast, whichever is longer, after which the player is told to ask
 // again (425). A chunk whose run is measured slower than playback is not held for: its quality's
 // players are moved down a quality, and the player told at once to ask again, with its ceiling
 // (movedDown, D662 §2). It is asked for again on each look: a run asked for while another of its store waits
@@ -316,12 +316,12 @@ func (server *Server) relayChunkFile(
 		header.Set("Range", byteRange)
 	}
 	request := relayRequest{method: relaying.method(), source: source, header: header, cacheControl: cacheForADay}
-	hold, err := dependencies.Settings.Int(ctx, settings.ChunkHoldMs)
+	hold, err := dependencies.Settings.Duration(ctx, settings.ChunkHoldSeconds)
 	if err != nil {
-		return nil, server.settingsError(ctx, "read "+string(settings.ChunkHoldMs), err)
+		return nil, server.settingsError(ctx, "read "+string(settings.ChunkHoldSeconds), err)
 	}
 	askedAt := dependencies.Clock.Now()
-	giveUpAt := askedAt.Add(max(time.Duration(hold)*time.Millisecond, holdAtLeast))
+	giveUpAt := askedAt.Add(max(hold, holdAtLeast))
 	// A node that does not answer while its film can be read is held for as a chunk not made yet is,
 	// and the player told to ask again as for one (askNode, errNodeStillSilent).
 	request.holdUntil = giveUpAt
@@ -443,7 +443,7 @@ type chunkWait struct {
 }
 
 // How a wait for a file not made yet ended: relayed once made; the player told to ask again after
-// chunkHoldMs (425); told so at once, moved down a quality, its run slower than playback (D662 §2);
+// chunkHoldSeconds (425); told so at once, moved down a quality, its run slower than playback (D662 §2);
 // the player gone before any; or failed.
 const (
 	chunkWaitServed     = "served"

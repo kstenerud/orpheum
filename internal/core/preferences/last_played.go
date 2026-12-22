@@ -11,7 +11,7 @@ import (
 
 // axisLastPlayedHidden is a person's axis at the user scope: whether they hid their last thing played
 // by the bar's ×, "true" until a playback of theirs first plays (D766 §5).
-const axisLastPlayedHidden = "last_played_hidden"
+const axisLastPlayedHidden = "isLastPlayedHidden"
 
 // hiddenValue is axisLastPlayedHidden's value while it is hidden; any other is shown.
 const hiddenValue = "true"

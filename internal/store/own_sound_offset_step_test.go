@@ -15,10 +15,13 @@ func TestMigrate_APersonsOwnSoundOffsetIsGoneAfterStep0121(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var before []Step
+	var before, through []Step
 	for _, step := range steps {
 		if step.Version < 121 {
 			before = append(before, step)
+		}
+		if step.Version <= 121 {
+			through = append(through, step) // a later step renames the axes (0125)
 		}
 	}
 	database := openTemporary(t)
@@ -32,7 +35,7 @@ func TestMigrate_APersonsOwnSoundOffsetIsGoneAfterStep0121(t *testing.T) {
 		(1, 'file', 4, 'sound_offset_ms', '250', 1), (1, 'file', 4, 'subtitle_offset_ms', '-500', 1),
 		(1, 'user', 0, 'dialogue_boost', 'true', 1)`,
 	)
-	if err = database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+	if err = database.migrate(t.Context(), through, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
 	rows := queryRows(t, database, "SELECT scope, axis FROM preference ORDER BY axis", 2)

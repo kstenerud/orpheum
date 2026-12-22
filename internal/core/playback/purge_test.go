@@ -48,7 +48,7 @@ func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 			fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms)
 			 VALUES (%d, %d, 600000, 1, 1)`, userID, fileID),
 			fmt.Sprintf(`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
-			 VALUES (%d, 'file', %d, 'subtitle_offset_ms', '500', 1)`, userID, fileID),
+			 VALUES (%d, 'file', %d, 'subtitleOffsetMs', '500', 1)`, userID, fileID),
 			fmt.Sprintf(`INSERT INTO fetched_subtitle (video_file, provider, provider_file_id, language, format,
 			 body_gzip, fetched_by_user_id, fetched_at_ms) VALUES (%d, 'opensubtitles', '%d', 'en', 'srt', X'00',
 				%d, 1)`,
