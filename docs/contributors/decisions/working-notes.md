@@ -42350,3 +42350,22 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
     (the build's reading, the owner agreeing, 2026-12-22: "yes that sounds fine").
 
 **Status:** decided; not built. The brief is the build, as one slice under the design cycle.
+
+## D788 — A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
+
+**Decided by the owner** (2026-12-22), on staging on a television: "On the TV, the bottom bar isn't
+at the bottom". The bar floated as a rounded card 5% of the height above the screen's foot and 2.5%
+of the width from its right edge (D777 §2, D722 §11), and on a set that cuts nothing off the page
+showed under and beside it. Of three ways the lead put, the owner took "Flush, contents safe".
+
+1. **The bar's ground reaches the screen's foot and its right edge,** square, beside the rail, as
+   the rail's ground reaches the left. **Amends D777 §2**, whose bar stood inside the margins.
+2. **What it holds stays inside the safe margins** of D722 §11: 5% of the height below it and 2.5%
+   of the width at its right, so a set that cuts its edges still shows every control. The page keeps
+   clear the bar with its margin, as before.
+
+**Proven by:** `navigation-television.browser.test.tsx` ("draws the bar of what plays as the
+computer's beside the rail out to the screen's edges, what it holds inside the safe margins, on $name
+…").
+
+**Status:** decided; not built.

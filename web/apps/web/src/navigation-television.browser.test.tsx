@@ -238,21 +238,27 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     { name: "a Fire TV's page", width: 960, height: 480 },
     { name: "a set's own 1920", width: 1920, height: 1080 },
   ])(
-    "draws the bar of what plays as the computer's beside the rail inside the safe margins on $name, in the television's unit, the page kept clear of it (D777 §2)",
+    "draws the bar of what plays as the computer's beside the rail out to the screen's edges, what it holds inside the safe margins, on $name, in the television's unit, the page kept clear of it (D777 §2, D788)",
     async ({ width, height }) => {
       await page.viewport(width, height);
       putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
       mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere }));
       await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
       const bar = boxOf(".now-playing--television");
-      // Beside the rail; a fortieth of the width at the side and a twentieth of the height below
-      // are a set's to cut off (D722 §11).
+      // Beside the rail, its ground out to the screen's foot and right edge as the rail's is to
+      // its left (D788); what it holds inside what a set may cut off, a fortieth of the width at
+      // the side and a twentieth of the height below (D722 §11).
       expect(bar.left).toBeGreaterThanOrEqual(boxOf(".navigation__rail").right - 0.5);
-      expect(bar.right).toBeLessThanOrEqual(width * 0.975 + 0.5);
-      expect(bar.bottom).toBeLessThanOrEqual(height * 0.95 + 0.5);
-      // The computer's 64 and its ▶ of 44, in a unit of 20 of 1920 for the rem's 16.
+      expect(bar.right).toBeCloseTo(width, 0);
+      expect(bar.bottom).toBeCloseTo(height, 0);
+      for (const held of [".now-playing__play", ".now-playing__end"]) {
+        expect(boxOf(held).right, held).toBeLessThanOrEqual(width * 0.975 + 0.5);
+        expect(boxOf(held).bottom, held).toBeLessThanOrEqual(height * 0.95 + 0.5);
+      }
+      // The computer's 64 and its ▶ of 44, in a unit of 20 of 1920 for the rem's 16, over the
+      // margin.
       const share = width / 1920;
-      expect(bar.height).toBeCloseTo(80 * share, 0);
+      expect(bar.height).toBeCloseTo(80 * share + height * 0.05, 0);
       expect(boxOf(".now-playing__play").height).toBeCloseTo(55 * share, 0);
       // The page's foot stands clear of the bar, so nothing of it ends behind the bar.
       const shellElement = document.querySelector(".app-shell--television") ?? document.body;

@@ -25,8 +25,8 @@
   --now-playing-room: var(--size-bar-idle);
 }
 
-/* A television's bar stands inside the screen's safe margin, 5% of its height (D722 §11): the page
-   keeps clear the bar and the margin under it. Its sizes are the computer's in a unit of a share of
+/* A television's bar reaches the screen's foot, what it holds standing above the safe margin, 5% of
+   its height (D722 §11, D788): the page keeps clear the bar with its margin. Its sizes are the computer's in a unit of a share of
    the width, not the rem (navigation-television.css): 20 of 1920. */
 :root:has(.now-playing--television) {
   --now-playing-television-unit: 1.042vw;
@@ -318,8 +318,9 @@
   background: var(--color-accent);
 }
 
-/* A television's: the computer's (D777 §2), beside its rail and inside the safe margins at the
-   side, 2.5% of the width, and below (D722 §11), its sizes in the television's unit. */
+/* A television's: the computer's (D777 §2), beside its rail, its sizes in the television's unit.
+   As the rail's, its ground reaches the screen's edges and what it holds stands inside the safe
+   margins, 2.5% of the width at the side and 5% of the height below (D722 §11, D788). */
 .now-playing.now-playing--television {
   --size-bar-desktop: var(--now-playing-television-height);
   --size-bar-idle: var(--now-playing-television-idle);
@@ -335,9 +336,9 @@
   --font-size-small: calc(0.875 * var(--now-playing-television-unit));
   --now-playing-inset: var(--navigation-rail-width, 0px);
 
-  inset: auto 2.5vw var(--now-playing-television-below) var(--navigation-rail-width, 2.5vw);
-  border: 1px solid var(--color-border);
-  border-radius: calc(0.833 * var(--now-playing-television-unit));
+  inset: auto 0 0 var(--navigation-rail-width, 0px);
+  height: calc(var(--now-playing-height) + var(--now-playing-television-below));
+  padding: 0 calc(2.5vw + var(--space-4)) var(--now-playing-television-below) var(--space-4);
   font-size: var(--font-size-body);
 }
 
