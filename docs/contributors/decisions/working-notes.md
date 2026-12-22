@@ -42349,7 +42349,20 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
     without one ("Who has no ‹ in the bar"). Once the film plays, the bar's ‹ is the one way back
     (the build's reading, the owner agreeing, 2026-12-22: "yes that sounds fine").
 
-**Status:** decided; not built. The brief is the build, as one slice under the design cycle.
+**Proven by:**
+- 1: web/apps/web/src/device-film.test.tsx ("puts the player's film in the bar as it starts, with its title's play count as it started, the mark of a finish"; "puts nothing in the bar for a film played elsewhere, as by a guest following its group"), web/apps/web/src/now-playing.test.tsx ("shows the film this device played on the idle bar, with its place and ▶, an icon with no words, whatever screen is picked (D766 §2, D787 §1)"; "shows no film where this device played none, whatever the server played last elsewhere (D787 §1)"; "drops the device's film from the bar as it is next drawn where the server says it %s (D787 §1)"), web/apps/web/src/play-castee-device-film.test.tsx ("makes the film it casts this device's, as the player does the film it plays")
+- 2: web/apps/web/src/device-film.test.tsx ("keeps the film in every tab's storage, and reads none where what it holds is not of its shape"; "empties the film it is told of, leaving a newer start in another tab"), web/apps/web/src/now-playing.test.tsx ("shows another tab's film as it starts it, by the storage event (D787 §2)"; "empties the bar of the device's film as its session is forgotten, at a sign-out (D787 §2)")
+- 3: web/apps/web/src/now-playing.test.tsx ("empties the idle bar by its ×: the device's film out of it, asking the server nothing, the pill alone after (D787 §3)"; "stops a cast alone by the ×, its receiver too, and takes its film out of the device's bar, asking nothing (D766 §B11, D787 §3)")
+- 4: web/apps/web/src/now-playing.test.tsx ("draws the device's film as its way back on its own Play page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)"; "draws its way back where × stands, no transport and no progress line, on the Play page of the film it plays (P1–P3, P5), and its film and transport elsewhere")
+- 5: web/apps/web/src/play-failed-bar.test.tsx ("goes in the bar as the title it was opened as, with the bar's way back"), web/apps/web/src/now-playing.test.tsx ("empties the idle bar by its ×: the device's film out of it, asking the server nothing, the pill alone after (D787 §3)")
+- 6: web/apps/web/src/device-film-together.test.tsx ("removes the bar's film where the host starts with nothing playing, and it does not come back as the session ends"; "keeps the bar's film where the host starts while a film plays here, and after the session"; "removes the guest's own film as they join, for good: the session's end brings it not back"; "puts the group's film, the host's, in the bar as it plays, where it stays after the guest leaves"; "never stores the group's film as this device's, so the bar is empty after they leave"), web/apps/web/src/now-playing-guest.test.tsx ("has no × on a guest's bar, off the Play page or on it, nor a link elsewhere: their ‹ alone leaves, asked first (P16, D787 §7)")
+- 7: web/apps/web/src/play-group-held.test.tsx ("asks at the browser's Back, stays by Keep watching, and leaves by Leave, free to go anywhere after"; "is let go as the host removes them: home, free to go anywhere"; "is let go as their sign-in ends elsewhere: to sign in, not held as a guest by link"; "takes a guest by link alone to the group's film from another of the app's pages opened at its address"), web/apps/web/src/play-group-shell.test.tsx ("goes to the Play page of the group's film from another of the app's pages opened at its address, a member still (P16, D787 §7)"), web/apps/web/src/now-playing-guest.test.tsx ("asks a guest before their ‹ on the Play page leaves, and leaves only by the question's Leave, as the pop-up's does (P17, P18)")
+- 8: web/apps/web/src/volume-row.test.tsx ("leaves Talk to the bar of what plays where the shell draws it under the film"; "leaves Talk to the bar on the cast's remote too"), web/apps/web/src/play-group-shell.test.tsx ("has Talk in the bar on the group's film, the guest's own voice, and none of the menus' beside it (the owner, 2026-12-21)"), web/apps/web/src/player-overlay.test.tsx ("draws 🔊 before the pill and full screen, and no mute or slider of the bar's")
+- 9: internal/core/api/together_second_line_test.go (TestTogether_AGuestByLinkIsToldTheSecondLineOfWhatPlays), web/packages/sdk/src/together-second-line.test.ts ("reads the second line of what plays, an episode's show and numbers and a film's year and genres (D787 §9)"), web/apps/web/src/player-back-film.test.tsx ("is an episode's show and place"; "is a film's year and first two genres"), web/apps/web/src/play-group-way-back.test.tsx ("is a × with the poster, the session's name for the episode and its show and place")
+- 11: web/apps/web/src/play-layout.browser.test.tsx ("says the time the film ends once, in the bar, on a phone held upright (P10)"; "fit a phone 360 wide with its browser's bars, nothing scrolled, no button under 44 px, the pad's 44 and its play 52, its rows 8 apart (P14)"), web/apps/web/src/player-overlay.test.tsx ("says when the film ends by its times in full screen, and in no line of its own, whatever is on offer (P10)")
+- 12: web/apps/web/src/play-opening.test.tsx ("names the film and its way up from the title the tab holds, not a lone Loading…"), web/apps/web/src/play.test.tsx ("draws no ← and no name above the picture on a computer, the film's name its h1 for a screen reader alone (P4)")
+
+**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone).
 
 ## D788 — A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
 
@@ -42364,11 +42377,11 @@ showed under and beside it. Of three ways the lead put, the owner took "Flush, c
    of the width at its right, so a set that cuts its edges still shows every control. The page keeps
    clear the bar with its margin, as before.
 
-**Proven by:** `navigation-television.browser.test.tsx` ("draws the bar of what plays as the
-computer's beside the rail out to the screen's edges, what it holds inside the safe margins, on $name
-…").
+**Proven by:**
+- 1: web/apps/web/src/navigation-television.browser.test.tsx ("draws the bar of what plays as the computer's beside the rail out to the screen's edges, what it holds inside the safe margins, on $name, in the television's unit, the page kept clear of it (D777 §2, D788)")
+- 2: web/apps/web/src/navigation-television.browser.test.tsx (the same test)
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D789 — The bar's way back is two presses: ‹ goes back, the poster and its lines open the title's page, amending D787 P1–P3 and P9
 
@@ -42387,10 +42400,12 @@ film was played from Home.
 3. **Unchanged:** full screen's way back at the film's foot (P9) and a guest's, which asks to leave
    (P17, P18); the owner named the bar alone.
 
-**Proven by:** `now-playing.test.tsx` ("draws the device's film as its way back on its own Play
-page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)").
+**Proven by:**
+- 1: web/apps/web/src/now-playing.test.tsx ("draws the device's film as its way back on its own Play page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)")
+- 2: web/apps/web/src/now-playing.test.tsx (the same test), web/apps/web/src/player-back-film.test.tsx ("is one link up, ‹, the poster and the two lines inside it")
+- 3: web/apps/web/src/player-back-film.test.tsx ("for a guest, is a button that asks to leave, sending nothing until the question's Leave (P17, P18)"), web/apps/web/src/player-overlay-back.test.tsx ("draws its ← in the bottom rows in full screen, marked for Up next, and none in a window")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D790 — A title's Resume is Play's triangle alone, where its person stopped on a line above the actions row, amending D774 §6
 
@@ -42407,12 +42422,11 @@ wider than the row's other presses.
    point out of the length ("34:54 / 2:03:00", the bar's own words), the point alone where the
    length is unknown, and no line where nothing was played.
 
-**Proven by:** `title-starts.test.tsx` ("draws Resume as Play's triangle alone where its person
-stopped partway, named Resume from the point"; "says the point out of the length, as the bar does"),
-`title.test.tsx`, `title-head.browser.test.tsx` ("draws Resume as Play's triangle alone, where its
-person stopped on its own line above the actions row").
+**Proven by:**
+- 1: web/apps/web/src/title-starts.test.tsx ("draws Resume as Play's triangle alone where its person stopped partway, named Resume from the point"; "says Resume from the point, alone, where its person stopped partway"), web/apps/web/src/title.test.tsx ("names its Play Resume with the point its own read carries, its warm-up unanswered, the point out of the length above the row, and offers no From the start")
+- 2: web/apps/web/src/title-starts.test.tsx ("says the point out of the length, as the bar does"; "says the point alone where the length is unknown, the length alone where it was not started, and nothing where neither is known"), web/apps/web/src/title-head.browser.test.tsx ("draws Resume as Play's triangle alone, where its person stopped on its own line above the actions row")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D791 — A title page's cast is folded under "Cast" until opened, amending R70
 
@@ -42429,11 +42443,10 @@ the cast.
 2. **A series' page is not changed:** it draws its people whole (series.tsx), and the owner named
    the title page.
 
-**Proven by:** `credits.test.tsx` ("folds a title's cast under Cast until its summary is pressed, so
-the d-pad passes it in one step (D791)"), `credits.browser.test.tsx` ("draws only its summary, a press
-of the page's size, until the summary is pressed").
+**Proven by:**
+- 1: web/apps/web/src/credits.test.tsx ("folds a title's cast under Cast until its summary is pressed, so the d-pad passes it in one step (D791)"), web/apps/web/src/credits.browser.test.tsx ("draws only its summary, a press of the page's size, until the summary is pressed")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22); §2 is not built, for D796 §3 folds a series' people too.
 
 ## D792 — A television's player is drawn as full screen is, amending D752 §14 and the way back's spec
 
@@ -42454,12 +42467,11 @@ the bottom (D787).
    copy of the computer's. The difference was the exception above, written as `isTv` branches, which
    go.
 
-**Proven by:** `player-overlay-back.test.tsx` ("draws its ← in the bottom rows, its film named, and
-none in the top row"), `player-overlay-signs.test.tsx` ("draws the pill in the buttons row on a
-television, none in the top row (D792)"), `player-overlay.test.tsx` ("draws the scrub bar, then ⏪ ▶ ⏩,
-the pill and full screen, and nothing in the top row (D792)").
+**Proven by:**
+- 1: web/apps/web/src/player-overlay-back.test.tsx ("draws its ← in the bottom rows, its film named, and none in the top row"), web/apps/web/src/player-overlay-signs.test.tsx ("draws the pill in the buttons row on a television, none in the top row (D792)"), web/apps/web/src/player-overlay.test.tsx ("draws the scrub bar, then ⏪ ▶ ⏩, the pill and full screen (D792)")
+- 2: web/apps/web/src/player-overlay.test.tsx ("draws the scrub bar, then ⏪ ▶ ⏩, the pill and full screen (D792)"; "draws 💬 and ⁝ before the pill and full screen, for one audio track (R61, D792)"), web/apps/web/src/player-overlay-layout.browser.test.tsx (nothing of the way back at the overlay's bottom-left)
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D793 — Full screen's way back is in two, as the bar's is, amending D787's one press
 
@@ -42474,10 +42486,11 @@ lines open the title's page.
 2. **The overlay's mark is on the two together,** so a press on either still counts as the person's
    reaching the overlay (up-next-offer.ts, through `.player-overlay__up`).
 
-**Proven by:** `player-overlay-back.test.tsx` ("parts ‹, up to the page above, from the poster and
-lines, which open the title's page").
+**Proven by:**
+- 1: web/apps/web/src/player-overlay-back.test.tsx ("parts ‹, up to the page above, from the poster and lines, which open the title's page")
+- 2: web/apps/web/src/player-overlay-back.test.tsx (the same test)
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D794 — An offer sits at the film's top right, amending R56
 
@@ -42494,11 +42507,12 @@ are taller, and the card no longer cleared them at 960×480.
 3. **Open:** R57's talking face (Watch Together) is also drawn at the top right. How the two share
    the corner is the owner's to say.
 
-**Proven by:** `over-the-film.browser.test.tsx` ("draws … at the top right, taken by a mouse's press
-and a finger's tap"), `up-next-place.browser.test.tsx` ("sits at the film's top right, there through
-a seek's scrub bar and the whole overlay, and OK still plays it").
+**Proven by:**
+- 1: web/apps/web/src/over-the-film.browser.test.tsx ("draws ${offer.name} at the top right, taken by a mouse's press and a finger's tap, at ${at}"), web/apps/web/src/up-next-place.browser.test.tsx ("sits at the film's top right, there through a seek's scrub bar and the whole overlay, and OK still plays it")
+- 2: web/apps/web/src/up-next-upright.browser.test.tsx ("lies wholly inside the picture, in its bottom-right corner, its words without the still, at ${String(width)}×${String(height)}, with ${named} (P21)")
+- 3: web/apps/web/src/talking-face-shown.browser.test.tsx ("shows top left of the stage, outside the overlay whose hiding would hide it, then fades"), the answer D796 §1 gave
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D795 — A title's page names it above its picture, its year beside its genres, and its timing always, amending D790 and plans/info-page-revamp.md §3
 
@@ -42519,13 +42533,13 @@ start. So for example: "1:55:00" when the play button will start from the beginn
    "21:05 / 1:55:00"; the point alone where the length is unknown; nothing where neither is known.
    **Amends D790**, whose line was drawn only partway.
 
-**Proven by:** `title-starts.test.tsx` ("says the point out of the length, as the bar does"; "says
-the point alone where the length is unknown, the length alone where it was not started, and nothing
-where neither is known"), `title-layout.test.tsx` ("says its facts on one line: its year, no length,
-and to a viewer not the sound its Play plays (R70, D795)"), `title-genres.test.tsx` ("shows a film's
-genres in the server's order, and one opens its library filtered by it"), `title.test.tsx`.
+**Proven by:**
+- 1: web/apps/web/src/title.test.tsx ("shows a film's art, facts and extras, and a viewer no file's path, streams or sound (R70)", its name's h1 before the head's body; "offers an episode's Next episode in its actions row, to its page, from what its own read carries, asking nothing more")
+- 2: web/apps/web/src/title-genres.test.tsx ("shows a film's genres in the server's order, and one opens its library filtered by it"; "shows a series' genres in the server's order, and one opens its library filtered by it"; "shows no genre line, nor a separator, for a film or a series with none")
+- 3: web/apps/web/src/title-layout.test.tsx ("says its facts on one line: its year, no length, and to a viewer not the sound its Play plays (R70, D795)")
+- 4: web/apps/web/src/title-starts.test.tsx ("says the point out of the length, as the bar does"; "says the point alone where the length is unknown, the length alone where it was not started, and nothing where neither is known"), web/apps/web/src/title-layout.test.tsx (the same test as 3, for the length alone)
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D796 — The talking face sits at the film's top left, the times on the way back's poster's foot, and a series' people folded, amending R57 and D791 §2
 
@@ -42543,12 +42557,12 @@ poster part?"; and "yes" to folding a series' people as a title's are.
    first eight, then "All cast and crew", whose dialog holds the whole cast, the directors and the
    writers. **Amends D791 §2,** which left a series' page drawing its people whole.
 
-**Proven by:** `talking-face-shown.browser.test.tsx` ("shows top left of the stage, outside the
-overlay whose hiding would hide it, then fades"), `player-overlay-layout.browser.test.tsx` ("stands
-the times on the way back's poster's foot, their bottoms one"), `credits.test.tsx` ("folds a series'
-people under Cast as a title's are, until its summary is pressed (D796)").
+**Proven by:**
+- 1: web/apps/web/src/talking-face-shown.browser.test.tsx ("shows top left of the stage, outside the overlay whose hiding would hide it, then fades")
+- 2: web/apps/web/src/player-overlay-layout.browser.test.tsx ("stands the times on the way back's poster's foot, their bottoms one")
+- 3: web/apps/web/src/credits.test.tsx ("folds a series' people under Cast as a title's are, until its summary is pressed (D796)")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D797 — One cast page for every cast, a title's year and genres under its poster, and an episode's genres shown, amending D440 §5, D795 §2 and b2.md Phase A
 
@@ -42571,13 +42585,12 @@ pages".
    (`ItemBody.genres`), each opening its library filtered by it. **Amends b2.md Phase A,** which
    left them to the series' page.
 
-**Proven by:** `title-head.browser.test.tsx` ("stands the year and the genres under the poster"),
-`title-genres.test.tsx` ("shows an episode's genres, its series', in the server's order, as a film's
-(D797)"); §1's by `play-group-cast.test.tsx` ("draws the cast page every cast draws: the pad, and the
-timeline the group's film's length (D797 §1)") and `guest-cast-page.browser.test.tsx` ("leaves a
-guest by link's top bar to take a press, and their page to scroll on to their panel").
+**Proven by:**
+- 1: web/apps/web/src/play-group-cast.test.tsx ("draws the cast page every cast draws: the pad, and the timeline the group's film's length (D797 §1)"), web/apps/web/src/guest-cast-page.browser.test.tsx ("leaves a guest by link's top bar to take a press, and their page to scroll on to their panel")
+- 2: web/apps/web/src/title-head.browser.test.tsx ("stands the year and the genres under the poster, at ${width}×${height}", at 390×844 and 1280×800)
+- 3: web/apps/web/src/title-genres.test.tsx ("shows an episode's genres, its series', in the server's order, as a film's (D797)")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D798 — Show who's talking, a switch in the session sheet for the talking face, amending R57
 
@@ -42592,11 +42605,11 @@ who's talking" because I think that some people will find it distracting."
    kept in the browser's storage (`orpheum.together.isTalkingFaceHidden`) only while off, and lasts
    past the session. The voice itself is untouched: the switch hides a face, never a sound.
 
-**Proven by:** `talking-face-shown.test.tsx` ("hides the face when turned off, kept in this browser,
-and shows it again when turned on", "keeps the face hidden on the next page, read from this
-browser's storage").
+**Proven by:**
+- 1: web/apps/web/src/talking-face-shown.test.tsx ("is on to begin with, named for what it shows"; "hides the face when turned off, kept in this browser, and shows it again when turned on"; "is not offered outside a session")
+- 2: web/apps/web/src/talking-face-shown.test.tsx ("hides the face when turned off, kept in this browser, and shows it again when turned on"; "keeps the face hidden on the next page, read from this browser's storage")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D799 — A title's actions row, its icons close on one line, the "…" bare, the first under the times line
 
@@ -42616,10 +42629,12 @@ info page should line up vertically with the left of the time line above it".
    past the column by the room round its icon, so the icon, not the target's edge, lines up with the
    words.
 
-**Proven by:** `title-head.browser.test.tsx` ("holds Previous, Play, Next and the … on one line, the
-… drawn bare as they are, the first icon under the line above").
+**Proven by:**
+- 1: web/apps/web/src/title-head.browser.test.tsx ("holds Previous, Play, Next and the … on one line, the … drawn bare as they are, the first icon under the line above")
+- 2: web/apps/web/src/title-head.browser.test.tsx (the same test)
+- 3: web/apps/web/src/title-head.browser.test.tsx (the same test)
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D800 — A Watch Together guest's way back is ×, for it leaves the session, amending D787 §7
 
@@ -42634,11 +42649,11 @@ as everyone's is: "Actually now that I think about it, when a device is a watch 
    link who reads no title (D469 §4) too. It drew a bare ‹ in a button's box (the owner, 2026-12-22:
    "I don't see the episode info, only a "<" button that looks different than usual").
 
-**Proven by:** `play-up-overlay-back.test.tsx` ("is a × that asks before leaving, where the page has no
-page above it") and `play-group-way-back.test.tsx` ("is a × with the poster, the session's name for the
-episode and its show and place").
+**Proven by:**
+- 1: web/apps/web/src/play-up-overlay-back.test.tsx ("is a × that asks before leaving, where the page has no page above it"; "is none for anyone else where the page has no page above it")
+- 2: web/apps/web/src/play-group-way-back.test.tsx ("is a × with the poster, the session's name for the episode and its show and place")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D801 — Full screen turns a phone to landscape for a film wider than tall, amending D787 §10
 
@@ -42656,11 +42671,12 @@ screen's turning being the browser's; Chrome on Android does not turn (idiosyncr
 3. **A browser that will not turn its screen refuses, and nothing follows:** a computer's, a
    television's, Safari's.
 
-**Proven by:** `film-fullscreen.test.ts` ("turns the screen to landscape for a film wider than tall,
-and lets it turn again as full screen ends", "leaves the screen as it is for a film taller than
-wide"); on a phone, VQ541.
+**Proven by:**
+- 1: web/apps/web/src/film-fullscreen.test.ts ("turns the screen to landscape for a film wider than tall, and lets it turn again as full screen ends"; "leaves the screen as it is for a film taller than wide")
+- 2: web/apps/web/src/film-fullscreen.test.ts ("turns the screen to landscape for a film wider than tall, and lets it turn again as full screen ends")
+- 3: web/apps/web/src/film-fullscreen.test.ts (the same test); VQ541, on a phone
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).
 
 ## D802 — A viewer's start waits ahead of its group no longer than a seek takes on its device, amending D628 §4
 
@@ -42672,7 +42688,7 @@ group, the chunk holding it began behind the group and so outside D628 §4's win
 answered the next chunk's start, ~9.5 s ahead, where the phone waited paused for its group.
 
 1. **A device measures each seek**, from its video's seeking to its being able to play where it
-   went, and keeps its last two in the browser (`orpheum.seek.neededMs`), as D631 §2 keeps its
+   went, and keeps its last two in the browser (`orpheum.start.seekNeededMs`), as D631 §2 keeps its
    starts'.
 2. **A viewer's start window reaches ahead of its point by the larger of those two**, never more
    than D628 §4's 8 s, and all 8 s where the device has measured none; behind and ahead together at
@@ -42681,9 +42697,9 @@ answered the next chunk's start, ~9.5 s ahead, where the phone waited paused for
    §2): it begins behind its group, and the follower seeks on to the group from it, which takes what
    a seek takes rather than a chunk's length of waiting.
 
-**Proven by:** `together-start.test.ts` ("waits ahead of its group no longer than its device's last
-seeks needed, the core then answering the chunk holding the point (D802)"), `play-group-start.test.tsx`
-("waits ahead no longer than its device's last seeks needed (D802)"), `start-needed.test.ts` ("a
-seek's measure of what it needed (D802)").
+**Proven by:**
+- 1: web/apps/web/src/start-needed.test.ts ("is from its seeking to its video being able to play where it went, kept in the browser")
+- 2: web/apps/web/src/together-start.test.ts ("waits ahead of its group no longer than its device's last seeks needed, the core then answering the chunk holding the point (D802)"), web/apps/web/src/play-group-start.test.tsx ("waits ahead no longer than its device's last seeks needed (D802)")
+- 3: web/apps/web/src/together-start.test.ts (the same test)
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-22).

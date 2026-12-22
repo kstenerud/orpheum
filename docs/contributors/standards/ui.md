@@ -309,6 +309,8 @@ named yet.
 | SessionChip | `session-chip.tsx` | Where the film plays and who watches with this person: the bar's one pill, "On ‹screen› · Alone" or "· Together", opening the session's sheet at its top (D766 §3), and the full-screen overlay's two chips, each opening it at its section (R13); grey at the default, lit in the status blue away from here or together; 36 px tall, 30 px on a phone, pressed over 44 px |
 | CastHandOverNote | `cast-hand-over-note.tsx` | A hand-over to a screen: waiting, with its countdown, hint and Cancel; unanswered or refused, on the same card, with Pick another and Try again (R33, R34) |
 | CasteePlay | `play-castee.tsx` | The Play page over a film on another screen: its key frame where the video would be, with the offers over it, and the Play page's bar and overlay over the castee (D555 §8) |
+| The cast page | `cast-page.tsx` | Every cast's page, a person's own and a Watch Together guest's alike: CasteeWindow off an upright phone, CasteePanel and its pad on one (D797 §1) |
+| BackArrow, the way back | `player-back.tsx` | The player's one way out, in the bar and at full screen's foot: ‹ up to the page above, the poster and its two lines opening the title's page (D787, D789, D793); a guest's × asking before it leaves the session (D800) |
 | Icon | `icons.tsx`, `player-icons.tsx` | Every drawing, one library each for the client and the player |
 | Stack, Cluster | `layout.tsx` | A column, or a row that wraps, its gap a step of the space scale |
 | GridList | `grid-list.tsx` | A list of rows whose columns line up, each row one target |
