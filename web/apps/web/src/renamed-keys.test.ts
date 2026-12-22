@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { isClientKey, removeLeftOverKeys } from "./client-keys.ts";
 import { renamedKeys } from "./renamed-keys.ts";
 import { createSession } from "./session.ts";
+import { exportingFunction, loadPart, loadRole, type PartLoadParts } from "./part-load.ts";
+import { wantsWebrtc } from "./transport-wanted.ts";
 
 beforeEach(() => {
   localStorage.clear();
@@ -66,4 +68,66 @@ it("names each new key in the registry and no old one, so the old is cleared and
     expect(isClientKey(to), to).toBe(true);
     expect(isClientKey(from), from).toBe(false);
   }
+});
+
+it("keeps a tab that asked for WebRTC before the rename on it", () => {
+  sessionStorage.setItem("orpheum.transport", "webrtc");
+  removeLeftOverKeys([localStorage, sessionStorage]);
+  expect(wantsWebrtc("", sessionStorage)).toBe(true);
+});
+
+it("keeps a tab's steps from before the rename for the next page to read", async () => {
+  sessionStorage.setItem("orpheum-steps", JSON.stringify(["12 ms a step kept before"]));
+  removeLeftOverKeys([localStorage, sessionStorage]);
+  vi.resetModules();
+  const { stepsSoFar } = await import("@orpheum/sdk/steps");
+  expect(stepsSoFar()).toContain("12 ms a step kept before");
+});
+
+/** A page whose reload and waits are counted, its tab the real session storage. */
+function pageOfTheTab(): PartLoadParts & { readonly reload: () => void } {
+  return {
+    tab: sessionStorage,
+    reload: vi.fn<() => void>(),
+    wait: async () => {
+      await Promise.resolve();
+    },
+    importAt: vi
+      .fn<(address: string) => Promise<unknown>>()
+      .mockRejectedValue(new TypeError("none")),
+    note: { show: () => () => undefined },
+  };
+}
+
+/** A role's module: what exports its start. */
+interface RoleModule {
+  readonly start: () => void;
+}
+
+/** A load that fails twice and then comes with a role's module. */
+function failingTwice(): () => Promise<RoleModule> {
+  const failed = new Error("Unable to preload CSS for /assets/a-part.css");
+  return vi
+    .fn<() => Promise<RoleModule>>()
+    .mockRejectedValueOnce(failed)
+    .mockRejectedValueOnce(failed)
+    .mockResolvedValue({ start: () => undefined });
+}
+
+it("reloads no more in a tab that reloaded for a part or a role before the rename", async () => {
+  sessionStorage.setItem("orpheum.main.reloadedForPart", "1");
+  sessionStorage.setItem("orpheum.main.reloadedForRole", "1");
+  removeLeftOverKeys([localStorage, sessionStorage]);
+
+  const forPart = pageOfTheTab();
+  await loadPart("client", failingTwice(), forPart);
+  expect(forPart.reload).not.toHaveBeenCalled();
+
+  const forRole = pageOfTheTab();
+  await loadRole(
+    "loader's role",
+    { load: failingTwice(), isRole: exportingFunction<RoleModule>("start") },
+    forRole,
+  );
+  expect(forRole.reload).not.toHaveBeenCalled();
 });
