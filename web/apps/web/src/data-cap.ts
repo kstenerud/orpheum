@@ -39,7 +39,7 @@ export const isNetworkLimitedKey = "orpheum.dataCap.isNetworkLimited";
  * with its sound, about 0.6 GB per hour; the core's DefaultLimitedNetworkCapKbps, here until the
  * core is read.
  */
-export const defaultLimitedKbps = 1296;
+export const defaultLimitedNetworkCapKbps = 1296;
 
 /**
  * The kind of network the browser says the device is on, which the core's log keeps beside a start:
@@ -111,10 +111,10 @@ export type KeepOnCore = (change: {
  * what is neither a positive rate nor no limit is gone bad (D494): it is said to the core's log and
  * dropped, so said once.
  */
-function limitedKbpsIn(storage: StringStorage): number | undefined {
+function limitedNetworkCapKbpsIn(storage: StringStorage): number | undefined {
   const kept = storage.getItem(limitedNetworkCapKbpsKey);
   if (kept === null) {
-    return defaultLimitedKbps;
+    return defaultLimitedNetworkCapKbps;
   }
   if (kept === noLimit) {
     return undefined;
@@ -128,7 +128,7 @@ function limitedKbpsIn(storage: StringStorage): number | undefined {
     "Orpheum:",
   );
   storage.removeItem(limitedNetworkCapKbpsKey);
-  return defaultLimitedKbps;
+  return defaultLimitedNetworkCapKbps;
 }
 
 /** Whether the person's network is limited, the cap a film plays under, and who is told of either. */
@@ -194,12 +194,12 @@ export class DataCaps {
 
   /** The cap now, kbit/s: the person's quality on a limited network; undefined for no limit. */
   capKbps(): number | undefined {
-    return this.isLimited() ? this.limitedKbps() : undefined;
+    return this.isLimited() ? this.limitedNetworkCapKbps() : undefined;
   }
 
   /** The person's quality for limited networks, kbit/s; undefined for no limit. */
-  limitedKbps(): number | undefined {
-    return limitedKbpsIn(this.#storage());
+  limitedNetworkCapKbps(): number | undefined {
+    return limitedNetworkCapKbpsIn(this.#storage());
   }
 
   /**
@@ -234,7 +234,7 @@ export class DataCaps {
     const before = `${String(this.capKbps())} ${String(this.isRemembered())}`;
     this.#isLimitedOnCore = core.isNetworkLimited;
     const kbps = core.limitedNetworkCapKbps > 0 ? core.limitedNetworkCapKbps : undefined;
-    if (kbps !== this.limitedKbps()) {
+    if (kbps !== this.limitedNetworkCapKbps()) {
       this.#keepQualityHere(kbps);
     } else if (before !== `${String(this.capKbps())} ${String(this.isRemembered())}`) {
       this.#tell();

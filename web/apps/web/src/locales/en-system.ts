@@ -25,7 +25,7 @@ export const enSystem = {
     platform: "Platform",
     startedAt: "Started",
     // A link opened with a secret the server has no live link for, counted by the server (D778 §2).
-    wrongLinks: "Links that didn't work in the last hour",
+    wrongLinkSecrets: "Links that didn't work in the last hour",
     multipathTcpOn:
       "This machine's kernel has MPTCP (Multipath TCP) on. Orpheum opens no MPTCP connection, so the server is not affected; other programs on this machine may be, by a flaw reached through it (CVE-2026-98432). To turn it off, as root: sysctl net.mptcp.enabled=0.",
     addressAtHome: {

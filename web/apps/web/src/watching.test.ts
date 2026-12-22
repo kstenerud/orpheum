@@ -4,7 +4,7 @@
 import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk/media-credentials";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { defaultLimitedKbps, deviceDataCaps } from "./data-cap.ts";
+import { defaultLimitedNetworkCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { limitedHere, unlimitedHere } from "./test-data-cap.ts";
 import { decisionTimesOf } from "./decision-times.ts";
 import {
@@ -225,7 +225,7 @@ describe("a playback asked for again because its link now carries the original i
 
 describe("a playback asked for on a limited network (D488, D769)", () => {
   afterEach(() => {
-    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedKbps }, () =>
+    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedNetworkCapKbps }, () =>
       Promise.resolve(),
     );
     unlimitedHere();
@@ -262,12 +262,15 @@ describe("a playback asked for on a limited network (D488, D769)", () => {
     const heard: Heard[] = [];
     const { watching } = watchingServed(heard);
     const kept: { release: () => void; caps: unknown[] } = { release: () => undefined, caps: [] };
-    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedKbps }, async (caps) => {
-      kept.caps.push(caps);
-      await new Promise<void>((resolve) => {
-        kept.release = resolve;
-      });
-    });
+    deviceDataCaps().settleWithCore(
+      { limitedNetworkCapKbps: defaultLimitedNetworkCapKbps },
+      async (caps) => {
+        kept.caps.push(caps);
+        await new Promise<void>((resolve) => {
+          kept.release = resolve;
+        });
+      },
+    );
     deviceDataCaps().choose(796);
     const deciding = watching.decide(7, playableFormats, { cause: "dataCapStarted" });
     await new Promise((resolve) => setTimeout(resolve, 0));

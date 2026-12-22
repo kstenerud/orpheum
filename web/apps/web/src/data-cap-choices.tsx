@@ -44,7 +44,7 @@ export function DataSaverOption(props: {
     return null;
   }
   const value = now.isLimited
-    ? t("play.dataSaver.on", { quality: limitedWordsOf(rungs, now.limitedKbps, t) })
+    ? t("play.dataSaver.on", { quality: limitedWordsOf(rungs, now.limitedNetworkCapKbps, t) })
     : t("play.dataSaver.off");
   return <ListOption onChoose={props.onOpen}>{t("play.dataSaver.entry", { value })}</ListOption>;
 }
@@ -52,15 +52,15 @@ export function DataSaverOption(props: {
 /** The quality for limited networks in a word: its rung's height, else its GB per hour, else Automatic. */
 function limitedWordsOf(
   rungs: readonly OfferedRung[],
-  limitedKbps: number | undefined,
+  limitedNetworkCapKbps: number | undefined,
   t: TFunction,
 ): string {
   const kbps = rungUnderCap(
     rungs.map((rung) => rung.kbps),
-    limitedKbps,
+    limitedNetworkCapKbps,
   );
   const rung = rungs.find((each) => each.kbps === kbps);
-  if (limitedKbps === undefined || rung === undefined) {
+  if (limitedNetworkCapKbps === undefined || rung === undefined) {
     return t("play.quality.automatic");
   }
   return rung.height === undefined
@@ -93,7 +93,7 @@ export function DataSaverDialog(props: {
     told,
     rungUnderCap(
       told.map((rung) => rung.kbps),
-      now.limitedKbps,
+      now.limitedNetworkCapKbps,
     ),
     rungWordsOf,
   );

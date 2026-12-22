@@ -202,7 +202,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
       "360p · 0.2 GB per hour",
     ]);
     await choosingInDataSaver("1080p · 0.9 GB per hour");
-    expect(caps.limitedKbps()).toBe(2100);
+    expect(caps.limitedNetworkCapKbps()).toBe(2100);
     // The lower of the two alike, chosen elsewhere, is the one row marked.
     act(() => {
       caps.choose(2096);

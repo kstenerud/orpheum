@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   connectionOf,
   DataCaps,
-  defaultLimitedKbps,
+  defaultLimitedNetworkCapKbps,
   gbPerHourOf,
   isWithinCap,
   type KeepOnCore,
@@ -61,7 +61,7 @@ describe("the cap a film plays under (D769)", () => {
     expect(new DataCaps(storage, undefined).capKbps()).toBeUndefined();
     const onMobile = new DataCaps(storage, new FakeConnection("cellular"));
     expect(onMobile.isLimited()).toBe(true);
-    expect(onMobile.capKbps()).toBe(defaultLimitedKbps);
+    expect(onMobile.capKbps()).toBe(defaultLimitedNetworkCapKbps);
   });
 
   it("is one quality for every limited network, kept across instances, and none where no limit is chosen", () => {
@@ -110,8 +110,8 @@ describe("the cap a film plays under (D769)", () => {
     const bad = ["", "-5", "12.5", "fast", "0"];
     for (const kept of bad) {
       held.set(limitedNetworkCapKbpsKey, kept);
-      expect(caps.capKbps()).toBe(defaultLimitedKbps);
-      expect(caps.capKbps()).toBe(defaultLimitedKbps);
+      expect(caps.capKbps()).toBe(defaultLimitedNetworkCapKbps);
+      expect(caps.capKbps()).toBe(defaultLimitedNetworkCapKbps);
       expect(held.has(limitedNetworkCapKbpsKey)).toBe(false);
     }
     held.set(limitedNetworkCapKbpsKey, "2096");

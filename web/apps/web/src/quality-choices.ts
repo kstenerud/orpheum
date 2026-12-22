@@ -38,7 +38,7 @@ export interface CapNow {
   /** The cap a film plays under now, kbit/s; undefined for none. */
   readonly capKbps: number | undefined;
   /** The person's quality for limited networks, kbit/s; undefined for no limit. */
-  readonly limitedKbps: number | undefined;
+  readonly limitedNetworkCapKbps: number | undefined;
   /** Whether the network the device is on is limited (DataCaps.isLimited). */
   readonly isLimited: boolean;
   /** Whether the core remembers the person's word that it is (DataCaps.isRemembered). */
@@ -53,14 +53,14 @@ export function useCapNow(caps: DataCaps): CapNow {
   const now = useSyncExternalStore(
     (listener) => caps.subscribe(listener),
     () =>
-      [caps.capKbps(), caps.limitedKbps(), caps.isLimited(), caps.isRemembered()]
+      [caps.capKbps(), caps.limitedNetworkCapKbps(), caps.isLimited(), caps.isRemembered()]
         .map((part) => String(part ?? ""))
         .join(" "),
   );
   const [cap = "", limited = "", isLimited = "", isRemembered = ""] = now.split(" ");
   return {
     capKbps: cap === "" ? undefined : Number(cap),
-    limitedKbps: limited === "" ? undefined : Number(limited),
+    limitedNetworkCapKbps: limited === "" ? undefined : Number(limited),
     isLimited: isLimited === "true",
     isRemembered: isRemembered === "true",
   };

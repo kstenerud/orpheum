@@ -12,7 +12,11 @@ import { act } from "react";
 import { resumes } from "./router.ts";
 import { App, Screen } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
-import { defaultLimitedKbps, deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
+import {
+  defaultLimitedNetworkCapKbps,
+  deviceDataCaps,
+  limitedNetworkCapKbpsKey,
+} from "./data-cap.ts";
 import { unlimitedHere } from "./test-data-cap.ts";
 import {
   bodyField,
@@ -433,7 +437,7 @@ describe("App", () => {
       limitedNetworkCapKbps: 796,
     });
     mounted.unmount();
-    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedKbps }, () =>
+    deviceDataCaps().settleWithCore({ limitedNetworkCapKbps: defaultLimitedNetworkCapKbps }, () =>
       Promise.resolve(),
     );
     unlimitedHere();
