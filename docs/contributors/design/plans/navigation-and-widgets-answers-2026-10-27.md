@@ -9104,5 +9104,5 @@ amending D535 and D649:
    new FFmpeg) reads the media, scoped by its concerns. Files probed before this have no raw output
    until they are next read. Whether to fill them in by a slow pass at idle is the owner's call.
 
-Not in the next release (the lead's proposal, 2026-12-22). That release already carries the D783
+Not in the next release (the owner, 2026-12-22, agreeing the lead's proposal); the release after. That release already carries the D783
 renames, compat v2 and migrations 0124–0126, and nothing in it needs this.
