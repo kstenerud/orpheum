@@ -86,6 +86,14 @@ type FilmName struct {
 	Name         string
 	PosterSha256 string
 	DurationMs   int64
+	// ShowName, SeasonNumber and EpisodeNumber are an episode's second line; Year and Genres (the
+	// first two) a film's (D787 §9).
+	ShowName      string
+	SeasonNumber  int64
+	EpisodeNumber int64
+	Year          int64
+	// Genres is a fixed array so that a Played stays comparable; "" marks a place not filled.
+	Genres [2]string
 }
 
 // NamesFilm is what the film on is called, in the libraries of userID, the host; the zero FilmName

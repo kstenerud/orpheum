@@ -536,6 +536,13 @@ func filmNameFor(dependencies *api.Dependencies) together.NamesFilm {
 		if work.TitleID == 0 {
 			return named
 		}
+		// A second line not read now leaves the bar its name alone, as a poster does.
+		if line, err := dependencies.Browser.SecondLineOf(ctx, work.TitleID, work.TitleKind); err == nil {
+			named.ShowName, named.SeasonNumber = line.ShowName, line.SeasonNumber
+			named.EpisodeNumber = line.EpisodeNumber
+			named.Year = line.Year
+			copy(named.Genres[:], line.Genres)
+		}
 		// A poster not read now leaves the bar its name alone.
 		if poster, err := dependencies.Browser.PosterOf(ctx, work.TitleID); err == nil {
 			named.PosterSha256 = poster

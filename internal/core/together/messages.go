@@ -671,6 +671,13 @@ type GroupView struct {
 	FilmName     string `json:"filmName,omitempty"`
 	PosterSha256 string `json:"posterSha256,omitempty"`
 	DurationMs   int64  `json:"durationMs,omitempty"`
+	// ShowName, SeasonNumber and EpisodeNumber are the second line of an episode, Year and Genres (its
+	// first two) of a film, for the same guest (D787 §9); each absent where unknown.
+	ShowName      string   `json:"showName,omitempty"`
+	SeasonNumber  int64    `json:"seasonNumber,omitempty"`
+	EpisodeNumber int64    `json:"episodeNumber,omitempty"`
+	Year          int64    `json:"year,omitempty"`
+	Genres        []string `json:"genres,omitempty"`
 	// Event is what changed, by the member ByMemberID; a client words it (D188).
 	Event      EventKind `json:"event,omitempty"`
 	ByMemberID int64     `json:"byMemberId,omitempty"`

@@ -422,7 +422,10 @@ func (current *session) groupView(now time.Time) *GroupView {
 		State: current.group.state, PositionMs: current.positionAt(now).Milliseconds(), Rate: current.group.rate,
 		FileID: current.group.fileID, ItemID: current.group.itemID, FilmName: current.group.named.Name,
 		PosterSha256: current.group.named.PosterSha256, DurationMs: current.group.named.DurationMs,
-		Event: current.group.event, ByMemberID: current.group.byMember,
+		ShowName: current.group.named.ShowName, SeasonNumber: current.group.named.SeasonNumber,
+		EpisodeNumber: current.group.named.EpisodeNumber, Year: current.group.named.Year,
+		Genres: namedGenres(current.group.named.Genres),
+		Event:  current.group.event, ByMemberID: current.group.byMember,
 		SeekedFromMs: current.group.seekedFrom.Milliseconds(), IsHeldPlaying: current.group.isHeldPlaying,
 	}
 }
@@ -438,4 +441,15 @@ func (current *session) everyPlayerSetsRate() bool {
 		}
 	}
 	return true
+}
+
+// namedGenres are the genres a FilmName names, none of its empty places; nil for none.
+func namedGenres(genres [2]string) []string {
+	var named []string
+	for _, genre := range genres {
+		if genre != "" {
+			named = append(named, genre)
+		}
+	}
+	return named
 }

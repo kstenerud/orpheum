@@ -620,6 +620,55 @@ func (browser *Browser) WorkOfFile(ctx context.Context, reach auth.Reach, opened
 	return work, nil
 }
 
+// SecondLine is the facts of a title a player's second line shows, where they are known: the show's
+// name and the aired season and episode numbers for an episode, the year and the first two genres
+// for anything else (D787 §9). A fact not known is "", 0 or none.
+type SecondLine struct {
+	ShowName      string
+	SeasonNumber  int64
+	EpisodeNumber int64
+	Year          int64
+	Genres        []string
+}
+
+// maxSecondLineGenres is how many of a film's genres its second line names.
+const maxSecondLineGenres = 2
+
+// SecondLineOf is the second line's facts of the title titleID, whose kind is titleKind (FileWork.TitleKind); the
+// zero SecondLine for a title not there.
+func (browser *Browser) SecondLineOf(ctx context.Context, titleID int64, titleKind string) (SecondLine, error) {
+	queries := browser.database.Read()
+	if titleKind == TitleKindEpisode {
+		place, err := store.OrNotFound(queries.GetEpisodePlace(ctx, titleID))
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			return SecondLine{}, nil
+		case err != nil:
+			return SecondLine{}, fmt.Errorf("read title %d's place: %w", titleID, err)
+		}
+		return SecondLine{
+			ShowName:     ptr.ValueOrZero(place.SeriesName),
+			SeasonNumber: ptr.ValueOrZero(place.GroupNumber), EpisodeNumber: ptr.ValueOrZero(place.NumberInGroup),
+		}, nil
+	}
+	title, err := store.OrNotFound(queries.GetWorkDetail(ctx, titleID))
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return SecondLine{}, nil
+	case err != nil:
+		return SecondLine{}, fmt.Errorf("read title %d: %w", titleID, err)
+	}
+	line := SecondLine{Year: ptr.ValueOrZero(title.Year)}
+	genres, err := queries.ListItemGenres(ctx, titleID)
+	if err != nil {
+		return SecondLine{}, fmt.Errorf("list title %d's genres: %w", titleID, err)
+	}
+	for _, genre := range genres[:min(len(genres), maxSecondLineGenres)] {
+		line.Genres = append(line.Genres, genre.Name)
+	}
+	return line, nil
+}
+
 // isTraktWaiting is whether a write of userID's title waits to be sent to their Trakt (D622 §8).
 func isTraktWaiting(ctx context.Context, queries *sqlcgen.Queries, userID, titleID int64) (bool, error) {
 	waiting, err := queries.GetTraktWritesWaitingOfTitle(ctx, sqlcgen.GetTraktWritesWaitingOfTitleParams{
