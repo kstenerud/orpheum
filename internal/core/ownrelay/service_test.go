@@ -288,8 +288,8 @@ func TestNew_ReadsThePinnedKeysTypeAndRefusesOneItDoesNotKnowByName(t *testing.T
 	}
 }
 
-// A state file a core before D783 §7 wrote, its pairing's time as pairedAt, still reads with that
-// time, and the next write keeps it as pairedAtMs alone.
+// A state file a core before D783 §7 wrote, its pairing's time as pairedAt in Unix seconds, still
+// reads with that time, and the next write keeps it as pairedAtMs alone, in milliseconds.
 func TestRecord_AnOlderStateFilesPairedAtStillReads(t *testing.T) {
 	t.Parallel()
 	older := `{"address":"relay.example:5349","household":"h1","publicKey":"AAEC","fingerprint":"f",` +
@@ -299,16 +299,40 @@ func TestRecord_AnOlderStateFilesPairedAtStillReads(t *testing.T) {
 		t.Fatalf("read %s: %v", older, err)
 	}
 	if read.Address != "relay.example:5349" || read.Household != "h1" || read.Fingerprint != "f" ||
-		read.PairedAtMs != 7 {
-		t.Errorf("read %s: %+v; want it paired at 7", older, read)
+		read.PairedAtMs != 7000 {
+		t.Errorf("read %s: %+v; want it paired at 7 s, 7000 ms", older, read)
 	}
 	written, err := json.Marshal(read)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := `{"address":"relay.example:5349","household":"h1","publicKey":"AAEC","fingerprint":"f",` +
-		`"pairedAtMs":7}`; string(written) != want {
+		`"pairedAtMs":7000}`; string(written) != want {
 		t.Errorf("written: %s; want %s", written, want)
+	}
+}
+
+// A pairing's time is kept in Unix milliseconds under pairedAtMs and read back to the millisecond, so
+// the state file says what its key names (D783 §2).
+func TestPairWith_KeepsThePairingsTimeInMilliseconds(t *testing.T) {
+	t.Parallel()
+	started := startHousehold(t)
+	started.clock.Advance(250 * time.Millisecond)
+	kept := newMemory()
+	service := serviceFor(t, started, kept)
+	pairService(t, service, started)
+
+	var state struct {
+		PairedAtMs int64 `json:"pairedAtMs"`
+	}
+	if err := strictjson.Unmarshal(kept.files[StateFileName], &state); err != nil {
+		t.Fatal(err)
+	}
+	if want := started.clock.Now().UnixMilli(); state.PairedAtMs != want {
+		t.Errorf("the state file's pairedAtMs = %d; want %d, the pairing's Unix millisecond", state.PairedAtMs, want)
+	}
+	if standing := service.Standing(); !standing.PairedAt.Equal(started.clock.Now()) {
+		t.Errorf("the standing's PairedAt = %v; want %v", standing.PairedAt, started.clock.Now())
 	}
 }
 
