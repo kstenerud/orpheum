@@ -352,7 +352,7 @@ export function PadMenus(props: {
   const hasFullScreen = props.fullScreenOf !== undefined;
   return (
     <div
-      className={`remote-pad__menus remote-pad__menus--${hasFullScreen ? "split" : "centred"}`}
+      className={`remote-pad__menus ${hasFullScreen ? "remote-pad__menus--split" : "remote-pad__menus--centred"}`}
       data-focus-container=""
     >
       <div className="remote-pad__chips">{props.menus}</div>
