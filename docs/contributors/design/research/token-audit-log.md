@@ -35,6 +35,7 @@ A period's length differs, so the rate is what compares.
 | 12-18 08:00 to 12-19 10:15 | 26 | 37.2M | 1.4M | 24% | 745 | 29 | not counted | 11 | not counted over the period |
 | 12-19 10:15 to 12-20 01:15 | 15 | 71.3M | 4.8M | 27% | 1,594 | 106 | not counted | 28 | not counted over the period |
 | 12-20 01:15 to 12-21 04:30 | 27 | 69.7M | 2.6M | 57% | 3,246 | 120 | not counted | 60 | not counted over the period |
+| 12-21 04:30 to 12-22 03:30 | 23 | 81.7M | 3.6M | 36% | 2,396 | 104 | not counted | 44 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -240,7 +241,21 @@ The lead's calls run at a context near its 117k peak, so each compaction re-read
 
 **Changed:** nothing for tokens. The gate proposals shorten check-pr's wall time, not its tokens.
 
-**Seen after (2026-12-22):** to be written.
+**Seen after (2026-12-22):** the lead's share fell to 36%, as agents took the builds (D780–D782),
+but the day cost more: 3.6M an hour against 2.6M. Six agents of 34 ran past their budgets, against
+none of 21 the day before: by 1% to 32%, the most 527 calls on a brief of 400.
+
+## 2026-12-22
+
+**Found:** 81.7M weighted tokens in 23 hours, 3.6M an hour, the most since 12-19. Agents took 64%:
+the D780, D781 and D782 slices and the naming audit. The lead's 2,396 calls (104 an hour) and 44
+compactions went to closing the night's gate (two check-pr runs, a Firefox failure diagnosed) and
+writing the naming standard (D783). Six agents ran past their budgets (see "Seen after" above).
+
+**Changed:** nothing for tokens. The rename slices of D783 run one after another, so that the Go
+wire renames are not built twice in conflicting worktrees.
+
+**Seen after (2026-12-23):** to be written.
 
 ## Held back, to weigh against what is seen
 
