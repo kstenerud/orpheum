@@ -74,8 +74,9 @@ func TestOpenAndMigrateOrStartOver_SetsAsideADatabaseItCannotBringForwardOnlyWhe
 	if _, statErr := os.Stat(aside); statErr != nil {
 		t.Errorf("the old database is not at %s: %v", aside, statErr)
 	}
-	if !strings.Contains(logged.String(), "level=WARN") || !strings.Contains(logged.String(), aside) {
-		t.Errorf("the log does not warn where the old database went:\n%s", logged.String())
+	// The key names a path, not an instant (D783).
+	if !strings.Contains(logged.String(), "level=WARN") || !strings.Contains(logged.String(), "setAsidePath="+aside) {
+		t.Errorf("the log does not warn, under setAsidePath, where the old database went:\n%s", logged.String())
 	}
 }
 
