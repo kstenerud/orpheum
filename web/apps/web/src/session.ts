@@ -67,7 +67,7 @@ export interface Session {
 }
 
 /** The keys a session is kept under, after its prefix: "orpheum.session." on a core's own origin. */
-const sessionKey = "session";
+const signInTokenKey = "signInToken";
 const deviceIdKey = "deviceId";
 const deviceProofKey = "deviceProof";
 const locatorKey = "locator";
@@ -177,7 +177,7 @@ export function createSession(
   prefix: string = ownOriginPrefix,
 ): Session {
   const storage = prefixed(storageThatNeverThrows(refusableStorage), prefix);
-  let token = storage.getItem(sessionKey) ?? undefined;
+  let token = storage.getItem(signInTokenKey) ?? undefined;
   let endedReason: string | undefined;
   let storedDeviceId = keptDeviceId(storage);
   let deviceProof = storage.getItem(deviceProofKey) ?? undefined;
@@ -192,9 +192,9 @@ export function createSession(
       handedUser = undefined;
       kind.note(undefined);
       storage.removeItem(locatorKey);
-      storage.removeItem(sessionKey);
+      storage.removeItem(signInTokenKey);
     } else {
-      storage.setItem(sessionKey, next);
+      storage.setItem(signInTokenKey, next);
     }
     for (const listener of listeners) {
       listener();

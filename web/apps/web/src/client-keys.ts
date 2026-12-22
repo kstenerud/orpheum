@@ -14,7 +14,7 @@ import { moveRenamedKeys } from "./renamed-keys.ts";
 /** The keys the client keeps by name. */
 const clientKeys = new Set([
   // The session on the core's own origin (session.ts, its prefix "orpheum.session.").
-  "orpheum.session.session",
+  "orpheum.session.signInToken",
   "orpheum.session.deviceId",
   "orpheum.session.deviceProof",
   "orpheum.session.locator",

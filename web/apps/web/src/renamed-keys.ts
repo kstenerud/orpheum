@@ -50,7 +50,7 @@ export const renamedKeys: readonly RenamedKey[] = [
   { from: "orpheum.controller.ok", to: "orpheum.controller.okButton" },
   { from: "orpheum.reloadedFrom", to: "orpheum.main.reloadedFrom" },
   { from: "orpheum.transport", to: "orpheum.transport.wanted" },
-  { from: "orpheum.session", to: "orpheum.session.session" },
+  { from: "orpheum.session", to: "orpheum.session.signInToken" },
   { from: "orpheum.deviceId", to: "orpheum.session.deviceId" },
   { from: "orpheum.deviceProof", to: "orpheum.session.deviceProof" },
   { from: "orpheum.locator", to: "orpheum.session.locator" },
