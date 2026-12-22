@@ -189,6 +189,30 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(isIdle()).toBe(true);
   });
 
+  it("draws an episode on the idle bar by its series' poster, as Home's rows do, never the mark of none (staging, 2026-12-22)", async () => {
+    playedHere();
+    await place(
+      titleServed({
+        kind: "episode",
+        art: {},
+        episode: {
+          seriesId: 20,
+          seriesName: "Its series",
+          seasonNumber: 6,
+          episodeNumber: 16,
+          seriesPosterSha256: "cc20",
+        },
+      }),
+      "rail",
+      { hasFilm: true },
+    );
+    await settleUntil(() => playOfIdle() !== null);
+    await settleUntil(() => within().querySelector(".now-playing__thumb img") !== null);
+    expect(within().querySelector(".now-playing__thumb img")?.getAttribute("src")).toContain(
+      "/bytes/art/cc20/",
+    );
+  });
+
   // D773 §1: no picture-in-picture in any browser until it is redesigned, a computer's Chrome too.
   it("opens the device's film's Play page by the idle bar's ▶ on a computer whose browser has a window of the page's own, opening none (D773 §1)", async () => {
     const requestWindow = vi.fn(async () => await Promise.resolve(window));

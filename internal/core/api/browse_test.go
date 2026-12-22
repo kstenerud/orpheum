@@ -135,7 +135,8 @@ func TestBrowse_ListsDetailsSeriesAndSearch(t *testing.T) {
 	}...))
 	episode := harness.do(t, http.MethodGet, "/items/21", user, nil)
 	if !strings.Contains(episode.body,
-		`"episode":{"seriesId":20,"seriesName":"Brass Arena","seasonNumber":1,"episodeNumber":1}`) {
+		`"episode":{"seriesId":20,"seriesName":"Brass Arena","seriesPosterSha256":"`+strings.Repeat("cc", 32)+
+			`","seasonNumber":1,"episodeNumber":1}`) {
 		t.Errorf("an episode's detail = %s", episode.body)
 	}
 	// The libraries it is listed in, which its page goes up to (D367 §3).
@@ -248,6 +249,7 @@ func TestBrowse_EachItemShowsItsChosenOrNewestStoredImage(t *testing.T) {
 		{"/items/20", `"stillSha256":"` + still + `"`},           // its season's, its first episode's
 		{"/items/20/groups/1?limit=10", `"stillSha256":"` + still + `"`},
 		{"/items/20", `"art":{"posterSha256":"` + seriesPoster + `"}`},
+		{"/items/21", `"seriesPosterSha256":"` + seriesPoster + `"`}, // an episode's, its series'
 	} {
 		if answer := harness.do(t, http.MethodGet, check.path, user, nil); !strings.Contains(answer.body, check.want) {
 			t.Errorf("%s = %d %s; want %s", check.path, answer.status, answer.body, check.want)

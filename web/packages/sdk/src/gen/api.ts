@@ -4010,6 +4010,8 @@ export interface components {
             /** Format: int64 */
             seriesId: number;
             seriesName: string;
+            /** @description The series' poster, in a title's detail */
+            seriesPosterSha256?: string;
         };
         Error: {
             error: components["schemas"]["ProblemBody"];

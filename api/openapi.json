@@ -2324,6 +2324,10 @@
           },
           "seriesName": {
             "type": "string"
+          },
+          "seriesPosterSha256": {
+            "description": "The series' poster, in a title's detail",
+            "type": "string"
           }
         },
         "required": [

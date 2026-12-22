@@ -16,9 +16,17 @@ import { useResource, type ResourceOptions } from "./use-resource.ts";
 /** A title's detail, as GET /items/{id} answers it for a title. */
 export type TitleDetail = components["schemas"]["ItemBody"];
 
-/** The poster drawn of the title, in the bar and full screen's way back: its own, else an episode's still. */
+/**
+ * The poster drawn of the title, in the bar and full screen's way back, as Home's rows draw it: its
+ * own; an episode's, which never has one, its series'; else an episode's still.
+ */
 export function posterOf(title: TitleDetail): string | undefined {
-  return title.art.posterSha256 ?? title.art.stillSha256 ?? title.art.noPosterStillSha256;
+  return (
+    title.art.posterSha256 ??
+    title.episode?.seriesPosterSha256 ??
+    title.art.stillSha256 ??
+    title.art.noPosterStillSha256
+  );
 }
 
 /** The title itemId's detail, read with options, and how to read it again. */

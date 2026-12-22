@@ -248,6 +248,13 @@ func (server *Server) titleBody(
 	}
 	body.Art = artBody(detail.Art)
 	body.Episode = episodePlaceBody(detail.Episode)
+	if body.Episode != nil {
+		// The bar and the way back show an episode by its series' poster, as Home does (staging,
+		// 2026-12-22: the bar showed the mark of a missing poster for an episode with no still).
+		if body.Episode.SeriesPosterSha256, err = dependencies.Browser.PosterOf(ctx, detail.ID); err != nil {
+			return nil, server.libraryError(ctx, "read an episode's series poster", err)
+		}
+	}
 	whereabouts, err := server.whereabouts(ctx, dependencies, principal.Reach, detail.ID, detail.Kind)
 	if err != nil {
 		return nil, err

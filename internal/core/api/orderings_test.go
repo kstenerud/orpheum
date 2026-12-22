@@ -145,7 +145,8 @@ func TestOrderings_APersonsChosenOrderingIsTheSeriesTheySee(t *testing.T) {
 		t.Errorf("disc 1 = %s; want 23 then 21, numbered in the DVD order", got)
 	}
 	episode := harness.do(t, http.MethodGet, "/items/21", user, nil)
-	if !strings.Contains(episode.body, `"episode":{"seriesId":20,"seriesName":"Brass Arena","seasonNumber":1,`+
+	if !strings.Contains(episode.body, `"episode":{"seriesId":20,"seriesName":"Brass Arena",`+
+		`"seriesPosterSha256":"`+strings.Repeat("cc", 32)+`","seasonNumber":1,`+
 		`"episodeNumber":1,"ordering":"tmdb:dvd","inOrdering":{"groupNumber":1,"numberInGroup":2}}`) {
 		t.Errorf("an episode's detail = %s; want its aired place and its DVD place, disc 1's second", episode.body)
 	}

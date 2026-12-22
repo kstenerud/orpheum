@@ -114,10 +114,13 @@ type ExtraBody struct {
 // ordering the person watches the series in, which labels it wherever they see it (D159 §1;
 // episode-orderings.md §7 Q8).
 type EpisodePlaceBody struct {
-	SeriesID      int64  `json:"seriesId"`
-	SeriesName    string `json:"seriesName"`
-	SeasonNumber  int64  `doc:"Its season in the aired order" json:"seasonNumber"`
-	EpisodeNumber int64  `doc:"Its number in its aired season" json:"episodeNumber"`
+	SeriesID   int64  `json:"seriesId"`
+	SeriesName string `json:"seriesName"`
+	// SeriesPosterSha256 is the poster the episode is shown by, its series', as Home's rows show it
+	// (Browser.PosterOf): an episode never has its own. Filled in a title's detail alone.
+	SeriesPosterSha256 string `doc:"The series' poster, in a title's detail" json:"seriesPosterSha256,omitempty"`
+	SeasonNumber       int64  `doc:"Its season in the aired order" json:"seasonNumber"`
+	EpisodeNumber      int64  `doc:"Its number in its aired season" json:"episodeNumber"`
 	// Ordering is the ordering the person watches the series in, when it is not aired: a provider's.
 	Ordering string `doc:"The ordering the person watches the series in; absent for aired" json:"ordering,omitempty"`
 	// InOrdering is its place in that ordering; absent in aired, whose place is the season and number,
