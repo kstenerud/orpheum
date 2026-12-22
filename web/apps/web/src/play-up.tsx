@@ -111,30 +111,33 @@ function routesOf(hrefs: string): Route[] {
 }
 
 /**
- * The Play page's way out, at its top (R41, D753 §2): its one ← (BackArrow), up to the page of what
- * plays, where the film's controls lie under it (isOverlaid false: a phone held upright); none where
- * the player's overlay draws its own ← over the picture (OverlayBack, R51, R58): a computer's player,
- * which fills the window (the revamp's slice 2), a phone on its side and a television, whose remote's
- * Back with nothing of the app behind goes up as the Up does. Notes an episode played, whose series'
- * page shows its season when returned to (D367 §9).
+ * The Play page's top. Off a television no ← and no name are drawn above or over the film (P4): the
+ * way back is the bar's, given its film (play-way-back.ts, D787 §4), and the film's name stays as
+ * the page's h1 for a screen reader alone. A television, whose remote's Back with nothing of the
+ * app behind goes up as the Up does, keeps its name above the picture. While the playback opens,
+ * no film drawn and no way back handed the bar yet, the page keeps its ← with the name inside it
+ * (isOpening). Notes an episode played,
+ * whose series' page shows its season when returned to (D367 §9).
  */
 function PlayBack(props: {
   readonly upward: Upward;
   readonly plays: Plays;
-  readonly isOverlaid: boolean;
   readonly heading: string | undefined;
+  readonly isOpening: boolean;
 }): JSX.Element | null {
   useEpisodePlayed(props.plays);
   const parent = parentOf(props.upward);
-  if (isOnTelevision()) {
-    return (
-      <>
-        <UpByTheRemote up={parent?.to ?? { screen: "home" }} />
-        {props.heading === undefined ? null : <h1 className="play__title">{props.heading}</h1>}
-      </>
-    );
+  const isTelevision = isOnTelevision();
+  if (props.isOpening && !isTelevision) {
+    return <BackArrow parent={parent} heading={props.heading} />;
   }
-  return props.isOverlaid ? null : <BackArrow parent={parent} heading={props.heading} />;
+  const seen = isTelevision ? "play__title" : "play__title play__title--unseen";
+  return (
+    <>
+      {isTelevision ? <UpByTheRemote up={parent?.to ?? { screen: "home" }} /> : null}
+      {props.heading === undefined ? null : <h1 className={seen}>{props.heading}</h1>}
+    </>
+  );
 }
 
 /**
@@ -154,18 +157,28 @@ export function PlayTop(props: {
   const { plays, titleName, isOwn } = props;
   const upward = usePlayUpward(plays, titleName);
   useTitleNotedInPlace(plays?.itemId);
-  const isOverlaid = useHasControlsOverThePicture() && props.isOpening !== true;
-  const heading = titleName === undefined || isOverlaid ? undefined : titleName;
-  // The film's name inside the ←, one press (the owner, 2026-12-20).
+  const isOpening = props.isOpening === true;
+  const isOverlaid = useHasControlsOverThePicture() && !isOpening;
+  // A television's name gives way to its overlay; elsewhere it is for a screen reader alone (P4).
+  const heading = isOverlaid && isOnTelevision() ? undefined : titleName;
   const top = isOwn ? (
-    <PlayBack upward={upward} plays={plays} isOverlaid={isOverlaid} heading={heading} />
+    <PlayBack upward={upward} plays={plays} heading={heading} isOpening={isOpening} />
   ) : null;
   return (
     <>
-      {top !== null && heading !== undefined ? <div className="play__top">{top}</div> : top}
+      {isATopRow(top !== null && heading !== undefined, isOpening) ? (
+        <div className="play__top">{top}</div>
+      ) : (
+        top
+      )}
       <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
     </>
   );
+}
+
+/** Whether a named top is drawn as a row above the picture: a television's, or the ← while opening. */
+function isATopRow(isNamed: boolean, isOpening: boolean): boolean {
+  return isNamed && (isOnTelevision() || isOpening);
 }
 
 /**

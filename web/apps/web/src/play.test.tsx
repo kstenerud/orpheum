@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { playbackFailures } from "@orpheum/player";
-import { act } from "react";
+import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { uprightQuery } from "./input-mode.ts";
@@ -14,23 +14,27 @@ import { ladderSoundLevel } from "./ladder-sound.ts";
 import type { PlaybackDecision } from "@orpheum/sdk/playback-request";
 import { Play } from "./play.tsx";
 import { positionToMoveFrom } from "./play-video.ts";
-import { resumes } from "./router.ts";
+import { resumes, routeHref } from "./router.ts";
 import { playUpward } from "./play-up.tsx";
+import { usePlayWayBack } from "./play-way-back.ts";
 import { failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { requestPlayback } from "./watching.ts";
 import { testServices, withServices } from "./test-services.tsx";
-import { parentOf } from "./upward.ts";
+import { parentOf, type Crumb } from "./upward.ts";
 
 // A test here that mounts nothing owns the check unmount() would otherwise do for it (finding 2,
 // test-architecture-2026-10-26.md; test-dom.tsx's servedBy doc).
 afterEach(failOnUnexpectedRequests);
 
 /** What the Play page of file 2 shows once the server answers its ask with the decision. */
-async function playedMarkup(decision: PlaybackDecision): Promise<string> {
+async function playedMarkup(decision: PlaybackDecision, bar?: JSX.Element): Promise<string> {
   const mounted = await mount(
     withServices(
-      <Play fileId={2} start={resumes} />,
+      <>
+        <Play fileId={2} start={resumes} />
+        {bar}
+      </>,
       servedBy({
         "POST /playback": [200, decision],
         "GET /files/2/waits": [200, {}],
@@ -160,18 +164,18 @@ describe("playing a file", () => {
 
   // The name inside the ←, one press up (the owner, 2026-12-20: "the film title should be considered
   // part of the back button").
-  it("names the film above the picture where the controls lie under it, inside its ←, and nothing where the file is filed as no title", async () => {
+  it("names the film in the page's h1 for a screen reader where the controls lie under it, with no ← around it, and nothing where the file is filed as no title (P4)", async () => {
     const named = await heldUpright(() =>
       playedMarkup(directDecision({ titleName: "Metropolis" })),
     );
     expect(named).toMatch(
-      /<div class="play__top"><a [^>]*class="player-back player-back--titled"[^>]*>(?:(?!<\/a>).)*<h1 class="play__title">Metropolis<\/h1><\/a><\/div><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
+      /^<div class="play-layer"><h1 class="play__title play__title--unseen">Metropolis<\/h1><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
     );
     const unnamed = await heldUpright(() => playedMarkup(directDecision()));
     expect(unnamed).not.toContain("play__title");
   });
 
-  it("offers its one ← up to the film's page, first on the page, no trail and no Back of its own, where the controls lie under the picture (R41, D367 §6)", async () => {
+  it("draws no ← and no name above the picture held upright, the film's name its h1 for a screen reader alone, no trail and no Back of its own (P4, D367 §6)", async () => {
     const markup = await heldUpright(() =>
       playedMarkup(
         directDecision({
@@ -181,21 +185,24 @@ describe("playing a file", () => {
       ),
     );
     expect(markup).toMatch(
-      /^<div class="play-layer"><div class="play__top"><a href="\/titles\/10" class="player-back player-back--titled" aria-label="Back to Metropolis" data-focus-before-arrival="">/u,
+      /^<div class="play-layer"><h1 class="play__title play__title--unseen">Metropolis<\/h1>/u,
     );
+    expect(markup).not.toContain("player-back");
     expect(markup).not.toContain("up-trail");
     expect(markup).not.toContain("back-button");
   });
 
-  it("draws no ← and no name above the picture on a computer, whose player's overlay holds its one ← (R41, R51, R58)", async () => {
+  it("draws no ← and no name above the picture on a computer, the film's name its h1 for a screen reader alone (P4)", async () => {
     const markup = await playedMarkup(
       directDecision({
         titleName: "Metropolis",
         plays: { itemId: 10, kind: "film", libraryId: 1, libraryName: "Films" },
       }),
     );
-    expect(markup).toMatch(/^<div class="play-layer"><div class="play"/u);
-    expect(markup).not.toContain("play__title");
+    expect(markup).toMatch(
+      /^<div class="play-layer"><h1 class="play__title play__title--unseen">Metropolis<\/h1><div class="play"/u,
+    );
+    expect(markup).not.toContain("play__top");
   });
 
   it("shows the asking's card once, in the pad's place, where the controls lie under the picture (R44)", async () => {
@@ -248,12 +255,14 @@ describe("playing a file", () => {
 
   it("goes up to what plays' own page, a press up (the owner, 2026-10-28)", async () => {
     const trailOf = async (plays: Parameters<typeof directDecision>[0]): Promise<string> => {
-      // The page's ← drawn, where the controls lie under the picture (R41).
-      const markup = await heldUpright(() => playedMarkup(directDecision(plays)));
-      const arrow = /<a href="([^"]*)" class="player-back[^"]*" aria-label="Back to ([^"]*)"/u.exec(
-        markup,
-      );
-      return `<a href="${arrow?.[1] ?? ""}">${arrow?.[2] ?? ""}</a> › Playing`;
+      // The way up the page hands the bar's way back (P1, D787 §4).
+      let parent: Crumb | undefined;
+      function Bar(): null {
+        parent = usePlayWayBack(2)?.parent ?? parent;
+        return null;
+      }
+      await playedMarkup(directDecision(plays), <Bar />);
+      return `<a href="${parent === undefined ? "" : routeHref(parent.to)}">${parent?.label ?? ""}</a> › Playing`;
     };
     const episode = { seriesId: 20, seriesName: "Glass Tide", seasonNumber: 2, episodeNumber: 3 };
     expect(

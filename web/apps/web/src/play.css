@@ -50,9 +50,8 @@
   visibility: visible;
 }
 
-/* The film's name above the picture: smaller than a page's heading, the picture is the page. */
-/* The ← and the film's name in one row, the name beside the arrow, not a line under it (the owner's
-   Android phone, staging, 2026-12-20). */
+/* A television's film name above the picture, and the ← holding it while the playback opens:
+   smaller than a page's heading, the picture is the page. */
 .play__top {
   display: flex;
   gap: var(--space-2);
@@ -61,13 +60,21 @@
   margin-block-end: var(--space-3);
 }
 
-.play__top > .player-back {
-  flex: none;
-}
-
-/* The ← holding the film's name (player-back.css) gives way to a long name, which wraps. */
+/* The ← holding the film's name while the playback opens (player-back.css) gives way to a long
+   name, which wraps. */
 .play__top > .player-back--titled {
   flex: 0 1 auto;
+}
+
+/* Off a television the film's name is the page's h1 for a screen reader only: the way back is the
+   bar's (P4, D787 §4). */
+.play__title--unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .play__title {
