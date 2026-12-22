@@ -633,7 +633,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D625](working-notes.md#d625--a-chunk-being-made-is-waited-for-not-asked-for-on-a-clock-the-cores-held-request-wakes-at-the-nodes-word) A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word — *revisited by D662*
 - [D626](working-notes.md#d626--a-resume-on-a-ladder-starts-at-its-chunks-start) A resume on a ladder starts at its chunk's start — *revisited by D628*
 - [D627](working-notes.md#d627--a-playbacks-first-chunks-are-asked-for-as-its-start-is-answered) A playback's first chunks are asked for as its start is answered
-- [D628](working-notes.md#d628--a-start-asks-for-a-window-and-the-core-chooses-the-chunk-in-it) A start asks for a window, and the core chooses the chunk in it — *revisited by D631, D633*
+- [D628](working-notes.md#d628--a-start-asks-for-a-window-and-the-core-chooses-the-chunk-in-it) A start asks for a window, and the core chooses the chunk in it — *revisited by D631, D633, D802*
 - [D629](working-notes.md#d629--a-picture-the-browser-refused-to-append-is-reported-as-one-given-up) A picture the browser refused to append is reported as one given up
 - [D630](working-notes.md#d630--a-pause-or-a-play-in-a-session-is-its-persons-only-when-its-person-made-it) A pause or a play in a session is its person's only when its person made it
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed
@@ -807,6 +807,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D799](working-notes.md#d799--a-titles-actions-row-its-icons-close-on-one-line-the--bare-the-first-under-the-times-line) A title's actions row, its icons close on one line, the "…" bare, the first under the times line
 - [D800](working-notes.md#d800--a-watch-together-guests-way-back-is--for-it-leaves-the-session-amending-d787-7) A Watch Together guest's way back is ×, for it leaves the session, amending D787 §7
 - [D801](working-notes.md#d801--full-screen-turns-a-phone-to-landscape-for-a-film-wider-than-tall-amending-d787-10) Full screen turns a phone to landscape for a film wider than tall, amending D787 §10
+- [D802](working-notes.md#d802--a-viewers-start-waits-ahead-of-its-group-no-longer-than-a-seek-takes-on-its-device-amending-d628-4) A viewer's start waits ahead of its group no longer than a seek takes on its device, amending D628 §4
 
 ## Archived
 

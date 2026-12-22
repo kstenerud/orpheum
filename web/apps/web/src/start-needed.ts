@@ -4,13 +4,17 @@
  * What this device's starts needed (D631): each start's time from the page asking the core for its
  * playback to the video being able to play at its start, kept in this browser's storage past the tab
  * and the session, as the device's measure and not its account's. A Watch Together viewer's start
- * asks ahead of its playing group by it (viewersStartOf).
+ * asks ahead of its playing group by it (viewersStartOf). Its seeks' times are kept alike
+ * (seekNeededMemory, D802), a viewer's start waiting ahead of its group no longer than one.
  */
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The storage key the last starts' times are kept under (client-keys.ts): whole ms, comma-separated. */
 export const neededMsKey: string = "orpheum.start.neededMs";
+
+/** The storage key the last seeks' times are kept under (client-keys.ts), as the starts' are. */
+export const seekNeededMsKey: string = "orpheum.seek.neededMs";
 
 /**
  * How many of the device's last starts the kept measure is the larger of (D631 §2): a start slow
@@ -40,11 +44,11 @@ function startTimesOf(kept: string | null): number[] {
   return read.length === times.length && read.length <= startsMeasuredKept ? read : [];
 }
 
-/** This device's memory of what its last starts needed (D631 §2). */
+/** This device's memory of what its last starts, or its last seeks, needed (D631 §2, D802). */
 export interface StartNeededMemory {
-  /** The larger of the last starts' times, in ms; undefined where the device has measured none. */
+  /** The larger of the last times, in ms; undefined where the device has measured none. */
   readonly recall: () => number | undefined;
-  /** Keeps a start's time, in ms, the oldest kept let go of. */
+  /** Keeps a time, in ms, the oldest kept let go of. */
   readonly keep: (ms: number) => void;
 }
 
@@ -52,7 +56,20 @@ export interface StartNeededMemory {
 export function startNeededMemory(
   storage: () => StringStorage = browserStorage,
 ): StartNeededMemory {
-  const read = (): number[] => startTimesOf(storage().getItem(neededMsKey));
+  return neededMemory(neededMsKey, storage);
+}
+
+/**
+ * This device's memory of its seeks (D802): each seek's time from its seeking to the video being
+ * able to play where it went (seek-timing.ts), the larger of its last two recalled, as a start's.
+ */
+export function seekNeededMemory(storage: () => StringStorage = browserStorage): StartNeededMemory {
+  return neededMemory(seekNeededMsKey, storage);
+}
+
+/** The memory of the times kept under key, in storage. */
+function neededMemory(key: string, storage: () => StringStorage): StartNeededMemory {
+  const read = (): number[] => startTimesOf(storage().getItem(key));
   return {
     recall: () => {
       const times = read();
@@ -64,7 +81,7 @@ export function startNeededMemory(
         return;
       }
       const times = [...read(), rounded].slice(-startsMeasuredKept);
-      storage().setItem(neededMsKey, times.join(","));
+      storage().setItem(key, times.join(","));
     },
   };
 }

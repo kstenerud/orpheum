@@ -35349,7 +35349,7 @@ of each stream.
 **Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); §1–3 and §6 **built** for
 a person alone (3 s behind, 0.5 s ahead, 0 ahead since its note of 2026-12-07: `soloStartWindow`);
 §4, a Watch Together viewer's start, **built** (`viewersStartOf`; a start ahead of its playing
-group waits there through the follower's `startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up; §5 **built**
+group waits there through the follower's `startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up, and its reach ahead by its device's last seeks (D802); §5 **built**
 by D633 (`startWindowOf`). Amends
 D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
 outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
@@ -42659,5 +42659,31 @@ screen's turning being the browser's; Chrome on Android does not turn (idiosyncr
 **Proven by:** `film-fullscreen.test.ts` ("turns the screen to landscape for a film wider than tall,
 and lets it turn again as full screen ends", "leaves the screen as it is for a film taller than
 wide"); on a phone, VQ541.
+
+**Status:** decided; not built.
+
+## D802 — A viewer's start waits ahead of its group no longer than a seek takes on its device, amending D628 §4
+
+**Decided by the owner** (2026-12-22), told the cause of a phone's slow return to the session after
+its cast ended ("As the playback returned to the phone, it took awhile") and the lead's
+recommendation that a start wait ahead only as long as a seek takes on that device: "Go with your
+recommendations." Staging's log showed the cause: the phone asked a point about 2 s ahead of its
+group, the chunk holding it began behind the group and so outside D628 §4's window, and the core
+answered the next chunk's start, ~9.5 s ahead, where the phone waited paused for its group.
+
+1. **A device measures each seek**, from its video's seeking to its being able to play where it
+   went, and keeps its last two in the browser (`orpheum.seek.neededMs`), as D631 §2 keeps its
+   starts'.
+2. **A viewer's start window reaches ahead of its point by the larger of those two**, never more
+   than D628 §4's 8 s, and all 8 s where the device has measured none; behind and ahead together at
+   most 10 s, as before.
+3. **Where that window holds no chunk start, the core answers the chunk holding the point** (D628
+   §2): it begins behind its group, and the follower seeks on to the group from it, which takes what
+   a seek takes rather than a chunk's length of waiting.
+
+**Proven by:** `together-start.test.ts` ("waits ahead of its group no longer than its device's last
+seeks needed, the core then answering the chunk holding the point (D802)"), `play-group-start.test.tsx`
+("waits ahead no longer than its device's last seeks needed (D802)"), `start-needed.test.ts` ("a
+seek's measure of what it needed (D802)").
 
 **Status:** decided; not built.

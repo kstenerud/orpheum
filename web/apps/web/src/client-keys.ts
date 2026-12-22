@@ -80,6 +80,8 @@ const clientKeys = new Set([
   "orpheum.sound.latencyMs",
   // What this device's last starts needed, a viewer's start asking ahead by it (start-needed.ts, D631).
   "orpheum.start.neededMs",
+  // What this device's last seeks needed, a viewer's start waiting ahead no longer (start-needed.ts, D802).
+  "orpheum.seek.neededMs",
   // The film's volume on this device, which every film plays at (film-volume.ts).
   "orpheum.sound.filmVolume",
   // The Voices ↔ Film balance on this device, which every voice plays at (voices-balance.ts, D768).

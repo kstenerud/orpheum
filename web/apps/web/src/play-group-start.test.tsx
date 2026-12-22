@@ -12,7 +12,7 @@ import { buttonWithText, click, mount, servedBy, settleUntil, type Heard } from 
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
-import { neededMsKey } from "./start-needed.ts";
+import { neededMsKey, seekNeededMsKey } from "./start-needed.ts";
 import { firstJoinLeadMs, startAheadOfPointMs } from "./together-start.ts";
 import { GuestsWayIn } from "./play-join.tsx";
 
@@ -95,6 +95,12 @@ describe("a Watch Together viewer's start", () => {
     expect(pointMs).toBeGreaterThanOrEqual(603_500);
     expect(pointMs).toBeLessThan(603_500 + 1000);
     expect(body).toMatchObject({ startBehindMs: 3500, startAheadMs: 6500 });
+  });
+
+  it("waits ahead no longer than its device's last seeks needed (D802)", async () => {
+    window.localStorage.setItem(seekNeededMsKey, "120,300");
+    const body = await startsAsTheGroup("playing");
+    expect(body).toMatchObject({ startBehindMs: firstJoinLeadMs, startAheadMs: 300 });
   });
 
   it("asks 2 s ahead where what its device kept is no start's (D631 §2)", async () => {

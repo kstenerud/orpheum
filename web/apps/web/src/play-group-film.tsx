@@ -36,7 +36,7 @@ import { Loaded } from "./loaded.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { IsGuestContext } from "./play-guest.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
-import { startNeededMemory } from "./start-needed.ts";
+import { seekNeededMemory, startNeededMemory } from "./start-needed.ts";
 import {
   useGroupFilmPlayback,
   useToldThePlayersLink,
@@ -78,9 +78,13 @@ export function GroupFilm(props: GroupFilmOf): JSX.Element {
     credential: props.credential,
     keptVideo: props.keptVideo,
     sound: keeper,
-    // Ahead of a playing group by what this device's last starts needed (D631 §3).
+    // Ahead of a playing group by what this device's last starts needed (D631 §3), waiting there no
+    // longer than its last seeks needed (D802).
     startOf: () =>
-      viewersStartOf(connection.snapshot(), monotonicMs(), startNeededMemory().recall()),
+      viewersStartOf(connection.snapshot(), monotonicMs(), {
+        startMs: startNeededMemory().recall(),
+        seekMs: seekNeededMemory().recall(),
+      }),
     movedTo: (mediaToken, offer) => ({
       mediaToken,
       offer,

@@ -10,6 +10,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { loadedAheadMsOf, startGateOf } from "@orpheum/sdk/start-gate";
 import { chunkLoadedOf, playerLoadedChunkEvent } from "@orpheum/sdk/together-player-events";
 
+import { seekNeededMemory, type StartNeededMemory } from "./start-needed.ts";
 import { stepsOf } from "./steps-of.ts";
 
 /** The video's position, in milliseconds. */
@@ -50,12 +51,14 @@ interface PendingSeek {
  * or, for a paused video, to being able to play, and tells the reporter (the owner, 2026-10-12: a
  * jump that felt slow could not be measured): with the report the started event sends, or at once
  * when paused, with when its first chunks of picture and sound arrived, to say which it waited on;
- * a seek its start gate holds paused until enough is loaded is timed to its playing.
- * Its listeners go on the video before the started event's.
+ * a seek its start gate holds paused until enough is loaded is timed to its playing. Each time is
+ * kept as the device's, in memory (seekNeededMemory, D802). Its listeners go on the video before the
+ * started event's.
  */
 export function timeSeeks(
   video: HTMLVideoElement,
   reporter: Pick<PlayReporter, "recordSeekReady" | "flush">,
+  memory: StartNeededMemory = seekNeededMemory(),
 ): {
   readonly seeking: (fromMs: number) => void;
   readonly listeners: Record<string, (event: Event) => void>;
@@ -65,10 +68,12 @@ export function timeSeeks(
     if (pending === undefined || video.seeking) {
       return false;
     }
+    const readyAfterMs = Math.max(0, Math.round(performance.now() - pending.seekedMonoMs));
+    memory.keep(readyAfterMs);
     reporter.recordSeekReady({
       fromPositionMs: Math.max(0, Math.round(pending.fromMs)),
       toPositionMs: Math.max(0, Math.round(positionMs(video))),
-      readyAfterMs: Math.max(0, Math.round(performance.now() - pending.seekedMonoMs)),
+      readyAfterMs,
       ...(video.paused ? { isPaused: true } : {}),
       ...(pending.pictureAfterMs === undefined ? {} : { pictureAfterMs: pending.pictureAfterMs }),
       ...(pending.soundAfterMs === undefined ? {} : { soundAfterMs: pending.soundAfterMs }),
@@ -102,12 +107,8 @@ export function timeSeeks(
       },
     },
     seeking: (fromMs) => {
-      const seekedMonoMs = performance.now();
-      if (pending === undefined) {
-        pending = { fromMs, seekedMonoMs };
-      } else {
-        pending.seekedMonoMs = seekedMonoMs;
-      }
+      // A seek again before the last was ready keeps where it came from and what it loaded.
+      pending = { fromMs, ...pending, seekedMonoMs: performance.now() };
     },
   };
 }

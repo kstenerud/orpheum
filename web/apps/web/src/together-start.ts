@@ -58,26 +58,39 @@ export interface ViewersStart {
   readonly isAheadOfPlayingGroup: boolean;
 }
 
+/** What a device's last starts and seeks needed, by its memories of them (D631 §2, D802); undefined where it measured none. */
+export interface DeviceNeeded {
+  readonly startMs: number | undefined;
+  readonly seekMs: number | undefined;
+}
+
 /**
  * Where a Watch Together viewer's start asks to begin (D628 §4). With its group playing: the group's
- * position now plus a lead by what its device's last starts needed, neededMs (startLeadOf, D631 §3);
- * its window reaching back to the group's own position and never further, and
- * startAheadOfPointMs ahead, the two at most startWindowAtMostMs together. With its group paused: the
- * group's position, in a person's own window (soloStartWindow), the follower then seeking to the
- * group's position exactly as it holds.
+ * position now plus a lead by what its device's last starts needed, needed.startMs (startLeadOf, D631
+ * §3); its window reaching back to the group's own position and never further, and ahead by what its
+ * device's last seeks needed, needed.seekMs, at most startAheadOfPointMs and all of it where it has
+ * measured none (D802): a chunk's start further ahead would keep it waiting there for its group
+ * longer than a seek inside the chunk holding the point takes, which the core then answers (D628
+ * §2), the follower seeking on to its group from it. The two at most startWindowAtMostMs together.
+ * With its group paused: the group's position, in a person's own window (soloStartWindow), the
+ * follower then seeking to the group's position exactly as it holds.
  */
 export function viewersStartOf(
   snapshot: TogetherSnapshot,
   nowMs: number,
-  neededMs: number | undefined,
+  needed: DeviceNeeded,
 ): ViewersStart {
   const groupMs = Math.max(0, Math.round(expectedGroupPositionMs(snapshot, nowMs) ?? 0));
   if (snapshot.group?.state !== "playing") {
     return { asked: { startPointMs: groupMs, ...soloStartWindow }, isAheadOfPlayingGroup: false };
   }
-  const leadMs = startLeadOf(neededMs);
+  const leadMs = startLeadOf(needed.startMs);
   const startBehindMs = Math.min(leadMs, startWindowAtMostMs);
-  const startAheadMs = Math.min(startAheadOfPointMs, startWindowAtMostMs - startBehindMs);
+  const startAheadMs = Math.min(
+    startAheadOfPointMs,
+    needed.seekMs ?? startAheadOfPointMs,
+    startWindowAtMostMs - startBehindMs,
+  );
   return {
     asked: { startPointMs: groupMs + leadMs, startBehindMs, startAheadMs },
     isAheadOfPlayingGroup: true,

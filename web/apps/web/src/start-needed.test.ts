@@ -11,6 +11,8 @@ import {
   keepStartNeeded,
   longestStartKeptMs,
   neededMsKey,
+  seekNeededMemory,
+  seekNeededMsKey,
   startNeededMemory,
 } from "./start-needed.ts";
 
@@ -187,7 +189,7 @@ describe("a start's measure of what it needed (D631 §1)", () => {
   });
 
   it("keeps nothing where the browser refuses its storage, and the start goes on to be told", () => {
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+    const refusing = vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
       throw new Error("refused");
     });
     const video = videoHoldingMedia();
@@ -199,5 +201,20 @@ describe("a start's measure of what it needed (D631 §1)", () => {
     reporting.stop();
     expect(window.localStorage.getItem(neededMsKey)).toBeNull();
     expect(startups).toHaveLength(1);
+    refusing.mockRestore(); // restoreAllMocks leaves happy-dom's storage refusing the tests after
+  });
+});
+
+describe("a seek's measure of what it needed (D802)", () => {
+  it("is from its seeking to its video being able to play where it went, kept in the browser", () => {
+    const video = videoHoldingMedia();
+    const reporting = startedOn(video, "sought", hearingReporter().reporter);
+    video.dispatchEvent(new Event("canplay")); // its start
+    video.dispatchEvent(new Event("seeking"));
+    vi.advanceTimersByTime(300);
+    video.dispatchEvent(new Event("canplay"));
+    reporting.stop();
+    expect(window.localStorage.getItem(seekNeededMsKey)).toBe("300");
+    expect(seekNeededMemory().recall()).toBe(300);
   });
 });
