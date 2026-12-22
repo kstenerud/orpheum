@@ -158,52 +158,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
   });
 
   it("draws the cast page every cast draws: the pad, and the timeline the group's film's length (D797 §1)", async () => {
-    const services = servedBy(
-      {
-        ...iceOfSessionOne,
-        "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
-        "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
-        "GET /me/together": [200, { sessions: [] }],
-        "GET /files/5/trickplay": [404, {}],
-      },
-      [],
-      "token",
-    );
-    const sockets = liveAndSession(1);
-    const mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <GroupFilmPage {...viewer} />
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await click(buttonWithText(mounted.container, "Tap to continue"));
-    await sockets.live.accept();
-    await sockets.session.acceptEach();
-    await sockets.session.say(welcome);
-    const playing = {
-      state: "playing",
-      positionMs: 70_000,
-      rate: 1,
-      fileId: 5,
-      durationMs: 5_400_000,
-    };
-    await sockets.session.say({ type: "group", seq: 2, group: playing });
-    await sockets.live.say({
-      type: "sending",
-      sending: {
-        castId: 9,
-        receiverDeviceId: 2,
-        receiverName: "Fire TV",
-        fileId: 0,
-        itemName: "",
-        durationMs: 0,
-        isAccepted: true,
-      },
-    });
-    // Wide, as the test's window is, the player's overlay over the castee's picture (CasteeWindow).
-    await settleUntil(() => mounted.container.querySelector(".castee-play__window") !== null);
+    const mounted = await castingTheGroupsFilm(everyRight);
     const page = mounted.container.querySelector<HTMLElement>(".castee-play__window");
     expect(buttonNamed(page!, "Pause")).not.toBeUndefined();
     expect(page?.querySelector<HTMLInputElement>(".timeline__range")?.max).toBe("5400000");
@@ -211,7 +166,81 @@ describe("a signed-in guest's Play page of the group's film while their device c
     expect(mounted.container.textContent).not.toContain("Playing on");
     mounted.unmount();
   });
+
+  it("draws none of the controls the guest's link does not give, its timeline taking no seek (R24)", async () => {
+    const mounted = await castingTheGroupsFilm(noRight);
+    const page = mounted.container.querySelector<HTMLElement>(".castee-play__window");
+    for (const name of [
+      "Pause",
+      "Play",
+      "Back 10 s",
+      "Forward 10 s",
+      "Previous episode",
+      "Next episode",
+    ]) {
+      expect(buttonNamed(page!, name), name).toBeUndefined();
+    }
+    expect(page?.querySelector<HTMLInputElement>(".timeline__range")?.disabled).toBe(true);
+    mounted.unmount();
+  });
 });
+
+/** Every right a host gives a guest but the episode after's. */
+const everyRight = { canPlayPause: true, canSeek: true, canNext: false };
+
+/**
+ * A signed-in guest given rights on the group's film, an hour and a half long, playing, their device
+ * casting it to a Fire TV: their page once the cast page is drawn over the window (CasteeWindow), as
+ * the test's wide window draws it.
+ */
+async function castingTheGroupsFilm(rights: typeof everyRight): Promise<Mounted> {
+  const services = servedBy(
+    {
+      ...iceOfSessionOne,
+      "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+      "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
+      "GET /me/together": [200, { sessions: [] }],
+      "GET /files/5/trickplay": [404, {}],
+    },
+    [],
+    "token",
+  );
+  const sockets = liveAndSession(1);
+  const mounted = await mount(
+    withServices(
+      <LiveProvider>
+        <GroupFilmPage {...viewer} />
+      </LiveProvider>,
+      { ...services, openTogetherSocket: sockets.openSocket },
+    ),
+  );
+  await click(buttonWithText(mounted.container, "Tap to continue"));
+  await sockets.live.accept();
+  await sockets.session.acceptEach();
+  await sockets.session.say({ ...welcome, rights });
+  const playing = {
+    state: "playing",
+    positionMs: 70_000,
+    rate: 1,
+    fileId: 5,
+    durationMs: 5_400_000,
+  };
+  await sockets.session.say({ type: "group", seq: 2, group: playing });
+  await sockets.live.say({
+    type: "sending",
+    sending: {
+      castId: 9,
+      receiverDeviceId: 2,
+      receiverName: "Fire TV",
+      fileId: 0,
+      itemName: "",
+      durationMs: 0,
+      isAccepted: true,
+    },
+  });
+  await settleUntil(() => mounted.container.querySelector(".castee-play__window") !== null);
+  return mounted;
+}
 
 /** The entries the open menu shows, as a person sees them. */
 function shown(page: Element): HTMLElement[] {

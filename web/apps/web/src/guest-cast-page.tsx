@@ -3,6 +3,7 @@
 import "./cast-words.ts";
 
 import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
+import { noRight } from "@orpheum/sdk/together";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type {
   CarriesPictureChoices,
@@ -26,7 +27,7 @@ import { VolumeShown } from "./over-the-picture.tsx";
 import { useIsGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useReceiverFilmSound } from "./receiver-film-sound.ts";
-import { useRemoteSource } from "./remote-source.ts";
+import { useRemoteSource, type RemoteSource } from "./remote-source.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useShowsACasteesVolume, useVolumeShown } from "./volume-shown.ts";
@@ -110,7 +111,8 @@ export function GuestsCastPage(
 
 /**
  * The guest's castee as the playback target: the group's film's place as their session says it,
- * play, pause and seeks sent through it (useRemoteSource), the length the group's; its film's level
+ * play, pause and seeks sent through it (useRemoteSource) where the guest's rights give them, none
+ * drawn where not (R24), the length the group's; its film's level
  * and its choices the guest's device's, as it says them in the session (ownCasteePlaybackIn). A range
  * chosen is kept first, and sent only once kept (useKeptFirst). ⁝'s Report a problem is a signed-in
  * guest's alone: a guest by link is refused the person's routes (D469 §4).
@@ -128,7 +130,7 @@ function useGuestsCastTarget(cast: GuestsCast): {
   const isGuest = useIsGuest();
   const fileId = group?.fileId ?? 0;
   const target: CasteeTarget = {
-    ...source,
+    ...withRightsOf(source, snapshot),
     kind: "castee",
     sound,
     choices: {
@@ -139,6 +141,31 @@ function useGuestsCastTarget(cast: GuestsCast): {
     },
   };
   return { target, problem };
+}
+
+/**
+ * The session's film as the guest may command it (R24): its play, pause and seeks taken only where
+ * the roster gives them now, and said not taken where not, so none of their controls is drawn; none
+ * until the session says any.
+ */
+function withRightsOf(source: RemoteSource, snapshot: TogetherSnapshot | undefined): RemoteSource {
+  const rights = snapshot?.rights ?? noRight;
+  return {
+    ...source,
+    canPlayPause: rights.canPlayPause,
+    canSeek: rights.canSeek,
+    canNext: rights.canNext,
+    playOrPause: () => {
+      if (rights.canPlayPause) {
+        source.playOrPause();
+      }
+    },
+    seekTo: (positionMs) => {
+      if (rights.canSeek) {
+        source.seekTo(positionMs);
+      }
+    },
+  };
 }
 
 /** The connection's choices kept first (keptFirst), and why the last range chosen was not kept. */

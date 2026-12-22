@@ -120,3 +120,20 @@ describe("when the film ends, by the timeline's position where no bar says it (P
     expect(timesOf()).toBe("0:00 / 1:00:00");
   });
 });
+
+describe("the timeline of a film whose seeks are not taken (R24)", () => {
+  it("takes no seek where the target's seeks are not taken, though its page says it is not disabled, as a phone's pad does", async () => {
+    const target = { ...filmAt(60_000), canSeek: false };
+    mounted = await mount(<TargetTimeline target={target} isDisabled={false} />);
+    expect(mounted.container.querySelector<HTMLInputElement>(".timeline__range")?.disabled).toBe(
+      true,
+    );
+  });
+
+  it("takes a seek where its page says it is not disabled and its seeks are taken", async () => {
+    mounted = await mount(<TargetTimeline target={filmAt(60_000)} isDisabled={false} />);
+    expect(mounted.container.querySelector<HTMLInputElement>(".timeline__range")?.disabled).toBe(
+      false,
+    );
+  });
+});
