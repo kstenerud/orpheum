@@ -206,7 +206,8 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
     expect(isOnScreen(button("Make link")), "Make link").toBe(true);
     await userEvent.click(button("Make link"));
     await expect.poll(() => document.querySelector(".watch-together__link")).not.toBeNull();
-    expect(isShownWhole(), "the link").toBe(true);
+    // The body scrolls the link's invite into view a frame or more after the link is drawn (F17).
+    await expect.poll(isShownWhole, { message: "the link" }).toBe(true);
     expect(isOnScreen(document.querySelector(".qr-code")), "the QR").toBe(true);
     expect(isOnScreen(document.querySelector(".watch-together__aside")), "until").toBe(true);
     expect(isOnScreen(button("Copy link")), "Copy").toBe(true);

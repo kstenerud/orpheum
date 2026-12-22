@@ -239,9 +239,13 @@ step_clock.sh has noted the step as started; if so, let `fast` wait on the clock
   ran its spot beside it. Its turn changed only storage-key constants, tests of the key mover and
   flakes.md; the one change near Watch Together renamed a constant in `together-storage.ts`, which
   the invite does not read.
+- 2026-12-22 ~23:40 UTC, the lead's `make check` on main, in **Chromium**, not Firefox, so it is
+  no one browser's; nothing ran beside it. Its turn changed storage-key constants, the decisions'
+  Proven-by lists, two types' files and a guest's hold, none read by the invite.
 
-**Next step:** read whether the poll before line 209 waits for the link's element and not for its
-layout to settle; if so, let it wait for what `isShownWhole` measures.
+**Next step:** taken 2026-12-22: the poll before line 209 waited for the link's element alone, not
+for the body's scroll to it, so the line now polls `isShownWhole` itself. If it recurs, the scroll
+never comes: read the sheet's scroll-into-view of the link.
 
 ### F16 — `acceptance.spec.ts:190`, "two browsers stay in step and talk under the home profile", in Chromium
 
