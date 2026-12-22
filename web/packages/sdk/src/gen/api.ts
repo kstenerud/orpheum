@@ -3220,13 +3220,13 @@ export interface components {
         };
         AddressAtHomeBody: {
             address: string;
+            isGuessDoubted: boolean;
+            learnedFrom?: string;
             /**
              * Format: int64
              * @description Unix milliseconds; absent when guessed or none
              */
-            at?: number;
-            isGuessDoubted: boolean;
-            learnedFrom?: string;
+            learnedOrSetAtMs?: number;
             /** @enum {string} */
             origin: "learned" | "set" | "guessed" | "";
             setByName?: string;
@@ -3250,10 +3250,10 @@ export interface components {
         };
         AirPlayGrantOutputBody: {
             /**
-             * Format: date-time
-             * @description When the grant ends, unless Stop revokes it sooner
+             * Format: int64
+             * @description When the grant ends, in Unix milliseconds, unless Stop revokes it sooner
              */
-            expiresAt: string;
+            expiresAtMs: number;
             /** @description The master playlist's path under the grant, on the server's own origin, the grant in it */
             masterPath: string;
         };
@@ -3358,7 +3358,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            madeAt: number;
+            madeAtMs: number;
             name: string;
             /** Format: int64 */
             sizeBytes: number;
@@ -3380,7 +3380,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; absent when unrecorded
              */
-            committedAt?: number;
+            committedAtMs?: number;
             /** @description Built from a tree with uncommitted changes */
             hasUncommittedChanges: boolean;
             name: string;
@@ -3483,7 +3483,7 @@ export interface components {
         };
         CertificateBody: {
             /** Format: int64 */
-            expiresAt?: number;
+            expiresAtMs?: number;
             name: string;
         };
         ChangeDetectionInputBody: {
@@ -3754,12 +3754,12 @@ export interface components {
         DestinationBody: {
             destination: string;
             /** Format: int64 */
-            downAt: number;
+            downAtMs: number;
             /** @description Whether it is being looked at now */
             isChecking: boolean;
             name: string;
             /** Format: int64 */
-            nextCheckAt?: number;
+            nextCheckAtMs?: number;
             /** @description Why it is down: unreachable, not connected, missing, its key is not set */
             reason: string;
         };
@@ -3768,7 +3768,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            addedAt: number;
+            addedAtMs: number;
             /** Format: int64 */
             id: number;
             /** @description A code activated it: it neither administers nor changes the account */
@@ -3782,7 +3782,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            lastUsedAt: number;
+            lastUsedAtMs: number;
             name: string;
             platform: string;
             /**
@@ -3826,14 +3826,14 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; 0 when there is no code
              */
-            claimExpiresAt: number;
+            claimExpiresAtMs: number;
             /** @description Where the discovery serves its client, which the server's links lead to */
             clientOrigin?: string;
             /**
              * Format: int64
              * @description Unix milliseconds of that refusal; 0 while none
              */
-            copyRefusedAt: number;
+            copyRefusedAtMs: number;
             /** @description The address a copy of this server last tried to start from, refused because this one serves (D437 §4); empty while none has */
             copyRefusedFrom?: string;
             /** @description The core API the discovery's address document names, which the server calls */
@@ -3851,14 +3851,14 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds the address document held was issued; 0 when none is
              */
-            documentAt: number;
+            documentAtMs: number;
             /** @description What the last look at the discovery's places found wrong: a conflict of root statements, equivocation, a document no longer signed */
             documentProblem?: string;
             /**
              * Format: int64
              * @description Unix milliseconds the address document held expired, since when the server cannot confirm its addresses are current; 0 while current
              */
-            documentStaleAt?: number;
+            documentStaleAtMs?: number;
             /** @description The identity key's fingerprint as a person reads it, in safe32 groups */
             fingerprint: string;
             /** @description The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it */
@@ -3880,7 +3880,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; 0 before the first
              */
-            lastHeartbeatAt: number;
+            lastHeartbeatAtMs: number;
             /** @description Where the discovery serves the loader, as its address document names it */
             loaderOrigin?: string;
             /** @description What the discovery's address document calls it */
@@ -3902,12 +3902,12 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found
              */
-            rekeyEquivocatedAt: number;
+            rekeyEquivocatedAtMs: number;
             /**
              * Format: int64
              * @description Unix milliseconds the server was removed from its account, another enrolled in its place (D312 §15); 0 when it was not
              */
-            removedAt: number;
+            removedAtMs: number;
             /** @description The discovery root keys whose signatures count (suspended keys left out), each its role and fingerprint as ssh-keygen -l shows it (D393 §1) */
             rootKeys: string[] | null;
             /**
@@ -3924,7 +3924,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds the discovery refused this server as a copy of another that serves, after which it asks no more until an admin asks again or it restarts (D437 §3); 0 while it asks
              */
-            stoodAsideAt: number;
+            stoodAsideAtMs: number;
             /** @description The discovery an admin is offered first; empty when this build suggests none (D391 §7) */
             suggestedIssuer?: string;
             webrtcPaths: components["schemas"]["WebRTCPathBody"][] | null;
@@ -4094,14 +4094,14 @@ export interface components {
              * Format: int64
              * @description When it first failed, in Unix milliseconds; 0 where no time is kept
              */
-            firstAt: number;
+            firstAtMs: number;
             isUnseen: boolean;
             kind: string;
             /**
              * Format: int64
              * @description When it last failed, in Unix milliseconds; 0 where no time is kept
              */
-            lastAt: number;
+            lastAtMs: number;
             path: string;
             report: string;
             /** @description The server's version when it last failed; empty where none is kept */
@@ -4117,11 +4117,11 @@ export interface components {
              * Format: int64
              * @description When the admin looked, in Unix milliseconds
              */
-            lookedAt: number;
+            lookedAtMs: number;
         };
         FetchFailureBody: {
             /** Format: int64 */
-            failedAt: number;
+            failedAtMs: number;
             /** @description What the provider or the job said */
             failure: string;
         };
@@ -4135,7 +4135,7 @@ export interface components {
              * Format: int64
              * @description When the count starts again, Unix milliseconds
              */
-            downloadsResetAt?: number;
+            downloadsResetAtMs?: number;
             /**
              * Format: int64
              * @description The new track; a playback started again offers it
@@ -4152,11 +4152,11 @@ export interface components {
             filing: string;
             filingReason?: string;
             /** Format: int64 */
-            firstSeenAt: number;
+            firstSeenAtMs: number;
             /** Format: int64 */
             id: number;
             /** Format: int64 */
-            lastSeenAt: number;
+            lastSeenAtMs: number;
             /** Format: int64 */
             libraryId: number;
             path: string;
@@ -4228,7 +4228,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            writtenAt: number;
+            writtenAtMs: number;
         };
         FilingReportsOutputBody: {
             /** @description The next page's cursor; absent on the last */
@@ -4436,7 +4436,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds a device last witnessed a learnt network; 0 for a configured one
              */
-            witnessedAt: number;
+            witnessedAtMs: number;
         };
         ICEOutputBody: {
             iceServers: components["schemas"]["ICEServerBody"][] | null;
@@ -4447,7 +4447,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; ask again before; 0 for a STUN server
              */
-            expiresAt: number;
+            expiresAtMs: number;
             urls: string[] | null;
             username: string;
         };
@@ -4461,7 +4461,7 @@ export interface components {
              * Format: int64
              * @description When a person asked for it to be refreshed, while no fetch has answered yet
              */
-            refreshRequestedAt?: number;
+            refreshRequestedAtMs?: number;
         };
         IdentifiedDiscoveryOutputBody: {
             /** @description The discovery's identity, od1-..., to compare with what its operator shows */
@@ -4520,14 +4520,14 @@ export interface components {
              * Format: int64
              * @description When the last live link ends, Unix milliseconds; 0 with none
              */
-            expiresAt: number;
+            expiresAtMs: number;
             /** Format: int64 */
             id: number;
             /**
              * Format: int64
              * @description Unix milliseconds
              */
-            issuedAt: number;
+            issuedAtMs: number;
             /** @description Its live links, oldest first, to pass on again */
             links: components["schemas"]["IssuedSecretBody"][] | null;
             /**
@@ -4557,7 +4557,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            expiresAt: number;
+            expiresAtMs: number;
             /** @description The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1) */
             link: string;
             secret: string;
@@ -4607,7 +4607,7 @@ export interface components {
              * Format: int64
              * @description When a person asked for it to be refreshed, while no fetch has answered yet
              */
-            refreshRequestedAt?: number;
+            refreshRequestedAtMs?: number;
             /** Format: int64 */
             runtimeMs?: number;
             tagline?: string;
@@ -4634,7 +4634,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            createdAt: number;
+            createdAtMs: number;
             destination?: string;
             /** Format: int64 */
             fetchedSubtitleId?: number;
@@ -4644,7 +4644,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            finishedAt?: number;
+            finishedAtMs?: number;
             /** Format: int64 */
             groupId?: number;
             /** Format: int64 */
@@ -4755,7 +4755,7 @@ export interface components {
              */
             checkEveryHours: number;
             /** Format: int64 */
-            createdAt: number;
+            createdAtMs: number;
             /** @description Live files by filing (D163) */
             fileCountsByFiling?: {
                 [key: string]: number;
@@ -4928,7 +4928,7 @@ export interface components {
             /** @enum {string} */
             reason: "nodeAway" | "rootMissing" | "diskMissing" | "stillReading";
             /** Format: int64 */
-            unavailableAt?: number;
+            unavailableAtMs?: number;
         };
         MyCastsOutputBody: {
             casts: components["schemas"]["CastBody"][] | null;
@@ -4985,7 +4985,7 @@ export interface components {
              */
             attentionCount?: number;
             /** Format: int64 */
-            copyRefusedAt: number;
+            copyRefusedAtMs: number;
             copyRefusedFrom: string;
             /** Format: int64 */
             diskCount: number;
@@ -4998,7 +4998,7 @@ export interface components {
             matchCount: number;
             pages?: components["schemas"]["AttentionPagesBody"];
             /** Format: int64 */
-            rekeyEquivocatedAt: number;
+            rekeyEquivocatedAtMs: number;
             rescansGivenUp?: components["schemas"]["RescanGivenUpBody"][] | null;
             /** Format: int64 */
             rootCount: number;
@@ -5006,7 +5006,7 @@ export interface components {
             /** Format: int64 */
             seriesReadWronglyCount: number;
             /** Format: int64 */
-            stoodAsideAt: number;
+            stoodAsideAtMs: number;
             /** Format: int64 */
             unknownFailureAlertCount: number;
             /** Format: int64 */
@@ -5135,7 +5135,7 @@ export interface components {
             /** Format: int64 */
             givenUpForLossesCount: number;
             /** Format: int64 */
-            lastMovedAt?: number;
+            lastMovedAtMs?: number;
             /** Format: int64 */
             runningCount: number;
             /** Format: int64 */
@@ -5151,7 +5151,7 @@ export interface components {
             mountPath?: string;
             nodeName: string;
             /** Format: int64 */
-            offlineAt: number;
+            offlineAtMs: number;
             rootPath: string;
         };
         OpenTogetherOutputBody: {
@@ -5197,7 +5197,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; each visit renews it
              */
-            expiresAt: number;
+            expiresAtMs: number;
             link?: string;
             secret?: string;
         };
@@ -5213,7 +5213,7 @@ export interface components {
              * Format: int64
              * @description When it was paired, Unix milliseconds; 0 when it is not
              */
-            pairedAt: number;
+            pairedAtMs: number;
             /**
              * @description How its last test went; untested until the first ends
              * @enum {string}
@@ -5223,7 +5223,7 @@ export interface components {
              * Format: int64
              * @description When the last test ended, Unix milliseconds; 0 before the first
              */
-            testedAt: number;
+            testedAtMs: number;
         };
         PageInterestInputBody: {
             /**
@@ -5243,7 +5243,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            expiresAt: number;
+            expiresAtMs: number;
             secret: string;
         };
         PairingRequestInputBody: {
@@ -5447,7 +5447,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; 0 before the first
              */
-            checkedAt: number;
+            checkedAtMs: number;
             /** @description Whether the core is asking: shouldMapPorts on and a discovery publishing it */
             isWanted: boolean;
             mappings: components["schemas"]["PortMappingItemBody"][] | null;
@@ -5458,7 +5458,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; 0 for one the router made for good
              */
-            expiresAt: number;
+            expiresAtMs: number;
             /** @description Where the internet reaches it */
             external: string;
             /** @description The core's address and port */
@@ -5636,7 +5636,7 @@ export interface components {
              * Format: int64
              * @description When it was made, in Unix milliseconds
              */
-            madeAt: number;
+            madeAtMs: number;
             /** @description The file's sound offset the report suggests; absent for none */
             soundOffset?: components["schemas"]["ProblemReportSoundOffsetBody"];
             /** @description Who made it; absent once their account is deleted */
@@ -5662,9 +5662,9 @@ export interface components {
         };
         ProviderRefusalDetailBody: {
             /** Format: int64 */
-            nextCheckAt?: number;
+            nextCheckAtMs?: number;
             /** Format: int64 */
-            notAnsweringAt?: number;
+            notAnsweringAtMs?: number;
             /** @enum {string} */
             reason: "noKey" | "keyRefused" | "noLogin" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable" | "notSupported" | "refused";
         };
@@ -5686,7 +5686,7 @@ export interface components {
             failedLastDayCount: number;
             kind: string;
             /** Format: int64 */
-            oldestQueuedAt?: number;
+            oldestQueuedAtMs?: number;
             /** Format: int64 */
             queuedCount: number;
         };
@@ -5703,14 +5703,14 @@ export interface components {
             /** Format: int64 */
             reservedForUsersPercent: number;
             /** Format: int64 */
-            resetAt?: number;
+            resetAtMs?: number;
         };
         QuotaExhaustedDetailBody: {
             /**
              * Format: int64
              * @description Unix milliseconds
              */
-            downloadsResetAt: number;
+            downloadsResetAtMs: number;
         };
         RacedNameBody: {
             name: string;
@@ -5731,7 +5731,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            checkedAt: number;
+            checkedAtMs: number;
             https: components["schemas"]["ReachabilityResult"];
             /** @description The public name; empty when the server has none */
             name: string;
@@ -5755,7 +5755,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            recordedAt: number;
+            recordedAtMs: number;
         };
         RedeemInputBody: {
             code: string;
@@ -5904,7 +5904,7 @@ export interface components {
              * Format: int64
              * @description When it gave up, in Unix milliseconds
              */
-            givenUpAt: number;
+            givenUpAtMs: number;
             /** Format: int64 */
             libraryId: number;
             name: string;
@@ -5934,6 +5934,11 @@ export interface components {
             cpuPercent?: number;
             /** Format: int64 */
             heldBytes: number;
+            /**
+             * Format: int64
+             * @description Unix milliseconds of the hour's start
+             */
+            hourStartAtMs: number;
             isNode: boolean;
             /** @description The node's name; empty for the core */
             nodeName: string;
@@ -5948,11 +5953,6 @@ export interface components {
             running: {
                 [key: string]: number;
             };
-            /**
-             * Format: int64
-             * @description Unix milliseconds of the hour's start
-             */
-            start: number;
         };
         ResourceUseOutputBody: {
             /** @description The last day's hours, the core's first, newest first */
@@ -5977,6 +5977,11 @@ export interface components {
             cpuPercent?: number;
             /**
              * Format: int64
+             * @description Unix milliseconds of its first minute kept
+             */
+            firstMinuteAtMs: number;
+            /**
+             * Format: int64
              * @description The most memory it held of its own
              */
             heldBytes: number;
@@ -5988,11 +5993,6 @@ export interface components {
              * @description The most the kernel saw it hold; 0 when it never said
              */
             peakBytes: number;
-            /**
-             * Format: int64
-             * @description Unix milliseconds of its first minute kept
-             */
-            since: number;
         };
         RestoreWatchedInputBody: {
             states: components["schemas"]["WatchedStateBody"][] | null;
@@ -6046,7 +6046,7 @@ export interface components {
             /** @description Whether the folder's node was not given it: no root the node names holds it, so it is not scanned until one does (D241 §2) */
             isNotGivenToNode?: boolean;
             /** Format: int64 */
-            lastScanAt?: number;
+            lastScanAtMs?: number;
             /** @enum {string} */
             lastScanOutcome: "complete" | "partial" | "unreadable" | "withheld" | "";
             /** @description Mount points inside the root whose disk a scan found missing; each is what POST /libraries/{id}/mounts/gone takes (D208) */
@@ -6129,7 +6129,7 @@ export interface components {
             /** @description Sealed under a key this server no longer has */
             needsReentry: boolean;
             /** Format: int64 */
-            setAt?: number;
+            setAtMs?: number;
             /** Format: int64 */
             setByUserId?: number;
         };
@@ -6217,7 +6217,7 @@ export interface components {
              * Format: int64
              * @description When a person asked for it to be refreshed, while no fetch has answered yet
              */
-            refreshRequestedAt?: number;
+            refreshRequestedAtMs?: number;
             seasons: components["schemas"]["SeasonBody"][] | null;
             /** @description The season its page shows, the one asked for where it has it, and its first page of episodes (D477 §1); absent where it has no season */
             shownSeason?: components["schemas"]["ShownSeasonBody"];
@@ -6231,7 +6231,7 @@ export interface components {
              * Format: int64
              * @description When the scan that found it ran, Unix milliseconds; absent in a list by identification
              */
-            addedAt?: number;
+            addedAtMs?: number;
             /** @description The person's credit on it; present in a list by person alone */
             credit?: components["schemas"]["ItemCreditBody"];
             /**
@@ -6294,7 +6294,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            startedAt: number;
+            startedAtMs: number;
             /** Format: int64 */
             wrongLinkSecretsLastHour: number;
         };
@@ -6378,7 +6378,7 @@ export interface components {
              */
             section: "general" | "accounts" | "libraries" | "metadata" | "playback" | "slowLinks" | "upload" | "together" | "nodes" | "jobs" | "remoteAccess" | "backups" | "diagnostics";
             /** Format: int64 */
-            setAt: number;
+            setAtMs: number;
             /** Format: int64 */
             setByUserId?: number;
             /** @description The value a new server starts with; null when it has none */
@@ -6599,7 +6599,7 @@ export interface components {
              * Format: int64
              * @description Where the page starts this playback, in ms, where it knows the place: the start's point, which its window chooses the chunk around; absent where it starts at the resume position
              */
-            startsAtMs?: number;
+            startPositionMs?: number;
         };
         StartPlaybackOutputBody: {
             audioTracks: components["schemas"]["AudioTrackBody"][] | null;
@@ -6721,7 +6721,7 @@ export interface components {
         };
         StuckBody: {
             /** Format: int64 */
-            gaveUpAt: number;
+            gaveUpAtMs: number;
             paths: string[] | null;
             /** @enum {string} */
             program: "ffmpeg" | "ffprobe" | "node";
@@ -6754,7 +6754,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds; absent when unknown
              */
-            uploadedAt?: number;
+            uploadedAtMs?: number;
         };
         SubtitleCandidatesOutputBody: {
             allowance: components["schemas"]["AllowanceBody"];
@@ -6819,7 +6819,7 @@ export interface components {
             isConnected: boolean;
             isServersBuild: boolean;
             /** Format: int64 */
-            lastHeardAt?: number;
+            lastHeardAtMs?: number;
             name: string;
             preparedUsage?: components["schemas"]["PreparedBody"];
             stuck: components["schemas"]["StuckBody"][] | null;
@@ -6888,7 +6888,7 @@ export interface components {
              * Format: int64
              * @description When the scan that found it ran, Unix milliseconds; absent in a list by identification
              */
-            addedAt?: number;
+            addedAtMs?: number;
             /** @description The person's credit on it; present in a list by person alone */
             credit?: components["schemas"]["ItemCreditBody"];
             /**
@@ -6949,12 +6949,12 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds when it was made
              */
-            createdAt: number;
+            createdAtMs: number;
             /**
              * Format: int64
              * @description Unix milliseconds after which it admits no one; absent once used (D346)
              */
-            expiresAt?: number;
+            expiresAtMs?: number;
             /** @description Who it is for; only the host sees it */
             hostNote: string;
             /** Format: int64 */
@@ -6980,7 +6980,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds after which it admits no one (D346)
              */
-            expiresAt: number;
+            expiresAtMs: number;
             /**
              * Format: int64
              * @description The place in the session's join order whoever joins by it takes: their colour (D742 §2)
@@ -7058,8 +7058,8 @@ export interface components {
         };
         TraktLinkBody: {
             accountName?: string;
-            /** Format: date-time */
-            expiresAt?: string;
+            /** Format: int64 */
+            expiresAtMs?: number;
             /** @enum {string} */
             failure?: "denied" | "accountLimit" | "trakt";
             /** @enum {string} */
@@ -7125,11 +7125,11 @@ export interface components {
             /** @enum {string} */
             reason: "nodeAway" | "rootMissing" | "diskMissing" | "stillReading";
             /** Format: int64 */
-            unavailableAt?: number;
+            unavailableAtMs?: number;
         };
         UnconfinedLeaveBody: {
             /** Format: int64 */
-            acceptedAt: number;
+            acceptedAtMs: number;
             acceptedBy: string;
         };
         UnknownFailureAlertBody: {
@@ -7154,14 +7154,14 @@ export interface components {
              * Format: int64
              * @description When it first failed, in Unix milliseconds
              */
-            firstAt: number;
+            firstAtMs: number;
             /** @description Whether it failed since the server started */
             isThisStart: boolean;
             /**
              * Format: int64
              * @description When it last failed, in Unix milliseconds
              */
-            lastAt: number;
+            lastAtMs: number;
             output: string;
             /** @description What the work was for, as "item 12" */
             subject: string;
@@ -7177,7 +7177,7 @@ export interface components {
              * Format: int64
              * @description When one last failed, in Unix milliseconds
              */
-            lastAt: number;
+            lastAtMs: number;
             /**
              * Format: int64
              * @description How many failed in the last hour
@@ -7190,12 +7190,12 @@ export interface components {
             sinceStart: number;
         };
         UnknownFailuresBody: {
+            kinds: components["schemas"]["UnknownFailureKindBody"][] | null;
             /**
              * Format: int64
              * @description When the report was made, in Unix milliseconds
              */
-            at: number;
-            kinds: components["schemas"]["UnknownFailureKindBody"][] | null;
+            madeAtMs: number;
             /** @description This start of the server */
             startId: string;
             /** @description The server's version */
@@ -7218,7 +7218,7 @@ export interface components {
             code: string;
             errorDetail: components["schemas"]["ErrorDetailBody"];
             /** Format: int64 */
-            foundAt: number;
+            foundAtMs: number;
             /** Format: int64 */
             libraryId: number;
             libraryName: string;
@@ -7240,7 +7240,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds a signed release record was last read; 0 before one has
              */
-            checkedAt: number;
+            checkedAtMs: number;
             /** @description What installs the update, run on the server's machine as the user who installed it (D314); empty with no update */
             command?: string;
             composeFile?: components["schemas"]["ComposeFileBody"];
@@ -7265,7 +7265,7 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current
              */
-            staleAt?: number;
+            staleAtMs?: number;
             /** @description This server's version: a release's tag, or dev for a build of none, which knows of no update */
             version: string;
         };
@@ -7316,12 +7316,12 @@ export interface components {
              * Format: int64
              * @description Unix milliseconds
              */
-            ownLinkExpiresAt?: number;
+            ownLinkExpiresAtMs?: number;
             /**
              * Format: int64
              * @description Unix milliseconds
              */
-            resetLinkExpiresAt?: number;
+            resetLinkExpiresAtMs?: number;
             sections?: components["schemas"]["UserSectionsBody"];
             user: components["schemas"]["UserEntryBody"];
         };
@@ -7395,7 +7395,7 @@ export interface components {
             reason: string;
             rootPath: string;
             /** Format: int64 */
-            waitingAt: number;
+            waitingAtMs: number;
         };
         WatchedMarkOutputBody: {
             /** @description Each title's mark as it stood before; PUT /me/watched with them undoes the mark */
@@ -7408,14 +7408,14 @@ export interface components {
              * Format: int64
              * @description When the person last marked it by hand, in Unix milliseconds; absent for never
              */
-            markedAt?: number;
+            markedAtMs?: number;
             /** @description The ids of the plays the person held of it, which Undo makes its plays again */
             playIds?: number[] | null;
             /**
              * Format: int64
              * @description When it became watched, in Unix milliseconds; absent while it was not
              */
-            watchedAt?: number;
+            watchedAtMs?: number;
         };
         WatchFolderAboveBody: {
             libraryName: string;

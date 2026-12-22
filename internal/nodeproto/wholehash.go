@@ -17,9 +17,9 @@ type HashWhole struct {
 // time as the read found them, or why it could not be read through.
 type WholeHash struct {
 	// SHA256 is the hash, 64 hex digits; empty with a failure or a refusal.
-	SHA256     string `json:"sha256,omitempty"`
-	SizeBytes  int64  `json:"sizeBytes,omitempty"`
-	ModifiedAt int64  `json:"modifiedAt,omitempty"`
+	SHA256       string `json:"sha256,omitempty"`
+	SizeBytes    int64  `json:"sizeBytes,omitempty"`
+	ModifiedAtMs int64  `json:"modifiedAtMs,omitempty"`
 	// Failure is why the file could not be read through: the platform's words.
 	Failure string `json:"failure,omitempty"`
 	// Refusal says why the node did not read it: a file that changed since the scan (RefusalCode).

@@ -23,8 +23,8 @@ type MediaUnreachableDetailBody struct {
 	Reason   string `enum:"nodeAway,rootMissing,diskMissing,stillReading" json:"reason"`
 	NodeName string `doc:"The machine that holds the file" json:"nodeName"`
 	Path     string `doc:"The folder or disk missing on it; absent for a machine away" json:"path,omitempty"`
-	// UnavailableAt is when it became unavailable, in Unix milliseconds; absent when not known.
-	UnavailableAt int64 `json:"unavailableAt,omitempty"`
+	// UnavailableAtMs is when it became unavailable, in Unix milliseconds; absent when not known.
+	UnavailableAtMs int64 `json:"unavailableAtMs,omitempty"`
 }
 
 func (MediaUnreachableDetailBody) problemCode() Code { return CodeMediaUnreachable }

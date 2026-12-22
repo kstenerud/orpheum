@@ -17,12 +17,12 @@ import (
 // how many of its links still work and when the last ends; once used, the account it made (D311
 // §3, §4; D318).
 type InvitationBody struct {
-	ID        int64  `json:"id"`
-	Role      string `json:"role"`
-	AdminNote string `json:"adminNote"`
-	IssuedAt  int64  `doc:"Unix milliseconds" json:"issuedAt"`
-	LiveLinks int    `doc:"Its links that still work" json:"liveLinks"`
-	ExpiresAt int64  `doc:"When the last live link ends, Unix milliseconds; 0 with none" json:"expiresAt"`
+	ID          int64  `json:"id"`
+	Role        string `json:"role"`
+	AdminNote   string `json:"adminNote"`
+	IssuedAtMs  int64  `doc:"Unix milliseconds" json:"issuedAtMs"`
+	LiveLinks   int    `doc:"Its links that still work" json:"liveLinks"`
+	ExpiresAtMs int64  `doc:"When the last live link ends, Unix milliseconds; 0 with none" json:"expiresAtMs"`
 	// Links are its live links while it waits, to pass on again until used, withdrawn or ended (D267
 	// §5, as the owner chose for invitations, 2026-10-28).
 	Links []IssuedSecretBody `doc:"Its live links, oldest first, to pass on again" json:"links"`
@@ -136,14 +136,14 @@ func (server *Server) registerInvitations() {
 func invitationBody(invitation auth.Invitation) InvitationBody {
 	body := InvitationBody{
 		ID: invitation.ID, Role: string(invitation.Role), AdminNote: invitation.AdminNote,
-		IssuedAt: invitation.IssuedAt.UnixMilli(), LiveLinks: invitation.LiveLinks,
+		IssuedAtMs: invitation.IssuedAt.UnixMilli(), LiveLinks: invitation.LiveLinks,
 		Links: make([]IssuedSecretBody, 0, len(invitation.Links)),
 	}
 	for _, link := range invitation.Links {
 		body.Links = append(body.Links, issuedSecretBody(link))
 	}
 	if !invitation.ExpiresAt.IsZero() {
-		body.ExpiresAt = invitation.ExpiresAt.UnixMilli()
+		body.ExpiresAtMs = invitation.ExpiresAt.UnixMilli()
 	}
 	return body
 }

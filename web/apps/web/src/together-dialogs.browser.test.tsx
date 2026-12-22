@@ -189,7 +189,7 @@ describe("Watch Together's invite on a television (D740's slice 12, board 46)", 
         "GET /together/3": [200, { sessionId: 3, links: [], members: [karl] }],
         "POST /together/3/links": [
           201,
-          { linkId: 4, secret: "s3cret", expiresAt: Date.UTC(2026, 11, 18, 21, 0) },
+          { linkId: 4, secret: "s3cret", expiresAtMs: Date.UTC(2026, 11, 18, 21, 0) },
         ],
       },
       [],

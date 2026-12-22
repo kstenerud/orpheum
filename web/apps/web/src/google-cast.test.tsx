@@ -66,8 +66,8 @@ const thisLaptop = {
   id: 1,
   name: "Laptop",
   platform: "web",
-  addedAt: 0,
-  lastUsedAt: 0,
+  addedAtMs: 0,
+  lastUsedAtMs: 0,
   isSignedIn: true,
   isByCode: false,
   isThisDevice: true,
@@ -160,7 +160,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     });
     try {
       const server = fakeTogetherServer();
-      const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
+      const grant = { masterPath: "/g/master.m3u8", expiresAtMs: Date.UTC(2026, 10, 14, 12, 0) };
       const services = underTheLoader(
         {
           "GET /me/devices": [200, { devices: [thisLaptop] }],

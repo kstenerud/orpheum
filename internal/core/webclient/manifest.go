@@ -26,7 +26,9 @@ type Manifest struct {
 // ManifestFile is one file of the client: its path, "assets/index-DCLi77_b.js", its size, and its
 // SHA-256 in unpadded base64url.
 type ManifestFile struct {
-	Path      string `json:"path"`
+	Path string `json:"path"`
+	// Wire name: the hosted loader reads the manifests of cores of every version, and
+	// refuses a file without "size" (client-files.ts isClientFile), so the key outlives this release.
 	SizeBytes int    `json:"size"`
 	SHA256    string `json:"sha256"`
 }

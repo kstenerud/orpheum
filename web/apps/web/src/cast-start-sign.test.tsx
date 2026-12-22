@@ -42,10 +42,10 @@ const nothingWrong = {
   filmsWithoutSound: [],
   filmsWithoutSoundCount: 0,
   unknownFailureAlertCount: 0,
-  copyRefusedAt: 0,
+  copyRefusedAtMs: 0,
   copyRefusedFrom: "",
-  rekeyEquivocatedAt: 0,
-  stoodAsideAt: 0,
+  rekeyEquivocatedAtMs: 0,
+  stoodAsideAtMs: 0,
 };
 const somethingWrong = { ...nothingWrong, waitingRootCount: 1, unreadCount: 2 };
 
@@ -361,7 +361,7 @@ it("counts for an admin failures of unknown cause piling up, with nothing else t
 it("tells an admin of a library whose rescan gave up, leading to the library (the owner, 2026-11-13)", async () => {
   const gaveUp = {
     ...nothingWrong,
-    rescansGivenUp: [{ libraryId: 3, name: "Films", givenUpAt: 9000 }],
+    rescansGivenUp: [{ libraryId: 3, name: "Films", givenUpAtMs: 9000 }],
     pages: pagesOf({
       librarySetup: [{ kind: "rescanGaveUp", isProblem: true, libraryId: 3, libraryName: "Films" }],
     }),
@@ -422,7 +422,7 @@ it("tells an admin of a newer version, leading to Update", async () => {
 it("tells the serving copy's admin that a copy of the server was refused, from where, leading to Network (D437 §4)", async () => {
   const refused = {
     ...nothingWrong,
-    copyRefusedAt: 1_790_000_000_000,
+    copyRefusedAtMs: 1_790_000_000_000,
     copyRefusedFrom: "203.0.113.9",
     pages: pagesOf({
       network: [
@@ -441,7 +441,7 @@ it("tells the serving copy's admin that a copy of the server was refused, from w
 it("tells a refused copy's admin that another copy serves, leading to Network to ask again (D437 §3, §4)", async () => {
   const stoodAside = {
     ...nothingWrong,
-    stoodAsideAt: 1_790_000_000_000,
+    stoodAsideAtMs: 1_790_000_000_000,
     pages: pagesOf({
       network: [{ kind: "stoodAside", isProblem: true, since: 1_790_000_000_000 }],
     }),
@@ -457,7 +457,7 @@ it("tells a refused copy's admin that another copy serves, leading to Network to
 });
 
 it("tells an admin the key was changed by a copy of an old one, counting it, leading to Network (D618 §3)", async () => {
-  const found = { ...nothingWrong, rekeyEquivocatedAt: 1_790_000_000_000 };
+  const found = { ...nothingWrong, rekeyEquivocatedAtMs: 1_790_000_000_000 };
   mounted = await mount(
     withServices(<Counted />, servedBy({ "GET /needs-attention": [200, found] })),
   );

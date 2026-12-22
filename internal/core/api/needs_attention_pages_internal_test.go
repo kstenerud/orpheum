@@ -90,7 +90,7 @@ func TestAttentionCount_IsEveryPagesItemsOrTheCountsWithoutThem(t *testing.T) {
 	if got := attentionCountOf(&body); got != 38 {
 		t.Errorf("without the pages, the count = %d; want the counts', 38", got)
 	}
-	body.CopyRefusedAt = 9000
+	body.CopyRefusedAtMs = 9000
 	if got := attentionCountOf(&body); got != 39 {
 		t.Errorf("without the pages, a copy refused, the count = %d; want 39, the copy one more", got)
 	}

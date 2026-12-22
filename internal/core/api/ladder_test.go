@@ -150,7 +150,7 @@ func TestPlayback_AStartAtThePagesPlaceStartsOnTheChunkItsWindowChoosesAroundIt(
 		t.Fatalf("the report: %d %s", sent.status, sent.body)
 	}
 	picked := chrome(2)
-	picked["cause"], picked["startsAtMs"] = "castOver", 302_500
+	picked["cause"], picked["startPositionMs"] = "castOver", 302_500
 	picked["startBehindMs"], picked["startAheadMs"] = 3000, 0
 	started := harness.play(t, user, picked)
 	if started.OnLadder == nil || started.ResumePositionMs != 300_000 {

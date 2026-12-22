@@ -164,14 +164,14 @@ export type CatchUpAimedBy =
 
 /**
  * A catch-up seek's aim, as its sought note tells it, every part absent for every other seek: where
- * it expected the group then, groupAtMs; how far ahead of the group it aimed, for its load, aheadForLoadMs,
+ * it expected the group then, groupPositionMs; how far ahead of the group it aimed, for its load, aheadForLoadMs,
  * by aimedBy (CatchUpAimedBy); and what that rested on, how long its last seek took to load,
  * lastLoadMs, and the film loaded per second of its link, to a tenth, loadsFaster, absent with no
  * measure. A catch-up a minute ahead of its group said nothing of why (the owner's Chrome, staging,
  * 2026-10-29).
  */
 export interface CatchUpAimNote {
-  readonly groupAtMs?: number;
+  readonly groupPositionMs?: number;
   readonly aheadForLoadMs?: number;
   readonly aimedBy?: CatchUpAimedBy;
   readonly lastLoadMs?: number;

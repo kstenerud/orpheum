@@ -32,7 +32,7 @@ func TestUnconfined_AnAdminLetsALockedNodeRun(t *testing.T) {
 		t.Fatalf("PUT /nodes/local/unconfined = %d %s; want 204", answer.status, answer.body)
 	}
 	got = harness.do(t, http.MethodGet, "/system", admin, nil)
-	if !strings.Contains(got.body, `"unconfinedLeave":{"acceptedBy":"admin","acceptedAt":`) {
+	if !strings.Contains(got.body, `"unconfinedLeave":{"acceptedBy":"admin","acceptedAtMs":`) {
 		t.Errorf("GET /system after the leave = %s; want who gave it and when", got.body)
 	}
 	if by := harness.nodes.leaveGivenBy; len(by) != 1 || by[0] == 0 {

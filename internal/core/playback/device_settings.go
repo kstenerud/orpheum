@@ -56,7 +56,7 @@ func (service *Service) onDevice(
 	}
 	started := Started{
 		SoundOffsetMs: device.soundOffsetMs, DataCapKbps: capKbps,
-		FileBitRateBps: probe.Format.BitRateBps, SoundRange: soundRange,
+		FileBitRateKbps: probe.Format.BitRateBps / 1000, SoundRange: soundRange,
 	}
 	request.PreferredDelivery = deliveryUnderCap(request.PreferredDelivery, started.DataCapKbps,
 		probe.Format.BitRateBps/1000)

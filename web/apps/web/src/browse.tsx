@@ -290,7 +290,7 @@ function entryDetails(
         <PosterDetail>{t("browse.year", { year: entry.year })}</PosterDetail>
       )}
       {entry.kind === "series" || entry.recorded === undefined ? null : (
-        <PosterDetail>{dateText(entry.recorded.recordedAt, reader.language)}</PosterDetail>
+        <PosterDetail>{dateText(entry.recorded.recordedAtMs, reader.language)}</PosterDetail>
       )}
       {entry.unavailable === undefined ? null : (
         <PosterDetail title={unavailableText(t, entry.unavailable, reader.isAdmin)}>

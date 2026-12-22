@@ -23,7 +23,7 @@ import type { Entry } from "./items-pages.ts";
 
 function filmsFrom(first: number, count: number): Entry[] {
   return Array.from({ length: count }, (_, offset) => ({
-    addedAt: 0,
+    addedAtMs: 0,
     id: first + offset,
     identificationState: "identified",
     kind: "film",

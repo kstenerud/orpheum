@@ -14,9 +14,9 @@ type WaitingBody struct {
 	NodeName    string `json:"nodeName"`
 	RootPath    string `json:"rootPath"`
 	Reason      string `json:"reason"`
-	// WaitingAt is when the scan that waits started, in Unix milliseconds.
-	WaitingAt int64 `json:"waitingAt"`
-	FileCount int   `doc:"How many files the scan would remove" json:"fileCount"`
+	// WaitingAtMs is when the scan that waits started, in Unix milliseconds.
+	WaitingAtMs int64 `json:"waitingAtMs"`
+	FileCount   int   `doc:"How many files the scan would remove" json:"fileCount"`
 	// FirstPaths are the first of them by path, at most ten.
 	FirstPaths []string `json:"firstPaths"`
 }
@@ -31,8 +31,8 @@ type UnreadBody struct {
 	// Code is the scan's error code: permissionDenied, say.
 	Code        string          `json:"code"`
 	ErrorDetail ErrorDetailBody `json:"errorDetail"`
-	// FoundAt is when a scan first found it, in Unix milliseconds.
-	FoundAt int64 `json:"foundAt"`
+	// FoundAtMs is when a scan first found it, in Unix milliseconds.
+	FoundAtMs int64 `json:"foundAtMs"`
 }
 
 // fillWhatWaits puts into output the folders whose removals wait for the admin and what scans could
@@ -46,7 +46,7 @@ func (server *Server) fillWhatWaits(ctx context.Context, dependencies *Dependenc
 	for _, root := range waiting {
 		output.Body.Waiting = append(output.Body.Waiting, WaitingBody{
 			LibraryID: root.LibraryID, LibraryName: root.LibraryName, NodeName: root.NodeName,
-			RootPath: root.RootPath, Reason: root.Reason, WaitingAt: root.Since.UnixMilli(),
+			RootPath: root.RootPath, Reason: root.Reason, WaitingAtMs: root.Since.UnixMilli(),
 			FileCount: root.FileCount, FirstPaths: root.FirstPaths,
 		})
 	}
@@ -59,7 +59,7 @@ func (server *Server) fillWhatWaits(ctx context.Context, dependencies *Dependenc
 		detail := path.Detail
 		output.Body.Unread = append(output.Body.Unread, UnreadBody{
 			LibraryID: path.LibraryID, LibraryName: path.LibraryName, NodeName: path.NodeName, Path: path.Path,
-			Code: path.Code, FoundAt: path.Since.UnixMilli(),
+			Code: path.Code, FoundAtMs: path.Since.UnixMilli(),
 			ErrorDetail: ErrorDetailBody{
 				Text: detail.Text, OwnerUID: detail.OwnerUID, GroupGID: detail.GroupGID, ModeText: detail.ModeText,
 				OccurrenceCount: detail.OccurrenceCount,

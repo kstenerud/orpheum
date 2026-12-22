@@ -75,13 +75,13 @@ function OwnRelayView(props: {
 function Paired(props: { readonly relay: OwnRelay }): JSX.Element {
   const { t } = useTranslation();
   const { relay } = props;
-  const at = dateTimeText(relay.testedAt, i18n.language);
+  const at = dateTimeText(relay.testedAtMs, i18n.language);
   return (
     <>
       <p>
         {t("system.ownRelay.paired", {
           address: relay.address,
-          at: dateTimeText(relay.pairedAt, i18n.language),
+          at: dateTimeText(relay.pairedAtMs, i18n.language),
         })}
       </p>
       <p>

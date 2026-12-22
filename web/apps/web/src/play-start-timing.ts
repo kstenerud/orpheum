@@ -44,7 +44,11 @@ export function openedInItsWindow(
   cause: StartCause,
   at: ReopenAt,
 ): Opened {
-  const window = windowAskedFor({ cause, startsAtMs: at.positionMs, durationMs: at.durationMs });
+  const window = windowAskedFor({
+    cause,
+    startPositionMs: at.positionMs,
+    durationMs: at.durationMs,
+  });
   const positionMs = startPlaceOf(at.positionMs, window, decision.resumePositionMs);
   return openedAt(decision, { ...at, positionMs });
 }
@@ -181,7 +185,7 @@ export async function askPlayback(parts: {
         async () =>
           await watching.decide(fileId, playableFormats, {
             cause,
-            startsAtMs: askedAt?.positionMs,
+            startPositionMs: askedAt?.positionMs,
             durationMs: askedAt?.durationMs,
             itemId,
           }),

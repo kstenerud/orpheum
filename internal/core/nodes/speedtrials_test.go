@@ -18,7 +18,7 @@ func TestSpeedTrials_AreKeptFromTheNodesLastStatus(t *testing.T) {
 	if got := harness.service.SpeedTrials(reply.NodeID); got != nil {
 		t.Errorf("before any status the node's trials are %+v; want none", got)
 	}
-	harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAt: 1})
+	harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAtMs: 1})
 	if got := harness.service.SpeedTrials(reply.NodeID); got != nil {
 		t.Errorf("a status without trials leaves %+v; want none", got)
 	}
@@ -29,7 +29,7 @@ func TestSpeedTrials_AreKeptFromTheNodesLastStatus(t *testing.T) {
 		},
 		{Codec: "av1", BitDepth: 10, Height: 1080, MadeKbps: 400, MadeHeight: 360, NotTried: "no encoder"},
 	}
-	harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAt: 2, SpeedTrials: trials})
+	harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAtMs: 2, SpeedTrials: trials})
 	if got := harness.service.SpeedTrials(reply.NodeID); !slices.Equal(got, trials) {
 		t.Errorf("the node's trials are %+v; want %+v", got, trials)
 	}

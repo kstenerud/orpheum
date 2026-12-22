@@ -28,9 +28,9 @@ const noDiscovery = [
     issuer: "",
     published: [],
     probe: [],
-    claimExpiresAt: 0,
-    lastHeartbeatAt: 0,
-    portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+    claimExpiresAtMs: 0,
+    lastHeartbeatAtMs: 0,
+    portMapping: { isWanted: false, checkedAtMs: 0, mappings: [], problems: [] },
   },
 ] as const;
 
@@ -48,7 +48,7 @@ const films = {
   metadataSource: "nfo",
   changeDetection: "manual",
   isWritable: false,
-  createdAt: 1,
+  createdAtMs: 1,
   roots: [{ nodeName: "local", rootPath: "/media/films", lastScanOutcome: "unreadable" }],
 } as const;
 
@@ -57,7 +57,7 @@ const report: SystemReport = {
     build: { name: "v0.3.0", version: "v0.3.0", hasUncommittedChanges: false },
     host: { platform: "linux/amd64" },
     goVersion: "go1.26.1",
-    startedAt: 1_790_000_000_000,
+    startedAtMs: 1_790_000_000_000,
     wrongLinkSecretsLastHour: 0,
     isMultipathTcpOn: false,
     addressAtHome: { address: "", origin: "", isGuessDoubted: false },
@@ -88,7 +88,7 @@ const report: SystemReport = {
       libraryName: "Films",
       nodeName: "local",
       rootPath: "/media/films",
-      offlineAt: 1_790_000_000_000,
+      offlineAtMs: 1_790_000_000_000,
     },
     {
       libraryId: 3,
@@ -96,7 +96,7 @@ const report: SystemReport = {
       nodeName: "local",
       rootPath: "/media/films",
       mountPath: "/media/films/disk1",
-      offlineAt: 1_790_000_000_000,
+      offlineAtMs: 1_790_000_000_000,
     },
   ],
   waiting: [],
@@ -309,7 +309,7 @@ it("the System page says since when each folder and disk is offline, and retires
       "GET /system/resource-use": [200, { summaries: [], hours: [] }],
       "GET /config/unused": [200, { unusedSettings: [] }],
       "GET /system/discovery": noDiscovery,
-      "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+      "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
       "GET /system/network": [409, { error: { code: "conflict", message: "no network settings" } }],
       "GET /filing-reports": [200, { reports: [] }],
       "GET /system": [

@@ -37,7 +37,7 @@ const others = {
   metadataSource: "none",
   changeDetection: "manual",
   isWritable: false,
-  createdAt: 1,
+  createdAtMs: 1,
   roots: [],
 } as const;
 

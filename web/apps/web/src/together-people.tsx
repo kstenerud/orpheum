@@ -180,7 +180,7 @@ async function relink(
     note: member.hostNote ?? member.name,
     secret: made.secret,
     link: made.link,
-    expiresAt: made.expiresAt,
+    expiresAtMs: made.expiresAtMs,
   };
 }
 
@@ -279,7 +279,7 @@ function LinkDialog(
               note: link.hostNote,
               secret: link.secret,
               link: link.link,
-              expiresAt: link.expiresAt,
+              expiresAtMs: link.expiresAtMs,
             });
           }}
         >
@@ -441,7 +441,7 @@ function membersRow(made: RowsMade, member: SessionMember, letters: string): Pan
 
 /** A waiting link's row's words: not here yet, and how long ago its link was made. */
 function madeAgo(made: RowsMade, link: SessionLink): string {
-  const minutes = minutesSince(link.createdAt, made.nowMs);
+  const minutes = minutesSince(link.createdAtMs, made.nowMs);
   return minutes === 0
     ? made.t("watchTogether.panel.notHereYetJustMade")
     : made.t("watchTogether.panel.notHereYetMade", { minutes });

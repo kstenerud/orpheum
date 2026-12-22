@@ -34,7 +34,7 @@ func (service *Service) SelfUses(ctx context.Context) []NodeSelfUse {
 			continue
 		}
 		uses = append(uses, NodeSelfUse{
-			NodeID: id, Name: node.name, SentAt: node.status.SentAt, Use: *node.status.SelfUse,
+			NodeID: id, Name: node.name, SentAt: node.status.SentAtMs, Use: *node.status.SelfUse,
 		})
 	}
 	slices.SortFunc(uses, func(a, b NodeSelfUse) int { return strings.Compare(a.Name, b.Name) })

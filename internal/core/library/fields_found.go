@@ -54,13 +54,32 @@ func NewFieldSamples(parts FieldSamplesParts) *FieldSamples {
 // fieldSampleArgs is a field sample's job's arguments: the place in the film, in its own time from
 // its start, that the play stood at.
 type fieldSampleArgs struct {
-	AtMs int64 `json:"atMs"`
+	PositionMs int64 `json:"positionMs"`
+}
+
+// UnmarshalJSON reads a field sample's arguments as they are written, or as a core before this one
+// queued them, the place as atMs (D783 §7): a job queued before an upgrade still samples where it
+// asked. The older reading goes after one release.
+func (args *fieldSampleArgs) UnmarshalJSON(data []byte) error {
+	type written fieldSampleArgs
+	var read struct {
+		written
+		AtMs *int64 `json:"atMs"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a field sample's arguments: %w", err)
+	}
+	if read.AtMs != nil && read.PositionMs == 0 {
+		read.PositionMs = *read.AtMs
+	}
+	*args = fieldSampleArgs(read.written)
+	return nil
 }
 
 // Ask queues a sample of a file's picture at atMs, at a play's priority: the asks of several plays of
 // one file meet in the one job open for it (D676 §3).
 func (samples *FieldSamples) Ask(ctx context.Context, fileID, atMs int64) error {
-	args, err := json.Marshal(fieldSampleArgs{AtMs: max(atMs, 0)})
+	args, err := json.Marshal(fieldSampleArgs{PositionMs: max(atMs, 0)})
 	if err != nil {
 		return fmt.Errorf("write a field sample's place: %w", err)
 	}
@@ -88,7 +107,7 @@ func (samples *FieldSamples) HandleSampleFields(ctx context.Context, job jobs.Jo
 		return err
 	}
 	return samples.assignSample(ctx, job, picture, nodeproto.SampleFields{
-		StreamIndex: picture.stream.StreamIndex, AtMs: args.AtMs,
+		StreamIndex: picture.stream.StreamIndex, PositionMs: args.PositionMs,
 	})
 }
 
@@ -195,7 +214,7 @@ func (samples *FieldSamples) Record(ctx context.Context, nodeID int64, result no
 		return samples.recordLook(ctx, *answer, *command)
 	}
 	fileID := command.Video.FileID
-	logger := samples.parts.Logger.With("fileId", fileID, "atMs", command.AtMs)
+	logger := samples.parts.Logger.With("fileId", fileID, "atMs", command.PositionMs)
 	if answer.Failure != "" || answer.FieldOrder == "" {
 		logger.InfoContext(ctx, "a playing film's picture was sampled for fields, and none were found",
 			slogx.EventKey, "noFieldsFoundWhilePlaying", "failure", answer.Failure)

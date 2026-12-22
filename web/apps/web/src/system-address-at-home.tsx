@@ -61,7 +61,8 @@ function AddressFacts(props: { readonly addressAtHome: AddressAtHome }): JSX.Ele
 
 /** How the address was known, in words: learned from a device, set by an admin, guessed. */
 function originText(t: TFunction, known: AddressAtHome, language: string): string {
-  const at = known.at === undefined ? "" : dateTimeText(known.at, language);
+  const at =
+    known.learnedOrSetAtMs === undefined ? "" : dateTimeText(known.learnedOrSetAtMs, language);
   switch (known.origin) {
     case "learned":
       return t("system.addressAtHome.learned", { device: known.learnedFrom ?? "", at });

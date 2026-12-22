@@ -114,7 +114,7 @@ function CheckNow(props: {
         </button>{" "}
         {isChecked && problem === undefined && update.problem === undefined ? (
           <output>
-            {t("update.checkedAt", { at: dateTimeText(update.checkedAt, i18n.language) })}
+            {t("update.checkedAt", { at: dateTimeText(update.checkedAtMs, i18n.language) })}
           </output>
         ) : null}
       </p>
@@ -190,8 +190,8 @@ function CheckProblem(props: { readonly update: Update }): JSX.Element | null {
       told={{
         kind: "problem",
         text: `${t("update.checkFailed", { problem: update.problem.replace(/\.$/u, "") })} ${
-          update.checkedAt > 0
-            ? t("update.lastSucceeded", { at: dateTimeText(update.checkedAt, i18n.language) })
+          update.checkedAtMs > 0
+            ? t("update.lastSucceeded", { at: dateTimeText(update.checkedAtMs, i18n.language) })
             : t("update.noneSucceeded")
         }`,
       }}
@@ -379,7 +379,7 @@ function UpdateStanding(props: { readonly update: Update }): JSX.Element {
       version: update.heldBack.version,
       discovery: hostOf(update.heldBack.issuer),
     });
-  } else if (update.checkedAt > 0) {
+  } else if (update.checkedAtMs > 0) {
     known = t("update.latestKnown");
   }
   return (

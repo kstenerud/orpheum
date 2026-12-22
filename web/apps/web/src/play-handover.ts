@@ -103,10 +103,10 @@ export function handOver(
   setHeardVolume(incoming, heardVolumeOf(outgoing)); // the person's, not a levelling's lowering (D436)
   incoming.muted = outgoing.muted;
   incoming.playbackRate = outgoing.playbackRate;
-  const seeking = { count: 0, askedAtSeconds: 0 };
+  const seeking = { count: 0, askedPositionSeconds: 0 };
   const seekTo = (placeSeconds: number): void => {
     seeking.count += 1;
-    seeking.askedAtSeconds = outgoing.currentTime;
+    seeking.askedPositionSeconds = outgoing.currentTime;
     incoming.currentTime = placeSeconds;
   };
   const handing: { readonly onSeeked: () => void } = {
@@ -115,7 +115,7 @@ export function handOver(
       if (!outgoing.paused && incoming.currentTime >= standsSeconds) {
         arrival.start();
       } else if (!outgoing.paused && seeking.count < handOverSeeks) {
-        const ranSeconds = Math.max(standsSeconds - seeking.askedAtSeconds, 0);
+        const ranSeconds = Math.max(standsSeconds - seeking.askedPositionSeconds, 0);
         seekTo(standsSeconds + Math.min(ranSeconds + handOverMarginSeconds, handOverLeadSeconds));
       } else {
         stop();

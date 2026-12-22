@@ -169,8 +169,8 @@ export function DeviceList(props: {
           ) : null}
           <span>
             {t("devices.addedAndUsed", {
-              added: dateTimeText(device.addedAt, i18n.language),
-              used: dateTimeText(device.lastUsedAt, i18n.language),
+              added: dateTimeText(device.addedAtMs, i18n.language),
+              used: dateTimeText(device.lastUsedAtMs, i18n.language),
             })}
           </span>
           {/* Removing signs the device out for good: red, and asked again (the owner, 2026-10-12). */}

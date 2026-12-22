@@ -20,7 +20,7 @@ const pending: Update = {
   digest: `sha256:${"a".repeat(64)}`,
   security: { summary: "A sign-in could be guessed.", fixedIn: "v0.3.2" },
   command: "docker run --rm ghcr.io/kstenerud/orpheum:v0.3.3 install-script | sh",
-  checkedAt: 1_793_000_000_000,
+  checkedAtMs: 1_793_000_000_000,
 };
 
 describe("the shell's banners (D538 §1)", () => {

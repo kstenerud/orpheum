@@ -103,7 +103,7 @@ func TestProblemBody_TheDocumentNamesEveryCodeOnceAndTypesItsDetail(t *testing.T
 		{api.CodeAuthRequired, "reason", "string"},
 		{api.CodeInvalidRequest, "problems", "array"},
 		{api.CodeRateLimited, "retryAfterMs", "integer"},
-		{api.CodeQuotaExhausted, "downloadsResetAt", "integer"},
+		{api.CodeQuotaExhausted, "downloadsResetAtMs", "integer"},
 		{api.CodeProviderError, "reason", "string"},
 	} {
 		code := want.code

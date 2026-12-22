@@ -268,7 +268,7 @@ func TestBrowse_ATitleThatCannotBeReadNowIsListedAndMarkedUnavailable(t *testing
 		 VALUES (1, '/m', 'unreadable', 5000)`,
 		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/m', '/m', 4000, 'unread')`)
-	const missing = `"unavailable":{"reason":"rootMissing","nodeName":"local","path":"/m","unavailableAt":4000}`
+	const missing = `"unavailable":{"reason":"rootMissing","nodeName":"local","path":"/m","unavailableAtMs":4000}`
 	for _, path := range []string{
 		"/items?kind=film&sort=name&limit=10", "/items?kind=series&sort=added&limit=10", "/items/10",
 		"/items/21", "/items/20", "/items/20/groups/1?limit=10",

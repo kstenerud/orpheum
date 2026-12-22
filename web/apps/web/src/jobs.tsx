@@ -59,11 +59,11 @@ export function waitingText(t: TFunction, waiting: WaitingFor, language: string)
   const words = {
     name: waiting.name,
     reason: waiting.reason,
-    since: dateTimeText(waiting.downAt, language),
+    since: dateTimeText(waiting.downAtMs, language),
   };
-  return waiting.nextCheckAt === undefined
+  return waiting.nextCheckAtMs === undefined
     ? t("jobs.waitingForSignal", words)
-    : t("jobs.waitingFor", { ...words, next: dateTimeText(waiting.nextCheckAt, language) });
+    : t("jobs.waitingFor", { ...words, next: dateTimeText(waiting.nextCheckAtMs, language) });
 }
 
 /** Whether a job can still be cancelled: it has not ended. */
@@ -147,7 +147,7 @@ export interface JobDay {
 export function finishedByDay(jobs: readonly Job[]): readonly JobDay[] {
   const days = new Map<number, Job[]>();
   for (const job of jobs.filter((each) => !isCancellable(each))) {
-    const at = new Date(job.finishedAt ?? job.createdAt);
+    const at = new Date(job.finishedAtMs ?? job.createdAtMs);
     const day = new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
     days.set(day, [...(days.get(day) ?? []), job]);
   }
@@ -287,7 +287,7 @@ export function JobList(props: {
               />
             )}
             <span>{t("jobs.reason", { reason: job.reason })}</span>
-            <span>{t("jobs.queuedAt", { at: dateTimeText(job.createdAt, i18n.language) })}</span>
+            <span>{t("jobs.queuedAt", { at: dateTimeText(job.createdAtMs, i18n.language) })}</span>
             {job.waitingFor === undefined ? null : (
               <span className="jobs__waiting">{waitingText(t, job.waitingFor, i18n.language)}</span>
             )}

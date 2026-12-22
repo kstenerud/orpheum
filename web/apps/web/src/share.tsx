@@ -25,7 +25,7 @@ export function Share(props: {
       <output className="share__link">{props.text}</output>
       <p>
         {t("share.link", {
-          expires: dateTimeText(props.invitation.expiresAt, i18n.language),
+          expires: dateTimeText(props.invitation.expiresAtMs, i18n.language),
         })}
       </p>
       <p>

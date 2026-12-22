@@ -26,7 +26,7 @@ function libraryOne(kind: "film" | "other"): Record<string, unknown> {
     metadataSource: kind === "other" ? "nfo" : "tmdb",
     changeDetection: "watch",
     isWritable: true,
-    createdAt: 0,
+    createdAtMs: 0,
   };
 }
 
@@ -37,7 +37,7 @@ const oneFilm = {
   kind: "film",
   identificationState: "identified",
   libraryId: 1,
-  addedAt: 1,
+  addedAtMs: 1,
 };
 
 /** The Libraries page as app.tsx shows it: what it lists read from the address it replaces. */

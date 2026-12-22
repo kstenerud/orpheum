@@ -28,7 +28,7 @@ const report = {
       nodeName: "sandbox",
       rootPath: "/media/shows",
       reason: "the scan would remove 7 of the root's 95 files",
-      waitingAt: Date.UTC(2026, 9, 11, 10, 45),
+      waitingAtMs: Date.UTC(2026, 9, 11, 10, 45),
       fileCount: 12,
       firstPaths: ["/media/shows/Gus Doyle/S04E01.mkv", "/media/shows/Gus Doyle/S04E02.mkv"],
     },
@@ -40,7 +40,7 @@ const report = {
       nodeName: "sandbox",
       path: "/media/shows/Gus Doyle/S04",
       code: "permissionDenied",
-      foundAt: 1,
+      foundAtMs: 1,
       errorDetail: {
         text: "open Gus Doyle/S04: permission denied",
         ownerUid: 0,
@@ -101,7 +101,7 @@ it("advises on ownership and mode only for what the node may not read, a damaged
     nodeName: "sandbox",
     path,
     code,
-    foundAt: 1,
+    foundAtMs: 1,
     errorDetail: { text: "it failed", ownerUid: 0, groupGid: 0, modeText, occurrenceCount: 1 },
   });
   const failures = {

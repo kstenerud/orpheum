@@ -63,20 +63,21 @@ export function keepPairing(storage: StringStorage, pairing: DevicePairing): voi
   storage.setItem(pairingKey, JSON.stringify(pairing));
 }
 
-/** What was kept, when it is a pairing this tab wrote. */
+/**
+ * What was kept, when it is a pairing this tab wrote: its end as expiresAtMs, or as expiresAt, as a
+ * tab kept it before D783 §7 named it; the older reading goes after one release.
+ */
 function asPairing(kept: unknown): DevicePairing | undefined {
-  if (
-    typeof kept !== "object" ||
-    kept === null ||
-    !("secret" in kept && "code" in kept && "expiresAt" in kept)
-  ) {
+  if (typeof kept !== "object" || kept === null || !("secret" in kept && "code" in kept)) {
     return undefined;
   }
-  const { secret, code, expiresAt } = kept;
-  if (typeof secret !== "string" || typeof code !== "string" || typeof expiresAt !== "number") {
+  const { secret, code } = kept;
+  const olderExpiresAtMs: unknown = "expiresAt" in kept ? kept.expiresAt : undefined;
+  const expiresAtMs: unknown = "expiresAtMs" in kept ? kept.expiresAtMs : olderExpiresAtMs;
+  if (typeof secret !== "string" || typeof code !== "string" || typeof expiresAtMs !== "number") {
     return undefined;
   }
-  return { secret, code, expiresAt };
+  return { secret, code, expiresAtMs };
 }
 
 /** The pairing this tab keeps, while its code works; one that has expired is forgotten. */
@@ -88,7 +89,7 @@ export function readPairing(storage: StringStorage, nowMs: number): DevicePairin
   } catch {
     pairing = undefined; // not what this tab wrote
   }
-  if (pairing === undefined || pairing.expiresAt <= nowMs) {
+  if (pairing === undefined || pairing.expiresAtMs <= nowMs) {
     storage.removeItem(pairingKey);
     return undefined;
   }

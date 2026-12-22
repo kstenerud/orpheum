@@ -22,7 +22,7 @@ function gallerySetting(changed: Partial<Setting> & Pick<Setting, "key" | "kind"
     isModified: false,
     isImportant: true,
     section: "general",
-    setAt: 0,
+    setAtMs: 0,
     ...changed,
   };
 }

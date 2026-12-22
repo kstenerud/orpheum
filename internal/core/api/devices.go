@@ -20,8 +20,8 @@ type DeviceBody struct {
 	ID           int64  `json:"id"`
 	Name         string `json:"name"`
 	Platform     string `json:"platform"`
-	AddedAt      int64  `doc:"Unix milliseconds" json:"addedAt"`
-	LastUsedAt   int64  `doc:"Unix milliseconds" json:"lastUsedAt"`
+	AddedAtMs    int64  `doc:"Unix milliseconds" json:"addedAtMs"`
+	LastUsedAtMs int64  `doc:"Unix milliseconds" json:"lastUsedAtMs"`
 	IsSignedIn   bool   `json:"isSignedIn"`
 	IsByCode     bool   `doc:"A code activated it: it neither administers nor changes the account" json:"isByCode"` //nolint:lll // one struct tag
 	IsThisDevice bool   `doc:"The device asking" json:"isThisDevice"`
@@ -133,8 +133,8 @@ func (server *Server) devicesOf(ctx context.Context, dependencies *Dependencies,
 	for _, device := range devices {
 		output.Body.Devices = append(output.Body.Devices, DeviceBody{
 			ID: device.ID, Name: device.Name, Platform: device.Platform,
-			AddedAt:    device.AddedAt.UnixMilli(),
-			LastUsedAt: device.LastUsedAt.UnixMilli(), IsSignedIn: device.IsSignedIn, IsByCode: device.IsByCode,
+			AddedAtMs:    device.AddedAt.UnixMilli(),
+			LastUsedAtMs: device.LastUsedAt.UnixMilli(), IsSignedIn: device.IsSignedIn, IsByCode: device.IsByCode,
 			IsThisDevice: device.ID == thisDeviceID, SoundOffsetMs: device.SoundOffsetMs,
 		})
 	}

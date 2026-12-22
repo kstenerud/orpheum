@@ -56,8 +56,15 @@ function RoutedBrowse(): JSX.Element {
 
 /** The libraries the person reaches: Films, 1, where the services open, and Shows, 2, of series. */
 const reached = [
-  { id: 1, name: "Films", kind: "film", metadataSource: "tmdb", isWritable: true, createdAt: 0 },
-  { id: 2, name: "Shows", kind: "series", metadataSource: "tmdb", isWritable: true, createdAt: 0 },
+  { id: 1, name: "Films", kind: "film", metadataSource: "tmdb", isWritable: true, createdAtMs: 0 },
+  {
+    id: 2,
+    name: "Shows",
+    kind: "series",
+    metadataSource: "tmdb",
+    isWritable: true,
+    createdAtMs: 0,
+  },
 ] satisfies (Partial<LibraryBody> & Record<string, unknown>)[];
 const twoLibraries: Answer = [200, { libraries: reached }];
 
@@ -77,7 +84,7 @@ function film(id: number, name: string): Entry {
     name,
     kind: "film",
     identificationState: "identified",
-    addedAt: id,
+    addedAtMs: id,
     letter: first >= "A" && first <= "Z" ? first : "#",
   };
 }

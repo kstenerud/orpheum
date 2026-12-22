@@ -65,7 +65,7 @@ func hashOf(content string) string {
 
 func observedRecord(path, content string) nodeproto.ScanRecord {
 	return nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-		Path: nodeproto.Path{Text: path}, SizeBytes: int64(len(content)), ModifiedAt: 1,
+		Path: nodeproto.Path{Text: path}, SizeBytes: int64(len(content)), ModifiedAtMs: 1,
 		Identity: nodeproto.Identity{
 			Scheme: "payload-v1", Anchor: "whole-file", PayloadHash: hashOf(content), PayloadBytes: 1,
 		},
@@ -315,7 +315,7 @@ func rootStateParams(nodeID int64) sqlcgen.GetRootStateParams {
 func sidecarRecord(path string, kind nodeproto.SidecarKind, body string) nodeproto.ScanRecord {
 	record := &nodeproto.Sidecar{
 		Path: nodeproto.Path{Text: path}, Kind: kind, SizeBytes: int64(len(body)),
-		ModifiedAt: 1,
+		ModifiedAtMs: 1,
 	}
 	if kind == nodeproto.SidecarNFO {
 		record.NFOBody = []byte(body)

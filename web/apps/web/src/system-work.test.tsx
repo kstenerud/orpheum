@@ -33,7 +33,7 @@ it("shows how many of each kind of job wait, since when, and what failed in the 
           {
             kind: "readThrough",
             queuedCount: 3,
-            oldestQueuedAt: 1_790_000_000_000,
+            oldestQueuedAtMs: 1_790_000_000_000,
             failedLastDayCount: 0,
           },
           { kind: "makeChunks", queuedCount: 0, failedLastDayCount: 2 },
@@ -56,7 +56,7 @@ it("shows what a machine is doing, and the faults the server saw in what it hold
           runningCount: 2,
           slotCount: 6,
           waitingCount: 1,
-          lastMovedAt: 1_790_000_000_000,
+          lastMovedAtMs: 1_790_000_000_000,
           brokenInvariantCount: 1,
           givenUpForLossesCount: 0,
         }}

@@ -294,7 +294,7 @@ func (service *Service) frameToTake(ctx context.Context, want wantedImage) (gath
 	}
 	image := &nodeproto.Artwork{
 		Shape: nodeproto.ShapeLandscape, SizeNames: fetchedSizes(nodeproto.ShapeLandscape), Video: &video,
-		FrameStreamIndex: picture.StreamIndex, FrameAtMs: probe.Format.DurationMs * frameAtPercent / 100,
+		FrameStreamIndex: picture.StreamIndex, FramePositionMs: probe.Format.DurationMs * frameAtPercent / 100,
 		IsFrameInterlaced: picture.Video.IsInterlaced(),
 	}
 	return gathered{image: image, nodeID: file.NodeID}, nil
@@ -350,7 +350,7 @@ func (service *Service) keepStill(
 	if made.Refusal == "" {
 		service.parts.Logger.InfoContext(ctx, "a frame still was taken",
 			slogx.EventKey, "frameStillTaken", "itemId", want.itemID, "jobId", want.job.ID,
-			"sourceRef", want.ref.SourceRef, "atMs", image.FrameAtMs, "sourceSha256", made.SourceSha256)
+			"sourceRef", want.ref.SourceRef, "atMs", image.FramePositionMs, "sourceSha256", made.SourceSha256)
 	}
 	return service.keep(ctx, want, made.SourceSha256, made)
 }

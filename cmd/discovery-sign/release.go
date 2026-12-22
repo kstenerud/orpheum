@@ -326,7 +326,8 @@ func (guide *guided) keepInGit(run releaseRun) {
 // tokenOf is the token in a registry's token answer.
 func tokenOf(body []byte) (string, error) {
 	var answer struct {
-		Token       string `json:"token"`
+		Token string `json:"token"`
+		// Wire name: the registry's own key, in its OAuth token answer.
 		AccessToken string `json:"access_token"` //nolint:tagliatelle // the registry's name
 	}
 	// A registry's answer is another system's (D458), with fields beside the token.

@@ -117,7 +117,7 @@ func TestQueueLooks_LooksOnceAtEachPictureCodedProgressive(t *testing.T) {
 		t.Fatalf("the sweep queued looks at %v; want the pictures coded progressive, %d and %d", queued, arkon, bellum)
 	}
 	arkonLook, bellumLook := bench.lookAt(arkon), bench.lookAt(bellum)
-	if arkonLook == nil || !arkonLook.LooksAtPixels || arkonLook.LengthMs != 100_000 || arkonLook.AtMs != 0 {
+	if arkonLook == nil || !arkonLook.LooksAtPixels || arkonLook.DurationMs != 100_000 || arkonLook.PositionMs != 0 {
 		t.Fatalf("the look sent %+v; want a look at the pixels of a 100 s film", arkonLook)
 	}
 

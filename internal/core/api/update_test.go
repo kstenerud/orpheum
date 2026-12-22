@@ -67,7 +67,7 @@ func TestUpdate_AnAdminIsToldTheFixPendingAndTheCommandThatInstallsIt(t *testing
 	}
 	command := "docker run --rm ghcr.io/example/orpheum:v0.3.3 install-script | sh"
 	if told, want := read(), (api.UpdateBody{
-		Version: "v0.3.1", Latest: "v0.3.3", Digest: "sha256:abc", CheckedAt: checked.UnixMilli(),
+		Version: "v0.3.1", Latest: "v0.3.3", Digest: "sha256:abc", CheckedAtMs: checked.UnixMilli(),
 		Security: &api.SecurityFixBody{Summary: "a sign-in could be guessed", FixedIn: "v0.3.2"},
 		Command:  command,
 	}); !reflect.DeepEqual(told, want) {

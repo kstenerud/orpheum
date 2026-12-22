@@ -74,9 +74,9 @@ function ProviderStatus(props: { readonly provider: Provider }): JSX.Element {
         <>
           {" "}
           {t("system.quota", { remaining: quota.remaining, allowed: quota.allowed })}
-          {quota.resetAt === undefined
+          {quota.resetAtMs === undefined
             ? null
-            : ` ${t("system.quotaResets", { at: dateTimeText(quota.resetAt, i18n.language) })}`}
+            : ` ${t("system.quotaResets", { at: dateTimeText(quota.resetAtMs, i18n.language) })}`}
         </>
       )}
       {waitUntil === undefined

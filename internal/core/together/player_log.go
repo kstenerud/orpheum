@@ -154,7 +154,7 @@ func (current *session) logCatchUp(
 		attributes = append(attributes, "by", "seek", "why", note.Why, "toMs", note.ToMs,
 			"behindMs", current.positionAt(now).Milliseconds()-note.PositionMs)
 		if note.AimedBy != "" {
-			attributes = append(attributes, "groupAtMs", note.GroupAtMs, "aheadForLoadMs", note.AheadForLoadMs,
+			attributes = append(attributes, "groupAtMs", note.GroupPositionMs, "aheadForLoadMs", note.AheadForLoadMs,
 				"aimedBy", note.AimedBy, "lastLoadMs", note.LastLoadMs, "loadsFaster", note.LoadsFaster)
 		}
 	}

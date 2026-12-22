@@ -103,9 +103,9 @@ const clientSettings: components["schemas"]["ClientSettingsBody"] = {
 
 /** What GET /needs-attention says when nothing needs an admin. */
 const nothingNeedsAttention: components["schemas"]["NeedsAttentionBody"] = {
-  copyRefusedAt: 0,
+  copyRefusedAtMs: 0,
   copyRefusedFrom: "",
-  rekeyEquivocatedAt: 0,
+  rekeyEquivocatedAtMs: 0,
   diskCount: 0,
   filmsWithoutSound: [],
   filmsWithoutSoundCount: 0,
@@ -114,13 +114,13 @@ const nothingNeedsAttention: components["schemas"]["NeedsAttentionBody"] = {
   rootCount: 0,
   seriesReadWrongly: [],
   seriesReadWronglyCount: 0,
-  stoodAsideAt: 0,
+  stoodAsideAtMs: 0,
   unreadCount: 0,
   waitingRootCount: 0,
 };
 
 /** A server with no newer release, as GET /system/update has it. */
-const noUpdate: components["schemas"]["UpdateBody"] = { checkedAt: 0, version: "dev" };
+const noUpdate: components["schemas"]["UpdateBody"] = { checkedAtMs: 0, version: "dev" };
 
 /**
  * What the shell reads as it starts (D476), made from what the walk serves for those reads apart,
@@ -395,7 +395,7 @@ export const anAdmin: WalkAnswers = {
       isModified: false,
       isImportant: true,
       section: "general",
-      setAt: 0,
+      setAtMs: 0,
     })),
   },
   // Settings' posters key: none of a person's own, Orpheum's in its place (D527 §1.3).
@@ -409,8 +409,8 @@ export const anAdmin: WalkAnswers = {
       kind: "make_chunks",
       error: "ffmpeg: Invalid data found",
       version: "v0.9.0",
-      firstAt: 1,
-      lastAt: 2,
+      firstAtMs: 1,
+      lastAtMs: 2,
       count: 2,
       isUnseen: false,
       report: `File ${String(fileId)}: play (make_chunks) failed`,
@@ -437,7 +437,7 @@ export const anAdmin: WalkAnswers = {
         metadataSource: "nfoThenTmdb",
         changeDetection: "watch",
         isWritable: true,
-        createdAt: 0,
+        createdAtMs: 0,
       },
     ],
   },
@@ -472,8 +472,8 @@ export const anAdmin: WalkAnswers = {
       id: 5 + at,
       name: at === 0 ? "Karl's laptop" : `Device ${String(at + 1)}`,
       platform: "web",
-      addedAt: 0,
-      lastUsedAt: 0,
+      addedAtMs: 0,
+      lastUsedAtMs: 0,
       isSignedIn: true,
       isByCode: false,
       isThisDevice: at === 0,
@@ -623,7 +623,7 @@ export function filmsLibrary(id: number, name: string): Record<string, unknown> 
     metadataSource: "nfoThenTmdb",
     changeDetection: "watch",
     isWritable: true,
-    createdAt: 0,
+    createdAtMs: 0,
   };
 }
 
@@ -649,8 +649,8 @@ export function devices(count: number): Record<string, unknown>[] {
     id: at + 1,
     name: `Device ${String(at + 1)}`,
     platform: "web",
-    addedAt: 0,
-    lastUsedAt: 0,
+    addedAtMs: 0,
+    lastUsedAtMs: 0,
     isSignedIn: true,
     isByCode: false,
     isThisDevice: at === 0,

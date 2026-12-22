@@ -8,5 +8,5 @@ import type { components } from "@orpheum/sdk/gen/api";
  * the page so the tray loads none of it.
  */
 export function hasCopyWarning(value: components["schemas"]["NeedsAttentionBody"]): boolean {
-  return value.copyRefusedAt > 0 || value.stoodAsideAt > 0 || value.rekeyEquivocatedAt > 0;
+  return value.copyRefusedAtMs > 0 || value.stoodAsideAtMs > 0 || value.rekeyEquivocatedAtMs > 0;
 }

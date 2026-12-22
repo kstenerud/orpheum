@@ -19,7 +19,7 @@ type SecretBody struct {
 	IsSet        bool   `json:"isSet"`
 	LastChars    string `doc:"An API key's last characters, secretLastCharsShown of them" json:"lastChars,omitempty"`
 	SetByUserID  *int64 `json:"setByUserId,omitempty"`
-	SetAt        int64  `json:"setAt,omitempty"`
+	SetAtMs      int64  `json:"setAtMs,omitempty"`
 	NeedsReentry bool   `doc:"Sealed under a key this server no longer has" json:"needsReentry"`
 }
 
@@ -79,7 +79,7 @@ func (server *Server) secretsListed(ctx context.Context, secretStore *secrets.St
 		output.Body.Secrets = append(output.Body.Secrets, SecretBody{
 			Name: saidValue(string(status.Name)), Description: definition.Description, IsSet: status.IsSet,
 			LastChars:   status.LastChars,
-			SetByUserID: status.SetByUserID, SetAt: status.SetAt, NeedsReentry: status.NeedsReentry,
+			SetByUserID: status.SetByUserID, SetAtMs: status.SetAt, NeedsReentry: status.NeedsReentry,
 		})
 	}
 	return output, nil

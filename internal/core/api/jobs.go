@@ -61,8 +61,8 @@ type JobBody struct {
 	// state). Absent once it runs.
 	WaitingOn    string `json:"waitingOn,omitempty"`
 	AttemptCount int64  `json:"attemptCount"`
-	CreatedAt    int64  `doc:"Unix milliseconds" json:"createdAt"`
-	FinishedAt   *int64 `doc:"Unix milliseconds" json:"finishedAt,omitempty"`
+	CreatedAtMs  int64  `doc:"Unix milliseconds" json:"createdAtMs"`
+	FinishedAtMs *int64 `doc:"Unix milliseconds" json:"finishedAtMs,omitempty"`
 	// Destination is what it needs that can be down, when known: "tmdbApi", "node:3" (D231 §5).
 	Destination string `json:"destination,omitempty"`
 	// WaitingFor is that destination while the job waits on it, down: the job view says "waiting
@@ -163,10 +163,10 @@ func (server *Server) listJobs(ctx context.Context, input *JobsInput) (*JobsOutp
 			State:   view.State, OnNode: view.OnNode, ProgressFraction: view.ProgressFraction,
 			Reason: view.Reason, LastFailure: view.LastFailure, WaitingOn: view.WaitingOn,
 			AttemptCount: view.AttemptCount,
-			CreatedAt:    view.CreatedAt.UnixMilli(), Destination: string(view.Destination),
+			CreatedAtMs:  view.CreatedAt.UnixMilli(), Destination: string(view.Destination),
 		}
 		if view.FinishedAt != nil {
-			body.FinishedAt = new(view.FinishedAt.UnixMilli())
+			body.FinishedAtMs = new(view.FinishedAt.UnixMilli())
 		}
 		if view.WaitingFor != nil {
 			waiting := destinationBody(*view.WaitingFor, nodeName)

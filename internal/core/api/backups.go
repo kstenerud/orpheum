@@ -17,7 +17,7 @@ import (
 type BackupBody struct {
 	Name      string `json:"name"`
 	SizeBytes int64  `json:"sizeBytes"`
-	MadeAt    int64  `doc:"Unix milliseconds" json:"madeAt"`
+	MadeAtMs  int64  `doc:"Unix milliseconds" json:"madeAtMs"`
 }
 
 // BackupsOutput lists the backups directory, newest first, and says where it is.
@@ -91,7 +91,7 @@ func (server *Server) backupsListed(ctx context.Context, dependencies *Dependenc
 	output.Body.Backups = make([]BackupBody, 0, len(files))
 	for _, file := range files {
 		output.Body.Backups = append(output.Body.Backups, BackupBody{
-			Name: file.Name, SizeBytes: file.SizeBytes, MadeAt: file.ModifiedAt.UnixMilli(),
+			Name: file.Name, SizeBytes: file.SizeBytes, MadeAtMs: file.ModifiedAt.UnixMilli(),
 		})
 	}
 	return output, nil

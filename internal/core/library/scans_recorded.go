@@ -66,5 +66,5 @@ func (scans *Scans) isInProgress(ctx context.Context, nodeID int64, named nodepr
 	if err != nil {
 		return false, fmt.Errorf("read scan %d: %w", named.ID, err)
 	}
-	return scan.NodeID == nodeID && scan.StartedAt == named.StartedAt, nil
+	return scan.NodeID == nodeID && scan.StartedAt == named.StartedAtMs, nil
 }

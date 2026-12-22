@@ -32,7 +32,7 @@ const details = {
       id: 4,
       hostNote: "Grandma",
       joinOrder: 4,
-      createdAt: Date.now(),
+      createdAtMs: Date.now(),
     },
   ],
 } as unknown as SessionDetails;

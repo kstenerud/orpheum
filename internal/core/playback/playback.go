@@ -214,9 +214,9 @@ type Started struct {
 	// Levelling is what brings the starting track's sound, played as it is, to the level (D226); each
 	// of its sounds says its own beside it (Tracks), which a player levels the sound it hears by.
 	Levelling decide.Levelling
-	// FileBitRateBps is the file's own average bit rate, by which a player playing it as it is
+	// FileBitRateKbps is the file's own average bit rate, by which a player playing it as it is
 	// measures its link from how fast its buffer grows (D247 §1); 0 when the probe has none.
-	FileBitRateBps int64
+	FileBitRateKbps int64
 	// OnLadder is where on its film's ladder the playback starts, its player moving along it by
 	// itself from there (D260); nil for a film not cut yet, or one that cannot be, which plays as
 	// Decision says.

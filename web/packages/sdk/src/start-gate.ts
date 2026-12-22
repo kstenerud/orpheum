@@ -185,7 +185,7 @@ export class StartGate {
   /** While any of these says so, the element is asked to play by its group, though it is paused. */
   readonly #askings = new Set<() => boolean>();
   /** Where the element's playback puts it as it starts, in seconds, until a seek (startsAt). */
-  #startsAtSeconds: number | undefined = undefined;
+  #startPositionSeconds: number | undefined = undefined;
 
   constructor(media: GatedMedia) {
     this.#media = media;
@@ -287,17 +287,20 @@ export class StartGate {
    * 4.4 s in played from 0:00 for a fifth of a second, CI, 2026-12-14). Returns the end of it.
    */
   startsAt(positionSeconds: number): () => void {
-    this.#startsAtSeconds = positionSeconds;
+    this.#startPositionSeconds = positionSeconds;
     return () => {
-      if (this.#startsAtSeconds === positionSeconds) {
-        this.#startsAtSeconds = undefined;
+      if (this.#startPositionSeconds === positionSeconds) {
+        this.#startPositionSeconds = undefined;
       }
     };
   }
 
   /** Whether the element stands before where its playback is still to put it (startsAt). */
   #isBeforeItsStart(): boolean {
-    return this.#startsAtSeconds !== undefined && this.#media.currentTime < this.#startsAtSeconds;
+    return (
+      this.#startPositionSeconds !== undefined &&
+      this.#media.currentTime < this.#startPositionSeconds
+    );
   }
 
   #isFollowing(): boolean {
@@ -382,7 +385,7 @@ export class StartGate {
     const isThePlayers = this.#isNextSeekThePlayers;
     this.#isNextSeekThePlayers = false;
     this.#wait = undefined;
-    this.#startsAtSeconds = undefined;
+    this.#startPositionSeconds = undefined;
     const media = this.#media;
     if (
       isThePlayers ||

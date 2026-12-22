@@ -200,7 +200,7 @@ func TestTrakt_APersonLinksTheirOwnAccountAndUnlinkRevokesIt(t *testing.T) {
 	var link api.TraktLinkBody
 	if err := json.Unmarshal([]byte(started.body), &link); err != nil || started.status != http.StatusOK ||
 		link.State != "pending" || link.UserCode != "ABCD1234" ||
-		link.VerificationURL != "https://trakt.tv/activate" || link.ExpiresAt == nil {
+		link.VerificationURL != "https://trakt.tv/activate" || link.ExpiresAtMs == 0 {
 		t.Fatalf("POST /me/trakt/link = %d %s; want pending with the code and its address", started.status,
 			started.body)
 	}

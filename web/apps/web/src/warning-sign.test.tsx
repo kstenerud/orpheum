@@ -83,7 +83,7 @@ it("marks a title that cannot be played now with an icon over its poster, no con
     name: "Metropolis",
     identificationState: "identified",
     libraryId: 1,
-    addedAt: 1,
+    addedAtMs: 1,
     unavailable: { reason: "nodeAway", nodeName: "nas" },
   } as unknown as Entry;
   mounted = await mountAs(true, <PosterGrid kind="film" entries={[entry]} />);

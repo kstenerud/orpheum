@@ -430,15 +430,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
             kind: "",
             error: "no frame",
             version: "",
-            firstAt: 0,
-            lastAt: 0,
+            firstAtMs: 0,
+            lastAtMs: 0,
             count: 1,
             isUnseen: true,
             report: "File 7: play failed",
           },
         ],
       },
-      "PUT /failed-files/looked-at": { lookedAt: 1 },
+      "PUT /failed-files/looked-at": { lookedAtMs: 1 },
     };
     let isLookedAt = false;
     let readsAfterTheLook = 0;

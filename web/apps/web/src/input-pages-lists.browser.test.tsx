@@ -181,7 +181,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
                 name: "Metropolis",
                 year: 1995,
                 identificationState: "identified",
-                addedAt: 1,
+                addedAtMs: 1,
               },
               {
                 id: 102,
@@ -189,7 +189,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
                 name: "Metropols",
                 year: 2001,
                 identificationState: "identified",
-                addedAt: 2,
+                addedAtMs: 2,
               },
             ],
             nextCursor: "",

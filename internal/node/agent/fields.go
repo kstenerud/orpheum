@@ -53,7 +53,7 @@ func (agent *Agent) sampleFields(ctx context.Context, command nodeproto.SampleFi
 	}
 	defer done()
 	if command.LooksAtPixels {
-		looked, lookErr := agent.workers.FieldSampler.LookAtFields(ctx, film, command.StreamIndex, command.LengthMs)
+		looked, lookErr := agent.workers.FieldSampler.LookAtFields(ctx, film, command.StreamIndex, command.DurationMs)
 		if stall := stallOf(lookErr); stall != nil {
 			return nodeproto.FieldsSampled{Stall: stall}
 		}
@@ -62,7 +62,7 @@ func (agent *Agent) sampleFields(ctx context.Context, command nodeproto.SampleFi
 		}
 		return looked
 	}
-	fieldOrder, err := agent.workers.FieldSampler.SampleFieldsAt(ctx, film, command.StreamIndex, command.AtMs)
+	fieldOrder, err := agent.workers.FieldSampler.SampleFieldsAt(ctx, film, command.StreamIndex, command.PositionMs)
 	if err != nil {
 		return nodeproto.FieldsSampled{Failure: err.Error()}
 	}

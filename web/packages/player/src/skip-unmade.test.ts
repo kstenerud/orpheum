@@ -291,7 +291,7 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
     loadLevel: number,
   ): {
     readonly hls: LoadingHls;
-    readonly givenUpAtSeconds: number[];
+    readonly givenUpPositionSeconds: number[];
     readonly failures: PlaybackFailure[];
     readonly skipped: SkippedStretch[];
   } {
@@ -304,11 +304,11 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
       media: video,
     });
     const asHls = hls as unknown as Hls;
-    const givenUpAtSeconds: number[] = [];
+    const givenUpPositionSeconds: number[] = [];
     const quality = {
       canGiveUpLoading: () => hls.loadLevel > 0,
       giveUpLoading: (loadingPositionSeconds: number) => {
-        givenUpAtSeconds.push(loadingPositionSeconds);
+        givenUpPositionSeconds.push(loadingPositionSeconds);
       },
     };
     const failures: PlaybackFailure[] = [];
@@ -321,19 +321,22 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
         skipped.push(stretch);
       }
     });
-    return { hls, givenUpAtSeconds, failures, skipped };
+    return { hls, givenUpPositionSeconds, failures, skipped };
   }
 
   it("gives the copy up for the twin rather than stepping over it, as file 17099's was", () => {
-    const { hls, givenUpAtSeconds, failures, skipped } = givingUp(2520, 1);
+    const { hls, givenUpPositionSeconds, failures, skipped } = givingUp(2520, 1);
     cannotMake(hls, 1100, { level: 1, isFatal: true });
-    expect([givenUpAtSeconds, hls.stops, skipped, failures]).toEqual([[2520], 0, [], []]);
+    expect([givenUpPositionSeconds, hls.stops, skipped, failures]).toEqual([[2520], 0, [], []]);
   });
 
   it("steps over a chunk of the twin: an encode the core cannot make is the file's fault", () => {
-    const { hls, givenUpAtSeconds, skipped } = givingUp(2529.8, 0);
+    const { hls, givenUpPositionSeconds, skipped } = givingUp(2529.8, 0);
     cannotMake(hls, 1100, { level: 0 });
-    expect([givenUpAtSeconds, skipped]).toEqual([[], [{ fromMs: 2_530_000, toMs: 2_532_300 }]]);
+    expect([givenUpPositionSeconds, skipped]).toEqual([
+      [],
+      [{ fromMs: 2_530_000, toMs: 2_532_300 }],
+    ]);
   });
 });
 

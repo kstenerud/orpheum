@@ -135,7 +135,28 @@ type record struct {
 	// read the bytes as Ed25519; proof.ParseKey, the one reader of a typed key, reads it.
 	PublicKey   []byte `json:"publicKey"`
 	Fingerprint string `json:"fingerprint"`
-	PairedAt    int64  `json:"pairedAt"`
+	PairedAtMs  int64  `json:"pairedAtMs"`
+}
+
+// UnmarshalJSON reads the state file as it is written, or as a core before this one wrote it, its
+// pairing's time as pairedAt (D783 §7): the next write keeps it as pairedAtMs. The older reading goes
+// after one release.
+func (kept *record) UnmarshalJSON(data []byte) error {
+	type written record
+	var read struct {
+		written
+		PairedAt json.RawMessage `json:"pairedAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read the own relay's state: %w", err)
+	}
+	if len(read.PairedAt) > 0 && read.PairedAtMs == 0 {
+		if err := strictjson.Unmarshal(read.PairedAt, &read.PairedAtMs); err != nil {
+			return fmt.Errorf("read the own relay's pairedAt: %w", err)
+		}
+	}
+	*kept = record(read.written)
+	return nil
 }
 
 // Service is the core's own relay: the pairing, the credentials made from its secret, and the
@@ -212,7 +233,7 @@ func (service *Service) PairWith(ctx context.Context, address, typedCode string,
 	}
 	kept := record{
 		Address: dialled.String(), Household: paired.Household, PublicKey: paired.PublicKey.Encoding(),
-		Fingerprint: paired.FingerprintText, PairedAt: service.parts.Clock.Now().Unix(),
+		Fingerprint: paired.FingerprintText, PairedAtMs: service.parts.Clock.Now().Unix(),
 	}
 	contents, err := json.MarshalIndent(kept, "", "  ")
 	if err != nil {
@@ -273,7 +294,7 @@ func (service *Service) Standing() Standing {
 	}
 	return Standing{
 		IsPaired: true, Address: service.paired.Address, Fingerprint: service.paired.Fingerprint,
-		PairedAt: time.Unix(service.paired.PairedAt, 0).UTC(), Test: service.test, TestedAt: service.testedAt,
+		PairedAt: time.Unix(service.paired.PairedAtMs, 0).UTC(), Test: service.test, TestedAt: service.testedAt,
 	}
 }
 

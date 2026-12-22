@@ -27,7 +27,7 @@ it("shows what the server and each node used, and each hour beside what it was d
         summaries: [
           {
             ...core,
-            since: 1_790_000_000_000,
+            firstMinuteAtMs: 1_790_000_000_000,
             cpuPercent: 2.5,
             busiestCpuPercent: 12,
             heldBytes: 150_000_000,
@@ -36,7 +36,7 @@ it("shows what the server and each node used, and each hour beside what it was d
           },
           {
             ...nas,
-            since: 1_790_000_000_000,
+            firstMinuteAtMs: 1_790_000_000_000,
             heldBytes: 900_000_000,
             cacheBytes: 3_000_000_000,
             peakBytes: 1_200_000_000,
@@ -45,7 +45,7 @@ it("shows what the server and each node used, and each hour beside what it was d
         hours: [
           {
             ...core,
-            start: 1_790_000_000_000,
+            hourStartAtMs: 1_790_000_000_000,
             cpuPercent: 2.5,
             busiestCpuPercent: 12,
             heldBytes: 150_000_000,
@@ -56,7 +56,7 @@ it("shows what the server and each node used, and each hour beside what it was d
           },
           {
             ...nas,
-            start: 1_790_000_000_000,
+            hourStartAtMs: 1_790_000_000_000,
             cpuPercent: 310,
             busiestCpuPercent: 395.5,
             heldBytes: 900_000_000,

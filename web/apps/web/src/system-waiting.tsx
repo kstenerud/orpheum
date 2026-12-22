@@ -185,7 +185,7 @@ function WaitingRoot(props: {
           path: root.rootPath,
           library: root.libraryName,
           count: root.fileCount,
-          since: dateTimeText(root.waitingAt, i18n.language),
+          since: dateTimeText(root.waitingAtMs, i18n.language),
           reason: root.reason,
         })}
       </p>

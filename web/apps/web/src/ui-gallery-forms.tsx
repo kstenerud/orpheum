@@ -141,7 +141,7 @@ function GalleryNumbers(): JSX.Element {
     isModified: value !== galleryNumberStart,
     minimum: min,
     maximum: max,
-    setAt: 0,
+    setAtMs: 0,
     startingValue: galleryNumberStart,
     value,
   };

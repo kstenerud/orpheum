@@ -35,8 +35,8 @@ type householdRecord struct {
 	PairingKey []byte `json:"pairingKey"`
 	// Code is the pairing code open, or "" when none is: a code is cleared once it pairs.
 	Code string `json:"code,omitempty"`
-	// CodeExpiresAt is when Code stops pairing, in Unix milliseconds.
-	CodeExpiresAt int64 `json:"codeExpiresAt,omitempty"`
+	// CodeExpiresAtMs is when Code stops pairing, in Unix milliseconds.
+	CodeExpiresAtMs int64 `json:"codeExpiresAtMs,omitempty"`
 	// Cores are the cores paired, one a household (D604 §5).
 	Cores []pairedCore `json:"cores"`
 }
@@ -46,8 +46,51 @@ type householdRecord struct {
 type pairedCore struct {
 	Household string `json:"household"`
 	Secret    string `json:"secret"`
-	// PairedAt is when the core paired, in Unix milliseconds.
-	PairedAt int64 `json:"pairedAt"`
+	// PairedAtMs is when the core paired, in Unix milliseconds.
+	PairedAtMs int64 `json:"pairedAtMs"`
+}
+
+// UnmarshalJSON reads the record as it is written, or as a relay before this one wrote it, its
+// code's expiry as codeExpiresAt (D783 §7): the next write keeps it as codeExpiresAtMs. The older
+// reading goes after one release.
+func (record *householdRecord) UnmarshalJSON(data []byte) error {
+	type written householdRecord
+	var read struct {
+		written
+		CodeExpiresAt *int64 `json:"codeExpiresAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read the relay's record: %w", err)
+	}
+	*record = householdRecord(read.written)
+	record.CodeExpiresAtMs = writtenOrOlder(record.CodeExpiresAtMs, read.CodeExpiresAt)
+	return nil
+}
+
+// UnmarshalJSON reads a paired core as it is written, or as a relay before this one wrote it, its
+// pairing's time as pairedAt (D783 §7): the next write keeps it as pairedAtMs. The older reading goes
+// after one release.
+func (core *pairedCore) UnmarshalJSON(data []byte) error {
+	type written pairedCore
+	var read struct {
+		written
+		PairedAt *int64 `json:"pairedAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a paired core: %w", err)
+	}
+	*core = pairedCore(read.written)
+	core.PairedAtMs = writtenOrOlder(core.PairedAtMs, read.PairedAt)
+	return nil
+}
+
+// writtenOrOlder is an instant as it is written, or, when it is not, as a relay before this one wrote
+// it under its older key (D783 §7).
+func writtenOrOlder(writtenMs int64, olderMs *int64) int64 {
+	if writtenMs == 0 && olderMs != nil {
+		return *olderMs
+	}
+	return writtenMs
 }
 
 // stateStore is a household relay's state directory.
@@ -182,7 +225,7 @@ func IssueCode(stateDirectory string, wall clock.Clock, random io.Reader) (Pairi
 			return err
 		}
 		expires := wall.Now().Add(relaypair.CodeLifetime)
-		record.CodeExpiresAt = expires.UnixMilli()
+		record.CodeExpiresAtMs = expires.UnixMilli()
 		if writeErr := store.write(record); writeErr != nil {
 			return writeErr
 		}

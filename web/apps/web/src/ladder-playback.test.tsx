@@ -147,7 +147,7 @@ describe("a film on its ladder handed to AirPlay and back (D473, D523)", () => {
         "DELETE /airplay/grants": [200, { revoked: 1 }],
         "POST /airplay/grants": [
           201,
-          { masterPath: soundsGrantPath, expiresAt: "2026-11-19T12:00:00Z" },
+          { masterPath: soundsGrantPath, expiresAtMs: Date.UTC(2026, 10, 19, 12, 0) },
         ],
       },
       heard,

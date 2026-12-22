@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -27,8 +26,8 @@ type TraktLinkBody struct {
 	UserCode string `json:"userCode,omitempty"`
 	// VerificationURL is trakt.tv's address to enter the code at, while pending.
 	VerificationURL string `json:"verificationUrl,omitempty"`
-	// ExpiresAt is when the code expires, while pending.
-	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	// ExpiresAtMs is when the code expires, in Unix milliseconds, while pending.
+	ExpiresAtMs int64 `json:"expiresAtMs,omitempty"`
 	// AccountName is the linked Trakt account's name.
 	AccountName string `json:"accountName,omitempty"`
 	// Failure is why a link failed: denied at trakt.tv, accountLimit (the account has as many
@@ -200,8 +199,7 @@ func traktLinkBody(state trakt.State) TraktLinkBody {
 		HistoryOffer: state.HistoryOffer,
 	}
 	if !state.ExpiresAt.IsZero() {
-		expiresAt := state.ExpiresAt.UTC()
-		body.ExpiresAt = &expiresAt
+		body.ExpiresAtMs = state.ExpiresAt.UnixMilli()
 	}
 	return body
 }

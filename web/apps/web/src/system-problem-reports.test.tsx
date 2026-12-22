@@ -28,7 +28,7 @@ afterEach(() => {
 const report = {
   id: 4,
   userName: "dan",
-  madeAt: 1_790_000_000_000,
+  madeAtMs: 1_790_000_000_000,
   version: "0.9.0",
   words: "the sound drifts",
 };

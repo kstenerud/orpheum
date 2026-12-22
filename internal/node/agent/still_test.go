@@ -61,7 +61,7 @@ func TestAgent_TakesAStillFromTheVideoTheCoreNamedAndReEncodesIt(t *testing.T) {
 				Video: &nodeproto.BytesFile{
 					RootPath: root.Path(), Path: []byte(name), PayloadHash: nodetest.PayloadHashHex(t, "a video "+name),
 				},
-				FrameStreamIndex: 1, FrameAtMs: 90_000,
+				FrameStreamIndex: 1, FramePositionMs: 90_000,
 			})},
 		}
 		return onlyImage(t, testutil.Receive(t, core.artwork, "the artwork answer"))
@@ -106,7 +106,7 @@ func TestAgent_AStillIsLoggedByItsJobAndItsVideosPathOnlyAtDebug(t *testing.T) {
 				Video: &nodeproto.BytesFile{
 					RootPath: root.Path(), Path: []byte(name), PayloadHash: nodetest.PayloadHashHex(t, "a video"),
 				},
-				FrameStreamIndex: 1, FrameAtMs: 90_000,
+				FrameStreamIndex: 1, FramePositionMs: 90_000,
 			})},
 		}
 		onlyImage(t, testutil.Receive(t, core.artwork, "the artwork answer"))

@@ -209,7 +209,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
   it("says until when each waiting link lets its person in (D346)", async () => {
     hostSession();
     const expiresAt = Date.UTC(2026, 9, 26, 21, 40);
-    const waiting = { id: 4, hostNote: "Grandma", expiresAt };
+    const waiting = { id: 4, hostNote: "Grandma", expiresAtMs: expiresAt };
     const services = servedBy(
       {
         ...theSheetsDevices,
@@ -234,7 +234,7 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     try {
       hostSession();
       const createdAt = Date.UTC(2026, 9, 26, 20, 40);
-      const waiting = { id: 4, hostNote: "Grandma", createdAt };
+      const waiting = { id: 4, hostNote: "Grandma", createdAtMs: createdAt };
       const services = servedBy(
         {
           ...theSheetsDevices,

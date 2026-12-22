@@ -222,7 +222,7 @@ func TestIdentification_AnItemsOwnFailureIsShownOnItsPagesAndARefreshTriesAgain(
 	harness.ambiguousTitle(t)
 	storetest.ExecRaw(t, harness.databasePath,
 		`INSERT INTO fetch_failure (item_id, failure, failed_at_ms) VALUES (10, 'TMDB answered 500 five times', 1234)`)
-	const failure = `"fetchFailure":{"failure":"TMDB answered 500 five times","failedAt":1234}`
+	const failure = `"fetchFailure":{"failure":"TMDB answered 500 five times","failedAtMs":1234}`
 	for _, path := range []string{"/items?identification=ambiguous&limit=500", "/items/10"} {
 		if shown := harness.do(t, http.MethodGet, path, admin, nil); !strings.Contains(shown.body, failure) {
 			t.Errorf("GET %s = %d %s; want its failure and when (D231 section 4)", path, shown.status, shown.body)
@@ -233,7 +233,7 @@ func TestIdentification_AnItemsOwnFailureIsShownOnItsPagesAndARefreshTriesAgain(
 		t.Fatalf("try again = %d %s", tried.status, tried.body)
 	}
 	shown := harness.do(t, http.MethodGet, "/items/10", admin, nil)
-	if strings.Contains(shown.body, "fetchFailure") || !strings.Contains(shown.body, `"refreshRequestedAt":5678`) {
+	if strings.Contains(shown.body, "fetchFailure") || !strings.Contains(shown.body, `"refreshRequestedAtMs":5678`) {
 		t.Errorf("after try again: %s; want the failure cleared and the request shown as waiting", shown.body)
 	}
 }
@@ -290,7 +290,7 @@ func TestIdentification_AProviderNotAnsweringSaysSinceWhenAndTheNextCheck(t *tes
 	answer := harness.do(t, http.MethodPost, "/items/10/match", admin,
 		map[string]string{"provider": "tmdb", "providerId": "2"})
 	since, next := harness.clock.Now().UnixMilli(), harness.clock.Now().Add(30*time.Second).UnixMilli()
-	want := fmt.Sprintf(`"detail":{"reason":"unavailable","notAnsweringAt":%d,"nextCheckAt":%d}`, since, next)
+	want := fmt.Sprintf(`"detail":{"reason":"unavailable","notAnsweringAtMs":%d,"nextCheckAtMs":%d}`, since, next)
 	if answer.status != http.StatusServiceUnavailable || !strings.Contains(answer.body, want) {
 		t.Errorf("a match while TMDB is down = %d %s; want %s", answer.status, answer.body, want)
 	}
@@ -309,7 +309,7 @@ func TestIdentification_ARefreshWhileTMDBIsDownSaysWhatItWaitsFor(t *testing.T) 
 	}
 	harness.queue.Park(t.Context(), jobs.Parking{Destination: jobs.DestinationTMDBAPI, Reason: "unreachable"})
 	refreshed := harness.do(t, http.MethodPost, "/items/10/refresh", admin, nil)
-	want := fmt.Sprintf(`"waitingFor":{"destination":"tmdbApi","name":"TMDB","reason":"unreachable","downAt":%d`,
+	want := fmt.Sprintf(`"waitingFor":{"destination":"tmdbApi","name":"TMDB","reason":"unreachable","downAtMs":%d`,
 		harness.clock.Now().UnixMilli())
 	if refreshed.status != http.StatusAccepted || !strings.Contains(refreshed.body, want) {
 		t.Errorf("a refresh while TMDB is down = %d %s; want %s", refreshed.status, refreshed.body, want)

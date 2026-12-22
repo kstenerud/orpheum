@@ -88,7 +88,7 @@ type StartPlaybackInput struct {
 		// start's point, which its window chooses the chunk around (D628 §6), and the log says it: a
 		// film whose audio track was changed three minutes in started again from its beginning, and
 		// the log said only resumePositionMs=0 (staging, 2026-10-26).
-		StartsAtMs *int64 `doc:"Where the page starts this playback, in ms, where it knows the place: the start's point, which its window chooses the chunk around; absent where it starts at the resume position" json:"startsAtMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		StartPositionMs *int64 `doc:"Where the page starts this playback, in ms, where it knows the place: the start's point, which its window chooses the chunk around; absent where it starts at the resume position" json:"startPositionMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
 		StartWindowBody
 	}
 	ClientFacts
@@ -299,7 +299,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		HasGivenUpOwnPicture: input.Body.HasGivenUpOwnPicture, IsWebAudioLate: input.Body.IsWebAudioLate,
 		IsNetworkLimited: input.Body.IsNetworkLimited, IsAheadForUpNext: input.Body.Cause == causeUpNext,
 		StartBehindMs: input.Body.StartBehindMs, StartAheadMs: input.Body.StartAheadMs,
-		StartPointMs: input.Body.StartsAtMs, // The page's own place, where it knows one (D633).
+		StartPointMs: input.Body.StartPositionMs, // The page's own place, where it knows one (D633).
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, request)
 	times.decided = dependencies.Clock.Now()
@@ -310,8 +310,8 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		"isWebAudioLate", input.Body.IsWebAudioLate, "networkKind", input.Body.NetworkKind,
 		"isNetworkLimited", input.Body.IsNetworkLimited,
 	}
-	if input.Body.StartsAtMs != nil {
-		who = append(who, "pageStartsAtMs", *input.Body.StartsAtMs)
+	if input.Body.StartPositionMs != nil {
+		who = append(who, "pageStartsAtMs", *input.Body.StartPositionMs)
 	}
 	if unreadable, isUnreadable := errors.AsType[*library.UnreadableError](err); isUnreadable {
 		server.logPlaybackRefused(ctx, who, err)
@@ -545,7 +545,7 @@ func startedOutput(started playback.Started) *StartPlaybackOutput {
 			output.Body.URL = output.Body.OnLadder.URL
 		}
 	}
-	output.Body.FileBitRateKbps = started.FileBitRateBps / 1000
+	output.Body.FileBitRateKbps = started.FileBitRateKbps
 	output.Body.IsOriginalWaitingForTheLink = started.IsOriginalWaitingForTheLink
 	output.Body.Subtitles = subtitleTracks(started)
 	output.Body.AudioTracks = make([]AudioTrackBody, 0, len(started.AudioTracks))

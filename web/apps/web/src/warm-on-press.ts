@@ -28,7 +28,7 @@ export function useWarmsUpOnPress(
     if (played === undefined || !isWarmed(played.fileId)) {
       return;
     }
-    const { fileId, itemId, startsAtMs } = played;
+    const { fileId, itemId, startPositionMs } = played;
     // The press's time, for the warm-up to stand aside where the Play page the press opened asked
     // first, its code loaded before this one's (Watching.warmUp).
     const pressedMs = performance.now();
@@ -38,7 +38,7 @@ export function useWarmsUpOnPress(
         isOverWebrtc,
         itemId,
         pressedMs,
-        startsAtMs,
+        startPositionMs,
       });
     });
   };
@@ -52,12 +52,16 @@ function playedOnPress(event: MouseEvent<HTMLElement>):
   | {
       readonly fileId: number;
       readonly itemId: number | undefined;
-      readonly startsAtMs: number | undefined;
+      readonly startPositionMs: number | undefined;
     }
   | undefined {
   const route = routeOnPress(event);
   return route?.screen === "play" && route.start.kind !== "at"
-    ? { fileId: route.fileId, itemId: route.itemId, startsAtMs: startPositionMsOf(route.start) }
+    ? {
+        fileId: route.fileId,
+        itemId: route.itemId,
+        startPositionMs: startPositionMsOf(route.start),
+      }
     : undefined;
 }
 

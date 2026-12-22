@@ -122,7 +122,7 @@ func (bench *copiesBench) read(fileID int64, sha256 string, modifiedAt int64) {
 	if named := sent.HashWhole.File.FileID; named != fileID {
 		bench.t.Errorf("file %d's read names file %d to the node; want its own id", fileID, named)
 	}
-	answer := nodeproto.WholeHash{SHA256: sha256, SizeBytes: 100, ModifiedAt: modifiedAt}
+	answer := nodeproto.WholeHash{SHA256: sha256, SizeBytes: 100, ModifiedAtMs: modifiedAt}
 	if err := bench.deliver(job, answer); err != nil {
 		bench.t.Fatal(err)
 	}
@@ -281,11 +281,11 @@ func TestCopies_AWholeReadThatFailedKeepsTheVersionItFailedOn(t *testing.T) {
 			"SELECT coalesce(failure, 'none'), coalesce(failed_on_version, 'none') FROM whole_file_hash "+
 				"WHERE file_id = "+itoa(bench.first)), "; ")
 	}
-	answer(nodeproto.WholeHash{SizeBytes: 100, ModifiedAt: 5, Failure: "the disk went away"})
+	answer(nodeproto.WholeHash{SizeBytes: 100, ModifiedAtMs: 5, Failure: "the disk went away"})
 	if got := kept(); got != "the disk went away|v0.9.0" {
 		t.Errorf("after a failed whole read the file's hash row = %s; want the failure on v0.9.0", got)
 	}
-	answer(nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAt: 5})
+	answer(nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAtMs: 5})
 	if got := kept(); got != "none|none" {
 		t.Errorf("after a whole read that succeeded the file's hash row = %s; want no failure and no version", got)
 	}
@@ -400,7 +400,7 @@ func TestCopies_AWholeReadTheCoreNoLongerHoldsIsKeptAndNotAskedAgain(t *testing.
 		sent.HashWhole.File.PayloadHash = payloadHash
 		err := exchanges.Deliver(t.Context(), bench.nodeID, nodeproto.Result{
 			JobID: fileID, AttemptToken: "an attempt from before the restart", Work: &sent.Work,
-			WholeHash: &nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAt: 5},
+			WholeHash: &nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAtMs: 5},
 		})
 		if err != nil {
 			t.Fatal(err)

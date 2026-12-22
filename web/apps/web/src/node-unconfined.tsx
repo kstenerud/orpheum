@@ -43,7 +43,7 @@ export function NodeUnconfinedLeave(props: {
         <output>
           {t("system.unconfined.given", {
             by: leave.acceptedBy,
-            at: dateTimeText(leave.acceptedAt, i18n.language),
+            at: dateTimeText(leave.acceptedAtMs, i18n.language),
           })}
         </output>
       </p>

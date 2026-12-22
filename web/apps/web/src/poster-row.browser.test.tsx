@@ -31,7 +31,7 @@ function film(id: number): Entry {
     name: `Film ${String(id)}`,
     kind: "film",
     identificationState: "identified",
-    addedAt: id,
+    addedAtMs: id,
   };
 }
 

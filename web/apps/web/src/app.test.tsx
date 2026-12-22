@@ -52,7 +52,7 @@ import {
 const backgroundAnswers: Answers = {
   "GET /libraries": [200, { libraries: [] }],
   // An admin's shell asks what it knows of an update (security-update-note.tsx): none pending.
-  "GET /system/update": [200, { version: "v0.3.1", checkedAt: 0 }],
+  "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
   // And, on Needs attention, the failures themselves (unknown-failures.tsx): none.
   "GET /unknown-failures": [200, { at: 0, kinds: [], startId: "a start" }],
   "GET /client-settings": [

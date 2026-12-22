@@ -59,7 +59,7 @@ const twoListed: WalkAnswers = {
         metadataSource: "nfoThenTmdb",
         changeDetection: "watch",
         isWritable: true,
-        createdAt: 0,
+        createdAtMs: 0,
       },
     ],
   },

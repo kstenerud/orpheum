@@ -335,7 +335,7 @@ export class DriftCorrector {
     const ratio = this.#loadSpeed.ratio();
     this.#media.dispatchEvent(new Event(catchUpSeekEvent));
     this.#seek(targetMs, "catchUp", {
-      groupAtMs: Math.round(toMs),
+      groupPositionMs: Math.round(toMs),
       aheadForLoadMs: Math.round(aim.aheadForLoadMs),
       aimedBy: aim.aimedBy,
       lastLoadMs: Math.round(this.#lastLoadMs),

@@ -24,9 +24,9 @@ func TestStatus_TheLastIsKeptAndTheNodeHeard(t *testing.T) {
 	harness := newFixture(t, time.Millisecond)
 	reply := harness.hello(t, nodeproto.Hello{Name: "local"})
 	for _, sentAt := range []int64{7, 8} {
-		harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAt: sentAt})
+		harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAtMs: sentAt})
 	}
-	if facts, _ := harness.service.Facts("local"); facts.Status == nil || facts.Status.SentAt != 8 {
+	if facts, _ := harness.service.Facts("local"); facts.Status == nil || facts.Status.SentAtMs != 8 {
 		t.Errorf("the status kept in memory is %+v, want the last one posted", facts.Status)
 	}
 	if heard, ever := harness.service.LastHeard("local"); !ever || !heard.Equal(harness.clock.Now()) {
@@ -38,7 +38,7 @@ func TestStatus_ABodyThatIsNotAStatusIsRefused(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Millisecond)
 	reply := harness.hello(t, nodeproto.Hello{Name: "local"})
-	response := harness.post(t, nodeproto.PathStatus, reply.NodeID, strings.NewReader(`{"sentAt":"soon"}`))
+	response := harness.post(t, nodeproto.PathStatus, reply.NodeID, strings.NewReader(`{"sentAtMs":"soon"}`))
 	if response.status != http.StatusBadRequest || !strings.Contains(string(response.body), "a status is JSON") {
 		t.Errorf("a status that is not one: %d %q, want a 400 saying why", response.status, response.body)
 	}

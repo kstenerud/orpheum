@@ -33,9 +33,9 @@ const noDiscovery = [
     issuer: "",
     published: [],
     probe: [],
-    claimExpiresAt: 0,
-    lastHeartbeatAt: 0,
-    portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+    claimExpiresAtMs: 0,
+    lastHeartbeatAtMs: 0,
+    portMapping: { isWanted: false, checkedAtMs: 0, mappings: [], problems: [] },
   },
 ] as const;
 
@@ -69,7 +69,7 @@ const connected: SystemNode = {
   ffmpegSha256: "0123456789abcdef",
   uid: 1000,
   gid: 1000,
-  lastHeardAt: 1_790_000_000_000,
+  lastHeardAtMs: 1_790_000_000_000,
   confinement: [{ mechanism: "seccomp", isInForce: false, causeCode: "kernelWithout" }],
   hardware: {
     gpus: [{ devicePath: "/dev/dri/renderD128", driver: "i915" }],
@@ -97,7 +97,7 @@ function report(node: SystemNode): SystemReport {
       },
       host: { platform: "linux/amd64", kernel: "6.12.107" },
       goVersion: "go1.26.1",
-      startedAt: 1_790_000_000_000,
+      startedAtMs: 1_790_000_000_000,
       wrongLinkSecretsLastHour: 0,
       isMultipathTcpOn: false,
       addressAtHome: { address: "", origin: "", isGuessDoubted: false },
@@ -124,7 +124,7 @@ function report(node: SystemNode): SystemReport {
 
 async function shown(
   node: SystemNode,
-  update: object = { version: "dev", checkedAt: 0 },
+  update: object = { version: "dev", checkedAtMs: 0 },
   network: readonly [number, object] = noNetworkSettings,
 ): Promise<string> {
   mounted = await mount(
@@ -162,7 +162,7 @@ it("the System page says how many links did not work in the last hour (D778 §2)
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
-        "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+        "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         "GET /system/network": noNetworkSettings,
       }),
     ),
@@ -386,7 +386,7 @@ it("the System page says a machine that stopped answering is silent, and when it
     isServersBuild: false,
     uid: 0,
     gid: 0,
-    lastHeardAt: 1_790_000_000_000,
+    lastHeardAtMs: 1_790_000_000_000,
     confinement: [],
     disks: [],
     devices: [],
@@ -439,7 +439,7 @@ it("the System page says a newer release is available and how to take it (D450 �
     latest: "v0.3.3",
     command: "docker run --rm ghcr.io/kstenerud/orpheum:v0.3.3 install-script | sh",
     installRoute: "omv",
-    checkedAt: 1_793_000_000_000,
+    checkedAtMs: 1_793_000_000_000,
   });
   const shownPage = mounted;
   await settleUntil(
@@ -474,8 +474,8 @@ it("the System page says what is not answering, and each outside service's limit
     destination: "tmdbApi",
     name: "TMDB",
     reason: "unreachable",
-    downAt: 1_790_000_000_000,
-    nextCheckAt: 1_790_000_480_000,
+    downAtMs: 1_790_000_000_000,
+    nextCheckAtMs: 1_790_000_480_000,
     isChecking: false,
   };
   mounted = await mount(
@@ -488,7 +488,7 @@ it("the System page says what is not answering, and each outside service's limit
         "GET /config/unused": [200, { unusedSettings: [] }],
         "GET /filing-reports": [200, { reports: [] }],
         "GET /system/discovery": noDiscovery,
-        "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+        "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         "GET /system/network": noNetworkSettings,
         "GET /system": [
           200,
@@ -539,12 +539,12 @@ it("the System page says what is not answering, and each outside service's limit
 });
 
 it("the System page says when the public name's certificate expires, or that there is none yet (D243 §6)", async () => {
-  const withCertificate = async (expiresAt?: number): Promise<string> => {
+  const withCertificate = async (expiresAtMs?: number): Promise<string> => {
     const shownReport = report(connected);
     shownReport.server.certificate =
-      expiresAt === undefined
+      expiresAtMs === undefined
         ? { name: "media.orpheum-app.com" }
-        : { name: "media.orpheum-app.com", expiresAt };
+        : { name: "media.orpheum-app.com", expiresAtMs };
     mounted = await mount(
       withServices(
         <System />,
@@ -556,7 +556,7 @@ it("the System page says when the public name's certificate expires, or that the
           "GET /config/unused": [200, { unusedSettings: [] }],
           "GET /filing-reports": [200, { reports: [] }],
           "GET /system/discovery": noDiscovery,
-          "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
           "GET /system/network": noNetworkSettings,
         }),
       ),
@@ -585,7 +585,7 @@ it("the System page notes a machine whose kernel has MPTCP on, and says nothing 
           "GET /config/unused": [200, { unusedSettings: [] }],
           "GET /filing-reports": [200, { reports: [] }],
           "GET /system/discovery": noDiscovery,
-          "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
           "GET /system/network": noNetworkSettings,
         }),
       ),
@@ -647,7 +647,7 @@ it("the System page's first read carries what its sections read, so it asks for 
         {
           "GET /system": systemPage,
           "GET /system/discovery": noDiscovery,
-          "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         },
         heard,
       ),

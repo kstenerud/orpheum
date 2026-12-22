@@ -30,9 +30,9 @@ type PairingRequestInput struct {
 // when the code stops working.
 type PairingOutput struct {
 	Body struct {
-		Secret    string `json:"secret"`
-		Code      string `json:"code"`
-		ExpiresAt int64  `doc:"Unix milliseconds" json:"expiresAt"`
+		Secret      string `json:"secret"`
+		Code        string `json:"code"`
+		ExpiresAtMs int64  `doc:"Unix milliseconds" json:"expiresAtMs"`
 	}
 }
 
@@ -156,7 +156,8 @@ func (server *Server) requestPairing(ctx context.Context, input *PairingRequestI
 		return nil, server.authError(ctx, "make a pairing", err)
 	}
 	output := &PairingOutput{}
-	output.Body.Secret, output.Body.Code, output.Body.ExpiresAt = asked.Secret, asked.Code, asked.ExpiresAt.UnixMilli()
+	output.Body.Secret, output.Body.Code = asked.Secret, asked.Code
+	output.Body.ExpiresAtMs = asked.ExpiresAt.UnixMilli()
 	return output, nil
 }
 

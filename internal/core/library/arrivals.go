@@ -41,13 +41,15 @@ type arrival struct {
 func (ingester *Ingester) isSettled(key arrivalKey, listed *nodeproto.Listed, nowMs int64) bool {
 	interval := scanStableInterval.Milliseconds()
 	earlier, isNoted := ingester.arrivals[key]
-	isUnchanged := isNoted && earlier.sizeBytes == listed.SizeBytes && earlier.modifiedAt == listed.ModifiedAt
-	if nowMs-listed.ModifiedAt >= interval || (isUnchanged && nowMs-earlier.listedAtMs >= interval) {
+	isUnchanged := isNoted && earlier.sizeBytes == listed.SizeBytes && earlier.modifiedAt == listed.ModifiedAtMs
+	if nowMs-listed.ModifiedAtMs >= interval || (isUnchanged && nowMs-earlier.listedAtMs >= interval) {
 		delete(ingester.arrivals, key)
 		return true
 	}
 	if !isUnchanged {
-		ingester.arrivals[key] = arrival{sizeBytes: listed.SizeBytes, modifiedAt: listed.ModifiedAt, listedAtMs: nowMs}
+		ingester.arrivals[key] = arrival{
+			sizeBytes: listed.SizeBytes, modifiedAt: listed.ModifiedAtMs, listedAtMs: nowMs,
+		}
 	}
 	return false
 }

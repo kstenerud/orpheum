@@ -36,7 +36,7 @@ func TestFromBuildInfo_IsTheTagOrDevAndTheCommitAndWhetherTheTreeWasModified(t *
 			t.Errorf("%s: %q, want %q", step.name, got, step.want)
 		}
 	}
-	if got := FromBuildInfo(recorded("v1.2.0", commit, when)).CommittedAt; got != 1_790_510_400_000 {
+	if got := FromBuildInfo(recorded("v1.2.0", commit, when)).CommittedAtMs; got != 1_790_510_400_000 {
 		t.Errorf("the commit's time = %d, want 2026-09-27 12:00 UTC in milliseconds", got)
 	}
 }

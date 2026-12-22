@@ -20,7 +20,7 @@ type ResourceUseProcess struct {
 // ResourceUseSummaryBody is one process's figures over every minute kept.
 type ResourceUseSummaryBody struct {
 	ResourceUseProcess
-	Since int64 `doc:"Unix milliseconds of its first minute kept" json:"since"`
+	FirstMinuteAtMs int64 `doc:"Unix milliseconds of its first minute kept" json:"firstMinuteAtMs"`
 	// CPUPercent and BusiestCPUPercent are absent until a minute has its CPU time.
 	CPUPercent        *float64 `doc:"Its CPU time over its time, in percent of one core" json:"cpuPercent,omitempty"`
 	BusiestCPUPercent *float64 `doc:"Its busiest minute's, in percent of one core" json:"busiestCpuPercent,omitempty"`
@@ -32,7 +32,7 @@ type ResourceUseSummaryBody struct {
 // ResourceUseHourBody is one process's figures over one hour, beside what it was doing.
 type ResourceUseHourBody struct {
 	ResourceUseProcess
-	Start int64 `doc:"Unix milliseconds of the hour's start" json:"start"`
+	HourStartAtMs int64 `doc:"Unix milliseconds of the hour's start" json:"hourStartAtMs"`
 	// CPUPercent and BusiestCPUPercent are absent when no minute of the hour has its CPU time.
 	CPUPercent        *float64 `doc:"Its CPU time over the hour, in percent of one core" json:"cpuPercent,omitempty"`
 	BusiestCPUPercent *float64 `doc:"Its busiest minute's, in percent of one core" json:"busiestCpuPercent,omitempty"`
@@ -84,7 +84,7 @@ func (server *Server) resourceUse(ctx context.Context, dependencies *Dependencie
 	output.Body.Summaries = make([]ResourceUseSummaryBody, 0, len(report.Summaries))
 	for _, summary := range report.Summaries {
 		body := ResourceUseSummaryBody{
-			ResourceUseProcess: processBody(summary.Process), Since: summary.Since.UnixMilli(),
+			ResourceUseProcess: processBody(summary.Process), FirstMinuteAtMs: summary.Since.UnixMilli(),
 			HeldBytes: summary.HeldBytes, CacheBytes: summary.CacheBytes, PeakBytes: summary.PeakBytes,
 		}
 		if summary.HasCPU {
@@ -95,7 +95,7 @@ func (server *Server) resourceUse(ctx context.Context, dependencies *Dependencie
 	output.Body.Hours = make([]ResourceUseHourBody, 0, len(report.Hours))
 	for _, hour := range report.Hours {
 		body := ResourceUseHourBody{
-			ResourceUseProcess: processBody(hour.Process), Start: hour.Start.UnixMilli(),
+			ResourceUseProcess: processBody(hour.Process), HourStartAtMs: hour.Start.UnixMilli(),
 			HeldBytes: hour.HeldBytes, CacheBytes: hour.CacheBytes, PeakBytes: hour.PeakBytes,
 			Plays: hour.Plays, Running: saidKeys(hour.Running),
 		}

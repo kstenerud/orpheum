@@ -51,8 +51,8 @@ type List struct {
 // ScanOf names the core's scan a listing or an examining is part of: its id in cache.db, and when it
 // started, which tells it from a scan of the same id after cache.db was discarded (D231 §3).
 type ScanOf struct {
-	ID        int64 `json:"id"`
-	StartedAt int64 `json:"startedAt"`
+	ID          int64 `json:"id"`
+	StartedAtMs int64 `json:"startedAtMs"`
 }
 
 // Listing is a listing's answer: scanBegin with the root's facts, then a record for every entry,
@@ -72,10 +72,10 @@ type Listing struct {
 
 // Listed is an entry a listing found.
 type Listed struct {
-	Path        Path  `json:"path"`
-	IsDirectory bool  `json:"isDirectory"`
-	SizeBytes   int64 `json:"sizeBytes"`
-	ModifiedAt  int64 `json:"modifiedAt"`
+	Path         Path  `json:"path"`
+	IsDirectory  bool  `json:"isDirectory"`
+	SizeBytes    int64 `json:"sizeBytes"`
+	ModifiedAtMs int64 `json:"modifiedAtMs"`
 	// FilesystemDevice is the device number of the filesystem the entry is on.
 	FilesystemDevice uint64 `json:"filesystemDevice"`
 	// Inode is the entry's inode on that filesystem, 0 where the platform gives none: with the

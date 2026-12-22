@@ -41,10 +41,10 @@ const (
 // Sidecar is a file beside the media that is not media: an NFO, a subtitle or an image. The core
 // files it as attached to its video (schema.md, attached).
 type Sidecar struct {
-	Path       Path        `json:"path"`
-	Kind       SidecarKind `json:"kind"`
-	SizeBytes  int64       `json:"sizeBytes"`
-	ModifiedAt int64       `json:"modifiedAt"`
+	Path         Path        `json:"path"`
+	Kind         SidecarKind `json:"kind"`
+	SizeBytes    int64       `json:"sizeBytes"`
+	ModifiedAtMs int64       `json:"modifiedAtMs"`
 	// NFOBody is the file's bytes, for an NFO only, and bounded: a larger NFO is an error record.
 	NFOBody []byte `json:"nfoBody,omitempty"`
 	// Identity is a subtitle's payload hash (D179): a text file is hashed whole, so a changed
@@ -73,8 +73,8 @@ type ChangedWhileListed struct {
 // core marks a node silent when none arrives for a while (cut-a §4, liveness); silence is only ever
 // read as silence (D34).
 type Status struct {
-	// SentAt is when the node sent it, by the node's clock, in Unix milliseconds.
-	SentAt int64 `json:"sentAt"`
+	// SentAtMs is when the node sent it, by the node's clock, in Unix milliseconds.
+	SentAtMs int64 `json:"sentAtMs"`
 	// PreparedUsage is what the node's prepared directory holds against its budget, absent when the
 	// node has none (D217 §5).
 	PreparedUsage *PreparedUsage `json:"preparedUsage,omitempty"`
@@ -223,9 +223,9 @@ func (path Path) Bytes() []byte {
 
 // Observed is a file the node enumerated, probed and hashed.
 type Observed struct {
-	Path       Path  `json:"path"`
-	SizeBytes  int64 `json:"sizeBytes"`
-	ModifiedAt int64 `json:"modifiedAt"`
+	Path         Path  `json:"path"`
+	SizeBytes    int64 `json:"sizeBytes"`
+	ModifiedAtMs int64 `json:"modifiedAtMs"`
 	// Identity is the payload hash (D179): its scheme, what it was anchored on, the SHA-256 in
 	// hex and the payload's length.
 	Identity Identity `json:"identity"`

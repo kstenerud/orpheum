@@ -186,7 +186,7 @@ func (world *jobsWorld) addFilms(first, count int) {
 		path := fmt.Sprintf("Film %03d (2001).mkv", number)
 		sum := sha256.Sum256([]byte(path))
 		records = append(records, nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-			Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAt: 1,
+			Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAtMs: 1,
 			Identity: nodeproto.Identity{
 				Scheme: "payload-v1", Anchor: "whole-file", PayloadHash: hex.EncodeToString(sum[:]),
 			},

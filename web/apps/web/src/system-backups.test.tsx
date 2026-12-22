@@ -27,7 +27,7 @@ afterEach(() => {
 const made = {
   name: "backup-20261003T120000Z.tar.gz",
   sizeBytes: 2_500_000,
-  madeAt: 1_790_000_000_000,
+  madeAtMs: 1_790_000_000_000,
 };
 
 it("asks for a backup now, the key only when asked, and lists the backup once made (D242 §5, D243 §11)", async () => {

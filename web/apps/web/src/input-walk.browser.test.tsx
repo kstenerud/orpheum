@@ -227,7 +227,7 @@ function seriesListServices(count: number): Services {
             kind: "series",
             metadataSource: "tmdb",
             isWritable: true,
-            createdAt: 0,
+            createdAtMs: 0,
           },
         ],
       },

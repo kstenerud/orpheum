@@ -57,7 +57,7 @@ func (service *Service) startOnLadderInto(
 ) error {
 	var err error
 	started.OnLadder, started.NotOnLadderBecause, err = service.startOnLadder(ctx, holder, request, playback,
-		started.ResumePositionMs, started.FileBitRateBps/1000)
+		started.ResumePositionMs, started.FileBitRateKbps)
 	if err != nil {
 		return err
 	}

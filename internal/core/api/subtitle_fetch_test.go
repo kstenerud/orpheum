@@ -209,7 +209,7 @@ func TestSubtitleCandidates_SayWhyInTheProvidersTerms(t *testing.T) {
 		opensubtitles.ErrNoLogin:      `"reason":"noLogin"`,
 		opensubtitles.ErrLoginRefused: `"reason":"loginRefused"`,
 		fmt.Errorf("opensubtitles: %w: status 503", outbound.ErrUnavailable): `"reason":"unavailable"`,
-		&providers.QuotaSpentError{ResetAt: resetAt}:                         `"downloadsResetAt":1790661600000`,
+		&providers.QuotaSpentError{ResetAt: resetAt}:                         `"downloadsResetAtMs":1790661600000`,
 		&outbound.RateLimitedError{Provider: "OpenSubtitles", RetryAfter: 2 * time.Second}: `"message":` +
 			`"OpenSubtitles asks us to wait","detail":{"retryAfterMs":2000}`,
 	} {
@@ -380,11 +380,11 @@ func fetchGerman(t *testing.T, harness testHarness, user string) int64 {
 	var fetched struct {
 		FetchedSubtitleID  int64 `json:"fetchedSubtitleId"`
 		RemainingDownloads int   `json:"remainingDownloads"`
-		DownloadsResetAt   int64 `json:"downloadsResetAt"`
+		DownloadsResetAtMs int64 `json:"downloadsResetAtMs"`
 	}
 	if err := json.Unmarshal([]byte(answer.body), &fetched); err != nil || answer.status != http.StatusOK ||
 		fetched.FetchedSubtitleID == 0 || fetched.RemainingDownloads != 19 ||
-		fetched.DownloadsResetAt != resetAt.UnixMilli() {
+		fetched.DownloadsResetAtMs != resetAt.UnixMilli() {
 		t.Fatalf("POST /files/2/subtitles = %d %s; want the new track and what is left", answer.status, answer.body)
 	}
 	return fetched.FetchedSubtitleID

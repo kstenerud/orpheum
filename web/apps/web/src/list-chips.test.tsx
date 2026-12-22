@@ -62,7 +62,7 @@ const metropolis: Entry = {
   name: "Metropolis",
   kind: "film",
   identificationState: "identified",
-  addedAt: 1,
+  addedAtMs: 1,
 };
 const titles: Answer = [200, { items: [metropolis] }];
 

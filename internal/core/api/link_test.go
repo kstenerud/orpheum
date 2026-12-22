@@ -86,17 +86,17 @@ func TestPerson_TheAdminSeesAndEndsAPersonsOwnLink(t *testing.T) {
 	}))
 	id := harness.accountNamed(t, admin, "partner").ID
 	path := fmt.Sprintf("/users/%d", id)
-	if page := harness.personPage(t, admin, path); page.Body.OwnLinkExpiresAt <= harness.clock.Now().UnixMilli() {
-		t.Errorf("the person's page says their own link ends at %d; want a time to come", page.Body.OwnLinkExpiresAt)
+	if page := harness.personPage(t, admin, path); page.Body.OwnLinkExpiresAtMs <= harness.clock.Now().UnixMilli() {
+		t.Errorf("the person's page says their own link ends at %d; want a time to come", page.Body.OwnLinkExpiresAtMs)
 	}
 	wantError(t, harness.do(t, http.MethodDelete, path+"/own-link", partner, nil), http.StatusForbidden,
 		api.CodeForbidden)
 	if ended := harness.do(t, http.MethodDelete, path+"/own-link", admin, nil); ended.status != http.StatusNoContent {
 		t.Fatalf("DELETE %s/own-link = %d %s", path, ended.status, ended.body)
 	}
-	if page := harness.personPage(t, admin, path); page.Body.OwnLinkExpiresAt != 0 {
+	if page := harness.personPage(t, admin, path); page.Body.OwnLinkExpiresAtMs != 0 {
 		t.Errorf("after it ended, the person's page says their own link ends at %d; want none",
-			page.Body.OwnLinkExpiresAt)
+			page.Body.OwnLinkExpiresAtMs)
 	}
 	if me := harness.do(t, http.MethodGet, "/me", partner, nil); me.status != http.StatusOK {
 		t.Errorf("ending their own link signed the person out: GET /me = %d", me.status)
@@ -131,7 +131,7 @@ func TestOwnLink_IsTheLinkThePersonRegisteredBy(t *testing.T) {
 	if err := json.Unmarshal([]byte(read.body), &own.Body); err != nil || read.status != http.StatusOK {
 		t.Fatalf("GET /me/own-link = %d %s", read.status, read.body)
 	}
-	if own.Body.Secret != invitation.Link.Secret || own.Body.ExpiresAt <= harness.clock.Now().UnixMilli() {
+	if own.Body.Secret != invitation.Link.Secret || own.Body.ExpiresAtMs <= harness.clock.Now().UnixMilli() {
 		t.Errorf("the partner's own link is %+v; want the invitation's secret, alive", own.Body)
 	}
 	if want := harness.httpServer.URL + "/s#" + invitation.Link.Secret; own.Body.Link != want {

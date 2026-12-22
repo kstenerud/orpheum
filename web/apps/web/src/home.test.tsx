@@ -20,7 +20,7 @@ import { IsAdminContext } from "./is-admin.ts";
 
 /** A film or series as a list sends it. */
 function entry(id: number, name: string): Record<string, unknown> {
-  return { id, name, identificationState: "identified", libraryId: 1, addedAt: id };
+  return { id, name, identificationState: "identified", libraryId: 1, addedAtMs: id };
 }
 
 describe("home (the owner, 2026-10-25)", () => {

@@ -159,7 +159,7 @@ func lookOf() nodeproto.Command {
 	return nodeproto.Command{Work: nodeproto.Work{
 		Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{
 			Video:         nodeproto.BytesFile{RootPath: "/media", Path: []byte("Film.mkv")},
-			LooksAtPixels: true, LengthMs: 600_000,
+			LooksAtPixels: true, DurationMs: 600_000,
 		},
 	}}
 }

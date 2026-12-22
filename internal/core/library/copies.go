@@ -257,7 +257,7 @@ func (copies *Copies) take(ctx context.Context, fileID int64, answer nodeproto.W
 	}
 	err = copies.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertWholeFileHash(ctx, sqlcgen.UpsertWholeFileHashParams{
-			FileID: fileID, Sha256: sha256, SizeBytes: &answer.SizeBytes, ModifiedAtMs: &answer.ModifiedAt,
+			FileID: fileID, Sha256: sha256, SizeBytes: &answer.SizeBytes, ModifiedAtMs: &answer.ModifiedAtMs,
 			Failure: ptr.NilIfZero(answer.Failure), FailedOnVersion: failedOnVersion,
 			HashedAtMs: copies.parts.Clock.Now().UnixMilli(),
 		})

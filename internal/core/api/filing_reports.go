@@ -48,9 +48,9 @@ type FilingReportsOutputBody struct {
 
 // FilingReportEntryBody is one report in the list.
 type FilingReportEntryBody struct {
-	Name      string `json:"name"`
-	SizeBytes int64  `json:"sizeBytes"`
-	WrittenAt int64  `doc:"Unix milliseconds" json:"writtenAt"`
+	Name        string `json:"name"`
+	SizeBytes   int64  `json:"sizeBytes"`
+	WrittenAtMs int64  `doc:"Unix milliseconds" json:"writtenAtMs"`
 }
 
 // FilingReportInput names a report.
@@ -134,7 +134,7 @@ func (server *Server) filingReportsPage(
 	output.Body.Reports = make([]FilingReportEntryBody, 0, len(listed))
 	for _, report := range listed {
 		output.Body.Reports = append(output.Body.Reports, FilingReportEntryBody{
-			Name: report.Name, SizeBytes: report.SizeBytes, WrittenAt: report.WrittenAt.UnixMilli(),
+			Name: report.Name, SizeBytes: report.SizeBytes, WrittenAtMs: report.WrittenAt.UnixMilli(),
 		})
 	}
 	return output, nil

@@ -57,7 +57,7 @@ const making: Job = {
   progressFraction: 0.4,
   reason: "someone is waiting to watch it",
   attemptCount: 1,
-  createdAt: 1,
+  createdAtMs: 1,
 };
 
 const lookedUp: Job = {
@@ -68,8 +68,8 @@ const lookedUp: Job = {
   reason: "a new title",
   lastFailure: "TMDB did not answer",
   attemptCount: 3,
-  createdAt: 1,
-  finishedAt: 2,
+  createdAtMs: 1,
+  finishedAtMs: 2,
 };
 
 let mounted: Mounted | undefined;
@@ -140,7 +140,7 @@ describe("the job view", () => {
         destination: "tmdbApi",
         name: "TMDB",
         reason: "the key is not set",
-        downAt: 1_790_000_000_000,
+        downAtMs: 1_790_000_000_000,
         isChecking: false,
       },
     };
@@ -167,14 +167,14 @@ describe("the job view", () => {
       state: "queued",
       reason: "a new title",
       attemptCount: 0,
-      createdAt: 1,
+      createdAtMs: 1,
       destination: "tmdbApi",
       waitingFor: {
         destination: "tmdbApi",
         name: "TMDB",
         reason: "unreachable",
-        downAt: 1_790_000_000_000,
-        nextCheckAt: 1_790_000_480_000,
+        downAtMs: 1_790_000_000_000,
+        nextCheckAtMs: 1_790_000_480_000,
         isChecking: false,
       },
     };
@@ -187,7 +187,7 @@ describe("the job view", () => {
         destination: "node:1",
         name: "node local",
         reason: "not connected",
-        downAt: 1_790_000_000_000,
+        downAtMs: 1_790_000_000_000,
         isChecking: false,
       },
     };
@@ -233,8 +233,8 @@ describe("the job view", () => {
   it("lists running then waiting jobs first, folds the ended ones by day, and filters by state and kind", async () => {
     const at = (day: number, hour: number): number => new Date(2026, 10, day, hour).getTime();
     const waiting: Job = { ...making, id: 1, state: "queued" };
-    const doneToday: Job = { ...lookedUp, id: 2, state: "done", finishedAt: at(4, 10) };
-    const failedYesterday: Job = { ...lookedUp, id: 3, finishedAt: at(3, 22) };
+    const doneToday: Job = { ...lookedUp, id: 2, state: "done", finishedAtMs: at(4, 10) };
+    const failedYesterday: Job = { ...lookedUp, id: 3, finishedAtMs: at(3, 22) };
     const scannedYesterday: Job = {
       id: 6,
       kind: "scan",
@@ -242,8 +242,8 @@ describe("the job view", () => {
       state: "done",
       reason: "a folder changed",
       attemptCount: 1,
-      createdAt: 1,
-      finishedAt: at(3, 9),
+      createdAtMs: 1,
+      finishedAtMs: at(3, 9),
     };
     const jobs = [doneToday, waiting, failedYesterday, making, scannedYesterday];
     mounted = await mount(
@@ -289,8 +289,8 @@ describe("the job view", () => {
   it("says in Needs you how many jobs failed, leading to the ended ones with State set to Failed (pages-spec-3)", async () => {
     expect(parseRoute("/jobs", "?state=failed")).toEqual({ screen: "jobs", isFailedOnly: true });
     expect(routeHref({ screen: "jobs", isFailedOnly: true })).toBe("/jobs?state=failed");
-    const failed: Job = { ...lookedUp, id: 3, finishedAt: 2 };
-    const done: Job = { ...lookedUp, id: 2, state: "done", finishedAt: 1 };
+    const failed: Job = { ...lookedUp, id: 3, finishedAtMs: 2 };
+    const done: Job = { ...lookedUp, id: 2, state: "done", finishedAtMs: 1 };
     const failing = { kind: "workFailing", isProblem: true, count: 4, windowHours: 24 };
     const services = servedBy({
       "GET /needs-attention": [
@@ -321,7 +321,12 @@ describe("the job view", () => {
 
 describe("each kind of job", () => {
   it("names what it works on: a scan's listing its scan, its reading the batch, a run its store", () => {
-    const started = { state: "running", reason: "a scan", attemptCount: 1, createdAt: 1 } as const;
+    const started = {
+      state: "running",
+      reason: "a scan",
+      attemptCount: 1,
+      createdAtMs: 1,
+    } as const;
     const scanning: Job = { ...started, id: 6, kind: "scan", scanId: 4 };
     const examining: Job = { ...started, id: 7, kind: "examine", scanBatchId: 9 };
     const making: Job = { ...started, id: 8, kind: "makeChunks", chunkStoreId: 3 };
@@ -335,7 +340,7 @@ describe("each kind of job", () => {
       state: "queued",
       reason: "an admin asked for a backup now",
       attemptCount: 0,
-      createdAt: 1,
+      createdAtMs: 1,
     };
     mounted = await mount(
       withServices(
@@ -357,7 +362,7 @@ describe("each kind of job", () => {
       state: "queued",
       reason: "finds the intro and credits a season's episodes share",
       attemptCount: 0,
-      createdAt: 1,
+      createdAtMs: 1,
     };
     mounted = await mount(
       withServices(

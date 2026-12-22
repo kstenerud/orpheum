@@ -72,11 +72,11 @@ export function absoluteOf(url: string, base: string = globalThis.location.href)
  */
 function chunksOf(playlist: Playlist): {
   readonly init: string | undefined;
-  readonly chunks: readonly { readonly url: string; readonly startsAtSeconds: number }[];
+  readonly chunks: readonly { readonly url: string; readonly startPositionSeconds: number }[];
 } {
-  const chunks: { url: string; startsAtSeconds: number }[] = [];
+  const chunks: { url: string; startPositionSeconds: number }[] = [];
   let init: string | undefined = undefined;
-  let startsAtSeconds = 0;
+  let startPositionSeconds = 0;
   let lengthSeconds: number | undefined = undefined;
   for (const line of playlist.text.split("\n").map((each) => each.trim())) {
     const length = /^#EXTINF:([\d.]+)/u.exec(line)?.[1];
@@ -84,8 +84,8 @@ function chunksOf(playlist: Playlist): {
     if (length !== undefined) {
       lengthSeconds = Number(length);
     } else if (line !== "" && !line.startsWith("#") && lengthSeconds !== undefined) {
-      chunks.push({ url: line, startsAtSeconds });
-      startsAtSeconds += lengthSeconds;
+      chunks.push({ url: line, startPositionSeconds });
+      startPositionSeconds += lengthSeconds;
       lengthSeconds = undefined;
     }
   }
@@ -101,7 +101,7 @@ export function firstLoadsOf(playlist: Playlist, positionSeconds: number): reado
   const { init, chunks } = chunksOf(playlist);
   // A point at a chunk's very start is that chunk's, as hls.js reads it (D626).
   const chunk =
-    chunks.findLast((each) => each.startsAtSeconds <= positionSeconds + startSlackSeconds) ??
+    chunks.findLast((each) => each.startPositionSeconds <= positionSeconds + startSlackSeconds) ??
     chunks[0];
   if (chunk === undefined) {
     return [];

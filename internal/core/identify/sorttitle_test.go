@@ -145,7 +145,7 @@ func TestPass_ASortTitleDroppedFromTheNFOIsForgotten(t *testing.T) {
 	lib.scan(videoRecord("The Gold Rush (1925).mkv"), videoRecord("Tango (2000).mkv"), videoRecord("Mabel (1981).mkv"),
 		withSortTitle)
 	without := nfoRecord("The Gold Rush (1925).nfo", "<movie><title>The Gold Rush</title><year>1925</year></movie>")
-	without.Sidecar.ModifiedAt = 2
+	without.Sidecar.ModifiedAtMs = 2
 	lib.scan(videoRecord("The Gold Rush (1925).mkv"), videoRecord("Tango (2000).mkv"), videoRecord("Mabel (1981).mkv"),
 		without)
 	// In German "The" is no article, so the name alone keys The Gold Rush under T, after Tango.

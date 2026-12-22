@@ -26,7 +26,7 @@ const metropolis: Entry = {
   kind: "film",
   year: 1995,
   identificationState: "identified",
-  addedAt: 1,
+  addedAtMs: 1,
 };
 
 describe("a poster card's translations", () => {

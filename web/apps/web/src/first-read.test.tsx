@@ -47,7 +47,7 @@ const home = {
   continueWatching: [],
   nextUp: [],
   newestFilms: [
-    { id: 7, name: "Metropolis", identificationState: "identified", libraryId: 1, addedAt: 7 },
+    { id: 7, name: "Metropolis", identificationState: "identified", libraryId: 1, addedAtMs: 7 },
   ],
   newestSeries: [],
 };

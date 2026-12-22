@@ -77,7 +77,7 @@ func (bench *scanBench) handedListing() nodeproto.List {
 	}
 	bench.hand()
 	sent := *bench.sent.commands[len(bench.sent.commands)-1].List
-	if sent.Scan.ID == 0 || sent.Scan.StartedAt == 0 {
+	if sent.Scan.ID == 0 || sent.Scan.StartedAtMs == 0 {
 		bench.t.Fatalf("the listing sent names scan %+v, want the scan in progress", sent.Scan)
 	}
 	return sent
@@ -106,7 +106,7 @@ func TestScans_AListingAndAnExaminingAreRecordedByTheScanTheyName(t *testing.T) 
 		nodeID int64
 		scan   nodeproto.ScanOf
 	}{
-		{"of a scan started at another time", bench.nodeID, nodeproto.ScanOf{ID: sent.Scan.ID, StartedAt: 1}},
+		{"of a scan started at another time", bench.nodeID, nodeproto.ScanOf{ID: sent.Scan.ID, StartedAtMs: 1}},
 		{"from another node", bench.nodeID + 1, sent.Scan},
 	}
 	for _, stranger := range strangers {
@@ -141,7 +141,7 @@ func examineRecordedByItsScan(t *testing.T, bench *scanBench, scan nodeproto.Sca
 		}
 	}
 	otherScan := examine
-	otherScan.Scan.StartedAt = 1
+	otherScan.Scan.StartedAtMs = 1
 	if err := bench.scans.RecordExamined(ctx, bench.nodeID, examinedOf(otherScan)); err != nil || !bench.isScanning() {
 		t.Errorf("what was read for a scan started at another time was taken (%v)", err)
 	}
@@ -179,7 +179,7 @@ func TestScans_AListingItsRecorderDeclinesIsNotTakenByItsJob(t *testing.T) {
 	bench := newScanBench(t)
 	sent := bench.handedListing()
 	job := bench.jobs.last(t, jobs.KindScan)
-	stale := listingFor(sent, nodeproto.ScanOf{ID: sent.Scan.ID, StartedAt: 1})
+	stale := listingFor(sent, nodeproto.ScanOf{ID: sent.Scan.ID, StartedAtMs: 1})
 	if err := bench.scans.RecordListing(t.Context(), bench.nodeID, stale); err != nil {
 		t.Fatal(err)
 	}

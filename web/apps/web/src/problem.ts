@@ -66,7 +66,7 @@ export function unavailableText(
     readonly reason: string;
     readonly nodeName: string;
     readonly path?: string;
-    readonly unavailableAt?: number;
+    readonly unavailableAtMs?: number;
   },
   isAdmin: boolean,
 ): string {
@@ -76,9 +76,9 @@ export function unavailableText(
       : t("problem.mediaForViewer.unavailable");
   }
   const since =
-    detail.unavailableAt === undefined
+    detail.unavailableAtMs === undefined
       ? ""
-      : t("problem.sinceWhen", { since: dateTimeText(detail.unavailableAt, i18n.language) });
+      : t("problem.sinceWhen", { since: dateTimeText(detail.unavailableAtMs, i18n.language) });
   return t(`problem.mediaReason.${camelKey(detail.reason)}`, {
     node: detail.nodeName,
     path: detail.path ?? "",
@@ -170,15 +170,17 @@ export function providerProblemText(t: TFunction, cause: unknown, reasons: strin
       // A host not answering says since when, and when it is next looked at (D231 §12).
       const when = {
         since:
-          detail.notAnsweringAt === undefined
+          detail.notAnsweringAtMs === undefined
             ? ""
-            : t("problem.sinceWhen", { since: dateTimeText(detail.notAnsweringAt, i18n.language) }),
+            : t("problem.sinceWhen", {
+                since: dateTimeText(detail.notAnsweringAtMs, i18n.language),
+              }),
         next:
-          detail.nextCheckAt === undefined
+          detail.nextCheckAtMs === undefined
             ? ""
-            : t("problem.nextCheck", { at: dateTimeText(detail.nextCheckAt, i18n.language) }),
+            : t("problem.nextCheck", { at: dateTimeText(detail.nextCheckAtMs, i18n.language) }),
       };
-      const key = camelKey(detail.reason) + (detail.notAnsweringAt === undefined ? "" : "Since");
+      const key = camelKey(detail.reason) + (detail.notAnsweringAtMs === undefined ? "" : "Since");
       return t(`${reasons}.${key}`, {
         ...when,
         defaultValue: t(`problem.providerReason.${key}`, {

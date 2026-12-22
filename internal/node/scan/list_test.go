@@ -70,7 +70,7 @@ func TestList_ListsEveryEntryWithItsStatAndReadsNoFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if arkon.SizeBytes != int64(len("arkon")) || arkon.ModifiedAt != info.ModTime().UnixMilli() ||
+	if arkon.SizeBytes != int64(len("arkon")) || arkon.ModifiedAtMs != info.ModTime().UnixMilli() ||
 		arkon.FilesystemDevice == 0 {
 		t.Errorf("listed %+v, want its size, modified time and device", arkon)
 	}

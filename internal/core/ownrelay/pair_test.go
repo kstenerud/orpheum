@@ -168,13 +168,13 @@ func keptSecret(t *testing.T, stateDir, household string) string {
 		t.Fatal(err)
 	}
 	var state struct {
-		PairingKey    []byte `json:"pairingKey"`
-		Code          string `json:"code"`
-		CodeExpiresAt int64  `json:"codeExpiresAt"`
-		Cores         []struct {
-			Household string `json:"household"`
-			Secret    string `json:"secret"`
-			PairedAt  int64  `json:"pairedAt"`
+		PairingKey      []byte `json:"pairingKey"`
+		Code            string `json:"code"`
+		CodeExpiresAtMs int64  `json:"codeExpiresAtMs"`
+		Cores           []struct {
+			Household  string `json:"household"`
+			Secret     string `json:"secret"`
+			PairedAtMs int64  `json:"pairedAtMs"`
 		} `json:"cores"`
 	}
 	if err = strictjson.Unmarshal(contents, &state); err != nil {

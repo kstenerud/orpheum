@@ -68,7 +68,7 @@ export function IssuedLink(props: {
   const [isShown, setIsShown] = useState(false);
   // A phone is held out to the person beside it, or sends from where it is (the boards' PhoneFlowLink).
   const form = useDeviceForm();
-  const { note, expiresAt } = props.issued;
+  const { note, expiresAtMs } = props.issued;
   const url = togetherUrl(navigation.origin(), props.issued);
   const heading = t("watchTogether.issued", { note });
   const headingId = useId();
@@ -98,11 +98,11 @@ export function IssuedLink(props: {
             <output className="watch-together__url">{url}</output>
           </details>
           <p className="watch-together__aside">
-            {expiresAt === undefined
+            {expiresAtMs === undefined
               ? t("watchTogether.worksOnce", { note })
               : t("watchTogether.worksOnceUntil", {
                   note,
-                  time: timeText(expiresAt, i18n.language),
+                  time: timeText(expiresAtMs, i18n.language),
                 })}
           </p>
         </div>

@@ -65,15 +65,17 @@ type Identified struct {
 type place struct {
 	URL string `json:"url"`
 	// NamedAtMs is when a document last named it, in Unix milliseconds, as every other time is.
-	NamedAtMs int64 `json:"namedAt"`
+	NamedAtMs int64 `json:"namedAtMs"`
 }
 
-// UnmarshalJSON reads a place as it is written, or as a core before v0.3.3 wrote it, its namedAt an
-// RFC 3339 time (the owner, 2026-11-09): the next write keeps it in milliseconds.
+// UnmarshalJSON reads a place as it is written, or as an older core wrote it: before this one, its
+// time as namedAt (D783 §7), and before v0.3.3, that namedAt an RFC 3339 time (the owner,
+// 2026-11-09). The next write keeps it as namedAtMs. The namedAt reading goes after one release.
 func (each *place) UnmarshalJSON(data []byte) error {
 	var read struct {
-		URL     string          `json:"url"`
-		NamedAt json.RawMessage `json:"namedAt"`
+		URL       string          `json:"url"`
+		NamedAtMs *int64          `json:"namedAtMs"`
+		NamedAt   json.RawMessage `json:"namedAt"`
 	}
 	if err := strictjson.Unmarshal(data, &read); err != nil {
 		return fmt.Errorf("read a place: %w", err)
@@ -81,6 +83,8 @@ func (each *place) UnmarshalJSON(data []byte) error {
 	each.URL, each.NamedAtMs = read.URL, 0
 	var written string
 	switch {
+	case read.NamedAtMs != nil:
+		each.NamedAtMs = *read.NamedAtMs
 	case len(read.NamedAt) == 0:
 	case strictjson.Unmarshal(read.NamedAt, &written) == nil:
 		namedAt, err := time.Parse(time.RFC3339Nano, written)

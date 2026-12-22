@@ -138,11 +138,11 @@ export function startWindowCauseOf(cause: StartCause): StartWindowCause {
 /** The window a start asked for asks, by its cause and its point and the film's length. */
 export function windowAskedFor(asked: {
   readonly cause: StartCause;
-  readonly startsAtMs?: number | undefined;
+  readonly startPositionMs?: number | undefined;
   readonly durationMs?: number | undefined;
 }): StartWindow {
   return startWindowOf(startWindowCauseOf(asked.cause), {
-    pointMs: asked.startsAtMs,
+    pointMs: asked.startPositionMs,
     durationMs: asked.durationMs,
   });
 }

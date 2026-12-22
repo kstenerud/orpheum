@@ -366,7 +366,7 @@ func TestHub_LogsACatchUpsAim(t *testing.T) {
 	stage := playing(t)
 	stage.clock.Advance(60 * time.Second)
 	stage.hub.Handle(t.Context(), stage.guestDevice, Inbound{Type: MessageNote, Note: &PlayerNote{
-		Kind: NoteSought, PositionMs: 50_000, ToMs: 72_000, Why: "catchUp", GroupAtMs: 60_000,
+		Kind: NoteSought, PositionMs: 50_000, ToMs: 72_000, Why: "catchUp", GroupPositionMs: 60_000,
 		AheadForLoadMs: 12_000, AimedBy: "fill", LastLoadMs: 2400, LoadsFaster: 2.5,
 	}})
 	caughtUp := testutil.LineWith(t, stage.logs.String(), "followerCaughtUp")

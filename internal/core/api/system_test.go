@@ -63,7 +63,7 @@ func TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings(t *testing.T) {
 	}
 	checkServerFacts(t, system.Server)
 	if len(system.Nodes) != 2 || system.Nodes[0].Name != "attic" || system.Nodes[0].IsConnected ||
-		system.Nodes[0].Connection != "awaitingHello" || system.Nodes[0].LastHeardAt != nil {
+		system.Nodes[0].Connection != "awaitingHello" || system.Nodes[0].LastHeardAtMs != nil {
 		t.Fatalf("the nodes are %+v; want attic, awaiting its hello, then local", system.Nodes)
 	}
 	checkLocalFacts(t, system.Nodes[1])
@@ -94,7 +94,7 @@ func checkServerFacts(t *testing.T, server api.ServerBody) {
 func checkLocalFacts(t *testing.T, local api.SystemNodeBody) {
 	t.Helper()
 	checkBuildAndHost(t, local)
-	if !local.IsConnected || local.Connection != "connected" || local.LastHeardAt == nil ||
+	if !local.IsConnected || local.Connection != "connected" || local.LastHeardAtMs == nil ||
 		local.FFmpegVersion != "ffmpeg version 7.1" ||
 		len(local.Confinement) != 1 || !local.Confinement[0].IsInForce || local.PreparedUsage == nil ||
 		len(local.Disks) != 1 || local.Disks[0].AvailableBytes != 1000 {
@@ -108,7 +108,7 @@ func checkLocalFacts(t *testing.T, local api.SystemNodeBody) {
 func checkStuck(t *testing.T, stuck []api.StuckBody) {
 	t.Helper()
 	if len(stuck) != 1 || stuck[0].Program != "ffprobe" || stuck[0].Paths[0] != "/media/films/A.mkv" ||
-		stuck[0].GaveUpAt != 9 {
+		stuck[0].GaveUpAtMs != 9 {
 		t.Errorf("local's stuck work is %+v; want the ffprobe waiting on /media/films' disk (D233 §10)", stuck)
 	}
 }
@@ -236,9 +236,9 @@ func TestSystem_SaysSinceWhenEachRootAndDiskHasBeenOffline(t *testing.T) {
 	want := []api.OfflineBody{
 		{
 			LibraryID: 1, LibraryName: "Films", NodeName: "local", RootPath: "/media", MountPath: "/media/disk1",
-			OfflineAt: 3000,
+			OfflineAtMs: 3000,
 		},
-		{LibraryID: 1, LibraryName: "Films", NodeName: "local", RootPath: "/media", OfflineAt: 5000},
+		{LibraryID: 1, LibraryName: "Films", NodeName: "local", RootPath: "/media", OfflineAtMs: 5000},
 	}
 	if !slices.Equal(system.Body.Offline, want) {
 		t.Errorf("offline = %+v, want the disk since 3000 and the root since its first missing scan, 5000 (D41)",
@@ -335,8 +335,8 @@ func TestSystem_ShowsTheQueuesHealth(t *testing.T) {
 	}
 	system := harness.system(t, admin)
 	if len(system.Body.Queue) != 1 || system.Body.Queue[0].Kind != "readThrough" ||
-		system.Body.Queue[0].QueuedCount != 2 || system.Body.Queue[0].OldestQueuedAt == nil ||
-		*system.Body.Queue[0].OldestQueuedAt != queuedAt.UnixMilli() {
+		system.Body.Queue[0].QueuedCount != 2 || system.Body.Queue[0].OldestQueuedAtMs == nil ||
+		*system.Body.Queue[0].OldestQueuedAtMs != queuedAt.UnixMilli() {
 		t.Errorf("the queue's health = %+v; want two measurements queued since %v", system.Body.Queue, queuedAt)
 	}
 }
@@ -396,7 +396,7 @@ func TestSystem_ShowsWhatEachNodeIsDoing(t *testing.T) {
 	}, nil)
 	work := harness.system(t, admin).Body.Nodes[0].Work
 	if work == nil || work.RunningCount != 2 || work.WaitingCount != 1 || work.SlotCount != 7 ||
-		work.LastMovedAt == nil || *work.LastMovedAt != 1_000_000-2000 || work.BrokenInvariantCount != 1 {
+		work.LastMovedAtMs == nil || *work.LastMovedAtMs != 1_000_000-2000 || work.BrokenInvariantCount != 1 {
 		t.Errorf("the node's work = %+v; want two of its seven slots running, one waiting, last moved 2 s "+
 			"before its status, and the one broken invariant", work)
 	}
@@ -432,12 +432,12 @@ func TestSystem_ShowsWhenThePublicNamesCertificateExpires(t *testing.T) {
 		t.Fatal(err)
 	}
 	if facts.Certificate == nil || facts.Certificate.Name != "media.orpheum-app.com" ||
-		facts.Certificate.ExpiresAt == nil || *facts.Certificate.ExpiresAt != expiry.UnixMilli() {
+		facts.Certificate.ExpiresAtMs == nil || *facts.Certificate.ExpiresAtMs != expiry.UnixMilli() {
 		t.Errorf("an obtained certificate = %+v; want the name, expiring %v", facts.Certificate, expiry)
 	}
 	system.Certificate = expiringAt{}
 	if facts, err = api.ServerFacts(t.Context(), system); err != nil || facts.Certificate == nil ||
-		facts.Certificate.ExpiresAt != nil {
+		facts.Certificate.ExpiresAtMs != nil {
 		t.Errorf("no certificate yet = %+v (%v); want the name with no expiry", facts.Certificate, err)
 	}
 	system.PublicName, system.Certificate = "", nil
@@ -516,12 +516,12 @@ func TestSystem_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead(t *testing
 	}
 	wantPaths := []string{"/media/Film (2001).mp4", "/media/Film (2002).mkv", "/media/notes.txt"}
 	if len(system.Body.Waiting) != 1 || system.Body.Waiting[0].FileCount != 3 ||
-		!slices.Equal(system.Body.Waiting[0].FirstPaths, wantPaths) || system.Body.Waiting[0].WaitingAt != 5000 {
+		!slices.Equal(system.Body.Waiting[0].FirstPaths, wantPaths) || system.Body.Waiting[0].WaitingAtMs != 5000 {
 		t.Errorf("waiting = %+v; want /media's 3 unseen files, not what is under the folder it could not read",
 			system.Body.Waiting)
 	}
 	if len(system.Body.Unread) != 1 || system.Body.Unread[0].Path != "/media/Locked" ||
-		system.Body.Unread[0].ErrorDetail.ModeText != "drwxr-x---" || system.Body.Unread[0].FoundAt != 7000 {
+		system.Body.Unread[0].ErrorDetail.ModeText != "drwxr-x---" || system.Body.Unread[0].FoundAtMs != 7000 {
 		t.Errorf("unread = %+v; want /media/Locked with its mode", system.Body.Unread)
 	}
 	counted := harness.do(t, http.MethodGet, "/needs-attention", admin, nil)

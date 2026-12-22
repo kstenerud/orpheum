@@ -38,15 +38,15 @@ func TestTogether_AWaitingLinkSaysWhenItExpiresAndThenAdmitsNoOne(t *testing.T) 
 		t.Fatal(err)
 	}
 	want := harness.clock.Now().Add(time.Hour).UnixMilli()
-	if made.Body.ExpiresAt != want {
-		t.Errorf("the link made says it expires at %d; want %d", made.Body.ExpiresAt, want)
+	if made.Body.ExpiresAtMs != want {
+		t.Errorf("the link made says it expires at %d; want %d", made.Body.ExpiresAtMs, want)
 	}
-	if len(details.Body.Links) != 1 || details.Body.Links[0].ExpiresAt != want {
+	if len(details.Body.Links) != 1 || details.Body.Links[0].ExpiresAtMs != want {
 		t.Errorf("the host's links = %+v; want one, expiring at %d", details.Body.Links, want)
 	}
 	// It says when it was made, which the host's list says of it as it waits (D740).
 	madeAt := harness.clock.Now().UnixMilli()
-	if len(details.Body.Links) != 1 || details.Body.Links[0].CreatedAt != madeAt {
+	if len(details.Body.Links) != 1 || details.Body.Links[0].CreatedAtMs != madeAt {
 		t.Errorf("the host's links = %+v; want one made at %d", details.Body.Links, madeAt)
 	}
 	harness.clock.Advance(time.Hour)

@@ -113,7 +113,7 @@ func (samples *FieldSamples) HandleLookAtFields(ctx context.Context, job jobs.Jo
 		return nil
 	}
 	return samples.assignSample(ctx, job, picture, nodeproto.SampleFields{
-		StreamIndex: picture.stream.StreamIndex, LooksAtPixels: true, LengthMs: picture.probe.Format.DurationMs,
+		StreamIndex: picture.stream.StreamIndex, LooksAtPixels: true, DurationMs: picture.probe.Format.DurationMs,
 	})
 }
 

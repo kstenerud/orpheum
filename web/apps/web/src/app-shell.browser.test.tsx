@@ -64,7 +64,7 @@ describe("the shell, laid out by a real browser", () => {
   it("draws a poster's status cues as a tray down from its top-right corner, over the poster (D301 §4)", async () => {
     // One that cannot play and is a guess, to an admin: the tray holds both cues, in their order.
     const entry: Entry = {
-      addedAt: 0,
+      addedAtMs: 0,
       id: 1,
       identificationState: "matched",
       isGuessed: true,

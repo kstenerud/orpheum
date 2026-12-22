@@ -146,7 +146,7 @@ func TestServe_TheSystemPageShowsTheServersVersionDirectoriesAndDatabases(t *tes
 	if facts.Build.Name != version || facts.Host.Platform == "" || len(facts.Disks) != 2 ||
 		facts.Disks[0].Path != config.Instance.PersistentDir ||
 		facts.Disks[1].Path != config.Instance.CacheDir || facts.Disks[0].TotalBytes <= 0 ||
-		len(facts.Databases) != 2 || facts.Databases[0].SizeBytes <= 0 || facts.StartedAt <= 0 {
+		len(facts.Databases) != 2 || facts.Databases[0].SizeBytes <= 0 || facts.StartedAtMs <= 0 {
 		t.Errorf("the System page's server = %+v; want this build, its data and cache disks, and both databases "+
 			"(D225)", facts)
 	}

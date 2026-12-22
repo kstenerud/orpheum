@@ -125,9 +125,9 @@ export function receiverFormats(): PlayableFormats {
  */
 function castStartOf(atMs: number | undefined): {
   readonly cause: OwnAskCause;
-  readonly startsAtMs?: number;
+  readonly startPositionMs?: number;
 } {
-  return atMs === undefined ? { cause: "playPage" } : { cause: "castOver", startsAtMs: atMs };
+  return atMs === undefined ? { cause: "playPage" } : { cause: "castOver", startPositionMs: atMs };
 }
 
 /**

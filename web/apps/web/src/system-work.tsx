@@ -35,9 +35,9 @@ export function QueueHealth(props: { readonly queue: readonly QueueKind[] }): JS
           <li key={kind.kind}>
             <strong>{t(`jobs.kind.${camelKey(kind.kind)}`)}</strong>{" "}
             {t("system.queue.waiting", { count: kind.queuedCount })}
-            {kind.oldestQueuedAt === undefined
+            {kind.oldestQueuedAtMs === undefined
               ? null
-              : ` ${t("system.queue.oldest", { at: dateTimeText(kind.oldestQueuedAt, i18n.language) })}`}
+              : ` ${t("system.queue.oldest", { at: dateTimeText(kind.oldestQueuedAtMs, i18n.language) })}`}
             {kind.failedLastDayCount === 0
               ? null
               : ` ${t("system.queue.failed", { count: kind.failedLastDayCount })}`}
@@ -63,9 +63,9 @@ export function NodeWorkView(props: { readonly work: NodeWork | undefined }): JS
     <p>
       {t("system.work.running", { running: work.runningCount, slots: work.slotCount })}{" "}
       {t("system.work.waiting", { count: work.waitingCount })}
-      {work.lastMovedAt === undefined
+      {work.lastMovedAtMs === undefined
         ? null
-        : ` ${t("system.work.lastMoved", { at: dateTimeText(work.lastMovedAt, i18n.language) })}`}
+        : ` ${t("system.work.lastMoved", { at: dateTimeText(work.lastMovedAtMs, i18n.language) })}`}
       {work.brokenInvariantCount === 0 ? null : (
         <output className="needs-fixing">
           {" "}

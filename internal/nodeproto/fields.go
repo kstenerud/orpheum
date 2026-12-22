@@ -14,16 +14,16 @@ type SampleFields struct {
 	Video BytesFile `json:"video"`
 	// StreamIndex is the picture's stream, as the probe numbers it.
 	StreamIndex int `json:"streamIndex"`
-	// AtMs is where in the film the pictures are decoded, from its start; unused by a look at the
+	// PositionMs is where in the film the pictures are decoded, from its start; unused by a look at the
 	// pixels.
-	AtMs int64 `json:"atMs"`
+	PositionMs int64 `json:"positionMs"`
 	// LooksAtPixels asks for FFmpeg's idet over the pictures at the five places the probe samples,
-	// along the film's LengthMs, in place of the pictures' flags at AtMs (D721): fields woven into a
+	// along the film's DurationMs, in place of the pictures' flags at PositionMs (D721): fields woven into a
 	// picture coded progressive, or a film telecined, are found only there.
 	LooksAtPixels bool `json:"looksAtPixels,omitempty"`
-	// LengthMs is the film's length, for a look at the pixels: its places are the middle of each
+	// DurationMs is the film's length, for a look at the pixels: its places are the middle of each
 	// fifth of it.
-	LengthMs int64 `json:"lengthMs,omitempty"`
+	DurationMs int64 `json:"durationMs,omitempty"`
 }
 
 // FieldsSampled is the node's answer: the field order of the first picture decoded at the place that

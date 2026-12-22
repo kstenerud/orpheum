@@ -118,7 +118,7 @@ function ReportEntryView(props: { readonly entry: ReportEntry }): JSX.Element {
     <li>
       <details onToggle={open}>
         <summary>
-          {props.entry.name} · {dateTimeText(props.entry.writtenAt, i18n.language)}
+          {props.entry.name} · {dateTimeText(props.entry.writtenAtMs, i18n.language)}
         </summary>
         {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
         {report === undefined ? null : <ReportText report={report} />}

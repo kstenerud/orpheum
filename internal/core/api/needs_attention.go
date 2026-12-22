@@ -60,16 +60,16 @@ type NeedsAttentionBody struct {
 	// FailedFilesUnseenCount is how many files that failed the asking admin has not looked at: the
 	// list of them is its own page, and looking at it clears the count (D583).
 	FailedFilesUnseenCount int `json:"failedFilesUnseenCount,omitempty"`
-	// StoodAsideAt is when the discovery refused this server as a copy of another that serves, so
+	// StoodAsideAtMs is when the discovery refused this server as a copy of another that serves, so
 	// that it asks no more until an admin asks again (D437 §3, §4); 0 while it asks.
-	StoodAsideAt int64 `json:"stoodAsideAt"`
+	StoodAsideAtMs int64 `json:"stoodAsideAtMs"`
 	// CopyRefusedFrom and CopyRefusedAt are where and when a copy of this server last tried to
 	// start, refused because this one serves (D437 §4); empty and 0 while none has.
 	CopyRefusedFrom string `json:"copyRefusedFrom"`
-	CopyRefusedAt   int64  `json:"copyRefusedAt"`
-	// RekeyEquivocatedAt is when this server found its key changed twice from the same old key, one
+	CopyRefusedAtMs int64  `json:"copyRefusedAtMs"`
+	// RekeyEquivocatedAtMs is when this server found its key changed twice from the same old key, one
 	// change not made here (D618 §3); 0 while none is found.
-	RekeyEquivocatedAt int64 `json:"rekeyEquivocatedAt"`
+	RekeyEquivocatedAtMs int64 `json:"rekeyEquivocatedAtMs"`
 	// Pages is everything that needs an admin by the page it is fixed on, each item with where it
 	// links (D538 §12): beside the counts above, not in their place, so the tray and every client
 	// reading them answers as it did. It reads what the System, Update and Network pages read, so
@@ -91,9 +91,9 @@ type SeriesReadWronglyBody struct {
 
 // RescanGivenUpBody is a library whose rescan gave up.
 type RescanGivenUpBody struct {
-	LibraryID int64  `json:"libraryId"`
-	Name      string `json:"name"`
-	GivenUpAt int64  `doc:"When it gave up, in Unix milliseconds" json:"givenUpAt"`
+	LibraryID   int64  `json:"libraryId"`
+	Name        string `json:"name"`
+	GivenUpAtMs int64  `doc:"When it gave up, in Unix milliseconds" json:"givenUpAtMs"`
 }
 
 // FilmWithoutSoundBody is a film whose video file has no sound track.
@@ -209,7 +209,7 @@ func attentionCountOf(body *NeedsAttentionBody) int {
 	count := body.RootCount + body.DiskCount + body.WaitingRootCount + body.UnreadCount + body.MatchCount +
 		body.SeriesReadWronglyCount + body.FilmsWithoutSoundCount + len(body.RescansGivenUp) +
 		body.UnknownFailureAlertCount
-	if body.StoodAsideAt > 0 || body.CopyRefusedAt > 0 || body.RekeyEquivocatedAt > 0 {
+	if body.StoodAsideAtMs > 0 || body.CopyRefusedAtMs > 0 || body.RekeyEquivocatedAtMs > 0 {
 		count++
 	}
 	return count
@@ -243,7 +243,7 @@ func addRescansGivenUp(ctx context.Context, output *NeedsAttentionOutput, rescan
 	}
 	for _, library := range given[:min(len(given), attentionListedAtMost)] {
 		output.Body.RescansGivenUp = append(output.Body.RescansGivenUp, RescanGivenUpBody{
-			LibraryID: library.LibraryID, Name: library.LibraryName, GivenUpAt: library.GivenUpAt,
+			LibraryID: library.LibraryID, Name: library.LibraryName, GivenUpAtMs: library.GivenUpAt,
 		})
 	}
 	return nil
@@ -254,7 +254,7 @@ func addRescansGivenUp(ctx context.Context, output *NeedsAttentionOutput, rescan
 // its key changed by a copy of an old one (D618 §3).
 func addOneCopyWarnings(output *NeedsAttentionOutput, status discovery.Status) {
 	standing := discoveryStatusBody(status)
-	output.Body.StoodAsideAt = standing.StoodAsideAt
-	output.Body.CopyRefusedFrom, output.Body.CopyRefusedAt = standing.CopyRefusedFrom, standing.CopyRefusedAt
-	output.Body.RekeyEquivocatedAt = standing.RekeyEquivocatedAt
+	output.Body.StoodAsideAtMs = standing.StoodAsideAtMs
+	output.Body.CopyRefusedFrom, output.Body.CopyRefusedAtMs = standing.CopyRefusedFrom, standing.CopyRefusedAtMs
+	output.Body.RekeyEquivocatedAtMs = standing.RekeyEquivocatedAtMs
 }

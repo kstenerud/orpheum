@@ -192,7 +192,7 @@ func hashOf(content string) string {
 // observedRecord is a video observed at path with content, read whole.
 func observedRecord(path, content string) nodeproto.ScanRecord {
 	return nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-		Path: nodeproto.Path{Text: path}, SizeBytes: int64(len(content)), ModifiedAt: 1,
+		Path: nodeproto.Path{Text: path}, SizeBytes: int64(len(content)), ModifiedAtMs: 1,
 		Identity: nodeproto.Identity{
 			Scheme: "payload-v1", Anchor: "whole-file", PayloadHash: hashOf(content), PayloadBytes: 1,
 		},

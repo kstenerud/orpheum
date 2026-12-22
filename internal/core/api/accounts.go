@@ -34,14 +34,14 @@ type UserEntryBody struct {
 // IssuedSecretBody is a registration invitation's secret, and when it stops working.
 // A registration invitation's secret goes after # in the address, so no request carries it (D218 §1).
 type IssuedSecretBody struct {
-	Secret    string `json:"secret"`
-	ExpiresAt int64  `doc:"Unix milliseconds" json:"expiresAt"`
-	Link      string `doc:"The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link"` //nolint:lll // one struct tag
+	Secret      string `json:"secret"`
+	ExpiresAtMs int64  `doc:"Unix milliseconds" json:"expiresAtMs"`
+	Link        string `doc:"The link to share, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link"` //nolint:lll // one struct tag
 }
 
 // issuedSecretBody is a registration link's secret, and the link to share.
 func issuedSecretBody(issued auth.IssuedSecret) IssuedSecretBody {
-	return IssuedSecretBody{Secret: issued.Secret, ExpiresAt: issued.ExpiresAt.UnixMilli(), Link: issued.Link}
+	return IssuedSecretBody{Secret: issued.Secret, ExpiresAtMs: issued.ExpiresAt.UnixMilli(), Link: issued.Link}
 }
 
 // UsersInput asks for a page of everyone.
@@ -305,12 +305,12 @@ type RenameUserOutput struct {
 type UserPageOutput struct {
 	Body struct {
 		User UserEntryBody `json:"user"`
-		// OwnLinkExpiresAt is when the person's own link stops leading them back through a discovery,
+		// OwnLinkExpiresAtMs is when the person's own link stops leading them back through a discovery,
 		// unless a visit renews it; absent when they have none (D292 §4).
-		OwnLinkExpiresAt int64 `doc:"Unix milliseconds" json:"ownLinkExpiresAt,omitempty"`
-		// ResetLinkExpiresAt is when the person's outstanding reset password link stops working; absent
+		OwnLinkExpiresAtMs int64 `doc:"Unix milliseconds" json:"ownLinkExpiresAtMs,omitempty"`
+		// ResetLinkExpiresAtMs is when the person's outstanding reset password link stops working; absent
 		// when they have none. The link itself is never sent again: a new one replaces it (D466 §4).
-		ResetLinkExpiresAt int64 `doc:"Unix milliseconds" json:"resetLinkExpiresAt,omitempty"`
+		ResetLinkExpiresAtMs int64 `doc:"Unix milliseconds" json:"resetLinkExpiresAtMs,omitempty"`
 		// Sections is what the page's other sections read, for its first read alone (sections=true).
 		Sections *UserSectionsBody `json:"sections,omitempty"`
 	}
@@ -381,14 +381,14 @@ func (server *Server) getUser(ctx context.Context, input *UserPageInput) (*UserP
 		return nil, server.authError(ctx, "read a person's own link", err)
 	}
 	if hasOwnLink {
-		output.Body.OwnLinkExpiresAt = own.ExpiresAt.UnixMilli()
+		output.Body.OwnLinkExpiresAtMs = own.ExpiresAt.UnixMilli()
 	}
 	resetExpiresAt, hasResetLink, err := dependencies.Auth.ResetLinkExpiresAt(ctx, input.UserID)
 	if err != nil {
 		return nil, server.authError(ctx, "read a person's reset link", err)
 	}
 	if hasResetLink {
-		output.Body.ResetLinkExpiresAt = resetExpiresAt.UnixMilli()
+		output.Body.ResetLinkExpiresAtMs = resetExpiresAt.UnixMilli()
 	}
 	output.Body.Sections = withSections(ctx, server, input.IsSections, func() (*UserSectionsBody, error) {
 		return server.userSections(ctx, dependencies, input.UserID, principal)

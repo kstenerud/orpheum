@@ -154,8 +154,8 @@ describe("the waiting invitations", () => {
       id,
       adminNote,
       role,
-      issuedAt: 1_700_000_000_000 + (id - 1) * 100_000_000,
-      expiresAt: 0,
+      issuedAtMs: 1_700_000_000_000 + (id - 1) * 100_000_000,
+      expiresAtMs: 0,
       liveLinks: 0,
       links: null,
     });

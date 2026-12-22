@@ -455,7 +455,7 @@ async function askedAgain(
     .slice(1)
     .map((each) => ({
       cause: bodyField(each, "cause"),
-      at: { positionMs: bodyField(each, "startsAtMs"), isPaused },
+      at: { positionMs: bodyField(each, "startPositionMs"), isPaused },
     }));
 }
 
@@ -541,7 +541,7 @@ describe("another audio track, chosen mid-film (D230 §5)", () => {
     await audioChosen("French");
     const asks = heard.filter((each) => each.methodAndPath === "POST /playback");
     expect(playbackCauses(heard)).toEqual(["playPage", "audioChosen"]);
-    expect(asks.map((each) => bodyField(each, "startsAtMs"))).toEqual([undefined, 166_502]);
+    expect(asks.map((each) => bodyField(each, "startPositionMs"))).toEqual([undefined, 166_502]);
   });
 });
 

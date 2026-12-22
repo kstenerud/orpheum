@@ -90,9 +90,9 @@ describe("accounts", () => {
     const { api } = servedBy(
       {
         "POST /users": [200, { user: {} }],
-        "POST /invitations": [200, { invitation: {}, link: { secret: "s", expiresAt: 1 } }],
+        "POST /invitations": [200, { invitation: {}, link: { secret: "s", expiresAtMs: 1 } }],
         "POST /registration": session,
-        "POST /pairings": [200, { secret: "s", code: "abcd-efgh", expiresAt: 1 }],
+        "POST /pairings": [200, { secret: "s", code: "abcd-efgh", expiresAtMs: 1 }],
         "POST /pairings/state": [200, { state: "waiting" }],
         "POST /pairings/session": session,
         "POST /pairings/code": [200, { checkCode: "wxyz-0123", deviceName: "TV" }],
@@ -190,7 +190,7 @@ describe("accounts", () => {
       withServices(
         <Share
           text="https://x/register#s"
-          invitation={{ secret: "s", expiresAt: 0, link: "https://x/register#s" }}
+          invitation={{ secret: "s", expiresAtMs: 0, link: "https://x/register#s" }}
         />,
       ),
     );
@@ -216,10 +216,23 @@ describe("accounts", () => {
 
   it("shows a device's code again after a reload, until it expires (D288)", () => {
     const storage = memoryStorage();
-    keepPairing(storage, { secret: "s", code: "abcd-efgh", expiresAt: 1000 });
-    expect(readPairing(storage, 999)).toEqual({ secret: "s", code: "abcd-efgh", expiresAt: 1000 });
+    keepPairing(storage, { secret: "s", code: "abcd-efgh", expiresAtMs: 1000 });
+    expect(readPairing(storage, 999)).toEqual({
+      secret: "s",
+      code: "abcd-efgh",
+      expiresAtMs: 1000,
+    });
     expect(readPairing(storage, 1000)).toBeUndefined();
     expect(storage.length).toBe(0);
+    storage.setItem(
+      "orpheum.pairing",
+      JSON.stringify({ secret: "s", code: "abcd-efgh", expiresAtMs: 1000 }),
+    );
+    expect(readPairing(storage, 999)).toEqual({
+      secret: "s",
+      code: "abcd-efgh",
+      expiresAtMs: 1000,
+    });
     storage.setItem("orpheum.pairing", "not json");
     expect(readPairing(storage, 0)).toBeUndefined();
   });
@@ -263,7 +276,7 @@ describe("accounts", () => {
             name: "Ada",
             invitation: {
               secret: "abc_DEF-123",
-              expiresAt: 1,
+              expiresAtMs: 1,
               link: `${testOrigin}/register#abc_DEF-123`,
             },
           }}

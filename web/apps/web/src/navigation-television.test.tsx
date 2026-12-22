@@ -370,7 +370,7 @@ describe("a television's note of an update (D722 §11)", () => {
     version: "v0.3.3",
     latest: "v0.3.4",
     command: "sh",
-    checkedAt: 1_793_000_360_000,
+    checkedAtMs: 1_793_000_360_000,
   };
   const attention = {
     rootCount: 0,

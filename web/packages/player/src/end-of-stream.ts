@@ -32,12 +32,12 @@ export type EndingMedia = Pick<HTMLMediaElement, "currentTime" | "paused" | "end
  * BUFFER_EOS, of no one track, ends every track and then the source. Returns the stopping.
  */
 export function endAtTheLastFrame(hls: EndingHls, media: EndingMedia): () => void {
-  let stoodAtSeconds: number | undefined;
+  let stoodPositionSeconds: number | undefined;
   let isEnded = false;
   const timer = setInterval(() => {
     const position = media.currentTime;
-    const isStill = position === stoodAtSeconds;
-    stoodAtSeconds = position;
+    const isStill = position === stoodPositionSeconds;
+    stoodPositionSeconds = position;
     if (!isAtLoadedEnd(hls, media, position)) {
       isEnded = false; // a seek back reopens the source, and its end is ended again
       return;

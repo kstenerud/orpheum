@@ -43,7 +43,7 @@ type SubtitleCandidateBody struct {
 	IsHearingImpaired        bool  `json:"isHearingImpaired"`
 	IsMachineTranslated      bool  `json:"isMachineTranslated"`
 	DownloadCount            int   `json:"downloadCount"`
-	UploadedAt               int64 `doc:"Unix milliseconds; absent when unknown" json:"uploadedAt,omitempty"`
+	UploadedAtMs             int64 `doc:"Unix milliseconds; absent when unknown" json:"uploadedAtMs,omitempty"`
 }
 
 // AllowanceBody is the account's downloads, as OpenSubtitles says (D224 §4).
@@ -68,7 +68,7 @@ type FetchSubtitleOutput struct {
 	Body struct {
 		FetchedSubtitleID  int64 `doc:"The new track; a playback started again offers it" json:"fetchedSubtitleId"`
 		RemainingDownloads int   `json:"remainingDownloads"`
-		DownloadsResetAt   int64 `doc:"When the count starts again, Unix milliseconds" json:"downloadsResetAt,omitempty"` //nolint:lll // one struct tag
+		DownloadsResetAtMs int64 `doc:"When the count starts again, Unix milliseconds" json:"downloadsResetAtMs,omitempty"` //nolint:lll // one struct tag
 	}
 }
 
@@ -106,7 +106,7 @@ func (server *Server) getSubtitleCandidates(
 			IsOpensubtitlesHashMatch: candidate.IsOpensubtitlesHashMatch,
 			IsHearingImpaired:        candidate.IsHearingImpaired,
 			IsMachineTranslated:      candidate.IsMachineTranslated, DownloadCount: candidate.DownloadCount,
-			UploadedAt: unixMillisOrZero(candidate.UploadedAt),
+			UploadedAtMs: unixMillisOrZero(candidate.UploadedAt),
 		})
 	}
 	output.Body.DidAskByIDs, output.Body.DidAskByOpensubtitlesHash = offer.DidAskByIDs, offer.DidAskByOpensubtitlesHash
@@ -131,7 +131,7 @@ func (server *Server) fetchFileSubtitle(ctx context.Context, input *FetchSubtitl
 	output := &FetchSubtitleOutput{}
 	output.Body.FetchedSubtitleID = fetched.Track.FetchedSubtitleID
 	output.Body.RemainingDownloads = fetched.RemainingDownloads
-	output.Body.DownloadsResetAt = unixMillisOrZero(fetched.DownloadsResetAt)
+	output.Body.DownloadsResetAtMs = unixMillisOrZero(fetched.DownloadsResetAt)
 	return output, nil
 }
 

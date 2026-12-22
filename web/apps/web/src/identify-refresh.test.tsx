@@ -35,7 +35,7 @@ describe("looking a title up again while TMDB is not answering (D231 §12)", () 
             destination: "tmdbApi",
             name: "TMDB",
             reason: "unreachable",
-            downAt: 1_790_000_000_000,
+            downAtMs: 1_790_000_000_000,
             isChecking: false,
           },
         },

@@ -23,7 +23,7 @@ it("checks the public name and the relay when asked, and names the hop that fail
       "POST /system/reachability": [
         200,
         {
-          checkedAt: 1_790_000_000_000,
+          checkedAtMs: 1_790_000_000_000,
           name: "media.orpheum-app.com",
           addresses: ["203.0.113.7"],
           https: { outcome: "reached" },

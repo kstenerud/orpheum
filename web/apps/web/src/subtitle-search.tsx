@@ -63,7 +63,7 @@ function subtitleProblemText(
   if (cause instanceof ApiProblem) {
     const quotaExhausted = cause.withCode("quotaExhausted");
     if (quotaExhausted !== undefined) {
-      const downloadsResetAt = quotaExhausted.detail?.downloadsResetAt;
+      const downloadsResetAt = quotaExhausted.detail?.downloadsResetAtMs;
       const resetTime =
         downloadsResetAt === undefined ? "" : timeText(downloadsResetAt, viewerLanguage);
       return t("play.findSubtitles.quotaSpent", { when: resetTime });

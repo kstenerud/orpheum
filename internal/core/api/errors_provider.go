@@ -21,7 +21,7 @@ func (RateLimitedDetailBody) problemCode() Code { return CodeRateLimited }
 
 // QuotaExhaustedDetailBody is quotaExhausted's detail: when the provider's count starts again.
 type QuotaExhaustedDetailBody struct {
-	DownloadsResetAt int64 `doc:"Unix milliseconds" json:"downloadsResetAt"`
+	DownloadsResetAtMs int64 `doc:"Unix milliseconds" json:"downloadsResetAtMs"`
 }
 
 func (QuotaExhaustedDetailBody) problemCode() Code { return CodeQuotaExhausted }
@@ -30,10 +30,10 @@ func (QuotaExhaustedDetailBody) problemCode() Code { return CodeQuotaExhausted }
 // providerReasons, which the document enumerates so a client can have words for each.
 type ProviderRefusalDetailBody struct {
 	Reason ProviderReason `json:"reason"`
-	// NotAnsweringAt and NextCheckAt are, for a provider not answering, since when, and when it is next
+	// NotAnsweringAtMs and NextCheckAtMs are, for a provider not answering, since when, and when it is next
 	// looked at, in Unix milliseconds; absent when not known (D231 §12).
-	NotAnsweringAt int64 `json:"notAnsweringAt,omitempty"`
-	NextCheckAt    int64 `json:"nextCheckAt,omitempty"`
+	NotAnsweringAtMs int64 `json:"notAnsweringAtMs,omitempty"`
+	NextCheckAtMs    int64 `json:"nextCheckAtMs,omitempty"`
 }
 
 // ProviderReason is why an outside provider refused, as providerError's detail says it.
@@ -97,9 +97,9 @@ func (server *Server) providerNotAnswering(ctx context.Context, destination jobs
 			if state.Destination != destination || parked == nil {
 				continue
 			}
-			detail.NotAnsweringAt = parked.Since.UnixMilli()
+			detail.NotAnsweringAtMs = parked.Since.UnixMilli()
 			if !parked.NextProbeAt.IsZero() {
-				detail.NextCheckAt = parked.NextProbeAt.UnixMilli()
+				detail.NextCheckAtMs = parked.NextProbeAt.UnixMilli()
 			}
 		}
 	}

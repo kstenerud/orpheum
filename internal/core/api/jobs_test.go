@@ -193,7 +193,7 @@ func TestJobs_AJobWaitingOnADestinationThatIsDownSaysWhatWhySinceWhenAndTheNextC
 	}
 	read := newestReadThrough(t, harness.listedJobs(t, admin))
 	wantNode := api.DestinationBody{
-		Destination: "node:1", Name: "node local", Reason: "not connected", DownAt: fakeNodeLastHeard.UnixMilli(),
+		Destination: "node:1", Name: "node local", Reason: "not connected", DownAtMs: fakeNodeLastHeard.UnixMilli(),
 	}
 	if read.State != "queued" || read.Destination != "node:1" || read.WaitingFor == nil ||
 		*read.WaitingFor != wantNode {
@@ -212,7 +212,7 @@ func TestJobs_AJobWaitingOnADestinationThatIsDownSaysWhatWhySinceWhenAndTheNextC
 	waiting := newestOf(t, harness.listedJobs(t, admin), jobs.KindFetchMetadata).WaitingFor
 	next := harness.clock.Now().Add(30 * time.Second).UnixMilli()
 	if waiting == nil || waiting.Name != "TMDB" || waiting.Reason != "unreachable" ||
-		waiting.NextCheckAt == nil || *waiting.NextCheckAt != next {
+		waiting.NextCheckAtMs == nil || *waiting.NextCheckAtMs != next {
 		t.Errorf("a fetch while TMDB is down waits for %+v; want TMDB, unreachable, next checked in 30 s", waiting)
 	}
 }

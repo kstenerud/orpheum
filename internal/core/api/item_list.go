@@ -36,8 +36,8 @@ type ItemEntryCommon struct {
 	IdentificationState string `json:"identificationState"`
 	// IsGuessed is whether its match is a guess no person confirmed (D301 §4).
 	IsGuessed    bool   `json:"isGuessed,omitempty"`
-	AddedAt      int64  `doc:"When the scan that found it ran, Unix milliseconds; absent in a list by identification" json:"addedAt,omitempty"` //nolint:lll // one struct tag
-	PosterSha256 string `doc:"Its poster's hash: GET /bytes/art/{sourceSha256}/portrait-m.webp" json:"posterSha256,omitempty"`                  //nolint:lll // one struct tag
+	AddedAtMs    int64  `doc:"When the scan that found it ran, Unix milliseconds; absent in a list by identification" json:"addedAtMs,omitempty"` //nolint:lll // one struct tag
+	PosterSha256 string `doc:"Its poster's hash: GET /bytes/art/{sourceSha256}/portrait-m.webp" json:"posterSha256,omitempty"`                    //nolint:lll // one struct tag
 	// NoPosterStillSha256 is, for a film or series with no poster, the 16:9 picture shown in the top of
 	// its poster's place (D362).
 	NoPosterStillSha256 string `doc:"A film's or series' 16:9 picture when it has no poster, shown above the mark of a missing poster: GET /bytes/art/{sourceSha256}/landscape-s.webp" json:"noPosterStillSha256,omitempty"` //nolint:lll // one struct tag
@@ -106,10 +106,10 @@ func (ItemEntryBody) Schema(registry huma.Registry) *huma.Schema {
 
 // IdentificationBody is where an item's match stands, as Needs a match shows it.
 type IdentificationBody struct {
-	FollowedSource     string            `doc:"Where its own values come from: nfo, tmdb, or none" json:"followedSource,omitempty"` //nolint:lll // one struct tag
-	FollowedSourceID   string            `doc:"Its id at its provider" json:"followedSourceId,omitempty"`
-	FetchFailure       *FetchFailureBody `json:"fetchFailure,omitempty"`
-	RefreshRequestedAt int64             `doc:"When a person asked for it to be refreshed, while no fetch has answered yet" json:"refreshRequestedAt,omitempty"` //nolint:lll // one struct tag
+	FollowedSource       string            `doc:"Where its own values come from: nfo, tmdb, or none" json:"followedSource,omitempty"` //nolint:lll // one struct tag
+	FollowedSourceID     string            `doc:"Its id at its provider" json:"followedSourceId,omitempty"`
+	FetchFailure         *FetchFailureBody `json:"fetchFailure,omitempty"`
+	RefreshRequestedAtMs int64             `doc:"When a person asked for it to be refreshed, while no fetch has answered yet" json:"refreshRequestedAtMs,omitempty"` //nolint:lll // one struct tag
 }
 
 // ItemCreditBody is a credited person's credit on an item: their jobs, never their roles (D186 §2,
@@ -126,7 +126,7 @@ func itemEntryBody(entry library.Entry, nodeName func(nodeID int64) string) Item
 		ItemEntryCommon: ItemEntryCommon{
 			ID: entry.ID, Name: entry.Name, Year: entry.Year,
 			IdentificationState: entry.IdentificationState, IsGuessed: entry.IsGuessed,
-			AddedAt: entry.AddedAt, PosterSha256: entry.PosterSha256,
+			AddedAtMs: entry.AddedAt, PosterSha256: entry.PosterSha256,
 			NoPosterStillSha256: entry.NoPosterStillSha256,
 			Unavailable:         unavailableBody(entry.Unreadable, nodeName), IsWatched: entry.IsWatched,
 			Letter: entry.Letter,
@@ -311,11 +311,11 @@ func (server *Server) listItemsByIdentification(
 func identificationEntry(item identify.ItemSummary) ItemEntryBody {
 	identification := &IdentificationBody{
 		FollowedSource: item.FollowedSource, FollowedSourceID: item.FollowedSourceID,
-		RefreshRequestedAt: unixMillisOrZero(item.RefreshRequestedAt),
+		RefreshRequestedAtMs: unixMillisOrZero(item.RefreshRequestedAt),
 	}
 	if failure := item.FetchFailure; failure != nil {
 		identification.FetchFailure = &FetchFailureBody{
-			Failure: failure.Failure, FailedAt: failure.FailedAt.UnixMilli(),
+			Failure: failure.Failure, FailedAtMs: failure.FailedAt.UnixMilli(),
 		}
 	}
 	return ItemEntryBody{

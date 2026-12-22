@@ -37,7 +37,7 @@ const films = [1, 2, 3, 4].map((id): Entry => ({
   kind: "film",
   name: `Film ${String(id)}`,
   identificationState: "identified",
-  addedAt: 1,
+  addedAtMs: 1,
 }));
 
 /** What the grid said of its tiles: each PUT's item ids, and each DELETE. */

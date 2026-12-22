@@ -79,7 +79,7 @@ func TestTier_WorkTheNodeRunsIdleIsBelowSlowWorkUnlessPlayedOrAsked(t *testing.T
 	look := nodeproto.Work{
 		Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{LooksAtPixels: true},
 	}
-	sample := nodeproto.Work{Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{AtMs: 1}}
+	sample := nodeproto.Work{Type: nodeproto.CommandSampleFields, SampleFields: &nodeproto.SampleFields{PositionMs: 1}}
 	trickplay := nodeproto.Work{Type: nodeproto.CommandMakeTrickplay, MakeTrickplay: &nodeproto.MakeTrickplay{}}
 	for _, each := range []struct {
 		what         string

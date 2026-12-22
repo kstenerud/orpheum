@@ -451,7 +451,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **A playback the page asks for again goes on from where its video stands** (D230 §5, D336 §3):
   another audio track, a fetched subtitle, the original chosen or the boost turned on asks with its
   cause and where the video is, which the page starts from in place of the resume position
-  answered, and which the request carries for the server's log (`startsAtMs`). A film whose track
+  answered, and which the request carries for the server's log (`startPositionMs`). A film whose track
   was changed 2:46 in started again at 0:00, the log saying only resumePositionMs=0 (staging,
   2026-10-26). `src/sound.test.tsx`.
 - **The original chosen on a link remembered short of it starts on the ladder, and moves to it by
@@ -1774,7 +1774,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
 - **A person's start asks its window by what caused it, by the sdk's one rule** (D633, D628 §5):
   the page's every ask states its cause (`StartCause`) and, where it knows it, its place, and the
   sdk's `windowAskedFor` gives the window (the sdk's README). A start at the page's own place sends
-  it as its point (`startsAtMs`), and plays from the chunk start answered where it lies in the
+  it as its point (`startPositionMs`), and plays from the chunk start answered where it lies in the
   window, else from its place (`startPlaceOf`). A cast received asks from its sender's place as a
   place picked (`castOver`, `firstAskOf`). `src/play.test.tsx`, `src/play-start-timing.test.ts`,
   `src/cast-remote-play-here.test.tsx`.

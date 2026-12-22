@@ -155,7 +155,7 @@ describe("a playback's first chunks (D627)", () => {
     const { watching } = watchingServed(heard);
     await watching.decide(7, playableFormats);
     expect(askedAhead).toEqual([`${picture("a")} from 40`]);
-    await watching.decide(7, playableFormats, { cause: "audioChosen", startsAtMs: 90_500 });
+    await watching.decide(7, playableFormats, { cause: "audioChosen", startPositionMs: 90_500 });
     expect(askedAhead[1]).toBe(`${picture("b")} from 90.5`);
   });
 
@@ -396,14 +396,17 @@ describe("the film being watched (D258)", () => {
     await settled(heard);
     const decision = await watching.decide(7, playableFormats, {
       cause: "castOver",
-      startsAtMs: 982_680,
+      startPositionMs: 982_680,
     });
     expect(decision.mediaToken).toBe("b");
     expect(preloads.started[0]?.isStopped).toBe(true);
     expect(await settled(heard)).toContain("DELETE /playback/a");
     const asked = heard.filter((request) => request.methodAndPath === "POST /playback");
     expect(playbackCauses(asked)).toEqual(["filmPage", "castOver"]);
-    expect(asked.map((request) => bodyField(request, "startsAtMs"))).toEqual([undefined, 982_680]);
+    expect(asked.map((request) => bodyField(request, "startPositionMs"))).toEqual([
+      undefined,
+      982_680,
+    ]);
   });
 
   it("asks as the title the file was opened from, and lets go of a warm-up asked as another (B0 question 20)", async () => {

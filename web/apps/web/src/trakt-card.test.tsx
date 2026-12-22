@@ -35,7 +35,7 @@ const pending = {
   state: "pending",
   userCode: "ABCD1234",
   verificationUrl: "https://trakt.tv/activate",
-  expiresAt: "2026-12-04T12:10:00Z",
+  expiresAtMs: Date.UTC(2026, 11, 4, 12, 10),
 };
 
 /** The card, its link read as link (several: in turn, the last repeated), and what else the server answers. */

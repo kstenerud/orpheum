@@ -350,15 +350,17 @@ func environment(values Values, runtime Runtime) string {
 // mediaMount is a media folder in compose's long volume syntax, the one that can refuse a missing
 // folder.
 type mediaMount struct {
-	Type     string    `json:"type"`
-	Source   string    `json:"source"`
-	Target   string    `json:"target"`
+	Type   string `json:"type"`
+	Source string `json:"source"`
+	Target string `json:"target"`
+	// Wire name: Docker Compose's own key in its long volume syntax.
 	ReadOnly bool      `json:"read_only"` //nolint:tagliatelle // compose's own key
 	Bind     mediaBind `json:"bind"`
 }
 
 // mediaBind is a media mount's bind options: never make the folder on the host.
 type mediaBind struct {
+	// Wire name: Docker Compose's own key in its long volume syntax.
 	CreateHostPath bool `json:"create_host_path"` //nolint:tagliatelle // compose's own key
 }
 

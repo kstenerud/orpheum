@@ -53,7 +53,7 @@ func TestChanged_AWatchersNoticeIsHandedOnAndItsRootsWatchesKept(t *testing.T) {
 	harness.service.SetChanges(taken)
 	reply := harness.hello(t, nodeproto.Hello{Name: "local", RootPaths: []string{"/media"}})
 	watch := nodeproto.RootWatch{RootPath: "/media", IsWatching: true}
-	harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAt: 1, Watches: []nodeproto.RootWatch{watch}})
+	harness.postStatus(t, reply.NodeID, nodeproto.Status{SentAtMs: 1, Watches: []nodeproto.RootWatch{watch}})
 	if got := harness.service.RootWatches(reply.NodeID); len(got) != 1 || got["/media"] != watch {
 		t.Errorf("the node's roots' watches are %+v, want %+v", got, watch)
 	}

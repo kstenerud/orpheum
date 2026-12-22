@@ -80,7 +80,7 @@ const libraries = {
       metadataSource: "nfo",
       changeDetection: "manual",
       isWritable: false,
-      createdAt: 1,
+      createdAtMs: 1,
     },
     {
       id: 2,
@@ -89,7 +89,7 @@ const libraries = {
       metadataSource: "nfo",
       changeDetection: "manual",
       isWritable: false,
-      createdAt: 1,
+      createdAtMs: 1,
     },
   ],
 };
@@ -155,10 +155,10 @@ it("deletes a role from its dialog, and withdraws an invitation from its dialog,
     id: 7,
     role: "friends",
     adminNote: "my cousin",
-    issuedAt: 1,
-    expiresAt: 2,
+    issuedAtMs: 1,
+    expiresAtMs: 2,
     liveLinks: 1,
-    links: [{ secret: "s", expiresAt: 2 }],
+    links: [{ secret: "s", expiresAtMs: 2 }],
   };
   const answers = {
     "GET /users": [200, { users: [] }],
@@ -204,7 +204,7 @@ it("makes a person a new link only when asked again, their old one stopping", as
           ],
           "GET /users/5/devices": [200, { devices: [] }],
           "GET /roles": [200, roles],
-          "POST /users/5/registration-invitation": [201, { secret: "s", expiresAt: 2 }],
+          "POST /users/5/registration-invitation": [201, { secret: "s", expiresAtMs: 2 }],
         },
         heard,
       ),
@@ -268,7 +268,7 @@ it("ends a person's own link only when asked again, saying until when it led the
             200,
             {
               user: { id: 5, name: "cousin", role: "user", hasPassword: true },
-              ownLinkExpiresAt: Date.UTC(2027, 0, 12),
+              ownLinkExpiresAtMs: Date.UTC(2027, 0, 12),
             },
           ],
           "GET /users/5/devices": [200, { devices: [] }],
@@ -319,7 +319,7 @@ it("stops a running job only when asked again, its work lost (ui.md rule 8)", as
     state: "running",
     reason: "an admin asked for a backup now",
     attemptCount: 1,
-    createdAt: 1,
+    createdAtMs: 1,
   };
   const stopped: Job[] = [];
   mounted = await mount(
@@ -356,7 +356,7 @@ it("removes what a scan did not find, and a gone disk's files, only when asked a
     metadataSource: "nfo",
     changeDetection: "manual",
     isWritable: false,
-    createdAt: 1,
+    createdAtMs: 1,
     roots: [
       {
         nodeName: "local",
@@ -417,7 +417,7 @@ it("returns a setting to its default only when its row's Use the default is conf
             isModified: true,
             isImportant: true,
             section: "together",
-            setAt: 1,
+            setAtMs: 1,
           },
         ]}
       />,

@@ -46,7 +46,7 @@ function generalSetting(
     isModified: false,
     isImportant: true,
     section: "general",
-    setAt: 0,
+    setAtMs: 0,
     ...changed,
   };
 }

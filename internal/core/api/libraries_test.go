@@ -278,7 +278,7 @@ func (nodes *fakeNodes) Facts(name string) (corenodes.Facts, bool) {
 	}
 	if nodes.prepared != nil || nodes.disks != nil || nodes.held != nil {
 		facts.Status = &nodeproto.Status{
-			SentAt: nodes.statusSentAt, PreparedUsage: nodes.prepared, Disks: nodes.disks, Stuck: nodes.stuck,
+			SentAtMs: nodes.statusSentAt, PreparedUsage: nodes.prepared, Disks: nodes.disks, Stuck: nodes.stuck,
 			Held: nodes.held,
 		}
 	}

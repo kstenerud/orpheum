@@ -49,10 +49,10 @@ type TogetherLinkBody struct {
 	UsedByMemberID int64 `json:"usedByMemberId,omitempty"`
 	// JoinOrder is the place in the session's join order whoever joins by it takes (D742 §2).
 	JoinOrder int `doc:"The place in the session's join order whoever joins by it takes, from the link's making: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
-	// CreatedAt is when it was made, which the host's list says while it waits (D740).
-	CreatedAt int64 `doc:"Unix milliseconds when it was made" json:"createdAt"`
-	// ExpiresAt is when it stops admitting anyone, while it waits (D346).
-	ExpiresAt int64 `doc:"Unix milliseconds after which it admits no one; absent once used (D346)" json:"expiresAt,omitempty"` //nolint:lll // one struct tag
+	// CreatedAtMs is when it was made, which the host's list says while it waits (D740).
+	CreatedAtMs int64 `doc:"Unix milliseconds when it was made" json:"createdAtMs"`
+	// ExpiresAtMs is when it stops admitting anyone, while it waits (D346).
+	ExpiresAtMs int64 `doc:"Unix milliseconds after which it admits no one; absent once used (D346)" json:"expiresAtMs,omitempty"` //nolint:lll // one struct tag
 }
 
 // TogetherRightsBody is what a guest may do to playback, each given or withheld by the host once
@@ -103,11 +103,11 @@ type TogetherLinkInput struct {
 // and when it stops admitting anyone (D346).
 type TogetherLinkOutput struct {
 	Body struct {
-		LinkID    int64  `json:"linkId"`
-		Secret    string `json:"secret"`
-		Link      string `doc:"The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link,omitempty"` //nolint:lll // one struct tag
-		ExpiresAt int64  `doc:"Unix milliseconds after which it admits no one (D346)" json:"expiresAt"`
-		JoinOrder int    `doc:"The place in the session's join order whoever joins by it takes: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
+		LinkID      int64  `json:"linkId"`
+		Secret      string `json:"secret"`
+		Link        string `doc:"The link to pass on, <origin>/t#<secret>, at the origin it was made at: the discovery's client while one had claimed the server, else the page that asked for it, else the server's public name (D776 §1)" json:"link,omitempty"` //nolint:lll // one struct tag
+		ExpiresAtMs int64  `doc:"Unix milliseconds after which it admits no one (D346)" json:"expiresAtMs"`
+		JoinOrder   int    `doc:"The place in the session's join order whoever joins by it takes: their colour (D742 §2)" json:"joinOrder"` //nolint:lll // one struct tag
 	}
 }
 
@@ -170,10 +170,10 @@ type ICEInput struct {
 
 // ICEServerBody is one of a browser's RTCIceServers.
 type ICEServerBody struct {
-	URLs       []string `json:"urls"`
-	Username   string   `json:"username"`
-	Credential string   `json:"credential"`
-	ExpiresAt  int64    `doc:"Unix milliseconds; ask again before; 0 for a STUN server" json:"expiresAt"`
+	URLs        []string `json:"urls"`
+	Username    string   `json:"username"`
+	Credential  string   `json:"credential"`
+	ExpiresAtMs int64    `doc:"Unix milliseconds; ask again before; 0 for a STUN server" json:"expiresAtMs"`
 }
 
 // ICEOutput is the member's ICE servers: the STUN servers, then the relay, when the server has one
@@ -369,7 +369,7 @@ func (server *Server) togetherDetails(
 		body.Links = append(body.Links, TogetherLinkBody{
 			ID: each.ID, HostNote: each.HostNote, Secret: each.Secret, UsedByMemberID: each.UsedBy,
 			Link: each.Link, JoinOrder: each.JoinOrder,
-			CreatedAt: each.MadeAt.UnixMilli(), ExpiresAt: waitingUntil(each),
+			CreatedAtMs: each.MadeAt.UnixMilli(), ExpiresAtMs: waitingUntil(each),
 		})
 	}
 	body.Members = make([]TogetherMemberBody, 0, len(details.Members))
@@ -407,7 +407,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 		"sessionId", input.SessionID, "linkId", made.LinkID, "hostNote", input.Body.HostNote)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
-	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
+	output.Body.ExpiresAtMs, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
 	output.Body.Link = made.Link
 	return output, nil
 }
@@ -431,7 +431,7 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 		"sessionId", input.SessionID, "memberId", input.MemberID, "linkId", made.LinkID)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
-	output.Body.ExpiresAt, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
+	output.Body.ExpiresAtMs, output.Body.JoinOrder = made.ExpiresAt.UnixMilli(), made.JoinOrder
 	output.Body.Link = made.Link
 	return output, nil
 }
@@ -562,7 +562,7 @@ func (server *Server) getTogetherICE(ctx context.Context, input *ICEInput) (*ICE
 			URLs: each.URLs, Username: each.Credentials.Username, Credential: each.Credentials.Password,
 		}
 		if !each.Credentials.ExpiresAt.IsZero() {
-			body.ExpiresAt = each.Credentials.ExpiresAt.UnixMilli()
+			body.ExpiresAtMs = each.Credentials.ExpiresAt.UnixMilli()
 		}
 		output.Body.ICEServers = append(output.Body.ICEServers, body)
 	}

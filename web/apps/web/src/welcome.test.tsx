@@ -61,7 +61,7 @@ const libraryDefaults: Answers[string] = [
         isImportant: false,
         section: "libraries",
         description: "",
-        setAt: 1,
+        setAtMs: 1,
       },
     ],
   },

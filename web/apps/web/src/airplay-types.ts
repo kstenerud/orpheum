@@ -13,7 +13,7 @@ export type Log = (line: string) => void;
 /** The grant made for a playback: its master playlist's whole address, and when it ends. */
 export interface AirPlayGrant {
   readonly url: string;
-  readonly expiresAt: string;
+  readonly expiresAtMs: number;
 }
 
 /** What a step is given: the server, and the log it writes each step to. */

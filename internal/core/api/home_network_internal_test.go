@@ -46,7 +46,7 @@ func TestDiscoveryStatusBody_CarriesTheHouseNetworks(t *testing.T) {
 		{Network: netip.MustParsePrefix("2a0f:3000:9:8::/64"), Source: discoveryproto.HouseNetworkConfigured},
 	}})
 	want := []HouseNetworkBody{
-		{Network: "2a0f:5000:1:2::/64", Source: "learnt", Device: "192.168.1.30", WitnessedAt: 1_800_000_000_000},
+		{Network: "2a0f:5000:1:2::/64", Source: "learnt", Device: "192.168.1.30", WitnessedAtMs: 1_800_000_000_000},
 		{Network: "2a0f:3000:9:8::/64", Source: "configured"},
 	}
 	if !slices.Equal(body.HouseNetworks, want) {

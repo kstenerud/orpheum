@@ -243,7 +243,7 @@ func (listing *listingComparison) takeListed(ctx context.Context, scan *scanStat
 	case kind == "":
 		return listing.batch.recordSidecar(ctx, scan, &nodeproto.Sidecar{
 			Path: listed.Path, Kind: nodeproto.SidecarImage, SizeBytes: listed.SizeBytes,
-			ModifiedAt: listed.ModifiedAt,
+			ModifiedAtMs: listed.ModifiedAtMs,
 		})
 	}
 	located := resolveReportedPath(scan.root, listed.Path)
@@ -312,7 +312,7 @@ func (listing *listingComparison) storeUnread(ctx context.Context, video listedV
 	if err == nil {
 		err = listing.batch.queries.InsertPlace(ctx, sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: listing.batch.nodeID, Path: video.located.text,
-			ReportedPathRaw: video.located.reportedBytes, ModifiedAtMs: &video.listed.ModifiedAt,
+			ReportedPathRaw: video.located.reportedBytes, ModifiedAtMs: &video.listed.ModifiedAtMs,
 			ReadOutcome: FilingRead, FilingReason: &reason, SeenAtMs: listing.batch.nowMs,
 			FilesystemDevice: storedNumber(video.listed.FilesystemDevice), Inode: storedNumber(video.listed.Inode),
 		})
@@ -366,7 +366,7 @@ func (listing *listingComparison) movableVideos() map[diskPlace]sqlcgen.ListFile
 	for reported, stored := range listing.stored {
 		if listing.listedPaths[reported] || stored.FilesystemDevice == nil || stored.Inode == nil ||
 			!isStoredAsListed(stored, nodeproto.ExamineVideo, &nodeproto.Listed{
-				SizeBytes: ptr.ValueOrZero(stored.SizeBytes), ModifiedAt: ptr.ValueOrZero(stored.ModifiedAtMs),
+				SizeBytes: ptr.ValueOrZero(stored.SizeBytes), ModifiedAtMs: ptr.ValueOrZero(stored.ModifiedAtMs),
 			}) {
 			continue
 		}
@@ -485,7 +485,7 @@ func isStoredAsListed(stored sqlcgen.ListFilesToCompareRow, kind nodeproto.Exami
 func isAsListed(stored sqlcgen.ListFilesToCompareRow, listed *nodeproto.Listed) bool {
 	return stored.IsUnconfirmed == 0 && stored.HasReadFailure == 0 && stored.SizeBytes != nil &&
 		*stored.SizeBytes == listed.SizeBytes &&
-		stored.ModifiedAtMs != nil && *stored.ModifiedAtMs == listed.ModifiedAt
+		stored.ModifiedAtMs != nil && *stored.ModifiedAtMs == listed.ModifiedAtMs
 }
 
 // isImage is an image extension a poster or backdrop beside the media is saved with (D215).

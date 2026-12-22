@@ -114,7 +114,7 @@ type Artwork struct {
 	// picture stream at FrameStreamIndex from FrameAtMs, black frames skipped.
 	Video            *BytesFile `json:"video,omitempty"`
 	FrameStreamIndex int        `json:"frameStreamIndex,omitempty"`
-	FrameAtMs        int64      `json:"frameAtMs,omitempty"`
+	FramePositionMs  int64      `json:"framePositionMs,omitempty"`
 	// IsFrameInterlaced is whether that picture stream is coded as interlaced fields
 	// (ProbeVideo.IsInterlaced): the still is deinterlaced before it is chosen, so it shows no combing
 	// (D645).

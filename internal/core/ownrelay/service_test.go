@@ -25,6 +25,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/turn"
 	"github.com/kstenerud/orpheum/internal/relay"
 	"github.com/kstenerud/orpheum/internal/relay/relaypair"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // memory is the persistent files, the sealed secrets and the relayed rate, in memory.
@@ -284,6 +285,30 @@ func TestNew_ReadsThePinnedKeysTypeAndRefusesOneItDoesNotKnowByName(t *testing.T
 	})
 	if !errors.Is(err, proof.ErrUnknownKeyAlgorithm) || !strings.Contains(err.Error(), "(mldsa65)") {
 		t.Fatalf("a pinned key of an algorithm not known: %v; want it refused by name", err)
+	}
+}
+
+// A state file a core before D783 §7 wrote, its pairing's time as pairedAt, still reads with that
+// time, and the next write keeps it as pairedAtMs alone.
+func TestRecord_AnOlderStateFilesPairedAtStillReads(t *testing.T) {
+	t.Parallel()
+	older := `{"address":"relay.example:5349","household":"h1","publicKey":"AAEC","fingerprint":"f",` +
+		`"pairedAt":7}`
+	var read record
+	if err := strictjson.Unmarshal([]byte(older), &read); err != nil {
+		t.Fatalf("read %s: %v", older, err)
+	}
+	if read.Address != "relay.example:5349" || read.Household != "h1" || read.Fingerprint != "f" ||
+		read.PairedAtMs != 7 {
+		t.Errorf("read %s: %+v; want it paired at 7", older, read)
+	}
+	written, err := json.Marshal(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"address":"relay.example:5349","household":"h1","publicKey":"AAEC","fingerprint":"f",` +
+		`"pairedAtMs":7}`; string(written) != want {
+		t.Errorf("written: %s; want %s", written, want)
 	}
 }
 

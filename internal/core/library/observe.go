@@ -235,7 +235,7 @@ func (batch *ingestBatch) insertFile(ctx context.Context, scan *scanState, seenF
 	if err == nil {
 		err = batch.queries.InsertPlace(ctx, sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: batch.nodeID, Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes,
-			ModifiedAtMs: &observed.ModifiedAt, ReadOutcome: FilingRead, FilingReason: &reason, SeenAtMs: batch.nowMs,
+			ModifiedAtMs: &observed.ModifiedAtMs, ReadOutcome: FilingRead, FilingReason: &reason, SeenAtMs: batch.nowMs,
 			FilesystemDevice: storedNumber(observed.FilesystemDevice), Inode: storedNumber(observed.Inode),
 		})
 	}
@@ -261,7 +261,7 @@ func (batch *ingestBatch) updateObservedFile(
 		return fmt.Errorf("read the payload kept at %s: %w", seenFile.path, err)
 	}
 	err = batch.queries.UpdateObservedPlace(ctx, sqlcgen.UpdateObservedPlaceParams{
-		Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes, ModifiedAtMs: &observed.ModifiedAt,
+		Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes, ModifiedAtMs: &observed.ModifiedAtMs,
 		UnidentifiedReason: &reason,
 		FilesystemDevice:   storedNumber(observed.FilesystemDevice), Inode: storedNumber(observed.Inode),
 		SeenAtMs: batch.nowMs, ID: placeID,

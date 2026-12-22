@@ -92,12 +92,12 @@ async function makeAirPlayGrant(
 
 /** The grant the server made, its master path resolved on origin, logged. */
 export function grantAt(
-  made: { readonly masterPath: string; readonly expiresAt: string },
+  made: { readonly masterPath: string; readonly expiresAtMs: number },
   origin: string,
   log: Log,
 ): AirPlayGrant {
-  const grant = { url: new URL(made.masterPath, origin).href, expiresAt: made.expiresAt };
-  log(`grant fetched: ${grant.url}, until ${grant.expiresAt}`);
+  const grant = { url: new URL(made.masterPath, origin).href, expiresAtMs: made.expiresAtMs };
+  log(`grant fetched: ${grant.url}, until ${new Date(grant.expiresAtMs).toISOString()}`);
   return grant;
 }
 

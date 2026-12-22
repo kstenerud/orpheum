@@ -93,9 +93,9 @@ type CertificateExpiry interface {
 // no public name.
 type CertificateBody struct {
 	Name string `json:"name"`
-	// ExpiresAt is when it expires, in Unix milliseconds; absent while none has been obtained. It is
+	// ExpiresAtMs is when it expires, in Unix milliseconds; absent while none has been obtained. It is
 	// renewed a month before (D243 §6).
-	ExpiresAt *int64 `json:"expiresAt,omitempty"`
+	ExpiresAtMs *int64 `json:"expiresAtMs,omitempty"`
 }
 
 // SystemOutput is the System page: the server's facts, what doctor finds, and each node's facts
@@ -130,9 +130,9 @@ type SystemOutput struct {
 type QueueKindBody struct {
 	Kind        string `json:"kind"`
 	QueuedCount int64  `json:"queuedCount"`
-	// OldestQueuedAt is when the oldest of them was queued, in Unix milliseconds; absent when none
+	// OldestQueuedAtMs is when the oldest of them was queued, in Unix milliseconds; absent when none
 	// is queued.
-	OldestQueuedAt *int64 `json:"oldestQueuedAt,omitempty"`
+	OldestQueuedAtMs *int64 `json:"oldestQueuedAtMs,omitempty"`
 	// FailedLastDayCount is how many failed in the last 24 hours.
 	FailedLastDayCount int64 `json:"failedLastDayCount"`
 }
@@ -144,9 +144,9 @@ type NodeWorkBody struct {
 	// SlotCount is how many it runs at once, all its slots together.
 	SlotCount    int `json:"slotCount"`
 	WaitingCount int `json:"waitingCount"`
-	// LastMovedAt is when its running work last moved, in Unix milliseconds; absent while nothing
+	// LastMovedAtMs is when its running work last moved, in Unix milliseconds; absent while nothing
 	// runs.
-	LastMovedAt *int64 `json:"lastMovedAt,omitempty"`
+	LastMovedAtMs *int64 `json:"lastMovedAtMs,omitempty"`
 	// BrokenInvariantCount is how many times since the server started the node held work the core
 	// had not given it, or had ended: each a fault, in the node or the core (D234 §4).
 	BrokenInvariantCount int `json:"brokenInvariantCount"`
@@ -163,18 +163,18 @@ type OfflineBody struct {
 	NodeName    string `json:"nodeName"`
 	RootPath    string `json:"rootPath"`
 	MountPath   string `doc:"The missing disk's mount point inside the root; absent when the root itself is offline" json:"mountPath,omitempty"` //nolint:lll // one struct tag
-	// OfflineAt is when the first scan that found it missing ran, in Unix milliseconds.
-	OfflineAt int64 `json:"offlineAt"`
+	// OfflineAtMs is when the first scan that found it missing ran, in Unix milliseconds.
+	OfflineAtMs int64 `json:"offlineAtMs"`
 }
 
 // ServerBody is the server's own facts.
 type ServerBody struct {
-	Build     BuildBody      `json:"build"`
-	Host      HostBody       `json:"host"`
-	GoVersion string         `json:"goVersion"`
-	StartedAt int64          `doc:"Unix milliseconds" json:"startedAt"`
-	Disks     []DiskBody     `json:"disks"`
-	Databases []DatabaseBody `json:"databases"`
+	Build       BuildBody      `json:"build"`
+	Host        HostBody       `json:"host"`
+	GoVersion   string         `json:"goVersion"`
+	StartedAtMs int64          `doc:"Unix milliseconds" json:"startedAtMs"`
+	Disks       []DiskBody     `json:"disks"`
+	Databases   []DatabaseBody `json:"databases"`
 	// Certificate is the public name's HTTPS certificate; absent for a server with no public name.
 	Certificate *CertificateBody `json:"certificate,omitempty"`
 	// IsMultipathTCPOn says the machine's kernel has MPTCP on. Orpheum opens no MPTCP socket, so it is
@@ -195,7 +195,7 @@ type BuildBody struct {
 	Version               string `json:"version"`
 	Commit                string `doc:"Empty when the build recorded none" json:"commit,omitempty"`
 	HasUncommittedChanges bool   `doc:"Built from a tree with uncommitted changes" json:"hasUncommittedChanges"`
-	CommittedAt           int64  `doc:"Unix milliseconds; absent when unrecorded" json:"committedAt,omitempty"`
+	CommittedAtMs         int64  `doc:"Unix milliseconds; absent when unrecorded" json:"committedAtMs,omitempty"`
 	// BinarySha256 is the binary's hash, which tells two builds of one modified tree apart.
 	BinarySha256 string `json:"binarySha256,omitempty"`
 }
@@ -214,7 +214,7 @@ func buildBody(info build.Provenance) BuildBody {
 	return BuildBody{
 		Name: info.String(), Version: info.Version, Commit: info.Commit,
 		HasUncommittedChanges: info.HasUncommittedChanges,
-		CommittedAt:           info.CommittedAt, BinarySha256: info.BinarySha256,
+		CommittedAtMs:         info.CommittedAtMs, BinarySha256: info.BinarySha256,
 	}
 }
 
@@ -250,8 +250,8 @@ type SystemNodeBody struct {
 	// confinement its config requires, so it runs no FFmpeg until an admin lets it, D450 §1).
 	Connection  string `enum:"connected,silent,awaitingHello,needsUpdate,locked" json:"connection"`
 	IsConnected bool   `doc:"Whether its connection is connected" json:"isConnected"`
-	// LastHeardAt is when it last spoke since the server started, in Unix milliseconds.
-	LastHeardAt *int64 `json:"lastHeardAt,omitempty"`
+	// LastHeardAtMs is when it last spoke since the server started, in Unix milliseconds.
+	LastHeardAtMs *int64 `json:"lastHeardAtMs,omitempty"`
 	// Build is what its binary was built from; IsServersBuild whether that is the server's own.
 	Build          *BuildBody `json:"build,omitempty"`
 	IsServersBuild bool       `json:"isServersBuild"`
@@ -288,8 +288,8 @@ type StuckBody struct {
 	Program string `enum:"ffmpeg,ffprobe,node" json:"program"`
 	// Paths are where it was reading: the disk under one of them is not answering.
 	Paths []string `json:"paths"`
-	// GaveUpAt is when the node gave up on it, in Unix milliseconds.
-	GaveUpAt int64 `json:"gaveUpAt"`
+	// GaveUpAtMs is when the node gave up on it, in Unix milliseconds.
+	GaveUpAtMs int64 `json:"gaveUpAtMs"`
 }
 
 // NodeDeviceBody is one of a node's devices: a disk, or a pool, array or volume over several.
@@ -488,7 +488,7 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 	for _, missing := range offline {
 		output.Body.Offline = append(output.Body.Offline, OfflineBody{
 			LibraryID: missing.LibraryID, LibraryName: missing.LibraryName, NodeName: missing.NodeName,
-			RootPath: missing.RootPath, MountPath: missing.MountPath, OfflineAt: missing.Since.UnixMilli(),
+			RootPath: missing.RootPath, MountPath: missing.MountPath, OfflineAtMs: missing.Since.UnixMilli(),
 		})
 	}
 	if waitsErr := server.fillWhatWaits(ctx, dependencies, output); waitsErr != nil {
@@ -539,7 +539,7 @@ func (server *Server) systemNode(
 	connection, lastHeard := dependencies.NodeReports.NodeConnection(ctx, node.ID)
 	body.Connection, body.IsConnected = string(connection), connection == nodes.Connected
 	if !lastHeard.IsZero() {
-		body.LastHeardAt = new(lastHeard.UnixMilli())
+		body.LastHeardAtMs = new(lastHeard.UnixMilli())
 	}
 	leave, isGiven, err := dependencies.NodeReports.UnconfinedLeave(ctx, node.ID)
 	if err != nil {
@@ -547,7 +547,7 @@ func (server *Server) systemNode(
 	}
 	if isGiven {
 		body.UnconfinedLeave = &UnconfinedLeaveBody{
-			AcceptedBy: leave.AcceptedBy, AcceptedAt: leave.AcceptedAt.UnixMilli(),
+			AcceptedBy: leave.AcceptedBy, AcceptedAtMs: leave.AcceptedAt.UnixMilli(),
 		}
 	}
 	// A locked node says only what it lacks: what it was before is not what it is (D450 §1).
@@ -595,8 +595,8 @@ func (server *Server) fillHardwareChoices(
 func serverFacts(ctx context.Context, system System) (ServerBody, error) {
 	facts := ServerBody{
 		Build: buildBody(system.Build), Host: hostBody(host.Describe()), GoVersion: runtime.Version(),
-		StartedAt: system.StartedAt.UnixMilli(),
-		Disks:     []DiskBody{measureDisk(system.PersistentDirectory), measureDisk(system.CacheDirectory)},
+		StartedAtMs: system.StartedAt.UnixMilli(),
+		Disks:       []DiskBody{measureDisk(system.PersistentDirectory), measureDisk(system.CacheDirectory)},
 	}
 	if system.MultipathTCPSetting != "" {
 		facts.IsMultipathTCPOn = host.IsMultipathTCPOn(system.MultipathTCPSetting)
@@ -604,7 +604,7 @@ func serverFacts(ctx context.Context, system System) (ServerBody, error) {
 	if system.PublicName != "" && system.Certificate != nil {
 		facts.Certificate = &CertificateBody{Name: system.PublicName}
 		if expiresAt, isObtained := system.Certificate.ExpiresAt(); isObtained {
-			facts.Certificate.ExpiresAt = new(expiresAt.UnixMilli())
+			facts.Certificate.ExpiresAtMs = new(expiresAt.UnixMilli())
 		}
 	}
 	for _, database := range []struct {
@@ -650,7 +650,7 @@ func fillNodeFacts(body *SystemNodeBody, facts nodes.Facts, serverBuild build.Pr
 		})
 	}
 	for _, stuck := range facts.Status.Stuck {
-		body.Stuck = append(body.Stuck, StuckBody{Program: stuck.Tool, Paths: stuck.Paths, GaveUpAt: stuck.Since})
+		body.Stuck = append(body.Stuck, StuckBody{Program: stuck.Tool, Paths: stuck.Paths, GaveUpAtMs: stuck.Since})
 	}
 	body.Work = nodeWorkBody(hello.Capacity, *facts.Status)
 }
@@ -675,7 +675,7 @@ func nodeWorkBody(capacity nodeproto.Capacity, status nodeproto.Status) *NodeWor
 		}
 	}
 	if leastSinceMoved != nil {
-		work.LastMovedAt = new(status.SentAt - *leastSinceMoved)
+		work.LastMovedAtMs = new(status.SentAtMs - *leastSinceMoved)
 	}
 	return work
 }
@@ -688,7 +688,7 @@ func queueBodies(health []jobs.KindHealth) []QueueKindBody {
 			Kind: saidValue(string(kind.Kind)), QueuedCount: kind.QueuedCount, FailedLastDayCount: kind.FailedCount,
 		}
 		if !kind.OldestQueuedAt.IsZero() {
-			body.OldestQueuedAt = new(kind.OldestQueuedAt.UnixMilli())
+			body.OldestQueuedAtMs = new(kind.OldestQueuedAt.UnixMilli())
 		}
 		bodies = append(bodies, body)
 	}

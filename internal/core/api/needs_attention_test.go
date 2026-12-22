@@ -154,7 +154,7 @@ func TestNeedsAttention_ListsTheLibrariesWhoseRescanGaveUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := harness.do(t, http.MethodGet, "/needs-attention", admin, nil)
-	if !strings.Contains(got.body, `"rescansGivenUp":[{"libraryId":1,"name":"Films","givenUpAt":7000}]`) {
+	if !strings.Contains(got.body, `"rescansGivenUp":[{"libraryId":1,"name":"Films","givenUpAtMs":7000}]`) {
 		t.Errorf("GET /needs-attention = %d %s; want library 1, Films, listed as given up at 7000", got.status,
 			got.body)
 	}

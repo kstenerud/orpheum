@@ -336,7 +336,8 @@ func TestHandle_AFrameStillIsTakenFromTheVideoAndKeptAsTheItemsStill(t *testing.
 	*stillFile = fileID
 	rows := runFrameJob(t, world, titleID, fileID)
 	sent := world.bench.node.sent[0]
-	if sent.Video == nil || sent.Video.RootPath != "/m" || sent.FrameStreamIndex != 2 || sent.FrameAtMs != 60_000 ||
+	if sent.Video == nil || sent.Video.RootPath != "/m" || sent.FrameStreamIndex != 2 ||
+		sent.FramePositionMs != 60_000 ||
 		sent.Shape != nodeproto.ShapeLandscape || sent.Video.PayloadHash != "0102" {
 		t.Errorf("sent %+v; want the video under /m, its picture stream 2, at a tenth of its 600 s", sent)
 	}

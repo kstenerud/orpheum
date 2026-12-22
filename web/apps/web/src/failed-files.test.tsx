@@ -38,8 +38,8 @@ const played: FailedFile = {
   kind: "make_chunks",
   error: "ffmpeg: /m/a.mkv: Invalid data found",
   version: "v0.9.0",
-  firstAt: Date.UTC(2026, 10, 17, 8, 0),
-  lastAt: Date.UTC(2026, 10, 17, 9, 29),
+  firstAtMs: Date.UTC(2026, 10, 17, 8, 0),
+  lastAtMs: Date.UTC(2026, 10, 17, 9, 29),
   count: 3,
   isUnseen: true,
   report: "File 7: play (make_chunks) failed\nError: ffmpeg: path:1: Invalid data found",
@@ -51,8 +51,8 @@ const pictures: FailedFile = {
   kind: "",
   error: "no frame",
   version: "",
-  firstAt: 0,
-  lastAt: 0,
+  firstAtMs: 0,
+  lastAtMs: 0,
   count: 1,
   isUnseen: false,
   report: "File 8: pictures failed\nError: no frame",
@@ -65,7 +65,7 @@ async function mountList(files: readonly FailedFile[], heard: Heard[] = []): Pro
       servedBy(
         {
           "GET /failed-files": [200, { files }],
-          "PUT /failed-files/looked-at": [200, { lookedAt: 1 }],
+          "PUT /failed-files/looked-at": [200, { lookedAtMs: 1 }],
           "GET /needs-attention": [200, { pages: {} }],
         },
         heard,
@@ -109,8 +109,8 @@ describe("the files that failed", () => {
       {
         ...pictures,
         version: "v0.9.1",
-        firstAt: Date.UTC(2026, 10, 29, 8, 0),
-        lastAt: Date.UTC(2026, 10, 29, 9, 0),
+        firstAtMs: Date.UTC(2026, 10, 29, 8, 0),
+        lastAtMs: Date.UTC(2026, 10, 29, 9, 0),
       },
     ]);
     const [only] = rows(mounted);

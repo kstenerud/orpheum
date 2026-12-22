@@ -17,9 +17,9 @@ const tagBrowse = "Browse"
 // RecordedBody is when an other video was recorded, where that came from, and its file's name (D349
 // §4).
 type RecordedBody struct {
-	RecordedAt int64  `doc:"Unix milliseconds" json:"recordedAt"`
-	From       string `doc:"Its container's recorded-time tag, a date in its file's or a folder's name, the file's own time, or a user's correction" enum:"tag,name,file,user" json:"from"` //nolint:lll // one struct tag
-	FileName   string `doc:"Its file's name" json:"fileName"`
+	RecordedAtMs int64  `doc:"Unix milliseconds" json:"recordedAtMs"`
+	From         string `doc:"Its container's recorded-time tag, a date in its file's or a folder's name, the file's own time, or a user's correction" enum:"tag,name,file,user" json:"from"` //nolint:lll // one struct tag
+	FileName     string `doc:"Its file's name" json:"fileName"`
 }
 
 // recordedBody is an other video's date as the API says it, or nil for the rest.
@@ -27,7 +27,7 @@ func recordedBody(facts *library.OtherFacts) *RecordedBody {
 	if facts == nil {
 		return nil
 	}
-	return &RecordedBody{RecordedAt: facts.RecordedAtMs, From: facts.RecordedFrom, FileName: facts.FileName}
+	return &RecordedBody{RecordedAtMs: facts.RecordedAtMs, From: facts.RecordedFrom, FileName: facts.FileName}
 }
 
 // UnavailableBody is why what is listed cannot be played now: its machine away, or its folder or
@@ -36,8 +36,8 @@ type UnavailableBody struct {
 	Reason   string `enum:"nodeAway,rootMissing,diskMissing,stillReading" json:"reason"`
 	NodeName string `doc:"The machine that holds it" json:"nodeName"`
 	Path     string `doc:"The folder or disk missing on it; absent for a machine away" json:"path,omitempty"`
-	// UnavailableAt is when it became unavailable, in Unix milliseconds; absent when not known.
-	UnavailableAt int64 `json:"unavailableAt,omitempty"`
+	// UnavailableAtMs is when it became unavailable, in Unix milliseconds; absent when not known.
+	UnavailableAtMs int64 `json:"unavailableAtMs,omitempty"`
 }
 
 // unavailableBody is why something cannot be read now as the API says it, or nil when it can, its
@@ -50,7 +50,7 @@ func unavailableBody(unreadable *library.Unreadable, nodeName func(nodeID int64)
 		Reason: string(unreadable.Reason), NodeName: nodeName(unreadable.NodeID), Path: unreadable.Path,
 	}
 	if !unreadable.Since.IsZero() {
-		body.UnavailableAt = unreadable.Since.UnixMilli()
+		body.UnavailableAtMs = unreadable.Since.UnixMilli()
 	}
 	return body
 }

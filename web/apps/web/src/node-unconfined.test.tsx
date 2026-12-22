@@ -76,7 +76,7 @@ it("says who let a machine run unconfined and when (D450 §1)", async () => {
           ...locked,
           connection: "connected",
           isConnected: true,
-          unconfinedLeave: { acceptedBy: "karl", acceptedAt: 1_790_000_000_000 },
+          unconfinedLeave: { acceptedBy: "karl", acceptedAtMs: 1_790_000_000_000 },
         }}
       />,
       servedBy({}),

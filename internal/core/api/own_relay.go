@@ -21,9 +21,9 @@ type OwnRelayBody struct {
 	IsPaired    bool   `json:"isPaired"`
 	Address     string `doc:"The relay's pairing address, IP and port, as the core dialled it" json:"address,omitempty"`                           //nolint:lll // one struct tag
 	Fingerprint string `doc:"The relay's key's fingerprint, as orpheum relay code printed it" json:"fingerprint,omitempty"`                        //nolint:lll // one struct tag
-	PairedAt    int64  `doc:"When it was paired, Unix milliseconds; 0 when it is not" json:"pairedAt"`                                             //nolint:lll // one struct tag
+	PairedAtMs  int64  `doc:"When it was paired, Unix milliseconds; 0 when it is not" json:"pairedAtMs"`                                           //nolint:lll // one struct tag
 	Test        string `doc:"How its last test went; untested until the first ends" enum:"untested,passed,failed" json:"test"`                     //nolint:lll // one struct tag
-	TestedAt    int64  `doc:"When the last test ended, Unix milliseconds; 0 before the first" json:"testedAt"`                                     //nolint:lll // one struct tag
+	TestedAtMs  int64  `doc:"When the last test ended, Unix milliseconds; 0 before the first" json:"testedAtMs"`                                   //nolint:lll // one struct tag
 	IsHandedOut bool   `doc:"Whether devices are given it now: paired, and its last test passed (a failing relay is left out)" json:"isHandedOut"` //nolint:lll // one struct tag
 }
 
@@ -135,10 +135,10 @@ func ownRelayBody(standing ownrelay.Standing) OwnRelayBody {
 		IsHandedOut: standing.IsPaired && standing.Test == ownrelay.TestPassed,
 	}
 	if standing.IsPaired {
-		body.PairedAt = standing.PairedAt.UnixMilli()
+		body.PairedAtMs = standing.PairedAt.UnixMilli()
 	}
 	if !standing.TestedAt.IsZero() {
-		body.TestedAt = standing.TestedAt.UnixMilli()
+		body.TestedAtMs = standing.TestedAt.UnixMilli()
 	}
 	return body
 }

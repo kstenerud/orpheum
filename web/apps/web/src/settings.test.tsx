@@ -57,7 +57,7 @@ function setting(changed: Partial<Setting> & Pick<Setting, "key">): Setting {
     isModified: false,
     isImportant: true,
     section: "together",
-    setAt: 1,
+    setAtMs: 1,
     ...changed,
   };
 }

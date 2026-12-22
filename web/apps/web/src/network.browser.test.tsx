@@ -34,16 +34,16 @@ const linked = {
   identity: `od1-${"abcdefghijklmnopqrstuvwxyz".repeat(2)}`,
   coreId: "k7xq2",
   state: "linked",
-  documentAt: 0,
+  documentAtMs: 0,
   fingerprint: "ABCD EFGH JKMN PQRS TVWX YZ23 4567 89AB CDEF GHJK MNPQ RSTV WXYZ",
   clientOrigin: "https://k7xq2.discovery.example",
   published: [],
   probe: [],
-  claimExpiresAt: 0,
-  removedAt: 0,
-  lastHeartbeatAt: 0,
+  claimExpiresAtMs: 0,
+  removedAtMs: 0,
+  lastHeartbeatAtMs: 0,
   deadEndsLastWeek: 0,
-  portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+  portMapping: { isWanted: false, checkedAtMs: 0, mappings: [], problems: [] },
 };
 
 /** The household's own relay, paired, its key's fingerprint shown. */
@@ -51,9 +51,9 @@ const paired = {
   isPaired: true,
   address: "203.0.113.9:443",
   fingerprint: sha256Fingerprint,
-  pairedAt: Date.UTC(2026, 11, 1, 20, 0),
+  pairedAtMs: Date.UTC(2026, 11, 1, 20, 0),
   test: "passed",
-  testedAt: Date.UTC(2026, 11, 1, 20, 1),
+  testedAtMs: Date.UTC(2026, 11, 1, 20, 1),
   isHandedOut: true,
 };
 

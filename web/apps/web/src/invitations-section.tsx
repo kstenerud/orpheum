@@ -50,7 +50,7 @@ export function InvitationsSection(props: {
             key: "issued",
             text: "fit",
             cell: (invitation) =>
-              t("people.issuedOn", { at: dateTimeText(invitation.issuedAt, i18n.language) }),
+              t("people.issuedOn", { at: dateTimeText(invitation.issuedAtMs, i18n.language) }),
           },
         ]}
         target={(invitation, drawn) => (
@@ -96,7 +96,7 @@ export function InvitationDialog(props: {
         <dt>{t("people.role")}</dt>
         <dd>{roleLabel(t, invitation.role)}</dd>
         <dt>{t("people.issuedLabel")}</dt>
-        <dd>{dateTimeText(invitation.issuedAt, i18n.language)}</dd>
+        <dd>{dateTimeText(invitation.issuedAtMs, i18n.language)}</dd>
       </dl>
       <WaitingInvitation
         invitation={invitation}

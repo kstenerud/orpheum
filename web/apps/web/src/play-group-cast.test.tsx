@@ -323,8 +323,8 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
     window.localStorage.setItem("orpheum.together.viewer", JSON.stringify(viewer.membership));
     const heard: Heard[] = [];
     const devices = [
-      { id: 1, name: "Phone", isThisDevice: true, isSignedIn: true, lastUsedAt: 0 },
-      { id: 2, name: "Fire TV", isThisDevice: false, isSignedIn: true, lastUsedAt: 0 },
+      { id: 1, name: "Phone", isThisDevice: true, isSignedIn: true, lastUsedAtMs: 0 },
+      { id: 2, name: "Fire TV", isThisDevice: false, isSignedIn: true, lastUsedAtMs: 0 },
     ];
     const services = {
       ...servedBy(

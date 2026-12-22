@@ -540,7 +540,7 @@ func (scans *Scans) HandleScan(ctx context.Context, job jobs.Job) error {
 	return scans.assigner.Assign(ctx, scan.NodeID, job, nodeproto.Command{Work: nodeproto.Work{
 		Type: nodeproto.CommandList, List: &nodeproto.List{
 			RootPath: scan.RootPath, Path: scan.ScopePath, ErrorLimit: int(errorLimit),
-			Scan: nodeproto.ScanOf{ID: scan.ID, StartedAt: scan.StartedAt},
+			Scan: nodeproto.ScanOf{ID: scan.ID, StartedAtMs: scan.StartedAt},
 		},
 	}})
 }
@@ -554,7 +554,7 @@ func (scans *Scans) HandleExamine(ctx context.Context, job jobs.Job) error {
 	}
 	examine := nodeproto.Examine{
 		RootPath: opened.scan.RootPath, Files: opened.files, BatchID: opened.batch.ID,
-		Scan: nodeproto.ScanOf{ID: opened.scan.ID, StartedAt: opened.scan.StartedAt},
+		Scan: nodeproto.ScanOf{ID: opened.scan.ID, StartedAtMs: opened.scan.StartedAt},
 	}
 	return scans.assigner.Assign(ctx, opened.scan.NodeID, job, nodeproto.Command{Work: nodeproto.Work{
 		Type: nodeproto.CommandExamine, Examine: &examine,

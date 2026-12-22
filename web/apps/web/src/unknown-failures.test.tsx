@@ -38,13 +38,13 @@ const nothingWrong = {
   seriesReadWronglyCount: 0,
   filmsWithoutSoundCount: 0,
   unknownFailureAlertCount: 0,
-  copyRefusedAt: 0,
+  copyRefusedAtMs: 0,
   copyRefusedFrom: "",
-  rekeyEquivocatedAt: 0,
-  stoodAsideAt: 0,
+  rekeyEquivocatedAtMs: 0,
+  stoodAsideAtMs: 0,
 };
 
-const noUpdate = { "GET /system/update": [200, { version: "v0.9.0", checkedAt: 1 }] } as const;
+const noUpdate = { "GET /system/update": [200, { version: "v0.9.0", checkedAtMs: 1 }] } as const;
 
 /** An error and an output longer than any line, which the page must show whole. */
 const longError = `provider answered: not JSON ${"x".repeat(400)} (end of error)`;
@@ -52,7 +52,7 @@ const longOutput = `<html>\n${"<p>an answer that is no JSON</p>\n".repeat(30)}</
 
 /** Two kinds: the lookups' raised, with two failures, and the readings' not, with one. */
 const report: UnknownFailuresReport = {
-  at: Date.UTC(2026, 10, 17, 9, 30),
+  madeAtMs: Date.UTC(2026, 10, 17, 9, 30),
   version: "v0.9.0",
   startId: "start 7",
   kinds: [
@@ -60,7 +60,7 @@ const report: UnknownFailuresReport = {
       kind: "fetch_metadata",
       lastHour: 24,
       sinceStart: 31,
-      lastAt: Date.UTC(2026, 10, 17, 9, 29),
+      lastAtMs: Date.UTC(2026, 10, 17, 9, 29),
       isRaised: true,
       failures: [
         {
@@ -68,8 +68,8 @@ const report: UnknownFailuresReport = {
           error: longError,
           output: longOutput,
           version: "v0.9.0",
-          firstAt: Date.UTC(2026, 10, 17, 8, 0),
-          lastAt: Date.UTC(2026, 10, 17, 9, 29),
+          firstAtMs: Date.UTC(2026, 10, 17, 8, 0),
+          lastAtMs: Date.UTC(2026, 10, 17, 9, 29),
           count: 3,
           isThisStart: true,
         },
@@ -78,8 +78,8 @@ const report: UnknownFailuresReport = {
           error: "unexpected end of input",
           output: "",
           version: "v0.8.2",
-          firstAt: Date.UTC(2026, 10, 16, 8, 0),
-          lastAt: Date.UTC(2026, 10, 16, 8, 0),
+          firstAtMs: Date.UTC(2026, 10, 16, 8, 0),
+          lastAtMs: Date.UTC(2026, 10, 16, 8, 0),
           count: 1,
           isThisStart: false,
         },
@@ -89,7 +89,7 @@ const report: UnknownFailuresReport = {
       kind: "examine",
       lastHour: 0,
       sinceStart: 2,
-      lastAt: Date.UTC(2026, 10, 17, 7, 0),
+      lastAtMs: Date.UTC(2026, 10, 17, 7, 0),
       isRaised: false,
       failures: [
         {
@@ -97,8 +97,8 @@ const report: UnknownFailuresReport = {
           error: "ffprobe exited 1",
           output: "moov atom not found",
           version: "v0.9.0",
-          firstAt: Date.UTC(2026, 10, 17, 7, 0),
-          lastAt: Date.UTC(2026, 10, 17, 7, 0),
+          firstAtMs: Date.UTC(2026, 10, 17, 7, 0),
+          lastAtMs: Date.UTC(2026, 10, 17, 7, 0),
           count: 2,
           isThisStart: true,
         },
@@ -236,7 +236,7 @@ describe("the Needs attention page's failures of unknown cause", () => {
             200,
             { alerts: [{ kind: "fetch_metadata", lastHour: 24 }] },
           ],
-          "GET /system/update": [200, { checkedAt: 0, version: "dev" }],
+          "GET /system/update": [200, { checkedAtMs: 0, version: "dev" }],
           "GET /libraries": [200, { libraries: [] }],
           "GET /home": [200, { continueWatching: [] }], // the idle bar reads it ahead
           "GET /needs-attention": [200, { ...nothingWrong, unknownFailureAlertCount: 1 }],

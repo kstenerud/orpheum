@@ -131,11 +131,11 @@ func (walk *walk) observe(place location, info fs.FileInfo) error {
 	device, _ := confine.DeviceOf(info)
 	inode, _ := confine.InodeOf(info)
 	return walk.send(nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-		Path:       toNodePath(place.reportedPath),
-		SizeBytes:  info.Size(),
-		ModifiedAt: info.ModTime().UnixMilli(),
-		Identity:   identity,
-		Probe:      probed,
+		Path:         toNodePath(place.reportedPath),
+		SizeBytes:    info.Size(),
+		ModifiedAtMs: info.ModTime().UnixMilli(),
+		Identity:     identity,
+		Probe:        probed,
 
 		OpensubtitlesHash: moviehash,
 		FilesystemDevice:  device,
@@ -236,7 +236,7 @@ func (reader movingReader) ReadAt(buffer []byte, offset int64) (int, error) {
 func (walk *walk) reportSidecar(place location, info fs.FileInfo, kind nodeproto.SidecarKind) error {
 	record := &nodeproto.Sidecar{
 		Path: toNodePath(place.reportedPath), Kind: kind, SizeBytes: info.Size(),
-		ModifiedAt: info.ModTime().UnixMilli(),
+		ModifiedAtMs: info.ModTime().UnixMilli(),
 	}
 	switch kind {
 	case nodeproto.SidecarNFO:

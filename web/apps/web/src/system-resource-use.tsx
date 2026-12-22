@@ -70,7 +70,7 @@ function ProcessUse(props: {
       <h3>{name}</h3>
       <p>
         {t("system.resourceUse.summary", {
-          since: dateTimeText(summary.since, i18n.language),
+          since: dateTimeText(summary.firstMinuteAtMs, i18n.language),
           cpu: cpuText(t, summary.cpuPercent, summary.busiestCpuPercent),
           memory: memoryText(t, summary),
         })}
@@ -90,8 +90,8 @@ function ProcessUse(props: {
               </thead>
               <tbody>
                 {props.hours.map((hour) => (
-                  <tr key={hour.start}>
-                    <th scope="row">{timeText(hour.start, i18n.language)}</th>
+                  <tr key={hour.hourStartAtMs}>
+                    <th scope="row">{timeText(hour.hourStartAtMs, i18n.language)}</th>
                     <td>{cpuText(t, hour.cpuPercent, hour.busiestCpuPercent)}</td>
                     <td>{memoryText(t, hour)}</td>
                     <td>{doingText(t, hour)}</td>

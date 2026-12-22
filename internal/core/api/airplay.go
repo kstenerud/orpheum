@@ -64,8 +64,8 @@ func trackAsked(sound auth.AirPlaySound) any {
 // AirPlayGrantOutput is the grant made, and where its master playlist is.
 type AirPlayGrantOutput struct {
 	Body struct {
-		MasterPath string    `doc:"The master playlist's path under the grant, on the server's own origin, the grant in it" json:"masterPath"` //nolint:lll // one struct tag
-		ExpiresAt  time.Time `doc:"When the grant ends, unless Stop revokes it sooner"                                     json:"expiresAt"`   //nolint:lll // one struct tag
+		MasterPath  string `doc:"The master playlist's path under the grant, on the server's own origin, the grant in it" json:"masterPath"` //nolint:lll // one struct tag
+		ExpiresAtMs int64  `doc:"When the grant ends, in Unix milliseconds, unless Stop revokes it sooner" json:"expiresAtMs"`               //nolint:lll // one struct tag
 	}
 }
 
@@ -191,7 +191,7 @@ func (server *Server) makeAirPlayGrant(
 func airPlayGrantOutput(dependencies *Dependencies, grant string) *AirPlayGrantOutput {
 	output := &AirPlayGrantOutput{}
 	output.Body.MasterPath = Prefix + airPlayPathPrefix + grant + "/master.m3u8"
-	output.Body.ExpiresAt = dependencies.Clock.Now().Add(auth.AirPlayGrantLife).UTC()
+	output.Body.ExpiresAtMs = dependencies.Clock.Now().Add(auth.AirPlayGrantLife).UnixMilli()
 	return output
 }
 

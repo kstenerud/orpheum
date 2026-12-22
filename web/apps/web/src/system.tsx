@@ -132,7 +132,7 @@ export function SystemView(props: {
           <dd>{server.goVersion}</dd>
           <HostFacts host={server.host} />
           <dt>{t("system.startedAt")}</dt>
-          <dd>{dateTimeText(server.startedAt, i18n.language)}</dd>
+          <dd>{dateTimeText(server.startedAtMs, i18n.language)}</dd>
           {/* Each a guess, or a link that expired or was withdrawn: the server cannot tell (D778 §2). */}
           <dt>{t("system.wrongLinkSecrets")}</dt>
           <dd>{tenthsText(server.wrongLinkSecretsLastHour, i18n.language)}</dd>
@@ -204,8 +204,8 @@ function notConnectedText(t: TFunction, node: SystemNode, language: string): str
   if (node.connection === "needsUpdate") {
     return t("system.needsUpdate");
   }
-  if (node.connection === "silent" && node.lastHeardAt !== undefined) {
-    return t("system.silentSince", { at: dateTimeText(node.lastHeardAt, language) });
+  if (node.connection === "silent" && node.lastHeardAtMs !== undefined) {
+    return t("system.silentSince", { at: dateTimeText(node.lastHeardAtMs, language) });
   }
   return t("system.awaitingHello");
 }
@@ -230,10 +230,10 @@ function NodeSoftware(props: { readonly node: SystemNode }): JSX.Element {
         </dd>
         <dt>{t("system.runsAs")}</dt>
         <dd>{t("system.uidGid", { uid: node.uid, gid: node.gid })}</dd>
-        {node.lastHeardAt === undefined ? null : (
+        {node.lastHeardAtMs === undefined ? null : (
           <>
             <dt>{t("system.lastHeard")}</dt>
-            <dd>{dateTimeText(node.lastHeardAt, i18n.language)}</dd>
+            <dd>{dateTimeText(node.lastHeardAtMs, i18n.language)}</dd>
           </>
         )}
       </dl>
@@ -249,10 +249,10 @@ function CertificateFacts(props: { readonly certificate: Certificate }): JSX.Ele
     <>
       <dt>{t("system.certificate.heading", { name: certificate.name })}</dt>
       <dd>
-        {certificate.expiresAt === undefined
+        {certificate.expiresAtMs === undefined
           ? t("system.certificate.none")
           : t("system.certificate.expires", {
-              at: dateTimeText(certificate.expiresAt, i18n.language),
+              at: dateTimeText(certificate.expiresAtMs, i18n.language),
             })}
       </dd>
     </>
@@ -272,9 +272,9 @@ function BuildFacts(props: { readonly build: Build }): JSX.Element {
           <>
             {" "}
             {t("system.commit", { commit: build.commit.slice(0, 12) })}
-            {build.committedAt === undefined
+            {build.committedAtMs === undefined
               ? null
-              : ` ${t("system.committedAt", { when: dateTimeText(build.committedAt, i18n.language) })}`}
+              : ` ${t("system.committedAt", { when: dateTimeText(build.committedAtMs, i18n.language) })}`}
           </>
         )}
         {build.hasUncommittedChanges ? ` ${t("system.uncommittedChanges")}` : null}
@@ -382,7 +382,7 @@ function OfflineStorage(props: { readonly offline: readonly Offline[] }): JSX.El
       <h2 id="system-offline">{t("system.offline")}</h2>
       <ul>
         {props.offline.map((missing) => {
-          const since = dateTimeText(missing.offlineAt, i18n.language);
+          const since = dateTimeText(missing.offlineAtMs, i18n.language);
           const place = { library: missing.libraryName, node: missing.nodeName, since };
           return (
             <li key={`${missing.nodeName}:${missing.rootPath}:${missing.mountPath ?? ""}`}>

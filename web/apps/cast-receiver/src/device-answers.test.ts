@@ -43,7 +43,7 @@ function said(body: unknown, key: string): unknown {
 
 /** Where an ask's body asks its start, and the window around it (D633). */
 function startAskedOf(body: unknown): string {
-  const at = String(said(body, "startsAtMs"));
+  const at = String(said(body, "startPositionMs"));
   const behind = String(said(body, "startBehindMs"));
   const ahead = String(said(body, "startAheadMs"));
   return `${String(said(body, "cause"))} at ${at}, ${behind} behind, ${ahead} ahead`;

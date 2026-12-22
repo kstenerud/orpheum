@@ -337,8 +337,8 @@ func TestTogether_ANewLinkForAGuestGivesTheirPlace(t *testing.T) {
 		again.Body.Secret == "" {
 		t.Fatalf("POST %s = %d %s; want a new link", forGuest, answered.status, answered.body)
 	}
-	if want := harness.clock.Now().Add(time.Hour).UnixMilli(); again.Body.ExpiresAt != want {
-		t.Errorf("the new link says it expires at %d; want %d, an hour on (D346)", again.Body.ExpiresAt, want)
+	if want := harness.clock.Now().Add(time.Hour).UnixMilli(); again.Body.ExpiresAtMs != want {
+		t.Errorf("the new link says it expires at %d; want %d, an hour on (D346)", again.Body.ExpiresAtMs, want)
 	}
 	if moved := join(again.Body.Secret, "Kim on Chrome"); moved.Body.MemberID != guest.Body.MemberID {
 		t.Errorf("the new link joined as member %d; want the guest's place, %d",
@@ -597,10 +597,10 @@ func TestTogether_AMemberIsHandedTheSTUNServersBeforeTheRelay(t *testing.T) {
 		t.Fatalf("GET %s = %d %s", path, answer.status, answer.body)
 	}
 	if stun := ice.Body.ICEServers[0]; strings.Join(stun.URLs, " ") != "stun:stun.example.org:3478" ||
-		stun.Username != "" || stun.Credential != "" || stun.ExpiresAt != 0 {
+		stun.Username != "" || stun.Credential != "" || stun.ExpiresAtMs != 0 {
 		t.Errorf("the first ICE server = %+v; want the STUN server, with no credentials and no expiry", stun)
 	}
-	if relay := ice.Body.ICEServers[1]; relay.Credential == "" || relay.ExpiresAt == 0 {
+	if relay := ice.Body.ICEServers[1]; relay.Credential == "" || relay.ExpiresAtMs == 0 {
 		t.Errorf("the second ICE server = %+v; want the relay with its credentials", relay)
 	}
 }

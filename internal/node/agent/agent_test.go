@@ -459,7 +459,7 @@ func TestAgent_SaysHelloAndPostsItsStatusEachTick(t *testing.T) {
 	root, tick := startAgent(t, socket)
 	for range 2 {
 		tick <- time.Time{}
-		if status := testutil.Receive(t, core.statuses, "a status"); status.SentAt == 0 {
+		if status := testutil.Receive(t, core.statuses, "a status"); status.SentAtMs == 0 {
 			t.Errorf("heard %+v, want a status saying when it was sent", status)
 		}
 	}

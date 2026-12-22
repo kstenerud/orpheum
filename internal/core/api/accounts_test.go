@@ -399,7 +399,7 @@ func TestInvitations_TheListShowsEachLiveLinkAgainUntilOneIsUsed(t *testing.T) {
 		return listed.Body.Invitations[0].Links
 	}
 	if links := listedLinks(); len(links) != 1 || links[0].Secret != invitation.Link.Secret ||
-		links[0].ExpiresAt != invitation.Link.ExpiresAt {
+		links[0].ExpiresAtMs != invitation.Link.ExpiresAtMs {
 		t.Errorf("the invitation's links = %+v; want its link, %+v, to pass on again", links, invitation.Link)
 	}
 	registered := harness.do(t, http.MethodPost, "/registration", "", map[string]any{

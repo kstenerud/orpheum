@@ -137,7 +137,7 @@ const echoCancelledTuning: SyncTuning = {
   shouldBrowserLevelMicrophone: false,
 };
 
-const relay = { urls: ["turn:orpheum.test:443"], username: "u", credential: "p", expiresAt: 1 };
+const relay = { urls: ["turn:orpheum.test:443"], username: "u", credential: "p", expiresAtMs: 1 };
 
 /** The welcome of this person's voice device 8; Karl's voice device 4 is in the session too. */
 const welcome = {
@@ -269,7 +269,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       urls: ["turn:relay.test:3478"],
       username: "h",
       credential: "c",
-      expiresAt: Math.floor(Date.now() / 1000) + 900,
+      expiresAtMs: Math.floor(Date.now() / 1000) + 900,
     };
     holdRelayCredentials(
       relayCredentialsOf(

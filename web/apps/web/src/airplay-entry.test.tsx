@@ -58,7 +58,10 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
   /** Cast's menu mounted on services, closed by a note in closed; and the requests it made. */
   async function openMenu(
     more: Partial<Services> = {},
-    grants: Answers[string] = [201, { masterPath: grantPath, expiresAt: "2026-11-14T12:00:00Z" }],
+    grants: Answers[string] = [
+      201,
+      { masterPath: grantPath, expiresAtMs: Date.UTC(2026, 10, 14, 12, 0) },
+    ],
     mountTree: (tree: ReactNode) => Promise<Mounted> = mount,
   ): Promise<{ readonly heard: Heard[]; readonly closed: string[] }> {
     const heard: Heard[] = [];
@@ -152,7 +155,10 @@ describe("AirPlay in Cast's menu (D473, D523)", () => {
   it("asks a grant of its own each time the menu opens, never pressable on an earlier opening's (D473, D478)", async () => {
     unoffer = offerAirPlayHere(fakeHere());
     let menu: Revisitable | undefined;
-    const granted = [201, { masterPath: grantPath, expiresAt: "2026-11-14T12:00:00Z" }] as const;
+    const granted = [
+      201,
+      { masterPath: grantPath, expiresAtMs: Date.UTC(2026, 10, 14, 12, 0) },
+    ] as const;
     await openMenu({}, [granted, unanswered], async (tree) => {
       menu = await mountToRevisit(tree);
       return menu;

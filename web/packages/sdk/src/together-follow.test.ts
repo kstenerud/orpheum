@@ -667,7 +667,7 @@ describe("a player following its group", () => {
       positionMs: 149_000,
       toMs: 173_600,
       why: "catchUp",
-      groupAtMs: 164_000,
+      groupPositionMs: 164_000,
       aheadForLoadMs: 9600,
       aimedBy: "fill",
       lastLoadMs: 0,

@@ -73,7 +73,7 @@ func checkFile7sRow(t *testing.T, file api.FailedFileBody, atMs int64) {
 	t.Helper()
 	want := api.FailedFileBody{
 		FileID: 7, Path: "/m/x.mkv", What: "play", Kind: "make_chunks", Error: file.Error, Version: file.Version,
-		FirstAt: atMs, LastAt: atMs, Count: 1, IsUnseen: true, Report: file.Report,
+		FirstAtMs: atMs, LastAtMs: atMs, Count: 1, IsUnseen: true, Report: file.Report,
 	}
 	if file != want || file.Version == "" || !strings.Contains(file.Error, "/m/x.mkv") {
 		t.Errorf("file = %+v, want file 7's play failing once just now, unseen, in its own words", file)

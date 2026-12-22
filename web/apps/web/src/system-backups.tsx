@@ -148,7 +148,7 @@ function BackupList(props: { readonly backups: Backups }): JSX.Element {
                 {t("system.backups.backup", {
                   name: backup.name,
                   size: byteSizeText(backup.sizeBytes, i18n.language),
-                  at: dateTimeText(backup.madeAt, i18n.language),
+                  at: dateTimeText(backup.madeAtMs, i18n.language),
                 })}
               </li>
             ))}

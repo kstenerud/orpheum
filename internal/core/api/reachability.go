@@ -26,12 +26,12 @@ type ReachabilityResult struct {
 // TCP.
 type ReachabilityOutput struct {
 	Body struct {
-		CheckedAt int64              `doc:"Unix milliseconds" json:"checkedAt"`
-		Name      string             `doc:"The public name; empty when the server has none" json:"name"`
-		Addresses []string           `doc:"Where the name points" json:"addresses"`
-		HTTPS     ReachabilityResult `json:"https"`
-		RelayUDP  ReachabilityResult `json:"relayUdp"`
-		RelayTCP  ReachabilityResult `json:"relayTcp"`
+		CheckedAtMs int64              `doc:"Unix milliseconds" json:"checkedAtMs"`
+		Name        string             `doc:"The public name; empty when the server has none" json:"name"`
+		Addresses   []string           `doc:"Where the name points" json:"addresses"`
+		HTTPS       ReachabilityResult `json:"https"`
+		RelayUDP    ReachabilityResult `json:"relayUdp"`
+		RelayTCP    ReachabilityResult `json:"relayTcp"`
 	}
 }
 
@@ -64,7 +64,7 @@ func (server *Server) checkReachability(ctx context.Context, input *Authorizatio
 	report := dependencies.Reachability.Check(ctx)
 	server.logReachability(ctx, report)
 	output := &ReachabilityOutput{}
-	output.Body.CheckedAt, output.Body.Name = report.CheckedAt.UnixMilli(), report.Name
+	output.Body.CheckedAtMs, output.Body.Name = report.CheckedAt.UnixMilli(), report.Name
 	output.Body.Addresses = append([]string{}, report.Addresses...)
 	output.Body.HTTPS = ReachabilityResult(report.HTTPS)
 	output.Body.RelayUDP = ReachabilityResult(report.RelayUDP)

@@ -47,7 +47,7 @@ function library(
     metadataSource: kind === "other" ? "nfo" : "tmdb",
     changeDetection: "watch",
     isWritable: true,
-    createdAt: 0,
+    createdAtMs: 0,
   };
 }
 
@@ -62,7 +62,7 @@ const titlesPage = (): Answer => [
         kind: "film",
         identificationState: "identified",
         libraryId: 1,
-        addedAt: 1,
+        addedAtMs: 1,
       },
     ],
     nextCursor: "",
@@ -238,7 +238,7 @@ describe("the Libraries page (D349)", () => {
       kind: "film",
       identificationState: "identified",
       libraryId: 1,
-      addedAt: 1,
+      addedAtMs: 1,
     });
     const services = servedBy({
       "GET /libraries": [200, { libraries: [library(1, "Alpha")] }],
@@ -421,7 +421,7 @@ describe("the Libraries page (D349)", () => {
               kind: "film",
               identificationState: "identified",
               libraryId: 1,
-              addedAt: 1,
+              addedAtMs: 1,
               letter: name.slice(0, 1),
             })),
             nextCursor: "",
@@ -555,8 +555,8 @@ describe("the Libraries page (D349)", () => {
                 kind: "other",
                 identificationState: "identified",
                 libraryId: 5,
-                addedAt: 1,
-                recorded: { recordedAt: 1_700_000_000_000, from: "tag", fileName: "picnic.mp4" },
+                addedAtMs: 1,
+                recorded: { recordedAtMs: 1_700_000_000_000, from: "tag", fileName: "picnic.mp4" },
               },
             ],
             videos: [

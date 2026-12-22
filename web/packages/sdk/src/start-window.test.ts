@@ -159,22 +159,26 @@ describe("a start's window by what caused it (D633)", () => {
 
   it("asks a page's ask by its cause, its point and the film's length", () => {
     expect(windowAskedFor({ cause: "playPage" })).toEqual(soloStartWindow);
-    expect(windowAskedFor({ cause: "audioChosen", startsAtMs: 90_500 })).toEqual({
+    expect(windowAskedFor({ cause: "audioChosen", startPositionMs: 90_500 })).toEqual({
       startBehindMs: 500,
       startAheadMs: 0,
     });
     // A cast taken back plays on half a second back from where the television stood (the owner,
     // 2026-12-07), not as a place picked.
-    expect(windowAskedFor({ cause: "castTakenBack", startsAtMs: 1_200_000 })).toEqual({
+    expect(windowAskedFor({ cause: "castTakenBack", startPositionMs: 1_200_000 })).toEqual({
       startBehindMs: 500,
       startAheadMs: 0,
     });
-    expect(windowAskedFor({ cause: "upNext", startsAtMs: 0 })).toEqual({
+    expect(windowAskedFor({ cause: "upNext", startPositionMs: 0 })).toEqual({
       startBehindMs: 0,
       startAheadMs: 500,
     });
     expect(
-      windowAskedFor({ cause: "subtitleFetched", startsAtMs: filmMs - 100, durationMs: filmMs }),
+      windowAskedFor({
+        cause: "subtitleFetched",
+        startPositionMs: filmMs - 100,
+        durationMs: filmMs,
+      }),
     ).toEqual({ startBehindMs: 3000, startAheadMs: 0 });
   });
 });

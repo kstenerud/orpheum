@@ -50,7 +50,7 @@ const pending: Update = {
   digest: `sha256:${"a".repeat(64)}`,
   security: { summary: "A sign-in could be guessed.", fixedIn: "v0.3.2" },
   command,
-  checkedAt: 1_793_000_000_000,
+  checkedAtMs: 1_793_000_000_000,
 };
 
 /** A server with a newer release out that has no security fix for it. */
@@ -58,7 +58,7 @@ const plain: Update = {
   version: "v0.3.2",
   latest: "v0.3.3",
   command,
-  checkedAt: 1_793_000_000_000,
+  checkedAtMs: 1_793_000_000_000,
 };
 
 /** The banner as the shell draws it, a Banner (D538 §1). */
@@ -231,7 +231,7 @@ describe("How to update", () => {
   });
 
   it("says what a newer compose file brings, even while the server runs the latest (D461 §3)", async () => {
-    const latest: Update = { version: "v0.3.3", checkedAt: 1_793_000_000_000 };
+    const latest: Update = { version: "v0.3.3", checkedAtMs: 1_793_000_000_000 };
     mounted = await mount(
       withServices(
         <HowToUpdateView
@@ -262,7 +262,7 @@ describe("How to update", () => {
   it("says the server runs the latest, with no command", async () => {
     mounted = await mount(
       withServices(
-        <HowToUpdateView update={{ version: "v0.3.3", checkedAt: 1_793_000_000_000 }} />,
+        <HowToUpdateView update={{ version: "v0.3.3", checkedAtMs: 1_793_000_000_000 }} />,
       ),
     );
     expect(mounted.container.textContent).toBe(
@@ -283,7 +283,7 @@ describe("UpdateChecking", () => {
       isModified: false,
       isImportant: true,
       section: "general",
-      setAt: 1,
+      setAtMs: 1,
     };
     const heard: Heard[] = [];
     mounted = await mount(

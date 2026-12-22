@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -78,6 +79,31 @@ func TestBeginRun_SaysALastRunThatDidNotStopCleanlyAndAChangedVersion(t *testing
 	}
 }
 
+// A run's record a run before D783 §7 wrote, its times as startedAt, aliveAt and stoppedAt, still
+// reads with those times, and the next write keeps them with their unit alone.
+func TestRunRecord_AnOlderRecordsTimesStillRead(t *testing.T) {
+	t.Parallel()
+	var read runRecord
+	older := `{"version":"v0.9.1","startedAt":1,"aliveAt":2,"isStopped":true,"stoppedAt":3,"serviceKind":"core"}`
+	if err := strictjson.Unmarshal([]byte(older), &read); err != nil {
+		t.Fatalf("read %s: %v", older, err)
+	}
+	want := runRecord{
+		Version: "v0.9.1", StartedAtMs: 1, AliveAtMs: 2, IsStopped: true, StoppedAtMs: 3, ServiceKind: "core",
+	}
+	if read != want {
+		t.Errorf("read %s: %+v; want %+v", older, read, want)
+	}
+	written, err := json.Marshal(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"version":"v0.9.1","startedAtMs":1,"aliveAtMs":2,"isStopped":true,"stoppedAtMs":3,` +
+		`"serviceKind":"core"}`; string(written) != want {
+		t.Errorf("written: %s; want %s", written, want)
+	}
+}
+
 // A run's record says it is alive each minute, so a run that ended without stopping is known to have
 // ended within a minute of the time it last said.
 func TestKeepAlive_SaysTheRunIsAliveEachMinute(t *testing.T) {
@@ -103,7 +129,7 @@ func TestKeepAlive_SaysTheRunIsAliveEachMinute(t *testing.T) {
 	cancel()
 	testutil.Receive(t, done, "the alive timer to stop")
 	record := readRunRecord(t, folder, "node")
-	if want := lastRunStart.Add(2 * aliveEvery).UnixMilli(); record.AliveAt != want || record.IsStopped {
+	if want := lastRunStart.Add(2 * aliveEvery).UnixMilli(); record.AliveAtMs != want || record.IsStopped {
 		t.Errorf("the record after two minutes = %+v; want alive at %d, not stopped", record, want)
 	}
 }
@@ -156,7 +182,7 @@ func TestServe_SaysHowTheLastRunEndedAndMarksItsOwnStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(folder, runRecordFilePrefix+"core.json"),
-		[]byte(`{"version":"v0.0.1","startedAt":1,"aliveAt":2,"isStopped":false,"serviceKind":"core"}`),
+		[]byte(`{"version":"v0.0.1","startedAtMs":1,"aliveAtMs":2,"isStopped":false,"serviceKind":"core"}`),
 		0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +213,7 @@ func TestRunNode_SaysHowTheLastRunEndedAndMarksItsOwnStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(folder, runRecordFilePrefix+"node.json"),
-		[]byte(`{"version":"v0.0.1","startedAt":1,"aliveAt":2,"isStopped":false,"serviceKind":"node"}`),
+		[]byte(`{"version":"v0.0.1","startedAtMs":1,"aliveAtMs":2,"isStopped":false,"serviceKind":"node"}`),
 		0o600); err != nil {
 		t.Fatal(err)
 	}

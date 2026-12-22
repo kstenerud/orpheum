@@ -39,15 +39,15 @@ const none = {
   rootKeys: [],
   rootVersion: 0,
   isSuggested: false,
-  documentAt: 0,
+  documentAtMs: 0,
   fingerprint: "",
   published: [],
   probe: [],
-  claimExpiresAt: 0,
-  removedAt: 0,
-  lastHeartbeatAt: 0,
+  claimExpiresAtMs: 0,
+  removedAtMs: 0,
+  lastHeartbeatAtMs: 0,
   deadEndsLastWeek: 0,
-  portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+  portMapping: { isWanted: false, checkedAtMs: 0, mappings: [], problems: [] },
 };
 
 /** A core enrolled with the suggested discovery, waiting to be linked to an account. */
@@ -58,7 +58,7 @@ const pending = {
   coreId: "k7xq2",
   state: "pending",
   claimCode: "WXYZ-2345",
-  claimExpiresAt: 1_790_000_000_000,
+  claimExpiresAtMs: 1_790_000_000_000,
 };
 
 /** The account page the core answers Connect with. */

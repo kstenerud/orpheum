@@ -55,7 +55,7 @@ it("lists the System page's reports, and reads one when it is opened", async () 
         {
           "GET /filing-reports": [
             200,
-            { reports: [{ name: report.name, sizeBytes: 30, writtenAt: 1_792_190_000_000 }] },
+            { reports: [{ name: report.name, sizeBytes: 30, writtenAtMs: 1_792_190_000_000 }] },
           ],
           [`GET /filing-reports/${report.name}`]: [
             200,

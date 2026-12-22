@@ -54,11 +54,41 @@ const (
 // runRecord is a run's record, kept in runRecordFileName. Times are milliseconds since the epoch.
 type runRecord struct {
 	Version     string `json:"version"`
-	StartedAt   int64  `json:"startedAt"`
-	AliveAt     int64  `json:"aliveAt"`
+	StartedAtMs int64  `json:"startedAtMs"`
+	AliveAtMs   int64  `json:"aliveAtMs"`
 	IsStopped   bool   `json:"isStopped"`
-	StoppedAt   int64  `json:"stoppedAt,omitempty"`
+	StoppedAtMs int64  `json:"stoppedAtMs,omitempty"`
 	ServiceKind string `json:"serviceKind"`
+}
+
+// UnmarshalJSON reads a run's record as it is written, or as a run before this one wrote it, its
+// times as startedAt, aliveAt and stoppedAt (D783 §7): the next write keeps them with their unit.
+// The older reading goes after one release.
+func (record *runRecord) UnmarshalJSON(data []byte) error {
+	type written runRecord
+	var read struct {
+		written
+		StartedAt json.RawMessage `json:"startedAt"`
+		AliveAt   json.RawMessage `json:"aliveAt"`
+		StoppedAt json.RawMessage `json:"stoppedAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a run's record: %w", err)
+	}
+	for _, older := range []struct {
+		value json.RawMessage
+		into  *int64
+	}{
+		{read.StartedAt, &read.StartedAtMs}, {read.AliveAt, &read.AliveAtMs}, {read.StoppedAt, &read.StoppedAtMs},
+	} {
+		if len(older.value) > 0 && *older.into == 0 {
+			if err := strictjson.Unmarshal(older.value, older.into); err != nil {
+				return fmt.Errorf("read a run's record's older time: %w", err)
+			}
+		}
+	}
+	*record = runRecord(read.written)
+	return nil
 }
 
 // runMark is this run's record, kept while it runs and marked stopped when it stops cleanly.
@@ -99,7 +129,7 @@ func beginRun(
 	now := clk.Now().UnixMilli()
 	mark := &runMark{
 		root: root, name: recordFile, clock: clk, logger: logger,
-		record: runRecord{Version: version, StartedAt: now, AliveAt: now, ServiceKind: kind},
+		record: runRecord{Version: version, StartedAtMs: now, AliveAtMs: now, ServiceKind: kind},
 	}
 	if err = mark.write(); err != nil {
 		logger.WarnContext(ctx, "could not keep the run's record", slogx.EventKey, "runRecordKeepFailed", "err", err)
@@ -162,8 +192,8 @@ func sayLastRun(ctx context.Context, root *os.Root, recordFile, version string, 
 	}
 	if !last.IsStopped {
 		logger.WarnContext(ctx, "the last run did not stop cleanly", slogx.EventKey, eventLastRunNotStopped,
-			"lastVersion", last.Version, "lastStartedAt", time.UnixMilli(last.StartedAt).UTC(),
-			"lastAliveAt", time.UnixMilli(last.AliveAt).UTC())
+			"lastVersion", last.Version, "lastStartedAt", time.UnixMilli(last.StartedAtMs).UTC(),
+			"lastAliveAt", time.UnixMilli(last.AliveAtMs).UTC())
 	}
 	if last.Version != version {
 		logger.InfoContext(ctx, "the version changed since the last run", slogx.EventKey, eventVersionChanged,
@@ -208,7 +238,7 @@ func (mark *runMark) keepAlive(ctx context.Context) {
 		case <-timer.C():
 		}
 		now := mark.clock.Now()
-		mark.record.AliveAt = now.UnixMilli()
+		mark.record.AliveAtMs = now.UnixMilli()
 		if err := mark.write(); err != nil {
 			if isSaid, attributes := mark.failing.Fail(now); isSaid {
 				mark.logger.WarnContext(ctx, "could not say in the run's record that it is alive",
@@ -229,7 +259,7 @@ func (mark *runMark) stopped(ctx context.Context) {
 		return
 	}
 	now := mark.clock.Now().UnixMilli()
-	mark.record.AliveAt, mark.record.StoppedAt, mark.record.IsStopped = now, now, true
+	mark.record.AliveAtMs, mark.record.StoppedAtMs, mark.record.IsStopped = now, now, true
 	if err := errors.Join(mark.write(), mark.root.Close()); err != nil {
 		mark.logger.WarnContext(ctx, "could not mark the run's record stopped",
 			slogx.EventKey, "runRecordStopFailed", "err", err)

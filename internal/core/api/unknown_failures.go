@@ -36,10 +36,10 @@ type UnknownFailuresOutput struct {
 // UnknownFailuresBody is every failure of unknown cause the server keeps, by kind, with everything
 // each said, for the Needs attention page and to be taken out as a report (D509 §3, D511 §5).
 type UnknownFailuresBody struct {
-	Version string                   `doc:"The server's version" json:"version"`
-	StartID string                   `doc:"This start of the server" json:"startId"`
-	At      int64                    `doc:"When the report was made, in Unix milliseconds" json:"at"`
-	Kinds   []UnknownFailureKindBody `json:"kinds"`
+	Version  string                   `doc:"The server's version" json:"version"`
+	StartID  string                   `doc:"This start of the server" json:"startId"`
+	MadeAtMs int64                    `doc:"When the report was made, in Unix milliseconds" json:"madeAtMs"`
+	Kinds    []UnknownFailureKindBody `json:"kinds"`
 }
 
 // UnknownFailureKindBody is one kind of work's failures of unknown cause.
@@ -47,7 +47,7 @@ type UnknownFailureKindBody struct {
 	Kind       string               `json:"kind"`
 	LastHour   int64                `doc:"How many failed in the last hour" json:"lastHour"`
 	SinceStart int64                `doc:"How many failed since the server started" json:"sinceStart"`
-	LastAt     int64                `doc:"When one last failed, in Unix milliseconds" json:"lastAt"`
+	LastAtMs   int64                `doc:"When one last failed, in Unix milliseconds" json:"lastAtMs"`
 	IsRaised   bool                 `doc:"Whether its alert is raised" json:"isRaised"`
 	Failures   []UnknownFailureBody `json:"failures"`
 }
@@ -58,8 +58,8 @@ type UnknownFailureBody struct {
 	Error       string `json:"error"`
 	Output      string `json:"output"`
 	Version     string `doc:"The server's version when it last failed" json:"version"`
-	FirstAt     int64  `doc:"When it first failed, in Unix milliseconds" json:"firstAt"`
-	LastAt      int64  `doc:"When it last failed, in Unix milliseconds" json:"lastAt"`
+	FirstAtMs   int64  `doc:"When it first failed, in Unix milliseconds" json:"firstAtMs"`
+	LastAtMs    int64  `doc:"When it last failed, in Unix milliseconds" json:"lastAtMs"`
 	Count       int64  `doc:"How many times it failed" json:"count"`
 	IsThisStart bool   `doc:"Whether it failed since the server started" json:"isThisStart"`
 }
@@ -117,7 +117,8 @@ func (server *Server) getUnknownFailures(
 	if err != nil {
 		return nil, server.logInternalError(ctx, "report the unknown failures", err)
 	}
-	output.Body.Version, output.Body.StartID, output.Body.At = report.Version, report.StartID, report.At.UnixMilli()
+	output.Body.Version, output.Body.StartID = report.Version, report.StartID
+	output.Body.MadeAtMs = report.At.UnixMilli()
 	for _, kind := range report.Kinds {
 		output.Body.Kinds = append(output.Body.Kinds, unknownFailureKindBody(kind))
 	}
@@ -127,13 +128,13 @@ func (server *Server) getUnknownFailures(
 // unknownFailureKindBody is one kind of the recorder's report as the API says it.
 func unknownFailureKindBody(kind unexpected.Kind) UnknownFailureKindBody {
 	body := UnknownFailureKindBody{
-		Kind: kind.Kind, LastHour: kind.LastHour, SinceStart: kind.SinceStart, LastAt: kind.LastAt.UnixMilli(),
+		Kind: kind.Kind, LastHour: kind.LastHour, SinceStart: kind.SinceStart, LastAtMs: kind.LastAt.UnixMilli(),
 		IsRaised: kind.IsRaised, Failures: make([]UnknownFailureBody, 0, len(kind.Failures)),
 	}
 	for _, failure := range kind.Failures {
 		body.Failures = append(body.Failures, UnknownFailureBody{
 			Subject: failure.Subject, Error: failure.Error, Output: failure.Output, Version: failure.Version,
-			FirstAt: failure.FirstAt.UnixMilli(), LastAt: failure.LastAt.UnixMilli(), Count: failure.Count,
+			FirstAtMs: failure.FirstAt.UnixMilli(), LastAtMs: failure.LastAt.UnixMilli(), Count: failure.Count,
 			IsThisStart: failure.IsThisStart,
 		})
 	}

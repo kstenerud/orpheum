@@ -133,7 +133,7 @@ function AnotherWay(props: {
             <p>
               {t("system.discovery.claim", {
                 code: standing.claimCode,
-                until: dateTimeText(standing.claimExpiresAt, i18n.language),
+                until: dateTimeText(standing.claimExpiresAtMs, i18n.language),
               })}
             </p>
           )}
@@ -283,10 +283,10 @@ function StandingView(props: {
       )}
       <Removed standing={standing} />
       <Reach standing={standing} />
-      {standing.lastHeartbeatAt === 0 ? null : (
+      {standing.lastHeartbeatAtMs === 0 ? null : (
         <p>
           {t("system.discovery.heartbeat", {
-            at: dateTimeText(standing.lastHeartbeatAt, i18n.language),
+            at: dateTimeText(standing.lastHeartbeatAtMs, i18n.language),
           })}
         </p>
       )}
@@ -375,22 +375,22 @@ function OneCopy(props: {
   const { standing } = props;
   return (
     <>
-      {standing.copyRefusedAt > 0 ? (
+      {standing.copyRefusedAtMs > 0 ? (
         <p className="needs-fixing">
           <output>
             {t("system.discovery.copyRefused", {
               from: standing.copyRefusedFrom ?? "",
-              at: dateTimeText(standing.copyRefusedAt, i18n.language),
+              at: dateTimeText(standing.copyRefusedAtMs, i18n.language),
             })}
           </output>
         </p>
       ) : null}
-      {standing.stoodAsideAt > 0 ? (
+      {standing.stoodAsideAtMs > 0 ? (
         <>
           <p className="needs-fixing">
             <output>
               {t("system.discovery.stoodAside", {
-                at: dateTimeText(standing.stoodAsideAt, i18n.language),
+                at: dateTimeText(standing.stoodAsideAtMs, i18n.language),
               })}
             </output>
           </p>
@@ -410,7 +410,7 @@ function OneCopy(props: {
 function KeyChangedElsewhere(props: { readonly standing: Standing }): JSX.Element | null {
   const { t } = useTranslation();
   // A server older than rekeyEquivocatedAt sends none: missing is none found.
-  return props.standing.rekeyEquivocatedAt > 0 ? (
+  return props.standing.rekeyEquivocatedAtMs > 0 ? (
     <p className="needs-fixing">
       <output>{t("system.discovery.rekeyEquivocated")}</output>
     </p>
@@ -421,11 +421,11 @@ function KeyChangedElsewhere(props: { readonly standing: Standing }): JSX.Elemen
 function Removed(props: { readonly standing: Standing }): JSX.Element | null {
   const { t } = useTranslation();
   // A server older than removedAt sends none: missing is not removed.
-  return props.standing.removedAt > 0 ? (
+  return props.standing.removedAtMs > 0 ? (
     <p className="needs-fixing">
       <output>
         {t("system.discovery.removed", {
-          at: dateTimeText(props.standing.removedAt, i18n.language),
+          at: dateTimeText(props.standing.removedAtMs, i18n.language),
         })}
       </output>
     </p>
@@ -608,7 +608,7 @@ function HomeAddressOf(props: { readonly standing: Standing }): JSX.Element | nu
  */
 function Trusted(props: { readonly standing: Standing }): JSX.Element {
   const { t } = useTranslation();
-  const { identity, rootKeys, rootVersion, documentProblem, documentStaleAt } = props.standing;
+  const { identity, rootKeys, rootVersion, documentProblem, documentStaleAtMs } = props.standing;
   return (
     <>
       {identity === undefined ? null : (
@@ -626,11 +626,11 @@ function Trusted(props: { readonly standing: Standing }): JSX.Element {
           />
         </p>
       )}
-      {documentStaleAt === undefined ? null : (
+      {documentStaleAtMs === undefined ? null : (
         <p className="needs-fixing">
           <output>
             {t("system.discovery.documentStale", {
-              at: dateTimeText(documentStaleAt, i18n.language),
+              at: dateTimeText(documentStaleAtMs, i18n.language),
             })}
           </output>
         </p>
@@ -773,7 +773,7 @@ function HouseNetworks(props: { readonly networks: readonly HouseNetwork[] }): J
               ? t("system.discovery.houseNetworks.learnt", {
                   network: each.network,
                   device: each.device ?? "",
-                  at: dateTimeText(each.witnessedAt, i18n.language),
+                  at: dateTimeText(each.witnessedAtMs, i18n.language),
                 })
               : t("system.discovery.houseNetworks.configured", { network: each.network })}
           </li>

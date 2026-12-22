@@ -54,7 +54,7 @@ func TestAgent_LooksAtAPicturesPixelsWhenAsked(t *testing.T) {
 			Video: nodeproto.BytesFile{
 				RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, contents),
 			},
-			StreamIndex: 1, LooksAtPixels: true, LengthMs: 600_000,
+			StreamIndex: 1, LooksAtPixels: true, DurationMs: 600_000,
 		}},
 	}
 	looked := *testutil.Receive(t, core.fieldSamples, "the look").FieldsSampled
@@ -86,7 +86,7 @@ func TestAgent_SamplesAPicturesFieldsAtThePlaceAsked(t *testing.T) {
 				Video: nodeproto.BytesFile{
 					RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: payloadHash,
 				},
-				StreamIndex: 1, AtMs: 30_000,
+				StreamIndex: 1, PositionMs: 30_000,
 			}},
 		}
 		return *testutil.Receive(t, core.fieldSamples, "the field sample").FieldsSampled

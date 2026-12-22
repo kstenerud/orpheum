@@ -36,7 +36,7 @@ func TestReport_ADirectPlayDroppingFramesWithItsBufferFullAsksForAFieldSample(t 
 			asked = append(asked, job.ArgsJSON)
 		}
 	}
-	if len(asked) != 1 || asked[0] != `{"atMs":10000}` {
+	if len(asked) != 1 || asked[0] != `{"positionMs":10000}` {
 		t.Errorf("the field samples asked of film 1 are %q; want one at 10 s", asked)
 	}
 	harness.logs.AwaitEvent(t, "fieldSampleAsked", `"fileId":1`)

@@ -38,7 +38,7 @@ func TestAgent_ReadsAFileWholeForTheHashOfItsEveryByte(t *testing.T) {
 	sum := sha256.Sum256([]byte(contents))
 	hashed := ask(1, nodetest.PayloadHashHex(t, contents))
 	if hashed.SHA256 != hex.EncodeToString(sum[:]) || hashed.SizeBytes != int64(len(contents)) ||
-		hashed.ModifiedAt == 0 || hashed.Refusal != "" || hashed.Failure != "" {
+		hashed.ModifiedAtMs == 0 || hashed.Refusal != "" || hashed.Failure != "" {
 		t.Errorf("the whole hash = %+v; want the SHA-256 of its bytes, its size and its time", hashed)
 	}
 	if changed := ask(2, nodetest.PayloadHashHex(t, "another film")); changed.Refusal == "" || changed.SHA256 != "" {

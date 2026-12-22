@@ -42,7 +42,7 @@ export type { StartCause } from "@orpheum/sdk/start-window";
  */
 export interface StartAsked {
   readonly cause: StartCause;
-  readonly startsAtMs?: number | undefined;
+  readonly startPositionMs?: number | undefined;
   readonly durationMs?: number | undefined;
   /**
    * The title the file was opened from, which it plays as: one file filed both as a film and as an
@@ -87,11 +87,11 @@ export async function requestPlayback(
   asked: StartAsked & { readonly playableFormats: PlayableFormats },
 ): Promise<PlaybackDecision> {
   const askedMs = performance.now();
-  const { cause, startsAtMs, durationMs, itemId } = asked;
+  const { cause, startPositionMs, durationMs, itemId } = asked;
   const decision = await requestPlaybackOfTheCore(
     api,
     await ownPlaybackAsked(
-      { fileId, itemId, cause, startsAtMs, extras: pagesAskExtras },
+      { fileId, itemId, cause, startPositionMs, extras: pagesAskExtras },
       asked.playableFormats,
       { cause, durationMs },
     ),
@@ -313,10 +313,10 @@ export class Watching {
        * Where the press's Play starts, where its link says one: Next up's from 0:00 (D743 §4).
        * Undefined where the film resumes, as a film's page's warm-up does.
        */
-      readonly startsAtMs?: number | undefined;
+      readonly startPositionMs?: number | undefined;
     } = {},
   ): void {
-    const { isOverWebrtc = () => false, itemId, pressedMs, startsAtMs } = asked;
+    const { isOverWebrtc = () => false, itemId, pressedMs, startPositionMs } = asked;
     // A press's warm-up come after the Play page it opened asked its own: it would ask again, and
     // preload in a hidden video beside the film playing to its end (together.spec.ts's flake).
     if (this.isDecidedSince(fileId, pressedMs)) {
@@ -330,10 +330,16 @@ export class Watching {
     // A press's warm-up plays: its first chunks are asked as it is answered (D627). A page's may not.
     const decision = this.ask(
       fileId,
-      { playableFormats, cause: "filmPage", itemId, startsAtMs },
+      { playableFormats, cause: "filmPage", itemId, startPositionMs },
       pressedMs !== undefined,
     );
-    const warm: Warm = { decision, askedMs: this.nowMs(), preload: undefined, itemId, startsAtMs };
+    const warm: Warm = {
+      decision,
+      askedMs: this.nowMs(),
+      preload: undefined,
+      itemId,
+      startPositionMs,
+    };
     this.warm = warm;
     decision.then(
       (decided) => {
@@ -346,7 +352,7 @@ export class Watching {
         ) {
           warm.preload = (this.starting.preload ?? preloadInHiddenVideo)(
             decided.onLadder,
-            startsAtMs ?? decided.resumePositionMs,
+            startPositionMs ?? decided.resumePositionMs,
           );
         }
       },
@@ -375,7 +381,7 @@ export class Watching {
         playableFormats,
         cause: "upNext",
         itemId,
-        startsAtMs: nextStartsAtMs,
+        startPositionMs: nextStartPositionMs,
       }).then(startedAsThisBrowserStarts),
     );
   }
@@ -400,11 +406,14 @@ export class Watching {
     this.decidedMs = this.nowMs();
     const warm = this.warm;
     this.warm = undefined;
-    const { startsAtMs, itemId } = asked;
+    const { startPositionMs, itemId } = asked;
     if (warm === undefined) {
       return this.ask(fileId, { playableFormats, ...asked });
     }
-    if ((startsAtMs !== undefined && startsAtMs !== warm.startsAtMs) || warm.itemId !== itemId) {
+    if (
+      (startPositionMs !== undefined && startPositionMs !== warm.startPositionMs) ||
+      warm.itemId !== itemId
+    ) {
       this.letGoOf(warm);
       return this.ask(fileId, { playableFormats, ...asked });
     }
@@ -426,7 +435,7 @@ export class Watching {
         const settledAtBitsPerSecond = warm.preload?.settledAtBitsPerSecond();
         const preloadSteps = warm.preload?.steps();
         if (warm.preload === undefined) {
-          this.askFirstChunksAhead(decision, startsAtMs); // a page's warm-up, played now
+          this.askFirstChunksAhead(decision, startPositionMs); // a page's warm-up, played now
         }
         warm.preload?.stop();
         noteDecisionTimes(decision.mediaToken, {
@@ -470,14 +479,17 @@ export class Watching {
    * knows it plays, for its player to take (D627): from where the page starts it, where it said,
    * else where it resumes.
    */
-  private askFirstChunksAhead(decision: PlaybackDecision, startsAtMs: number | undefined): void {
+  private askFirstChunksAhead(
+    decision: PlaybackDecision,
+    startPositionMs: number | undefined,
+  ): void {
     const playlists = decision.onLadder?.playlists;
     if (playlists !== undefined) {
       // By the page's own path where it carries its media: past the service worker, which asks the
       // page for each load again, and is answered only once the Play page has drawn.
       (this.starting.askAhead ?? askStartAhead)(
         playlists,
-        (startsAtMs ?? decision.resumePositionMs) / msPerSecond,
+        (startPositionMs ?? decision.resumePositionMs) / msPerSecond,
         { fetch: ownMediaLoadsSender() },
       );
     }
@@ -496,7 +508,7 @@ export class Watching {
     if (this.fileId === fileId) {
       this.tokens.add(decision.mediaToken);
       if (isPlayed) {
-        this.askFirstChunksAhead(decision, asked.startsAtMs);
+        this.askFirstChunksAhead(decision, asked.startPositionMs);
       }
     } else {
       // Another film was chosen while this one was asked for.
@@ -537,7 +549,7 @@ export class Watching {
     if (next === undefined) {
       return;
     }
-    this.warm = { ...next, preload: undefined, startsAtMs: nextStartsAtMs };
+    this.warm = { ...next, preload: undefined, startPositionMs: nextStartPositionMs };
     next.decision.then(
       (decided) => {
         if (this.fileId === fileId) {
@@ -559,15 +571,15 @@ export class Watching {
 /**
  * A film page's decision, until the Play page takes it, when it was asked for, its preload, the
  * title it was asked as (StartAsked's itemId), and where it was asked to start: undefined where the
- * film resumes, a film page's, nextStartsAtMs for the next episode's, or where a press's Play starts.
+ * film resumes, a film page's, nextStartPositionMs for the next episode's, or where a press's Play starts.
  */
 interface Warm extends WarmUp<PlaybackDecision> {
   preload: Preload | undefined;
-  readonly startsAtMs?: number | undefined;
+  readonly startPositionMs?: number | undefined;
 }
 
 /** Where the next episode warmed up as Up next shows is asked to start: where Up next plays it. */
-const nextStartsAtMs = 0;
+const nextStartPositionMs = 0;
 
 const watchingByApi = new WeakMap<Api, Watching>();
 

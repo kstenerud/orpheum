@@ -745,7 +745,7 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
     const video = await playingThree(services, undefined, 1_150_000);
     video.stand(1185);
     expect(await settled(heard)).toEqual(["POST /playback", "POST /playback"]);
-    expect(heard.map((request) => bodyField(request, "startsAtMs"))).toEqual([undefined, 0]);
+    expect(heard.map((request) => bodyField(request, "startPositionMs"))).toEqual([undefined, 0]);
     video.stand(1200, true);
     act(() => {
       vi.advanceTimersByTime(upNextCountdownMs);
@@ -757,7 +757,7 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
     // The Play page opened at 0:00 (firstAskOf) asks saying so, and plays on the warm-up's decision.
     const decision = await watchingOf(services.api).decide(4, services.playableFormats(), {
       cause: "castOver",
-      startsAtMs: 0,
+      startPositionMs: 0,
       itemId: 23,
     });
     expect(decision.mediaToken).toBe("n");

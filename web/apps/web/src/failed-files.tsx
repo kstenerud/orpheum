@@ -47,13 +47,13 @@ function whatText(t: TFunction, file: FailedFile): string {
 
 /** When a file failed: once, from a first to a last time, or at no time kept. */
 function whenText(t: TFunction, file: FailedFile, language: string): string {
-  if (file.lastAt === 0) {
+  if (file.lastAtMs === 0) {
     return t("failedFiles.noTime");
   }
-  const last = dateTimeText(file.lastAt, language);
-  return file.firstAt === file.lastAt
+  const last = dateTimeText(file.lastAtMs, language);
+  return file.firstAtMs === file.lastAtMs
     ? t("failedFiles.at", { at: last })
-    : t("failedFiles.fromTo", { first: dateTimeText(file.firstAt, language), last });
+    : t("failedFiles.fromTo", { first: dateTimeText(file.firstAtMs, language), last });
 }
 
 /** The rows, or that no file has failed. */

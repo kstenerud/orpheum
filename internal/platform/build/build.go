@@ -17,8 +17,8 @@ type Provenance struct {
 	Commit string `json:"commit,omitempty"`
 	// HasUncommittedChanges is whether the tree had uncommitted changes when it was built.
 	HasUncommittedChanges bool `json:"hasUncommittedChanges"`
-	// CommittedAt is the commit's time, in Unix milliseconds; zero when unrecorded.
-	CommittedAt int64 `json:"committedAt,omitempty"`
+	// CommittedAtMs is the commit's time, in Unix milliseconds; zero when unrecorded.
+	CommittedAtMs int64 `json:"committedAtMs,omitempty"`
 	// BinarySha256 is the running binary's hash, which tells two builds apart when nothing else
 	// can; empty when it could not be read. The caller fills it in (WithBinarySha256).
 	BinarySha256 string `json:"binarySha256,omitempty"`
@@ -55,7 +55,7 @@ func FromBuildInfo(recorded *debug.BuildInfo) Provenance {
 			info.HasUncommittedChanges = setting.Value == "true"
 		case "vcs.time":
 			if committed, err := time.Parse(time.RFC3339, setting.Value); err == nil {
-				info.CommittedAt = committed.UnixMilli()
+				info.CommittedAtMs = committed.UnixMilli()
 			}
 		}
 	}

@@ -35,15 +35,15 @@ const none = {
   rootKeys: [],
   rootVersion: 0,
   isSuggested: false,
-  documentAt: 0,
+  documentAtMs: 0,
   fingerprint: "",
   published: [],
   probe: [],
-  claimExpiresAt: 0,
-  removedAt: 0,
-  lastHeartbeatAt: 0,
+  claimExpiresAtMs: 0,
+  removedAtMs: 0,
+  lastHeartbeatAtMs: 0,
   deadEndsLastWeek: 0,
-  portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+  portMapping: { isWanted: false, checkedAtMs: 0, mappings: [], problems: [] },
 };
 
 /** What Network says until the server is claimed (the install report, 2026-11-19). */
@@ -63,7 +63,7 @@ it("connects to the discovery the server suggests, by its name and the admin's p
     coreId: "k7xq2",
     state: "pending",
     claimCode: "WXYZ-2345",
-    claimExpiresAt: 1_790_000_000_000,
+    claimExpiresAtMs: 1_790_000_000_000,
   };
   const services = servedBy(
     {
@@ -198,7 +198,7 @@ it("shows another discovery's identity to compare, and connects with it only onc
     name: "Home",
     state: "pending",
     claimCode: "WXYZ-2345",
-    claimExpiresAt: 1_790_000_000_000,
+    claimExpiresAtMs: 1_790_000_000_000,
   };
   const services = servedBy(
     {
@@ -243,7 +243,7 @@ it("says where a claimed server is reached from, and warns of the discovery's de
         ...none,
         issuer: "https://discovery.example.com",
         documentProblem: "no location served an address document that holds",
-        documentStaleAt: 1_790_000_000_000,
+        documentStaleAtMs: 1_790_000_000_000,
         name: "Home",
         state: "claimed",
         realm: "karlnas.live",
@@ -261,13 +261,13 @@ it("says where a claimed server is reached from, and warns of the discovery's de
         ],
         portMapping: {
           isWanted: true,
-          checkedAt: 1_790_000_000_000,
+          checkedAtMs: 1_790_000_000_000,
           mappings: [
             {
               method: "upnp",
               internal: "[2a0f:5000:1::20]:443",
               external: "[2a0f:5000:1::20]:443",
-              expiresAt: 0,
+              expiresAtMs: 0,
             },
           ],
           problems: ["pcp: the router at 192.168.1.1:5351 did not answer"],
@@ -349,9 +349,9 @@ it("lists the house's IPv6 networks the discovery recognises devices at home by 
             network: "2a0f:5000:1:2::/64",
             source: "learnt",
             device: "192.168.1.30",
-            witnessedAt,
+            witnessedAtMs: witnessedAt,
           },
-          { network: "2a0f:3000:9:8::/64", source: "configured", witnessedAt: 0 },
+          { network: "2a0f:3000:9:8::/64", source: "configured", witnessedAtMs: 0 },
         ],
       },
     ],
@@ -467,7 +467,7 @@ const pendingAtTheService = {
   coreId: "k7xq2",
   state: "pending",
   claimCode: "WXYZ-2345",
-  claimExpiresAt: 1_790_000_000_000,
+  claimExpiresAtMs: 1_790_000_000_000,
 };
 
 it("claims a waiting server by the key its household's account made, and names the account (the protocol's §2.2)", async () => {
@@ -476,7 +476,7 @@ it("claims a waiting server by the key its household's account made, and names t
     ...pendingAtTheService,
     state: "claimed",
     claimCode: undefined,
-    claimExpiresAt: 0,
+    claimExpiresAtMs: 0,
     account: "household@example.com",
   };
   const services = servedBy(
@@ -573,7 +573,7 @@ it("tells a server removed from its account that another took its place (D312 §
         ...pendingAtTheService,
         state: "released",
         claimCode: undefined,
-        removedAt: 1_790_000_000_000,
+        removedAtMs: 1_790_000_000_000,
       },
     ],
   });
@@ -626,7 +626,7 @@ it("shows a claimed server's home address once its certificate is held, and befo
 it("tells a refused copy that another serves, and asks again only while it stands aside (D437 §3)", async () => {
   const heard: Heard[] = [];
   const claimed = { ...pendingAtTheService, state: "claimed", claimCode: undefined };
-  const stoodAside = { ...claimed, stoodAsideAt: 1_790_000_000_000 };
+  const stoodAside = { ...claimed, stoodAsideAtMs: 1_790_000_000_000 };
   const services = servedBy(
     {
       "GET /system/discovery": [
@@ -661,7 +661,7 @@ it("tells the serving copy that a copy of it tried to start, from where, and was
         ...pendingAtTheService,
         state: "claimed",
         claimCode: undefined,
-        copyRefusedAt: 1_790_000_000_000,
+        copyRefusedAtMs: 1_790_000_000_000,
         copyRefusedFrom: "203.0.113.9",
       },
     ],
@@ -684,7 +684,7 @@ it("tells the admin the key was changed twice from the same old key, once not he
     withServices(
       <SystemDiscovery />,
       servedBy({
-        "GET /system/discovery": [200, { ...claimed, rekeyEquivocatedAt: 1_790_000_000_000 }],
+        "GET /system/discovery": [200, { ...claimed, rekeyEquivocatedAtMs: 1_790_000_000_000 }],
       }),
     ),
   );

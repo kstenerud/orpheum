@@ -68,6 +68,6 @@ func (agent *Agent) hashWhole(ctx context.Context, held attempt, command nodepro
 		}
 	}
 	return nodeproto.WholeHash{
-		SHA256: hex.EncodeToString(hash.Sum(nil)), SizeBytes: facts.Size(), ModifiedAt: facts.ModTime().UnixMilli(),
+		SHA256: hex.EncodeToString(hash.Sum(nil)), SizeBytes: facts.Size(), ModifiedAtMs: facts.ModTime().UnixMilli(),
 	}
 }

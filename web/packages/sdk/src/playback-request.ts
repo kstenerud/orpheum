@@ -47,7 +47,7 @@ export interface OwnAsk {
    * Where the person's start is put, in ms of the film, where the player knows the place (a cast
    * handed from where its sender stood); where the core holds the film was left, where none.
    */
-  readonly startsAtMs?: number | undefined;
+  readonly startPositionMs?: number | undefined;
   /** What the player's device adds to each of its asks, where it adds any (OwnAskExtras). */
   readonly extras?: OwnAskExtras | undefined;
 }
@@ -74,7 +74,7 @@ export async function ownPlaybackAsked(
   again?: AskedAgain,
 ): Promise<PlaybackAsked> {
   const cause = again?.cause ?? ask.cause;
-  const startsAtMs = again?.atMs ?? ask.startsAtMs;
+  const startPositionMs = again?.atMs ?? ask.startPositionMs;
   const added = await ask.extras?.();
   return {
     fileId: ask.fileId,
@@ -84,8 +84,8 @@ export async function ownPlaybackAsked(
     ...added,
     ...carriedBy(cause),
     // Where around its point a start on a ladder may begin, by what caused it, the core choosing (D633).
-    ...windowAskedFor({ cause, startsAtMs, durationMs: again?.durationMs }),
-    ...(startsAtMs === undefined ? {} : { startsAtMs: Math.round(startsAtMs) }),
+    ...windowAskedFor({ cause, startPositionMs, durationMs: again?.durationMs }),
+    ...(startPositionMs === undefined ? {} : { startPositionMs: Math.round(startPositionMs) }),
   };
 }
 

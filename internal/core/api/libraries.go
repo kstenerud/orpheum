@@ -26,7 +26,7 @@ type RootBody struct {
 	// removals back or left files for later, and a follow-up reads the rest, D669 §4), unreadable or
 	// withheld; empty before the first.
 	LastScanOutcome string `enum:"complete,partial,unreadable,withheld," json:"lastScanOutcome"`
-	LastScanAt      int64  `json:"lastScanAt,omitempty"`
+	LastScanAtMs    int64  `json:"lastScanAtMs,omitempty"`
 	WithheldReason  string `doc:"Why the last scan's removals wait for an admin" json:"withheldReason,omitempty"`
 	// MissingMountPaths are the mount points inside the root whose disk a scan found missing
 	// (D208): each is the path POST /libraries/{id}/mounts/gone takes.
@@ -79,7 +79,7 @@ type LibraryBody struct {
 	ChangeDetection    string           `enum:"watch,interval,manual" json:"changeDetection"`
 	CheckEveryHours    int64            `doc:"Hours between checks, kept whatever changeDetection is; used for interval (D541)" json:"checkEveryHours"` //nolint:lll // one struct tag
 	IsWritable         bool             `json:"isWritable"`
-	CreatedAt          int64            `json:"createdAt"`
+	CreatedAtMs        int64            `json:"createdAtMs"`
 	TitleCount         *int64           `doc:"How many films, series and other videos it holds, as its page lists them: only when asked (titleCounts, D723 §5)" json:"titleCount,omitempty"` //nolint:lll // one struct tag
 	Roots              []RootBody       `json:"roots,omitempty"`
 	FileCountsByFiling map[string]int64 `doc:"Live files by filing (D163)" json:"fileCountsByFiling,omitempty"`
@@ -214,15 +214,15 @@ type ErrorDetailBody struct {
 
 // FileBody is one file as the scanner saw it (D163).
 type FileBody struct {
-	ID           int64            `json:"id"`
-	LibraryID    int64            `json:"libraryId"`
-	Path         string           `json:"path"`
-	Filing       string           `json:"filing"`
-	FilingReason *string          `json:"filingReason,omitempty"`
-	ErrorDetail  *ErrorDetailBody `json:"errorDetail,omitempty"`
-	SizeBytes    *int64           `json:"sizeBytes,omitempty"`
-	FirstSeenAt  int64            `json:"firstSeenAt"`
-	LastSeenAt   int64            `json:"lastSeenAt"`
+	ID            int64            `json:"id"`
+	LibraryID     int64            `json:"libraryId"`
+	Path          string           `json:"path"`
+	Filing        string           `json:"filing"`
+	FilingReason  *string          `json:"filingReason,omitempty"`
+	ErrorDetail   *ErrorDetailBody `json:"errorDetail,omitempty"`
+	SizeBytes     *int64           `json:"sizeBytes,omitempty"`
+	FirstSeenAtMs int64            `json:"firstSeenAtMs"`
+	LastSeenAtMs  int64            `json:"lastSeenAtMs"`
 }
 
 // FilesOutput is one page of files.
@@ -464,7 +464,7 @@ func (server *Server) librariesBody(
 			ChangeDetection: summary.ChangeDetection,
 			CheckEveryHours: library.HoursBetweenChecks(summary.CheckEveryHours),
 			IsWritable:      summary.IsWritable == 1,
-			CreatedAt:       summary.CreatedAtMs,
+			CreatedAtMs:     summary.CreatedAtMs,
 		}
 		if hasTitleCounts {
 			count, countErr := dependencies.Browser.CountTitles(ctx, auth.LibrariesOnly(summary.ID))
@@ -481,7 +481,7 @@ func (server *Server) librariesBody(
 				body.Roots = append(body.Roots, RootBody{
 					NodeName: root.NodeName, RootPath: root.NodePath,
 					LastScanOutcome: root.Outcome(),
-					LastScanAt:      ptr.ValueOrZero(root.LastScanAtMs),
+					LastScanAtMs:    ptr.ValueOrZero(root.LastScanAtMs),
 					WithheldReason:  ptr.ValueOrZero(root.WithheldReason), MissingMountPaths: root.MissingMountPaths,
 					Scan: scanBodyOf(root.Scan), Watch: watchBodyOf(root.Watch, root.WatchFolderAbove),
 					IsNotGivenToNode: root.IsNotGivenToNode,
@@ -643,7 +643,7 @@ func (server *Server) listFiles(ctx context.Context, input *FilesInput) (*FilesO
 		file := FileBody{
 			ID: row.ID, LibraryID: row.LibraryID, Path: row.Path, Filing: row.Filing,
 			FilingReason: row.FilingReason, SizeBytes: row.SizeBytes,
-			FirstSeenAt: row.FirstSeenAtMs, LastSeenAt: row.LastSeenAtMs,
+			FirstSeenAtMs: row.FirstSeenAtMs, LastSeenAtMs: row.LastSeenAtMs,
 		}
 		if row.ErrorDetailJSON != nil {
 			detail, err := library.DecodeErrorDetail(*row.ErrorDetailJSON)

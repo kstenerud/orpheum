@@ -29,11 +29,11 @@ export function NodeStuckView(props: { readonly stuck: readonly Stuck[] }): JSX.
       </p>
       <ul className="system__stuck">
         {props.stuck.map((stuck) => (
-          <li key={`${stuck.program}:${String(stuck.gaveUpAt)}:${stuck.paths?.join(":") ?? ""}`}>
+          <li key={`${stuck.program}:${String(stuck.gaveUpAtMs)}:${stuck.paths?.join(":") ?? ""}`}>
             {t("system.stuckWork", {
               program: t(`system.stuckProgram.${stuck.program}`),
               path: stuck.paths?.[0] ?? "",
-              since: dateTimeText(stuck.gaveUpAt, i18n.language),
+              since: dateTimeText(stuck.gaveUpAtMs, i18n.language),
             })}
           </li>
         ))}

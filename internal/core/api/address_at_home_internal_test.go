@@ -110,7 +110,7 @@ func TestHomeAddress_TheSystemPageShowsItAndAnAdminSetsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	if body := server.addressAtHomeBody(); body.Address != "192.168.1.40" || body.Origin != "set" ||
-		body.SetByName != "owner" || body.At == 0 {
+		body.SetByName != "owner" || body.LearnedOrSetAtMs == 0 {
 		t.Errorf("after an admin's set, the body is %+v; want 192.168.1.40 set by owner, with when", body)
 	}
 }

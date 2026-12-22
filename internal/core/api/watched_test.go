@@ -160,7 +160,8 @@ func TestWatched_AMarkByHandIsAFreshStartAndUndoPutsItBack(t *testing.T) {
 	}
 
 	previous := harness.mark(t, http.MethodPut, "/items/11/watched", user)
-	if len(previous) != 1 || previous[0].ItemID != 11 || previous[0].WatchedAt != nil || previous[0].MarkedAt != nil {
+	if len(previous) != 1 || previous[0].ItemID != 11 ||
+		previous[0].WatchedAtMs != nil || previous[0].MarkedAtMs != nil {
 		t.Errorf("marked watched: previous %+v; want film 11 with no mark", previous)
 	}
 	harness.clock.Advance(time.Second)
@@ -194,7 +195,7 @@ func TestWatched_AnExtraIsNeverMarkedAndAnUndoCannotBeOfTheFuture(t *testing.T) 
 		api.CodeInvalidRequest)
 	future := harness.clock.Now().Add(time.Hour).UnixMilli()
 	wantError(t, harness.do(t, http.MethodPut, "/me/watched", user, map[string]any{
-		"states": []map[string]any{{"itemId": 10, "watchedAt": future}},
+		"states": []map[string]any{{"itemId": 10, "watchedAtMs": future}},
 	}), http.StatusUnprocessableEntity, api.CodeInvalidRequest)
 }
 

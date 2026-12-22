@@ -51,11 +51,11 @@ type UpdateBody struct {
 	Security *SecurityFixBody `json:"security,omitempty"`
 	// HeldBack is the newest release while the discovery cannot serve it: Latest and Command are then
 	// empty, so that nothing is offered to install (D586 §4); absent when nothing waits.
-	HeldBack  *HeldBackBody `json:"heldBack,omitempty"`
-	Command   string        `doc:"What installs the update, run on the server's machine as the user who installed it (D314); empty with no update" json:"command,omitempty"`                //nolint:lll // one struct tag
-	CheckedAt int64         `doc:"Unix milliseconds a signed release record was last read; 0 before one has" json:"checkedAt"`                                                              //nolint:lll // one struct tag
-	StaleAt   int64         `doc:"Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current" json:"staleAt,omitempty"` //nolint:lll // one struct tag
-	Problem   string        `doc:"What the last reading of the release record found wrong, for the admin" json:"problem,omitempty"`                                                         //nolint:lll // one struct tag
+	HeldBack    *HeldBackBody `json:"heldBack,omitempty"`
+	Command     string        `doc:"What installs the update, run on the server's machine as the user who installed it (D314); empty with no update" json:"command,omitempty"`                  //nolint:lll // one struct tag
+	CheckedAtMs int64         `doc:"Unix milliseconds a signed release record was last read; 0 before one has" json:"checkedAtMs"`                                                              //nolint:lll // one struct tag
+	StaleAtMs   int64         `doc:"Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current" json:"staleAtMs,omitempty"` //nolint:lll // one struct tag
+	Problem     string        `doc:"What the last reading of the release record found wrong, for the admin" json:"problem,omitempty"`                                                           //nolint:lll // one struct tag
 	// InstallRoute is how the server was installed, so the page shows only that way's steps to update
 	// (D450 §2).
 	InstallRoute string `doc:"How the server was installed: script (the install script) or the route of the compose file it runs; absent when unknown, when every route's steps apply" enum:"script,omv,synology,portainer,casaos,docker,mac,windows" json:"installRoute,omitempty"` //nolint:lll // one struct tag
@@ -208,10 +208,10 @@ const latestTag = "latest"
 func updateBody(known discovery.Release, image string) UpdateBody {
 	body := UpdateBody{Version: known.Version, Latest: known.Latest, Digest: known.Digest, Problem: known.Problem}
 	if !known.CheckedAt.IsZero() {
-		body.CheckedAt = known.CheckedAt.UnixMilli()
+		body.CheckedAtMs = known.CheckedAt.UnixMilli()
 	}
 	if !known.StaleSince.IsZero() {
-		body.StaleAt = known.StaleSince.UnixMilli()
+		body.StaleAtMs = known.StaleSince.UnixMilli()
 	}
 	target := known.Latest
 	if known.Security != nil {

@@ -24,7 +24,7 @@ func TestLibraries_ARootWhoseLastScanWasPartialIsListedAsPartial(t *testing.T) {
 		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, is_last_scan_partial)
 		 VALUES (1, '/m', 'complete', 5, 1)`)
 	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
-	if !strings.Contains(listed.body, `"rootPath":"/m","lastScanOutcome":"partial","lastScanAt":5`) {
+	if !strings.Contains(listed.body, `"rootPath":"/m","lastScanOutcome":"partial","lastScanAtMs":5`) {
 		t.Fatalf("GET /libraries = %d %s; want the root's last scan listed as partial", listed.status, listed.body)
 	}
 }

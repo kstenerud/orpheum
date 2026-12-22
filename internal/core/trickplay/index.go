@@ -30,9 +30,9 @@ type index struct {
 // indexRun is a run's row: the picture stream it made, and when it was made or how it failed.
 type indexRun struct {
 	VideoStreamIndex int64   `json:"videoStreamIndex"`
-	DoneAt           *int64  `json:"doneAt,omitempty"`
+	DoneAtMs         *int64  `json:"doneAtMs,omitempty"`
 	Failure          *string `json:"failure,omitempty"`
-	FailedAt         *int64  `json:"failedAt,omitempty"`
+	FailedAtMs       *int64  `json:"failedAtMs,omitempty"`
 	FailedOnVersion  *string `json:"failedOnVersion,omitempty"`
 }
 
@@ -43,7 +43,54 @@ type indexSheet struct {
 	Sha256Hex     string `json:"sha256Hex"`
 	SizeBytes     int64  `json:"sizeBytes"`
 	PictureHeight int64  `json:"pictureHeight"`
-	MadeAt        int64  `json:"madeAt"`
+	MadeAtMs      int64  `json:"madeAtMs"`
+}
+
+// UnmarshalJSON reads a run's row as it is written, or as a core before this one wrote it, its times
+// as doneAt and failedAt (D783 §7): the next write keeps them with their unit. The older reading goes
+// after one release.
+func (run *indexRun) UnmarshalJSON(data []byte) error {
+	type written indexRun
+	var read struct {
+		written
+		DoneAt   json.RawMessage `json:"doneAt"`
+		FailedAt json.RawMessage `json:"failedAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a pictures run: %w", err)
+	}
+	for _, older := range []struct {
+		value json.RawMessage
+		into  **int64
+	}{{read.DoneAt, &read.DoneAtMs}, {read.FailedAt, &read.FailedAtMs}} {
+		if len(older.value) > 0 && *older.into == nil {
+			if err := strictjson.Unmarshal(older.value, older.into); err != nil {
+				return fmt.Errorf("read a pictures run's older time: %w", err)
+			}
+		}
+	}
+	*run = indexRun(read.written)
+	return nil
+}
+
+// UnmarshalJSON reads a sheet's row as it is written, or as a core before this one wrote it, its time
+// as madeAt (D783 §7): the next write keeps it as madeAtMs. The older reading goes after one release.
+func (sheet *indexSheet) UnmarshalJSON(data []byte) error {
+	type written indexSheet
+	var read struct {
+		written
+		MadeAt json.RawMessage `json:"madeAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a pictures sheet: %w", err)
+	}
+	if len(read.MadeAt) > 0 && read.MadeAtMs == 0 {
+		if err := strictjson.Unmarshal(read.MadeAt, &read.MadeAtMs); err != nil {
+			return fmt.Errorf("read a pictures sheet's madeAt: %w", err)
+		}
+	}
+	*sheet = indexSheet(read.written)
+	return nil
 }
 
 // nameOf is the index file of payloadHash's pictures at version.
@@ -91,7 +138,8 @@ func (service *Service) indexOf(ctx context.Context, payloadHash []byte, version
 	switch {
 	case err == nil:
 		written.Run = &indexRun{
-			VideoStreamIndex: run.VideoStreamIndex, DoneAt: run.DoneAt, Failure: run.Failure, FailedAt: run.FailedAt,
+			VideoStreamIndex: run.VideoStreamIndex, Failure: run.Failure,
+			DoneAtMs: run.DoneAt, FailedAtMs: run.FailedAt,
 			FailedOnVersion: run.FailedOnVersion,
 		}
 	case !errors.Is(err, store.ErrNotFound):
@@ -106,7 +154,7 @@ func (service *Service) indexOf(ctx context.Context, payloadHash []byte, version
 	for _, sheet := range sheets {
 		written.Sheets = append(written.Sheets, indexSheet{
 			Index: sheet.SheetIndex, Sha256Hex: sheet.SheetSha256Hex, SizeBytes: sheet.SizeBytes,
-			PictureHeight: sheet.PictureHeight, MadeAt: sheet.MadeAt,
+			PictureHeight: sheet.PictureHeight, MadeAtMs: sheet.MadeAt,
 		})
 	}
 	return written, nil
@@ -224,7 +272,7 @@ func (service *Service) keepIndexed(ctx context.Context, read index, isOnDisk ma
 			if upsertErr := queries.UpsertTrickplaySheet(ctx, cachegen.UpsertTrickplaySheetParams{
 				PayloadHash: payloadHash, Version: read.Version, SheetIndex: sheet.Index,
 				SheetSha256Hex: sheet.Sha256Hex, SizeBytes: sheet.SizeBytes, PictureHeight: sheet.PictureHeight,
-				MadeAt: sheet.MadeAt,
+				MadeAt: sheet.MadeAtMs,
 			}); upsertErr != nil {
 				return upsertErr
 			}
@@ -236,7 +284,7 @@ func (service *Service) keepIndexed(ctx context.Context, read index, isOnDisk ma
 		kept++
 		return queries.UpsertTrickplay(ctx, cachegen.UpsertTrickplayParams{
 			PayloadHash: payloadHash, Version: read.Version, VideoStreamIndex: run.VideoStreamIndex,
-			DoneAt: run.DoneAt, Failure: run.Failure, FailedAt: run.FailedAt, FailedOnVersion: run.FailedOnVersion,
+			DoneAt: run.DoneAtMs, Failure: run.Failure, FailedAt: run.FailedAtMs, FailedOnVersion: run.FailedOnVersion,
 		})
 	})
 	if err != nil {

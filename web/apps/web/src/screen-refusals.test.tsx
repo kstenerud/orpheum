@@ -34,7 +34,7 @@ const library: components["schemas"]["LibraryBody"] = {
   changeDetection: "manual",
   checkEveryHours: 6,
   isWritable: false,
-  createdAt: 1,
+  createdAtMs: 1,
   fileCountsByFiling: {},
   roots: [
     {
@@ -70,7 +70,7 @@ const setting = {
   isModified: true,
   isImportant: true,
   section: "libraries",
-  setAt: 1,
+  setAtMs: 1,
 };
 
 /** The hours a new library checked on an interval starts at, which the create form reads. */
@@ -83,7 +83,7 @@ const libraryCheck = {
   isModified: false,
   isImportant: true,
   section: "libraries",
-  setAt: 1,
+  setAtMs: 1,
 };
 
 /** What the viewer is told for each refusal these tests send, and never the server's note. */
@@ -157,7 +157,7 @@ describe("a screen the server refuses tells the viewer in their words (cut-a §5
     const services = servedBy({
       "GET /secrets": [200, { secrets: [secret] }],
       "GET /needs-attention": [200, { items: [] }],
-      "GET /system/update": [200, { version: "v0.3.1", checkedAt: 0 }],
+      "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
       "GET /config": [200, { settings: [setting] }],
       "PUT /secrets/tmdbApiKey": refusal(409, "conflict"),
       "POST /config/shouldScanOnNodeHello/reset": refusal(404, "notFound"),
@@ -185,7 +185,7 @@ describe("a refused setting is named beside it, in the form's words", () => {
     const services = servedBy({
       "GET /secrets": [200, { secrets: [secret] }],
       "GET /needs-attention": [200, { items: [] }],
-      "GET /system/update": [200, { version: "v0.3.1", checkedAt: 0 }],
+      "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
       "GET /config": [200, { settings: [setting, libraryCheck] }],
       "PUT /config": [
         422,
@@ -260,7 +260,7 @@ describe("a request that never reaches the server says so, rather than nothing",
     const services = servedBy({
       "GET /secrets": [200, { secrets: [secret] }],
       "GET /needs-attention": [200, { items: [] }],
-      "GET /system/update": [200, { version: "v0.3.1", checkedAt: 0 }],
+      "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
       "GET /config": [200, { settings: [setting] }],
       "POST /config/shouldScanOnNodeHello/reset": unreachable,
     });

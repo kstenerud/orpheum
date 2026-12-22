@@ -86,7 +86,7 @@ function ReportEntry(props: {
   const deleting = useReportDeleting((cause) => problemText(t, cause));
   const made = t("system.problemReports.made", {
     who: report.userName ?? t("system.problemReports.someoneGone"),
-    at: dateTimeText(report.madeAt, i18n.language),
+    at: dateTimeText(report.madeAtMs, i18n.language),
     version: report.version,
   });
   return (

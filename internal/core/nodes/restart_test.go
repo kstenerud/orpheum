@@ -112,7 +112,7 @@ func TestHello_ANodeThatStartedAgainWithTheCoreInterruptsTheWorkItsLastStartWasG
 		t.Errorf("job 7, its node started again with the core, was resolved with %v; want its work lost, "+
 			"tried again", answer)
 	}
-	after.postStatus(t, reply.NodeID, nodeproto.Status{SentAt: 1})
+	after.postStatus(t, reply.NodeID, nodeproto.Status{SentAtMs: 1})
 	select {
 	case again := <-after.resolved:
 		t.Errorf("the status of the node that started again resolved a job again with %v", again)

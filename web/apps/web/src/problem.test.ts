@@ -82,7 +82,7 @@ describe("a file that cannot be read now (D241 §4, R70)", () => {
   const away = {
     reason: "nodeAway",
     nodeName: "devnas",
-    unavailableAt: 1_790_000_000_000,
+    unavailableAtMs: 1_790_000_000_000,
   } as const;
   const folder = { reason: "rootMissing", nodeName: "devnas", path: "/media/films" } as const;
 
@@ -120,8 +120,8 @@ describe("a provider not answering (D231 §12)", () => {
       message: "a note for developers",
       detail: {
         reason: "unavailable",
-        notAnsweringAt: 1_790_000_000_000,
-        nextCheckAt: 1_790_000_480_000,
+        notAnsweringAtMs: 1_790_000_000_000,
+        nextCheckAtMs: 1_790_000_480_000,
       },
     });
     const unknowing = new ApiProblem({

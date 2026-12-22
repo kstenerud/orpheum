@@ -17,8 +17,8 @@ import (
 type UnconfinedLeaveBody struct {
 	// AcceptedBy is the name of the admin who gave it.
 	AcceptedBy string `json:"acceptedBy"`
-	// AcceptedAt is when, in Unix milliseconds.
-	AcceptedAt int64 `json:"acceptedAt"`
+	// AcceptedAtMs is when, in Unix milliseconds.
+	AcceptedAtMs int64 `json:"acceptedAtMs"`
 }
 
 // UnconfinedInput names the node an admin lets run unconfined.

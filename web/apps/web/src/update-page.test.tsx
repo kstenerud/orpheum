@@ -29,12 +29,12 @@ afterEach(() => {
 });
 
 const command = "docker run --rm ghcr.io/kstenerud/orpheum:v0.3.4 install-script | sh";
-const latest: Update = { version: "v0.3.3", checkedAt: 1_793_000_000_000 };
+const latest: Update = { version: "v0.3.3", checkedAtMs: 1_793_000_000_000 };
 const newer: Update = {
   version: "v0.3.3",
   latest: "v0.3.4",
   command,
-  checkedAt: 1_793_000_360_000,
+  checkedAtMs: 1_793_000_360_000,
 };
 
 async function mountView(update: Update): Promise<HTMLElement> {
@@ -112,7 +112,7 @@ describe("Check now", () => {
     mounted?.unmount();
     const never = await mountView({
       version: "v0.3.3",
-      checkedAt: 0,
+      checkedAtMs: 0,
       problem: "no discovery answered",
     });
     expect(never.textContent).toContain("None has succeeded yet.");
@@ -124,7 +124,7 @@ describe("Check now", () => {
         <HowToUpdate />,
         servedBy({
           "GET /config": [200, { settings: [] }],
-          "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         }),
       ),
     );

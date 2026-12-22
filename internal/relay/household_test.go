@@ -5,6 +5,7 @@ package relay
 import (
 	"crypto/rand"
 	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -192,6 +193,35 @@ func TestHousehold_WritesItsStateWholeNeverOverTheOldFile(t *testing.T) {
 	}
 	if info.Mode().Perm() != 0o600 {
 		t.Errorf("the state file's mode is %v; want 0600", info.Mode().Perm())
+	}
+}
+
+// A state file a relay before D783 §7 wrote, its times as codeExpiresAt and pairedAt, still reads with
+// those times, and the next write keeps them with their unit alone.
+func TestHousehold_AnOlderStateFilesTimesStillRead(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	older := `{"pairingKey":"AAEC","code":"1234","codeExpiresAt":5,` +
+		`"cores":[{"household":"h1","secret":"s1","pairedAt":7}]}`
+	if err := os.WriteFile(filepath.Join(directory, stateFile), []byte(older), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := stateStore{directory: directory}
+	record, err := store.read()
+	if err != nil {
+		t.Fatalf("read an older state file: %v", err)
+	}
+	if record.Code != "1234" || record.CodeExpiresAtMs != 5 || len(record.Cores) != 1 ||
+		record.Cores[0] != (pairedCore{Household: "h1", Secret: "s1", PairedAtMs: 7}) {
+		t.Errorf("an older state file read as %+v; want its code expiring at 5 and h1 paired at 7", record)
+	}
+	written, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"pairingKey":"AAEC","code":"1234","codeExpiresAtMs":5,` +
+		`"cores":[{"household":"h1","secret":"s1","pairedAtMs":7}]}`; string(written) != want {
+		t.Errorf("written: %s; want %s", written, want)
 	}
 }
 

@@ -202,13 +202,13 @@ function OwnLink(props: {
   readonly onRevoke: () => void;
 }): JSX.Element | null {
   const { t, i18n } = useTranslation();
-  const { user, ownLinkExpiresAt } = props.person;
-  if (ownLinkExpiresAt === undefined) {
+  const { user, ownLinkExpiresAtMs } = props.person;
+  if (ownLinkExpiresAtMs === undefined) {
     return null;
   }
   return (
     <div className="person__own-link">
-      <p>{t("person.ownLink", { date: dateText(ownLinkExpiresAt, i18n.language) })}</p>
+      <p>{t("person.ownLink", { date: dateText(ownLinkExpiresAtMs, i18n.language) })}</p>
       <ConfirmButton
         label={t("person.revokeOwnLink")}
         question={t("person.revokeOwnLinkQuestion", { name: user.name })}
@@ -230,13 +230,13 @@ function ResetLink(props: {
   readonly actions: PersonActions;
 }): JSX.Element | null {
   const { t, i18n } = useTranslation();
-  const { user, resetLinkExpiresAt } = props.person;
-  if (!user.hasPassword || resetLinkExpiresAt === undefined) {
+  const { user, resetLinkExpiresAtMs } = props.person;
+  if (!user.hasPassword || resetLinkExpiresAtMs === undefined) {
     return null;
   }
   return (
     <div className="person__reset-link">
-      <p>{t("person.resetLink", { date: dateTimeText(resetLinkExpiresAt, i18n.language) })}</p>
+      <p>{t("person.resetLink", { date: dateTimeText(resetLinkExpiresAtMs, i18n.language) })}</p>
       <div className="page-actions">
         <ConfirmButton
           label={t("person.cancelResetLink")}
@@ -270,7 +270,7 @@ function NewLinkButton(props: {
   readonly actions: PersonActions;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { user, resetLinkExpiresAt } = props.person;
+  const { user, resetLinkExpiresAtMs } = props.person;
   if (!user.hasPassword) {
     return (
       <ConfirmButton
@@ -285,7 +285,7 @@ function NewLinkButton(props: {
       />
     );
   }
-  if (resetLinkExpiresAt !== undefined) {
+  if (resetLinkExpiresAtMs !== undefined) {
     return null;
   }
   return (

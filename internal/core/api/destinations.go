@@ -19,22 +19,22 @@ type DestinationBody struct {
 	// Name is the destination as a person reads it: "TMDB", "node home", "/media on node home".
 	Name   string `json:"name"`
 	Reason string `doc:"Why it is down: unreachable, not connected, missing, its key is not set" json:"reason"`
-	// DownAt is when it went down, in Unix milliseconds.
-	DownAt int64 `json:"downAt"`
-	// NextCheckAt is when it is looked at next, in Unix milliseconds; absent when only a signal
+	// DownAtMs is when it went down, in Unix milliseconds.
+	DownAtMs int64 `json:"downAtMs"`
+	// NextCheckAtMs is when it is looked at next, in Unix milliseconds; absent when only a signal
 	// brings it back: a node's hello, a scan that finds a root, a key changed, room made.
-	NextCheckAt *int64 `json:"nextCheckAt,omitempty"`
-	IsChecking  bool   `doc:"Whether it is being looked at now" json:"isChecking"`
+	NextCheckAtMs *int64 `json:"nextCheckAtMs,omitempty"`
+	IsChecking    bool   `doc:"Whether it is being looked at now" json:"isChecking"`
 }
 
 // destinationBody is a parked destination's state as the API shows it, a node named by nodeName.
 func destinationBody(state jobs.DestinationState, nodeName func(nodeID int64) string) DestinationBody {
 	body := DestinationBody{
 		Destination: string(state.Destination), Name: jobs.DescribeDestination(state.Destination, nodeName),
-		Reason: state.Reason, DownAt: state.Since.UnixMilli(), IsChecking: state.IsProbing,
+		Reason: state.Reason, DownAtMs: state.Since.UnixMilli(), IsChecking: state.IsProbing,
 	}
 	if !state.NextProbeAt.IsZero() {
-		body.NextCheckAt = new(state.NextProbeAt.UnixMilli())
+		body.NextCheckAtMs = new(state.NextProbeAt.UnixMilli())
 	}
 	return body
 }
@@ -80,9 +80,9 @@ type ProviderBody struct {
 // QuotaBody is a host's day of counted requests: OpenSubtitles' downloads.
 type QuotaBody struct {
 	Remaining int `json:"remaining"`
-	// ResetAt is when the count starts again, in Unix milliseconds; absent when the host did not say.
-	ResetAt *int64 `json:"resetAt,omitempty"`
-	Allowed int    `doc:"How many the host allows a day; 0 before it said" json:"allowed"`
+	// ResetAtMs is when the count starts again, in Unix milliseconds; absent when the host did not say.
+	ResetAtMs *int64 `json:"resetAtMs,omitempty"`
+	Allowed   int    `doc:"How many the host allows a day; 0 before it said" json:"allowed"`
 	// ReservedForUsersPercent is the percent of Allowed held back for what users ask for, and
 	// ReservedForUsers how many downloads that is, rounded up: background work never spends them.
 	ReservedForUsersPercent int `json:"reservedForUsersPercent"`
@@ -104,7 +104,7 @@ func providerBody(state providers.State, nodeName func(nodeID int64) string) Pro
 			ReservedForUsersPercent: quota.ReservedForPeoplePercent, ReservedForUsers: quota.ReservedForPeople,
 		}
 		if !quota.ResetAt.IsZero() {
-			body.Quota.ResetAt = new(quota.ResetAt.UnixMilli())
+			body.Quota.ResetAtMs = new(quota.ResetAt.UnixMilli())
 		}
 	}
 	if state.Parked != nil {

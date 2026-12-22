@@ -134,7 +134,7 @@ function useLookAgain(item: WaitingItem): {
           ? t("identify.refreshed")
           : t("identify.refreshedWaiting", {
               name: waiting.name,
-              since: dateTimeText(waiting.downAt, i18n.language),
+              since: dateTimeText(waiting.downAtMs, i18n.language),
             }),
       );
     });

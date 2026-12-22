@@ -133,8 +133,8 @@ type AddressAtHomeBody struct {
 	// LearnedFrom is the device it was learned from, its browser's user agent.
 	LearnedFrom string `json:"learnedFrom,omitempty"`
 	// SetByName is the name of the admin who set it; empty once they are removed.
-	SetByName string `json:"setByName,omitempty"`
-	At        int64  `doc:"Unix milliseconds; absent when guessed or none" json:"at,omitempty"`
+	SetByName        string `json:"setByName,omitempty"`
+	LearnedOrSetAtMs int64  `doc:"Unix milliseconds; absent when guessed or none" json:"learnedOrSetAtMs,omitempty"`
 	// IsGuessDoubted is whether the address is only guessed and a direct request from home named the
 	// server by a private IPv4 address no interface of it holds, as when Docker runs in a VM (D588 §2).
 	IsGuessDoubted bool `json:"isGuessDoubted"`
@@ -151,7 +151,7 @@ func (server *Server) addressAtHomeBody() AddressAtHomeBody {
 		body.Address = known.Address.String()
 	}
 	if known.Address.IsValid() && (known.Origin == home.OriginLearned || known.Origin == home.OriginSet) {
-		body.At = known.At.UnixMilli()
+		body.LearnedOrSetAtMs = known.At.UnixMilli()
 	}
 	return body
 }

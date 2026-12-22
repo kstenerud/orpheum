@@ -56,7 +56,9 @@ function ReachabilityReport(props: { readonly report: Report }): JSX.Element {
   return (
     <output>
       <p>
-        {t("system.reachability.checkedAt", { at: dateTimeText(report.checkedAt, i18n.language) })}
+        {t("system.reachability.checkedAt", {
+          at: dateTimeText(report.checkedAtMs, i18n.language),
+        })}
       </p>
       {addresses.length === 0 ? null : (
         <p>

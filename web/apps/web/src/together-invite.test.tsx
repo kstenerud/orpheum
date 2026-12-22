@@ -84,7 +84,7 @@ describe("inviting someone to watch together (D740's slice 5)", () => {
         ],
         "POST /together/3/links": [
           201,
-          { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789", expiresAt },
+          { linkId: 4, secret: "defghjkmnpqrstvwxyz0123456789", expiresAtMs: expiresAt },
         ],
       },
       heard,

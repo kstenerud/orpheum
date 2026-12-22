@@ -23,8 +23,8 @@ import (
 
 // airPlayGrant is what POST /airplay/grants answers.
 type airPlayGrant struct {
-	MasterPath string    `json:"masterPath"`
-	ExpiresAt  time.Time `json:"expiresAt"`
+	MasterPath  string `json:"masterPath"`
+	ExpiresAtMs int64  `json:"expiresAtMs"`
 }
 
 // makeAirPlayGrant asks for an AirPlay grant for the playback mediaToken names, and gives its answer
@@ -89,8 +89,8 @@ func TestAirPlay_AGrantInThePathServesItsPlaybackToAReceiverWithNoCredential(t *
 		!strings.HasSuffix(made.MasterPath, "/master.m3u8") {
 		t.Fatalf("the grant: %d %+v; want a master playlist under /bytes/media/g/", status, made)
 	}
-	if want := harness.clock.Now().Add(24 * time.Hour); !made.ExpiresAt.Equal(want) {
-		t.Errorf("the grant expires at %v; want a day from now, %v", made.ExpiresAt, want)
+	if want := harness.clock.Now().Add(24 * time.Hour).UnixMilli(); made.ExpiresAtMs != want {
+		t.Errorf("the grant expires at %d; want a day from now, %d", made.ExpiresAtMs, want)
 	}
 	master := harness.getAsAirPlayReceiver(t, made.MasterPath)
 	checkFilmOnesMaster(t, master, "sound0-96k-raw")

@@ -17,8 +17,8 @@ type OwnLinkOutput struct {
 		Secret string `json:"secret,omitempty"`
 		// Link is the link to open or scan, at the origin it was made at (D776 §1); absent with the
 		// secret.
-		Link      string `json:"link,omitempty"`
-		ExpiresAt int64  `doc:"Unix milliseconds; each visit renews it" json:"expiresAt"`
+		Link        string `json:"link,omitempty"`
+		ExpiresAtMs int64  `doc:"Unix milliseconds; each visit renews it" json:"expiresAtMs"`
 	}
 }
 
@@ -39,7 +39,7 @@ func (server *Server) getOwnLink(ctx context.Context, input *MeInput) (*OwnLinkO
 		return nil, server.authError(ctx, "read your own link", auth.ErrNoOwnLink)
 	}
 	output := &OwnLinkOutput{}
-	output.Body.Secret, output.Body.ExpiresAt = own.Secret, own.ExpiresAt.UnixMilli()
+	output.Body.Secret, output.Body.ExpiresAtMs = own.Secret, own.ExpiresAt.UnixMilli()
 	output.Body.Link = own.Link
 	return output, nil
 }

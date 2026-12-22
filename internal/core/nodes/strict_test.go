@@ -17,7 +17,7 @@ func TestStatus_AKeySaidTwiceIsRefused(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Millisecond)
 	reply := harness.hello(t, nodeproto.Hello{Name: "local"})
-	response := harness.post(t, nodeproto.PathStatus, reply.NodeID, strings.NewReader(`{"sentAt":7,"sentAt":8}`))
+	response := harness.post(t, nodeproto.PathStatus, reply.NodeID, strings.NewReader(`{"sentAtMs":7,"sentAtMs":8}`))
 	if response.status != http.StatusBadRequest || !strings.Contains(string(response.body), "duplicate key") {
 		t.Errorf("a status with a duplicate key: %d %q, want a 400 naming it", response.status, response.body)
 	}

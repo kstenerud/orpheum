@@ -4,6 +4,8 @@ package discovery
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"slices"
@@ -12,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // HouseNetworkKeptFor is how long a learnt house network is kept after a device last witnessed it
@@ -40,9 +43,30 @@ type HouseNetwork struct {
 // keptHouseNetwork is a learnt house network as discovery.json keeps it, so a restart keeps it (D356
 // §4): WitnessedAt in Unix milliseconds.
 type keptHouseNetwork struct {
-	Network     string `json:"network"`
-	Device      string `json:"device,omitempty"`
-	WitnessedAt int64  `json:"witnessedAt"`
+	Network       string `json:"network"`
+	Device        string `json:"device,omitempty"`
+	WitnessedAtMs int64  `json:"witnessedAtMs"`
+}
+
+// UnmarshalJSON reads a kept house network as it is written, or as a core before this one wrote it,
+// its time as witnessedAt (D783 §7): the next write keeps it as witnessedAtMs. The witnessedAt
+// reading goes after one release.
+func (kept *keptHouseNetwork) UnmarshalJSON(data []byte) error {
+	type written keptHouseNetwork
+	var read struct {
+		written
+		WitnessedAt json.RawMessage `json:"witnessedAt"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a kept house network: %w", err)
+	}
+	if len(read.WitnessedAt) > 0 && read.WitnessedAtMs == 0 {
+		if err := strictjson.Unmarshal(read.WitnessedAt, &read.WitnessedAtMs); err != nil {
+			return fmt.Errorf("read a kept house network's witnessedAt: %w", err)
+		}
+	}
+	*kept = keptHouseNetwork(read.written)
+	return nil
 }
 
 // keptHouseNetworksOf are learnt as discovery.json keeps them.
@@ -54,7 +78,7 @@ func keptHouseNetworksOf(learnt []HouseNetwork) []keptHouseNetwork {
 			device = each.Device.String()
 		}
 		kept = append(kept, keptHouseNetwork{
-			Network: each.Network.String(), Device: device, WitnessedAt: each.WitnessedAt.UnixMilli(),
+			Network: each.Network.String(), Device: device, WitnessedAtMs: each.WitnessedAt.UnixMilli(),
 		})
 	}
 	return kept
@@ -72,7 +96,7 @@ func learntOf(kept []keptHouseNetwork) []HouseNetwork {
 		device, _ := netip.ParseAddr(each.Device) //nolint:errcheck // none kept is none
 		learnt = append(learnt, HouseNetwork{
 			Network: network, Source: discoveryproto.HouseNetworkLearnt, Device: device,
-			WitnessedAt: time.UnixMilli(each.WitnessedAt),
+			WitnessedAt: time.UnixMilli(each.WitnessedAtMs),
 		})
 	}
 	sortMostRecentFirst(learnt)

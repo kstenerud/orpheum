@@ -392,7 +392,7 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
     /** The rendition loaded where the video stands at s; undefined where nothing is: a stall. */
     readonly soundAt: (s: number) => number | undefined;
     /** Where the chunk of a sound switched to by nextAudioTrack was asked for; undefined for none. */
-    readonly askedAtSeconds: () => number | undefined;
+    readonly askedPositionSeconds: () => number | undefined;
     readonly chunkArrives: (chunk: {
       readonly fromSeconds: number;
       readonly toSeconds: number;
@@ -471,7 +471,7 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
       },
       soundAt: (at: number) =>
         stretches.findLast((stretch) => stretch.fromSeconds <= at && at < stretch.toSeconds)?.id,
-      askedAtSeconds: () => pending?.positionSeconds,
+      askedPositionSeconds: () => pending?.positionSeconds,
       chunkArrives: (chunk: { readonly fromSeconds: number; readonly toSeconds: number }) => {
         if (pending === undefined) {
           return;
@@ -525,7 +525,7 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
     // playhead is asked for, which starts the server making it.
     expect(hls.soundAt(12)).toBe(0);
     expect(hls.soundAt(30)).toBe(0);
-    expect(hls.askedAtSeconds()).toBe(12);
+    expect(hls.askedPositionSeconds()).toBe(12);
     hls.playheadSeconds = 13.5;
     hls.chunkArrives({ fromSeconds: 12, toSeconds: 16 });
     expect(hls.soundAt(14)).toBe(1);
@@ -563,7 +563,7 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
     // Nothing of the old language is left to play on: the picture waits for the new one's chunk.
     expect(hls.soundAt(12)).toBeUndefined();
     expect(hls.soundAt(30)).toBeUndefined();
-    expect(hls.askedAtSeconds()).toBeUndefined();
+    expect(hls.askedPositionSeconds()).toBeUndefined();
     expect(hls.audioTrack).toBe(1);
     expect(notes).toEqual(["sound 1 chosen (trackChosen), cut in at the playhead over sound 0"]);
   });
@@ -577,7 +577,7 @@ describe("keeping the sound loaded as the quality moves between audio groups (th
     choose(1, "trackChosen");
     hls.listGroup([...light(), french]); // a lower quality loading before the track is heard
     expect(hls.audioTrack).toBe(1);
-    expect(hls.askedAtSeconds()).toBeUndefined();
+    expect(hls.askedPositionSeconds()).toBeUndefined();
   });
 });
 

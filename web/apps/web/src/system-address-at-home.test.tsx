@@ -52,15 +52,24 @@ it("shows the address at home and how the server knew it (D452 §3)", async () =
         origin: "learned",
         isGuessDoubted: false,
         learnedFrom: "Firefox on Linux",
-        at: 1,
+        learnedOrSetAtMs: 1,
       },
       "Learned from Firefox on Linux",
     ],
     [
-      { address: "192.168.1.21", origin: "set", isGuessDoubted: false, setByName: "karl", at: 1 },
+      {
+        address: "192.168.1.21",
+        origin: "set",
+        isGuessDoubted: false,
+        setByName: "karl",
+        learnedOrSetAtMs: 1,
+      },
       "Set by karl",
     ],
-    [{ address: "192.168.1.21", origin: "set", isGuessDoubted: false, at: 1 }, "Set by an admin"],
+    [
+      { address: "192.168.1.21", origin: "set", isGuessDoubted: false, learnedOrSetAtMs: 1 },
+      "Set by an admin",
+    ],
     [
       { address: "192.168.1.22", origin: "guessed", isGuessDoubted: false },
       "Guessed from the machine's own network",

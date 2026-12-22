@@ -156,7 +156,7 @@ func TestAgent_AFrameStillWaitsBehindAWholeFileReadOnItsDisk(t *testing.T) {
 			Video: &nodeproto.BytesFile{
 				RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, "a film"),
 			},
-			FrameStreamIndex: 0, FrameAtMs: 90_000,
+			FrameStreamIndex: 0, FramePositionMs: 90_000,
 		})},
 	})
 	if state := stateOf(node.work, 2); state != "waiting" {

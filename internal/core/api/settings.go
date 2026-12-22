@@ -26,7 +26,7 @@ type SettingBody struct {
 	Section       string          `doc:"The part of the settings page it is listed in, in this order" enum:"general,accounts,libraries,metadata,playback,slowLinks,upload,together,nodes,jobs,remoteAccess,backups,diagnostics" json:"section"` //nolint:lll // one struct tag
 	IsImportant   bool            `doc:"In the settings page's normal view" json:"isImportant"`
 	SetByUserID   *int64          `json:"setByUserId,omitempty"`
-	SetAt         int64           `json:"setAt"`
+	SetAtMs       int64           `json:"setAtMs"`
 }
 
 // SettingsOutput lists settings.
@@ -89,7 +89,7 @@ func settingBody(entry settings.Entry) SettingBody {
 		StartingValue: definition.StartJSON,
 		IsModified:    entry.IsModified, Question: definition.Question, Description: definition.Description,
 		IsImportant: definition.IsImportant, Section: string(definition.Section), SetByUserID: entry.SetByUserID,
-		SetAt: entry.SetAt,
+		SetAtMs: entry.SetAt,
 	}
 	if definition.Kind == settings.KindInteger {
 		body.Minimum, body.Maximum = &definition.Minimum, &definition.Maximum

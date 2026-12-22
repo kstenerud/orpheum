@@ -70,7 +70,7 @@ func (agent *Agent) status(ctx context.Context) nodeproto.Status {
 	defer agent.mutex.Unlock()
 	takenCommandSeq, held := takenThenHeld(&agent.takenCommandSeq, agent.held)
 	status := nodeproto.Status{
-		SentAt: agent.clock.Now().UnixMilli(), Disks: disks, Held: held, TakenCommandSeq: takenCommandSeq,
+		SentAtMs: agent.clock.Now().UnixMilli(), Disks: disks, Held: held, TakenCommandSeq: takenCommandSeq,
 		SelfUse: selfUse,
 	}
 	if agent.workers.SpeedTrials != nil {

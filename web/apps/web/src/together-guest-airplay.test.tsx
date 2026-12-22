@@ -248,7 +248,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
         return answer(200, { lowerQuality });
       }
       if (route === "POST /together/airplay-grants") {
-        return answer(201, { masterPath, expiresAt: "2026-11-18T18:00:00Z" });
+        return answer(201, { masterPath, expiresAtMs: Date.UTC(2026, 10, 18, 18, 0) });
       }
       if (route === "DELETE /together/airplay-grants") {
         if (isRevokeHeld) {

@@ -41,8 +41,8 @@ describe("an other video's tile, laid out by a real browser", () => {
               kind: "other",
               identificationState: "identified",
               libraryId: 5,
-              addedAt: 1,
-              recorded: { recordedAt: 1_700_000_000_000, from: "tag", fileName: "beach.mp4" },
+              addedAtMs: 1,
+              recorded: { recordedAtMs: 1_700_000_000_000, from: "tag", fileName: "beach.mp4" },
             },
           ],
           nextCursor: "",
@@ -89,9 +89,9 @@ function otherVideo(id: number, posterSha256?: string): Record<string, unknown> 
     kind: "other",
     identificationState: "identified",
     libraryId: 5,
-    addedAt: 1,
+    addedAtMs: 1,
     ...(posterSha256 === undefined ? {} : { posterSha256 }),
-    recorded: { recordedAt: 1_700_000_000_000, from: "tag", fileName: `clip-${String(id)}.mp4` },
+    recorded: { recordedAtMs: 1_700_000_000_000, from: "tag", fileName: `clip-${String(id)}.mp4` },
   };
 }
 

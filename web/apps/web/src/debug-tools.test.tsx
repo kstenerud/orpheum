@@ -47,7 +47,7 @@ async function appAt(path: string, isAdmin: boolean): Promise<Mounted> {
           "GET /me/devices": [200, { devices: [] }],
           "GET /home": [200, { continueWatching: [] }],
           "GET /needs-attention": [200, { pages: {} }],
-          "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
+          "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
           "GET /me/own-link": [404, {}],
           "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
         },

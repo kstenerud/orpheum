@@ -83,7 +83,7 @@ func newTestLibraryAt(t *testing.T, kind, source, rootPath string) *testLibrary 
 func videoRecord(path string) nodeproto.ScanRecord {
 	sum := sha256.Sum256([]byte(path))
 	return nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAt: 1,
+		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAtMs: 1,
 		Identity: nodeproto.Identity{
 			Scheme: "payload-v1", Anchor: "whole-file",
 			PayloadHash: hex.EncodeToString(sum[:]),
@@ -104,7 +104,7 @@ func videoMoved(from, to string) nodeproto.ScanRecord {
 
 func nfoRecord(path, body string) nodeproto.ScanRecord {
 	return nodeproto.ScanRecord{Type: nodeproto.RecordSidecar, Sidecar: &nodeproto.Sidecar{
-		Path: nodeproto.Path{Text: path}, Kind: nodeproto.SidecarNFO, SizeBytes: int64(len(body)), ModifiedAt: 1,
+		Path: nodeproto.Path{Text: path}, Kind: nodeproto.SidecarNFO, SizeBytes: int64(len(body)), ModifiedAtMs: 1,
 		NFOBody: []byte(body),
 	}}
 }
@@ -675,7 +675,7 @@ func TestPass_WritesBetweenEveryBatchStillLetThePassFileEverything(t *testing.T)
 // listedRecord is a video a listing names at path, unread, on device 7 at an inode.
 func listedRecord(path string, inode uint64) nodeproto.ScanRecord {
 	return nodeproto.ScanRecord{Type: nodeproto.RecordListed, Listed: &nodeproto.Listed{
-		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAt: 1, FilesystemDevice: 7, Inode: inode,
+		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAtMs: 1, FilesystemDevice: 7, Inode: inode,
 	}}
 }
 

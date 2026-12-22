@@ -181,7 +181,7 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     expect(video.currentTime).toBeCloseTo(61);
     const asked = heard.filter((each) => each.methodAndPath === "POST /playback");
     expect(playbackCauses(heard)).toEqual(["playPage"]);
-    expect(asked.map((each) => bodyField(each, "startsAtMs"))).toEqual([undefined]);
+    expect(asked.map((each) => bodyField(each, "startPositionMs"))).toEqual([undefined]);
   });
 
   it("waits paused there from its address, as on another film's page the cast had moved on to (D385 §2)", async () => {
@@ -220,6 +220,6 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     expect(video.currentTime).toBeCloseTo(982.68);
     const asked = heard.filter((each) => each.methodAndPath === "POST /playback");
     expect(playbackCauses(heard)).toEqual(["castOver"]);
-    expect(asked.map((each) => bodyField(each, "startsAtMs"))).toEqual([982_680]);
+    expect(asked.map((each) => bodyField(each, "startPositionMs"))).toEqual([982_680]);
   });
 });

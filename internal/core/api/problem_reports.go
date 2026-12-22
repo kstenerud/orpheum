@@ -116,7 +116,7 @@ type ProblemReportsOutputBody struct {
 type ProblemReportSummaryBody struct {
 	ID       int64  `json:"id"`
 	UserName string `doc:"Who made it; absent once their account is deleted" json:"userName,omitempty"`
-	MadeAt   int64  `doc:"When it was made, in Unix milliseconds" json:"madeAt"`
+	MadeAtMs int64  `doc:"When it was made, in Unix milliseconds" json:"madeAtMs"`
 	Version  string `doc:"The version that made it" json:"version"`
 	Words    string `doc:"Their own words" json:"words"`
 	// SoundOffset is the file's sound offset the report suggests, which the admin makes every
@@ -292,7 +292,7 @@ func (server *Server) problemReportsListed(
 	}
 	for _, summary := range summaries {
 		body := ProblemReportSummaryBody{
-			ID: summary.ID, UserName: summary.UserName, MadeAt: summary.MadeAt.UnixMilli(), Version: summary.Version,
+			ID: summary.ID, UserName: summary.UserName, MadeAtMs: summary.MadeAt.UnixMilli(), Version: summary.Version,
 			Words: summary.Words,
 		}
 		if suggested := summary.SoundOffset; suggested != nil {

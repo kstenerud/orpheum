@@ -29,7 +29,7 @@ afterEach(() => {
 
 /** A pairing the server gives, its code lasting ten minutes from now. */
 function pairing(secret: string, code: string): Answer {
-  return [200, { secret, code, expiresAt: Date.now() + 600_000 }];
+  return [200, { secret, code, expiresAtMs: Date.now() + 600_000 }];
 }
 
 /** A poller the test runs by hand: each look the screen starts is kept. */

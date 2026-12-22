@@ -127,7 +127,7 @@ describe("your account", () => {
               preferences,
             },
           ],
-          "GET /me/own-link": [200, { secret: "123456789abcdefghjkmnpqrstvwx", expiresAt: 2 }],
+          "GET /me/own-link": [200, { secret: "123456789abcdefghjkmnpqrstvwx", expiresAtMs: 2 }],
           "GET /libraries": [200, { libraries: [] }],
         }),
       ),
@@ -210,7 +210,7 @@ describe("your account", () => {
     const link = "https://app.example/r#123456789abcdefghjkmnpqrstvwx";
     const page = await accountOf(true, [
       200,
-      { secret: "123456789abcdefghjkmnpqrstvwx", link, expiresAt: 2 },
+      { secret: "123456789abcdefghjkmnpqrstvwx", link, expiresAtMs: 2 },
     ]);
     expect(page.querySelector("output")?.textContent).toBe(link);
     expect(page.querySelector('img[alt="Your link, as a QR code"]')).not.toBeNull();
@@ -218,7 +218,7 @@ describe("your account", () => {
     // On the server's own origin, before a discovery claims it, the link is the origin's.
     const home = await accountOf(true, [
       200,
-      { secret: "123456789abcdefghjkmnpqrstvwx", expiresAt: 2 },
+      { secret: "123456789abcdefghjkmnpqrstvwx", expiresAtMs: 2 },
     ]);
     expect(home.querySelector("output")?.textContent).toBe(
       "http://orpheum.test/r#123456789abcdefghjkmnpqrstvwx",

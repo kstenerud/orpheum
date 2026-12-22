@@ -27,7 +27,7 @@ const expiresAt = Date.UTC(2026, 10, 13, 9, 30);
 function page(hasPassword: boolean, resetLinkExpiresAt?: number): unknown {
   return {
     user: { id: 5, name: "Dan", role: "user", hasPassword },
-    ...(resetLinkExpiresAt === undefined ? {} : { resetLinkExpiresAt }),
+    ...(resetLinkExpiresAt === undefined ? {} : { resetLinkExpiresAtMs: resetLinkExpiresAt }),
   };
 }
 
@@ -117,7 +117,7 @@ it("renews an outstanding reset link, showing the new link and its QR code", asy
           ],
           "POST /users/5/registration-invitation": [
             201,
-            { secret: "the-new-secret", expiresAt: renewedAt },
+            { secret: "the-new-secret", expiresAtMs: renewedAt },
           ],
         },
         heard,

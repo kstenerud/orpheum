@@ -199,8 +199,8 @@ func TestDiscovery_OnlyAnAdminHasTheCoreAskAgain(t *testing.T) {
 	}
 	var status api.DiscoveryStatusBody
 	got := harness.do(t, http.MethodGet, "/system/discovery", admin, nil)
-	if err := json.Unmarshal([]byte(got.body), &status); err != nil || status.StoodAsideAt != 0 ||
-		status.CopyRefusedFrom != "" || status.CopyRefusedAt != 0 {
+	if err := json.Unmarshal([]byte(got.body), &status); err != nil || status.StoodAsideAtMs != 0 ||
+		status.CopyRefusedFrom != "" || status.CopyRefusedAtMs != 0 {
 		t.Errorf("after asking again = %s; want a core that asks, and no copy refused", got.body)
 	}
 }

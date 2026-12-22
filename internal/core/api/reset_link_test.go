@@ -24,8 +24,8 @@ func TestPerson_ThePageSaysUntilWhenAResetLinkIsLiveAndTheAdminCancelsIt(t *test
 	partner := harness.signIn(t, "partner", "partner-password")
 	id := harness.accountNamed(t, admin, "partner").ID
 	path := fmt.Sprintf("/users/%d", id)
-	if page := harness.personPage(t, admin, path); page.Body.ResetLinkExpiresAt != 0 {
-		t.Errorf("before any reset link, the page says one ends at %d; want none", page.Body.ResetLinkExpiresAt)
+	if page := harness.personPage(t, admin, path); page.Body.ResetLinkExpiresAtMs != 0 {
+		t.Errorf("before any reset link, the page says one ends at %d; want none", page.Body.ResetLinkExpiresAtMs)
 	}
 	first := harness.issueResetLink(t, admin, path)
 	second := harness.issueResetLink(t, admin, path)
@@ -33,9 +33,9 @@ func TestPerson_ThePageSaysUntilWhenAResetLinkIsLiveAndTheAdminCancelsIt(t *test
 	if strings.Contains(read.body, first.Secret) || strings.Contains(read.body, second.Secret) {
 		t.Errorf("the person's page shows a reset link: %s", read.body)
 	}
-	if page := harness.personPage(t, admin, path); page.Body.ResetLinkExpiresAt != second.ExpiresAt {
+	if page := harness.personPage(t, admin, path); page.Body.ResetLinkExpiresAtMs != second.ExpiresAtMs {
 		t.Errorf("the page says the reset link ends at %d; want the new one's %d",
-			page.Body.ResetLinkExpiresAt, second.ExpiresAt)
+			page.Body.ResetLinkExpiresAtMs, second.ExpiresAtMs)
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/registration", "", map[string]any{
 		"secret": first.Secret, "password": "taken over", "device": testDevice,
@@ -46,9 +46,9 @@ func TestPerson_ThePageSaysUntilWhenAResetLinkIsLiveAndTheAdminCancelsIt(t *test
 		http.StatusNoContent {
 		t.Fatalf("DELETE %s/registration-invitation = %d %s", path, cancelled.status, cancelled.body)
 	}
-	if page := harness.personPage(t, admin, path); page.Body.ResetLinkExpiresAt != 0 {
+	if page := harness.personPage(t, admin, path); page.Body.ResetLinkExpiresAtMs != 0 {
 		t.Errorf("after the reset link was cancelled, the page says it ends at %d; want none",
-			page.Body.ResetLinkExpiresAt)
+			page.Body.ResetLinkExpiresAtMs)
 	}
 	wantError(t, harness.do(t, http.MethodDelete, "/users/99/registration-invitation", admin, nil),
 		http.StatusNotFound, api.CodeNotFound)

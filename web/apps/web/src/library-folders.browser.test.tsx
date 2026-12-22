@@ -42,7 +42,7 @@ const homeMovies = {
   metadataSource: "nfo",
   changeDetection: "watch",
   isWritable: true,
-  createdAt: 0,
+  createdAtMs: 0,
 };
 
 /** The folder 2024/Summer: a folder, Beach, and a video a quarter watched, matched to a title. */

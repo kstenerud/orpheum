@@ -27,14 +27,20 @@ afterEach(() => {
   mounted = undefined;
 });
 
-const none = { isPaired: false, pairedAt: 0, test: "untested", testedAt: 0, isHandedOut: false };
+const none = {
+  isPaired: false,
+  pairedAtMs: 0,
+  test: "untested",
+  testedAtMs: 0,
+  isHandedOut: false,
+};
 const paired = {
   isPaired: true,
   address: "203.0.113.9:443",
   fingerprint: "abcd-efgh",
-  pairedAt: Date.UTC(2026, 11, 1, 20, 0),
+  pairedAtMs: Date.UTC(2026, 11, 1, 20, 0),
   test: "untested",
-  testedAt: 0,
+  testedAtMs: 0,
   isHandedOut: false,
 };
 
@@ -51,9 +57,9 @@ const noDiscovery = {
   issuer: "",
   published: [],
   probe: [],
-  claimExpiresAt: 0,
-  lastHeartbeatAt: 0,
-  portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+  claimExpiresAtMs: 0,
+  lastHeartbeatAtMs: 0,
+  portMapping: { isWanted: false, checkedAtMs: 0, mappings: [], problems: [] },
 };
 
 /** The input the label labelled label names. */
@@ -111,7 +117,7 @@ describe("Your own relay", () => {
     const shown = await mountRelay({
       "GET /system/own-relay": [
         200,
-        { ...paired, test: "failed", testedAt: Date.UTC(2026, 11, 1, 20, 5) },
+        { ...paired, test: "failed", testedAtMs: Date.UTC(2026, 11, 1, 20, 5) },
       ],
     });
     await settleUntil(() => shown.container.querySelector(".needs-fixing output") !== null);
@@ -127,7 +133,7 @@ describe("Your own relay", () => {
         {
           ...paired,
           test: "passed",
-          testedAt: Date.UTC(2026, 11, 1, 20, 5),
+          testedAtMs: Date.UTC(2026, 11, 1, 20, 5),
           isHandedOut: true,
         },
       ],

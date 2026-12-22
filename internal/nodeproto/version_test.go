@@ -289,6 +289,9 @@ var wireShapeByVersion = map[int]string{
 	// 97: a run of chunks names the playback whose ask queued it, for the node's line of each chunk
 	// (D761 §4): a node of 96 would drop it.
 	97: "42e91d43ffa5778e826da0028e403964bbebe4c32dffee8ba5d13349dc92bba9",
+	// 98: an instant held as a number is named …AtMs, and a place in the film …PositionMs (D783): a
+	// node of 97 would read none of them.
+	98: "9aa4d71a1f7406009c8b0b634e8bb39cdf204630ac54f8aa22399dfe2eac4239",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -585,6 +588,16 @@ var routesByVersion = map[int][]string{
 	// 97 adds MakeChunks' playbackId, the playback whose ask queued the run (D761 §4); the routes
 	// are 96's.
 	97: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 98 names the wire's instants …AtMs and its places in the film …PositionMs (D783); the routes
+	// are 97's.
+	98: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

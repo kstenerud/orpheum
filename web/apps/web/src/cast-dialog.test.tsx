@@ -137,8 +137,8 @@ describe("the session sheet's Playing on (D752 §4)", () => {
       id,
       name,
       platform: "web",
-      addedAt: 0,
-      lastUsedAt: 0,
+      addedAtMs: 0,
+      lastUsedAtMs: 0,
       isSignedIn: true,
       isByCode: false,
       isThisDevice: id === 1,
@@ -173,7 +173,7 @@ describe("the session sheet's Playing on (D752 §4)", () => {
       showControls: () => undefined,
     });
     try {
-      const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
+      const grant = { masterPath: "/g/master.m3u8", expiresAtMs: Date.UTC(2026, 10, 14, 12, 0) };
       const { live, onClose } = await opened({ "POST /airplay/grants": [201, grant] });
       await live.say({ type: "sending" });
       await click(buttonWithText(document.body, "AirPlay…"));
@@ -193,7 +193,7 @@ describe("the session sheet's Playing on (D752 §4)", () => {
       showControls: () => undefined,
     });
     try {
-      const grant = { masterPath: "/g/master.m3u8", expiresAt: "2026-11-14T12:00:00Z" };
+      const grant = { masterPath: "/g/master.m3u8", expiresAtMs: Date.UTC(2026, 10, 14, 12, 0) };
       const { live } = await opened({ "POST /airplay/grants": [201, grant] });
       await live.say({ type: "sending" });
       expect(document.body.textContent).toContain("AirPlay…");

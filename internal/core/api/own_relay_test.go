@@ -105,7 +105,7 @@ func TestOwnRelay_AnAdminPairsItAndSeesItsStanding(t *testing.T) {
 	paired := ownRelayOf(t, harness.do(t, http.MethodPost, "/system/own-relay", admin,
 		pairing("203.0.113.9", harness.ownRelayCode)))
 	if !paired.IsPaired || paired.Address != "203.0.113.9:443" || paired.Fingerprint == "" ||
-		paired.PairedAt != harness.clock.Now().UnixMilli() || paired.Test != "untested" || paired.TestedAt != 0 ||
+		paired.PairedAtMs != harness.clock.Now().UnixMilli() || paired.Test != "untested" || paired.TestedAtMs != 0 ||
 		paired.IsHandedOut {
 		t.Fatalf("after pairing: %+v; want the relay paired, untested, not handed out", paired)
 	}

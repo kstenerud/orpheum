@@ -33,48 +33,48 @@ type DiscoveryProbeBody struct {
 // DiscoveryStatusBody is where the core stands with its discovery (D273): none, waiting to be
 // claimed with the code its owner types, or claimed, with what the discovery published and probed.
 type DiscoveryStatusBody struct {
-	Issuer          string   `doc:"The discovery's issuer, the origin the server was enrolled by; empty when it is enrolled with none (D391 §3)" json:"issuer"`                                            //nolint:lll // one struct tag
-	SuggestedIssuer string   `doc:"The discovery an admin is offered first; empty when this build suggests none (D391 §7)" json:"suggestedIssuer,omitempty"`                                               //nolint:lll // one struct tag
-	CoreAPI         string   `doc:"The core API the discovery's address document names, which the server calls" json:"coreApi,omitempty"`                                                                  //nolint:lll // one struct tag
-	LoaderOrigin    string   `doc:"Where the discovery serves the loader, as its address document names it" json:"loaderOrigin,omitempty"`                                                                 //nolint:lll // one struct tag
-	Homepage        string   `doc:"What the discovery is, as its address document names it" json:"homepage,omitempty"`                                                                                     //nolint:lll // one struct tag
-	AccountOrigin   string   `doc:"Where the discovery's households keep their admin accounts, as its address document names it; absent at a discovery with none" json:"accountOrigin,omitempty"`          //nolint:lll // one struct tag
-	Identity        string   `doc:"The discovery's identity, its root chain's genesis hash (od1-...), which the server's signatures are bound to (D393 §4)" json:"identity,omitempty"`                     //nolint:lll // one struct tag
-	Name            string   `doc:"What the discovery's address document calls it" json:"name,omitempty"`                                                                                                  //nolint:lll // one struct tag
-	IsSuggested     bool     `doc:"Whether the discovery is the one this build suggests, the known Orpheum service" json:"isSuggested"`                                                                    //nolint:lll // one struct tag
-	RootKeys        []string `doc:"The discovery root keys whose signatures count (suspended keys left out), each its role and fingerprint as ssh-keygen -l shows it (D393 §1)" json:"rootKeys"`           //nolint:lll // one struct tag
-	RootVersion     int64    `doc:"The version of the discovery's root chain the server holds" json:"rootVersion"`                                                                                         //nolint:lll // one struct tag
-	DocumentAt      int64    `doc:"Unix milliseconds the address document held was issued; 0 when none is" json:"documentAt"`                                                                              //nolint:lll // one struct tag
-	DocumentStaleAt int64    `doc:"Unix milliseconds the address document held expired, since when the server cannot confirm its addresses are current; 0 while current" json:"documentStaleAt,omitempty"` //nolint:lll // one struct tag
-	DocumentProblem string   `doc:"What the last look at the discovery's places found wrong: a conflict of root statements, equivocation, a document no longer signed" json:"documentProblem,omitempty"`   //nolint:lll // one struct tag
-	CoreID          string   `json:"coreId,omitempty"`
-	State           string   `doc:"Absent before the discovery's first answer" enum:"pending,claimed,grace,frozen,released,disabled" json:"state,omitempty"` //nolint:lll // one struct tag
-	Zone            string   `json:"zone,omitempty"`
-	Realm           string   `doc:"What a person signs in to the server by at the discovery's page, beside their name and password: the realm the host's account there gave it; empty at a discovery with none (D297)" json:"realm,omitempty"` //nolint:lll // one struct tag
+	Issuer            string   `doc:"The discovery's issuer, the origin the server was enrolled by; empty when it is enrolled with none (D391 §3)" json:"issuer"`                                              //nolint:lll // one struct tag
+	SuggestedIssuer   string   `doc:"The discovery an admin is offered first; empty when this build suggests none (D391 §7)" json:"suggestedIssuer,omitempty"`                                                 //nolint:lll // one struct tag
+	CoreAPI           string   `doc:"The core API the discovery's address document names, which the server calls" json:"coreApi,omitempty"`                                                                    //nolint:lll // one struct tag
+	LoaderOrigin      string   `doc:"Where the discovery serves the loader, as its address document names it" json:"loaderOrigin,omitempty"`                                                                   //nolint:lll // one struct tag
+	Homepage          string   `doc:"What the discovery is, as its address document names it" json:"homepage,omitempty"`                                                                                       //nolint:lll // one struct tag
+	AccountOrigin     string   `doc:"Where the discovery's households keep their admin accounts, as its address document names it; absent at a discovery with none" json:"accountOrigin,omitempty"`            //nolint:lll // one struct tag
+	Identity          string   `doc:"The discovery's identity, its root chain's genesis hash (od1-...), which the server's signatures are bound to (D393 §4)" json:"identity,omitempty"`                       //nolint:lll // one struct tag
+	Name              string   `doc:"What the discovery's address document calls it" json:"name,omitempty"`                                                                                                    //nolint:lll // one struct tag
+	IsSuggested       bool     `doc:"Whether the discovery is the one this build suggests, the known Orpheum service" json:"isSuggested"`                                                                      //nolint:lll // one struct tag
+	RootKeys          []string `doc:"The discovery root keys whose signatures count (suspended keys left out), each its role and fingerprint as ssh-keygen -l shows it (D393 §1)" json:"rootKeys"`             //nolint:lll // one struct tag
+	RootVersion       int64    `doc:"The version of the discovery's root chain the server holds" json:"rootVersion"`                                                                                           //nolint:lll // one struct tag
+	DocumentAtMs      int64    `doc:"Unix milliseconds the address document held was issued; 0 when none is" json:"documentAtMs"`                                                                              //nolint:lll // one struct tag
+	DocumentStaleAtMs int64    `doc:"Unix milliseconds the address document held expired, since when the server cannot confirm its addresses are current; 0 while current" json:"documentStaleAtMs,omitempty"` //nolint:lll // one struct tag
+	DocumentProblem   string   `doc:"What the last look at the discovery's places found wrong: a conflict of root statements, equivocation, a document no longer signed" json:"documentProblem,omitempty"`     //nolint:lll // one struct tag
+	CoreID            string   `json:"coreId,omitempty"`
+	State             string   `doc:"Absent before the discovery's first answer" enum:"pending,claimed,grace,frozen,released,disabled" json:"state,omitempty"` //nolint:lll // one struct tag
+	Zone              string   `json:"zone,omitempty"`
+	Realm             string   `doc:"What a person signs in to the server by at the discovery's page, beside their name and password: the realm the host's account there gave it; empty at a discovery with none (D297)" json:"realm,omitempty"` //nolint:lll // one struct tag
 	// ClaimCode is what the owner types at the discovery to claim the core, while it is pending.
 	ClaimCode        string   `json:"claimCode,omitempty"`
-	ClaimExpiresAt   int64    `doc:"Unix milliseconds; 0 when there is no code" json:"claimExpiresAt"`
-	Account          string   `doc:"The address of the account the server is enrolled with, at a discovery with accounts (D310 §5)" json:"account,omitempty"`                 //nolint:lll // one struct tag
-	RemovedAt        int64    `doc:"Unix milliseconds the server was removed from its account, another enrolled in its place (D312 §15); 0 when it was not" json:"removedAt"` //nolint:lll // one struct tag
-	ReachableFrom    string   `doc:"As the probe found; absent before it ran" enum:"publicIpv4,publicIpv4OtherPort,ipv6,nowhere" json:"reachableFrom,omitempty"`              //nolint:lll // one struct tag
+	ClaimExpiresAtMs int64    `doc:"Unix milliseconds; 0 when there is no code" json:"claimExpiresAtMs"`
+	Account          string   `doc:"The address of the account the server is enrolled with, at a discovery with accounts (D310 §5)" json:"account,omitempty"`                   //nolint:lll // one struct tag
+	RemovedAtMs      int64    `doc:"Unix milliseconds the server was removed from its account, another enrolled in its place (D312 §15); 0 when it was not" json:"removedAtMs"` //nolint:lll // one struct tag
+	ReachableFrom    string   `doc:"As the probe found; absent before it ran" enum:"publicIpv4,publicIpv4OtherPort,ipv6,nowhere" json:"reachableFrom,omitempty"`                //nolint:lll // one struct tag
 	Published        []string `doc:"The addresses the discovery publishes" json:"published"`
 	DeadEndsLastWeek int      `doc:"How many times a client found no path to the server in the last week" json:"deadEndsLastWeek"` //nolint:lll // one struct tag
 	// DeadEndCauses are those dead ends by the cause each page reported, the commonest first; none
 	// from a discovery that keeps no causes, whose count is shown alone (D398 §7).
-	DeadEndCauses      []DeadEndCauseBody   `json:"deadEndCauses"`
-	Probe              []DiscoveryProbeBody `json:"probe"`
-	LastHeartbeatAt    int64                `doc:"Unix milliseconds; 0 before the first" json:"lastHeartbeatAt"`
-	Problem            string               `doc:"Why the last call to the discovery failed; empty when it did not" json:"problem,omitempty"`                                                                                                                 //nolint:lll // one struct tag
-	StoodAsideAt       int64                `doc:"Unix milliseconds the discovery refused this server as a copy of another that serves, after which it asks no more until an admin asks again or it restarts (D437 §3); 0 while it asks" json:"stoodAsideAt"` //nolint:lll // one struct tag
-	CopyRefusedFrom    string               `doc:"The address a copy of this server last tried to start from, refused because this one serves (D437 §4); empty while none has" json:"copyRefusedFrom,omitempty"`                                              //nolint:lll // one struct tag
-	CopyRefusedAt      int64                `doc:"Unix milliseconds of that refusal; 0 while none" json:"copyRefusedAt"`                                                                                                                                      //nolint:lll // one struct tag
-	RekeyEquivocatedAt int64                `doc:"Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found" json:"rekeyEquivocatedAt"`           //nolint:lll // one struct tag
-	DeprecatedUntil    string               `doc:"When the discovery stops speaking this core's protocol, when it said so" json:"deprecatedUntil,omitempty"`                                                                                                  //nolint:lll // one struct tag
-	ClientOrigin       string               `doc:"Where the discovery serves its client, which the server's links lead to" json:"clientOrigin,omitempty"`                                                                                                     //nolint:lll // one struct tag
-	HomeAddresses      []string             `doc:"The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it" json:"homeAddresses"`                                                                //nolint:lll // one struct tag
-	IsHomeAddressReady bool                 `doc:"Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)" json:"isHomeAddressReady"`                         //nolint:lll // one struct tag
-	Fingerprint        string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups" json:"fingerprint"`                                                                                                                  //nolint:lll // one struct tag
-	PortMapping        PortMappingBody      `json:"portMapping"`
+	DeadEndCauses        []DeadEndCauseBody   `json:"deadEndCauses"`
+	Probe                []DiscoveryProbeBody `json:"probe"`
+	LastHeartbeatAtMs    int64                `doc:"Unix milliseconds; 0 before the first" json:"lastHeartbeatAtMs"`
+	Problem              string               `doc:"Why the last call to the discovery failed; empty when it did not" json:"problem,omitempty"`                                                                                                                   //nolint:lll // one struct tag
+	StoodAsideAtMs       int64                `doc:"Unix milliseconds the discovery refused this server as a copy of another that serves, after which it asks no more until an admin asks again or it restarts (D437 §3); 0 while it asks" json:"stoodAsideAtMs"` //nolint:lll // one struct tag
+	CopyRefusedFrom      string               `doc:"The address a copy of this server last tried to start from, refused because this one serves (D437 §4); empty while none has" json:"copyRefusedFrom,omitempty"`                                                //nolint:lll // one struct tag
+	CopyRefusedAtMs      int64                `doc:"Unix milliseconds of that refusal; 0 while none" json:"copyRefusedAtMs"`                                                                                                                                      //nolint:lll // one struct tag
+	RekeyEquivocatedAtMs int64                `doc:"Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found" json:"rekeyEquivocatedAtMs"`           //nolint:lll // one struct tag
+	DeprecatedUntil      string               `doc:"When the discovery stops speaking this core's protocol, when it said so" json:"deprecatedUntil,omitempty"`                                                                                                    //nolint:lll // one struct tag
+	ClientOrigin         string               `doc:"Where the discovery serves its client, which the server's links lead to" json:"clientOrigin,omitempty"`                                                                                                       //nolint:lll // one struct tag
+	HomeAddresses        []string             `doc:"The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it" json:"homeAddresses"`                                                                  //nolint:lll // one struct tag
+	IsHomeAddressReady   bool                 `doc:"Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)" json:"isHomeAddressReady"`                           //nolint:lll // one struct tag
+	Fingerprint          string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups" json:"fingerprint"`                                                                                                                    //nolint:lll // one struct tag
+	PortMapping          PortMappingBody      `json:"portMapping"`
 	// IsHomePortExposed is whether the discovery's outside probe last came in by the house's HTTPS
 	// port, not the away port: the router forwards the internet there, and until it no longer does,
 	// nothing counts as at home (D593 §5). Never on a deployment with no away port.
@@ -92,28 +92,28 @@ type DiscoveryStatusBody struct {
 // HouseNetworkBody is one of the house's public IPv6 /64s, as the core tells its discovery: how it
 // was had, and for a learnt one the device in the house that last witnessed it, and when (D356 §10).
 type HouseNetworkBody struct {
-	Network     string `doc:"A public IPv6 /64, \"2a0f:5000:1:2::/64\"" json:"network"`
-	Source      string `doc:"Learnt from a device that reached the server directly at home, or named in the config" enum:"learnt,configured" json:"source"` //nolint:lll // one struct tag
-	Device      string `doc:"A learnt network's: the address in the house of the device that last witnessed it" json:"device,omitempty"`                    //nolint:lll // one struct tag
-	WitnessedAt int64  `doc:"Unix milliseconds a device last witnessed a learnt network; 0 for a configured one" json:"witnessedAt"`                        //nolint:lll // one struct tag
+	Network       string `doc:"A public IPv6 /64, \"2a0f:5000:1:2::/64\"" json:"network"`
+	Source        string `doc:"Learnt from a device that reached the server directly at home, or named in the config" enum:"learnt,configured" json:"source"` //nolint:lll // one struct tag
+	Device        string `doc:"A learnt network's: the address in the house of the device that last witnessed it" json:"device,omitempty"`                    //nolint:lll // one struct tag
+	WitnessedAtMs int64  `doc:"Unix milliseconds a device last witnessed a learnt network; 0 for a configured one" json:"witnessedAtMs"`                      //nolint:lll // one struct tag
 }
 
 // PortMappingBody is what the home router opened for the core while its discovery publishes it
 // (D273 §7): each opening, and why each way that failed failed.
 type PortMappingBody struct {
-	IsWanted  bool                  `doc:"Whether the core is asking: shouldMapPorts on and a discovery publishing it" json:"isWanted"` //nolint:lll // one struct tag
-	CheckedAt int64                 `doc:"Unix milliseconds; 0 before the first" json:"checkedAt"`
-	Mappings  []PortMappingItemBody `json:"mappings"`
-	Problems  []string              `json:"problems"`
+	IsWanted    bool                  `doc:"Whether the core is asking: shouldMapPorts on and a discovery publishing it" json:"isWanted"` //nolint:lll // one struct tag
+	CheckedAtMs int64                 `doc:"Unix milliseconds; 0 before the first" json:"checkedAtMs"`
+	Mappings    []PortMappingItemBody `json:"mappings"`
+	Problems    []string              `json:"problems"`
 }
 
 // PortMappingItemBody is one opening: a public IPv4 address and port forwarded to the core, or an
 // IPv6 address of the core the router's firewall lets through.
 type PortMappingItemBody struct {
-	Method    string `enum:"pcp,natpmp,upnp" json:"method"`
-	Internal  string `doc:"The core's address and port" json:"internal"`
-	External  string `doc:"Where the internet reaches it" json:"external"`
-	ExpiresAt int64  `doc:"Unix milliseconds; 0 for one the router made for good" json:"expiresAt"`
+	Method      string `enum:"pcp,natpmp,upnp" json:"method"`
+	Internal    string `doc:"The core's address and port" json:"internal"`
+	External    string `doc:"Where the internet reaches it" json:"external"`
+	ExpiresAtMs int64  `doc:"Unix milliseconds; 0 for one the router made for good" json:"expiresAtMs"`
 }
 
 // WebRTCPathBody is how many connections took one path.
@@ -504,28 +504,28 @@ func discoveryStatusBody(status discovery.Status) DiscoveryStatusBody {
 		HomeAddresses: append([]string{}, status.HomeAddresses...), IsHomeAddressReady: status.IsHomeAddressReady,
 	}
 	if !status.RemovedAt.IsZero() {
-		body.RemovedAt = status.RemovedAt.UnixMilli()
+		body.RemovedAtMs = status.RemovedAt.UnixMilli()
 	}
 	if !status.StoodAsideAt.IsZero() {
-		body.StoodAsideAt = status.StoodAsideAt.UnixMilli()
+		body.StoodAsideAtMs = status.StoodAsideAt.UnixMilli()
 	}
 	if !status.CopyRefusedAt.IsZero() {
-		body.CopyRefusedFrom, body.CopyRefusedAt = status.CopyRefusedFrom, status.CopyRefusedAt.UnixMilli()
+		body.CopyRefusedFrom, body.CopyRefusedAtMs = status.CopyRefusedFrom, status.CopyRefusedAt.UnixMilli()
 	}
 	if !status.RekeyEquivocatedAt.IsZero() {
-		body.RekeyEquivocatedAt = status.RekeyEquivocatedAt.UnixMilli()
+		body.RekeyEquivocatedAtMs = status.RekeyEquivocatedAt.UnixMilli()
 	}
 	if !status.ClaimExpiresAt.IsZero() {
-		body.ClaimExpiresAt = status.ClaimExpiresAt.UnixMilli()
+		body.ClaimExpiresAtMs = status.ClaimExpiresAt.UnixMilli()
 	}
 	if !status.LastHeartbeatAt.IsZero() {
-		body.LastHeartbeatAt = status.LastHeartbeatAt.UnixMilli()
+		body.LastHeartbeatAtMs = status.LastHeartbeatAt.UnixMilli()
 	}
 	if !status.DocumentStaleSince.IsZero() {
-		body.DocumentStaleAt = status.DocumentStaleSince.UnixMilli()
+		body.DocumentStaleAtMs = status.DocumentStaleSince.UnixMilli()
 	}
 	if !status.DocumentIssuedAt.IsZero() {
-		body.DocumentAt = status.DocumentIssuedAt.UnixMilli()
+		body.DocumentAtMs = status.DocumentIssuedAt.UnixMilli()
 	}
 	for _, probe := range status.Probe {
 		body.Probe = append(body.Probe, DiscoveryProbeBody{
@@ -561,7 +561,7 @@ func houseNetworksBody(networks []discovery.HouseNetwork) []HouseNetworkBody {
 			item.Device = each.Device.String()
 		}
 		if !each.WitnessedAt.IsZero() {
-			item.WitnessedAt = each.WitnessedAt.UnixMilli()
+			item.WitnessedAtMs = each.WitnessedAt.UnixMilli()
 		}
 		body = append(body, item)
 	}
@@ -574,14 +574,14 @@ func portMappingBody(report portmap.Report) PortMappingBody {
 		IsWanted: report.IsWanted, Mappings: []PortMappingItemBody{}, Problems: append([]string{}, report.Problems...),
 	}
 	if !report.CheckedAt.IsZero() {
-		body.CheckedAt = report.CheckedAt.UnixMilli()
+		body.CheckedAtMs = report.CheckedAt.UnixMilli()
 	}
 	for _, mapping := range report.Mappings {
 		item := PortMappingItemBody{
 			Method: mapping.Method, Internal: mapping.Internal.String(), External: mapping.External.String(),
 		}
 		if !mapping.ExpiresAt.IsZero() {
-			item.ExpiresAt = mapping.ExpiresAt.UnixMilli()
+			item.ExpiresAtMs = mapping.ExpiresAt.UnixMilli()
 		}
 		body.Mappings = append(body.Mappings, item)
 	}

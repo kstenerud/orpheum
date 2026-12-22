@@ -23,8 +23,8 @@ const tagIdentification = "Identification"
 // FetchFailureBody is a film's or series' own failure to be fetched, not its provider's being
 // down (D231 §4): its page shows it, and a refresh, "try again", clears it.
 type FetchFailureBody struct {
-	Failure  string `doc:"What the provider or the job said" json:"failure"`
-	FailedAt int64  `json:"failedAt"`
+	Failure    string `doc:"What the provider or the job said" json:"failure"`
+	FailedAtMs int64  `json:"failedAtMs"`
 }
 
 // fetchFailureBody is a failure as a row holds it, or nil.
@@ -32,7 +32,7 @@ func fetchFailureBody(failure *string, failedAt *int64) *FetchFailureBody {
 	if failure == nil {
 		return nil
 	}
-	return &FetchFailureBody{Failure: *failure, FailedAt: ptr.ValueOrZero(failedAt)}
+	return &FetchFailureBody{Failure: *failure, FailedAtMs: ptr.ValueOrZero(failedAt)}
 }
 
 // ItemInput names one title or series.

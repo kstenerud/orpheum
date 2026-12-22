@@ -44,9 +44,9 @@ const waiting = {
   id: 7,
   role: "user",
   adminNote: "my cousin",
-  issuedAt: 1,
+  issuedAtMs: 1,
   liveLinks: 0,
-  expiresAt: 0,
+  expiresAtMs: 0,
   links: [],
 };
 const served = {
@@ -59,12 +59,12 @@ it("opens a waiting invitation's dialog with its live links, each with Copy (D26
   const live = {
     ...waiting,
     liveLinks: 2,
-    expiresAt: 1_790_000_000_000,
+    expiresAtMs: 1_790_000_000_000,
     links: [
-      { secret: "6789abcdefghjkmnpqrstvwxyz012", expiresAt: 1_789_000_000_000 },
+      { secret: "6789abcdefghjkmnpqrstvwxyz012", expiresAtMs: 1_789_000_000_000 },
       {
         secret: "56789abcdefghjkmnpqrstvwxyz01",
-        expiresAt: 1_790_000_000_000,
+        expiresAtMs: 1_790_000_000_000,
         link: "https://discovery.example/r#56789abcdefghjkmnpqrstvwxyz01",
       },
     ],

@@ -66,7 +66,7 @@ func (server *Server) playbackError(ctx context.Context, action string, err erro
 	case isSpent:
 		return newDetailedError(http.StatusTooManyRequests,
 			"the OpenSubtitles account's downloads for today are spent",
-			QuotaExhaustedDetailBody{DownloadsResetAt: spent.ResetAt.UnixMilli()})
+			QuotaExhaustedDetailBody{DownloadsResetAtMs: spent.ResetAt.UnixMilli()})
 	case isLimited:
 		return providerRateLimited(limited)
 	}

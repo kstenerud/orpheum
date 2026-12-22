@@ -19,12 +19,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const latest: Update = { version: "v0.3.3", checkedAt: 1_793_000_000_000 };
+const latest: Update = { version: "v0.3.3", checkedAtMs: 1_793_000_000_000 };
 const newer: Update = {
   version: "v0.3.3",
   latest: "v0.3.4",
   command: "docker run --rm ghcr.io/kstenerud/orpheum:v0.3.4 install-script | sh",
-  checkedAt: 1_793_000_360_000,
+  checkedAtMs: 1_793_000_360_000,
 };
 
 /**

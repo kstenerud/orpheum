@@ -42,7 +42,7 @@ function library(id: number, name: string, kind: LibraryBody["kind"]): LibraryBo
     changeDetection: "watch",
     checkEveryHours: 6,
     isWritable: true,
-    createdAt: 0,
+    createdAtMs: 0,
   };
 }
 

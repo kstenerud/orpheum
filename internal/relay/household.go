@@ -104,7 +104,7 @@ func (desk *pairingDesk) answer(ctx context.Context, hello relaypair.Hello, expo
 			return err
 		}
 		now := desk.parts.Clock.Now()
-		if record.Code == "" || !now.Before(time.UnixMilli(record.CodeExpiresAt)) ||
+		if record.Code == "" || !now.Before(time.UnixMilli(record.CodeExpiresAtMs)) ||
 			!relaypair.Proves(hello.Proof, relaypair.CoreProof(record.Code, exporter, hello.Household)) {
 			answer = refuse(relaypair.RefusedCode)
 			return nil
@@ -118,12 +118,12 @@ func (desk *pairingDesk) answer(ctx context.Context, hello relaypair.Hello, expo
 			return err
 		}
 		proof := relaypair.RelayProof(record.Code, exporter, hello.Household)
-		record.Code, record.CodeExpiresAt = "", 0
+		record.Code, record.CodeExpiresAtMs = "", 0
 		record.Cores = slices.DeleteFunc(record.Cores, func(core pairedCore) bool {
 			return core.Household == hello.Household
 		})
 		record.Cores = append(record.Cores, pairedCore{
-			Household: hello.Household, Secret: text, PairedAt: now.UnixMilli(),
+			Household: hello.Household, Secret: text, PairedAtMs: now.UnixMilli(),
 		})
 		if writeErr := desk.store.write(record); writeErr != nil {
 			return writeErr

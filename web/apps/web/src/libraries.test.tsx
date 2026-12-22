@@ -43,7 +43,7 @@ describe("libraries", () => {
             changeDetection: "manual",
             checkEveryHours: 6,
             isWritable: false,
-            createdAt: 1,
+            createdAtMs: 1,
             fileCountsByFiling: { listed: 40, errored: 2 },
             roots: [
               {
@@ -109,7 +109,7 @@ describe("libraries", () => {
             changeDetection,
             checkEveryHours: 6,
             isWritable: false,
-            createdAt: 1,
+            createdAtMs: 1,
             roots: [
               {
                 nodeName: "nas",
@@ -187,7 +187,7 @@ describe("libraries", () => {
               changeDetection: "manual",
               checkEveryHours: 6,
               isWritable: false,
-              createdAt: 1,
+              createdAtMs: 1,
               roots: [
                 {
                   nodeName: "local",
@@ -243,7 +243,7 @@ describe("libraries", () => {
               changeDetection: "manual",
               checkEveryHours: 6,
               isWritable: false,
-              createdAt: 1,
+              createdAtMs: 1,
               ...(rescan === undefined ? {} : { rescan }),
             }}
           />,
@@ -296,7 +296,7 @@ describe("libraries", () => {
             changeDetection: "manual",
             checkEveryHours: 6,
             isWritable: false,
-            createdAt: 1,
+            createdAtMs: 1,
             roots: [root],
           }}
         />,
@@ -352,7 +352,7 @@ describe("libraries", () => {
       isImportant: false,
       section: "libraries" as const,
       description: "",
-      setAt: 1,
+      setAtMs: 1,
     };
     expect(checkEveryHoursToStart([setting])).toBe(6);
     expect(() => checkEveryHoursToStart([])).toThrow("newLibraryDefaultScanEveryHours");

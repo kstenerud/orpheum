@@ -50,7 +50,7 @@ func TestAskForAPassOnNewFiles_AFilmFoundMidScanAsksForTheIdentificationPasses(t
 	wakeOwedPasses(pass, sweeps)
 	askForAPassOnNewFiles(ingester, pass)
 	film := nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-		Path: nodeproto.Path{Text: "Film (2020)/Film (2020).mkv"}, SizeBytes: 1, ModifiedAt: 1,
+		Path: nodeproto.Path{Text: "Film (2020)/Film (2020).mkv"}, SizeBytes: 1, ModifiedAtMs: 1,
 		Identity: nodeproto.Identity{
 			Scheme: "payload-v1", Anchor: "whole-file", PayloadBytes: 1,
 			PayloadHash: "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
@@ -190,7 +190,7 @@ func TestAskForSweepsWhenAScanEnds_AScansEndAsksForTheRescansAndTheFilesAnOlderP
 // observedFilm is a scan's record of a film at path, whose payload hashes to hash.
 func observedFilm(path, hash string) nodeproto.ScanRecord {
 	return nodeproto.ScanRecord{Type: nodeproto.RecordObserved, Observed: &nodeproto.Observed{
-		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAt: 1,
+		Path: nodeproto.Path{Text: path}, SizeBytes: 1, ModifiedAtMs: 1,
 		Identity: nodeproto.Identity{Scheme: "payload-v1", Anchor: "whole-file", PayloadBytes: 1, PayloadHash: hash},
 		Probe:    nodeproto.Probe{Streams: []nodeproto.ProbeStream{{StreamIndex: 0, Kind: "video", Codec: "h264"}}},
 	}}

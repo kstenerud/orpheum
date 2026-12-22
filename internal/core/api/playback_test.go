@@ -509,7 +509,7 @@ func TestPlayback_LogsEachStartAndRefusalButNeverTheToken(t *testing.T) {
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	asked := chrome(2)
-	asked["cause"], asked["pageStarts"], asked["startsAtMs"] = "subtitleFetched", 3, 166502
+	asked["cause"], asked["pageStarts"], asked["startPositionMs"] = "subtitleFetched", 3, 166502
 	decided := harness.play(t, user, asked)
 	harness.logs.AwaitEvent(t, "playbackStarted", `"fileId":2`, `"delivery":"hls"`,
 		`"isOnLadder":true`, `"profile":"remux"`, `"notDirectReasons":["container","audioCodec"]`,
@@ -724,7 +724,7 @@ func TestPlayback_APlayHereFromACastsEndSaysSoAndFromWhere(t *testing.T) {
 	harness.shelveFilms(t)
 	asked := chrome(2)
 	asked["cause"] = "castOver"
-	asked["startsAtMs"] = 982680
+	asked["startPositionMs"] = 982680
 	harness.play(t, user, asked)
 	harness.logs.AwaitEvent(t, "playbackStarted", `"fileId":2`, `"cause":"castOver"`,
 		`"pageStartsAtMs":982680`)

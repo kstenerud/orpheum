@@ -218,7 +218,7 @@ describe("a series' next episode pressed", () => {
     const asked = heard.filter((each) => each.methodAndPath === "POST /playback");
     expect(asked).toHaveLength(1);
     // Asked from where that Play starts, the episode's beginning (D743 §4).
-    expect(asked.map((each) => bodyField(each, "startsAtMs"))).toEqual([0]);
+    expect(asked.map((each) => bodyField(each, "startPositionMs"))).toEqual([0]);
   });
 
   // The press's warm-up waits on its code's import, which the Play page's own can beat: a warm-up

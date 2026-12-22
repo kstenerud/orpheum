@@ -100,14 +100,18 @@ describe("playing a file", () => {
       { "POST /playback": [200, { delivery: "direct", url: "/u", notDirectReasons: [] }] },
       heard,
     );
-    await requestPlayback(api, 7, { playableFormats, cause: "audioChosen", startsAtMs: 90_500 });
-    await requestPlayback(api, 7, { playableFormats, cause: "castOver", startsAtMs: 0 });
+    await requestPlayback(api, 7, {
+      playableFormats,
+      cause: "audioChosen",
+      startPositionMs: 90_500,
+    });
+    await requestPlayback(api, 7, { playableFormats, cause: "castOver", startPositionMs: 0 });
     await requestPlayback(api, 7, { playableFormats, cause: "mediaBack" });
     // A restart in the middle of play goes 0.5 s back; start over from 0:00 and half a second
     // ahead; a restart after a give-up 3 s back, around the core's place, nothing ahead.
     expect(heard.map((each) => each.body)).toMatchObject([
-      { cause: "audioChosen", startsAtMs: 90_500, startBehindMs: 500, startAheadMs: 0 },
-      { cause: "castOver", startsAtMs: 0, startBehindMs: 0, startAheadMs: 500 },
+      { cause: "audioChosen", startPositionMs: 90_500, startBehindMs: 500, startAheadMs: 0 },
+      { cause: "castOver", startPositionMs: 0, startBehindMs: 0, startAheadMs: 500 },
       { cause: "mediaBack", startBehindMs: 3000, startAheadMs: 0 },
     ]);
   });

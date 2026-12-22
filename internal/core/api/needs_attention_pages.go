@@ -224,7 +224,7 @@ func libraryAttention(body *NeedsAttentionBody, places attentionPlaces) attentio
 	page = append(page, unreadByLibrary(places.unread)...)
 	for _, given := range body.RescansGivenUp {
 		page = append(page, AttentionItemBody{
-			Kind: attentionRescanGaveUp, IsProblem: true, Since: given.GivenUpAt, LibraryID: given.LibraryID,
+			Kind: attentionRescanGaveUp, IsProblem: true, Since: given.GivenUpAtMs, LibraryID: given.LibraryID,
 			LibraryName: given.Name,
 		})
 	}
@@ -321,7 +321,7 @@ func (server *Server) systemAttention(
 		}
 		down := destinationBody(state, nodeName)
 		page = append(page, AttentionItemBody{
-			Kind: attentionDestinationDown, IsProblem: true, Since: down.DownAt,
+			Kind: attentionDestinationDown, IsProblem: true, Since: down.DownAtMs,
 			Destination: &down,
 		})
 	}
@@ -472,9 +472,9 @@ func updateAttention(dependencies *Dependencies) attentionPage {
 			Kind: attentionSecurityFix, IsProblem: true, Version: fix.FixedIn, Detail: fix.Summary,
 		})
 	}
-	if update.Problem != "" || update.StaleAt != 0 {
+	if update.Problem != "" || update.StaleAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionUpdateCheckFailed, IsProblem: true, Since: update.StaleAt, Detail: update.Problem,
+			Kind: attentionUpdateCheckFailed, IsProblem: true, Since: update.StaleAtMs, Detail: update.Problem,
 		})
 	}
 	if update.PinnedTag != "" {
@@ -490,17 +490,19 @@ func updateAttention(dependencies *Dependencies) attentionPage {
 func networkAttention(status discovery.Status) attentionPage {
 	standing := discoveryStatusBody(status)
 	var page attentionPage
-	if standing.StoodAsideAt != 0 {
-		page = append(page, AttentionItemBody{Kind: attentionStoodAside, IsProblem: true, Since: standing.StoodAsideAt})
-	}
-	if standing.CopyRefusedAt != 0 {
+	if standing.StoodAsideAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionCopyRefused, Since: standing.CopyRefusedAt, Name: standing.CopyRefusedFrom,
+			Kind: attentionStoodAside, IsProblem: true, Since: standing.StoodAsideAtMs,
 		})
 	}
-	if standing.RekeyEquivocatedAt != 0 {
+	if standing.CopyRefusedAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionRekeyEquivocated, IsProblem: true, Since: standing.RekeyEquivocatedAt,
+			Kind: attentionCopyRefused, Since: standing.CopyRefusedAtMs, Name: standing.CopyRefusedFrom,
+		})
+	}
+	if standing.RekeyEquivocatedAtMs != 0 {
+		page = append(page, AttentionItemBody{
+			Kind: attentionRekeyEquivocated, IsProblem: true, Since: standing.RekeyEquivocatedAtMs,
 		})
 	}
 	if !status.DocumentStaleSince.IsZero() {
