@@ -42597,3 +42597,26 @@ and shows it again when turned on", "keeps the face hidden on the next page, rea
 browser's storage").
 
 **Status:** decided; not built.
+
+## D799 — A title's actions row, its icons close on one line, the "…" bare, the first under the times line
+
+**Decided by the owner** (2026-12-22), of an episode's page on a phone, whose Previous, Play and
+Next stood far apart beside the still and whose "…" fell to a line of its own as a bordered box:
+"Let's tighten up the spacing between the buttons next to the poster, and make the ... Button look
+like the others, so that they all fit on one line on the phone". Then: "the leftmost button in the
+info page should line up vertically with the left of the time line above it".
+
+1. **The actions row's buttons stand a quarter-step apart** (`--space-1`), not three: an icon
+   button's 44 px target already holds room round its icon, so an episode's Previous, Play, Next and
+   "…" share one line beside the still on a phone.
+2. **The "…" is drawn as the icon buttons are,** bare, with no border and no ground but a pointer's
+   hover's, its icon theirs in size, wherever a page draws it (more-actions.css); a poster card's
+   keeps its badge (D597 §2).
+3. **The row's first icon stands under the times line above it** (D790, D795): its button reaches
+   past the column by the room round its icon, so the icon, not the target's edge, lines up with the
+   words.
+
+**Proven by:** `title-head.browser.test.tsx` ("holds Previous, Play, Next and the … on one line, the
+… drawn bare as they are, the first icon under the line above").
+
+**Status:** decided; not built.

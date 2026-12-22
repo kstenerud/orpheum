@@ -156,6 +156,52 @@ describe.each(screens)("a title's first screen, on $name", ({ width, height }) =
   });
 });
 
+/** The actions row's buttons, as drawn, in its order. */
+function actionsRow(): HTMLElement[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      ".title-head__actions :is(button, a, [role='button'])",
+    ),
+  ];
+}
+
+describe("an episode's actions row on a phone (D799)", () => {
+  let walking: Walking | undefined;
+  afterEach(() => {
+    walking?.unmount();
+    walking = undefined;
+  });
+
+  it("holds Previous, Play, Next and the … on one line, the … drawn bare as they are, the first icon under the line above", async () => {
+    await page.viewport(390, 844);
+    const timed = { ...episode, runtimeMs: 2_700_000 };
+    walking = await mountAfterTheOpening(
+      walkServices({ ...signedIn, "GET /items/230": timed }, "/titles/230"),
+    );
+    await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
+    const row = actionsRow();
+    expect(row.map((each) => each.getAttribute("aria-label"))).toEqual([
+      "Previous episode",
+      "Play",
+      "Next episode",
+      "More actions",
+    ]);
+    const tops = row.map((each) => Math.round(each.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+    const more = row[3];
+    expect(more === undefined ? "" : getComputedStyle(more).borderTopStyle).toBe("none");
+    expect(more === undefined ? "" : getComputedStyle(more).backgroundColor).toBe(
+      "rgba(0, 0, 0, 0)",
+    );
+    // The line's words, not its box, which reaches under the poster floated beside it on a phone.
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector(".title-head__progress") ?? document.body);
+    const line = words.getBoundingClientRect().left;
+    const firstIcon = row[0]?.querySelector("svg")?.getBoundingClientRect().left;
+    expect(Math.abs((firstIcon ?? Infinity) - line)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe("a title's actions row, by a remote", () => {
   let walking: Walking | undefined;
   afterEach(() => {

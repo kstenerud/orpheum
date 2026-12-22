@@ -804,6 +804,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D796](working-notes.md#d796--the-talking-face-sits-at-the-films-top-left-the-times-on-the-way-backs-posters-foot-and-a-series-people-folded-amending-r57-and-d791-2) The talking face sits at the film's top left, the times on the way back's poster's foot, and a series' people folded, amending R57 and D791 §2
 - [D797](working-notes.md#d797--one-cast-page-for-every-cast-a-titles-year-and-genres-under-its-poster-and-an-episodes-genres-shown-amending-d440-5-d795-2-and-b2md-phase-a) One cast page for every cast, a title's year and genres under its poster, and an episode's genres shown, amending D440 §5, D795 §2 and b2.md Phase A
 - [D798](working-notes.md#d798--show-whos-talking-a-switch-in-the-session-sheet-for-the-talking-face-amending-r57) Show who's talking, a switch in the session sheet for the talking face, amending R57
+- [D799](working-notes.md#d799--a-titles-actions-row-its-icons-close-on-one-line-the--bare-the-first-under-the-times-line) A title's actions row, its icons close on one line, the "…" bare, the first under the times line
 
 ## Archived
 

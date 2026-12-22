@@ -14,13 +14,22 @@
   margin: 0;
 }
 
-/* The "…" button: a button like the page's others, square, its three dots in the text colour. */
+/* The "…" button: an icon button as the page's others beside it are (icon-button.css), square, bare,
+   no border nor ground but a pointer's hover's, its three dots in the text colour (D799). */
 .more-actions__button {
   display: inline-grid;
   place-items: center;
   width: var(--size-control);
+  height: var(--size-control);
   padding: 0;
+  border: 0;
+  background: none;
   color: var(--color-text);
+}
+
+.more-actions__button > .icon {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 /* An action's dialog (match-correction.tsx, series.tsx): its heading, then what it offers, each on

@@ -89,6 +89,19 @@
   display: contents;
 }
 
+/* The actions row's icon buttons a quarter step apart, a 44 px target's own room round its icon
+   doing most of the spacing, so an episode's Previous, Play, Next and "…" share one line on a phone (D799). */
+.page-actions.title-head__actions {
+  column-gap: var(--space-1);
+}
+
+/* The row's first icon, not its button's edge, under the line above it, the times (D799): its
+   button reaches past the column by the room round its icon. */
+.title-head__actions > .icon-button:first-child,
+.title-head__actions > .title-head__main:first-child > .icon-button:first-child {
+  margin-inline-start: calc((1.5rem - var(--size-control)) / 2);
+}
+
 /* What a film or an episode is about, whole, under its art and its words, across both
    (plans/info-page-revamp.md). */
 .title-head__about {
