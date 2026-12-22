@@ -166,7 +166,10 @@ export interface TogetherConnection {
   readonly note: (note: PlayerNote) => void;
   /** Connects, from the start: after creating it, or again after closing it. */
   readonly open: () => void;
-  /** Closes the connection, and connects no more until opened again. */
+  /**
+   * Closes the connection, and connects no more until opened again: its snapshot is a connection's
+   * not yet opened (startingSnapshot), never an end, unless the session had ended it already.
+   */
   readonly close: () => void;
 }
 
@@ -427,7 +430,12 @@ class SessionConnection
     this.#stopHearingPage?.();
     this.#stopHearingPage = undefined;
     this.#stopTimers();
-    this.#change({ ...this.#snapshot, status: "ended" });
+    // Closed by its page, it is not opened again until opened, not ended: a page that reads it next
+    // read that as the session's end, a casting guest's membership forgotten as they went Home (the
+    // owner, staging, 2026-12-22). One the session had ended keeps its end and reason.
+    if (this.#snapshot.status !== "ended") {
+      this.#change(startingSnapshot);
+    }
     this.#socket?.close();
   };
 

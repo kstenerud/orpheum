@@ -4,6 +4,7 @@ import { noRight, startingTuning } from "./together.ts";
 import { describe, expect, it } from "vitest";
 
 import { createTogetherConnection } from "./together-connection.ts";
+import { startingSnapshot } from "./together-connection-snapshot.ts";
 import type { TogetherSocketListeners } from "./together.ts";
 
 /** A stand-in for the server's end of each socket: what was opened, and every message sent, parsed. */
@@ -149,5 +150,36 @@ describe("what a device's state tells its session of its player (cut-a §5.1)", 
     sockets.opened[1]!.onOpen();
     sockets.opened[1]!.onMessage(JSON.stringify(welcome));
     expect(states()[0]).toMatchObject({ positionMs: 75_000, remembersPlace: true });
+  });
+});
+
+describe("what a connection closed reads as", () => {
+  it("reads, closed by its page, as one not yet opened, never as the session's end (the owner, 2026-12-22)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    connection.close();
+    expect(connection.snapshot()).toStrictEqual(startingSnapshot);
+  });
+
+  it("keeps, closed after the session ended it, its end and reason", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    sockets.opened[0]!.onMessage('{"type":"ended","reason":"hostEnded"}');
+    connection.close();
+    expect(connection.snapshot()).toMatchObject({ status: "ended", endReason: "hostEnded" });
   });
 });

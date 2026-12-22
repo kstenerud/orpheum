@@ -30,8 +30,8 @@ import {
 const assumedClockSkewPpm = 50;
 
 /**
- * Whether the device is connected: connecting the first time, welcomed, connecting again after a
- * drop, or ended (the session is over for it, or it was closed).
+ * Whether the device is connected: connecting the first time (or not yet opened, or closed by its
+ * page), welcomed, connecting again after a drop, or ended (the session is over for it).
  */
 type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "ended";
 

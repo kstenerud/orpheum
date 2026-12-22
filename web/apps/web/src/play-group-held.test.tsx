@@ -13,7 +13,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./app.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { resumes } from "./router.ts";
-import { buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
+import {
+  buttonNamed,
+  buttonWithText,
+  click,
+  mount,
+  settleAnswers,
+  settleUntil,
+} from "./test-dom.tsx";
 import { linkGuest, onTheGroupsFilm, welcome } from "./test-group-guest.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -119,6 +126,72 @@ describe("a guest held on the Play page of the group's film (P16, D787 §7)", ()
     expect(services.navigation.route()).toEqual(onFilm5);
     expect(mounted.container.textContent).not.toContain("Sign in");
     expect(isAMember()).toBe(true);
+    mounted.unmount();
+  });
+});
+
+/** Their device's cast of the group's film, taken by a receiver. */
+const casting = {
+  type: "sending",
+  sending: {
+    castId: 9,
+    receiverDeviceId: 2,
+    receiverName: "Fire TV",
+    fileId: 5,
+    itemName: "Metropolis",
+    durationMs: 1_440_000,
+    isAccepted: true,
+  },
+};
+const castServed = {
+  "POST /together/leave": [204, undefined],
+  "GET /files/5/trickplay": [404, {}],
+  "GET /me/casts": [200, { casts: [] }],
+  "GET /files/5/up-next": [200, {}],
+} as const;
+
+describe("a guest held while their device casts the group's film (the owner, staging, 2026-12-22)", () => {
+  it("has the bar's way back ask before it leaves, never go Home unasked (D800)", async () => {
+    const { services, sockets, heard, mounted } = await onTheGroupsFilm(<App />, castServed);
+    await sockets.live.say(casting);
+    await settleUntil(() => document.querySelector(".castee-play") !== null);
+    const bar = mounted.container.querySelector<HTMLElement>(".now-playing");
+    if (bar === null) {
+      throw new Error("no bar");
+    }
+    const wayBack = buttonNamed(bar, "Leave");
+    if (wayBack === undefined) {
+      throw new Error("the bar's way back does not leave");
+    }
+    await click(wayBack);
+    const asked = await theQuestion();
+    expect(asked.textContent).toContain("Leave Watch Together?");
+    await click(buttonWithText(asked, "Keep watching"));
+    expect(services.navigation.route()).toEqual(onFilm5);
+    expect(isAMember()).toBe(true);
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/leave");
+    mounted.unmount();
+  });
+
+  it("stays in the session as the page goes, held back to their page, not told it is over", async () => {
+    const { services, sockets, heard, mounted } = await onTheGroupsFilm(<App />, castServed);
+    // Taken, before the receiver says what it plays: the bar the idle one, which holds no connection.
+    await sockets.live.say({
+      ...casting,
+      sending: { ...casting.sending, fileId: 0, itemName: "", durationMs: 0 },
+    });
+    await settleUntil(() => document.querySelector(".castee-play") !== null);
+    act(() => {
+      services.navigation.up({ screen: "home" }, (route) => route.screen === "home");
+    });
+    await settleUntil(() => services.navigation.route().screen === "together");
+    // Its page's code come, which asks the session what plays: what read the closed connection.
+    await settleUntil(() => document.querySelector("[data-screen-loading]") === null);
+    await settleAnswers();
+    expect(isAMember()).toBe(true);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(currentNotice()).toBeUndefined();
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/leave");
     mounted.unmount();
   });
 });

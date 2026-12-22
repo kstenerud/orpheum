@@ -76,7 +76,11 @@ function barOf(on: {
 }): JSX.Element {
   const { cast, hosting, viewing, place } = on;
   if (cast !== undefined) {
-    return (
+    // A guest casting the group's film is held as one watching it here is: their way back asks, then
+    // leaves the session (P17, D800), never a plain ‹ Home (the owner, staging, 2026-12-22).
+    return hosting === undefined && viewing !== undefined ? (
+      <GuestCastBar key={cast.castId} sent={cast} membership={viewing} place={place} />
+    ) : (
       <CastBar key={cast.castId} sent={cast} hosting={hosting} viewing={viewing} place={place} />
     );
   }
@@ -97,6 +101,21 @@ function CastBar(props: {
 }): JSX.Element {
   return (
     <Bar playing={useCastPlaying(props.sent, props.hosting, props.viewing)} place={props.place} />
+  );
+}
+
+function GuestCastBar(props: {
+  readonly sent: CastSending;
+  readonly membership: Membership;
+  readonly place: BarPlace;
+}): JSX.Element {
+  const leaving = useGuestsLeaving(props.membership);
+  return (
+    <Bar
+      playing={useCastPlaying(props.sent, undefined, props.membership)}
+      place={props.place}
+      leaving={leaving}
+    />
   );
 }
 
