@@ -15,6 +15,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { uprightQuery } from "./input-mode.ts";
+import {
+  forgetAutoplays,
+  noteAutoplayed,
+  stillWatchingAfterAutoplays,
+} from "./still-watching-run.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
   filmDetail,
@@ -62,6 +67,7 @@ let walking: Walking | undefined;
 afterEach(() => {
   walking?.unmount();
   walking = undefined;
+  forgetAutoplays();
   vi.restoreAllMocks();
 });
 
@@ -87,6 +93,21 @@ function heldByAFinger(): void {
 
 /** The Play page at a screen's size, its film ten seconds from its end, Up next offered. */
 async function upNextOfferedAt(width: number, height: number, episodeName: string): Promise<void> {
+  const video = await nearItsEndAt(width, height, episodeName);
+  await expect
+    .poll(() => {
+      video.dispatchEvent(new Event("timeupdate"));
+      return document.querySelector(".phone-player__offers .offer-card") !== null;
+    })
+    .toBe(true);
+}
+
+/** The Play page at a screen's size, its film ten seconds from its end, what plays next asked for. */
+async function nearItsEndAt(
+  width: number,
+  height: number,
+  episodeName: string,
+): Promise<HTMLVideoElement> {
   heldByAFinger();
   await page.viewport(width, height);
   const heard: string[] = [];
@@ -108,13 +129,32 @@ async function upNextOfferedAt(width: number, height: number, episodeName: strin
       return heard.includes("GET /files/1030/up-next");
     })
     .toBe(true);
-  await expect
-    .poll(() => {
-      video.dispatchEvent(new Event("timeupdate"));
-      return document.querySelector(".phone-player__offers .offer-card") !== null;
-    })
-    .toBe(true);
+  return video;
 }
+
+describe("Still watching? on a phone held upright (D787, P21)", () => {
+  it("asks Still watching? wholly inside the picture, none of it in the panel", async () => {
+    for (let each = 0; each < stillWatchingAfterAutoplays; each += 1) {
+      noteAutoplayed();
+    }
+    const video = await nearItsEndAt(390, 844, "Bag");
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => 600 });
+    Object.defineProperty(video, "ended", { configurable: true, get: () => true });
+    await expect
+      .poll(() => {
+        video.dispatchEvent(new Event("ended"));
+        return document.querySelector(".still-watching") !== null;
+      })
+      .toBe(true);
+    const picture = boxOf(".film-player__stage");
+    const card = boxOf(".still-watching .offer-card");
+    expect(card.left).toBeGreaterThanOrEqual(picture.left);
+    expect(card.top).toBeGreaterThanOrEqual(picture.top);
+    expect(card.right).toBeLessThanOrEqual(picture.right);
+    expect(card.bottom).toBeLessThanOrEqual(picture.bottom);
+    expect(document.querySelector(".phone-player__panel .still-watching")).toBeNull();
+  });
+});
 
 /** Where the page draws part (a selector); it fails the test when there is none. */
 function boxOf(part: string): DOMRect {
