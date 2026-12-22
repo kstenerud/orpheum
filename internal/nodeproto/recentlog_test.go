@@ -81,7 +81,8 @@ func TestRecentLog_AnAddedLineReadsBackAsItWasLogged(t *testing.T) {
 }
 
 // A line a relay, a discovery or a kept report wrote before this protocol reads its time under its
-// older name, time, once, and a line written now carries only loggedAtMs (D783 §7, D784 §6).
+// older name, time, and a line written now carries both, so a core before D783 asking a relay or a
+// discovery of this one still dates it (D783 §7, D786 §3).
 func TestLogLine_ALineWrittenUnderItsOlderTimeStillReads(t *testing.T) {
 	t.Parallel()
 	var older LogLine
@@ -98,7 +99,16 @@ func TestLogLine_ALineWrittenUnderItsOlderTimeStillReads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("write a line: %v", err)
 	}
-	if want := `{"loggedAtMs":1700000000250,"level":0,"message":"a step"}`; string(written) != want {
+	want := `{"loggedAtMs":1700000000250,"level":0,"message":"a step","time":"2023-11-14T22:13:20.25Z"}`
+	if string(written) != want {
 		t.Errorf("a line is written %s, want %s", written, want)
+	}
+	var readByAnOlderCore struct {
+		Time time.Time `json:"time"`
+	}
+	if err = json.Unmarshal(written, &readByAnOlderCore); err != nil ||
+		!readByAnOlderCore.Time.Equal(time.UnixMilli(1_700_000_000_250)) {
+		t.Errorf("a core before D783 reads the line logged at %v (%v); want %v", readByAnOlderCore.Time, err,
+			time.UnixMilli(1_700_000_000_250))
 	}
 }

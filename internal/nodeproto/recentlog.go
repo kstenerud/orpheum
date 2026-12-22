@@ -39,10 +39,11 @@ type LogLine struct {
 	Level      int        `json:"level"`
 	Message    string     `json:"message"`
 	Fields     []LogField `json:"fields,omitempty"`
-	// OlderTime is when it was logged as a relay, a discovery or a report kept before this protocol
-	// wrote it, under its older name; none writes it now (D783 §7, D784 §6). Read it by LoggedAt. The
-	// older reading goes after one release. Wire name: the older name, read alone.
-	// Older name: read once, D783 §7.
+	// OlderTime is when it was logged, under its older name: read from a relay, a discovery or a report
+	// kept before this protocol, and written beside LoggedAtMs for one release, since a core before
+	// D783 asks a relay or a discovery of this one for its log and dates each line by it alone (D786
+	// §3). Read it by LoggedAt. Wire name: the older name, written and read beside the new.
+	// Older name: written and read for one release (D786 §5).
 	OlderTime *time.Time `json:"time,omitempty"`
 }
 
@@ -123,7 +124,10 @@ func (field LogField) value() slog.Value {
 // Add appends lines to the log, each value written out with its kind.
 func (log *RecentLog) Add(lines ...slogx.Line) {
 	for _, line := range lines {
-		sent := LogLine{LoggedAtMs: line.Time.UnixMilli(), Level: int(line.Level), Message: line.Message}
+		olderTime := line.Time.UTC()
+		sent := LogLine{
+			LoggedAtMs: line.Time.UnixMilli(), Level: int(line.Level), Message: line.Message, OlderTime: &olderTime,
+		}
 		for _, field := range line.Fields {
 			sent = sent.withField(field)
 		}
