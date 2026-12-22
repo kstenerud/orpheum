@@ -30,7 +30,7 @@ function shellAt(
   const services = testServices("token", path);
   const shell = {
     libraries: [],
-    adminAccountAt: "https://account.example",
+    adminAccountOrigin: "https://account.example",
     ...read,
   } as unknown as ShellBody;
   const tree = withServices(

@@ -13,7 +13,7 @@ function diskFull(prepared?: NonNullable<AttentionItem["prepared"]>): AttentionI
   const item: AttentionItem = {
     kind: "diskFull",
     isProblem: true,
-    beganAtMs: 5000,
+    problemBeganAtMs: 5000,
     nodeName: "attic",
   };
   return prepared === undefined ? item : { ...item, prepared };
@@ -35,7 +35,7 @@ describe("an outside tool's requests for scans (D619 §6)", () => {
     const t = i18n.t.bind(i18n);
     const limited = attentionLine(
       t,
-      { kind: "scansLimited", isProblem: true, name: "192.0.2.7", beganAtMs: 5000 },
+      { kind: "scansLimited", isProblem: true, name: "192.0.2.7", problemBeganAtMs: 5000 },
       "en",
     );
     expect(limited?.text).toMatch(
@@ -60,7 +60,7 @@ describe("Trakt down for the whole server", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(
       t,
-      { kind: "traktAppRefused", isProblem: true, beganAtMs: 5000 },
+      { kind: "traktAppRefused", isProblem: true, problemBeganAtMs: 5000 },
       "en",
     );
     expect(line?.text).toContain("Trakt refuses this server's app");
@@ -81,7 +81,7 @@ describe("Trakt down for the whole server", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(
       t,
-      { kind: "traktNotAnswering", isProblem: true, beganAtMs: 5000 },
+      { kind: "traktNotAnswering", isProblem: true, problemBeganAtMs: 5000 },
       "en",
     );
     expect(line?.text).toMatch(

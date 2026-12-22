@@ -237,7 +237,7 @@ func TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo(t *testing.T) {
 	}
 	limited := server.scanAsks.attention(now.Now())
 	want := AttentionItemBody{
-		Kind: attentionScansLimited, IsProblem: true, Name: "192.168.1.30", BeganAtMs: now.Now().UnixMilli(),
+		Kind: attentionScansLimited, IsProblem: true, Name: "192.168.1.30", ProblemBeganAtMs: now.Now().UnixMilli(),
 	}
 	if !slices.Equal(limited, attentionPage{want}) {
 		t.Errorf("Needs attention says %+v; want %+v", limited, want)

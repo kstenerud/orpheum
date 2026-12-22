@@ -101,7 +101,7 @@ func TestMe_TheShellsReadCarriesWhatTheShellReadsApart(t *testing.T) {
 		if len(shell) != 5 {
 			t.Fatalf("%s shell = %v; want its five parts", label, shell)
 		}
-		if got := string(shell["adminAccountAt"]); got != `""` {
+		if got := string(shell["adminAccountOrigin"]); got != `""` {
 			t.Errorf("%s admin account = %s; want none, connected to no discovery", label, got)
 		}
 		harness.wantPart(t, label+" client settings", shell["clientSettings"], "/client-settings", admin)
@@ -167,9 +167,9 @@ func TestMe_TheShellOfSomeoneWhoDoesNotAdministerCarriesNoAdminsData(t *testing.
 		if _, has := shell["update"]; has {
 			t.Errorf("%s shell carries update %s; want none to someone who does not administer", label, shell["update"])
 		}
-		if _, has := shell["adminAccountAt"]; has {
-			t.Errorf("%s shell carries adminAccountAt %s; want none to someone who does not administer",
-				label, shell["adminAccountAt"])
+		if _, has := shell["adminAccountOrigin"]; has {
+			t.Errorf("%s shell carries adminAccountOrigin %s; want none to someone who does not administer",
+				label, shell["adminAccountOrigin"])
 		}
 		harness.wantPart(t, label+" client settings", shell["clientSettings"], "/client-settings", friend)
 		harness.wantPart(t, label+" libraries", shell["libraries"], "/libraries", friend)
@@ -189,7 +189,7 @@ func TestMe_TheAdminsShellSaysWhereTheirAccountAtTheDiscoveryIs(t *testing.T) {
 	}
 	shell := shellOf(t, "GET /me?shell=true's",
 		json.RawMessage(harness.do(t, http.MethodGet, "/me?shell=true", admin, nil).body))
-	if got := string(shell["adminAccountAt"]); got != `"https://account.example"` {
+	if got := string(shell["adminAccountOrigin"]); got != `"https://account.example"` {
 		t.Errorf("the admin account = %s; want the discovery's, https://account.example", got)
 	}
 }

@@ -426,7 +426,12 @@ it("tells the serving copy's admin that a copy of the server was refused, from w
     copyRefusedFrom: "203.0.113.9",
     pages: pagesOf({
       network: [
-        { kind: "copyRefused", isProblem: true, name: "203.0.113.9", beganAtMs: 1_790_000_000_000 },
+        {
+          kind: "copyRefused",
+          isProblem: true,
+          name: "203.0.113.9",
+          problemBeganAtMs: 1_790_000_000_000,
+        },
       ],
     }),
   };
@@ -443,7 +448,7 @@ it("tells a refused copy's admin that another copy serves, leading to Network to
     ...nothingWrong,
     stoodAsideAtMs: 1_790_000_000_000,
     pages: pagesOf({
-      network: [{ kind: "stoodAside", isProblem: true, beganAtMs: 1_790_000_000_000 }],
+      network: [{ kind: "stoodAside", isProblem: true, problemBeganAtMs: 1_790_000_000_000 }],
     }),
   };
   mounted = await mount(
@@ -464,7 +469,7 @@ it("tells an admin the key was changed by a copy of an old one, counting it, lea
   expect(countIn(mounted.container)).toBe("1");
   mounted.unmount();
   const network: AttentionItem[] = [
-    { kind: "rekeyEquivocated", isProblem: true, beganAtMs: 1_790_000_000_000 },
+    { kind: "rekeyEquivocated", isProblem: true, problemBeganAtMs: 1_790_000_000_000 },
   ];
   const listed = { ...found, pages: pagesOf({ network }) };
   mounted = await mount(

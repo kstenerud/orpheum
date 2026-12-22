@@ -69,8 +69,8 @@ describe("AppShell", () => {
   // An admin who connected the server to a discovery with accounts reaches theirs from the menu
   // (the owner, 2026-11-20).
   it("links an admin to their account at the discovery, last under Admin, where the shell's read says one is", async () => {
-    const drawn = async (isAdmin: boolean, adminAccountAt: string): Promise<Document> => {
-      const shell = { adminAccountAt } as unknown as ShellBody;
+    const drawn = async (isAdmin: boolean, adminAccountOrigin: string): Promise<Document> => {
+      const shell = { adminAccountOrigin } as unknown as ShellBody;
       const markup = await drawnOnAdmin(
         <ShellReadContext value={{ state: "read", shell }}>
           <AppShell
@@ -96,11 +96,11 @@ describe("AppShell", () => {
     expect(
       link?.closest("li")?.previousElementSibling?.querySelector("a")?.getAttribute("href"),
     ).toBe("/developer");
-    for (const [isAdmin, adminAccountAt] of [
+    for (const [isAdmin, adminAccountOrigin] of [
       [true, ""],
       [false, "https://account.example"],
     ] as const) {
-      expect((await drawn(isAdmin, adminAccountAt)).body.textContent).not.toContain(
+      expect((await drawn(isAdmin, adminAccountOrigin)).body.textContent).not.toContain(
         "Go to your Orpheum account",
       );
     }

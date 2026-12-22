@@ -3294,8 +3294,6 @@ export interface components {
         };
         AttentionItemBody: {
             /** Format: int64 */
-            beganAtMs?: number;
-            /** Format: int64 */
             count?: number;
             destination?: components["schemas"]["DestinationBody"];
             detail?: string;
@@ -3311,6 +3309,8 @@ export interface components {
             name?: string;
             nodeName?: string;
             prepared?: components["schemas"]["PreparedBody"];
+            /** Format: int64 */
+            problemBeganAtMs?: number;
             rootPath?: string;
             until?: string;
             version?: string;
@@ -6404,7 +6404,7 @@ export interface components {
             isSetupCodeInLogAlone?: boolean;
         };
         ShellBody: {
-            adminAccountAt?: string;
+            adminAccountOrigin?: string;
             /**
              * Format: int64
              * @description How many things need the admin, as the navigation says it

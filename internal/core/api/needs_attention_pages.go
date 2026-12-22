@@ -60,9 +60,9 @@ type AttentionItemBody struct {
 	// of work alerting (unknownFailures), dead ends (deadEnds), seconds this server's clock is from
 	// Trakt's (traktClockApart).
 	Count int64 `json:"count,omitempty"`
-	// BeganAtMs is when it began: offline, waiting, given up, down, last heard, stood aside,
+	// ProblemBeganAtMs is when its problem began: offline, waiting, given up, down, last heard, stood aside,
 	// refused, expired, removed, last refused for its limit (scansLimited).
-	BeganAtMs int64 `json:"beganAtMs,omitempty"`
+	ProblemBeganAtMs int64 `json:"problemBeganAtMs,omitempty"`
 	// LibraryID and LibraryName name its library; NodeName its machine; RootPath its library
 	// folder; MountPath the disk inside it (diskOffline). A folder's anchor is its machine and path.
 	LibraryID   int64  `json:"libraryId,omitempty"`
@@ -209,7 +209,7 @@ func libraryAttention(body *NeedsAttentionBody, places attentionPlaces) attentio
 			kind = attentionDiskOffline
 		}
 		page = append(page, AttentionItemBody{
-			Kind: kind, IsProblem: true, BeganAtMs: missing.Since.UnixMilli(), LibraryID: missing.LibraryID,
+			Kind: kind, IsProblem: true, ProblemBeganAtMs: missing.Since.UnixMilli(), LibraryID: missing.LibraryID,
 			LibraryName: missing.LibraryName, NodeName: missing.NodeName, RootPath: missing.RootPath,
 			MountPath: missing.MountPath,
 		})
@@ -217,15 +217,15 @@ func libraryAttention(body *NeedsAttentionBody, places attentionPlaces) attentio
 	for _, root := range places.waiting {
 		page = append(page, AttentionItemBody{
 			Kind: attentionFolderWaiting, IsProblem: true, Count: int64(root.FileCount),
-			BeganAtMs: root.Since.UnixMilli(), LibraryID: root.LibraryID, LibraryName: root.LibraryName,
+			ProblemBeganAtMs: root.Since.UnixMilli(), LibraryID: root.LibraryID, LibraryName: root.LibraryName,
 			NodeName: root.NodeName, RootPath: root.RootPath, Detail: root.Reason,
 		})
 	}
 	page = append(page, unreadByLibrary(places.unread)...)
 	for _, given := range body.RescansGivenUp {
 		page = append(page, AttentionItemBody{
-			Kind: attentionRescanGaveUp, IsProblem: true, BeganAtMs: given.GivenUpAtMs, LibraryID: given.LibraryID,
-			LibraryName: given.Name,
+			Kind: attentionRescanGaveUp, IsProblem: true, ProblemBeganAtMs: given.GivenUpAtMs,
+			LibraryID: given.LibraryID, LibraryName: given.Name,
 		})
 	}
 	return page
@@ -247,12 +247,12 @@ func unreadByLibrary(unread []library.UnreadPath) attentionPage {
 			index = len(page)
 			found[at] = index
 			page = append(page, AttentionItemBody{
-				Kind: attentionUnread, IsProblem: true, BeganAtMs: path.Since.UnixMilli(), LibraryID: path.LibraryID,
-				LibraryName: path.LibraryName, NodeName: path.NodeName,
+				Kind: attentionUnread, IsProblem: true, ProblemBeganAtMs: path.Since.UnixMilli(),
+				LibraryID: path.LibraryID, LibraryName: path.LibraryName, NodeName: path.NodeName,
 			})
 		}
 		page[index].Count++
-		page[index].BeganAtMs = min(page[index].BeganAtMs, path.Since.UnixMilli())
+		page[index].ProblemBeganAtMs = min(page[index].ProblemBeganAtMs, path.Since.UnixMilli())
 	}
 	return page
 }
@@ -321,7 +321,7 @@ func (server *Server) systemAttention(
 		}
 		down := destinationBody(state, nodeName)
 		page = append(page, AttentionItemBody{
-			Kind: attentionDestinationDown, IsProblem: true, BeganAtMs: down.DownAtMs,
+			Kind: attentionDestinationDown, IsProblem: true, ProblemBeganAtMs: down.DownAtMs,
 			Destination: &down,
 		})
 	}
@@ -353,11 +353,11 @@ func traktAttention(dependencies *Dependencies) attentionPage {
 	switch problem {
 	case trakt.ProblemAppRefused:
 		page = append(page, AttentionItemBody{
-			Kind: attentionTraktAppRefused, IsProblem: true, BeganAtMs: since.UnixMilli(),
+			Kind: attentionTraktAppRefused, IsProblem: true, ProblemBeganAtMs: since.UnixMilli(),
 		})
 	case trakt.ProblemNotAnswering:
 		page = append(page, AttentionItemBody{
-			Kind: attentionTraktNotAnswering, IsProblem: true, BeganAtMs: since.UnixMilli(),
+			Kind: attentionTraktNotAnswering, IsProblem: true, ProblemBeganAtMs: since.UnixMilli(),
 		})
 	case trakt.ProblemNone:
 	}
@@ -417,7 +417,7 @@ func machinesAttention(ctx context.Context, dependencies *Dependencies) (attenti
 		}
 		item := AttentionItemBody{Kind: kind, IsProblem: true, NodeName: node.Name}
 		if !lastHeard.IsZero() {
-			item.BeganAtMs = lastHeard.UnixMilli()
+			item.ProblemBeganAtMs = lastHeard.UnixMilli()
 		}
 		page = append(page, item)
 	}
@@ -474,7 +474,8 @@ func updateAttention(dependencies *Dependencies) attentionPage {
 	}
 	if update.Problem != "" || update.StaleAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionUpdateCheckFailed, IsProblem: true, BeganAtMs: update.StaleAtMs, Detail: update.Problem,
+			Kind: attentionUpdateCheckFailed, IsProblem: true, ProblemBeganAtMs: update.StaleAtMs,
+			Detail: update.Problem,
 		})
 	}
 	if update.PinnedTag != "" {
@@ -492,27 +493,27 @@ func networkAttention(status discovery.Status) attentionPage {
 	var page attentionPage
 	if standing.StoodAsideAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionStoodAside, IsProblem: true, BeganAtMs: standing.StoodAsideAtMs,
+			Kind: attentionStoodAside, IsProblem: true, ProblemBeganAtMs: standing.StoodAsideAtMs,
 		})
 	}
 	if standing.CopyRefusedAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionCopyRefused, BeganAtMs: standing.CopyRefusedAtMs, Name: standing.CopyRefusedFrom,
+			Kind: attentionCopyRefused, ProblemBeganAtMs: standing.CopyRefusedAtMs, Name: standing.CopyRefusedFrom,
 		})
 	}
 	if standing.RekeyEquivocatedAtMs != 0 {
 		page = append(page, AttentionItemBody{
-			Kind: attentionRekeyEquivocated, IsProblem: true, BeganAtMs: standing.RekeyEquivocatedAtMs,
+			Kind: attentionRekeyEquivocated, IsProblem: true, ProblemBeganAtMs: standing.RekeyEquivocatedAtMs,
 		})
 	}
 	if !status.DocumentStaleSince.IsZero() {
 		page = append(page, AttentionItemBody{
-			Kind: attentionAddressesExpired, IsProblem: true, BeganAtMs: status.DocumentStaleSince.UnixMilli(),
+			Kind: attentionAddressesExpired, IsProblem: true, ProblemBeganAtMs: status.DocumentStaleSince.UnixMilli(),
 		})
 	}
 	if !status.RemovedAt.IsZero() {
 		page = append(page, AttentionItemBody{
-			Kind: attentionRemoved, IsProblem: true, BeganAtMs: status.RemovedAt.UnixMilli(),
+			Kind: attentionRemoved, IsProblem: true, ProblemBeganAtMs: status.RemovedAt.UnixMilli(),
 		})
 	}
 	if status.DeadEndsLastWeek > 0 {
@@ -538,7 +539,7 @@ func (server *Server) homePortAttention() attentionPage {
 // unparks it (nodes.keepStatus). Its usage is the machine's last status, when it has said.
 func diskFullItem(dependencies *Dependencies, nodeName string, state jobs.DestinationState) AttentionItemBody {
 	item := AttentionItemBody{
-		Kind: attentionDiskFull, IsProblem: true, BeganAtMs: state.Since.UnixMilli(), NodeName: nodeName,
+		Kind: attentionDiskFull, IsProblem: true, ProblemBeganAtMs: state.Since.UnixMilli(), NodeName: nodeName,
 	}
 	if facts, found := dependencies.NodeReports.Facts(nodeName); found {
 		item.Prepared = preparedBody(facts.Status.PreparedUsage)

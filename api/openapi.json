@@ -306,10 +306,6 @@
       },
       "AttentionItemBody": {
         "properties": {
-          "beganAtMs": {
-            "format": "int64",
-            "type": "integer"
-          },
           "count": {
             "format": "int64",
             "type": "integer"
@@ -432,6 +428,10 @@
           },
           "prepared": {
             "$ref": "#/components/schemas/PreparedBody"
+          },
+          "problemBeganAtMs": {
+            "format": "int64",
+            "type": "integer"
           },
           "rootPath": {
             "type": "string"
@@ -9224,7 +9224,7 @@
       },
       "ShellBody": {
         "properties": {
-          "adminAccountAt": {
+          "adminAccountOrigin": {
             "type": "string"
           },
           "attentionCount": {

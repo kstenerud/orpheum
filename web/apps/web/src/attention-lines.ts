@@ -132,7 +132,7 @@ function valuesOf(item: AttentionItem, language: string): Values {
     version: item.version ?? "",
     detail: item.detail ?? "",
     until: item.until ?? "",
-    since: item.beganAtMs === undefined ? "" : dateTimeText(item.beganAtMs, language),
+    since: item.problemBeganAtMs === undefined ? "" : dateTimeText(item.problemBeganAtMs, language),
   };
 }
 

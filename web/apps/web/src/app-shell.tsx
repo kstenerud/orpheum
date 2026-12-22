@@ -504,12 +504,12 @@ function useHousehold(signedInBy: string | undefined): string | undefined {
  */
 function AdminAccountPlace(): JSX.Element | null {
   const { t } = useTranslation();
-  const fromShell = useShellPart((shell) => shell.adminAccountAt);
-  const accountAt = fromShell === undefined || fromShell === "waiting" ? "" : fromShell.value;
-  if (accountAt === "") {
+  const fromShell = useShellPart((shell) => shell.adminAccountOrigin);
+  const accountOrigin = fromShell === undefined || fromShell === "waiting" ? "" : fromShell.value;
+  if (accountOrigin === "") {
     return null;
   }
-  return <ListedPageRow does={{ outside: accountAt }} name={t("nav.adminAccount")} />;
+  return <ListedPageRow does={{ outside: accountOrigin }} name={t("nav.adminAccount")} />;
 }
 
 /**

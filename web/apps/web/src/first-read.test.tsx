@@ -38,7 +38,7 @@ const admin = {
     libraries: [{ id: 1, name: "Films", kind: "film" }],
     attentionCount: 0,
     update: { isAvailable: false },
-    adminAccountAt: "",
+    adminAccountOrigin: "",
   },
 } as unknown as components["schemas"]["UserBody"];
 

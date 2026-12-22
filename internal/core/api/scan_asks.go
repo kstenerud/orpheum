@@ -90,7 +90,8 @@ func (asks *scanAsks) attention(now time.Time) attentionPage {
 	for caller, record := range asks.callers {
 		if !record.limitedAt.IsZero() && now.Sub(record.limitedAt) < scanLimitedShownFor {
 			page = append(page, AttentionItemBody{
-				Kind: attentionScansLimited, IsProblem: true, Name: caller, BeganAtMs: record.limitedAt.UnixMilli(),
+				Kind: attentionScansLimited, IsProblem: true, Name: caller,
+				ProblemBeganAtMs: record.limitedAt.UnixMilli(),
 			})
 		}
 		if record.unmatchedInRow >= scanUnmatchedInARow && now.Sub(record.lastAt) < scanUnmatchedShownFor {
