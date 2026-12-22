@@ -135,7 +135,7 @@ func TestCast_AReceiverRefusedForItsVersionEndsItsCastAtOnceAfterItsLastReport(t
 	refusedSession := harness.dialSocket(t)
 	refusedSession.send(together.Inbound{
 		ProtocolVersion: api.ProtocolVersion + 1, Type: together.MessageHello, Channel: "together",
-		Credential: handed.Receive.Credential, Role: together.RoleVideo,
+		Credential: handed.Receive.MembershipCredential, Role: together.RoleVideo,
 	})
 	if refused := refusedSession.awaitRejected(); refused.ErrorCode() != string(api.CodeVersionMismatch) {
 		t.Fatalf("the receiver's Watch Together hello was answered %+v; want refused versionMismatch", refused)

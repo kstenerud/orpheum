@@ -24,8 +24,8 @@ func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 	if _, _, err := registry.Cast(partnerCast, opened(partnerCast.ID, "b")); err != nil {
 		t.Fatal(err)
 	}
-	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential != handed.Receive.Credential ||
-		handed.Receive.IsTogetherFollower {
+	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential !=
+		handed.Receive.MembershipCredential || handed.Receive.IsTogetherFollower {
 		t.Errorf("the host's TV was handed %+v for their session; want its credential, leading",
 			handed.Receive)
 	}
@@ -47,8 +47,8 @@ func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 	if _, _, err := registry.Cast(cast, Hand{Credential: "a", Session: Session{ID: 1}}); err != nil {
 		t.Fatal(err)
 	}
-	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential != handed.Receive.Credential ||
-		!handed.Receive.IsTogetherFollower {
+	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential !=
+		handed.Receive.MembershipCredential || !handed.Receive.IsTogetherFollower {
 		t.Errorf("the guest's TV was handed %+v; want their guest's credential, following", handed.Receive)
 	}
 }
@@ -88,7 +88,7 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 	}
 	told, _ := receiver.last(MessageReceive)
 	if told.Receive.CastID != 5 || told.Receive.FileID != 3 ||
-		told.Receive.TogetherCredential != told.Receive.Credential || told.Receive.IsTogetherFollower ||
+		told.Receive.TogetherCredential != told.Receive.MembershipCredential || told.Receive.IsTogetherFollower ||
 		told.Receive.PositionMs == nil || *told.Receive.PositionMs != 50_000 {
 		t.Errorf("the TV was handed %+v; want cast 5 again, film 3 from 50 s, leading the host's session",
 			told.Receive)

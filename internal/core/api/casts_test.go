@@ -264,7 +264,7 @@ func TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow(t *testing.T) {
 		t.Fatalf("the TV was handed %+v; want cast %d of file 1 from 61 s, from %q",
 			received, started.CastID, testDevice.Name)
 	}
-	receiver := harness.dialCast(t, received.Credential, together.RoleVideo)
+	receiver := harness.dialCast(t, received.MembershipCredential, together.RoleVideo)
 	if welcome := receiver.awaitWelcome(); !welcome.IsHost || welcome.SessionID != started.CastID {
 		t.Fatalf("the receiver's welcome = %+v; want the cast's host", welcome)
 	}
@@ -476,7 +476,7 @@ func TestCast_IsASessionInWhichEachFilmPlayedGoesToTheReceiver(t *testing.T) {
 	sockets[0].await(live.MessageSending, func(message live.Outbound) bool {
 		return message.Sending != nil && message.Sending.FileID == 1 && message.Sending.ItemName == "Metropolis"
 	})
-	receiver := harness.dialCast(t, handed.Credential, together.RoleVideo)
+	receiver := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	receiver.awaitWelcome()
 	remote := harness.dialCast(t, session.MembershipCredential, together.RolePanel)
 	remote.awaitWelcome()
@@ -542,10 +542,10 @@ func TestCast_AMembersCastFromAPageNamingNoFilmPlaysTheSessionsFilm(t *testing.T
 		t.Errorf("the cast started playing file %d; want the session's, 1", started.FileID)
 	}
 	handed := tvSocket.await(live.MessageReceive, func(live.Outbound) bool { return true }).Receive
-	if handed.FileID != 1 || handed.TogetherCredential != handed.Credential || handed.IsTogetherFollower {
+	if handed.FileID != 1 || handed.TogetherCredential != handed.MembershipCredential || handed.IsTogetherFollower {
 		t.Fatalf("the TV was handed %+v; want the session's film 1 by the cast's one credential, leading", handed)
 	}
-	castee := harness.dialCast(t, handed.Credential, together.RoleVideo)
+	castee := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	if welcome := castee.awaitWelcome(); !welcome.IsHost || welcome.SessionID != hosted.Body.SessionID ||
 		welcome.Group.FileID != 1 {
 		t.Errorf("the TV's welcome = %+v; want the host's part in session %d, film 1 on", welcome,
@@ -620,7 +620,7 @@ func TestCast_AHostStartingWatchTogetherWhileCastingHasTheReceiverLeadIt(t *test
 	handed := sockets[1].await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.FileID == 1
 	}).Receive
-	castPlayer := harness.dialCast(t, handed.Credential, together.RoleVideo)
+	castPlayer := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	castPlayer.awaitWelcome()
 	castPlayer.send(together.Inbound{
 		Type: together.MessageCommand, Command: together.CommandChangeItem,

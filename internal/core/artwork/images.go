@@ -30,7 +30,9 @@ const SourceLocal = "local"
 // season of the series' aired ordering, the specials' 0 among them, and is held as its series' image
 // (D379); nil is an image of the item itself.
 type Ref struct {
-	Kind        string `json:"kind"`
+	Kind string `json:"kind"`
+	// Wire name: the season a kept make_artwork_sizes job's arguments name; in Go it is the group of
+	// the series' ordering the season is (D379).
 	GroupNumber *int64 `json:"seasonNumber,omitempty"`
 	SourceRef   string `json:"sourceRef"`
 }

@@ -24,6 +24,8 @@ const inboxSize = 64
 // CloseMessage is the core's last message on an upgraded channel, sent as a binary message so no text
 // message can be taken for it: the WebSocket close code and reason.
 type CloseMessage struct {
+	// Wire name: "close" names the message as the channel's close, which a client reads it by; in Go,
+	// the WebSocket close code it carries.
 	Code   int    `json:"close"`
 	Reason string `json:"reason,omitempty"`
 }

@@ -53,6 +53,7 @@ const InitialCreditMessages = 64
 // Credit is a client's grant of more body messages, sent on the channel after its request ends, as
 // its reader takes those it has: {"credit": n}.
 type Credit struct {
+	// Wire name: {"credit": n}, which every client sends; in Go, what it grants.
 	Messages int `json:"credit"`
 }
 
@@ -69,6 +70,7 @@ const (
 // End is the text message that ends a response whose request asked for it (EndHeader): {"end":true},
 // testdata/end.json, the golden file the SDK's endMessage is tested against too.
 type End struct {
+	// Wire name: {"end":true}, testdata/end.json, which the SDK sends; in Go, a boolean's Is.
 	IsEnd bool `json:"end"`
 }
 

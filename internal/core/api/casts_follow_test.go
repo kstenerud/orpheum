@@ -49,7 +49,7 @@ func TestCast_ACastPlaysOnAloneAsTheSessionItTookAPartInEnds(t *testing.T) {
 	again := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.CastID == cast.CastID && message.Receive.TogetherCredential == ""
 	}).Receive
-	alone := harness.dialCast(t, again.Credential, together.RoleVideo)
+	alone := harness.dialCast(t, again.MembershipCredential, together.RoleVideo)
 	if welcome := alone.awaitWelcome(); !welcome.IsHost || welcome.SessionID == hosted.Body.SessionID {
 		t.Errorf("the TV's welcome = %+v; want the cast's own session, its castee leading", welcome)
 	}
@@ -84,7 +84,7 @@ func TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession(t *testing.T) {
 		"toDeviceId": television, "togetherCredential": partner.Body.MembershipCredential,
 	}))
 	handed := tvSocket.await(live.MessageReceive, func(live.Outbound) bool { return true }).Receive
-	receiver := harness.dialCast(t, handed.Credential, together.RoleVideo)
+	receiver := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	receiver.awaitWelcome()
 	remote := harness.dialCast(t, cast.MembershipCredential, together.RolePanel)
 	remote.awaitWelcome()
@@ -131,7 +131,7 @@ func TestCast_JoiningASessionTakesTheCastIntoIt(t *testing.T) {
 	if !again.IsTogetherFollower {
 		t.Errorf("the TV was handed %+v; want the partner's part, following the host", again)
 	}
-	castee := harness.dialCast(t, again.Credential, together.RoleVideo)
+	castee := harness.dialCast(t, again.MembershipCredential, together.RoleVideo)
 	if welcome := castee.awaitWelcome(); welcome.IsHost || welcome.SessionID != hosted.Body.SessionID {
 		t.Errorf("the TV's welcome = %+v; want the partner's part in session %d", welcome, hosted.Body.SessionID)
 	}
@@ -205,7 +205,7 @@ func TestCast_AHostOpeningAnotherSessionKeepsTheCast(t *testing.T) {
 		if message.Receive.CastID != cast.CastID || message.Receive.TogetherCredential == "" {
 			return false
 		}
-		castee := harness.dialCast(t, message.Receive.Credential, together.RoleVideo)
+		castee := harness.dialCast(t, message.Receive.MembershipCredential, together.RoleVideo)
 		welcome = castee.awaitWelcome()
 		return welcome.SessionID == second.Body.SessionID
 	})
@@ -249,7 +249,7 @@ func TestCast_ACasterComingBackIsToldWhereItsCastStands(t *testing.T) {
 	handed := sockets[1].await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.FileID == 1
 	}).Receive
-	castPlayer := harness.dialCast(t, handed.Credential, together.RoleVideo)
+	castPlayer := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	castPlayer.awaitWelcome()
 	castPlayer.send(together.Inbound{
 		Type: together.MessageCommand, Command: together.CommandChangeItem,
@@ -330,7 +330,7 @@ func TestCast_AGuestsNextTakesTheHostsCastAlong(t *testing.T) {
 	handed := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.CastID == cast.CastID && message.Receive.FileID == 2
 	}).Receive
-	castee := harness.dialCast(t, handed.Credential, together.RoleVideo)
+	castee := harness.dialCast(t, handed.MembershipCredential, together.RoleVideo)
 	castee.awaitWelcome()
 	castee.send(together.Inbound{
 		Type: together.MessageCommand, Command: together.CommandChangeItem, FileID: 2,

@@ -162,7 +162,7 @@ func TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt(t *testing.T) {
 	handed := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.FileID == 3
 	}).Receive
-	if handed.CastID != started.CastID || handed.Credential == "" {
+	if handed.CastID != started.CastID || handed.MembershipCredential == "" {
 		t.Errorf("the TV was handed %+v; want the same cast", handed)
 	}
 	wantHandedFromTheStart(t, handed)

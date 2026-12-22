@@ -578,7 +578,7 @@ func (registry *Registry) receiveOf(held *heldCast) *Receive {
 	}
 	cast, handed := held.Cast, registry.handed(held)
 	return &Receive{
-		CastID: cast.ID, Credential: hand.Credential, FileID: handed.FileID, ItemName: handed.ItemName,
+		CastID: cast.ID, MembershipCredential: hand.Credential, FileID: handed.FileID, ItemName: handed.ItemName,
 		ItemID: handed.ItemID, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
 		FromDeviceID: cast.SenderDeviceID, FromDeviceName: cast.SenderName,
 		IsAccepted: handed.IsAccepted, TogetherCredential: partCredential,

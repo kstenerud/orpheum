@@ -174,12 +174,12 @@ func (message Outbound) ErrorCode() string {
 // as it asks whether to play it (D358 §1).
 type Receive struct {
 	CastID int64 `json:"castId"`
-	// Credential is the receiver's for the session the cast is in (SessionID): the one the cast was
+	// MembershipCredential is the receiver's for the session the cast is in (SessionID): the one the cast was
 	// opened with, the same at every hand while the cast stays in that session and the hub admits it,
 	// new as it moves to another or is no longer admitted (Hands). A secret: never logged.
-	Credential string `json:"membershipCredential"`
-	FileID     int64  `json:"fileId"`
-	ItemName   string `json:"itemName"`
+	MembershipCredential string `json:"membershipCredential"`
+	FileID               int64  `json:"fileId"`
+	ItemName             string `json:"itemName"`
 	// ItemID is the title FileID plays as, the one it was opened from: one file filed both as a film
 	// and as an episode plays as the one opened, whose Up next is the cast's (B0 question 20).
 	ItemID int64 `json:"itemId,omitempty"`

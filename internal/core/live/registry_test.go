@@ -171,7 +171,7 @@ func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 	if _, isTold := older.last(MessageReceive); isTold {
 		t.Error("the tab that came to the front first was handed the cast, not the one in front last")
 	}
-	if received, isTold := newer.last(MessageReceive); !isTold || received.Receive.Credential != "a" {
+	if received, isTold := newer.last(MessageReceive); !isTold || received.Receive.MembershipCredential != "a" {
 		t.Errorf("the tab in front last was handed %+v (%v), want the cast", received.Receive, isTold)
 	}
 	registry.ShowFront(olderTab, behind)
@@ -180,14 +180,14 @@ func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 		t.Error("a tab behind was handed the cast as the one holding it went")
 	}
 	registry.ShowFront(olderTab, inFront)
-	if received, isTold := older.last(MessageReceive); !isTold || received.Receive.Credential != "a" {
+	if received, isTold := older.last(MessageReceive); !isTold || received.Receive.MembershipCredential != "a" {
 		t.Errorf("the tab come to the front was handed %+v (%v), want the cast by the credential it holds",
 			received.Receive, isTold)
 	}
 	last := &inbox{}
 	registry.Connect(owner, television, anySession, inFront, last.send)
 	registry.Disconnect(olderTab)
-	if received, isTold := last.last(MessageReceive); !isTold || received.Receive.Credential != "a" {
+	if received, isTold := last.last(MessageReceive); !isTold || received.Receive.MembershipCredential != "a" {
 		t.Errorf("the tab in front as the holder went was handed %+v (%v), want the cast by the credential it "+
 			"holds", received.Receive, isTold)
 	}
@@ -255,8 +255,8 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 	}
 	received, isTold := tvBox.last(MessageReceive)
 	if !isTold || *received.Receive != (Receive{
-		CastID: 7, Credential: "secret", FileID: 3, PositionMs: &position, IsPaused: true, FromDeviceID: phone,
-		FromDeviceName: "Pixel", SessionID: 907,
+		CastID: 7, MembershipCredential: "secret", FileID: 3, PositionMs: &position, IsPaused: true,
+		FromDeviceID: phone, FromDeviceName: "Pixel", SessionID: 907,
 	}) {
 		t.Errorf("the TV was handed %+v (%v); want it paused at 61 s, as the phone had it", received.Receive, isTold)
 	}
@@ -408,7 +408,7 @@ func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 	facts[5] = Handed{FileID: 3, PositionMs: &since}
 	registry.Connect(owner, television, anySession, inFront, third.send)
 	received, isTold := third.last(MessageReceive)
-	if !isTold || received.Receive.CastID != 5 || received.Receive.Credential != "a" {
+	if !isTold || received.Receive.CastID != 5 || received.Receive.MembershipCredential != "a" {
 		t.Errorf("the page loaded again was handed %+v (%v), want cast 5 by the credential it holds",
 			received.Receive, isTold)
 	}
@@ -473,7 +473,7 @@ func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T
 		t.Fatalf("moved on by its receiver: %+v (%v); want cast 5 going on", moved, err)
 	}
 	received, isTold := receiver.last(MessageReceive)
-	want := "true 2 &{CastID:5 Credential:a FileID:2 ItemName:Cat ItemID:22 " +
+	want := "true 2 &{CastID:5 MembershipCredential:a FileID:2 ItemName:Cat ItemID:22 " +
 		"PositionMs:<nil> IsPaused:false FromDeviceID:10 " +
 		"FromDeviceName: IsAccepted:false TogetherCredential: IsTogetherFollower:false SessionID:905}"
 	if got := fmt.Sprintf("%v %d %+v", isTold, receiver.count(MessageReceive), received.Receive); got != want {

@@ -44,7 +44,7 @@ func (stage *handStage) reconnect() {
 func (stage *handStage) isHanded(t *testing.T, when, credential string, session int64) {
 	t.Helper()
 	handed, isTold := stage.box.last(MessageReceive)
-	if !isTold || handed.Receive.Credential != credential || handed.Receive.SessionID != session {
+	if !isTold || handed.Receive.MembershipCredential != credential || handed.Receive.SessionID != session {
 		t.Errorf("%s the TV was handed %+v (%v); want credential %q in session %d",
 			when, handed.Receive, isTold, credential, session)
 	}
