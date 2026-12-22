@@ -42119,7 +42119,7 @@ anything that crosses a seam.
 - 6: `TestArch_WireFieldsKeepTheirGoName`; `TestArch_WireUnitsAreInTheirNames`; `TestArch_WireInstantsAreAtMs`; scripts/tests/test_check_storage_keys.py
 - 7: `TestHousehold_AnOlderStateFilesTimesStillRead`; `TestRecord_AnOlderStateFilesPairedAtStillReads`; `TestPlace_NamedAtMsIsWrittenAndAnOlderFilesTimeStillReads`; `TestKeptHouseNetwork_IsWrittenWithWitnessedAtMsAndAnOlderOneStillReads`; `TestRunRecord_AnOlderRecordsTimesStillRead`; `TestFieldSampleArgs_AnOlderJobsPlaceStillReads`; `TestFailedFilesLastLook_ReadsALookKeptUnderItsOlderName`; `TestGathered_AReportAnOlderCoreKeptReadsItsTimesUnderTheirOlderNames`; `TestLogLine_ALineWrittenUnderItsOlderTimeStillReads`
 
-**Status:** decided; built. The discovery's protocol (discovery/), which Connect shares and deploys apart, keeps its names until its own renames.
+**Status:** decided; built. The discovery's protocol (discovery/), which Connect shares and deploys apart, is renamed by D786.
 
 ## D784 — A quantity's unit is the one it is realistically worked in, not the finest on the list, amending D783 §1 and naming.md §3
 
@@ -42227,3 +42227,38 @@ The releases that meet during a rollout, each pair as it reads the other:
 - 5: `TestReleases_AReleasedAnswerIsReadAndItsQuestionIsAnsweredInItsBytes`
 
 **Status:** decided; not built: §3's count in Connect, whose change waits on Connect's own commit; the Mac app's asking of version 2 waits on VQ540.
+
+## D786 — The discovery protocol's names follow D783: each renamed key is written under both names and read under either for one release, amending D783's status
+
+**Date:** 2026-12-22. **Amends:** D783 (whose status left the discovery's protocol, `discovery/`, to
+its own renames).
+
+The discovery protocol has the core's naming faults: thirteen instants without their unit, four of
+them bare (`at`, `offlineSince`), and four names that do not read without their context (naming.md
+§0). Unlike the core's API, its two ends deploy apart: Connect, the hosted relays and every installed
+core, production on v0.8.44 among them. A plain rename breaks whichever side updates second. The
+owner (2026-12-22), on renaming the thirteen to `…AtMs`, deciding the four with them, and each reader
+accepting both names while each writer sends both for one release: "Agreed with your recommendations."
+
+1. **Each instant on the protocol ends `AtMs`**, a bare one named after what happened then:
+   `claimedAt`, `expiresAt`, `claimExpiresAt`, `removedAt`, `announcedAt`, `failedAt` and
+   `lastSeenAt` gain `Ms`; `offlineSince` is `wentOfflineAtMs`; a relay announcement's `at` is
+   `announcedAtMs`; a refused copy's `at` is `refusedAtMs`.
+2. **The four names that need their context** (naming.md §0): a link's `uses` is `usesAllowed`,
+   how many times it may still locate; a realm sign-in's `tag` is `realmTag`; a dead-end try's
+   `ended` is `ending`; the heartbeat's `turn` is `turnServers`. The Go fields take the same names.
+3. **On the wire, for one release, a renamed key is written under both names and read under
+   either**, the new name first. The strict decoder accepts an unknown key (D456 §6), so a reader
+   before this one reads the old name and passes over the new; no reader of these messages decodes
+   known keys only (D670). The web client's reading of a realm answer (`claimedAt`, `tag`) reads
+   either the same way.
+4. **What a discovery or a core keeps on disk is read once under its old name** (D783 §7), not
+   written twice: a single discovery's record and a stranger's kept report, whose `at`, a date
+   string, is `receivedAtMs` in Unix milliseconds.
+5. **The old names go after one release**, once Connect, the hosted relays and the installed cores
+   run it, in a change of their own; each old name's field carries `Older name:` until then.
+6. **One mechanism reads an older name**: the helper both D783 §7 readers copied
+   (`writtenOrOlder`, in the relay and the problem report) is one, which every reader of this
+   decision uses.
+
+**Status:** decided; not built.
