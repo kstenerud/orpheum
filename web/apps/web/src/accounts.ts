@@ -5,7 +5,7 @@ import type { Api } from "@orpheum/sdk/client";
 import type { components } from "@orpheum/sdk/gen/api";
 import { linkKinds, readSecret } from "@orpheum/sdk/link";
 import { allPages, pageLimitMax } from "@orpheum/sdk/pages";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { thisDevice, type NewDevice } from "./device.ts";
@@ -360,15 +360,15 @@ export async function setMyDeviceSoundOffset(
  * Keeps the range one of one's devices plays sound at, as its own (D336 §5, D598 §3): a receiving
  * device's, kept for it by the cast's sender (cast-remote-keep.ts).
  */
-export async function setMyDeviceSoundRange(
+export async function setMyDeviceSoundRangeMode(
   api: Api,
   deviceId: number,
-  soundRange: PlayerSoundRange,
+  soundRangeMode: PlayerSoundRangeMode,
 ): Promise<void> {
   throwIfRefused(
     await api.PUT("/me/devices/{id}", {
       params: { path: { id: deviceId } },
-      body: { soundRange },
+      body: { soundRangeMode },
     }),
   );
 }

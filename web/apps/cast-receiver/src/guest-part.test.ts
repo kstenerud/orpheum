@@ -3,7 +3,7 @@
 
 import type { ChunkedPlayback, PlaybackFailed } from "@orpheum/player";
 import { apiPrefix, createApi } from "@orpheum/sdk/client";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import { sendFailuresTo } from "@orpheum/sdk/problem";
 import {
   type OpenTogetherSocket,
@@ -59,7 +59,7 @@ function groupAt(fileId: number, seq: number): string {
  */
 function guestsPart(
   given: {
-    readonly soundRange?: PlayerSoundRange;
+    readonly soundRangeMode?: PlayerSoundRangeMode;
     readonly isPlaying?: boolean;
     readonly isLost?: boolean;
     readonly hasSubtitles?: boolean;
@@ -105,13 +105,13 @@ function guestsPart(
         const lost = { error: { code: "playbackGone", message: "a note for developers" } };
         return Response.json(lost, { status: 404 });
       }
-      const range: unknown = (JSON.parse(body) as Record<string, unknown>)["soundRange"];
-      const soundRange = typeof range === "string" ? range : "full";
+      const range: unknown = (JSON.parse(body) as Record<string, unknown>)["soundRangeMode"];
+      const soundRangeMode = typeof range === "string" ? range : "full";
       const decision = {
-        url: `/film-at-${soundRange}`,
-        mediaToken: `the-groups-film-at-${soundRange}`,
+        url: `/film-at-${soundRangeMode}`,
+        mediaToken: `the-groups-film-at-${soundRangeMode}`,
         delivery: "direct",
-        preferences: { soundRange },
+        preferences: { soundRangeMode },
         playbackId: 31,
         ...(given.hasSubtitles === true ? { subtitles: [englishSubtitles] } : {}),
       };
@@ -141,7 +141,7 @@ function guestsPart(
     },
     video,
     note: (line) => notes.push(line),
-    soundRange: given.soundRange,
+    soundRangeMode: given.soundRangeMode,
     startsFilm: (_video, url, options) => {
       started.push(url);
       failPlayer = options.onFailed;
@@ -249,7 +249,7 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
   /** A guest's Chromecast welcomed, the group on film 7, and the film started. */
   async function playing(
     given: {
-      readonly soundRange?: PlayerSoundRange;
+      readonly soundRangeMode?: PlayerSoundRangeMode;
       readonly isLost?: boolean;
       readonly hasSubtitles?: boolean;
     } = {},
@@ -342,21 +342,21 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
   });
 
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */
-  function rangeChosen(range: PlayerSoundRange): string {
-    const sound = { kind: "soundRange", range };
+  function rangeChosen(range: PlayerSoundRangeMode): string {
+    const sound = { kind: "soundRangeMode", range };
     return JSON.stringify({ type: "sound", fromDeviceId: 8, sound });
   }
 
   it("asks for the group's film at the range handed with the grant, and says it on its report", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const guest = await playing({ soundRange: "night" });
-    const asked = JSON.stringify({ playableFormats: receiverFormats(), soundRange: "night" });
+    const guest = await playing({ soundRangeMode: "night" });
+    const asked = JSON.stringify({ playableFormats: receiverFormats(), soundRangeMode: "night" });
     expect(guest.asked).toEqual([`POST /together/playback Bearer the-guests-membership ${asked}`]);
     expect(guest.started).toEqual(["http://localhost:3000/film-at-night"]);
     vi.advanceTimersByTime(castReportEveryMs);
     await expect
       .poll(() => guest.sent.join("\n"))
-      .toContain('"sound":{"audioTracks":[],"soundRange":"night"}');
+      .toContain('"sound":{"audioTracks":[],"soundRangeMode":"night"}');
   });
 
   it("asks for the group's film again at a range chosen on the remote, and not for the range it plays at", async () => {
@@ -374,13 +374,13 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     guest.socket()?.onMessage(rangeChosen("light"));
     await expect.poll(() => guest.started).toHaveLength(2);
     expect(guest.started.at(-1)).toContain("/film-at-light");
-    expect(guest.asked.at(-1)).toContain('"soundRange":"light"');
+    expect(guest.asked.at(-1)).toContain('"soundRangeMode":"light"');
     // The group was told nothing: no command left the Chromecast for it.
     expect(guest.sent.some((text) => text.includes('"type":"command"'))).toBe(false);
     // The next film the group puts on is asked for at the range chosen.
     guest.socket()?.onMessage(groupAt(8, 3));
     await expect.poll(() => guest.started).toHaveLength(3);
-    expect(guest.asked.at(-1)).toContain('"soundRange":"light"');
+    expect(guest.asked.at(-1)).toContain('"soundRangeMode":"light"');
   });
 });
 

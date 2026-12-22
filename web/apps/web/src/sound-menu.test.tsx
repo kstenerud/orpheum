@@ -14,7 +14,7 @@ import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
 import { buttonNamed, fire, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
-import type { SoundRange } from "./own-sound-keeping.ts";
+import type { SoundRangeMode } from "./own-sound-keeping.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
 import { IsAdminContext } from "./is-admin.ts";
 
@@ -180,11 +180,11 @@ describe("🔊's Sound timing (D537, D754 §3, D774 §8; R61)", () => {
 
 /**
  * Draws the overlay's menus over a film's tracks held by the provider, the device's kept range
- * soundRange, 🔊 open where it is drawn; onSoundRangeKept undefined where the page offers no range.
+ * soundRangeMode, 🔊 open where it is drawn; onSoundRangeModeKept undefined where the page offers no range.
  */
 async function rangeMenuOpen(
-  soundRange: SoundRange,
-  onSoundRangeKept: (() => void) | undefined,
+  soundRangeMode: SoundRangeMode,
+  onSoundRangeModeKept: (() => void) | undefined,
   heard: Heard[],
 ): Promise<Mounted> {
   const decision = directDecision({ audioTracks: [tracks.audio.tracks[0]!] });
@@ -192,12 +192,12 @@ async function rangeMenuOpen(
     withServices(
       <PlayerTracksProvider
         fileId={3}
-        decision={{ ...decision, preferences: { ...decision.preferences, soundRange } }}
+        decision={{ ...decision, preferences: { ...decision.preferences, soundRangeMode } }}
         videoRef={createRef()}
         level={tracks.level}
         onAudioChosen={() => undefined}
         boost={{ isInitiallyOn: false, onSwitched: () => undefined, isOffered: false }}
-        onSoundRangeKept={onSoundRangeKept}
+        onSoundRangeModeKept={onSoundRangeModeKept}
       >
         <PlayerMenusContext value={waysOfFile3()}>
           <PlayerMenus
@@ -225,7 +225,7 @@ describe("🔊's dynamic range (D336 §2, §5, D774 §8; R61)", () => {
     });
     expect(heard).toContainEqual({
       methodAndPath: "PUT /me/preferences",
-      body: { soundRange: "night" },
+      body: { soundRangeMode: "night" },
     });
     expect(kept).toHaveBeenCalledTimes(1);
   });

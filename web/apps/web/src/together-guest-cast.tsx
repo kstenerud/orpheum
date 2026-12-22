@@ -23,7 +23,7 @@ import { useMembershipAirPlayGrants } from "./membership-airplay-grants.ts";
 import { Popover } from "./popover.tsx";
 import { problemText } from "./problem.ts";
 import { useServices } from "./services.ts";
-import { castSoundRangeKept } from "./together-sound.ts";
+import { castSoundRangeModeKept } from "./together-sound.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -90,8 +90,8 @@ export function useGuestsCast(membership: Membership, isOffered: boolean): Guest
     }
     runRequest(async () => {
       // The range the guest chose for a Chromecast of the name picked, handed with its grant (D598 §3).
-      const soundRangeFor = (name: string) => castSoundRangeKept(name);
-      const receiver = await openGuestReceiverBy(ways, { locator, showsLog, soundRangeFor });
+      const soundRangeModeFor = (name: string) => castSoundRangeModeKept(name);
+      const receiver = await openGuestReceiverBy(ways, { locator, showsLog, soundRangeModeFor });
       if (receiver === undefined) {
         return; // the guest picked no device
       }

@@ -52,7 +52,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
           audioTracks: [{ audioTrackIndex: 0, streamId: 2, language: "en", kind: "plain" }],
           startingAudioStreamId: 2,
           tracks: { sounds: [ladderSound], fileSounds: [] },
-          preferences: { soundRange: causes.length === 1 ? "full" : "night" },
+          preferences: { soundRangeMode: causes.length === 1 ? "full" : "night" },
         });
       },
     });
@@ -112,7 +112,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
         .filter((message) => message.type === "state")
         .at(-1)?.playback?.sound;
     await vi.waitFor(() => {
-      expect(said()).toMatchObject({ soundRange: "full" });
+      expect(said()).toMatchObject({ soundRangeMode: "full" });
     });
     // Its playback too, for its remote's problem report to name (proposals-2026-12-02 E6).
     const lastPlayback = (): unknown =>
@@ -125,13 +125,13 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
       JSON.stringify({
         type: "sound",
         fromDeviceId: 5,
-        sound: { kind: "soundRange", range: "night" },
+        sound: { kind: "soundRangeMode", range: "night" },
       }),
     );
     await vi.waitFor(() => {
       expect(started).toEqual(["/media/7-1.m3u8 at 30 s", "/media/7-2.m3u8 at 42 s"]);
     });
-    expect(causes).toEqual(["castOver", "soundRangeChosen"]);
+    expect(causes).toEqual(["castOver", "soundRangeModeChosen"]);
     stop();
   });
 });

@@ -39,7 +39,7 @@ export type DecideAgainCause = Extract<
   | "originalChosen"
   | "linkCarriesOriginal"
   | "boostChosen"
-  | "soundRangeChosen"
+  | "soundRangeModeChosen"
   | "raiseWanted"
   | "dataCapStarted"
 >;

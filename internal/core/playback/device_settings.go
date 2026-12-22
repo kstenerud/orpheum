@@ -46,7 +46,7 @@ func (service *Service) onDevice(
 	if err != nil {
 		return Started{}, false, err
 	}
-	soundRange, err := service.preferences.SoundRangeOf(ctx, service.database.Read(), userID, request.DeviceID)
+	soundRangeMode, err := service.preferences.SoundRangeModeOf(ctx, service.database.Read(), userID, request.DeviceID)
 	if err != nil {
 		return Started{}, false, err
 	}
@@ -56,7 +56,7 @@ func (service *Service) onDevice(
 	}
 	started := Started{
 		SoundOffsetMs: device.soundOffsetMs, DataCapKbps: capKbps,
-		FileBitRateKbps: probe.Format.BitRateBps / 1000, SoundRange: soundRange,
+		FileBitRateKbps: probe.Format.BitRateBps / 1000, SoundRangeMode: soundRangeMode,
 	}
 	request.PreferredDelivery = deliveryUnderCap(request.PreferredDelivery, started.DataCapKbps,
 		probe.Format.BitRateBps/1000)

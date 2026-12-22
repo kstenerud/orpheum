@@ -63,10 +63,10 @@ const (
 	// itself: its sound through Web Audio, the one way it raises, plays later than D436's bound, so
 	// the server's mix carries the raise (D436, D336 §3).
 	ReasonLevellingRaise Reason = "levellingRaise"
-	// ReasonSoundRange is a sound the person's device plays narrowed, at light compression or night
+	// ReasonSoundRangeMode is a sound the person's device plays narrowed, at light compression or night
 	// mode: the server makes it, its loud passages compressed (D336 §2, §5).
-	ReasonSoundRange Reason = "soundRange"
-	ReasonUserChoice Reason = "userChoice"
+	ReasonSoundRangeMode Reason = "soundRangeMode"
+	ReasonUserChoice     Reason = "userChoice"
 )
 
 // Input is everything the decision reads. It holds declared capabilities and the file's own
@@ -87,9 +87,9 @@ type Input struct {
 	// device asking cannot raise it itself: its sound through Web Audio, the one way its player
 	// raises, plays later than D436's bound. Its ladder's sound, made with the gain, carries the raise.
 	IsRaiseTheServers bool
-	// SoundRange is the range the person's device plays sound at (D336 §2, §5): any but the full
+	// SoundRangeMode is the range the person's device plays sound at (D336 §2, §5): any but the full
 	// range, the zero value, is made by the server, as the boost is.
-	SoundRange nodeproto.SoundRange
+	SoundRangeMode nodeproto.SoundRangeMode
 	// AudioStreamIndex is the stream index of the audio track a person chose (D230), or nil for the
 	// one a player starts with, MainAudio.
 	AudioStreamIndex *int
@@ -144,8 +144,8 @@ func mixReasons(input Input, audio nodeproto.ProbeStream) []Reason {
 	if input.IsDialogueBoostOn && audio.Audio.ChannelCount > 2 {
 		reasons = append(reasons, ReasonDialogueBoost)
 	}
-	if input.SoundRange != nodeproto.SoundRangeFull {
-		reasons = append(reasons, ReasonSoundRange)
+	if input.SoundRangeMode != nodeproto.SoundRangeModeFull {
+		reasons = append(reasons, ReasonSoundRangeMode)
 	}
 	if input.IsRaiseTheServers {
 		reasons = append(reasons, ReasonLevellingRaise)

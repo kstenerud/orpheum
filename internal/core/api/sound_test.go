@@ -300,7 +300,7 @@ type rangeDecision struct {
 	Delivery         string   `json:"delivery"`
 	NotDirectReasons []string `json:"notDirectReasons"`
 	Preferences      struct {
-		SoundRange string `json:"soundRange"`
+		SoundRangeMode string `json:"soundRangeMode"`
 	} `json:"preferences"`
 }
 
@@ -331,28 +331,29 @@ func TestPlayback_NightModeIsTheDevicesAndMakesItsSoundOnTheServer(t *testing.T)
 		if err := json.Unmarshal([]byte(answer.body), &mine); err != nil {
 			t.Fatalf("GET /me/preferences = %d %s", answer.status, answer.body)
 		}
-		return mine.SoundRange
+		return mine.SoundRangeMode
 	}
 	expect := func(when, token string, want rangeDecision) {
 		t.Helper()
 		got := play(token)
 		if got.Delivery != want.Delivery || !slices.Equal(got.NotDirectReasons, want.NotDirectReasons) ||
-			got.Preferences.SoundRange != want.Preferences.SoundRange || rangeOf(token) != want.Preferences.SoundRange {
+			got.Preferences.SoundRangeMode != want.Preferences.SoundRangeMode ||
+			rangeOf(token) != want.Preferences.SoundRangeMode {
 			t.Errorf("%s: %+v, kept %q; want %+v", when, got, rangeOf(token), want)
 		}
 	}
 	atFull := rangeDecision{Delivery: "direct"}
-	atFull.Preferences.SoundRange = "full"
+	atFull.Preferences.SoundRangeMode = "full"
 	expect("before any choice", user, atFull)
-	put := func(soundRange string) int {
-		body := map[string]string{"soundRange": soundRange}
+	put := func(soundRangeMode string) int {
+		body := map[string]string{"soundRangeMode": soundRangeMode}
 		return harness.do(t, http.MethodPut, "/me/preferences", user, body).status
 	}
 	if status := put("night"); status != http.StatusNoContent {
 		t.Fatalf("PUT night mode: %d", status)
 	}
-	atNight := rangeDecision{Delivery: "hls", NotDirectReasons: []string{"soundRange"}}
-	atNight.Preferences.SoundRange = "night"
+	atNight := rangeDecision{Delivery: "hls", NotDirectReasons: []string{"soundRangeMode"}}
+	atNight.Preferences.SoundRangeMode = "night"
 	expect("in night mode", user, atNight)
 	expect("the person's other device", other, atFull)
 	if status := put("loud"); status != http.StatusUnprocessableEntity {
@@ -378,11 +379,11 @@ func TestDevices_ADevicesRangeIsKeptForItByAnotherOfItsPersonsDevices(t *testing
 		if err := json.Unmarshal([]byte(answer.body), &answered); err != nil || answer.status != http.StatusOK {
 			t.Fatalf("POST /playback = %d %s", answer.status, answer.body)
 		}
-		return answered.Preferences.SoundRange
+		return answered.Preferences.SoundRangeMode
 	}
-	put := func(deviceID int64, soundRange string) int {
+	put := func(deviceID int64, soundRangeMode string) int {
 		path := "/me/devices/" + strconv.FormatInt(deviceID, 10)
-		return harness.do(t, http.MethodPut, path, user, map[string]string{"soundRange": soundRange}).status
+		return harness.do(t, http.MethodPut, path, user, map[string]string{"soundRangeMode": soundRangeMode}).status
 	}
 	if status := put(harness.thisDeviceID(t, receiver), "night"); status != http.StatusNoContent {
 		t.Fatalf("PUT the receiver's range: %d", status)
@@ -393,7 +394,7 @@ func TestDevices_ADevicesRangeIsKeptForItByAnotherOfItsPersonsDevices(t *testing
 	if got := rangeOf(user); got != "full" {
 		t.Errorf("the device that chose plays at %q; want its own, full", got)
 	}
-	harness.logs.AwaitEvent(t, "soundRangeChosen", `"soundRange":"night"`)
+	harness.logs.AwaitEvent(t, "soundRangeModeChosen", `"soundRangeMode":"night"`)
 	if status := put(9999, "night"); status != http.StatusNotFound {
 		t.Errorf("PUT a range for a device not the person's: %d; want 404", status)
 	}
@@ -412,7 +413,7 @@ func TestDevices_ARemovedDevicesRangeGoesWithIt(t *testing.T) {
 	userDevice, otherDevice := harness.thisDeviceID(t, user), harness.thisDeviceID(t, other)
 	for _, deviceID := range []int64{userDevice, otherDevice} {
 		path := "/me/devices/" + strconv.FormatInt(deviceID, 10)
-		put := harness.do(t, http.MethodPut, path, user, map[string]string{"soundRange": "night"})
+		put := harness.do(t, http.MethodPut, path, user, map[string]string{"soundRangeMode": "night"})
 		if status := put.status; status != http.StatusNoContent {
 			t.Fatalf("PUT device %d's range: %d", deviceID, status)
 		}
@@ -484,14 +485,14 @@ func TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName(t *
 		if ended.status != http.StatusOK && ended.status != http.StatusNoContent {
 			t.Fatalf("the cast's end = %d %s", ended.status, ended.body)
 		}
-		return answered.Preferences.SoundRange
+		return answered.Preferences.SoundRangeMode
 	}
 	if got := castRange("Living room TV"); got != "full" {
 		t.Errorf("the first cast plays at %q; want the full range", got)
 	}
 	chosenOn := traded("Living room TV").Body
 	path := "/me/devices/" + strconv.FormatInt(chosenOn.DeviceID, 10)
-	if put := harness.do(t, http.MethodPut, path, phone, map[string]string{"soundRange": "night"}); put.status !=
+	if put := harness.do(t, http.MethodPut, path, phone, map[string]string{"soundRangeMode": "night"}); put.status !=
 		http.StatusNoContent {
 		t.Fatalf("PUT the Cast device's range = %d %s", put.status, put.body)
 	}

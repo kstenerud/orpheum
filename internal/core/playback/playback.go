@@ -198,9 +198,9 @@ type Started struct {
 	StartingAudio *AudioTrack
 	// Preferences are the person's choices for the file, which the player starts with.
 	Preferences preferences.Preferences
-	// SoundRange is the range the device asking plays sound at (D336 §2, §5), kept for its device:
+	// SoundRangeMode is the range the device asking plays sound at (D336 §2, §5), kept for its device:
 	// the full range, or narrowed, which the server makes. A change re-asks for the film.
-	SoundRange preferences.SoundRange
+	SoundRangeMode preferences.SoundRangeMode
 	// ResumePositionMs is where the player starts: where the person left the file, on a ladder the
 	// start of the chunk the request's window chose around that (D626, D628), or 0.
 	ResumePositionMs int64
@@ -305,8 +305,9 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 		userID: userID, sessionKey: holder.SessionKey, fileID: file.ID, libraryIDs: place.LibraryIDs,
 		deviceID: request.DeviceID, decision: decision, dataCapKbps: started.DataCapKbps,
 		isOwnPictureUnplayable: isOwnPictureUnplayable, playbackID: service.tokens.nextPlaybackID(),
-		ownSoundTracks: ownSoundTracksAt(probe, request.PlayableFormats, started.SoundRange),
-		soundRange:     nodeSoundRange(started.SoundRange), isDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
+		ownSoundTracks:    ownSoundTracksAt(probe, request.PlayableFormats, started.SoundRangeMode),
+		soundRangeMode:    nodeSoundRangeMode(started.SoundRangeMode),
+		isDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
 	}
 	playback.used, playback.startingAudio = used, started.StartingAudio
 	if ladderErr := service.startOnLadderInto(ctx, holder, request, playback, &started); ladderErr != nil {
@@ -546,7 +547,7 @@ func decisionFor(request Request, probe nodeproto.Probe, started Started) decide
 		Probe: probe, PlayableFormats: request.PlayableFormats,
 		PreferredDelivery: request.PreferredDelivery,
 		IsDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
-		SoundRange:        nodeSoundRange(started.SoundRange),
+		SoundRangeMode:    nodeSoundRangeMode(started.SoundRangeMode),
 		IsRaiseTheServers: request.IsWebAudioLate && started.Levelling.IsMeasured && started.Levelling.GainDB > 0,
 	}
 	if started.StartingAudio != nil {

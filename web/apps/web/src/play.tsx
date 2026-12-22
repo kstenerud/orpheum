@@ -404,7 +404,7 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
       <OwnFileTracks
         {...film}
         askAgain={askAgain}
-        onSoundRangeKept={decideAgainFor(asked, "soundRangeChosen")}
+        onSoundRangeModeKept={decideAgainFor(asked, "soundRangeModeChosen")}
       >
         <MenusOfPage asked={asked} isOnLadder={false} isOnTheOriginal={tries?.isOnTheOriginal}>
           {children}
@@ -420,7 +420,7 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
       {...film}
       ladder={ladder}
       askAgain={decideAgainFor(asked, "audioChosen")}
-      onSoundRangeKept={decideAgainFor(asked, "soundRangeChosen")}
+      onSoundRangeModeKept={decideAgainFor(asked, "soundRangeModeChosen")}
     >
       <MenusOfPage asked={asked} isOnLadder waitsAtHeight={waitsAtHeight}>
         {children}

@@ -3506,7 +3506,7 @@ export interface components {
              * @description The range the device plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
              */
-            soundRange?: "full" | "light" | "night";
+            soundRangeMode?: "full" | "light" | "night";
         };
         ChangePasswordInputBody: {
             currentPassword: string;
@@ -4952,7 +4952,7 @@ export interface components {
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
              */
-            soundRange: "full" | "light" | "night";
+            soundRangeMode: "full" | "light" | "night";
             /**
              * @description The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds
              * @enum {string}
@@ -5388,7 +5388,7 @@ export interface components {
              * @description The range the device plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
              */
-            soundRange: "full" | "light" | "night";
+            soundRangeMode: "full" | "light" | "night";
             subtitleChoice?: components["schemas"]["SubtitleChoiceBody"];
             /**
              * Format: int64
@@ -6349,7 +6349,7 @@ export interface components {
              * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
              * @enum {string}
              */
-            soundRange?: "full" | "light" | "night";
+            soundRangeMode?: "full" | "light" | "night";
             /**
              * @description The device asking's default subtitle style, for every film and series with none chosen
              * @enum {string}
@@ -6555,7 +6555,7 @@ export interface components {
              * @description Why the page asked for this playback, for the log; upNext, asked ahead for the film after the one playing, leaves that one's playback as it is
              * @enum {string}
              */
-            cause?: "filmPage" | "upNext" | "playPage" | "warmUpStale" | "warmUpOffLadder" | "warmUpFailed" | "subtitleFetched" | "audioChosen" | "originalChosen" | "linkCarriesOriginal" | "boostChosen" | "soundRangeChosen" | "raiseWanted" | "dataCapStarted" | "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack" | "castOver" | "castTakenBack";
+            cause?: "filmPage" | "upNext" | "playPage" | "warmUpStale" | "warmUpOffLadder" | "warmUpFailed" | "subtitleFetched" | "audioChosen" | "originalChosen" | "linkCarriesOriginal" | "boostChosen" | "soundRangeModeChosen" | "raiseWanted" | "dataCapStarted" | "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack" | "castOver" | "castTakenBack";
             /** Format: int64 */
             fileId: number;
             /** @description Whether the player gave the film's own picture up as unplayable here */
@@ -6614,7 +6614,7 @@ export interface components {
             isOriginalWaitingForTheLink?: boolean;
             levelling: components["schemas"]["LevellingBody"];
             mediaToken: string;
-            notDirectReasons: ("container" | "videoCodec" | "interlaced" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "soundRange" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
+            notDirectReasons: ("container" | "videoCodec" | "interlaced" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "soundRangeMode" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
             onLadder?: components["schemas"]["LadderBody"];
             /** Format: int64 */
             playbackId: number;
@@ -7355,7 +7355,7 @@ export interface components {
              * @description The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)
              * @enum {string}
              */
-            soundRange?: "full" | "light" | "night";
+            soundRangeMode?: "full" | "light" | "night";
             /**
              * Format: int64
              * @description How far after where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none

@@ -12,7 +12,7 @@
  */
 
 import type { Api } from "@orpheum/sdk/client";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import { attachLogDetail } from "@orpheum/sdk/problem";
 import { waitMs } from "@orpheum/sdk/wait-ms";
 import { useEffect, useMemo } from "react";
@@ -239,7 +239,7 @@ export async function openGuestReceiverBy(
   how: {
     readonly locator: string | undefined;
     readonly showsLog: boolean;
-    readonly soundRangeFor?: GrantHandOver["soundRangeFor"];
+    readonly soundRangeModeFor?: GrantHandOver["soundRangeModeFor"];
   } & Abandonable,
 ): Promise<GuestReceiver | undefined> {
   beginCastAttempt();
@@ -253,7 +253,7 @@ export async function openGuestReceiverBy(
       hearGuestReady: ways.hearGuestReady,
       reach,
       showsLog: how.showsLog,
-      soundRangeFor: how.soundRangeFor,
+      soundRangeModeFor: how.soundRangeModeFor,
       onPicked: how.onPicked,
       abandon: how.abandon,
     });
@@ -369,7 +369,8 @@ interface GrantHandOver extends Abandonable {
    * The dynamic range kept for the device of a name (D598 §3), handed with its grant where one is: a
    * Watch Together guest by link's, kept in their browser; none, the film's own.
    */
-  readonly soundRangeFor?: ((receiverName: string) => PlayerSoundRange | undefined) | undefined;
+  readonly soundRangeModeFor?:
+    ((receiverName: string) => PlayerSoundRangeMode | undefined) | undefined;
 }
 
 /**
@@ -398,8 +399,8 @@ async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<Gue
     }
     const grant = await ways.askGrant(channel.receiverName);
     const log = ways.showsLog ? { showsLog: true } : {};
-    const soundRange = ways.soundRangeFor?.(channel.receiverName);
-    const range = soundRange === undefined ? {} : { soundRange };
+    const soundRangeMode = ways.soundRangeModeFor?.(channel.receiverName);
+    const range = soundRangeMode === undefined ? {} : { soundRangeMode };
     ready.hearCore();
     await channel.send({ type: "guest", grant, reach: ways.reach, ...log, ...range });
     return { channel, deviceId: await ready.deviceId };

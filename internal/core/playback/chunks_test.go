@@ -45,11 +45,12 @@ func TestChunksPlaybackOf_ACappedDevicesLadderKeepsTheFilmsOwnPicture(t *testing
 // every sound it is offered is made at that range (D336 §2, D598).
 func TestChunksPlaybackOf_CarriesItsDevicesSoundRange(t *testing.T) {
 	t.Parallel()
-	for _, soundRange := range []nodeproto.SoundRange{
-		nodeproto.SoundRangeFull, nodeproto.SoundRangeLight, nodeproto.SoundRangeNight,
+	for _, soundRangeMode := range []nodeproto.SoundRangeMode{
+		nodeproto.SoundRangeModeFull, nodeproto.SoundRangeModeLight, nodeproto.SoundRangeModeNight,
 	} {
-		if got := chunksPlaybackOf(tokenPlayback{soundRange: soundRange}).SoundRange; got != soundRange {
-			t.Errorf("a playback at range %q asks for its chunks at %q; want its own", soundRange, got)
+		got := chunksPlaybackOf(tokenPlayback{soundRangeMode: soundRangeMode}).SoundRangeMode
+		if got != soundRangeMode {
+			t.Errorf("a playback at range %q asks for its chunks at %q; want its own", soundRangeMode, got)
 		}
 	}
 }

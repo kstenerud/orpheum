@@ -81,7 +81,7 @@ function sessionOf(
           ...(options.isOffItsLadder === true
             ? { delivery: "direct" }
             : { delivery: "converted", onLadder: { url, startAtBps: 0 } }),
-          preferences: { soundRange: "full" },
+          preferences: { soundRangeMode: "full" },
           playbackId: decisions,
         });
       }
@@ -143,7 +143,7 @@ function pageAsking(): () => Promise<PlaybackDecision> {
           mediaToken: `page-${String(n)}`,
           delivery: "converted",
           onLadder: { url, startAtBps: 0 },
-          preferences: { soundRange: "full" },
+          preferences: { soundRangeMode: "full" },
           playbackId: n,
         }),
       );
@@ -179,14 +179,14 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
     const { asked, session } = sessionOf({
       kind: "group",
       credential: "member-1",
-      soundRange: "night",
+      soundRangeMode: "night",
     });
     await session.started;
     session.reportNow();
     await expect.poll(() => whats(asked)).toContain("POST /playback/media-1/report");
     expect(asked[0]).toMatchObject({
       what: "POST /together/playback",
-      body: { soundRange: "night" },
+      body: { soundRangeMode: "night" },
       authorization: "Bearer member-1",
     });
     expect(asked.find((each) => each.what.endsWith("/report"))?.authorization).toBe(
@@ -213,7 +213,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
     const { asked, session } = sessionOf({ kind: "group", credential: "member-1" });
     await session.started;
     session.reportNow();
-    session.chooseSound({ kind: "soundRange", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", range: "night" });
     await expect.poll(() => session.state.phase).toBe("playing");
     session.reportNow();
     await expect
@@ -226,13 +226,13 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
   it("asks again where it plays for a dynamic range chosen, letting go of the one it played", async () => {
     const { asked, started, session } = sessionOf(own);
     await session.started;
-    session.chooseSound({ kind: "soundRange", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", range: "night" });
     await expect.poll(() => started).toHaveLength(2);
     expect(started[1]).toBe("/media/7-2.m3u8 at 60 s");
     expect(whats(asked)).toContain("DELETE /playback/media-1 replaced");
     expect(
       asked.filter((each) => each.what === "POST /playback").map((each) => each.body["cause"]),
-    ).toEqual(["playPage", "soundRangeChosen"]);
+    ).toEqual(["playPage", "soundRangeModeChosen"]);
   });
 
   it("opens its own film again where its own picture was given up, at the twin, where its rules say so (D323 §2)", async () => {
@@ -296,7 +296,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
   it("asks nothing for the range it already plays at", async () => {
     const { asked, session } = sessionOf(own);
     await session.started;
-    session.chooseSound({ kind: "soundRange", range: "full" });
+    session.chooseSound({ kind: "soundRangeMode", range: "full" });
     expect(whats(asked)).toEqual(["POST /playback"]);
   });
 
@@ -402,10 +402,10 @@ describe("a playback session of a page that attaches its own player (playback-as
   it("asks a session's film again for a range chosen, starting where the view says", async () => {
     const { asked, started, session } = sessionOf({ kind: "group", credential: "member-1" });
     await session.started;
-    session.chooseSound({ kind: "soundRange", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", range: "night" });
     await expect.poll(() => started).toHaveLength(2);
     expect(started[1]).toBe("/media/7-2.m3u8 at 5 s");
-    expect(groupAsks(asked)[1]).toMatchObject({ soundRange: "night" });
+    expect(groupAsks(asked)[1]).toMatchObject({ soundRangeMode: "night" });
   });
 
   it("asks a session's film with the viewer's sound and start, read at each ask", async () => {
@@ -413,7 +413,7 @@ describe("a playback session of a page that attaches its own player (playback-as
     const { asked, session } = sessionOf({
       kind: "group",
       credential: "member-1",
-      soundRange: "full",
+      soundRangeMode: "full",
       isDialogueBoostOn: false,
       start: () => {
         asks += 1;
@@ -421,12 +421,16 @@ describe("a playback session of a page that attaches its own player (playback-as
       },
     });
     await session.started;
-    session.chooseSound({ kind: "soundRange", range: "night" });
+    session.chooseSound({ kind: "soundRangeMode", range: "night" });
     await expect.poll(() => groupAsks(asked)).toHaveLength(2);
     expect(groupAsks(asked)).toEqual([
-      expect.objectContaining({ soundRange: "full", isDialogueBoostOn: false, startPointMs: 1000 }),
       expect.objectContaining({
-        soundRange: "night",
+        soundRangeMode: "full",
+        isDialogueBoostOn: false,
+        startPointMs: 1000,
+      }),
+      expect.objectContaining({
+        soundRangeMode: "night",
         isDialogueBoostOn: false,
         startPointMs: 2000,
       }),

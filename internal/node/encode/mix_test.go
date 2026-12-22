@@ -55,10 +55,10 @@ func TestMixFilter_EachMixOfAMeasuredTrackCarriesItsLevellingGain(t *testing.T) 
 // it with a compressor of their own, night mode's the stronger (D336 §2, §5).
 func TestRangeFilter_TheFullRangeAddsNothingAndEachNarrowedRangeItsCompressor(t *testing.T) {
 	t.Parallel()
-	if got := encode.RangeFilter(nodeproto.SoundRangeFull); got != "" {
+	if got := encode.RangeFilter(nodeproto.SoundRangeModeFull); got != "" {
 		t.Errorf("the full range's filter is %q; want none, the mix as it was", got)
 	}
-	light, night := encode.RangeFilter(nodeproto.SoundRangeLight), encode.RangeFilter(nodeproto.SoundRangeNight)
+	light, night := encode.RangeFilter(nodeproto.SoundRangeModeLight), encode.RangeFilter(nodeproto.SoundRangeModeNight)
 	for name, got := range map[string]string{"light compression": light, "night mode": night} {
 		if !strings.HasPrefix(got, ",acompressor=") {
 			t.Errorf("%s's filter is %q; want a compressor after the mix", name, got)

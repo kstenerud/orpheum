@@ -5,7 +5,7 @@ import { useMemo, type JSX, type ReactNode } from "react";
 
 import { useAudioChoice } from "./audio-tracks.tsx";
 import { hasACentre, useHasOwnAudioTracks, useOwnTrackChoice } from "./ladder-sound.ts";
-import { useOwnChoice, useSoundRangeChoice } from "./sound.tsx";
+import { useOwnChoice, useSoundRangeModeChoice } from "./sound.tsx";
 import { useThisDeviceSoundTiming } from "./sound-delay.tsx";
 import type { GuestSoundOf } from "./together-sound.ts";
 import type { PlaybackDecision } from "./watching.ts";
@@ -46,12 +46,12 @@ export function GuestTracksProvider(
   const { fileId, decision, headers, videoRef, ladder } = props;
   const boost = useGuestsBoost(decision, ladder, props.sound);
   const { keeper, onKept } = props.sound;
-  const soundRange = useSoundRangeChoice(
-    decision.preferences.soundRange,
+  const soundRangeMode = useSoundRangeModeChoice(
+    decision.preferences.soundRangeMode,
     (range) => {
-      onKept({ kind: "soundRange", range });
+      onKept({ kind: "soundRangeMode", range });
     },
-    (chosen) => keeper.keep({ soundRange: chosen }),
+    (chosen) => keeper.keep({ soundRangeMode: chosen }),
   );
   const subtitles = useSubtitleChoice({
     fileId,
@@ -85,9 +85,9 @@ export function GuestTracksProvider(
       audio: canSwitch ? audio : { ...audio, tracks: [] },
       level: own.level,
       boost,
-      soundRange,
+      soundRangeMode,
     }),
-    [subtitles, audio, canSwitch, own.level, boost, soundRange],
+    [subtitles, audio, canSwitch, own.level, boost, soundRangeMode],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
 }

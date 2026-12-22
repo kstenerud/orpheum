@@ -28,7 +28,9 @@ describe("a receiver's dynamic range, worked by its cast's remote (D598 §3)", (
     onKept: (() => void) | undefined,
   ): Promise<void> {
     const plain = directDecision();
-    const decision = directDecision({ preferences: { ...plain.preferences, soundRange: "light" } });
+    const decision = directDecision({
+      preferences: { ...plain.preferences, soundRangeMode: "light" },
+    });
     mounted = await mount(
       withServices(
         <SoundPanelContext value={panel}>
@@ -37,7 +39,7 @@ describe("a receiver's dynamic range, worked by its cast's remote (D598 §3)", (
             decision={decision}
             videoRef={createRef<HTMLVideoElement>()}
             askAgain={noAsk}
-            onSoundRangeKept={onKept}
+            onSoundRangeModeKept={onKept}
           >
             {null}
           </OwnFileTracks>
@@ -55,23 +57,23 @@ describe("a receiver's dynamic range, worked by its cast's remote (D598 §3)", (
     const panel = newSoundPanel();
     const askedAgain = vi.fn();
     await tracksOn(panel, heard, askedAgain);
-    expect(panel.read()?.soundRange).toBe("light");
+    expect(panel.read()?.soundRangeMode).toBe("light");
     await act(async () => {
-      panel.choose({ kind: "soundRange", range: "night" });
+      panel.choose({ kind: "soundRangeMode", range: "night" });
       await Promise.resolve();
     });
     await settleUntil(() => askedAgain.mock.calls.length > 0);
     expect(heard).toContainEqual({
       methodAndPath: "PUT /me/preferences",
-      body: { soundRange: "night" },
+      body: { soundRangeMode: "night" },
     });
     expect(askedAgain).toHaveBeenCalledTimes(1);
-    expect(panel.read()?.soundRange).toBe("night");
+    expect(panel.read()?.soundRangeMode).toBe("night");
   });
 
   it("says no range where the page offers none", async () => {
     const panel = newSoundPanel();
     await tracksOn(panel, [], undefined);
-    expect(panel.read()?.soundRange).toBeUndefined();
+    expect(panel.read()?.soundRangeMode).toBeUndefined();
   });
 });

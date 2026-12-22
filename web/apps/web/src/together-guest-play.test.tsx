@@ -156,7 +156,7 @@ describe("the group's film on a guest's Play page (D384 §2)", () => {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
           // The signed-in guest's own sound, sent with their ask (D598 §2).
-          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
         },
         [],
         "token",

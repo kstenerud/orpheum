@@ -8,7 +8,7 @@ import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { dataOrThrow } from "./problem.ts";
 import { putMyPreferences } from "./my-preferences.ts";
 import { useServices, useToken } from "./services.ts";
-import { type SoundRange, soundRanges } from "./own-sound-keeping.ts";
+import { type SoundRangeMode, soundRangeModes } from "./own-sound-keeping.ts";
 
 /**
  * A Watch Together guest's sound (D598 §2): the range it is made at and the dialogue boost, theirs
@@ -16,12 +16,12 @@ import { type SoundRange, soundRanges } from "./own-sound-keeping.ts";
  * GuestSoundKeeper's.
  */
 export interface GuestSound {
-  readonly soundRange: SoundRange;
+  readonly soundRangeMode: SoundRangeMode;
   readonly isDialogueBoostOn: boolean;
 }
 
 /** A guest's sound as they start: the film's own range, no boost, as on a person's own film. */
-const asTheFilmIs: GuestSound = { soundRange: "full", isDialogueBoostOn: false };
+const asTheFilmIs: GuestSound = { soundRangeMode: "full", isDialogueBoostOn: false };
 
 /**
  * Where a guest's sound is kept (D598 §2): read before each ask for the group's film, and changed
@@ -35,7 +35,19 @@ export interface GuestSoundKeeper {
 /** The storage key a guest by link's sound is kept under in their browser (client-keys.ts). */
 export const soundKey = "orpheum.together.sound";
 
-/** A kept value as the object it holds, everything in it; empty where it holds none. */
+/**
+ * The fields D784 renamed in the kept value, by their old names: read once under the old where the
+ * new is absent, and written under the new alone (D783 §7). Removed after one release.
+ */
+const renamedFields: readonly { readonly from: string; readonly to: string }[] = [
+  { from: "soundRange", to: "soundRangeMode" },
+  { from: "castSoundRanges", to: "castSoundRangeModeByDevice" },
+];
+
+/**
+ * A kept value as the object it holds, everything in it, each renamed field under its new name;
+ * empty where it holds none.
+ */
 function keptObjectOf(kept: string | null): object {
   let parsed: unknown;
   try {
@@ -43,16 +55,27 @@ function keptObjectOf(kept: string | null): object {
   } catch {
     return {};
   }
-  return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : {};
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+  const fields = new Map<string, unknown>(Object.entries(parsed));
+  for (const { from, to } of renamedFields) {
+    if (fields.has(from) && !fields.has(to)) {
+      fields.set(to, fields.get(from));
+    }
+    fields.delete(from);
+  }
+  return Object.fromEntries(fields);
 }
 
 /** The sound a kept value says, each part as the film is where the value says none this knows. */
 function soundOf(kept: string | null): GuestSound {
   const keptAs = keptObjectOf(kept);
-  const soundRange: unknown = Reflect.get(keptAs, "soundRange");
+  const soundRangeMode: unknown = Reflect.get(keptAs, "soundRangeMode");
   const isDialogueBoostOn: unknown = Reflect.get(keptAs, "isDialogueBoostOn");
   return {
-    soundRange: soundRanges.find((each) => each === soundRange) ?? asTheFilmIs.soundRange,
+    soundRangeMode:
+      soundRangeModes.find((each) => each === soundRangeMode) ?? asTheFilmIs.soundRangeMode,
     isDialogueBoostOn: isDialogueBoostOn === true,
   };
 }
@@ -75,17 +98,17 @@ export function browserKeptSound(storage: () => StringStorage = browserStorage):
 }
 
 /** The field of the kept value holding a guest by link's Chromecasts' ranges, by their names. */
-const castSoundRangesField = "castSoundRanges";
+const castSoundRangeModeByDeviceField = "castSoundRangeModeByDevice";
 
 /** The ranges kept for a guest by link's Chromecasts, by name, from the kept value's object. */
-function castSoundRangesIn(keptAs: object): Readonly<Record<string, SoundRange>> {
-  const ranges: unknown = Reflect.get(keptAs, castSoundRangesField);
-  const kept: Record<string, SoundRange> = {};
+function castSoundRangeModeByDeviceIn(keptAs: object): Readonly<Record<string, SoundRangeMode>> {
+  const ranges: unknown = Reflect.get(keptAs, castSoundRangeModeByDeviceField);
+  const kept: Record<string, SoundRangeMode> = {};
   if (typeof ranges !== "object" || ranges === null) {
     return kept;
   }
   for (const [name, range] of Object.entries(ranges)) {
-    const known = soundRanges.find((each) => each === range);
+    const known = soundRangeModes.find((each) => each === range);
     if (known !== undefined) {
       kept[name] = known;
     }
@@ -98,23 +121,26 @@ function castSoundRangesIn(keptAs: object): Readonly<Record<string, SoundRange>>
  * browser beside their own sound, by the Chromecast's name, as a signed-in person's is kept by the
  * Chromecast's name (D602 §1); undefined where none was chosen, the film's own then playing.
  */
-export function castSoundRangeKept(
+export function castSoundRangeModeKept(
   name: string,
   storage: () => StringStorage = browserStorage,
-): SoundRange | undefined {
-  const ranges = castSoundRangesIn(keptObjectOf(storage().getItem(soundKey)));
+): SoundRangeMode | undefined {
+  const ranges = castSoundRangeModeByDeviceIn(keptObjectOf(storage().getItem(soundKey)));
   return Object.hasOwn(ranges, name) ? ranges[name] : undefined;
 }
 
-/** Keeps range as the one a guest by link chose for their Chromecast of name (castSoundRangeKept). */
-export function keepCastSoundRange(
+/** Keeps range as the one a guest by link chose for their Chromecast of name (castSoundRangeModeKept). */
+export function keepCastSoundRangeMode(
   name: string,
-  range: SoundRange,
+  range: SoundRangeMode,
   storage: () => StringStorage = browserStorage,
 ): void {
   const kept = keptObjectOf(storage().getItem(soundKey));
-  const ranges = { ...castSoundRangesIn(kept), [name]: range };
-  storage().setItem(soundKey, JSON.stringify({ ...kept, [castSoundRangesField]: ranges }));
+  const ranges = { ...castSoundRangeModeByDeviceIn(kept), [name]: range };
+  storage().setItem(
+    soundKey,
+    JSON.stringify({ ...kept, [castSoundRangeModeByDeviceField]: ranges }),
+  );
 }
 
 /**
@@ -133,7 +159,7 @@ export function preferencesKeptSound(
     read: async () => {
       try {
         const kept = dataOrThrow(await api.GET("/me/preferences"));
-        return { soundRange: kept.soundRange, isDialogueBoostOn: kept.isDialogueBoostOn };
+        return { soundRangeMode: kept.soundRangeMode, isDialogueBoostOn: kept.isDialogueBoostOn };
       } catch {
         isRefused = true;
         return await inBrowser.read();

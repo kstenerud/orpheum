@@ -30,9 +30,9 @@ type Stream struct {
 	AudioTrackIndex int
 	// IsBoosted is whether a StreamSound is the track's mix with the dialogue boost (D217 §3).
 	IsBoosted bool
-	// SoundRange is the range a StreamSound is made at: the full range, the zero value, or narrowed,
+	// SoundRangeMode is the range a StreamSound is made at: the full range, the zero value, or narrowed,
 	// at light compression or night mode (D336 §2, §5). A store of its own.
-	SoundRange nodeproto.SoundRange
+	SoundRangeMode nodeproto.SoundRangeMode
 	// SoundKbps is a StreamSound's AAC bit rate: chunkSoundKbps, part of its name so a change makes
 	// a store of its own.
 	SoundKbps int
@@ -70,8 +70,8 @@ func (stream Stream) Name() string {
 		if stream.IsBoosted {
 			name += "-boost"
 		}
-		if stream.SoundRange != nodeproto.SoundRangeFull {
-			name += "-" + string(stream.SoundRange)
+		if stream.SoundRangeMode != nodeproto.SoundRangeModeFull {
+			name += "-" + string(stream.SoundRangeMode)
 		}
 		name += "-" + strconv.Itoa(stream.SoundKbps) + "k"
 		switch {
@@ -134,7 +134,7 @@ func StreamNamed(name string) (Stream, bool) {
 // range, its rate and whether it is unlevelled. A sound made at a narrowed range is never at its
 // track's own level, as no sound of its playback plays copied (offerOf).
 func soundAtRangeNamed(
-	trackName string, isBoosted bool, soundRange, kbpsName string, isUnlevelled bool,
+	trackName string, isBoosted bool, soundRangeMode, kbpsName string, isUnlevelled bool,
 ) (Stream, bool) {
 	track, trackErr := strconv.Atoi(trackName)
 	kbps, kbpsErr := strconv.Atoi(kbpsName)
@@ -143,7 +143,7 @@ func soundAtRangeNamed(
 	}
 	return Stream{
 		Kind: nodeproto.StreamSound, AudioTrackIndex: track, IsBoosted: isBoosted,
-		SoundRange: nodeproto.SoundRange(soundRange), SoundKbps: kbps, IsUnlevelled: isUnlevelled,
+		SoundRangeMode: nodeproto.SoundRangeMode(soundRangeMode), SoundKbps: kbps, IsUnlevelled: isUnlevelled,
 	}, true
 }
 

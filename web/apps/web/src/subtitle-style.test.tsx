@@ -91,7 +91,7 @@ function preferencesWith(
     subtitleOffsetMs: 0,
     isDialogueBoostOn: false,
     isAutoplayOn: true,
-    soundRange: "full",
+    soundRangeMode: "full",
     ...(subtitleChoice === undefined ? {} : { subtitleChoice }),
     ...(subtitleStyle === undefined ? {} : { subtitleStyle }),
   };

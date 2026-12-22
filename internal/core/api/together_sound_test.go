@@ -42,8 +42,8 @@ func TestTogetherPlayback_AGuestChoosesTheirSoundsRangeAndBoost(t *testing.T) {
 	}{
 		{name: "neither said", want: rangeDecision{Delivery: "direct"}, atRange: "full"},
 		{
-			name: "night mode", sound: map[string]any{"soundRange": "night"},
-			want: rangeDecision{Delivery: "hls", NotDirectReasons: []string{"soundRange"}}, atRange: "night",
+			name: "night mode", sound: map[string]any{"soundRangeMode": "night"},
+			want: rangeDecision{Delivery: "hls", NotDirectReasons: []string{"soundRangeMode"}}, atRange: "night",
 		},
 		{
 			name: "the boost", sound: map[string]any{"isDialogueBoostOn": true},
@@ -57,11 +57,11 @@ func TestTogetherPlayback_AGuestChoosesTheirSoundsRangeAndBoost(t *testing.T) {
 			t.Fatalf("%s: POST /together/playback = %d %s", each.name, answer.status, answer.body)
 		}
 		if got.Delivery != each.want.Delivery || !slices.Equal(got.NotDirectReasons, each.want.NotDirectReasons) ||
-			got.Preferences.SoundRange != each.atRange {
+			got.Preferences.SoundRangeMode != each.atRange {
 			t.Errorf("%s: %+v; want %+v at %q", each.name, got, each.want, each.atRange)
 		}
 	}
-	if status := ask(map[string]any{"soundRange": "loud"}).status; status != http.StatusUnprocessableEntity {
+	if status := ask(map[string]any{"soundRangeMode": "loud"}).status; status != http.StatusUnprocessableEntity {
 		t.Errorf("an unknown range: %d; want 422", status)
 	}
 }

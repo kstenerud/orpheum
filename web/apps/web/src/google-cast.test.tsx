@@ -777,7 +777,7 @@ describe("a Watch Together guest by link's Chromecast (D518)", () => {
       const opening = openGuestReceiverBy(ways, {
         locator: "the-memberships-locator",
         showsLog: false,
-        soundRangeFor: (name) => {
+        soundRangeModeFor: (name) => {
           named.push(name);
           return kept;
         },
@@ -790,9 +790,9 @@ describe("a Watch Together guest by link's Chromecast (D518)", () => {
       expect(named).toEqual(["Living room TV"]);
       const handed = device.sent[0]?.[1];
       if (kept === undefined) {
-        expect(handed).not.toHaveProperty("soundRange");
+        expect(handed).not.toHaveProperty("soundRangeMode");
       } else {
-        expect(handed).toMatchObject({ type: "guest", grant, soundRange: kept });
+        expect(handed).toMatchObject({ type: "guest", grant, soundRangeMode: kept });
       }
       vi.unstubAllGlobals();
     }

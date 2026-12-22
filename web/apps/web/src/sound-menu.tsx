@@ -11,7 +11,7 @@ import { ListEntry, ListNote, ListOption } from "./list-box.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { BoostBox } from "./sound.tsx";
 import type { FileOffsetOf } from "./sound-delay.tsx";
-import { soundRanges, type SoundRangeState } from "./own-sound-keeping.ts";
+import { soundRangeModes, type SoundRangeModeState } from "./own-sound-keeping.ts";
 import type { PlayerTracks } from "./player-tracks-context.ts";
 
 /** What 🔊's file timing starts from, where the page plays a film of its own (D537). */
@@ -25,7 +25,7 @@ export interface SoundMenuTiming {
 /** What of 🔊's Sound rows a player has (soundRowsOf), each undefined where it has none. */
 export interface SoundRowsShown {
   readonly boost: PlayerTracks["boost"];
-  readonly soundRange: PlayerTracks["soundRange"];
+  readonly soundRangeMode: PlayerTracks["soundRangeMode"];
   /** The file's timing, an admin's alone (D754 §3). */
   readonly fileTiming:
     { readonly deviceInitialMs: number; readonly file: FileOffsetOf } | undefined;
@@ -42,15 +42,15 @@ export function soundRowsOf(
   isAdmin: boolean,
   timing: SoundMenuTiming | undefined,
 ): SoundRowsShown | undefined {
-  const { boost, soundRange } = tracks;
+  const { boost, soundRangeMode } = tracks;
   const file = timing?.file;
   const fileTiming =
     isAdmin && timing !== undefined && file !== undefined
       ? { deviceInitialMs: timing.deviceInitialMs, file }
       : undefined;
-  return boost === undefined && soundRange === undefined && fileTiming === undefined
+  return boost === undefined && soundRangeMode === undefined && fileTiming === undefined
     ? undefined
-    : { boost, soundRange, fileTiming };
+    : { boost, soundRangeMode, fileTiming };
 }
 
 /**
@@ -64,7 +64,7 @@ export function SoundRows(props: {
   readonly rows: SoundRowsShown;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
 }): JSX.Element {
-  const { boost, soundRange, fileTiming } = props.rows;
+  const { boost, soundRangeMode, fileTiming } = props.rows;
   return (
     <>
       {boost === undefined ? null : (
@@ -72,7 +72,7 @@ export function SoundRows(props: {
           <BoostBox state={boost} />
         </ListEntry>
       )}
-      {soundRange === undefined ? null : <SoundRangeEntries state={soundRange} />}
+      {soundRangeMode === undefined ? null : <SoundRangeModeEntries state={soundRangeMode} />}
       {fileTiming === undefined ? null : (
         <>
           <SoundTimingHeading />
@@ -92,21 +92,21 @@ export function SoundRows(props: {
  * and what failed in keeping the last one chosen; a cast's remote's too, over its receiver's range
  * (D598 §3). A range chosen closes 🔊, as any choice closes its pop-up.
  */
-export function SoundRangeEntries(props: { readonly state: SoundRangeState }): JSX.Element {
+export function SoundRangeModeEntries(props: { readonly state: SoundRangeModeState }): JSX.Element {
   const { t } = useTranslation();
   const { current, choose, problem } = props.state;
   return (
     <>
-      <SoundHeading text={t("play.soundRange.menu")} />
-      {soundRanges.map((soundRange) => (
+      <SoundHeading text={t("play.soundRangeMode.menu")} />
+      {soundRangeModes.map((soundRangeMode) => (
         <ListOption
-          key={soundRange}
-          isCurrent={soundRange === current}
+          key={soundRangeMode}
+          isCurrent={soundRangeMode === current}
           onChoose={() => {
-            choose(soundRange);
+            choose(soundRangeMode);
           }}
         >
-          {t(`play.soundRange.${soundRange}`)}
+          {t(`play.soundRangeMode.${soundRangeMode}`)}
         </ListOption>
       ))}
       {problem === undefined ? null : (

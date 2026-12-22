@@ -322,7 +322,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         body: {
           playableFormats: services.playableFormats(),
           // A guest who kept no sound of their own (D598 §2), at its paused group (D628 §4).
-          ...{ soundRange: "full", isDialogueBoostOn: false, startPointMs: 2_472_000 },
+          ...{ soundRangeMode: "full", isDialogueBoostOn: false, startPointMs: 2_472_000 },
           ...soloStartWindow,
         },
       },

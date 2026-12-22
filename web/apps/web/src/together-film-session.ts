@@ -167,7 +167,7 @@ function openGroupFilmSession(
     ask: {
       kind: "group",
       credential: asked.credential,
-      soundRange: asked.sound.soundRange,
+      soundRangeMode: asked.sound.soundRangeMode,
       isDialogueBoostOn: asked.sound.isDialogueBoostOn,
       start: () => {
         lastStart = startOf();

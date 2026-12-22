@@ -289,9 +289,9 @@ var wireShapeByVersion = map[int]string{
 	// 97: a run of chunks names the playback whose ask queued it, for the node's line of each chunk
 	// (D761 §4): a node of 96 would drop it.
 	97: "42e91d43ffa5778e826da0028e403964bbebe4c32dffee8ba5d13349dc92bba9",
-	// 98: an instant held as a number is named …AtMs, and a place in the film …PositionMs (D783): a
-	// node of 97 would read none of them.
-	98: "9aa4d71a1f7406009c8b0b634e8bb39cdf204630ac54f8aa22399dfe2eac4239",
+	// 98: an instant held as a number is named …AtMs, and a place in the film …PositionMs (D783); a
+	// chunk's sound range is its soundRangeMode (D784 §4): a node of 97 would read none of them.
+	98: "d815e2cb1e457424080eeefbdf66c70ac315eca658125e862693f7e97daab311",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

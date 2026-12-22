@@ -71,20 +71,20 @@ export interface PlaybackSound {
   readonly audioTracks: readonly SoundTrack[];
   readonly soundOffsetMs?: number | undefined;
   readonly channels?: readonly SoundChannel[] | undefined;
-  readonly soundRange?: PlayerSoundRange | undefined;
+  readonly soundRangeMode?: PlayerSoundRangeMode | undefined;
 }
 
 /**
  * The range a device plays sound at (D336 §2, §5): the film's own, light compression or night
  * mode, as the core's preferences name them.
  */
-export type PlayerSoundRange = "full" | "light" | "night";
+export type PlayerSoundRangeMode = "full" | "light" | "night";
 
-const playerSoundRanges: readonly PlayerSoundRange[] = ["full", "light", "night"];
+const playerSoundRangeModes: readonly PlayerSoundRangeMode[] = ["full", "light", "night"];
 
 /** A range as a page's own store says it, or undefined where it names none a device plays at. */
-export function playerSoundRangeIn(value: unknown): PlayerSoundRange | undefined {
-  return playerSoundRanges.find((range) => range === value);
+export function playerSoundRangeModeIn(value: unknown): PlayerSoundRangeMode | undefined {
+  return playerSoundRangeModes.find((range) => range === value);
 }
 
 /**
@@ -112,7 +112,7 @@ const soundTrackSchema: GenericSchema<unknown, SoundTrack> = object({
 /**
  * A roster device's sound, as the server's PlaybackSound sends it: isBoostOn a pointer, absent for no
  * boost to switch, and soundOffsetMs one, absent for no move offered; audioStreamId, audioTracks,
- * channels and soundRange omitted where zero or empty (omitempty).
+ * channels and soundRangeMode omitted where zero or empty (omitempty).
  */
 export const playbackSoundSchema: GenericSchema<unknown, PlaybackSound> = object({
   isBoostOn: optional(boolean()),
@@ -120,7 +120,7 @@ export const playbackSoundSchema: GenericSchema<unknown, PlaybackSound> = object
   audioTracks: optional(array(soundTrackSchema), () => []),
   soundOffsetMs: optional(number()),
   channels: optional(array(object(soundChannelFields))),
-  soundRange: optional(picklist(playerSoundRanges)),
+  soundRangeMode: optional(picklist(playerSoundRangeModes)),
 });
 
 /**
@@ -132,7 +132,7 @@ export const soundChoiceSchema: GenericSchema<unknown, SoundChoice> = variant("k
   object({ kind: literal("boost"), isOn: optional(boolean(), false) }),
   object({ kind: literal("audioTrack"), streamId: pipe(number(), minValue(1)) }),
   object({ kind: literal("soundOffset"), ms: optional(number(), 0) }),
-  object({ kind: literal("soundRange"), range: picklist(playerSoundRanges) }),
+  object({ kind: literal("soundRangeMode"), range: picklist(playerSoundRangeModes) }),
   object({ kind: literal("channel"), ...soundChannelFields }),
 ]);
 
@@ -142,7 +142,7 @@ export type SoundChoice =
   | { readonly kind: "audioTrack"; readonly streamId: number }
   | { readonly kind: "soundOffset"; readonly ms: number }
   /** The range the device plays sound at, kept as its own; its film is asked for again (D598 §3). */
-  | { readonly kind: "soundRange"; readonly range: PlayerSoundRange }
+  | { readonly kind: "soundRangeMode"; readonly range: PlayerSoundRangeMode }
   | ({ readonly kind: "channel" } & SoundChannel);
 
 /** A track as a player sends it: its language and title cut to the server's bounds. */
@@ -169,6 +169,6 @@ export function wireSound(sound: PlaybackSound): PlaybackSound {
     ...(sound.channels === undefined || sound.channels.length === 0
       ? {}
       : { channels: sound.channels }),
-    ...(sound.soundRange === undefined ? {} : { soundRange: sound.soundRange }),
+    ...(sound.soundRangeMode === undefined ? {} : { soundRangeMode: sound.soundRangeMode }),
   };
 }

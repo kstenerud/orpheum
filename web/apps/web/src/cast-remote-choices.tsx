@@ -4,7 +4,7 @@ import "./play-words.ts";
 import "./cast-words.ts";
 
 import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
-import type { PlaybackSound, PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlaybackSound, PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
 import type {
   CarriesPictureChoices,
@@ -27,7 +27,7 @@ import {
 } from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
 import { peopleOf, useSessionVoice } from "./session-voice.ts";
-import { SoundRangeEntries, SoundTimingHeading } from "./sound-menu.tsx";
+import { SoundRangeModeEntries, SoundTimingHeading } from "./sound-menu.tsx";
 import { VolumeEntries } from "./volume-row.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
 import { useAsPressed } from "./as-pressed.ts";
@@ -332,7 +332,7 @@ function ReceiverSoundRows(props: {
           />
         </ListEntry>
       )}
-      <ReceiverSoundRange sound={sound} connection={connection} />
+      <ReceiverSoundRangeMode sound={sound} connection={connection} />
       <ReceiverSoundTiming sound={sound} connection={connection} />
     </>
   );
@@ -342,28 +342,28 @@ function ReceiverSoundRows(props: {
 function hasSoundChoices(sound: PlaybackSound): boolean {
   return (
     sound.isBoostOn !== undefined ||
-    sound.soundRange !== undefined ||
+    sound.soundRangeMode !== undefined ||
     sound.soundOffsetMs !== undefined
   );
 }
 
 /** 🔊's Dynamic range on the remote, where the receiver says its device's (D598 §3). */
-function ReceiverSoundRange(props: {
+function ReceiverSoundRangeMode(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
 }): JSX.Element | null {
   const { sound, connection } = props;
-  if (sound.soundRange === undefined) {
+  if (sound.soundRangeMode === undefined) {
     return null;
   }
   const state = {
-    current: sound.soundRange,
-    choose: (range: PlayerSoundRange) => {
-      connection.chooseSound({ kind: "soundRange", range });
+    current: sound.soundRangeMode,
+    choose: (range: PlayerSoundRangeMode) => {
+      connection.chooseSound({ kind: "soundRangeMode", range });
     },
     problem: undefined,
   };
-  return <SoundRangeEntries state={state} />;
+  return <SoundRangeModeEntries state={state} />;
 }
 
 /** 🔊's Sound timing on the remote: That device's timing, where the receiver says one. */

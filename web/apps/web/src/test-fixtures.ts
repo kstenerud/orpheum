@@ -32,7 +32,7 @@ export function directDecision(changes: Partial<PlaybackDecision> = {}): Playbac
       subtitleOffsetMs: 0,
       isDialogueBoostOn: false,
       isAutoplayOn: true,
-      soundRange: "full",
+      soundRangeMode: "full",
     },
     resumePositionMs: 0,
     mediaToken: "t",

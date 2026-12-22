@@ -50,7 +50,7 @@ function signedIn(subtitleStyle?: "automatic" | "simple" | "full"): Me {
       isDialogueBoostOn: false,
       limitedNetworkCapKbps: 1296,
       isAutoplayOn: true,
-      soundRange: "full",
+      soundRangeMode: "full",
       leftOutOfHomeLibraryIds: [],
       libraryOrder: { libraryIds: [], favoriteCount: 0 },
       ...(subtitleStyle === undefined ? {} : { subtitleStyle }),

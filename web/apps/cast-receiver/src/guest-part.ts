@@ -9,7 +9,7 @@ import {
   type playChunked,
 } from "@orpheum/player";
 import type { Api } from "@orpheum/sdk/client";
-import type { PlaybackSound, PlayerSoundRange, SoundChoice } from "@orpheum/sdk/playback-sound";
+import type { PlaybackSound, PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
 import { failureText, reportFailure } from "@orpheum/sdk/problem";
 import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
 import type { TogetherEndReason } from "@orpheum/sdk/together";
@@ -74,7 +74,7 @@ export interface GuestPartOptions {
   readonly video: HTMLVideoElement;
   readonly note: (line: string) => void;
   /** The range the guest keeps for this Chromecast, handed with the grant; the film's own where none. */
-  readonly soundRange?: PlayerSoundRange | undefined;
+  readonly soundRangeMode?: PlayerSoundRangeMode | undefined;
   /** Starts a film on the video: the player's, a test's stand-in where given. */
   readonly startsFilm?: typeof playChunked | undefined;
   /** Called once, as the session first welcomes it: the device it is there. */
@@ -104,8 +104,8 @@ const leadsNothing = { canPlayPause: false, canSeek: false, canNext: false } as 
  * The sound a guest's Chromecast says (D598 §3): the range its film was made at, alone, where the
  * core said one; no track, nothing else its remote could choose.
  */
-function rangeAlone(soundRange: PlayerSoundRange | undefined): PlaybackSound | undefined {
-  return soundRange === undefined ? undefined : { audioTracks: [], soundRange };
+function rangeAlone(soundRangeMode: PlayerSoundRangeMode | undefined): PlaybackSound | undefined {
+  return soundRangeMode === undefined ? undefined : { audioTracks: [], soundRangeMode };
 }
 
 /** Where the group is in its film now, as its session last told it, in milliseconds. */
@@ -127,13 +127,13 @@ export class GuestPart {
   /** The group's film it plays, 0 for none. */
   private playingFileId = 0;
   /** The range the film playing was made at, as the core said it. */
-  private playingRange: PlayerSoundRange | undefined;
+  private playingRange: PlayerSoundRangeMode | undefined;
   /** The range it asks for, the guest's for it; the film's own where none was chosen. */
-  private soundRange: PlayerSoundRange | undefined;
+  private soundRangeMode: PlayerSoundRangeMode | undefined;
   private isWelcomed = false;
 
   constructor(private readonly options: GuestPartOptions) {
-    this.soundRange = options.soundRange;
+    this.soundRangeMode = options.soundRangeMode;
   }
 
   /** Takes the guest's part in their session; returns the letting go of it. */
@@ -196,10 +196,10 @@ export class GuestPart {
    * for the group's film again at it; it says nothing else, so no remote sends anything else.
    */
   private chosen(together: TogetherConnection, choice: SoundChoice): void {
-    if (choice.kind !== "soundRange" || together !== this.together) {
+    if (choice.kind !== "soundRangeMode" || together !== this.together) {
       return;
     }
-    this.soundRange = choice.range;
+    this.soundRangeMode = choice.range;
     if (this.playingFileId === 0 || choice.range === this.playingRange) {
       return;
     }
@@ -218,7 +218,7 @@ export class GuestPart {
     }
     const session = openPlaybackSession({
       api,
-      ask: { kind: "group", credential, soundRange: this.soundRange },
+      ask: { kind: "group", credential, soundRangeMode: this.soundRangeMode },
       formats: receiverFormats(),
       media: { authorization: `Bearer ${credential}`, fetch: reached.fetch },
       rules: guestRules,
@@ -243,8 +243,8 @@ export class GuestPart {
   private sessionIs(together: GuestsSession, fileId: number, state: PlaybackState): void {
     const { video, note } = this.options;
     if (state.phase === "playing") {
-      const soundRange = state.decision.preferences.soundRange;
-      this.playingRange = soundRange;
+      const soundRangeMode = state.decision.preferences.soundRangeMode;
+      this.playingRange = soundRangeMode;
       const picture = this.showPicture(together, state.decision);
       this.stopFollowing?.();
       this.stopFollowing = followGroup(video, together, {
@@ -253,7 +253,7 @@ export class GuestPart {
         monotonicMs: () => performance.now(),
         // Said for its remote's Dynamic range (D598 §3): the roster carries a report with a delivery.
         delivery: deliveryOf(state.decision),
-        readSound: () => rangeAlone(soundRange),
+        readSound: () => rangeAlone(soundRangeMode),
         readPicture: picture.read,
       });
     } else if (state.phase === "failed") {

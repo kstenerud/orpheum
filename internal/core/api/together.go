@@ -135,8 +135,8 @@ type ViewerPlaybackInput struct {
 	AuthorizationHeader
 	Body struct {
 		PlayableFormats   PlayableFormatsBody `json:"playableFormats"`
-		SoundRange        string              `doc:"The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
-		IsDialogueBoostOn bool                `doc:"Whether the viewer plays with the dialogue boost; off where left out (D598 §2)" json:"isDialogueBoostOn,omitempty" required:"false"`                                                            //nolint:lll // one struct tag
+		SoundRangeMode    string              `doc:"The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)" enum:"full,light,night" json:"soundRangeMode,omitempty" required:"false"` //nolint:lll // one struct tag
+		IsDialogueBoostOn bool                `doc:"Whether the viewer plays with the dialogue boost; off where left out (D598 §2)" json:"isDialogueBoostOn,omitempty" required:"false"`                                                                //nolint:lll // one struct tag
 
 		// A viewer's start asks a point ahead of its group and a window around it (D628 §4).
 		StartPointBody
@@ -147,11 +147,11 @@ type ViewerPlaybackInput struct {
 
 // viewersSound is the sound a viewer asks for (D598 §2): the full range where they say none.
 func (input *ViewerPlaybackInput) viewersSound() *playback.ViewersSound {
-	soundRange := preferences.SoundRangeFull
-	if input.Body.SoundRange != "" {
-		soundRange = preferences.SoundRange(input.Body.SoundRange)
+	soundRangeMode := preferences.SoundRangeModeFull
+	if input.Body.SoundRangeMode != "" {
+		soundRangeMode = preferences.SoundRangeMode(input.Body.SoundRangeMode)
 	}
-	return &playback.ViewersSound{SoundRange: soundRange, IsDialogueBoostOn: input.Body.IsDialogueBoostOn}
+	return &playback.ViewersSound{SoundRangeMode: soundRangeMode, IsDialogueBoostOn: input.Body.IsDialogueBoostOn}
 }
 
 // ViewerPlaybackOutput is the decision, as POST /playback answers, and the viewer cookie, which

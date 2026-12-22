@@ -253,18 +253,21 @@ func TestTracks_AFilmOfPixelsNotSquareStatesEachPictureAtTheShapeItIsShown(t *te
 func TestOwnSoundTracksAt_ANarrowedRangePlaysNoTrackCopied(t *testing.T) {
 	t.Parallel()
 	formats := decide.PlayableFormats{AudioCodecs: []decide.Audio{decide.AACStereo, decide.EAC3}}
-	if got := ownSoundTracksAt(scopeFilm(), formats, preferences.SoundRangeFull); !reflect.DeepEqual(got, []int{0}) {
+	got := ownSoundTracksAt(scopeFilm(), formats, preferences.SoundRangeModeFull)
+	if !reflect.DeepEqual(got, []int{0}) {
 		t.Errorf("at the full range: %v; want track 0 copied", got)
 	}
-	for soundRange, want := range map[preferences.SoundRange]nodeproto.SoundRange{
-		preferences.SoundRangeFull: nodeproto.SoundRangeFull, preferences.SoundRangeLight: nodeproto.SoundRangeLight,
-		preferences.SoundRangeNight: nodeproto.SoundRangeNight,
+	for soundRangeMode, want := range map[preferences.SoundRangeMode]nodeproto.SoundRangeMode{
+		preferences.SoundRangeModeFull:  nodeproto.SoundRangeModeFull,
+		preferences.SoundRangeModeLight: nodeproto.SoundRangeModeLight,
+		preferences.SoundRangeModeNight: nodeproto.SoundRangeModeNight,
 	} {
-		if soundRange != preferences.SoundRangeFull && ownSoundTracksAt(scopeFilm(), formats, soundRange) != nil {
-			t.Errorf("at range %q: a track copied; want none", soundRange)
+		isNarrowed := soundRangeMode != preferences.SoundRangeModeFull
+		if isNarrowed && ownSoundTracksAt(scopeFilm(), formats, soundRangeMode) != nil {
+			t.Errorf("at range %q: a track copied; want none", soundRangeMode)
 		}
-		if got := nodeSoundRange(soundRange); got != want {
-			t.Errorf("range %q is the node's %q; want %q", soundRange, got, want)
+		if got := nodeSoundRangeMode(soundRangeMode); got != want {
+			t.Errorf("range %q is the node's %q; want %q", soundRangeMode, got, want)
 		}
 	}
 }

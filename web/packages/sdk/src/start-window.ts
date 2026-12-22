@@ -120,7 +120,7 @@ const causeOfAsk: Readonly<Record<StartCause, StartWindowCause>> = {
   originalChosen: "restartMidPlay",
   linkCarriesOriginal: "restartMidPlay",
   boostChosen: "restartMidPlay",
-  soundRangeChosen: "restartMidPlay",
+  soundRangeModeChosen: "restartMidPlay",
   raiseWanted: "restartMidPlay",
   dataCapStarted: "restartMidPlay",
   castTakenBack: "restartMidPlay",

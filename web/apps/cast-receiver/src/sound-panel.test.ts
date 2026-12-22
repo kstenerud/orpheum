@@ -146,7 +146,7 @@ describe("a Chromecast's dynamic range, as its cast's remote works it (D598 §3)
     const plain = twoTracks({ isDialogueBoostOn: false });
     const decision = {
       ...plain,
-      preferences: { ...plain.preferences, soundRange: "light" },
+      preferences: { ...plain.preferences, soundRangeMode: "light" },
     } as unknown as SoundDecision;
     return new ReceiverSoundPanel(decision, {
       video: document.createElement("video"),
@@ -158,14 +158,14 @@ describe("a Chromecast's dynamic range, as its cast's remote works it (D598 §3)
   it("says the range the film plays at, and asks for it again at another range chosen, the sender having kept it", () => {
     const askAgain = vi.fn();
     const panel = atRange(askAgain);
-    expect(panel.read()?.soundRange).toBe("light");
-    panel.choose({ kind: "soundRange", range: "light" });
+    expect(panel.read()?.soundRangeMode).toBe("light");
+    panel.choose({ kind: "soundRangeMode", range: "light" });
     expect(askAgain).not.toHaveBeenCalled();
-    panel.choose({ kind: "soundRange", range: "night" });
+    panel.choose({ kind: "soundRangeMode", range: "night" });
     expect(askAgain).toHaveBeenCalledTimes(1);
   });
 
   it("says no range where it cannot ask for the film again", () => {
-    expect(atRange(undefined).read()?.soundRange).toBeUndefined();
+    expect(atRange(undefined).read()?.soundRangeMode).toBeUndefined();
   });
 });

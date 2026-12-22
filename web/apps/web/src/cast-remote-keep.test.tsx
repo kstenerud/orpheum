@@ -139,7 +139,7 @@ function SendsNight(props: {
 }): JSX.Element | null {
   const kept = useKeptByTheSender(props.connection, props.sending).connection;
   useEffect(() => {
-    kept?.chooseSound({ kind: "soundRange", range: "night" });
+    kept?.chooseSound({ kind: "soundRangeMode", range: "night" });
   }, [kept]);
   return null;
 }
@@ -164,7 +164,7 @@ describe("a cast's remote keeping a guest receiver's dynamic range (D598 §3)", 
     await settleUntil(() => heardBefore.length === 1);
     const keptForTheReceiver = {
       methodAndPath: "PUT /me/devices/2",
-      body: { soundRange: "night" },
+      body: { soundRangeMode: "night" },
     };
     expect(heard).toEqual([keptForTheReceiver]);
     expect(heardBefore).toEqual([[keptForTheReceiver]]);

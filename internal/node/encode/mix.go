@@ -39,7 +39,7 @@ func MixFilter(track nodeproto.SoundTrack, isBoosted bool) string {
 	}
 }
 
-// The compressors that narrow a sound's range (nodeproto.SoundRange). Neither D336 nor
+// The compressors that narrow a sound's range (nodeproto.SoundRangeMode). Neither D336 nor
 // audio-presentation.md sets their numbers, so these are the lead's conservative choice, not the
 // owner's, until a listening test on a television sets them, as the boost's gain waits for one.
 // FFmpeg's acompressor is a plain feed-forward compressor: it looks at no sample ahead, so it delays
@@ -63,13 +63,13 @@ const (
 // RangeFilter is what follows a sound's mix (MixFilter) to make it at its range: nothing at its full
 // range, so its filters are what they were before the range was made; else its range's compressor,
 // a filter of its own after a comma (D336 §2, §5).
-func RangeFilter(soundRange nodeproto.SoundRange) string {
-	switch soundRange {
-	case nodeproto.SoundRangeLight:
+func RangeFilter(soundRangeMode nodeproto.SoundRangeMode) string {
+	switch soundRangeMode {
+	case nodeproto.SoundRangeModeLight:
 		return "," + lightCompression
-	case nodeproto.SoundRangeNight:
+	case nodeproto.SoundRangeModeNight:
 		return "," + nightCompression
-	case nodeproto.SoundRangeFull:
+	case nodeproto.SoundRangeModeFull:
 	}
 	return ""
 }

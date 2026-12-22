@@ -915,7 +915,7 @@
             "minimum": -2000,
             "type": "integer"
           },
-          "soundRange": {
+          "soundRangeMode": {
             "description": "The range the device plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
               "full",
@@ -5046,7 +5046,7 @@
             "minimum": 0,
             "type": "integer"
           },
-          "soundRange": {
+          "soundRangeMode": {
             "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
               "full",
@@ -5068,7 +5068,7 @@
         "required": [
           "isDialogueBoostOn",
           "isAutoplayOn",
-          "soundRange",
+          "soundRangeMode",
           "leftOutOfHomeLibraryIds",
           "libraryOrder",
           "limitedNetworkCapKbps"
@@ -6242,7 +6242,7 @@
           "isDialogueBoostOn": {
             "type": "boolean"
           },
-          "soundRange": {
+          "soundRangeMode": {
             "description": "The range the device plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
               "full",
@@ -6273,7 +6273,7 @@
           "subtitleOffsetMs",
           "isDialogueBoostOn",
           "isAutoplayOn",
-          "soundRange"
+          "soundRangeMode"
         ],
         "type": "object"
       },
@@ -9035,7 +9035,7 @@
             "minimum": 0,
             "type": "integer"
           },
-          "soundRange": {
+          "soundRangeMode": {
             "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
             "enum": [
               "full",
@@ -9645,7 +9645,7 @@
               "originalChosen",
               "linkCarriesOriginal",
               "boostChosen",
-              "soundRangeChosen",
+              "soundRangeModeChosen",
               "raiseWanted",
               "dataCapStarted",
               "playbackGone",
@@ -9782,7 +9782,7 @@
                 "audioTiming",
                 "bandwidth",
                 "dialogueBoost",
-                "soundRange",
+                "soundRangeMode",
                 "levellingRaise",
                 "audioTrack",
                 "userChoice"
@@ -11843,7 +11843,7 @@
           "playableFormats": {
             "$ref": "#/components/schemas/PlayableFormatsBody"
           },
-          "soundRange": {
+          "soundRangeMode": {
             "description": "The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)",
             "enum": [
               "full",

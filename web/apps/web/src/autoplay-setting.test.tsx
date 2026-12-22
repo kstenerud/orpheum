@@ -32,7 +32,7 @@ function signedIn(isAutoplayOn: boolean): Me {
       isDialogueBoostOn: false,
       limitedNetworkCapKbps: 1296,
       isAutoplayOn,
-      soundRange: "full",
+      soundRangeMode: "full",
       leftOutOfHomeLibraryIds: [],
       libraryOrder: { libraryIds: [], favoriteCount: 0 },
     },

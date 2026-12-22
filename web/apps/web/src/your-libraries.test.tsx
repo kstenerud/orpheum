@@ -44,7 +44,7 @@ const signedIn: Me = {
     isDialogueBoostOn: false,
     limitedNetworkCapKbps: 1296,
     isAutoplayOn: true,
-    soundRange: "full" as const,
+    soundRangeMode: "full" as const,
     leftOutOfHomeLibraryIds: [3],
     libraryOrder: { libraryIds: [2, 1, 3, 4], favoriteCount: 2 },
   },

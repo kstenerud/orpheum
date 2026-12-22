@@ -115,7 +115,7 @@ function asksForTheOriginal(cause: OwnAskCause): boolean {
  */
 export type ViewersSound = Pick<
   components["schemas"]["ViewerPlaybackInputBody"],
-  "soundRange" | "isDialogueBoostOn"
+  "soundRangeMode" | "isDialogueBoostOn"
 >;
 
 /**

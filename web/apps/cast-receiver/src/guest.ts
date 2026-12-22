@@ -2,7 +2,7 @@
 
 import { createApi, type Api } from "@orpheum/sdk/client";
 import { targetOfGuestGrant, type HeldSession } from "@orpheum/sdk/core-target";
-import { playerSoundRangeIn, type PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import { playerSoundRangeModeIn, type PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import { dataOrThrow, failureText, reportFailure } from "@orpheum/sdk/problem";
 import { waitMs } from "@orpheum/sdk/wait-ms";
 
@@ -34,7 +34,7 @@ export interface GuestRequest {
   readonly grant: string;
   readonly reach: CoreReach;
   readonly showsLog: boolean;
-  readonly soundRange?: PlayerSoundRange | undefined;
+  readonly soundRangeMode?: PlayerSoundRangeMode | undefined;
 }
 
 /** A sender's message as a cast under a grant, or undefined for anything else. */
@@ -46,9 +46,9 @@ export function guestRequestOf(message: unknown): GuestRequest | undefined {
   const grant: unknown = Reflect.get(message, "grant");
   const reach = coreReachOf(Reflect.get(message, "reach"));
   const showsLog = Reflect.get(message, "showsLog") === true;
-  const soundRange = playerSoundRangeIn(Reflect.get(message, "soundRange"));
+  const soundRangeMode = playerSoundRangeModeIn(Reflect.get(message, "soundRangeMode"));
   return type === "guest" && typeof grant === "string" && grant !== "" && reach !== undefined
-    ? { grant, reach, showsLog, ...(soundRange === undefined ? {} : { soundRange }) }
+    ? { grant, reach, showsLog, ...(soundRangeMode === undefined ? {} : { soundRangeMode }) }
     : undefined;
 }
 
@@ -162,7 +162,10 @@ export async function castAsGuest(
       // Its later offers are proven by the membership's credential, under its own locator.
       traded = { core, token: session.membershipCredential, locator: session.locator };
       const credential = session.membershipCredential;
-      return takeGuestsPart({ api, credential, reached, soundRange: request.soundRange }, steps);
+      return takeGuestsPart(
+        { api, credential, reached, soundRangeMode: request.soundRangeMode },
+        steps,
+      );
     }
     const { token, deviceId } = session;
     if (token === undefined || deviceId === undefined) {
@@ -265,11 +268,11 @@ function takePersonsDevice(
 function takeGuestsPart(
   way: TradedWay & {
     readonly credential: string;
-    readonly soundRange: PlayerSoundRange | undefined;
+    readonly soundRangeMode: PlayerSoundRangeMode | undefined;
   },
   steps: GuestSteps,
 ): () => void {
-  const { api, credential, reached, soundRange } = way;
+  const { api, credential, reached, soundRangeMode } = way;
   const { note } = steps;
   note("traded the grant: taking a Watch Together guest's part");
   let isAnswered = false;
@@ -292,7 +295,7 @@ function takeGuestsPart(
     reached,
     video: steps.video,
     note,
-    soundRange,
+    soundRangeMode,
     onWelcomed: (deviceId) => {
       if (!isAnswered) {
         isAnswered = true;

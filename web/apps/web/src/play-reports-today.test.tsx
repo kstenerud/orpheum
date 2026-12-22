@@ -70,7 +70,7 @@ function GuestsReports(): JSX.Element {
 
 /** A guest's sound as the film is, kept nowhere. */
 const asTheFilmIs = {
-  read: () => Promise.resolve({ soundRange: "full", isDialogueBoostOn: false } as const),
+  read: () => Promise.resolve({ soundRangeMode: "full", isDialogueBoostOn: false } as const),
   keep: () => Promise.resolve(),
 };
 

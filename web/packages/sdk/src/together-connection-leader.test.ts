@@ -302,7 +302,7 @@ describe("a film's sound between a player and its remote", () => {
     // Each choice that does not fit is refused and reported, where it was dropped unsaid.
     expect(reported.mock.calls.map((call) => String(call[1]))).toEqual(
       [
-        'sound.kind: expected ("boost" | "audioTrack" | "soundOffset" | "soundRange" | "channel")',
+        'sound.kind: expected ("boost" | "audioTrack" | "soundOffset" | "soundRangeMode" | "channel")',
         "sound.streamId: missing",
         'sound.channel: expected "film"',
         "sound.level: expected <=1",
@@ -324,33 +324,33 @@ describe("a film's sound between a player and its remote", () => {
             id: 12,
             role: "video",
             isLeader: true,
-            playback: { delivery: "converted", sound: { ...sound, soundRange: "night" } },
+            playback: { delivery: "converted", sound: { ...sound, soundRangeMode: "night" } },
           },
           { id: 13, role: "video", playback: { delivery: "converted", sound } },
         ],
       },
     ]);
     const ranges = (connection.snapshot().roster[0]?.devices ?? []).map(
-      (device) => device.playback?.sound?.soundRange,
+      (device) => device.playback?.sound?.soundRangeMode,
     );
     expect(ranges).toEqual(["night", undefined]);
     // A range this client does not know was read as none.
     expect(
-      refusalOf(playing({ delivery: "converted", sound: { ...sound, soundRange: "louder" } })),
-    ).toBe(refusedAt("sound.soundRange", '("full" | "light" | "night")'));
+      refusalOf(playing({ delivery: "converted", sound: { ...sound, soundRangeMode: "louder" } })),
+    ).toBe(refusedAt("sound.soundRangeMode", '("full" | "light" | "night")'));
     const heard: SoundChoice[] = [];
     connection.subscribeToSoundChoices((choice) => {
       heard.push(choice);
     });
     const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
     for (const sent of [
-      { kind: "soundRange", range: "light" },
-      { kind: "soundRange", range: "louder" },
-      { kind: "soundRange" },
+      { kind: "soundRangeMode", range: "light" },
+      { kind: "soundRangeMode", range: "louder" },
+      { kind: "soundRangeMode" },
     ]) {
       socket.listeners().onMessage(JSON.stringify({ type: "sound", fromDeviceId: 3, sound: sent }));
     }
-    expect(heard).toEqual([{ kind: "soundRange", range: "light" }]);
+    expect(heard).toEqual([{ kind: "soundRangeMode", range: "light" }]);
     // A range not known, or none, is refused and reported, where it was dropped unsaid.
     expect(reported.mock.calls.map((call) => String(call[1]))).toEqual(
       ['sound.range: expected ("full" | "light" | "night")', "sound.range: missing"].map(
@@ -360,11 +360,11 @@ describe("a film's sound between a player and its remote", () => {
     reported.mockRestore();
     connection.setPlayback(() => ({
       delivery: "converted",
-      sound: { ...sound, soundRange: "full" },
+      sound: { ...sound, soundRangeMode: "full" },
     }));
     connection.reportPlayback();
     const told = socket.sent.at(-1)?.["playback"] as { sound?: Record<string, unknown> };
-    expect(told.sound?.["soundRange"]).toBe("full");
+    expect(told.sound?.["soundRangeMode"]).toBe("full");
   });
 
   it("says its playback alone, with no player, as asked (the owner, 2026-11-06)", () => {

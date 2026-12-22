@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { PlaybackPicture } from "@orpheum/sdk/playback-picture";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import type { PlaybackReport } from "@orpheum/sdk/together";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { leaderOf } from "@orpheum/sdk/together-roster";
@@ -86,10 +86,10 @@ function casteePlaybackIn(snapshot: TogetherSnapshot | undefined): PlaybackRepor
  * in the guest's session: a device of this remote's member, besides this one, saying a range;
  * undefined where none does, its remote then offering none.
  */
-export function ownCasteeSoundRangeIn(
+export function ownCasteeSoundRangeModeIn(
   snapshot: TogetherSnapshot | undefined,
-): PlayerSoundRange | undefined {
-  return ownCasteeSays(snapshot, (playback) => playback.sound?.soundRange);
+): PlayerSoundRangeMode | undefined {
+  return ownCasteeSays(snapshot, (playback) => playback.sound?.soundRangeMode);
 }
 
 /**

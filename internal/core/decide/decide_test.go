@@ -381,15 +381,19 @@ func TestDecide_ANarrowedRangeIsMadeByTheServer(t *testing.T) {
 	if got := decide.Decide(decide.Input{Probe: stereo, PlayableFormats: browser}); got.Delivery != decide.Direct {
 		t.Errorf("stereo at the full range: %+v, want direct: it plays as it is", got)
 	}
-	for _, soundRange := range []nodeproto.SoundRange{nodeproto.SoundRangeLight, nodeproto.SoundRangeNight} {
-		got := decide.Decide(decide.Input{Probe: stereo, PlayableFormats: browser, SoundRange: soundRange})
-		want := []decide.Reason{decide.ReasonSoundRange}
+	for _, soundRangeMode := range []nodeproto.SoundRangeMode{
+		nodeproto.SoundRangeModeLight, nodeproto.SoundRangeModeNight,
+	} {
+		got := decide.Decide(decide.Input{Probe: stereo, PlayableFormats: browser, SoundRangeMode: soundRangeMode})
+		want := []decide.Reason{decide.ReasonSoundRangeMode}
 		if got.Profile != decide.Remux || !slices.Equal(got.NotDirectReasons, want) {
-			t.Errorf("stereo at range %q: %+v, want remux for soundRange", soundRange, got)
+			t.Errorf("stereo at range %q: %+v, want remux for soundRangeMode", soundRangeMode, got)
 		}
 	}
 	silent := probeOf("mp4", picture)
-	got := decide.Decide(decide.Input{Probe: silent, PlayableFormats: browser, SoundRange: nodeproto.SoundRangeNight})
+	got := decide.Decide(decide.Input{
+		Probe: silent, PlayableFormats: browser, SoundRangeMode: nodeproto.SoundRangeModeNight,
+	})
 	if got.Delivery != decide.Direct {
 		t.Errorf("a silent film in night mode: %+v, want direct: there is no sound to narrow", got)
 	}

@@ -35,7 +35,7 @@ const preferences = {
   isDialogueBoostOn: false,
   limitedNetworkCapKbps: 1296,
   isAutoplayOn: true,
-  soundRange: "full" as const,
+  soundRangeMode: "full" as const,
   leftOutOfHomeLibraryIds: [],
   libraryOrder: { libraryIds: [], favoriteCount: 0 },
 };

@@ -20,26 +20,28 @@ func TestSoundRange_IsKeptForTheDeviceItWasChosenOn(t *testing.T) {
 	service := NewService(database, clocktest.NewFake(time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)))
 	userID := storetest.InsertUser(t, database, "alice", "admin")
 	const television, phone = 7, 8
-	rangeOf := func(deviceID int64) SoundRange {
+	rangeOf := func(deviceID int64) SoundRangeMode {
 		t.Helper()
-		soundRange, err := service.SoundRangeOf(t.Context(), database.Read(), userID, deviceID)
+		soundRangeMode, err := service.SoundRangeModeOf(t.Context(), database.Read(), userID, deviceID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return soundRange
+		return soundRangeMode
 	}
-	if got := rangeOf(television); got != SoundRangeFull {
+	if got := rangeOf(television); got != SoundRangeModeFull {
 		t.Errorf("before any choice: the range is %q; want the full range", got)
 	}
-	for _, chosen := range []SoundRange{SoundRangeNight, SoundRangeLight, SoundRangeFull, SoundRangeNight} {
-		if err := service.SetSoundRange(t.Context(), userID, television, chosen); err != nil {
+	for _, chosen := range []SoundRangeMode{
+		SoundRangeModeNight, SoundRangeModeLight, SoundRangeModeFull, SoundRangeModeNight,
+	} {
+		if err := service.SetSoundRangeMode(t.Context(), userID, television, chosen); err != nil {
 			t.Fatal(err)
 		}
 		if got := rangeOf(television); got != chosen {
 			t.Errorf("chose %q: read back %q", chosen, got)
 		}
 	}
-	if got := rangeOf(phone); got != SoundRangeFull {
+	if got := rangeOf(phone); got != SoundRangeModeFull {
 		t.Errorf("the other device's range is %q; want its own, the full range", got)
 	}
 }
@@ -50,13 +52,14 @@ func TestSetSoundRange_RefusesAnUnknownRangeAndASessionWithNoDevice(t *testing.T
 	database := storetest.OpenMigrated(t)
 	service := NewService(database, clocktest.NewFake(time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)))
 	userID := storetest.InsertUser(t, database, "alice", "admin")
-	if err := service.SetSoundRange(t.Context(), userID, 7, "loud"); !errors.Is(err, ErrNoSoundRange) {
-		t.Errorf("an unknown range: %v; want ErrNoSoundRange", err)
+	if err := service.SetSoundRangeMode(t.Context(), userID, 7, "loud"); !errors.Is(err, ErrNoSoundRangeMode) {
+		t.Errorf("an unknown range: %v; want ErrNoSoundRangeMode", err)
 	}
-	if err := service.SetSoundRange(t.Context(), userID, 0, SoundRangeNight); !errors.Is(err, ErrNoDevice) {
+	if err := service.SetSoundRangeMode(t.Context(), userID, 0, SoundRangeModeNight); !errors.Is(err, ErrNoDevice) {
 		t.Errorf("no device: %v; want ErrNoDevice", err)
 	}
-	if got, err := service.SoundRangeOf(t.Context(), database.Read(), userID, 7); err != nil || got != SoundRangeFull {
+	got, err := service.SoundRangeModeOf(t.Context(), database.Read(), userID, 7)
+	if err != nil || got != SoundRangeModeFull {
 		t.Errorf("after the refusals: %q, %v; want the full range", got, err)
 	}
 }
@@ -70,51 +73,51 @@ func TestCastSoundRange_IsKeptByThePersonAndTheCastDevicesName(t *testing.T) {
 	service := NewService(database, clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)))
 	alice := storetest.InsertUser(t, database, "alice", "admin")
 	bob := storetest.InsertUser(t, database, "bob", "user")
-	rangeOf := func(userID, deviceID int64) SoundRange {
+	rangeOf := func(userID, deviceID int64) SoundRangeMode {
 		t.Helper()
-		soundRange, err := service.SoundRangeOf(t.Context(), database.Read(), userID, deviceID)
+		soundRangeMode, err := service.SoundRangeModeOf(t.Context(), database.Read(), userID, deviceID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return soundRange
+		return soundRangeMode
 	}
-	start := func(userID, deviceID int64, name string) SoundRange {
+	start := func(userID, deviceID int64, name string) SoundRangeMode {
 		t.Helper()
-		if err := service.StartCastAtItsSoundRange(t.Context(), userID, deviceID, name); err != nil {
+		if err := service.StartCastAtItsSoundRangeMode(t.Context(), userID, deviceID, name); err != nil {
 			t.Fatal(err)
 		}
 		return rangeOf(userID, deviceID)
 	}
-	choose := func(userID, deviceID int64, name string, soundRange SoundRange) {
+	choose := func(userID, deviceID int64, name string, soundRangeMode SoundRangeMode) {
 		t.Helper()
-		if err := service.SetCastSoundRange(t.Context(), userID, deviceID, name, soundRange); err != nil {
+		if err := service.SetCastSoundRangeMode(t.Context(), userID, deviceID, name, soundRangeMode); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got := start(alice, 11, "Living room TV"); got != SoundRangeFull {
+	if got := start(alice, 11, "Living room TV"); got != SoundRangeModeFull {
 		t.Errorf("a first cast starts at %q; want the full range", got)
 	}
-	choose(alice, 11, "Living room TV", SoundRangeNight)
-	if got := rangeOf(alice, 11); got != SoundRangeNight {
+	choose(alice, 11, "Living room TV", SoundRangeModeNight)
+	if got := rangeOf(alice, 11); got != SoundRangeModeNight {
 		t.Errorf("the cast's own device plays at %q; want night", got)
 	}
-	if got := start(alice, 12, "Living room TV"); got != SoundRangeNight {
+	if got := start(alice, 12, "Living room TV"); got != SoundRangeModeNight {
 		t.Errorf("the next cast to the same name starts at %q; want night", got)
 	}
-	if got := start(alice, 13, "Kitchen TV"); got != SoundRangeFull {
+	if got := start(alice, 13, "Kitchen TV"); got != SoundRangeModeFull {
 		t.Errorf("a cast to another name starts at %q; want the full range", got)
 	}
-	if got := start(bob, 14, "Living room TV"); got != SoundRangeFull {
+	if got := start(bob, 14, "Living room TV"); got != SoundRangeModeFull {
 		t.Errorf("another person's cast to the same name starts at %q; want their own, the full range", got)
 	}
-	choose(alice, 12, "Living room TV", SoundRangeLight)
-	choose(alice, 13, "Kitchen TV", SoundRangeNight)
-	if got := start(alice, 15, "Living room TV"); got != SoundRangeLight {
+	choose(alice, 12, "Living room TV", SoundRangeModeLight)
+	choose(alice, 13, "Kitchen TV", SoundRangeModeNight)
+	if got := start(alice, 15, "Living room TV"); got != SoundRangeModeLight {
 		t.Errorf("after another name's choice, the same name starts at %q; want light, as it was left", got)
 	}
-	err := service.SetCastSoundRange(t.Context(), alice, 16, "Kitchen TV", "loud")
-	if !errors.Is(err, ErrNoSoundRange) {
-		t.Errorf("an unknown range: %v; want ErrNoSoundRange", err)
+	err := service.SetCastSoundRangeMode(t.Context(), alice, 16, "Kitchen TV", "loud")
+	if !errors.Is(err, ErrNoSoundRangeMode) {
+		t.Errorf("an unknown range: %v; want ErrNoSoundRangeMode", err)
 	}
 }
 
@@ -128,11 +131,11 @@ func TestCastSoundRange_IsReadFromTheAxisStep0126Names(t *testing.T) {
 	storetest.ExecRaw(t, database.Path(), fmt.Sprintf(`INSERT INTO preference (user_id, scope, scope_id, axis,
 		value_json, set_at_ms) VALUES (%d, 'user', 0, 'castSoundRangeModeByDevice', '{"Living room TV":"night"}', 1)`,
 		alice))
-	if err := service.StartCastAtItsSoundRange(t.Context(), alice, 11, "Living room TV"); err != nil {
+	if err := service.StartCastAtItsSoundRangeMode(t.Context(), alice, 11, "Living room TV"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := service.SoundRangeOf(t.Context(), database.Read(), alice, 11)
-	if err != nil || got != SoundRangeNight {
+	got, err := service.SoundRangeModeOf(t.Context(), database.Read(), alice, 11)
+	if err != nil || got != SoundRangeModeNight {
 		t.Errorf("stored as castSoundRangeModeByDevice: the cast starts at %q, %v; want night", got, err)
 	}
 }

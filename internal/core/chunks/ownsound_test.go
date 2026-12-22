@@ -296,7 +296,7 @@ func TestMasterPlaylist_APlaybackAtANarrowedRangeIsOfferedItsSoundsMadeAtIt(t *t
 	t.Parallel()
 	service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
 	night := playsOwnSound()
-	night.SoundRange, night.OwnSoundTracks = nodeproto.SoundRangeNight, nil
+	night.SoundRangeMode, night.OwnSoundTracks = nodeproto.SoundRangeModeNight, nil
 	text, _, err := service.MasterPlaylist(t.Context(), night)
 	if err != nil || !strings.Contains(text, `URI="sound0-night-96k/stream.m3u8"`) ||
 		!strings.Contains(text, `URI="sound0-boost-night-96k/stream.m3u8"`) ||
@@ -325,7 +325,7 @@ func TestHandleMakeChunks_ASoundAtANarrowedRangeIsSentWithItsRange(t *testing.T)
 	fixture.start(t, 8, testRun{"sound0-boost-light-96k", gridID, runArgs{FirstChunk: 2, LastChunk: 2}})
 	sent := testutil.Receive(t, fixture.node.sent, "the mix's command").MakeChunks
 	if sent == nil || sent.Stream.Kind != nodeproto.StreamSound || !sent.Stream.IsBoosted ||
-		sent.Stream.SoundRange != nodeproto.SoundRangeLight || sent.Stream.SoundKbps != 96 {
+		sent.Stream.SoundRangeMode != nodeproto.SoundRangeModeLight || sent.Stream.SoundKbps != 96 {
 		t.Errorf("the node was sent %+v; want the boosted mix at light compression", sent)
 	}
 }

@@ -45,24 +45,24 @@ type PlaybackSound struct {
 	AudioTracks   []SoundTrack   `json:"audioTracks,omitempty"`
 	SoundOffsetMs *int64         `json:"soundOffsetMs,omitempty"`
 	Channels      []SoundChannel `json:"channels,omitempty"`
-	// SoundRange is the range the player's device plays sound at (D336 §2, §5), which a cast's remote
+	// SoundRangeMode is the range the player's device plays sound at (D336 §2, §5), which a cast's remote
 	// shows and changes (D598 §3): one of the preferences package's ranges, empty where its page offers
 	// none.
-	SoundRange string `json:"soundRange,omitempty"`
+	SoundRangeMode string `json:"soundRangeMode,omitempty"`
 }
 
 // The ranges a device plays sound at, by the names the preferences package keeps them by: the
 // film's own, light compression and night mode (D336 §2, §5).
 const (
-	soundRangeFull  = "full"
-	soundRangeLight = "light"
-	soundRangeNight = "night"
+	soundRangeModeFull  = "full"
+	soundRangeModeLight = "light"
+	soundRangeModeNight = "night"
 )
 
-// isSoundRange is whether soundRange names one of the ranges a device plays sound at.
-func isSoundRange(soundRange string) bool {
-	switch soundRange {
-	case soundRangeFull, soundRangeLight, soundRangeNight:
+// isSoundRangeMode is whether soundRangeMode names one of the ranges a device plays sound at.
+func isSoundRangeMode(soundRangeMode string) bool {
+	switch soundRangeMode {
+	case soundRangeModeFull, soundRangeModeLight, soundRangeModeNight:
 		return true
 	}
 	return false
@@ -154,7 +154,7 @@ func (sound *PlaybackSound) isTimingAndRangeKnown() bool {
 	if sound.SoundOffsetMs != nil && !isSoundOffset(*sound.SoundOffsetMs) {
 		return false
 	}
-	return sound.SoundRange == "" || isSoundRange(sound.SoundRange)
+	return sound.SoundRangeMode == "" || isSoundRangeMode(sound.SoundRangeMode)
 }
 
 // SoundChoiceKind is what of a film's sound a choice changes.
@@ -171,9 +171,9 @@ const (
 	// SoundChannelLevel sets one channel's level and mute on the player (Channel, Level, IsMuted),
 	// for the session alone, apart from the TV's own volume (D440 §2).
 	SoundChannelLevel SoundChoiceKind = "channel"
-	// SoundRangeChoice keeps Range as the range the player's device plays sound at (D598 §3), its
+	// SoundRangeModeChoice keeps Range as the range the player's device plays sound at (D598 §3), its
 	// film asked for again with its sound made at it.
-	SoundRangeChoice SoundChoiceKind = "soundRange"
+	SoundRangeModeChoice SoundChoiceKind = "soundRangeMode"
 )
 
 // SoundChoice is one choice of how a film sounds, made on a remote for the person's player.
@@ -185,7 +185,7 @@ type SoundChoice struct {
 	Channel  string          `json:"channel,omitempty"`
 	Level    float64         `json:"level,omitempty"`
 	IsMuted  bool            `json:"isMuted,omitempty"`
-	// Range is the range chosen (SoundRangeChoice).
+	// Range is the range chosen (SoundRangeModeChoice).
 	Range string `json:"range,omitempty"`
 }
 
@@ -198,8 +198,8 @@ func (choice *SoundChoice) isKnown() bool {
 	switch choice.Kind {
 	case SoundBoost:
 		return true
-	case SoundRangeChoice:
-		return isSoundRange(choice.Range)
+	case SoundRangeModeChoice:
+		return isSoundRangeMode(choice.Range)
 	case SoundAudioTrack:
 		return choice.StreamID > 0
 	case SoundOffset:

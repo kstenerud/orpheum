@@ -121,9 +121,9 @@ type tokenPlayback struct {
 	// ownSoundTracks are its film's audio tracks, by place, its device plays as they are: the top of
 	// its ladder, the film's own picture, plays them copied (D368 §1).
 	ownSoundTracks []int
-	// soundRange is the range its device plays sound at, every sound it is offered made at it, to its
+	// soundRangeMode is the range its device plays sound at, every sound it is offered made at it, to its
 	// end (D336 §2, §5).
-	soundRange nodeproto.SoundRange
+	soundRangeMode nodeproto.SoundRangeMode
 	// sound is the last file of a sound its player asked for, and hasSound whether it asked for one:
 	// the sound a jump's picture is made alongside (SoundOf).
 	sound    chunks.StoreFile

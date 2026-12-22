@@ -101,7 +101,7 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
-          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
         },
         [],
       ),

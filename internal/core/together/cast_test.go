@@ -378,7 +378,7 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 		{Kind: SoundOffset, Ms: -200}, // the owner, 2026-11-06: "Put a control in ... cast"
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 0.4},
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: 1, IsMuted: true},
-		{Kind: SoundRangeChoice, Range: "night"}, // the device's range (D598 §3)
+		{Kind: SoundRangeModeChoice, Range: "night"}, // the device's range (D598 §3)
 	} {
 		stage.hub.Handle(t.Context(), remote, Inbound{Type: MessageSound, Sound: &choice})
 		relayed := playerBox.last(MessageSound)
@@ -404,8 +404,8 @@ func TestCast_TheRemoteChoosesTheReceiversSound(t *testing.T) {
 		{Kind: SoundChannelLevel, Channel: ChannelFilm, Level: -0.1},
 		{Kind: "levelling", IsOn: false},   // levelling is no choice, always on (D754 §2)
 		{Kind: "fileSoundOffset", Ms: 300}, // a file's offset is the person's own page's, not a remote's
-		{Kind: SoundRangeChoice},
-		{Kind: SoundRangeChoice, Range: "louder"},
+		{Kind: SoundRangeModeChoice},
+		{Kind: SoundRangeModeChoice, Range: "louder"},
 	}
 	for _, refused := range refusedChoices {
 		stage.hub.Handle(t.Context(), remote, Inbound{Type: MessageSound, Sound: refused})
@@ -482,8 +482,8 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 			{StreamID: 1, Language: "en", Kind: "plain"},
 			{StreamID: 2, Language: "de", ContainerTitle: "Director", Kind: "commentary"},
 		},
-		Channels:   []SoundChannel{{Channel: ChannelFilm, Level: 0.35, IsMuted: true}},
-		SoundRange: "light",
+		Channels:       []SoundChannel{{Channel: ChannelFilm, Level: 0.35, IsMuted: true}},
+		SoundRangeMode: "light",
 	}
 	stage.command(t, receiver, CommandChangeItem, 12)
 	stage.hub.Handle(t.Context(), receiver, Inbound{
@@ -498,7 +498,7 @@ func TestHub_TheRosterSaysHowEachPlayersFilmSounds(t *testing.T) {
 		"a sound offset past the bound":    {SoundOffsetMs: &pastTheBound},
 		"a film louder than full":          {Channels: []SoundChannel{{Channel: ChannelFilm, Level: 1.2}}},
 		"a channel no player mixes":        {Channels: []SoundChannel{{Channel: "louder", Level: 0.5}}},
-		"a range no device plays at":       {SoundRange: "louder"},
+		"a range no device plays at":       {SoundRangeMode: "louder"},
 	}
 	// A file's offset is the person's own page's (D537): a player's sound says none, so a remote is
 	// told none even where an older page says one.

@@ -20,34 +20,36 @@ func ownSoundTracksOf(probe nodeproto.Probe, formats decide.PlayableFormats) []i
 	return tracks
 }
 
-// ownSoundTracksAt are the file's audio tracks a device of formats playing sound at soundRange plays
+// ownSoundTracksAt are the file's audio tracks a device of formats playing sound at soundRangeMode plays
 // copied on the top of the file's ladder (ownSoundTracksOf): none at a narrowed range, whose every
 // sound the server makes compressed (D336 §2, §5).
-func ownSoundTracksAt(probe nodeproto.Probe, formats decide.PlayableFormats, soundRange preferences.SoundRange) []int {
-	if soundRange != preferences.SoundRangeFull {
+func ownSoundTracksAt(
+	probe nodeproto.Probe, formats decide.PlayableFormats, soundRangeMode preferences.SoundRangeMode,
+) []int {
+	if soundRangeMode != preferences.SoundRangeModeFull {
 		return nil
 	}
 	return ownSoundTracksOf(probe, formats)
 }
 
-// nodeSoundRange is a device's range as its node makes it: the full range its zero value, so a sound
+// nodeSoundRangeMode is a device's range as its node makes it: the full range its zero value, so a sound
 // at it is named and made as before the range was (D336 §2, §5).
-func nodeSoundRange(soundRange preferences.SoundRange) nodeproto.SoundRange {
-	switch soundRange {
-	case preferences.SoundRangeLight:
-		return nodeproto.SoundRangeLight
-	case preferences.SoundRangeNight:
-		return nodeproto.SoundRangeNight
-	case preferences.SoundRangeFull:
+func nodeSoundRangeMode(soundRangeMode preferences.SoundRangeMode) nodeproto.SoundRangeMode {
+	switch soundRangeMode {
+	case preferences.SoundRangeModeLight:
+		return nodeproto.SoundRangeModeLight
+	case preferences.SoundRangeModeNight:
+		return nodeproto.SoundRangeModeNight
+	case preferences.SoundRangeModeFull:
 	}
-	return nodeproto.SoundRangeFull
+	return nodeproto.SoundRangeModeFull
 }
 
 // ViewersSound is the sound a Watch Together viewer asks for with each playback, which no device the
 // server knows keeps for a guest by link (D598 §2): the range it is made at and the dialogue boost,
 // each a person's own choice on their own film (D336 §2, §5; D83).
 type ViewersSound struct {
-	SoundRange        preferences.SoundRange
+	SoundRangeMode    preferences.SoundRangeMode
 	IsDialogueBoostOn bool
 }
 
@@ -57,8 +59,8 @@ func (sound *ViewersSound) applyTo(started *Started) {
 	if sound == nil {
 		return
 	}
-	if sound.SoundRange.IsKnown() {
-		started.SoundRange = sound.SoundRange
+	if sound.SoundRangeMode.IsKnown() {
+		started.SoundRangeMode = sound.SoundRangeMode
 	}
 	started.Preferences.IsDialogueBoostOn = sound.IsDialogueBoostOn
 }

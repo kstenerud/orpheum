@@ -21,7 +21,7 @@ import {
   useRaiseLeftToTheLadder,
   type SoundLevel,
 } from "./level-gain.ts";
-import { useOwnChoice, useSoundRangeChoice, type OwnChoiceWays } from "./sound.tsx";
+import { useOwnChoice, useSoundRangeModeChoice, type OwnChoiceWays } from "./sound.tsx";
 import { usePlayedSoundTiming } from "./sound-delay.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { useIsGuest } from "./play-guest.ts";
@@ -51,7 +51,7 @@ export interface FilmTracks {
    * Asks for the film again from where the video stands, once another sound range is kept for the
    * device, its sound then made at it (D336 §5); undefined where the page offers no range.
    */
-  readonly onSoundRangeKept?: (() => void) | undefined;
+  readonly onSoundRangeModeKept?: (() => void) | undefined;
   readonly children: ReactNode;
 }
 
@@ -81,17 +81,21 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
   useLevelGain(level, { videoRef, isOwnFile: playsOwnFile(decision) });
   usePlayedSoundTiming(videoRef, { fileId, offsets: decision });
   useRaiseLeftToTheLadder(fileId, level, props.onRaiseLeftToTheLadder);
-  const { onSoundRangeKept } = props;
-  const range = useSoundRangeChoice(decision.preferences.soundRange, () => onSoundRangeKept?.());
-  const soundRange = onSoundRangeKept === undefined ? undefined : range;
+  const { onSoundRangeModeKept } = props;
+  const range = useSoundRangeModeChoice(decision.preferences.soundRangeMode, () =>
+    onSoundRangeModeKept?.(),
+  );
+  const soundRangeMode = onSoundRangeModeKept === undefined ? undefined : range;
   // A cast's remote shows and works the range where the page offers it (D598 §3), as it does the
   // boost: kept for this device, the receiver's own, as a press here keeps it. A guest's is worked on
   // their page alone, as their boost is.
   const isGuest = useIsGuest();
   useSoundPart(
-    soundRange === undefined || isGuest ? undefined : { kind: "soundRange", range: range.current },
+    soundRangeMode === undefined || isGuest
+      ? undefined
+      : { kind: "soundRangeMode", range: range.current },
     (chosen) => {
-      if (chosen.kind === "soundRange") {
+      if (chosen.kind === "soundRangeMode") {
         range.choose(chosen.range);
       }
     },
@@ -103,9 +107,9 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
       audio,
       level,
       boost: isOffered ? boost : undefined,
-      soundRange,
+      soundRangeMode,
     }),
-    [subtitles, audio, level, boost, isOffered, soundRange],
+    [subtitles, audio, level, boost, isOffered, soundRangeMode],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
 }
@@ -116,7 +120,7 @@ interface FilmOf {
   readonly decision: PlaybackDecision;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   /** Asks for the film again once another sound range is kept (FilmTracks). */
-  readonly onSoundRangeKept?: (() => void) | undefined;
+  readonly onSoundRangeModeKept?: (() => void) | undefined;
   readonly children: ReactNode;
 }
 

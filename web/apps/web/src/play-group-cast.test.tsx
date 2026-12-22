@@ -56,7 +56,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
-          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
         },
         [],
@@ -106,7 +106,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
       {
         ...iceOfSessionOne,
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
-        "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+        "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
         "GET /me/together": [200, { sessions: [] }],
       },
       [],
@@ -167,7 +167,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
    */
   async function castingToTheChromecast(
     heard: Heard[],
-    said: { readonly soundRange?: string; readonly picture?: object },
+    said: { readonly soundRangeMode?: string; readonly picture?: object },
     keeping: readonly [number, unknown] = [204, null],
   ): Promise<{
     readonly mounted: Mounted;
@@ -178,7 +178,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
-          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
           "PUT /me/devices/2": keeping,
         },
@@ -199,10 +199,10 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await sockets.live.accept();
     await sockets.session.acceptEach();
-    const { soundRange, picture } = said;
+    const { soundRangeMode, picture } = said;
     const sound = {
       audioTracks: [],
-      ...(soundRange === undefined ? {} : { soundRange }),
+      ...(soundRangeMode === undefined ? {} : { soundRangeMode }),
     };
     const playback = {
       delivery: "converted",
@@ -238,7 +238,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
 
   it("offers the Chromecast's range on the cast's controls, keeps the range chosen for it, then sends it", async () => {
     const heard: Heard[] = [];
-    const { mounted, session } = await castingToTheChromecast(heard, { soundRange: "full" });
+    const { mounted, session } = await castingToTheChromecast(heard, { soundRangeMode: "full" });
     const page = mounted.container;
     await soundOpened(page);
     expect(shown(page).map((each) => each.textContent)).toEqual(
@@ -247,10 +247,10 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     await click(shown(page).find((each) => each.textContent === "Night mode"));
     await settleUntil(() => session.heard.some((each) => each["type"] === "sound"));
     expect(heard.filter((each) => each.methodAndPath === "PUT /me/devices/2")).toEqual([
-      { methodAndPath: "PUT /me/devices/2", body: { soundRange: "night" } },
+      { methodAndPath: "PUT /me/devices/2", body: { soundRangeMode: "night" } },
     ]);
     expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { type: "sound", sound: { kind: "soundRange", range: "night" } },
+      { type: "sound", sound: { kind: "soundRangeMode", range: "night" } },
     ]);
     mounted.unmount();
   });
@@ -260,7 +260,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     const refused = [503, { title: "unavailable" }] as const;
     const { mounted, session } = await castingToTheChromecast(
       heard,
-      { soundRange: "full" },
+      { soundRangeMode: "full" },
       refused,
     );
     const page = mounted.container;
@@ -309,7 +309,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
   });
 
   it("offers no Subtitles while the Chromecast says no picture", async () => {
-    const { mounted } = await castingToTheChromecast([], { soundRange: "full" });
+    const { mounted } = await castingToTheChromecast([], { soundRangeMode: "full" });
     const openers = [...mounted.container.querySelectorAll("[aria-haspopup]")];
     expect(
       openers.some((each) => each.getAttribute("aria-label")?.startsWith("Audio") === true),
@@ -331,7 +331,7 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({})],
-          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
           "GET /me/devices": [200, { devices }],
           "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         },

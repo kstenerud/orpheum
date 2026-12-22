@@ -12,7 +12,7 @@ import {
   type PlaybackDecision,
   type ViewersStartAsked,
 } from "@orpheum/sdk/playback-request";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import { playOnWarmUp, type NextWarmUp, type WarmUp } from "@orpheum/sdk/warm-up";
 
 // An own ask's cause, what it is asked again with, and what its device adds to it are the SDK's, which
@@ -38,7 +38,7 @@ export type PlaybackAsk =
       /** The membership's credential, which its chunks, reports and interest are sent by too. */
       readonly credential: string;
       /** The range its sound is asked at, the viewer's (D598 §2); the film's own where none. */
-      readonly soundRange?: PlayerSoundRange | undefined;
+      readonly soundRangeMode?: PlayerSoundRangeMode | undefined;
       /** Whether the viewer's dialogue boost is asked for (D598 §2); the film's own sound where none. */
       readonly isDialogueBoostOn?: boolean | undefined;
       /**
@@ -73,13 +73,13 @@ function groupAsked(
   ask: Extract<PlaybackAsk, { readonly kind: "group" }>,
   formats: PlayableFormats,
 ): Parameters<typeof requestTogetherPlayback>[2] {
-  const { soundRange, isDialogueBoostOn, start } = ask;
-  if (soundRange === undefined && isDialogueBoostOn === undefined && start === undefined) {
+  const { soundRangeMode, isDialogueBoostOn, start } = ask;
+  if (soundRangeMode === undefined && isDialogueBoostOn === undefined && start === undefined) {
     return formats;
   }
   return {
     playableFormats: formats,
-    ...(soundRange === undefined ? {} : { soundRange }),
+    ...(soundRangeMode === undefined ? {} : { soundRangeMode }),
     ...(isDialogueBoostOn === undefined ? {} : { isDialogueBoostOn }),
     ...start?.(),
   };

@@ -90,10 +90,10 @@ describe("a sender's launch under a grant (D465 §2)", () => {
 
   it("takes the dynamic range a guest by link's browser keeps for the Chromecast, any other word none (D598 §3)", () => {
     const launch = { type: "guest", grant: "g", reach };
-    expect(guestRequestOf({ ...launch, soundRange: "night" })?.soundRange).toBe("night");
-    expect(guestRequestOf({ ...launch, soundRange: "light" })?.soundRange).toBe("light");
-    expect(guestRequestOf({ ...launch, soundRange: "loud" })?.soundRange).toBeUndefined();
-    expect(guestRequestOf(launch)?.soundRange).toBeUndefined();
+    expect(guestRequestOf({ ...launch, soundRangeMode: "night" })?.soundRangeMode).toBe("night");
+    expect(guestRequestOf({ ...launch, soundRangeMode: "light" })?.soundRangeMode).toBe("light");
+    expect(guestRequestOf({ ...launch, soundRangeMode: "loud" })?.soundRangeMode).toBeUndefined();
+    expect(guestRequestOf(launch)?.soundRangeMode).toBeUndefined();
   });
 });
 

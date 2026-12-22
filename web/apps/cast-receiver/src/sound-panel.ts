@@ -17,7 +17,7 @@ import {
 import type { components } from "@orpheum/sdk/gen/api";
 import type {
   PlaybackSound,
-  PlayerSoundRange,
+  PlayerSoundRangeMode,
   SoundChoice,
   SoundTrack,
 } from "@orpheum/sdk/playback-sound";
@@ -72,7 +72,7 @@ export interface SoundWays extends PanelWays {
    * Asks for the film again, where it plays, at the range the sender has kept for this device
    * (D598 §3); the range is not offered where it is not given.
    */
-  readonly askAgainAtRange?: ((range: PlayerSoundRange) => void) | undefined;
+  readonly askAgainAtRange?: ((range: PlayerSoundRangeMode) => void) | undefined;
 }
 
 /** Web Audio's parts of the sound panel, a test's stand-ins where given. */
@@ -164,12 +164,12 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     );
     const canBoost = this.renditionOf(audioTrackIndex, true) !== undefined;
     const volume = this.ways.volume?.read();
-    const range = this.decision.preferences?.soundRange;
+    const range = this.decision.preferences?.soundRangeMode;
     return {
       ...(canBoost ? { isBoostOn: isBoosted } : {}),
       ...(range === undefined || this.ways.askAgainAtRange === undefined
         ? {}
-        : { soundRange: range }),
+        : { soundRangeMode: range }),
       ...(track === undefined ? {} : { audioStreamId: track.streamId }),
       audioTracks: this.tracks,
       soundOffsetMs: this.soundOffsetMs,
@@ -193,15 +193,15 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       case "channel":
         this.chooseVolume(choice.level, choice.isMuted);
         return;
-      case "soundRange":
+      case "soundRangeMode":
         this.chooseRange(choice.range);
         return;
     }
   };
 
   /** Asks for the film again at a range other than the one it plays at (D598 §3). */
-  private chooseRange(range: PlayerSoundRange): void {
-    if (range === this.decision.preferences?.soundRange) {
+  private chooseRange(range: PlayerSoundRangeMode): void {
+    if (range === this.decision.preferences?.soundRangeMode) {
       return;
     }
     this.ways.note(`asking for the film again at the range ${range}`);

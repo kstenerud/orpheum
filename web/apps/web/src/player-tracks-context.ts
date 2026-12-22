@@ -9,7 +9,7 @@ import { createContext, type Context } from "react";
 import type { SoundLevel } from "./level-gain.ts";
 import type { SubtitleChoice } from "./subtitle-choice.ts";
 import type { AudioChoice } from "./audio-track.ts";
-import type { OwnChoiceState, SoundRangeState } from "./own-sound-keeping.ts";
+import type { OwnChoiceState, SoundRangeModeState } from "./own-sound-keeping.ts";
 
 /** The film's tracks and sound as they stand, and the ways to change them. */
 export interface PlayerTracks {
@@ -24,7 +24,7 @@ export interface PlayerTracks {
    * Play page's own film offers it, its sound made at the range its device keeps, and a Watch
    * Together guest's film, at the range their GuestSoundKeeper keeps (D598 §2).
    */
-  readonly soundRange?: SoundRangeState | undefined;
+  readonly soundRangeMode?: SoundRangeModeState | undefined;
 }
 
 /** The film's tracks, for what the page draws over or under it; undefined outside a film. */

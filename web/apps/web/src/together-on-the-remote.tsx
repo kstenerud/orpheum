@@ -4,7 +4,7 @@ import { useSessionVoice } from "./session-voice.ts";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type {
   CarriesPictureChoices,
@@ -16,13 +16,13 @@ import { useTranslation } from "react-i18next";
 
 import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
-import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
+import { ownCasteePictureIn, ownCasteeSoundRangeModeIn } from "./castee-target.ts";
 import { Stack } from "./layout.tsx";
 import { SoundMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
 import { SessionRemote } from "./session-remote.tsx";
-import { SoundRangeEntries } from "./sound-menu.tsx";
-import { keepCastSoundRange } from "./together-sound.ts";
+import { SoundRangeModeEntries } from "./sound-menu.tsx";
+import { keepCastSoundRangeMode } from "./together-sound.ts";
 import { SessionTalk } from "./together-voice.tsx";
 import { RemoteVolumeRow } from "./volume-row.tsx";
 import { useCastSent } from "./session-store.ts";
@@ -54,7 +54,7 @@ export function TogetherOnTheRemote(): JSX.Element {
 type GuestsRemote = TogetherConnection & CarriesSoundChoices & CarriesPictureChoices;
 
 /** Keeps a range chosen for the device a guest casts to, before the device hears it (D598 §3). */
-type KeepsRange = (range: PlayerSoundRange) => Promise<void>;
+type KeepsRange = (range: PlayerSoundRangeMode) => Promise<void>;
 
 /** A range a device signed in as the person keeps itself, as its own press would (D469). */
 const keptByTheDevice: KeepsRange = () => Promise.resolve();
@@ -86,7 +86,7 @@ export function useCastingTheGroupsFilm(
   }
   if (guests !== undefined) {
     const keepRange: KeepsRange = (range) => {
-      keepCastSoundRange(castingTo, range);
+      keepCastSoundRangeMode(castingTo, range);
       return Promise.resolve();
     };
     return { isCasting, stage: { castingTo, keepRange, onStop: guests.stop } };
@@ -159,7 +159,7 @@ function CastingSubtitles(props: {
 
 /**
  * 🔊 on a guest's cast's remote (R61, D774 §12), its Dynamic range alone (D598 §3), the cast remote's words
- * and rows (cast-remote-choices.tsx's ReceiverSoundRange): shown where the device taking the guest's
+ * and rows (cast-remote-choices.tsx's ReceiverSoundRangeMode): shown where the device taking the guest's
  * part says the range it plays at. A range chosen is kept for the device (keepRange), then sent it
  * through the session, which relays it to the guest's other devices: the device asks for the group's
  * film again at it, from where the group is, the group told nothing. A keeping that fails sends
@@ -173,15 +173,15 @@ function CastingSound(props: {
   const { t } = useTranslation();
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const { connection, keepRange } = props;
-  const current = ownCasteeSoundRangeIn(props.snapshot);
+  const current = ownCasteeSoundRangeModeIn(props.snapshot);
   if (current === undefined || connection === undefined) {
     return null;
   }
-  const choose = (range: PlayerSoundRange): void => {
+  const choose = (range: PlayerSoundRangeMode): void => {
     keepRange(range).then(
       () => {
         setProblem(undefined);
-        connection.chooseSound({ kind: "soundRange", range });
+        connection.chooseSound({ kind: "soundRangeMode", range });
       },
       (cause: unknown) => {
         setProblem(problemText(t, cause));
@@ -190,7 +190,7 @@ function CastingSound(props: {
   };
   return (
     <SoundMenuOf isSilent={false} onOpenChange={noOverlay}>
-      <SoundRangeEntries state={{ current, choose, problem }} />
+      <SoundRangeModeEntries state={{ current, choose, problem }} />
     </SoundMenuOf>
   );
 }

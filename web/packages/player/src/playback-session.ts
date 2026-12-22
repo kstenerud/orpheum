@@ -10,7 +10,7 @@ import {
 } from "@orpheum/sdk/playback-reopen";
 import { sendReport } from "@orpheum/sdk/playback-report";
 import { leavePlayback, type LeftFor, type PlaybackDecision } from "@orpheum/sdk/playback-request";
-import type { PlayerSoundRange, SoundChoice } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
 import { playChunked, type ChunkedPlayback } from "./chunked.ts";
@@ -249,7 +249,7 @@ export class PlaybackSession {
 
   /**
    * Carries out a sound choice that needs a playback of its own (D598 §3): a dynamic range asks for
-   * the film again, an own playback saying why (soundRangeChosen) and the core reading the range its
+   * the film again, an own playback saying why (soundRangeModeChosen) and the core reading the range its
    * person keeps for the device, a group's asking at the range. A range the playback already plays at
    * asks nothing. A group's dialogue boost is asked with each ask after, and turned on over a film
    * off its ladder, which has no boosted mix to switch to, asks again; on its ladder it switches in
@@ -259,7 +259,7 @@ export class PlaybackSession {
     if (this.endedFor !== undefined) {
       return;
     }
-    if (choice.kind === "soundRange") {
+    if (choice.kind === "soundRangeMode") {
       this.chooseRange(choice.range);
     } else if (choice.kind === "boost") {
       this.chooseBoost(choice.isOn);
@@ -271,13 +271,13 @@ export class PlaybackSession {
     return this.lastVideo === undefined ? undefined : positionMs(this.lastVideo);
   }
 
-  private chooseRange(range: PlayerSoundRange): void {
+  private chooseRange(range: PlayerSoundRangeMode): void {
     const { ask } = this.asking;
     if (ask.kind === "group") {
-      this.asking = { ...this.asking, ask: { ...ask, soundRange: range } };
+      this.asking = { ...this.asking, ask: { ...ask, soundRangeMode: range } };
     }
-    if (this.decided?.decision.preferences.soundRange !== range) {
-      this.askAgainFor({ cause: "soundRangeChosen", atMs: this.positionNowMs() });
+    if (this.decided?.decision.preferences.soundRangeMode !== range) {
+      this.askAgainFor({ cause: "soundRangeModeChosen", atMs: this.positionNowMs() });
     }
   }
 
@@ -293,7 +293,7 @@ export class PlaybackSession {
       decided.decision.onLadder === undefined &&
       this.movedDownNow === undefined;
     if (isOn && isOffItsLadder) {
-      this.askAgainFor({ cause: "soundRangeChosen", atMs: this.positionNowMs() });
+      this.askAgainFor({ cause: "soundRangeModeChosen", atMs: this.positionNowMs() });
     }
   }
 

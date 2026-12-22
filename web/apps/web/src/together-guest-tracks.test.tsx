@@ -233,15 +233,15 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
     await choosing(mounted, "Night mode");
     await settleUntil(() => (kept.plays ?? []).length === 2);
     const soundsAsked = (kept.plays ?? []).map((body) => {
-      const { soundRange, isDialogueBoostOn } = body as Record<string, unknown>;
-      return { soundRange, isDialogueBoostOn };
+      const { soundRangeMode, isDialogueBoostOn } = body as Record<string, unknown>;
+      return { soundRangeMode, isDialogueBoostOn };
     });
     expect(soundsAsked).toEqual([
-      { soundRange: "full", isDialogueBoostOn: false },
-      { soundRange: "night", isDialogueBoostOn: false },
+      { soundRangeMode: "full", isDialogueBoostOn: false },
+      { soundRangeMode: "night", isDialogueBoostOn: false },
     ]);
     expect(JSON.parse(window.localStorage.getItem("orpheum.together.sound") ?? "{}")).toEqual({
-      soundRange: "night",
+      soundRangeMode: "night",
       isDialogueBoostOn: false,
     });
     expect(kept.refused).toEqual([]);

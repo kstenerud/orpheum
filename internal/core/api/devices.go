@@ -61,10 +61,10 @@ type ChangeDeviceInput struct {
 		// negative, for a device that plays one of them late: the owner's TCL TV, in TV Bro, plays its
 		// sound half a second late (2026-10-24).
 		SoundOffsetMs *int64 `doc:"How far the device moves its sound from its picture, in ms: later when positive, earlier when negative" json:"soundOffsetMs,omitempty" maximum:"2000" minimum:"-2000" required:"false"` //nolint:lll // one struct tag
-		// SoundRange is the range the device plays sound at, kept for it as its own Play page keeps
+		// SoundRangeMode is the range the device plays sound at, kept for it as its own Play page keeps
 		// it (D336 §2, §5): set from a Google Cast device's sender, whose remote chooses it, for the
 		// Cast device is refused the person's routes (D465 §2; D598 §3).
-		SoundRange string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
+		SoundRangeMode string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRangeMode,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
@@ -163,7 +163,7 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 		return nil, err
 	}
 	body := &input.Body
-	if body.Name == nil && body.SoundOffsetMs == nil && body.SoundRange == "" {
+	if body.Name == nil && body.SoundOffsetMs == nil && body.SoundRangeMode == "" {
 		return nil, invalidRequestAt(http.StatusBadRequest, "body",
 			"a change names a new name, its sound offset or its sound's range")
 	}
@@ -181,8 +181,8 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 				"deviceId", input.DeviceID, "soundOffsetMs", *offsetMs, "fromDeviceId", principal.DeviceID)
 		}
 	}
-	if err == nil && body.SoundRange != "" {
-		err = server.setDeviceSoundRange(ctx, dependencies, principal, input.DeviceID, body.SoundRange)
+	if err == nil && body.SoundRangeMode != "" {
+		err = server.setDeviceSoundRangeMode(ctx, dependencies, principal, input.DeviceID, body.SoundRangeMode)
 	}
 	return server.deviceAnswer(ctx, "change a device", err)
 }
@@ -199,29 +199,29 @@ func renameDevice(
 	return nil
 }
 
-// setDeviceSoundRange keeps the range one of principal's devices plays sound at (D598 §3): a device
+// setDeviceSoundRangeMode keeps the range one of principal's devices plays sound at (D598 §3): a device
 // of theirs alone, as each other change here is; a Google Cast device's by its name too (D602 §1).
-func (server *Server) setDeviceSoundRange(
-	ctx context.Context, dependencies *Dependencies, principal auth.Principal, deviceID int64, soundRange string,
+func (server *Server) setDeviceSoundRangeMode(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, deviceID int64, soundRangeMode string,
 ) error {
 	if _, err := dependencies.Auth.DeviceOf(ctx, principal.UserID, deviceID); err != nil {
 		return fmt.Errorf("find the device: %w", err)
 	}
 	var err error
-	chosen := preferences.SoundRange(soundRange)
+	chosen := preferences.SoundRangeMode(soundRangeMode)
 	// A Google Cast device's receiver is a device for one cast, so its range is kept by its person and
 	// its name too, for their next cast to it (D602 §1).
 	if name, isCast := dependencies.Live.GrantedGuestName(principal.UserID, deviceID); isCast {
-		err = dependencies.Preferences.SetCastSoundRange(ctx, principal.UserID, deviceID, name, chosen)
+		err = dependencies.Preferences.SetCastSoundRangeMode(ctx, principal.UserID, deviceID, name, chosen)
 	} else {
-		err = dependencies.Preferences.SetSoundRange(ctx, principal.UserID, deviceID, chosen)
+		err = dependencies.Preferences.SetSoundRangeMode(ctx, principal.UserID, deviceID, chosen)
 	}
 	if err != nil {
 		return fmt.Errorf("keep the device's sound range: %w", err)
 	}
 	server.logger.InfoContext(ctx, "a device's sound range was set",
-		slogx.EventKey, "soundRangeChosen", "userId", principal.UserID, "deviceId", deviceID,
-		"soundRange", soundRange, "fromDeviceId", principal.DeviceID)
+		slogx.EventKey, "soundRangeModeChosen", "userId", principal.UserID, "deviceId", deviceID,
+		"soundRangeMode", soundRangeMode, "fromDeviceId", principal.DeviceID)
 	return nil
 }
 

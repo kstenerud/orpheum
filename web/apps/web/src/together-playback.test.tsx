@@ -22,9 +22,9 @@ import { decisionTimesOf } from "./decision-times.ts";
 import { useGroupFilmPlayback } from "./together-film-session.ts";
 import {
   browserKeptSound,
-  castSoundRangeKept,
+  castSoundRangeModeKept,
   soundKey,
-  keepCastSoundRange,
+  keepCastSoundRangeMode,
   preferencesKeptSound,
   type GuestSoundKeeper,
 } from "./together-sound.ts";
@@ -102,7 +102,10 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
       .filter((one) => one.methodAndPath === "POST /together/playback")
       .map((one) => {
         const body = one.body as Record<string, unknown>;
-        return { soundRange: body["soundRange"], isDialogueBoostOn: body["isDialogueBoostOn"] };
+        return {
+          soundRangeMode: body["soundRangeMode"],
+          isDialogueBoostOn: body["isDialogueBoostOn"],
+        };
       });
   }
 
@@ -114,14 +117,14 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     );
     mounted = await mount(withServices(<GroupFilm />, services));
     await settleUntil(() => mounted?.container.textContent === "played");
-    expect(soundsAsked(heard)).toEqual([{ soundRange: "full", isDialogueBoostOn: false }]);
+    expect(soundsAsked(heard)).toEqual([{ soundRangeMode: "full", isDialogueBoostOn: false }]);
   });
 
   it("sends the sound a guest by link kept in this browser, which keeps it for the next film", async () => {
     const heard: Heard[] = [];
     const storage = storageOfItsOwn();
     const keeper = browserKeptSound(() => storage);
-    await keeper.keep({ soundRange: "night" });
+    await keeper.keep({ soundRangeMode: "night" });
     await keeper.keep({ isDialogueBoostOn: true });
     const services = servedBy(
       { "POST /together/playback": [[200, directDecision({ mediaToken: "played" })]] },
@@ -129,9 +132,9 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     );
     mounted = await mount(withServices(<GroupFilm sound={keeper} />, services));
     await settleUntil(() => mounted?.container.textContent === "played");
-    expect(soundsAsked(heard)).toEqual([{ soundRange: "night", isDialogueBoostOn: true }]);
+    expect(soundsAsked(heard)).toEqual([{ soundRangeMode: "night", isDialogueBoostOn: true }]);
     expect(JSON.parse(storage.getItem(soundKey) ?? "{}")).toEqual({
-      soundRange: "night",
+      soundRangeMode: "night",
       isDialogueBoostOn: true,
     });
   });
@@ -139,22 +142,42 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
   it("keeps a guest by link's range for each Chromecast by its name, beside their own sound (D598 §3)", async () => {
     const storage = storageOfItsOwn();
     const keeper = browserKeptSound(() => storage);
-    await keeper.keep({ soundRange: "light" });
-    expect(castSoundRangeKept("Lounge TV", () => storage)).toBeUndefined();
-    keepCastSoundRange("Lounge TV", "night", () => storage);
-    keepCastSoundRange("Kitchen", "light", () => storage);
+    await keeper.keep({ soundRangeMode: "light" });
+    expect(castSoundRangeModeKept("Lounge TV", () => storage)).toBeUndefined();
+    keepCastSoundRangeMode("Lounge TV", "night", () => storage);
+    keepCastSoundRangeMode("Kitchen", "light", () => storage);
     await keeper.keep({ isDialogueBoostOn: true }); // their own sound kept, the Chromecasts' stay
-    expect(castSoundRangeKept("Lounge TV", () => storage)).toBe("night");
-    expect(castSoundRangeKept("Kitchen", () => storage)).toBe("light");
-    expect(castSoundRangeKept("toString", () => storage)).toBeUndefined();
-    expect(await keeper.read()).toEqual({ soundRange: "light", isDialogueBoostOn: true });
-    storage.setItem(soundKey, JSON.stringify({ castSoundRanges: { "Lounge TV": "loud" } }));
-    expect(castSoundRangeKept("Lounge TV", () => storage)).toBeUndefined();
+    expect(castSoundRangeModeKept("Lounge TV", () => storage)).toBe("night");
+    expect(castSoundRangeModeKept("Kitchen", () => storage)).toBe("light");
+    expect(castSoundRangeModeKept("toString", () => storage)).toBeUndefined();
+    expect(await keeper.read()).toEqual({ soundRangeMode: "light", isDialogueBoostOn: true });
+    storage.setItem(
+      soundKey,
+      JSON.stringify({ castSoundRangeModeByDevice: { "Lounge TV": "loud" } }),
+    );
+    expect(castSoundRangeModeKept("Lounge TV", () => storage)).toBeUndefined();
+  });
+
+  it("reads a sound an older release kept under the old field names once, and keeps it under the new (D783 §7)", async () => {
+    const storage = storageOfItsOwn();
+    storage.setItem(
+      soundKey,
+      JSON.stringify({ soundRange: "night", castSoundRanges: { "Lounge TV": "light" } }),
+    );
+    const keeper = browserKeptSound(() => storage);
+    expect(await keeper.read()).toEqual({ soundRangeMode: "night", isDialogueBoostOn: false });
+    expect(castSoundRangeModeKept("Lounge TV", () => storage)).toBe("light");
+    await keeper.keep({ isDialogueBoostOn: true });
+    expect(JSON.parse(storage.getItem(soundKey) ?? "{}")).toEqual({
+      soundRangeMode: "night",
+      isDialogueBoostOn: true,
+      castSoundRangeModeByDevice: { "Lounge TV": "light" },
+    });
   });
 
   it("sends a signed-in guest's own, their device's range and their boost, and keeps a change there", async () => {
     const heard: Heard[] = [];
-    const preferences = { soundRange: "light", isDialogueBoostOn: true };
+    const preferences = { soundRangeMode: "light", isDialogueBoostOn: true };
     const services = servedBy(
       {
         "GET /me/preferences": [[200, { ...preferences }]],
@@ -168,9 +191,9 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     mounted = await mount(withServices(<GroupFilm sound={keeper} />, services));
     await settleUntil(() => mounted?.container.textContent === "played");
     expect(soundsAsked(heard)).toEqual([preferences]);
-    await keeper.keep({ soundRange: "night" });
+    await keeper.keep({ soundRangeMode: "night" });
     const kept = heard.filter((one) => one.methodAndPath === "PUT /me/preferences");
-    expect(kept.map((one) => one.body)).toEqual([{ soundRange: "night" }]);
+    expect(kept.map((one) => one.body)).toEqual([{ soundRangeMode: "night" }]);
   });
 });
 

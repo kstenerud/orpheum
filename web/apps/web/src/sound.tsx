@@ -6,13 +6,17 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsGuest } from "./play-guest.ts";
-import { useOwnChoiceKeeping, useSoundRangeKeeping, type OwnChoice } from "./own-sound-keeping.ts";
+import {
+  useOwnChoiceKeeping,
+  useSoundRangeModeKeeping,
+  type OwnChoice,
+} from "./own-sound-keeping.ts";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { Switch } from "./switch.tsx";
-import type { SoundRange } from "./own-sound-keeping.ts";
-import type { OwnChoiceState, SoundRangeState } from "./own-sound-keeping.ts";
+import type { SoundRangeMode } from "./own-sound-keeping.ts";
+import type { OwnChoiceState, SoundRangeModeState } from "./own-sound-keeping.ts";
 
 /** The dialogue boost's switch, held by whoever holds the choice. */
 export function BoostBox(props: { readonly state: OwnChoiceState }): JSX.Element {
@@ -97,24 +101,24 @@ function OwnChoiceBox(props: {
  * film to be asked for again with its sound made at the new range, as the boost over the original
  * is (D336 §3, §5).
  */
-export function useSoundRangeChoice(
-  initial: SoundRange,
-  onKept: (soundRange: SoundRange) => void,
-  keep?: (soundRange: SoundRange) => Promise<void>,
-): SoundRangeState {
+export function useSoundRangeModeChoice(
+  initial: SoundRangeMode,
+  onKept: (soundRangeMode: SoundRangeMode) => void,
+  keep?: (soundRangeMode: SoundRangeMode) => Promise<void>,
+): SoundRangeModeState {
   const { t } = useTranslation();
-  const keepSoundRange = useSoundRangeKeeping();
+  const keepSoundRangeMode = useSoundRangeModeKeeping();
   const [current, setCurrent] = useState(initial);
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  const choose = (soundRange: SoundRange): void => {
-    if (soundRange === current) {
+  const choose = (soundRangeMode: SoundRangeMode): void => {
+    if (soundRangeMode === current) {
       return;
     }
-    setCurrent(soundRange);
-    (keep?.(soundRange) ?? keepSoundRange(soundRange)).then(
+    setCurrent(soundRangeMode);
+    (keep?.(soundRangeMode) ?? keepSoundRangeMode(soundRangeMode)).then(
       () => {
         setProblem(undefined);
-        onKept(soundRange);
+        onKept(soundRangeMode);
       },
       (cause: unknown) => {
         setProblem(problemText(t, cause));

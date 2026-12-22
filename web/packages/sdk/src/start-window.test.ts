@@ -143,7 +143,7 @@ describe("a start's window by what caused it (D633)", () => {
       ["originalChosen", "restartMidPlay"],
       ["linkCarriesOriginal", "restartMidPlay"],
       ["boostChosen", "restartMidPlay"],
-      ["soundRangeChosen", "restartMidPlay"],
+      ["soundRangeModeChosen", "restartMidPlay"],
       ["raiseWanted", "restartMidPlay"],
       ["dataCapStarted", "restartMidPlay"],
       ["castTakenBack", "restartMidPlay"],

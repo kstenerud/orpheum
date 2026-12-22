@@ -593,18 +593,20 @@ func TestCheckSpan_ASoundOfAStretchedFirstPacketSaysWhereInTheFileItRead(t *test
 func TestArguments_ASoundAtANarrowedRangeIsCompressedAfterItsMix(t *testing.T) {
 	t.Parallel()
 	track := nodeproto.SoundTrack{AudioTrackIndex: 1, ChannelCount: 6, CarriedGainDB: -3.5}
-	for soundRange, want := range map[nodeproto.SoundRange]string{
-		nodeproto.SoundRangeFull:  encode.MixFilter(track, true),
-		nodeproto.SoundRangeLight: encode.MixFilter(track, true) + encode.RangeFilter(nodeproto.SoundRangeLight),
-		nodeproto.SoundRangeNight: encode.MixFilter(track, true) + encode.RangeFilter(nodeproto.SoundRangeNight),
+	for soundRangeMode, want := range map[nodeproto.SoundRangeMode]string{
+		nodeproto.SoundRangeModeFull: encode.MixFilter(track, true),
+		nodeproto.SoundRangeModeLight: encode.MixFilter(track, true) +
+			encode.RangeFilter(nodeproto.SoundRangeModeLight),
+		nodeproto.SoundRangeModeNight: encode.MixFilter(track, true) +
+			encode.RangeFilter(nodeproto.SoundRangeModeNight),
 	} {
 		sound := run(nodeproto.ChunkStream{
-			Kind: nodeproto.StreamSound, IsBoosted: true, SoundKbps: 96, Sound: &track, SoundRange: soundRange,
+			Kind: nodeproto.StreamSound, IsBoosted: true, SoundKbps: 96, Sound: &track, SoundRangeMode: soundRangeMode,
 		})
 		arguments := Arguments(execx.Film{Path: "/a"}, "/r", sound, encode.Software(), encode.DecodedOnCPU)
 		if filter := valueOf(arguments, "-filter:a"); !strings.HasSuffix(filter, ",asetpts=PTS-STARTPTS,"+want) {
 			t.Errorf("a sound at range %q is filtered by %q; want it to end with its mix and gain, then its "+
-				"range's compressor: %q", soundRange, filter, want)
+				"range's compressor: %q", soundRangeMode, filter, want)
 		}
 	}
 }

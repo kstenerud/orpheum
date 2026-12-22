@@ -16,7 +16,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { createLiveConnection, type CastToReceive } from "@orpheum/sdk/live-connection";
 import type { PlayableFormats } from "@orpheum/sdk/playable-formats";
 import { leavePlayback, type LeftFor } from "@orpheum/sdk/playback-request";
-import type { PlayerSoundRange } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode } from "@orpheum/sdk/playback-sound";
 import { dataOrThrow, reportFailure, failureText } from "@orpheum/sdk/problem";
 import { workedByTheRemote } from "@orpheum/sdk/receiver-panels";
 import { everyRight } from "@orpheum/sdk/together";
@@ -577,7 +577,7 @@ export class CastDevice {
     this.stopPanels();
     const panels = this.panelsFor(decision, (range) => {
       // Asked again where it plays, at the range the sender kept for this device (D598 §3).
-      this.session?.chooseSound({ kind: "soundRange", range });
+      this.session?.chooseSound({ kind: "soundRangeMode", range });
     });
     this.startingPanels = panels;
     return panels.sound.startingSound();
@@ -625,7 +625,7 @@ export class CastDevice {
   /** The film's sound and subtitles as its remote works them, from the core's decision. */
   private panelsFor(
     decision: PlaybackDecision,
-    askAgainAtRange: (range: PlayerSoundRange) => void,
+    askAgainAtRange: (range: PlayerSoundRangeMode) => void,
   ): FilmPanels {
     const { token, reached, video, note } = this.options;
     // An older core's decision may lack the parts the panels read: they then offer nothing.

@@ -12,7 +12,7 @@ import { putMyPreferences } from "./my-preferences.ts";
 import { useServices } from "./services.ts";
 
 /** The range a device plays sound at (D336 §2, §5): the film's own, or narrowed for a quiet room. */
-export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"];
+export type SoundRangeMode = components["schemas"]["MyPreferencesBody"]["soundRangeMode"];
 
 /**
  * A choice of the person's own, which holds in every file they play: its name in PUT /me/preferences,
@@ -32,13 +32,13 @@ export function useOwnChoiceKeeping(): (choice: OwnChoice, isOn: boolean) => Pro
 }
 
 /** Keeps the range this device plays sound at, for every film it plays (D336 §5, D103). */
-export function useSoundRangeKeeping(): (soundRange: SoundRange) => Promise<void> {
+export function useSoundRangeModeKeeping(): (soundRangeMode: SoundRangeMode) => Promise<void> {
   const { api } = useServices();
-  return (soundRange) => putMyPreferences(api, { soundRange });
+  return (soundRangeMode) => putMyPreferences(api, { soundRangeMode });
 }
 
 /** The ranges, in the order the Sound menu offers them, widest first. */
-export const soundRanges: readonly SoundRange[] = ["full", "light", "night"];
+export const soundRangeModes: readonly SoundRangeMode[] = ["full", "light", "night"];
 
 /** One of the person's own choices as it stands: on or off, the way to switch it, and what failed. */
 export interface OwnChoiceState {
@@ -49,9 +49,9 @@ export interface OwnChoiceState {
 }
 
 /** The device's range as it stands, the way to choose another, and what failed. */
-export interface SoundRangeState {
-  readonly current: SoundRange;
-  readonly choose: (soundRange: SoundRange) => void;
+export interface SoundRangeModeState {
+  readonly current: SoundRangeMode;
+  readonly choose: (soundRangeMode: SoundRangeMode) => void;
   /** Why keeping the last choice failed, in the viewer's words; undefined while nothing has. */
   readonly problem: string | undefined;
 }

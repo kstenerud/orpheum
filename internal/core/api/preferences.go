@@ -32,17 +32,17 @@ type PlaybackPreferencesBody struct {
 	// IsAutoplayOn is whether the next episode plays by itself after a countdown as this one ends
 	// (plans/up-next.md).
 	IsAutoplayOn bool `json:"isAutoplayOn"`
-	// SoundRange is the range the device asking plays sound at, which the playback was made at
+	// SoundRangeMode is the range the device asking plays sound at, which the playback was made at
 	// (D336 §2, §5).
-	SoundRange string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
+	SoundRangeMode string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRangeMode"` //nolint:lll // one struct tag
 }
 
 // MyPreferencesBody are a person's own choices, which hold in every file they play.
 type MyPreferencesBody struct {
 	IsDialogueBoostOn bool `doc:"Whether they play with the dialogue boost (D83)" json:"isDialogueBoostOn"`
 	IsAutoplayOn      bool `doc:"Whether the next episode plays by itself after a countdown" json:"isAutoplayOn"`
-	// SoundRange is the range the device asking plays sound at, kept for that device (D336 §2, §5).
-	SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
+	// SoundRangeMode is the range the device asking plays sound at, kept for that device (D336 §2, §5).
+	SoundRangeMode string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRangeMode"` //nolint:lll // one struct tag
 	// SubtitleStyle is the default style of the device asking (D658 §2), absent until chosen on it.
 	SubtitleStyle string `doc:"The device asking's default subtitle style, for a film or series with none chosen; absent until chosen, so the client's own holds" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
 	// LeftOutOfHomeLibraryIDs are the libraries the person leaves out of Home (D366 §5).
@@ -173,7 +173,7 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read the libraries a person left out of Home", err)
 	}
-	soundRange, err := dependencies.Preferences.SoundRange(ctx, userID, deviceID)
+	soundRangeMode, err := dependencies.Preferences.SoundRangeMode(ctx, userID, deviceID)
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read the sound range of a person's device", err)
 	}
@@ -195,7 +195,7 @@ func (server *Server) myPreferencesBody(
 	}
 	return MyPreferencesBody{
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsAutoplayOn: switches.IsAutoplayOn,
-		SoundRange:              string(soundRange),
+		SoundRangeMode:          string(soundRangeMode),
 		LeftOutOfHomeLibraryIDs: leftOutOfHome, SubtitleStyle: string(subtitleStyle),
 		LibraryOrder: libraryOrder, LimitedNetworkCapKbps: limitedNetworkCapKbps, IsNetworkLimited: isNetworkLimited,
 	}, nil
@@ -262,9 +262,9 @@ type SetMyPreferencesInput struct {
 		IsDialogueBoostOn *bool `json:"isDialogueBoostOn,omitempty" required:"false"`
 		// IsAutoplayOn, when given, is whether the next episode plays by itself (plans/up-next.md).
 		IsAutoplayOn *bool `json:"isAutoplayOn,omitempty" required:"false"`
-		// SoundRange, when given, is the range the device asking plays sound at, for every film it
+		// SoundRangeMode, when given, is the range the device asking plays sound at, for every film it
 		// plays (D336 §2, §5); a session with no device has none to keep it for.
-		SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
+		SoundRangeMode string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRangeMode,omitempty" required:"false"` //nolint:lll // one struct tag
 		// SubtitleStyle, when given, is the default style of the device asking, for every film and
 		// series the person chose none for (D658 §2); a session with no device has none to keep it for.
 		SubtitleStyle string `doc:"The device asking's default subtitle style, for every film and series with none chosen" enum:"automatic,simple,full" json:"subtitleStyle,omitempty" required:"false"` //nolint:lll // one struct tag
@@ -299,7 +299,7 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 			"userId", principal.UserID,
 			"deviceId", principal.DeviceID, "isDialogueBoostOn", *isOn)
 	}
-	if err := server.setDeviceChoices(ctx, dependencies, principal, input.Body.SoundRange,
+	if err := server.setDeviceChoices(ctx, dependencies, principal, input.Body.SoundRangeMode,
 		input.Body.SubtitleStyle); err != nil {
 		return nil, err
 	}
@@ -327,18 +327,19 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 	return &struct{}{}, nil
 }
 
-// setSoundRange keeps the range the device of principal plays sound at (D336 §2, §5), when one is
+// setSoundRangeMode keeps the range the device of principal plays sound at (D336 §2, §5), when one is
 // given, refused to a session with no device to keep it for.
-func (server *Server) setSoundRange(
-	ctx context.Context, dependencies *Dependencies, principal auth.Principal, soundRange string,
+func (server *Server) setSoundRangeMode(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, soundRangeMode string,
 ) error {
-	if soundRange == "" {
+	if soundRangeMode == "" {
 		return nil
 	}
-	err := dependencies.Preferences.SetSoundRange(ctx, principal.UserID, principal.DeviceID,
-		preferences.SoundRange(soundRange))
+	err := dependencies.Preferences.SetSoundRangeMode(ctx, principal.UserID, principal.DeviceID,
+		preferences.SoundRangeMode(soundRangeMode))
 	if errors.Is(err, preferences.ErrNoDevice) {
-		return invalidRequestAt(http.StatusBadRequest, "body.soundRange", "this session has no device to keep it for")
+		return invalidRequestAt(http.StatusBadRequest, "body.soundRangeMode",
+			"this session has no device to keep it for")
 	}
 	if err != nil {
 		return server.playbackError(ctx, "keep the sound range of a person's device", err)
@@ -346,18 +347,18 @@ func (server *Server) setSoundRange(
 	// A change during a film makes its sound again (D336 §5), and the playback's own line said only
 	// how it started.
 	server.logger.InfoContext(ctx, "a device's sound range was chosen",
-		slogx.EventKey, "soundRangeChosen",
+		slogx.EventKey, "soundRangeModeChosen",
 		"userId", principal.UserID,
-		"deviceId", principal.DeviceID, "soundRange", soundRange)
+		"deviceId", principal.DeviceID, "soundRangeMode", soundRangeMode)
 	return nil
 }
 
 // setDeviceChoices keeps the choices of principal's device that are given: its sound range and its
 // default subtitle style.
 func (server *Server) setDeviceChoices(
-	ctx context.Context, dependencies *Dependencies, principal auth.Principal, soundRange, subtitleStyle string,
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, soundRangeMode, subtitleStyle string,
 ) error {
-	if err := server.setSoundRange(ctx, dependencies, principal, soundRange); err != nil {
+	if err := server.setSoundRangeMode(ctx, dependencies, principal, soundRangeMode); err != nil {
 		return err
 	}
 	return server.setDeviceSubtitleStyle(ctx, dependencies, principal, subtitleStyle)

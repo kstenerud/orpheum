@@ -44,8 +44,8 @@ type ChunkStream struct {
 	IsBoosted bool `json:"isBoosted,omitempty"`
 	// SoundKbps is a sound's AAC bit rate, chunkSoundKbps when the run was asked for.
 	SoundKbps int `json:"soundKbps,omitempty"`
-	// SoundRange is a sound's range: its full range, omitted, or narrowed (SoundRange).
-	SoundRange SoundRange `json:"soundRange,omitempty"`
+	// SoundRangeMode is a sound's range: its full range, omitted, or narrowed (SoundRangeMode).
+	SoundRangeMode SoundRangeMode `json:"soundRangeMode,omitempty"`
 }
 
 // MakeChunks is one run: chunks FirstChunk to FirstChunk+len(BoundsMs)-2 of one stream, made in

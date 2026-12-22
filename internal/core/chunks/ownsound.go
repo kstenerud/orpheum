@@ -66,7 +66,7 @@ func (offered offer) madeSound(sound Sound) Stream {
 	isAtOwnLevel := offered.isMeasured && offered.isCopied(sound.AudioTrackIndex)
 	return Stream{
 		Kind: nodeproto.StreamSound, AudioTrackIndex: sound.AudioTrackIndex, IsBoosted: sound.IsBoosted,
-		SoundRange: offered.soundRange, SoundKbps: offered.soundKbps,
+		SoundRangeMode: offered.soundRangeMode, SoundKbps: offered.soundKbps,
 		IsUnlevelled: offered.isUnlevelled && !isAtOwnLevel, IsAtOwnLevel: isAtOwnLevel,
 	}
 }

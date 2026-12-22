@@ -3,7 +3,7 @@
 import type { Api } from "@orpheum/sdk/client";
 import type { CastSending } from "@orpheum/sdk/live-connection";
 import type { PictureChoice } from "@orpheum/sdk/playback-picture";
-import type { PlayerSoundRange, SoundChoice } from "@orpheum/sdk/playback-sound";
+import type { PlayerSoundRangeMode, SoundChoice } from "@orpheum/sdk/playback-sound";
 import type {
   CarriesPictureChoices,
   CarriesSoundChoices,
@@ -11,7 +11,7 @@ import type {
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { setMyDeviceSoundRange } from "./accounts.ts";
+import { setMyDeviceSoundRangeMode } from "./accounts.ts";
 import { keepAudioChoice } from "./file-preferences.ts";
 import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";
 import { useIsGuest } from "./play-guest.ts";
@@ -68,9 +68,9 @@ export function useKeptByTheSender(
     };
     return {
       chooseSound: (choice) => {
-        if (choice.kind === "soundRange") {
+        if (choice.kind === "soundRangeMode") {
           keep(
-            setMyDeviceSoundRange(api, receiverDeviceId, choice.range).then(() => {
+            setMyDeviceSoundRangeMode(api, receiverDeviceId, choice.range).then(() => {
               connection.chooseSound(choice);
             }),
           );
@@ -92,14 +92,17 @@ export function useKeptByTheSender(
 
 /**
  * Keeping the range a receiving device, by its id, plays sound at, as its own (accounts.ts's
- * setMyDeviceSoundRange): the tray's cast to a guest receiver as Watch Together's stage keeps it
+ * setMyDeviceSoundRangeMode): the tray's cast to a guest receiver as Watch Together's stage keeps it
  * (together-on-the-remote.tsx).
  */
-export function useRangeKeeping(): (deviceId: number, range: PlayerSoundRange) => Promise<void> {
+export function useRangeKeeping(): (
+  deviceId: number,
+  range: PlayerSoundRangeMode,
+) => Promise<void> {
   const { api } = useServices();
   return useCallback(
     async (deviceId, range) => {
-      await setMyDeviceSoundRange(api, deviceId, range);
+      await setMyDeviceSoundRangeMode(api, deviceId, range);
     },
     [api],
   );
@@ -114,7 +117,7 @@ function keptSound(api: Api, fileId: number, choice: SoundChoice): Promise<void>
       return keepAudioChoice(api, fileId, choice.streamId);
     case "soundOffset":
     case "channel":
-    case "soundRange":
+    case "soundRangeMode":
       return undefined;
   }
 }

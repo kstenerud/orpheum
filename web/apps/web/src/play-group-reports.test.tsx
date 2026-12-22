@@ -104,7 +104,7 @@ async function playingTheGroupsFilm(
         // Its interest in the film's chunks, said by its playback session (§4 B6).
         "PUT /playback/t/wants": [204, null],
         // A signed-in guest's own sound, sent with their ask (D598 §2).
-        "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+        "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
       },
       heard,
       token,

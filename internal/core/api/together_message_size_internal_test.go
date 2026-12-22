@@ -38,7 +38,7 @@ func playbackAtEveryBound(t *testing.T) []byte {
 		t.Fatal(err)
 	}
 	wide := func(most int) string { return strings.Repeat("😀", most) }
-	sound := &together.PlaybackSound{AudioStreamID: math.MaxInt64, SoundRange: "night"}
+	sound := &together.PlaybackSound{AudioStreamID: math.MaxInt64, SoundRangeMode: "night"}
 	for range bounds.SoundTracksMost {
 		sound.AudioTracks = append(sound.AudioTracks, together.SoundTrack{
 			StreamID: math.MaxInt64, Language: wide(bounds.SoundLanguageMost),

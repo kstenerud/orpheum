@@ -113,7 +113,7 @@ func (server *Server) tradeGuestGrant(
 	}
 	// Its range is the one the person's last cast to a Cast device of its name was left at (D602 §1);
 	// one not read leaves the cast at the full range rather than refused, its device made already.
-	err = dependencies.Preferences.StartCastAtItsSoundRange(ctx, traded.UserID, traded.DeviceID, traded.Name)
+	err = dependencies.Preferences.StartCastAtItsSoundRangeMode(ctx, traded.UserID, traded.DeviceID, traded.Name)
 	if err != nil {
 		server.logger.WarnContext(ctx, "cast: a guest receiver's kept sound range was not given it",
 			slogx.EventKey, "guestReceiverRangeUnread", logKeyUserID, traded.UserID, logKeyDeviceID, traded.DeviceID,

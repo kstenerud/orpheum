@@ -11,7 +11,7 @@ import { buttonWithText, click, mount, servedBy, type Mounted } from "./test-dom
 import { chromeHints, givenCastSdk, givenHints, grant } from "./test-google-cast.ts";
 import { withServices } from "./test-services.tsx";
 import { useGuestsCast } from "./together-guest-cast.tsx";
-import { keepCastSoundRange } from "./together-sound.ts";
+import { keepCastSoundRangeMode } from "./together-sound.ts";
 
 let mounted: Mounted | undefined;
 
@@ -76,7 +76,7 @@ describe("a Watch Together guest by link's cast, from their page (D518)", () => 
   it("hands the Chromecast picked the range the guest chose for one of its name (D598 §3)", async () => {
     givenHints(chromeHints);
     const device = givenCastSdk(vi.stubGlobal);
-    keepCastSoundRange("Living room TV", "night");
+    keepCastSoundRangeMode("Living room TV", "night");
     const services = {
       ...servedBy({ "POST /together/cast-grants": [201, { grant }] }),
       castReceiverAppId: "ABCD1234",
@@ -96,7 +96,7 @@ describe("a Watch Together guest by link's cast, from their page (D518)", () => 
       expect(device.sent).toHaveLength(1);
     });
     device.say({ type: "ready", deviceId: 12 });
-    expect(device.sent[0]?.[1]).toMatchObject({ type: "guest", grant, soundRange: "night" });
+    expect(device.sent[0]?.[1]).toMatchObject({ type: "guest", grant, soundRangeMode: "night" });
   });
 });
 

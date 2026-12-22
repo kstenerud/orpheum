@@ -196,7 +196,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
         subtitleOffsetMs: 0,
         isDialogueBoostOn: true,
         isAutoplayOn: true,
-        soundRange: "full",
+        soundRangeMode: "full",
       },
       onLadder: {
         url: "/api/v1/bytes/media/chunks/u/master.m3u8",
@@ -601,9 +601,9 @@ function atNight(): PlaybackDecision {
   return directDecision({
     delivery: "hls",
     url: "/api/v1/bytes/media/chunks/u/master.m3u8",
-    notDirectReasons: ["soundRange"],
+    notDirectReasons: ["soundRangeMode"],
     mediaToken: "u",
-    preferences: { ...plain.preferences, soundRange: "night" },
+    preferences: { ...plain.preferences, soundRangeMode: "night" },
     onLadder: {
       url: "/api/v1/bytes/media/chunks/u/master.m3u8",
       startAtBps: 1_896_000,
@@ -664,10 +664,10 @@ describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
     await rangeChosen("Full range", "Night mode");
     expect(heard).toContainEqual({
       methodAndPath: "PUT /me/preferences",
-      body: { soundRange: "night" },
+      body: { soundRangeMode: "night" },
     });
     expect(await askedAgain(heard)).toEqual([
-      { cause: "soundRangeChosen", at: { positionMs: 1_234_500, isPaused: true } },
+      { cause: "soundRangeModeChosen", at: { positionMs: 1_234_500, isPaused: true } },
     ]);
   });
 
@@ -789,10 +789,11 @@ describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
     mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await rangeChosen("Full range", "Night mode");
     await rangeChosen("Night mode", "Full range");
-    expect(playbackCauses(heard)).toEqual(["playPage", "soundRangeChosen", "soundRangeChosen"]);
+    const chosen = "soundRangeModeChosen";
+    expect(playbackCauses(heard)).toEqual(["playPage", chosen, chosen]);
     expect(heard.filter((each) => each.methodAndPath === "PUT /me/preferences")).toEqual([
-      { methodAndPath: "PUT /me/preferences", body: { soundRange: "night" } },
-      { methodAndPath: "PUT /me/preferences", body: { soundRange: "full" } },
+      { methodAndPath: "PUT /me/preferences", body: { soundRangeMode: "night" } },
+      { methodAndPath: "PUT /me/preferences", body: { soundRangeMode: "full" } },
     ]);
   });
 });

@@ -73,7 +73,7 @@ describe("subtitles", () => {
             subtitleOffsetMs: -1500,
             isDialogueBoostOn: false,
             isAutoplayOn: true,
-            soundRange: "full",
+            soundRangeMode: "full",
             subtitleChoice: { streamId: 7 },
           }}
           videoRef={createRef()}
@@ -112,7 +112,7 @@ describe("subtitles", () => {
             subtitleOffsetMs: 0,
             isDialogueBoostOn: false,
             isAutoplayOn: true,
-            soundRange: "full",
+            soundRangeMode: "full",
           }}
           videoRef={createRef()}
         />,
