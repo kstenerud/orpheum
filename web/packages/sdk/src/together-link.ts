@@ -147,7 +147,10 @@ class FilmLinkWatch {
   readonly #judge = new LinkJudge();
   #stalledSeconds = 0;
   #secondsSeen = 0;
-  /** The film its player was last seen playing, whose stalls alone count: never its first load's. */
+  /**
+   * The film its player was last seen playing, whose stalls alone count: never its first load's, nor
+   * its load once more after its player went or played no film, its film cast (tellsNoFilmHere).
+   */
   #playedFileId = 0;
 
   /** The judgement now. */
@@ -158,6 +161,12 @@ class FilmLinkWatch {
   /** Sees one second of its film; true where that second ended a look. */
   see(seen: FilmSeen): boolean {
     const { player } = seen;
+    // Its film gone, to a cast's receiver (fileId 0) or with its player, the load that brings it back
+    // is a first again: kept, its film loading after the cast's end counted a stall (the owner, staging,
+    // 2026-12-22).
+    if (player?.fileId !== this.#playedFileId) {
+      this.#playedFileId = 0;
+    }
     if (player?.isPlaying === true && !player.isBuffering) {
       this.#playedFileId = player.fileId;
     }

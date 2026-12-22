@@ -124,6 +124,22 @@ describe("a device's own judgement of its link (D740 §10)", () => {
     expect(links()).toEqual([]);
   });
 
+  it("counts no stall as its film loads again after a cast of it ends, its page having played none (the owner, staging, 2026-12-22)", () => {
+    let player: PlayerState = playing;
+    const { links, looks } = welcomed(() => player);
+    looks(1);
+    player = { fileId: 0, positionMs: 0, isPlaying: false, isBuffering: false }; // cast
+    looks(2);
+    player = stalled; // loading again, the cast stopped
+    looks(3);
+    expect(links()).toEqual([]);
+    player = playing;
+    looks(1);
+    player = stalled;
+    looks(2);
+    expect(links()).toEqual(["poor"]); // a stall once it plays again still counts
+  });
+
   it("says poor where another measure, its voice's, judges it so, and again on each new connection", () => {
     const { links, sockets, connection } = welcomed(() => playing);
     connection.setLink("poor");
