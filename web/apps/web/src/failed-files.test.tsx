@@ -38,8 +38,8 @@ const played: FailedFile = {
   kind: "make_chunks",
   error: "ffmpeg: /m/a.mkv: Invalid data found",
   version: "v0.9.0",
-  firstAtMs: Date.UTC(2026, 10, 17, 8, 0),
-  lastAtMs: Date.UTC(2026, 10, 17, 9, 29),
+  firstFailedAtMs: Date.UTC(2026, 10, 17, 8, 0),
+  lastFailedAtMs: Date.UTC(2026, 10, 17, 9, 29),
   count: 3,
   isUnseen: true,
   report: "File 7: play (make_chunks) failed\nError: ffmpeg: path:1: Invalid data found",
@@ -51,8 +51,8 @@ const pictures: FailedFile = {
   kind: "",
   error: "no frame",
   version: "",
-  firstAtMs: 0,
-  lastAtMs: 0,
+  firstFailedAtMs: 0,
+  lastFailedAtMs: 0,
   count: 1,
   isUnseen: false,
   report: "File 8: pictures failed\nError: no frame",
@@ -65,7 +65,7 @@ async function mountList(files: readonly FailedFile[], heard: Heard[] = []): Pro
       servedBy(
         {
           "GET /failed-files": [200, { files }],
-          "PUT /failed-files/looked-at": [200, { lookedAtMs: 1 }],
+          "PUT /failed-files/last-look": [200, { lastLookAtMs: 1 }],
           "GET /needs-attention": [200, { pages: {} }],
         },
         heard,
@@ -109,8 +109,8 @@ describe("the files that failed", () => {
       {
         ...pictures,
         version: "v0.9.1",
-        firstAtMs: Date.UTC(2026, 10, 29, 8, 0),
-        lastAtMs: Date.UTC(2026, 10, 29, 9, 0),
+        firstFailedAtMs: Date.UTC(2026, 10, 29, 8, 0),
+        lastFailedAtMs: Date.UTC(2026, 10, 29, 9, 0),
       },
     ]);
     const [only] = rows(mounted);
@@ -129,14 +129,14 @@ describe("the files that failed", () => {
     const heard: Heard[] = [];
     mounted = await mountList([played, pictures], heard);
     await settleUntil(() => asked(heard, "GET /needs-attention") >= 2);
-    expect(asked(heard, "PUT /failed-files/looked-at")).toBe(1);
+    expect(asked(heard, "PUT /failed-files/last-look")).toBe(1);
   });
 
   it("tells the server nothing while every file listed is already looked at", async () => {
     const heard: Heard[] = [];
     mounted = await mountList([pictures], heard);
     await settleUntil(() => asked(heard, "GET /needs-attention") >= 1);
-    expect(asked(heard, "PUT /failed-files/looked-at")).toBe(0);
+    expect(asked(heard, "PUT /failed-files/last-look")).toBe(0);
   });
 
   it("copies the server's text for a report, which is not the row's own words", async () => {

@@ -10,7 +10,12 @@ const gib = 2 ** 30;
 
 /** A machine's disk too full to prepare videos, as its last status said it (D543). */
 function diskFull(prepared?: NonNullable<AttentionItem["prepared"]>): AttentionItem {
-  const item: AttentionItem = { kind: "diskFull", isProblem: true, since: 5000, nodeName: "attic" };
+  const item: AttentionItem = {
+    kind: "diskFull",
+    isProblem: true,
+    beganAtMs: 5000,
+    nodeName: "attic",
+  };
   return prepared === undefined ? item : { ...item, prepared };
 }
 
@@ -30,7 +35,7 @@ describe("an outside tool's requests for scans (D619 §6)", () => {
     const t = i18n.t.bind(i18n);
     const limited = attentionLine(
       t,
-      { kind: "scansLimited", isProblem: true, name: "192.0.2.7", since: 5000 },
+      { kind: "scansLimited", isProblem: true, name: "192.0.2.7", beganAtMs: 5000 },
       "en",
     );
     expect(limited?.text).toMatch(
@@ -53,7 +58,11 @@ describe("an outside tool's requests for scans (D619 §6)", () => {
 describe("Trakt down for the whole server", () => {
   it("says Trakt refuses this server's app once, on System", () => {
     const t = i18n.t.bind(i18n);
-    const line = attentionLine(t, { kind: "traktAppRefused", isProblem: true, since: 5000 }, "en");
+    const line = attentionLine(
+      t,
+      { kind: "traktAppRefused", isProblem: true, beganAtMs: 5000 },
+      "en",
+    );
     expect(line?.text).toContain("Trakt refuses this server's app");
     expect(line?.text).toContain("until an update of Orpheum carries a new one");
     expect(line?.to.screen).toBe("system");
@@ -72,7 +81,7 @@ describe("Trakt down for the whole server", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(
       t,
-      { kind: "traktNotAnswering", isProblem: true, since: 5000 },
+      { kind: "traktNotAnswering", isProblem: true, beganAtMs: 5000 },
       "en",
     );
     expect(line?.text).toMatch(

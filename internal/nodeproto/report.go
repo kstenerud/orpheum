@@ -125,8 +125,8 @@ type Stuck struct {
 	PID int `json:"pid"`
 	// Paths are where it was reading: the device it waits on holds one of them.
 	Paths []string `json:"paths,omitempty"`
-	// Since is when the node gave up on it, in Unix milliseconds.
-	Since int64 `json:"since"`
+	// GaveUpAtMs is when the node gave up on it.
+	GaveUpAtMs int64 `json:"gaveUpAtMs"`
 }
 
 // HeldState is where an attempt the node holds is.

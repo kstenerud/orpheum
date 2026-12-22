@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // ClientFailure is one of the failures the reporting page met in its load before the report, as
@@ -27,10 +29,35 @@ const MaxClientFailures = 20
 
 // gatheredClientFailure is a ClientFailure as a report's gathering keeps it.
 type gatheredClientFailure struct {
-	AtMs       int64  `json:"atMs"`
+	FailedAtMs int64  `json:"failedAtMs"`
 	Code       string `json:"code,omitempty"`
 	WhatFailed string `json:"whatFailed,omitempty"`
 	Text       string `json:"text"`
+}
+
+// UnmarshalJSON reads a page's failure as a report's gathering writes it, or as a core before this
+// one wrote it, its time then atMs (D783 §7). The older reading goes after one release.
+func (gathered *gatheredClientFailure) UnmarshalJSON(data []byte) error {
+	type written gatheredClientFailure
+	var read struct {
+		written
+		AtMs *int64 `json:"atMs"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a report's page failure: %w", err)
+	}
+	*gathered = gatheredClientFailure(read.written)
+	gathered.FailedAtMs = writtenOrOlder(gathered.FailedAtMs, read.AtMs)
+	return nil
+}
+
+// writtenOrOlder is an instant a report's gathering keeps, as written, else as an older core wrote it
+// under its older name, else none (D783 §7).
+func writtenOrOlder(writtenMs int64, olderMs *int64) int64 {
+	if writtenMs == 0 && olderMs != nil {
+		return *olderMs
+	}
+	return writtenMs
 }
 
 // gatherClientFailures is the page's list as a report keeps it, its newest MaxClientFailures.
@@ -41,7 +68,7 @@ func gatherClientFailures(failures []ClientFailure) []gatheredClientFailure {
 	gathered := make([]gatheredClientFailure, 0, len(failures))
 	for _, each := range failures {
 		gathered = append(gathered, gatheredClientFailure{
-			AtMs: each.At.UnixMilli(), Code: each.Code, WhatFailed: each.WhatFailed, Text: each.Text,
+			FailedAtMs: each.At.UnixMilli(), Code: each.Code, WhatFailed: each.WhatFailed, Text: each.Text,
 		})
 	}
 	return gathered
@@ -49,7 +76,7 @@ func gatherClientFailures(failures []ClientFailure) []gatheredClientFailure {
 
 func (gathered gatheredClientFailure) clientFailure() ClientFailure {
 	return ClientFailure{
-		At: time.UnixMilli(gathered.AtMs).UTC(), Code: gathered.Code, WhatFailed: gathered.WhatFailed,
+		At: time.UnixMilli(gathered.FailedAtMs).UTC(), Code: gathered.Code, WhatFailed: gathered.WhatFailed,
 		Text: gathered.Text,
 	}
 }

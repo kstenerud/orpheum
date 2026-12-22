@@ -349,7 +349,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/failed-files/looked-at": {
+    "/failed-files/last-look": {
         parameters: {
             query?: never;
             header?: never;
@@ -3294,6 +3294,8 @@ export interface components {
         };
         AttentionItemBody: {
             /** Format: int64 */
+            beganAtMs?: number;
+            /** Format: int64 */
             count?: number;
             destination?: components["schemas"]["DestinationBody"];
             detail?: string;
@@ -3310,8 +3312,6 @@ export interface components {
             nodeName?: string;
             prepared?: components["schemas"]["PreparedBody"];
             rootPath?: string;
-            /** Format: int64 */
-            since?: number;
             until?: string;
             version?: string;
             /** Format: int64 */
@@ -4092,16 +4092,16 @@ export interface components {
             fileId: number;
             /**
              * Format: int64
-             * @description When it first failed, in Unix milliseconds; 0 where no time is kept
+             * @description When it first failed, in Unix ms; 0 where no time is kept
              */
-            firstAtMs: number;
+            firstFailedAtMs: number;
             isUnseen: boolean;
             kind: string;
             /**
              * Format: int64
-             * @description When it last failed, in Unix milliseconds; 0 where no time is kept
+             * @description When it last failed, in Unix ms; 0 where no time is kept
              */
-            lastAtMs: number;
+            lastFailedAtMs: number;
             path: string;
             report: string;
             /** @description The server's version when it last failed; empty where none is kept */
@@ -4112,12 +4112,12 @@ export interface components {
         FailedFilesBody: {
             files: components["schemas"]["FailedFileBody"][] | null;
         };
-        FailedFilesLookedAtBody: {
+        FailedFilesLastLookBody: {
             /**
              * Format: int64
              * @description When the admin looked, in Unix milliseconds
              */
-            lookedAtMs: number;
+            lastLookAtMs: number;
         };
         FetchFailureBody: {
             /** Format: int64 */
@@ -5530,13 +5530,13 @@ export interface components {
             message: string;
         };
         ProblemReportClientFailureBody: {
+            /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
+            code?: string;
             /**
              * Format: int64
              * @description When the page met it, in Unix milliseconds
              */
-            atMs: number;
-            /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
-            code?: string;
+            failedAtMs: number;
             /** @description What failed, in the page's own words, one line */
             message: string;
             /** @description What failed where the player says, one line */
@@ -7154,14 +7154,14 @@ export interface components {
              * Format: int64
              * @description When it first failed, in Unix milliseconds
              */
-            firstAtMs: number;
+            firstFailedAtMs: number;
             /** @description Whether it failed since the server started */
             isThisStart: boolean;
             /**
              * Format: int64
              * @description When it last failed, in Unix milliseconds
              */
-            lastAtMs: number;
+            lastFailedAtMs: number;
             output: string;
             /** @description What the work was for, as "item 12" */
             subject: string;
@@ -7177,7 +7177,7 @@ export interface components {
              * Format: int64
              * @description When one last failed, in Unix milliseconds
              */
-            lastAtMs: number;
+            lastFailedAtMs: number;
             /**
              * Format: int64
              * @description How many failed in the last hour
@@ -8448,7 +8448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FailedFilesLookedAtBody"];
+                    "application/json": components["schemas"]["FailedFilesLastLookBody"];
                 };
             };
             /** @description Error */

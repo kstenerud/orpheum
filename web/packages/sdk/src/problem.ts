@@ -220,7 +220,7 @@ const recent: RecentFailure[] = [];
  */
 function keepRecent(text: string, facts: FailureFacts | undefined): void {
   const message = oneLine(text);
-  const kept: RecentFailure = { message: message === "" ? "-" : message, atMs: Date.now() };
+  const kept: RecentFailure = { message: message === "" ? "-" : message, failedAtMs: Date.now() };
   if (facts?.code !== undefined && /^[A-Za-z0-9_]{1,40}$/u.test(facts.code)) {
     kept.code = facts.code;
   }

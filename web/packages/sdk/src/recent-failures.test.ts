@@ -31,12 +31,12 @@ describe("recentFailures (D590 §2)", () => {
       fileId: 7,
     });
     expect(problem.recentFailures()).toEqual([
-      { message: "Error: signed out", atMs: 1_700_000_000_000 },
+      { message: "Error: signed out", failedAtMs: 1_700_000_000_000 },
       {
         message: "Error: the film stopped",
         code: "decode",
         whatFailed: "the decoder",
-        atMs: 1_700_000_001_000,
+        failedAtMs: 1_700_000_001_000,
       },
     ]);
   });

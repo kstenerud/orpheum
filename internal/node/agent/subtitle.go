@@ -131,7 +131,7 @@ func (agent *Agent) answerUnlessStalled(
 		return nodeproto.Result{}, ctx.Err().Error(), false
 	case stood := <-stalls:
 		agent.stuckReads.add(job.token, nodeproto.Stuck{
-			Tool: stuckReadTool, Paths: []string{job.reading}, Since: agent.clock.Now().UnixMilli(),
+			Tool: stuckReadTool, Paths: []string{job.reading}, GaveUpAtMs: agent.clock.Now().UnixMilli(),
 		})
 		// Its root holds no other reading until this one returns (diskwatch).
 		release, _ := agent.diskGate.Hold(job.reading, job.reading)

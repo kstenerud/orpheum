@@ -114,7 +114,7 @@ describe("Report a problem (D524 §2)", () => {
           message: "Error: the film stopped",
           code: "decode",
           whatFailed: "the decoder",
-          atMs: expect.any(Number) as unknown,
+          failedAtMs: expect.any(Number) as unknown,
         }),
       ]),
     );

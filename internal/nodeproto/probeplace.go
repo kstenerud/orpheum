@@ -43,10 +43,10 @@ type PlaceProbe struct {
 	// the core compares with the place's last complete scan.
 	Device       uint64 `json:"device,omitempty"`
 	IsMountPoint bool   `json:"isMountPoint,omitempty"`
-	// StuckSinceMs is, for a place whose root holds a reading that has not returned, since when, in
+	// StuckAtMs is, for a place whose root holds a reading that has not returned, since when, in
 	// milliseconds since the epoch, and WaitingOnPath what it waits on; zero for a disk that failed
 	// the probe at once.
-	StuckSinceMs  int64  `json:"stuckSinceMs,omitempty"`
+	StuckAtMs     int64  `json:"stuckAtMs,omitempty"`
 	WaitingOnPath string `json:"waitingOnPath,omitempty"`
 	// Failure says why it is not readable, for any state but readable.
 	Failure string `json:"failure,omitempty"`

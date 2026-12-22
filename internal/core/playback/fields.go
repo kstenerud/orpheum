@@ -67,7 +67,7 @@ func (service *Service) askFieldsWhereSuspected(
 		return
 	}
 	logger := service.logger.With("playbackId", playback.playbackID, "fileId", playback.fileID,
-		"atMs", report.PositionMs, "framesTotal", report.Frames.Total, "framesDropped", report.Frames.Dropped)
+		"positionMs", report.PositionMs, "framesTotal", report.Frames.Total, "framesDropped", report.Frames.Dropped)
 	if err := service.fieldSamples.Ask(ctx, playback.fileID, report.PositionMs); err != nil {
 		logger.WarnContext(ctx, "a play that copies its picture dropped frames, and a sample of its fields "+
 			"could not be asked for", slogx.EventKey, "fieldSampleNotAsked", "err", err)

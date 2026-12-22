@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/strangerreport"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // MaxStrangerReports is how many of the strangers' reports the core kept a report holds, the newest
@@ -30,12 +31,29 @@ type Strangers struct {
 // gatheredStranger is a stranger's report as a report's gathering keeps it: only what the taker
 // vetted.
 type gatheredStranger struct {
-	AtMs    int64                       `json:"atMs"`
-	Code    string                      `json:"code"`
-	Message string                      `json:"message,omitempty"`
-	Page    string                      `json:"page"`
-	Version string                      `json:"version,omitempty"`
-	Trace   []strangerreport.TraceEntry `json:"trace,omitempty"`
+	// KeptAtMs is when the core's taker kept it.
+	KeptAtMs int64                       `json:"keptAtMs"`
+	Code     string                      `json:"code"`
+	Message  string                      `json:"message,omitempty"`
+	Page     string                      `json:"page"`
+	Version  string                      `json:"version,omitempty"`
+	Trace    []strangerreport.TraceEntry `json:"trace,omitempty"`
+}
+
+// UnmarshalJSON reads a stranger's report as a report's gathering writes it, or as a core before this
+// one wrote it, its time then atMs (D783 §7). The older reading goes after one release.
+func (gathered *gatheredStranger) UnmarshalJSON(data []byte) error {
+	type written gatheredStranger
+	var read struct {
+		written
+		AtMs *int64 `json:"atMs"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a report's stranger's report: %w", err)
+	}
+	*gathered = gatheredStranger(read.written)
+	gathered.KeptAtMs = writtenOrOlder(gathered.KeptAtMs, read.AtMs)
+	return nil
 }
 
 // gatheredStrangers are the strangers' reports as a report's gathering keeps them, or why there are
@@ -61,7 +79,7 @@ func gatherStrangers(newest func(most int) ([]strangerreport.Report, error)) *ga
 	gathered := &gatheredStrangers{Reports: make([]gatheredStranger, 0, len(reports))}
 	for _, each := range reports {
 		gathered.Reports = append(gathered.Reports, gatheredStranger{
-			AtMs: each.At.UnixMilli(), Code: each.Code, Message: each.Message, Page: each.Page,
+			KeptAtMs: each.At.UnixMilli(), Code: each.Code, Message: each.Message, Page: each.Page,
 			Version: each.Version, Trace: each.Trace,
 		})
 	}
@@ -77,7 +95,7 @@ func (gathered *gatheredStrangers) strangers() *Strangers {
 	kept := &Strangers{Absent: gathered.Absent}
 	for _, each := range gathered.Reports {
 		kept.Reports = append(kept.Reports, strangerreport.Report{
-			At: time.UnixMilli(each.AtMs).UTC(), Code: each.Code, Message: each.Message, Page: each.Page,
+			At: time.UnixMilli(each.KeptAtMs).UTC(), Code: each.Code, Message: each.Message, Page: each.Page,
 			Version: each.Version, Trace: each.Trace,
 		})
 	}

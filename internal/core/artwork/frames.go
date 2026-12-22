@@ -350,7 +350,8 @@ func (service *Service) keepStill(
 	if made.Refusal == "" {
 		service.parts.Logger.InfoContext(ctx, "a frame still was taken",
 			slogx.EventKey, "frameStillTaken", "itemId", want.itemID, "jobId", want.job.ID,
-			"sourceRef", want.ref.SourceRef, "atMs", image.FramePositionMs, "sourceSha256", made.SourceSha256)
+			"sourceRef", want.ref.SourceRef, "framePositionMs", image.FramePositionMs,
+			"sourceSha256", made.SourceSha256)
 	}
 	return service.keep(ctx, want, made.SourceSha256, made)
 }

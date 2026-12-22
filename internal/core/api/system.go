@@ -650,7 +650,9 @@ func fillNodeFacts(body *SystemNodeBody, facts nodes.Facts, serverBuild build.Pr
 		})
 	}
 	for _, stuck := range facts.Status.Stuck {
-		body.Stuck = append(body.Stuck, StuckBody{Program: stuck.Tool, Paths: stuck.Paths, GaveUpAtMs: stuck.Since})
+		body.Stuck = append(body.Stuck, StuckBody{
+			Program: stuck.Tool, Paths: stuck.Paths, GaveUpAtMs: stuck.GaveUpAtMs,
+		})
 	}
 	body.Work = nodeWorkBody(hello.Capacity, *facts.Status)
 }

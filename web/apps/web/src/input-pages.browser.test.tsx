@@ -430,15 +430,15 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
             kind: "",
             error: "no frame",
             version: "",
-            firstAtMs: 0,
-            lastAtMs: 0,
+            firstFailedAtMs: 0,
+            lastFailedAtMs: 0,
             count: 1,
             isUnseen: true,
             report: "File 7: play failed",
           },
         ],
       },
-      "PUT /failed-files/looked-at": { lookedAtMs: 1 },
+      "PUT /failed-files/last-look": { lastLookAtMs: 1 },
     };
     let isLookedAt = false;
     let readsAfterTheLook = 0;
@@ -446,7 +446,7 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     const services = testServices("token", "/needs-attention", async (request) => {
       await Promise.resolve();
       const { pathname } = new URL(request.url);
-      if (request.method === "PUT" && pathname.endsWith("/looked-at")) {
+      if (request.method === "PUT" && pathname.endsWith("/last-look")) {
         isLookedAt = true;
         answers["GET /needs-attention"] = { pages: { update } };
       } else if (isLookedAt && pathname.endsWith("/needs-attention")) {

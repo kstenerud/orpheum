@@ -164,13 +164,13 @@ func TestProblemReports_AReportCarriesThePagesOwnFailuresAndRefusesAnyNotOneLine
 	}
 	failure := map[string]any{
 		"message": "TypeError: x is undefined", "code": "decode", "whatFailed": "the decoder",
-		"atMs": 1_700_000_000_000,
+		"failedAtMs": 1_700_000_000_000,
 	}
 	for name, refused := range map[string][]map[string]any{
-		"a line end":                {{"message": "one\ntwo", "atMs": 1}},
-		"a terminal escape":         {{"message": "red\u001b[31m", "atMs": 1}},
-		"a line end in what failed": {{"message": "one", "whatFailed": "a\r\nb", "atMs": 1}},
-		"a code not a word":         {{"message": "one", "code": "not a code", "atMs": 1}},
+		"a line end":                {{"message": "one\ntwo", "failedAtMs": 1}},
+		"a terminal escape":         {{"message": "red\u001b[31m", "failedAtMs": 1}},
+		"a line end in what failed": {{"message": "one", "whatFailed": "a\r\nb", "failedAtMs": 1}},
+		"a code not a word":         {{"message": "one", "code": "not a code", "failedAtMs": 1}},
 		"too many":                  slices.Repeat([]map[string]any{failure}, 21),
 	} {
 		if got := harness.do(t, http.MethodPost, "/problem-reports", person, report(refused)); got.status !=

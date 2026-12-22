@@ -290,8 +290,9 @@ var wireShapeByVersion = map[int]string{
 	// (D761 §4): a node of 96 would drop it.
 	97: "42e91d43ffa5778e826da0028e403964bbebe4c32dffee8ba5d13349dc92bba9",
 	// 98: an instant held as a number is named …AtMs, and a place in the film …PositionMs (D783); a
-	// chunk's sound range is its soundRangeMode (D784 §4): a node of 97 would read none of them.
-	98: "d815e2cb1e457424080eeefbdf66c70ac315eca658125e862693f7e97daab311",
+	// chunk's sound range is its soundRangeMode (D784 §4); a stuck reading's time is when the node
+	// gave up on it, or got stuck, not a bare since (D784): a node of 97 would read none of them.
+	98: "8f0b26f25c777c1c853bcc5c5f95facf66076d1dd65b89e0c81dc44438567b81",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

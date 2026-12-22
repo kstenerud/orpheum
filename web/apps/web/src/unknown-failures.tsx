@@ -106,7 +106,7 @@ function KindEntry(props: { readonly kind: Kind }): JSX.Element {
           {t("unknownFailures.counts", {
             lastHour: kind.lastHour,
             sinceStart: kind.sinceStart,
-            at: dateTimeText(kind.lastAtMs, i18n.language),
+            at: dateTimeText(kind.lastFailedAtMs, i18n.language),
           })}
           {kind.isRaised ? ` ${t("unknownFailures.raised")}` : null}
         </summary>
@@ -130,8 +130,8 @@ function FailureEntry(props: { readonly failure: Failure }): JSX.Element {
         <strong>{failure.subject}</strong>{" "}
         {t("unknownFailures.times", {
           count: failure.count,
-          first: dateTimeText(failure.firstAtMs, i18n.language),
-          last: dateTimeText(failure.lastAtMs, i18n.language),
+          first: dateTimeText(failure.firstFailedAtMs, i18n.language),
+          last: dateTimeText(failure.lastFailedAtMs, i18n.language),
           version: failure.version,
         })}
         {failure.isThisStart ? null : ` ${t("unknownFailures.earlierStart")}`}

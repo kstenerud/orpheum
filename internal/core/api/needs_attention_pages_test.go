@@ -64,14 +64,14 @@ func TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath(t *testin
 		t.Fatalf("the folder offline = %+v; want its machine named", folder)
 	}
 	wantFolder := api.AttentionItemBody{
-		Kind: "folderOffline", IsProblem: true, Since: 5000, LibraryID: 1, LibraryName: folder.LibraryName,
+		Kind: "folderOffline", IsProblem: true, BeganAtMs: 5000, LibraryID: 1, LibraryName: folder.LibraryName,
 		NodeName: folder.NodeName, RootPath: "/media",
 	}
 	if folder != wantFolder {
 		t.Errorf("the folder offline = %+v; want library 1's /media on its machine since 5000", folder)
 	}
 	wantDisk := wantFolder
-	wantDisk.Kind, wantDisk.Since, wantDisk.MountPath = "diskOffline", 3000, "/media/disk1"
+	wantDisk.Kind, wantDisk.BeganAtMs, wantDisk.MountPath = "diskOffline", 3000, "/media/disk1"
 	if disk := byKind["diskOffline"]; disk != wantDisk {
 		t.Errorf("the disk offline = %+v; want /media/disk1 inside library 1's /media since 3000", disk)
 	}
@@ -142,7 +142,7 @@ func TestNeedsAttention_PagesSayAMachinesDiskIsTooFullUntilItHasRoom(t *testing.
 		t.Fatal("System lists nothing; want the machine's disk too full")
 	}
 	full := diskFullOn(t, system)
-	if full == nil || !full.IsProblem || full.NodeName != "local" || full.Since == 0 || full.Prepared == nil ||
+	if full == nil || !full.IsProblem || full.NodeName != "local" || full.BeganAtMs == 0 || full.Prepared == nil ||
 		full.Prepared.DiskAvailableBytes != 2<<30 || full.Prepared.DiskMinFreeBytes != 5<<30 ||
 		full.Prepared.DiskUsedPercent != 90 || full.Prepared.DiskUsedLimitPercent != 95 {
 		t.Fatalf("System's disk too full = %+v; want local's, a problem, with 2 GiB free of a 5 GiB floor", full)

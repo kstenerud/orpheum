@@ -48,11 +48,11 @@ func TestAttentionPages_NetworkListsWhatTheDiscoverySaysNeedsTheAdmin(t *testing
 		RemovedAt: moment, DeadEndsLastWeek: 3, DeprecatedUntil: "2027-01-01", RekeyEquivocatedAt: moment,
 	})
 	want := []AttentionItemBody{
-		{Kind: attentionStoodAside, IsProblem: true, Since: moment.UnixMilli()},
-		{Kind: attentionCopyRefused, Since: moment.UnixMilli(), Name: "203.0.113.9"},
-		{Kind: attentionRekeyEquivocated, IsProblem: true, Since: moment.UnixMilli()},
-		{Kind: attentionAddressesExpired, IsProblem: true, Since: moment.UnixMilli()},
-		{Kind: attentionRemoved, IsProblem: true, Since: moment.UnixMilli()},
+		{Kind: attentionStoodAside, IsProblem: true, BeganAtMs: moment.UnixMilli()},
+		{Kind: attentionCopyRefused, BeganAtMs: moment.UnixMilli(), Name: "203.0.113.9"},
+		{Kind: attentionRekeyEquivocated, IsProblem: true, BeganAtMs: moment.UnixMilli()},
+		{Kind: attentionAddressesExpired, IsProblem: true, BeganAtMs: moment.UnixMilli()},
+		{Kind: attentionRemoved, IsProblem: true, BeganAtMs: moment.UnixMilli()},
 		{Kind: attentionDeadEnds, Count: 3},
 		{Kind: attentionProtocolEnding, Until: "2027-01-01"},
 	}

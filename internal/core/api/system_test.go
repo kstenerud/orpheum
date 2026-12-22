@@ -44,7 +44,10 @@ func TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings(t *testing.T) {
 	}
 	harness.nodes.build = harnessServerBuild
 	harness.nodes.disks = []nodeproto.Disk{{Path: "/media/films", TotalBytes: 4000, AvailableBytes: 1000}}
-	harness.nodes.stuck = []nodeproto.Stuck{{Tool: "ffprobe", PID: 42, Paths: []string{"/media/films/A.mkv"}, Since: 9}}
+	harness.nodes.stuck = []nodeproto.Stuck{{
+		Tool: "ffprobe", PID: 42,
+		Paths: []string{"/media/films/A.mkv"}, GaveUpAtMs: 9,
+	}}
 	harness.nodes.prepared = &nodeproto.PreparedUsage{
 		UsedBytes: 10, BudgetBytes: 100, DiskUsedPercent: 75, DiskUsedLimitPercent: 95,
 	}

@@ -306,6 +306,10 @@
       },
       "AttentionItemBody": {
         "properties": {
+          "beganAtMs": {
+            "format": "int64",
+            "type": "integer"
+          },
           "count": {
             "format": "int64",
             "type": "integer"
@@ -431,10 +435,6 @@
           },
           "rootPath": {
             "type": "string"
-          },
-          "since": {
-            "format": "int64",
-            "type": "integer"
           },
           "until": {
             "type": "string"
@@ -2463,8 +2463,8 @@
             "format": "int64",
             "type": "integer"
           },
-          "firstAtMs": {
-            "description": "When it first failed, in Unix milliseconds; 0 where no time is kept",
+          "firstFailedAtMs": {
+            "description": "When it first failed, in Unix ms; 0 where no time is kept",
             "format": "int64",
             "type": "integer"
           },
@@ -2474,8 +2474,8 @@
           "kind": {
             "type": "string"
           },
-          "lastAtMs": {
-            "description": "When it last failed, in Unix milliseconds; 0 where no time is kept",
+          "lastFailedAtMs": {
+            "description": "When it last failed, in Unix ms; 0 where no time is kept",
             "format": "int64",
             "type": "integer"
           },
@@ -2507,8 +2507,8 @@
           "kind",
           "error",
           "version",
-          "firstAtMs",
-          "lastAtMs",
+          "firstFailedAtMs",
+          "lastFailedAtMs",
           "count",
           "isUnseen",
           "report"
@@ -2532,16 +2532,16 @@
         ],
         "type": "object"
       },
-      "FailedFilesLookedAtBody": {
+      "FailedFilesLastLookBody": {
         "properties": {
-          "lookedAtMs": {
+          "lastLookAtMs": {
             "description": "When the admin looked, in Unix milliseconds",
             "format": "int64",
             "type": "integer"
           }
         },
         "required": [
-          "lookedAtMs"
+          "lastLookAtMs"
         ],
         "type": "object"
       },
@@ -6730,17 +6730,17 @@
       "ProblemReportClientFailureBody": {
         "additionalProperties": false,
         "properties": {
-          "atMs": {
-            "description": "When the page met it, in Unix milliseconds",
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
           "code": {
             "description": "A player's failure's code, as the player names it: network, decode, cannotMake...",
             "maxLength": 40,
             "pattern": "^[A-Za-z0-9_]+$",
             "type": "string"
+          },
+          "failedAtMs": {
+            "description": "When the page met it, in Unix milliseconds",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "message": {
             "description": "What failed, in the page's own words, one line",
@@ -6758,7 +6758,7 @@
         },
         "required": [
           "message",
-          "atMs"
+          "failedAtMs"
         ],
         "type": "object"
       },
@@ -11286,7 +11286,7 @@
           "error": {
             "type": "string"
           },
-          "firstAtMs": {
+          "firstFailedAtMs": {
             "description": "When it first failed, in Unix milliseconds",
             "format": "int64",
             "type": "integer"
@@ -11295,7 +11295,7 @@
             "description": "Whether it failed since the server started",
             "type": "boolean"
           },
-          "lastAtMs": {
+          "lastFailedAtMs": {
             "description": "When it last failed, in Unix milliseconds",
             "format": "int64",
             "type": "integer"
@@ -11317,8 +11317,8 @@
           "error",
           "output",
           "version",
-          "firstAtMs",
-          "lastAtMs",
+          "firstFailedAtMs",
+          "lastFailedAtMs",
           "count",
           "isThisStart"
         ],
@@ -11342,7 +11342,7 @@
           "kind": {
             "type": "string"
           },
-          "lastAtMs": {
+          "lastFailedAtMs": {
             "description": "When one last failed, in Unix milliseconds",
             "format": "int64",
             "type": "integer"
@@ -11362,7 +11362,7 @@
           "kind",
           "lastHour",
           "sinceStart",
-          "lastAtMs",
+          "lastFailedAtMs",
           "isRaised",
           "failures"
         ],
@@ -13760,7 +13760,7 @@
         "x-orpheum-capability": "admin"
       }
     },
-    "/failed-files/looked-at": {
+    "/failed-files/last-look": {
       "put": {
         "operationId": "lookAtFailedFiles",
         "responses": {
@@ -13768,7 +13768,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FailedFilesLookedAtBody"
+                  "$ref": "#/components/schemas/FailedFilesLastLookBody"
                 }
               }
             },

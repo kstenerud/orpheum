@@ -73,7 +73,7 @@ func checkFile7sRow(t *testing.T, file api.FailedFileBody, atMs int64) {
 	t.Helper()
 	want := api.FailedFileBody{
 		FileID: 7, Path: "/m/x.mkv", What: "play", Kind: "make_chunks", Error: file.Error, Version: file.Version,
-		FirstAtMs: atMs, LastAtMs: atMs, Count: 1, IsUnseen: true, Report: file.Report,
+		FirstFailedAtMs: atMs, LastFailedAtMs: atMs, Count: 1, IsUnseen: true, Report: file.Report,
 	}
 	if file != want || file.Version == "" || !strings.Contains(file.Error, "/m/x.mkv") {
 		t.Errorf("file = %+v, want file 7's play failing once just now, unseen, in its own words", file)
@@ -108,7 +108,7 @@ func TestFailedFiles_AnAdminReadsTheListWithATextToCopyThatHoldsNoPathAndNoOneEl
 		t.Fatal(err)
 	}
 	person := harness.signIn(t, "partner", "partner-password")
-	for _, call := range []string{http.MethodGet + " /failed-files", http.MethodPut + " /failed-files/looked-at"} {
+	for _, call := range []string{http.MethodGet + " /failed-files", http.MethodPut + " /failed-files/last-look"} {
 		method, path, _ := strings.Cut(call, " ")
 		if got := harness.do(t, method, path, person, nil); got.status != http.StatusForbidden {
 			t.Errorf("%s by a person who is not an admin = %d, want 403", call, got.status)
@@ -142,8 +142,8 @@ func TestFailedFiles_WhatNeedsAnAdminCountsThoseFailedSinceTheirOwnLastLook(t *t
 		t.Fatalf("after a file failed: count %d, line %+v; want 1, as a notice", count, line)
 	}
 	harness.clock.Advance(time.Minute)
-	if got := harness.do(t, http.MethodPut, "/failed-files/looked-at", admin, nil); got.status != http.StatusOK {
-		t.Fatalf("PUT /failed-files/looked-at = %d %s", got.status, got.body)
+	if got := harness.do(t, http.MethodPut, "/failed-files/last-look", admin, nil); got.status != http.StatusOK {
+		t.Fatalf("PUT /failed-files/last-look = %d %s", got.status, got.body)
 	}
 	wantNoLine(t, &harness, admin, "after the admin looked")
 	if files := failedFilesOf(t, &harness, admin); len(files) != 1 || files[0].IsUnseen {

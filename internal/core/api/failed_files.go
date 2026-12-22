@@ -31,12 +31,12 @@ type FailedFileBody struct {
 	What string `enum:"play,scan,pictures,subtitles,sound" json:"what"`
 	// Kind is the kind of work that failed, a job's kind; empty where the failure is kept as a fact
 	// of the file, which names none.
-	Kind      string `json:"kind"`
-	Error     string `doc:"The newest failure's words, as kept"                                  json:"error"`
-	Version   string `doc:"The server's version when it last failed; empty where none is kept"   json:"version"`
-	FirstAtMs int64  `doc:"When it first failed, in Unix milliseconds; 0 where no time is kept"  json:"firstAtMs"`
-	LastAtMs  int64  `doc:"When it last failed, in Unix milliseconds; 0 where no time is kept"   json:"lastAtMs"`
-	Count     int64  `doc:"How many times it failed"                                             json:"count"`
+	Kind            string `json:"kind"`
+	Error           string `doc:"The newest failure's words, as kept"                                  json:"error"`
+	Version         string `doc:"The server's version when it last failed; empty where none is kept"   json:"version"`
+	FirstFailedAtMs int64  `doc:"When it first failed, in Unix ms; 0 where no time is kept" json:"firstFailedAtMs"`
+	LastFailedAtMs  int64  `doc:"When it last failed, in Unix ms; 0 where no time is kept" json:"lastFailedAtMs"`
+	Count           int64  `doc:"How many times it failed"                                             json:"count"`
 	// IsUnseen is whether it failed since the asking admin last looked at the list (D583 §3).
 	IsUnseen bool `json:"isUnseen"`
 	// Report is what Copy for the report copies (D583 §4): the file's id, what failed, the version,
@@ -45,14 +45,14 @@ type FailedFileBody struct {
 	Report string `json:"report"`
 }
 
-// FailedFilesLookedAtOutput is PUT /failed-files/looked-at's answer.
-type FailedFilesLookedAtOutput struct {
-	Body FailedFilesLookedAtBody
+// FailedFilesLastLookOutput is PUT /failed-files/last-look's answer.
+type FailedFilesLastLookOutput struct {
+	Body FailedFilesLastLookBody
 }
 
-// FailedFilesLookedAtBody is the look kept.
-type FailedFilesLookedAtBody struct {
-	LookedAtMs int64 `doc:"When the admin looked, in Unix milliseconds" json:"lookedAtMs"`
+// FailedFilesLastLookBody is the look kept.
+type FailedFilesLastLookBody struct {
+	LastLookAtMs int64 `doc:"When the admin looked, in Unix milliseconds" json:"lastLookAtMs"`
 }
 
 func (server *Server) registerFailedFiles() {
@@ -63,7 +63,7 @@ func (server *Server) registerFailedFiles() {
 		Extensions: callableBy(capabilityAdmin),
 	}, server.getFailedFiles)
 	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "lookAtFailedFiles", Method: http.MethodPut, Path: "/failed-files/looked-at",
+		OperationID: "lookAtFailedFiles", Method: http.MethodPut, Path: "/failed-files/last-look",
 		Summary:    "Keep that the admin has looked at the files that failed: none is unseen until one fails (D583)",
 		Tags:       []string{tagRunningIt},
 		Extensions: callableBy(capabilityAdmin),
@@ -94,8 +94,9 @@ func (server *Server) getFailedFiles(ctx context.Context, input *AuthorizationHe
 	for at, row := range rows {
 		output.Body.Files = append(output.Body.Files, FailedFileBody{
 			FileID: row.FileID, Path: row.Path, What: string(row.What), Kind: row.Kind, Error: row.Error,
-			Version: row.Version, FirstAtMs: unixMilliOrZero(row.FirstAt), LastAtMs: unixMilliOrZero(row.LastAt),
-			Count: row.Count, IsUnseen: row.IsUnseen(look.At, look.UndatedKeys), Report: reports[at],
+			Version:         row.Version,
+			FirstFailedAtMs: unixMilliOrZero(row.FirstAt), LastFailedAtMs: unixMilliOrZero(row.LastAt),
+			Count: row.Count, IsUnseen: row.IsUnseen(look.LastLookAt, look.UndatedKeys), Report: reports[at],
 		})
 	}
 	return output, nil
@@ -111,7 +112,7 @@ func unixMilliOrZero(at time.Time) int64 {
 
 func (server *Server) lookAtFailedFiles(
 	ctx context.Context, input *AuthorizationHeader,
-) (*FailedFilesLookedAtOutput, error) {
+) (*FailedFilesLastLookOutput, error) {
 	dependencies, principal, err := server.requireAdmin(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
@@ -126,7 +127,7 @@ func (server *Server) lookAtFailedFiles(
 	if err != nil {
 		return nil, server.logInternalError(ctx, "keep the admin's look at the files that failed", err)
 	}
-	return &FailedFilesLookedAtOutput{Body: FailedFilesLookedAtBody{LookedAtMs: look.At.UnixMilli()}}, nil
+	return &FailedFilesLastLookOutput{Body: FailedFilesLastLookBody{LastLookAtMs: look.LastLookAt.UnixMilli()}}, nil
 }
 
 // failedFilesUnseen is how many files that failed the admin userID has not looked at (D583 §2).
@@ -144,5 +145,5 @@ func (server *Server) failedFilesUnseen(
 	if err != nil {
 		return 0, server.logInternalError(ctx, "read the admin's look at the files that failed", err)
 	}
-	return failedfiles.Unseen(rows, look.At, look.UndatedKeys), nil
+	return failedfiles.Unseen(rows, look.LastLookAt, look.UndatedKeys), nil
 }

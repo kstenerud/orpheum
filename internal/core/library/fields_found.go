@@ -214,7 +214,7 @@ func (samples *FieldSamples) Record(ctx context.Context, nodeID int64, result no
 		return samples.recordLook(ctx, *answer, *command)
 	}
 	fileID := command.Video.FileID
-	logger := samples.parts.Logger.With("fileId", fileID, "atMs", command.PositionMs)
+	logger := samples.parts.Logger.With("fileId", fileID, "positionMs", command.PositionMs)
 	if answer.Failure != "" || answer.FieldOrder == "" {
 		logger.InfoContext(ctx, "a playing film's picture was sampled for fields, and none were found",
 			slogx.EventKey, "noFieldsFoundWhilePlaying", "failure", answer.Failure)

@@ -46,7 +46,7 @@ type ProblemReportClientFailureBody struct {
 	Message    string `doc:"What failed, in the page's own words, one line" json:"message" maxLength:"500" minLength:"1" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"`                                 //nolint:lll // one struct tag
 	Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
 	WhatFailed string `doc:"What failed where the player says, one line" json:"whatFailed,omitempty" maxLength:"500" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$" required:"false"`                    //nolint:lll // one struct tag
-	AtMs       int64  `doc:"When the page met it, in Unix milliseconds" json:"atMs" minimum:"0"`
+	FailedAtMs int64  `doc:"When the page met it, in Unix milliseconds" json:"failedAtMs" minimum:"0"`
 }
 
 // ProblemReportSoundOffsetBody is a report's suggestion of a file's sound offset (D537), in
@@ -208,7 +208,7 @@ func (server *Server) makeProblemReport(
 	}
 	for _, failure := range input.Body.ClientFailures {
 		request.ClientFailures = append(request.ClientFailures, problemreport.ClientFailure{
-			At: time.UnixMilli(failure.AtMs).UTC(), Code: failure.Code, WhatFailed: failure.WhatFailed,
+			At: time.UnixMilli(failure.FailedAtMs).UTC(), Code: failure.Code, WhatFailed: failure.WhatFailed,
 			Text: failure.Message,
 		})
 	}

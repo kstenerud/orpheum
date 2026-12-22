@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // FailedFile is one row of the admin's list of files that failed (D583), as a report holds it: the
@@ -33,14 +35,33 @@ const MaxFailedFiles = 100
 
 // gatheredFailedFile is a FailedFile as a report's gathering keeps it.
 type gatheredFailedFile struct {
-	FileID    int64  `json:"fileId"`
-	What      string `json:"what"`
-	Kind      string `json:"kind,omitempty"`
-	Error     string `json:"error"`
-	Version   string `json:"version,omitempty"`
-	FirstAtMs int64  `json:"firstAtMs,omitempty"`
-	LastAtMs  int64  `json:"lastAtMs,omitempty"`
-	Count     int64  `json:"count"`
+	FileID          int64  `json:"fileId"`
+	What            string `json:"what"`
+	Kind            string `json:"kind,omitempty"`
+	Error           string `json:"error"`
+	Version         string `json:"version,omitempty"`
+	FirstFailedAtMs int64  `json:"firstFailedAtMs,omitempty"`
+	LastFailedAtMs  int64  `json:"lastFailedAtMs,omitempty"`
+	Count           int64  `json:"count"`
+}
+
+// UnmarshalJSON reads a file that failed as a report's gathering writes it, or as a core before this
+// one wrote it, its times then firstAtMs and lastAtMs (D783 §7). The older reading goes after one
+// release.
+func (gathered *gatheredFailedFile) UnmarshalJSON(data []byte) error {
+	type written gatheredFailedFile
+	var read struct {
+		written
+		FirstAtMs *int64 `json:"firstAtMs"`
+		LastAtMs  *int64 `json:"lastAtMs"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a report's file that failed: %w", err)
+	}
+	*gathered = gatheredFailedFile(read.written)
+	gathered.FirstFailedAtMs = writtenOrOlder(gathered.FirstFailedAtMs, read.FirstAtMs)
+	gathered.LastFailedAtMs = writtenOrOlder(gathered.LastFailedAtMs, read.LastAtMs)
+	return nil
 }
 
 // gatherFailedFiles is the list as a report gathers it: at most MaxFailedFiles, and how many more
@@ -55,7 +76,7 @@ func gatherFailedFiles(files []FailedFile) (gathered []gatheredFailedFile, leftO
 			Count: each.Count,
 		}
 		if !each.LastAt.IsZero() {
-			kept.FirstAtMs, kept.LastAtMs = each.FirstAt.UnixMilli(), each.LastAt.UnixMilli()
+			kept.FirstFailedAtMs, kept.LastFailedAtMs = each.FirstAt.UnixMilli(), each.LastAt.UnixMilli()
 		}
 		gathered = append(gathered, kept)
 	}
@@ -67,8 +88,9 @@ func (gathered gatheredFailedFile) failedFile() FailedFile {
 		FileID: gathered.FileID, What: gathered.What, Kind: gathered.Kind, Error: gathered.Error,
 		Version: gathered.Version, Count: gathered.Count,
 	}
-	if gathered.LastAtMs != 0 {
-		file.FirstAt, file.LastAt = time.UnixMilli(gathered.FirstAtMs).UTC(), time.UnixMilli(gathered.LastAtMs).UTC()
+	if gathered.LastFailedAtMs != 0 {
+		file.FirstAt = time.UnixMilli(gathered.FirstFailedAtMs).UTC()
+		file.LastAt = time.UnixMilli(gathered.LastFailedAtMs).UTC()
 	}
 	return file
 }

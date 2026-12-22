@@ -97,7 +97,7 @@ func (agent *Agent) takeStill(ctx context.Context, jobID int64, image nodeproto.
 	still, err := agent.workers.StillTaker.Still(ctx, film, image.FrameStreamIndex, image.IsFrameInterlaced,
 		time.Duration(image.FramePositionMs)*time.Millisecond)
 	said := []any{
-		"jobId", jobID, "atMs", image.FramePositionMs,
+		"jobId", jobID, "framePositionMs", image.FramePositionMs,
 		"tookMs", agent.clock.Now().Sub(started).Milliseconds(),
 	}
 	event := "stillTaken"

@@ -116,7 +116,7 @@ func TestServeProbe_ARootHoldingAStuckReadingIsNotAnsweringAtOnce(t *testing.T) 
 	t.Cleanup(release)
 	code, answer := probe(t, handler, root.Path())
 	if code != http.StatusOK || answer.State != nodeproto.ProbeNotAnswering ||
-		answer.StuckSinceMs != stuckAt.UnixMilli() || answer.WaitingOnPath != root.Path()+"/Grimwell.mkv" ||
+		answer.StuckAtMs != stuckAt.UnixMilli() || answer.WaitingOnPath != root.Path()+"/Grimwell.mkv" ||
 		measured.Load() != 0 {
 		t.Errorf("a root holding a stuck reading: %d, %+v, measured %d times; want not answering since %v, "+
 			"on Grimwell.mkv, not measured", code, answer, measured.Load(), stuckAt)

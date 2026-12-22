@@ -40,7 +40,7 @@ func StuckOf(processes []execx.StuckProcess) []nodeproto.Stuck {
 	stuck := make([]nodeproto.Stuck, 0, len(processes))
 	for _, process := range processes {
 		stuck = append(stuck, nodeproto.Stuck{
-			Tool: string(process.Tool), PID: process.PID, Paths: process.Reading, Since: process.Since.UnixMilli(),
+			Tool: string(process.Tool), PID: process.PID, Paths: process.Reading, GaveUpAtMs: process.Since.UnixMilli(),
 		})
 	}
 	return stuck

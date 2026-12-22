@@ -43,7 +43,7 @@ func (stuck *stuckReads) all() []nodeproto.Stuck {
 	for _, reading := range stuck.byToken {
 		readings = append(readings, reading)
 	}
-	slices.SortFunc(readings, func(a, b nodeproto.Stuck) int { return int(a.Since - b.Since) })
+	slices.SortFunc(readings, func(a, b nodeproto.Stuck) int { return int(a.GaveUpAtMs - b.GaveUpAtMs) })
 	return readings
 }
 
@@ -58,7 +58,7 @@ func stuckOfGate(gated []diskwatch.Stuck, listed []nodeproto.Stuck) []nodeproto.
 		if !isListed {
 			stuck = append(stuck, nodeproto.Stuck{
 				Tool: stuckReadTool, Paths: []string{each.Path},
-				Since: each.Since.UnixMilli(),
+				GaveUpAtMs: each.Since.UnixMilli(),
 			})
 		}
 	}

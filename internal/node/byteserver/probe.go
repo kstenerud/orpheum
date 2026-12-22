@@ -135,7 +135,7 @@ func (server *Server) probe(
 		answer.State = nodeproto.ProbeNotAnswering
 		if server.disks != nil {
 			if stuck, isStuck := server.disks.IsStuck(root.Path(), path); isStuck {
-				answer.StuckSinceMs, answer.WaitingOnPath = stuck.Since.UnixMilli(), stuck.Path
+				answer.StuckAtMs, answer.WaitingOnPath = stuck.Since.UnixMilli(), stuck.Path
 			}
 		}
 	case errors.Is(err, fs.ErrNotExist):

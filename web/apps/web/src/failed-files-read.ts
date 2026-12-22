@@ -2,7 +2,7 @@
 
 /**
  * The admin's list of files that failed (D583), as failed-files.tsx shows it: read from GET
- * /failed-files, and looked at (PUT /failed-files/looked-at), after which what needs the admin is
+ * /failed-files, and looked at (PUT /failed-files/last-look), after which what needs the admin is
  * read again, so its line of files that failed goes.
  */
 
@@ -41,7 +41,7 @@ export function useFailedFiles(): FailedFilesRead {
   const [, readAttentionAgain] = useNeedsAttention();
   const lookAt = useCallback((): void => {
     const look = async (): Promise<void> => {
-      throwIfRefused(await api.PUT("/failed-files/looked-at"));
+      throwIfRefused(await api.PUT("/failed-files/last-look"));
     };
     look().then(readAttentionAgain, () => undefined);
   }, [api, readAttentionAgain]);
