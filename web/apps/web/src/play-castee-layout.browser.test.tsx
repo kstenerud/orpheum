@@ -77,9 +77,13 @@ function padSize(container: HTMLElement, name: string): number {
   return boxOf(container, `${pad} [aria-label="${name}"]`).width;
 }
 
-/** That every part sits inside the window, so none is scrolled to, and there is no overlay nor ⤢. */
+/**
+ * That every part sits inside the window, so none is scrolled to, nothing above the picture while a
+ * film plays (P15), and there is no overlay nor ⤢.
+ */
 function expectAllInside(container: HTMLElement, width: number, height: number): void {
-  for (const part of [bar, offer, timeline, pad, buttons]) {
+  expect(container.querySelector(bar)).toBeNull();
+  for (const part of [offer, timeline, pad, buttons]) {
     const box = boxOf(container, part);
     expect(box.left, part).toBeGreaterThanOrEqual(0);
     expect(box.right, part).toBeLessThanOrEqual(width + 0.5);
@@ -117,12 +121,12 @@ function expectMenusAtTheEnd(container: HTMLElement): void {
 }
 
 /**
- * That no "Ends: ‹time›" line is drawn under the way up: the line went with ConvenienceArea's ends
- * (R42), the end time now shown under the timeline's times on hover or focus alone (R52), so the text
- * drawn, not the text held, is read.
+ * That no "Ends: ‹time›" line is drawn: the line went with ConvenienceArea's ends (R42), the end time
+ * now shown under the timeline's times on hover or focus alone (R52), so the text drawn, not the text
+ * held, is read. Nothing is above the picture while a film plays (P15).
  */
 function expectNoEndsLine(container: HTMLElement): void {
-  expect(container.querySelector(".castee-play__heading > :first-child")).not.toBeNull();
+  expect(container.querySelector(bar)).toBeNull();
   expect(container.querySelector(".convenience-area__ends")).toBeNull();
   expect(container.innerText).not.toMatch(/Ends: /u);
 }
@@ -199,7 +203,6 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     const padBox = boxOf(side, pad);
     expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
     expect(padBox.width).toBeCloseTo(240, 0);
-    expect(boxOf(side, bar).bottom).toBeLessThanOrEqual(Math.min(offerBox.top, padBox.top) + 0.5);
     expect(padSize(side, "Play")).toBeCloseTo(60, 0);
     expect(padSize(side, "Back 10 s")).toBeCloseTo(48, 0);
     expect(padSize(side, "Volume up")).toBeCloseTo(48, 0);
@@ -238,14 +241,12 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expect(offerBox.width).toBeGreaterThanOrEqual(740 * 0.3);
   });
 
-  // The page felt cramped once every control was on (the owner, 2026-11-25): the sign shares the way
-  // up's touch box, the timeline sits close under the card, the buttons row has a step more above it.
-  // The owner, 2026-11-26: "In portrait mode, the scrub bar can be much closer to the video frame
-  // since the frame itself is non-interactive": the track's middle 16 px under the key frame.
-  it("keeps the sign close under the way up, the timeline's track a step under the card and a step above the buttons row, on a phone upright", async () => {
+  // The page felt cramped once every control was on (the owner, 2026-11-25): the timeline sits close
+  // under the card, the buttons row has a step more above it. The owner, 2026-11-26: "In portrait
+  // mode, the scrub bar can be much closer to the video frame since the frame itself is
+  // non-interactive": the track's middle 16 px under the key frame.
+  it("keeps the timeline's track a step under the card and a step above the buttons row, on a phone upright", async () => {
     const upright = await casteeAt(390, 844);
-    const up = boxOf(upright, ".castee-play__heading > :first-child");
-    expect(boxOf(upright, ".castee-play__where").top).toBeLessThanOrEqual(up.bottom - 7.5);
     expectTrackAStepUnder(upright, offer);
     const firstButton = boxOf(upright, `${buttons} [role=button]`);
     expect(firstButton.top - boxOf(upright, pad).bottom).toBeGreaterThanOrEqual(11.5);

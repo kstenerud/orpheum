@@ -635,15 +635,14 @@ describe("the Play page's trail, in a computer's browser (D367 §6–§8)", () =
   });
 
   it("keeps where the film is under it, with no Back of its own, and the overlay's Up goes back to the film's page, adding nothing", async () => {
+    vi.spyOn(Element.prototype, "requestFullscreen").mockRejectedValue(new Error("refused"));
     await page.viewport(1280, 800);
     walking = await mountApp(walkServices(filmToPlay, "/titles/103"));
     const { navigation } = walking.services;
     await expect.poll(() => isDrawn(".title__play-link")).toBe(true);
     document.querySelector<HTMLElement>(".title__play-link")?.click();
     await theVideo();
-    // What is drawn: the film's page stays under the player, hidden (D637); the player's way up is
-    // its one ← to the film's page, the overlay's over the film in the window (R51), with no trail
-    // and no Back of its own (R41, D753 §2).
+    putFullScreen(); // The page stays under, hidden (D637); one ← up, the row's first (P6, R41).
     expect(drawnAll(".up-trail li")).toEqual([]);
     expect(drawnAll(".back-button")).toEqual([]);
     await press("{ArrowUp}");
@@ -652,8 +651,8 @@ describe("the Play page's trail, in a computer's browser (D367 §6–§8)", () =
     expect(drawnAll(".player-back")).toEqual([upLink]);
     expect(upLink?.getAttribute("aria-label")).toBe("Back to Film 3");
     expect(upLink?.getAttribute("href")).toBe("/titles/103");
-    // By presses: script focus restarts no hide timer (D407 §6), and the controls could hide.
-    expect(await pressUntil("{ArrowUp}", () => document.activeElement === upLink, 4)).toBe(true);
+    await press("{ArrowDown}"); // By presses: script focus restarts no hide timer (D407 §6).
+    expect(await pressUntil("{ArrowLeft}", () => document.activeElement === upLink, 8)).toBe(true);
     await press("{Enter}");
     await expect
       .poll(() => routeHref(navigation.route()))

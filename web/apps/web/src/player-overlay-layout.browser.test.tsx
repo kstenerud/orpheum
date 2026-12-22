@@ -66,6 +66,14 @@ function heldByAFinger(): void {
   });
 }
 
+/**
+ * Puts the film full screen, where alone the overlay draws its way back off a television: in a window
+ * the page's own is there (D787, P4).
+ */
+function inFullScreen(): void {
+  vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(() => document.body);
+}
+
 /** What the overlay's previous and next were pressed to do, and the film's time they may seek. */
 interface Film {
   readonly moved: string[];
@@ -274,6 +282,7 @@ describe("the player's overlay on a television whose browser says a finger point
   });
 
   it("keeps an arrow that finds nothing its way, which Silk would else move by its own search", async () => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     await drawnOn({ width: 960, height: 540 });
     const input = startInput({ goBack: () => false });
     const left: boolean[] = [];
@@ -287,7 +296,8 @@ describe("the player's overlay on a television whose browser says a finger point
       await shown();
       const up = overlay().querySelector<HTMLElement>(".player-overlay__up");
       up?.focus();
-      await userEvent.keyboard("{ArrowRight}");
+      // Nothing is above the way back at the overlay's top-left.
+      await userEvent.keyboard("{ArrowUp}");
       expect(document.activeElement).toBe(up);
       await expect.poll(() => left).toEqual([false]);
     } finally {
@@ -326,6 +336,7 @@ describe("the focus ring on the overlay's controls (the owner, 2026-11-28)", () 
     const at = `${String(screen.width)}Ã—${String(screen.height)}`;
 
     it(`stands over no other control and no line of words, at ${at}`, async () => {
+      inFullScreen();
       await drawnOn(screen);
       await shown();
       const ringed = [
@@ -343,6 +354,7 @@ describe("the focus ring on the overlay's controls (the owner, 2026-11-28)", () 
     });
 
     it(`keeps the way back's words as far from its ring as its arrow, at ${at}`, async () => {
+      inFullScreen();
       await drawnOn(screen);
       await shown();
       const up = overlay().querySelector<HTMLElement>(".player-overlay__up");
@@ -414,7 +426,8 @@ describe("the player's overlay on a computer's screen and a television's (D538 Â
       await drawnOn(screen);
       await shown();
       overlay().querySelector<HTMLElement>("a[href], button, [role=button], input")?.focus();
-      const walked = new Set<string>();
+      // The first is walked too: in a window it is the scrub bar, the way back being the page's.
+      const walked = new Set<string>([String(focusedName())]);
       for (let step = 0; step < 20; step += 1) {
         await userEvent.keyboard("{Tab}");
         if (!overlay().contains(document.activeElement)) {
@@ -479,6 +492,85 @@ describe("the player's overlay on a computer's screen and a television's (D538 Â
       } finally {
         input.stop();
       }
+    });
+  }
+});
+
+/** Whether no two boxes overlap. */
+function isNoneOver(boxes: readonly DOMRect[]): boolean {
+  return boxes.every((one, at) =>
+    boxes
+      .slice(at + 1)
+      .every(
+        (other) =>
+          one.right <= other.left + 0.5 ||
+          other.right <= one.left + 0.5 ||
+          one.bottom <= other.top + 0.5 ||
+          other.bottom <= one.top + 0.5,
+      ),
+  );
+}
+
+describe("the overlay's way back off a television (D787, P4, P6â€“P8)", () => {
+  it("draws none in a window, where the page's own way back is", async () => {
+    await drawnOn({ width: 1440, height: 900 });
+    await shown();
+    expect(overlay().querySelector(".player-overlay__up")).toBeNull();
+  });
+
+  it("stands first in the buttons' row in full screen where the row has room, the transport kept at its middle", async () => {
+    inFullScreen();
+    await drawnOn({ width: 1440, height: 900 });
+    await shown();
+    await expect
+      .poll(() => overlay().querySelector(".player-controls__start .player-overlay__up"))
+      .not.toBeNull();
+    const row = overlay().querySelector(".player-overlay__buttons")?.getBoundingClientRect();
+    const centre = overlay().querySelector(".player-controls__centre")?.getBoundingClientRect();
+    const middleOf = (box: DOMRect | undefined): number =>
+      box === undefined ? Number.NaN : box.left + box.width / 2;
+    expect(Math.abs(middleOf(centre) - middleOf(row))).toBeLessThanOrEqual(1);
+    const boxes = [
+      ...rowButtons(".player-overlay__buttons"),
+      ...overlay().querySelectorAll<HTMLElement>(".player-overlay__up"),
+    ].map((each) => each.getBoundingClientRect());
+    expect(isOneRowOnScreen(boxes)).toBe(true);
+    expect(isNoneOver(boxes)).toBe(true);
+  });
+
+  for (const screen of [
+    { width: 780, height: 360, layout: null },
+    { width: 667, height: 375, layout: "phone" },
+  ]) {
+    const at = `${String(screen.width)}Ã—${String(screen.height)}`;
+
+    it(`goes above the timeline in full screen where the row has no room, nothing over another, at ${at}`, async () => {
+      inFullScreen();
+      await drawnOn(screen);
+      await shown();
+      await expect
+        .poll(() => overlay().querySelector(".player-overlay__back .player-overlay__up"))
+        .not.toBeNull();
+      expect(overlay().querySelector(".player-controls__start")).toBeNull();
+      const up = overlay().querySelector(".player-overlay__up")?.getBoundingClientRect();
+      const track = overlay()
+        .querySelector(".player-overlay__scrub .timeline")
+        ?.getBoundingClientRect();
+      expect((up?.bottom ?? Number.NaN) <= (track?.top ?? Number.NaN) + 0.5).toBe(true);
+      const row = rowButtons(".player-overlay__buttons").map((each) =>
+        each.getBoundingClientRect(),
+      );
+      const boxes = [
+        ...row,
+        ...[
+          ...overlay().querySelectorAll<HTMLElement>(".player-overlay__up, .player-overlay__times"),
+        ].map((each) => each.getBoundingClientRect()),
+      ];
+      expect(isNoneOver(boxes)).toBe(true);
+      expect(boxes.every((box) => box.left >= 0 && box.right <= window.innerWidth)).toBe(true);
+      // One row, or a phone's: play and its steps in the picture's middle, the rest along its foot.
+      expect(overlay().getAttribute("data-layout")).toBe(screen.layout);
+      expect(isOneRowOnScreen(row)).toBe(screen.layout === null);
     });
   }
 });

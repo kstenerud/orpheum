@@ -7,7 +7,7 @@ import "./play-castee.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import { useRef, type ContextType, type JSX, type ReactNode, type RefObject } from "react";
+import { use, useRef, type ContextType, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -50,6 +50,7 @@ import { useShowsARemote } from "./hidden-need.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { VolumeShown } from "./over-the-picture.tsx";
 import { OverlayBack } from "./play-up.tsx";
+import { parentOf } from "./upward.ts";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { useStageCommands, usePlayersControls } from "./player-commands.ts";
@@ -241,7 +242,7 @@ function CasteePlaying(props: {
         isFocusContainer={false}
         above={
           <>
-            <CasteeTop sign="cast.on" receiverName={sent.receiverName} />
+            <CasteeSaid receiverName={sent.receiverName} />
             <CasteeStage
               stageRef={stageRef}
               sent={sent}
@@ -316,12 +317,30 @@ function CasteeContexts(props: {
 }
 
 /**
- * The castee page's bar: the way up, and under it its sign; the same bar before a film plays there.
- * No time the film ends (R42).
+ * While a film plays on the TV, nothing above its picture (P15): the bar has the way back and the
+ * film's name, the pill the screen's. The page keeps its heading, the name of what plays (P4), and
+ * the section its name, "On: ‹TV›", for a screen reader alone.
+ */
+function CasteeSaid(props: { readonly receiverName: string }): JSX.Element {
+  const { t } = useTranslation();
+  const upward = use(PlayUpwardContext);
+  const parent = upward === undefined ? undefined : parentOf(upward);
+  return (
+    <>
+      {parent === undefined ? null : <h1 className="castee-play__said">{parent.label}</h1>}
+      <h2 id="castee-play-sign" className="castee-play__said">
+        {t("cast.on", { name: props.receiverName })}
+      </h2>
+    </>
+  );
+}
+
+/**
+ * The castee page's bar before a film plays there, the bar of what plays showing none: the way up,
+ * and under it its sign, "Ready on ‹TV›".
  */
 function CasteeTop(props: {
-  /** Its sign's words: "On: ‹TV›" while a film plays there, "Ready on ‹TV›" before one does. */
-  readonly sign: "cast.on" | "cast.readyOn";
+  readonly sign: "cast.readyOn";
   readonly receiverName: string;
 }): JSX.Element {
   const { t } = useTranslation();

@@ -60,6 +60,11 @@ export function PlayerControls(props: {
    * from the film's group, full screen last (D740's two groups).
    */
   readonly places?: ReactNode | undefined;
+  /**
+   * The overlay row's first, before the transport, which then stands at the row's centre: the way
+   * back in full screen where the row has room for it (P6).
+   */
+  readonly start?: JSX.Element | null | undefined;
   /** The film's video, whose stage full screen puts full screen; none, the stage the bar is in. */
   readonly videoRef?: RefObject<HTMLVideoElement | null> | undefined;
 }): JSX.Element {
@@ -77,6 +82,7 @@ export function PlayerControls(props: {
         moves={moves}
         menus={menus}
         places={props.places}
+        start={props.start ?? undefined}
         videoRef={props.videoRef}
       />
       {controls.includes("timeline") ? (
@@ -102,6 +108,7 @@ interface ButtonsParts {
   readonly moves: SequenceMoves | undefined;
   readonly menus: ReactNode;
   readonly places: ReactNode;
+  readonly start?: JSX.Element | undefined;
   readonly videoRef: RefObject<HTMLVideoElement | null> | undefined;
 }
 
@@ -131,6 +138,13 @@ function MoveOrPlace(props: {
   return props.isOverlayRow ? (
     <span className="player-controls__move-place" aria-hidden="true" />
   ) : null;
+}
+
+/** The overlay row's class: marked as started where the way back stands first in it (P6). */
+function rowClassOf(start: ButtonsParts["start"]): string {
+  return start === undefined
+    ? "player-controls__buttons"
+    : "player-controls__buttons player-controls__buttons--started";
 }
 
 /**
@@ -168,8 +182,10 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
     </>
   );
   const asideSpan = <span className="player-controls__aside">{aside}</span>;
+  const { start } = props;
   return isOverlayRow === true ? (
-    <div className="player-controls__buttons">
+    <div className={rowClassOf(start)}>
+      {start === undefined ? null : <span className="player-controls__start">{start}</span>}
       <span className="player-controls__leading">
         {move(false)}
         <span className="player-controls__centre">

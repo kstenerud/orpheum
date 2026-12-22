@@ -12,7 +12,6 @@ import { click, mount, servedBy, type Answers, type Heard, type Mounted } from "
 import { withInputLayer } from "./test-input-layer.tsx";
 import { liveAndSession } from "./test-together.ts";
 import type { Upward } from "./upward.ts";
-import { overlayUpClass } from "./overlay-up.ts";
 
 /**
  * matchMedia on a device held upright, a phone's: out of full screen the Play page's controls are the
@@ -123,17 +122,17 @@ export const catReads: Answers = {
   "GET /files/5/segments": [200, { segments: [] }],
 };
 
-/** The name of the page's way up, the player's own (OverlayUp): the page of what it plays. */
+/**
+ * The page's heading while a film plays on the TV, for a screen reader alone (P4, P15): the name of
+ * the page of what it plays, the way back's.
+ */
 export function wayUp(page: Element): string | undefined {
-  return (
-    page.querySelector(`.castee-play__top .${overlayUpClass} .player-overlay__title`)
-      ?.textContent ?? undefined
-  );
+  return page.querySelector(".castee-play h1.castee-play__said")?.textContent ?? undefined;
 }
 
-/** The page's sign under its way up, where its film plays. */
+/** The remote section's name, where its film plays, read by a screen reader (castee-play-sign). */
 export function signOf(page: Element): string | undefined {
-  return page.querySelector(".castee-play__top h2")?.textContent ?? undefined;
+  return page.querySelector("#castee-play-sign")?.textContent ?? undefined;
 }
 
 /** The remote's welcome, the receiver's film paused at a minute. */

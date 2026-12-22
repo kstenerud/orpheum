@@ -370,6 +370,13 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
     overlayTimeHeld(); // a playing film's overlay, which would hide as the keys come late
+    // Full screen on a small screen, whose buttons' row has no room for the way back, so it stands
+    // above the timeline (D787, P7): in a window the page's own is there, and the overlay draws none
+    // off a television.
+    await page.viewport(960, 540);
+    vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(
+      () => document.body,
+    );
     await drawn(
       <PlayUpwardContext value={episodeUpward}>
         <div className="film-player__stage">

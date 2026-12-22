@@ -22,6 +22,9 @@ const ownHeadings: Readonly<Record<string, number>> = {
   // elsewhere part of its ←'s press (player-back.tsx; the owner, 2026-12-20).
   "play-up.tsx": 1,
   "player-back.tsx": 1,
+  // A castee's page while a film plays on the TV, nothing above its picture (D787 P15): its
+  // heading for a screen reader alone, until the bar's way back draws it (P4).
+  "play-castee.tsx": 1,
   // A guest's page of a watch together, drawn over the picture with no shell around it.
   "together-guest-controls.tsx": 1,
   // The signed-out forms, a card in the middle of a window with no shell.

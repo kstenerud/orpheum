@@ -219,16 +219,16 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
   // D538 §7 (the owner, 2026-11-22): the signs end the buttons row, as the overlay's do, only where
   // the top bar is hidden (the owner, 2026-11-23); the remote's page keeps the bar, its Cast sign
   // the one whose dialog holds Stop casting.
-  it("holds no Stop of its own, and leaves the tray's Cast sign to the top bar it keeps, as over a film in the page (D444)", async () => {
+  it("holds no Stop of its own nor a Cast sign, and nothing above its picture while a film plays there (D444, P15)", async () => {
     await casting({}, [], { castSign: () => <button type="button">Cast sign</button> });
     const page = mounted!.container;
     expect(buttonWithText(page, "Stop casting")).toBeUndefined();
     const buttons = page.querySelector<HTMLElement>(".cast-remote__buttons");
     expect(buttons).not.toBeNull();
     expect(buttons === null ? undefined : buttonWithText(buttons, "Cast sign")).toBeUndefined();
-    const top = page.querySelector<HTMLElement>(".castee-play__top");
-    expect(top).not.toBeNull();
-    expect(top === null ? undefined : buttonWithText(top, "Cast sign")).toBeUndefined();
+    // Nothing stands above the picture while a film plays there (P15): no top row, no way up.
+    expect(page.querySelector(".castee-play__top")).toBeNull();
+    expect(page.querySelector(".castee-play .player-overlay__up")).toBeNull();
   });
 
   // A Fire TV's own controls are hidden while it is controlled, so its sound could only be changed

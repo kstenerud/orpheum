@@ -262,6 +262,68 @@
   flex-wrap: nowrap;
 }
 
+/* Full screen with room (P6): the way back at the row's left, the transport at the screen's centre,
+   the right-hand group at its right, each side's column alike so the middle is the row's. Where the
+   right-hand group would come within 16 px of the transport the way back goes above the timeline
+   (overlay-measure.ts's isBackAboveTheTimeline). */
+.player-overlay .player-controls__buttons--started {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.player-controls__buttons--started > .player-controls__aside {
+  display: none;
+}
+
+.player-controls__start {
+  display: flex;
+  min-width: 0;
+}
+
+.player-controls__buttons--started > .player-controls__trailing {
+  width: max-content;
+  justify-self: end;
+}
+
+/* Short of room, and a phone on its side (P7, P8): the way back above the timeline at its left, the
+   times level with it at its right, both over the track; measured with the scrub row in the lift
+   (overlay-measure.ts), so the offers stand above it. */
+.player-overlay__scrub--back {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: center;
+}
+
+.player-overlay__back {
+  display: flex;
+  min-width: 0;
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.player-overlay__scrub--back > .timeline {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.player-overlay__scrub--back > .player-overlay__times {
+  position: static;
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.player-controls__start > .player-overlay__up,
+.player-overlay__back > .player-overlay__up {
+  flex: 0 1 auto;
+}
+
+.player-overlay[data-shown="scrub"] .player-overlay__back {
+  visibility: hidden;
+}
+
 /* A double-tap seek's "+10" / "−10" (D415 §5), at the middle of the third tapped; it fades out
    after the last tap, and with reduced motion it only goes. It takes no tap and no focus. */
 .player-overlay-seeked {

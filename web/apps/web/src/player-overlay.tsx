@@ -5,6 +5,7 @@ import "./player-overlay.css";
 import "./play-words.ts";
 
 import {
+  use,
   useRef,
   useState,
   type ComponentProps,
@@ -18,7 +19,11 @@ import { useControlSet } from "./control-set-here.ts";
 import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
 import { levelRowAttribute } from "./focus-engine.ts";
 import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
+import { useBackTarget } from "./input-told.ts";
 import { OverlayBack } from "./play-up.tsx";
+import { PlayUpwardContext } from "./play-upward.ts";
+import type { Route } from "./router.ts";
+import { parentOf } from "./upward.ts";
 import type { PlaybackTarget, PlayerSource } from "./playback-target.ts";
 import { PlayerControls } from "./player-controls.tsx";
 import { shownWith, type OverlayState } from "./player-overlay-state.ts";
@@ -77,6 +82,7 @@ export function PlayerOverlay(
           moves={moves}
           note={note}
           onMenuOpenChange={over.onMenuOpenChange}
+          isBackAbove={over.isBackAbove}
         />
       )}
     />
@@ -90,6 +96,8 @@ interface OverlayGiven {
   readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
   readonly convenience: Omit<ComponentProps<typeof ConvenienceArea>, "film" | "offer">;
   readonly onMenuOpenChange: (isOpen: boolean) => void;
+  /** Whether the way back stands above the timeline, not in the buttons' row (P7, P8). */
+  readonly isBackAbove: boolean;
 }
 
 /**
@@ -108,23 +116,11 @@ function OverlayOver(props: {
   readonly target?: PlaybackTarget | undefined;
   readonly rows: (over: OverlayGiven) => ReactNode;
 }): JSX.Element {
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const playRef = useRef<HTMLDivElement>(null);
-  const scrubRef = useRef<HTMLInputElement>(null);
-  const buttonsRef = useRef<HTMLDivElement>(null);
-  const convenienceRef = useRef<HTMLDivElement>(null);
+  const refs = useOverlayRefs(props.videoRef, props.pictureRef);
+  const { overlayRef, convenienceRef } = refs;
   const [hasOffer, setHasOffer] = useState(false);
   // Whether one of its menus is open, which holds it shown and takes its presses (D407 §6, §8).
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const refs = {
-    overlayRef,
-    playRef,
-    scrubRef,
-    buttonsRef,
-    videoRef: props.videoRef,
-    pictureRef: props.pictureRef,
-    convenienceRef,
-  };
   // The session sheet, opened by either chip through the tab's panel, holds it too.
   const isPanelOpen = useSessionPanelOpen();
   const overlay = useOverlay(refs, {
@@ -133,7 +129,7 @@ function OverlayOver(props: {
     target: props.target,
   });
   const { state, source, isTv } = overlay;
-  const { isPhone } = useOverlayMeasured(overlayRef, state.shown);
+  const { isPhone, isBackAbove } = useOverlayMeasured(overlayRef, state.shown);
   const isTouch = useIsTouchPointer();
   const convenience = {
     hasOffer,
@@ -156,12 +152,32 @@ function OverlayOver(props: {
         data-player-controls=""
       >
         <SideTapsContext value={isPhone && isTouch ? overlay.sideTaps : undefined}>
-          {props.rows({ source, isTv, refs, convenience, onMenuOpenChange: setIsMenuOpen })}
+          {props.rows({
+            source,
+            isTv,
+            refs,
+            convenience,
+            onMenuOpenChange: setIsMenuOpen,
+            isBackAbove,
+          })}
         </SideTapsContext>
         <OverlayShield isShown={isRowsShown(state.shown)} />
       </div>
     </>
   );
+}
+
+/** The overlay's own refs, with the video and the picture it lies over (OverlayOver). */
+function useOverlayRefs(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  pictureRef: RefObject<HTMLElement | null>,
+): OverlayRefs {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const playRef = useRef<HTMLDivElement>(null);
+  const scrubRef = useRef<HTMLInputElement>(null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const convenienceRef = useRef<HTMLDivElement>(null);
+  return { overlayRef, playRef, scrubRef, buttonsRef, videoRef, pictureRef, convenienceRef };
 }
 
 /**
@@ -173,7 +189,24 @@ function isRowsShown(shown: OverlayState["shown"]): boolean {
 }
 
 /**
- * The overlay's three rows (D407 §1): the way up and the convenience area (convenience-area.tsx);
+ * Where Back goes up to while the overlay draws no ← of its own, in a window off a television, with
+ * nothing of the app behind the page: the page of what plays, as the ← went (D367 §6, P4).
+ */
+function UpByBack(): JSX.Element | null {
+  const upward = use(PlayUpwardContext);
+  const parent = upward === undefined ? undefined : parentOf(upward);
+  return parent === undefined ? null : <UpTo up={parent.to} />;
+}
+
+function UpTo(props: { readonly up: Route }): null {
+  useBackTarget(props.up);
+  return null;
+}
+
+/**
+ * The overlay's three rows (D407 §1): the way up, a television's alone, and the convenience area
+ * (convenience-area.tsx); off a television the way back is the bar's in the window, and in full
+ * screen at the overlay's bottom, in the buttons' row or above the timeline (P4, P6–P8);
  * the scrub bar; the buttons, those the device shows (controlSet), the menus (player-menus.tsx)
  * and, in full screen alone, which hides the bar that carries it in the window, the bar's pill,
  * where the film plays and whether anyone else watches (NowPlayingPill, D766 §B9, D772 §4), before
@@ -191,6 +224,7 @@ export function OverlayRows({
   moves,
   note,
   onMenuOpenChange,
+  isBackAbove,
 }: {
   readonly source: PlaybackTarget;
   readonly isTv: boolean;
@@ -200,18 +234,24 @@ export function OverlayRows({
   /** A line under the way up, drawn in the heading so it hides with it (player-overlay.css). */
   readonly note?: ReactNode;
   readonly onMenuOpenChange: (isOpen: boolean) => void;
+  /** Whether full screen's way back stands above the timeline, not in the buttons' row (P7, P8). */
+  readonly isBackAbove?: boolean | undefined;
 }): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
-  // In the window the bar carries the pill (D766 §B9); full screen hides the bar, so the overlay does.
+  // In the window the bar carries the pill and the way back (D766 §B9, P1, P4); full screen hides the
+  // bar, so the overlay does, the way back at its bottom (P6–P8). A television keeps its top row.
   const isFullScreen = useIsFullScreen();
   const pill = <NowPlayingPill isCompact />;
+  // LEAD: swap in the one way-back component (player-back.tsx) here; it keeps overlayUpClass, by which Up next puts itself away (step 6).
+  const back = !isTv && isFullScreen ? <OverlayBack /> : undefined;
   return (
     <OverlayRowsOf
       top={
         <>
           <StopCastingHere isSenderNamed />
           <div className="player-overlay__heading">
-            <OverlayBack />
+            {!isTv && !isFullScreen ? <UpByBack /> : null}
+            {isTv ? <OverlayBack /> : null}
             {isTv ? pill : null}
             {note}
           </div>
@@ -224,6 +264,8 @@ export function OverlayRows({
       moves={moves}
       menus={<TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />}
       places={!isTv && isFullScreen ? pill : null}
+      back={back}
+      isBackAbove={isBackAbove === true}
       isOverTheFilm
     />
   );
@@ -249,16 +291,32 @@ function OverlayRowsOf(props: {
   readonly menus: ReactNode;
   /** Where and with whom it plays, after the menus and a line (PlayerControls' places). */
   readonly places: ReactNode;
+  /**
+   * The way back, full screen's alone: at the buttons' row's left, the transport centred (P6), or
+   * where the row is short of room (isBackAbove) above the timeline, level with the times (P7, P8).
+   */
+  readonly back?: JSX.Element | undefined;
+  readonly isBackAbove?: boolean | undefined;
   readonly isOverTheFilm: boolean;
 }): JSX.Element {
-  const { source } = props;
+  const { source, back } = props;
   const { playRef, scrubRef, buttonsRef, videoRef } = props.refs ?? noRefs;
+  const backAbove = back !== undefined && props.isBackAbove === true ? back : undefined;
+  const backInRow = back !== undefined && props.isBackAbove !== true ? back : undefined;
   return (
     <>
       <div className="player-overlay__row player-overlay__top" data-focus-container="">
         {props.top}
       </div>
-      <div className="player-overlay__row player-overlay__scrub" data-focus-container="">
+      <div
+        className={
+          backAbove === undefined
+            ? "player-overlay__row player-overlay__scrub"
+            : "player-overlay__row player-overlay__scrub player-overlay__scrub--back"
+        }
+        data-focus-container=""
+      >
+        {backAbove === undefined ? null : <div className="player-overlay__back">{backAbove}</div>}
         <TargetTimeline
           target={source}
           inputRef={scrubRef}
@@ -283,6 +341,7 @@ function OverlayRowsOf(props: {
           moves={props.moves}
           menus={props.menus}
           places={props.places}
+          start={backInRow}
           videoRef={videoRef}
         />
       </div>

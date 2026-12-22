@@ -22,19 +22,29 @@ html:has(.castee-play) {
    menus' row, in a thumb's reach at the bottom. */
 .castee-play__page {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
   block-size: 100%;
   max-inline-size: 28rem;
   margin-inline: auto;
   padding-block-end: env(safe-area-inset-bottom, 0px);
 }
 
-/* The bar, in every layout: the way up, and directly under it when the film ends, "On: ‹TV›" after
-   it on its line (the owner, 2026-11-26: "The "Ends" line ... should be under the backlink at the
-   top"). */
+/* Before a film plays there, the page's one row: the way up, "Ready on ‹TV›" under it. */
 .castee-play__top {
   display: grid;
+  align-content: start;
   padding: var(--space-2) var(--space-4);
+}
+
+/* While one plays, nothing above the picture (P15): the section's name is read, not drawn. */
+.castee-play__said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .castee-play__heading {

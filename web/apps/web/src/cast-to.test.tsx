@@ -623,12 +623,11 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
     extras: [],
   };
 
-  /** The Play page over the castee: its way up names the cast's film, its sign where it plays. */
+  /** The Play page over the castee: its heading names the cast's film, its sign where it plays. */
   async function shownAsRemote(): Promise<void> {
     const page = mounted!.container;
     const wayUp = (): string | undefined =>
-      page.querySelector(".castee-play__top .player-overlay__up .player-overlay__title")
-        ?.textContent ?? undefined;
+      page.querySelector(".castee-play h1.castee-play__said")?.textContent ?? undefined;
     await settleUntil(() => wayUp() !== undefined);
     expect(wayUp()).toBe("Metropolis");
     expect(page.querySelector(".castee-play h2")?.textContent).toBe("On: Fire TV");
