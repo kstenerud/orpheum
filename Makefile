@@ -178,6 +178,10 @@ check-media-names: ## No film, series or episode the registry (scripts/media_nam
 check-e2e-strings: ## Every name, text or label an e2e spec's locator waits for is in the web client's words, not found first by check-pr's browser tier
 	@$(PYTHON) scripts/check_e2e_strings.py
 
+.PHONY: check-storage-keys
+check-storage-keys: ## Every browser storage key is orpheum.<area>.<stem> in dotted camelCase, and its constant is its last segment plus Key (naming.md §6, D783 §6)
+	@$(PYTHON) scripts/check_storage_keys.py
+
 .PHONY: check-tests-read-code
 check-tests-read-code: ## No test reads a source file to find what it expects, but the listed ones whose claim is the code's shape (D642)
 	@$(PYTHON) scripts/check_tests_read_code.py
