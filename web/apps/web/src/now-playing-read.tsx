@@ -121,13 +121,13 @@ export function useCastPlaying(
     durationMs: on.durationMs,
     isHeard,
   });
-  const { art } = useRemoteTitle(cast.casts, on);
+  const { posterSha256 } = useRemoteTitle(cast.casts, on);
   const around = useAroundFile(on.fileId, on.fileId !== 0);
   const castsMoves = useRemoteMoves(sent, around);
   return {
     title: castTitle(t, on),
     fileId: on.fileId,
-    posterSha256: art?.posterSha256 ?? undefined,
+    posterSha256,
     source: withRights(source, workedSession),
     isLastHeard: !isSendingToldNow,
     cast: sent,

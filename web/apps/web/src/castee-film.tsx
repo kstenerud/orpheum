@@ -18,7 +18,7 @@ import type { WorkedSession } from "./castee-target.ts";
 import { useMyCastsReadAgain } from "./my-casts-read.ts";
 import { playsOf, usePlayUpward } from "./play-up.tsx";
 import { useToken } from "./services.ts";
-import { useTitleReadIfAny } from "./title-read.ts";
+import { posterOf, useTitleReadIfAny } from "./title-read.ts";
 import { useMembership } from "./together-membership.ts";
 import type { Resource } from "./use-resource.ts";
 import { useTogether } from "./use-together.ts";
@@ -90,10 +90,17 @@ export function useRemoteTitle(
   readonly art: ArtBody | undefined;
   /** The title's item, where read: the film the bar names as this device's (D787 §1). */
   readonly itemId: number | undefined;
+  /** Its poster as Home's rows draw it, an episode's its series' (posterOf), where read. */
+  readonly posterSha256: string | undefined;
 } {
   const title = useCastTitle(casts, sent);
   const upward = usePlayUpward(title === undefined ? undefined : playsOf(title), title?.name);
-  return { upward: title === undefined ? undefined : upward, art: title?.art, itemId: title?.id };
+  return {
+    upward: title === undefined ? undefined : upward,
+    art: title?.art,
+    itemId: title?.id,
+    posterSha256: title === undefined ? undefined : posterOf(title),
+  };
 }
 
 /**

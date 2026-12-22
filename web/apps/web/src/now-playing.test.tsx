@@ -343,6 +343,34 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect([progress?.value, progress?.max]).toEqual([61_000, 600_000]);
   });
 
+  it("draws a cast episode on the bar by its series' poster, never the mark of none (the owner, 2026-12-22)", async () => {
+    await casting({
+      "GET /items/2": [
+        200,
+        {
+          id: 2,
+          kind: "episode",
+          name: "Metropolis",
+          identificationState: "identified",
+          art: {},
+          versions: [],
+          extras: [],
+          episode: {
+            seriesId: 20,
+            seriesName: "Its series",
+            seasonNumber: 1,
+            episodeNumber: 2,
+            seriesPosterSha256: "cc20",
+          },
+        },
+      ],
+    });
+    await settleUntil(() => within().querySelector(".now-playing__thumb img") !== null);
+    expect(within().querySelector(".now-playing__thumb img")?.getAttribute("src")).toContain(
+      "/bytes/art/cc20/",
+    );
+  });
+
   it("turns idle as the cast ends, and plays again for the next", async () => {
     const { sockets } = await casting();
     await sockets.live.say({ type: "sending" });
