@@ -42576,3 +42576,22 @@ pages".
 (D797)"); §1's by the cast page's tests, named when built.
 
 **Status:** decided; not built.
+
+## D798 — Show who's talking, a switch in the session sheet for the talking face, amending R57
+
+**Decided by the owner** (2026-12-22): "Let's also put a toggle in the watch together dialog "Show
+who's talking" because I think that some people will find it distracting."
+
+1. **The session sheet's Watching with holds a switch, Show who's talking,** while the page is in a
+   session, as host or guest. Off, no talking face is drawn over the film (R57, D796); on, it is as
+   before. **Amends R57,** whose face showed always.
+2. **The choice is this browser's,** as magnification is: a property of the screen watched, not of
+   the person, so a phone may hide the face while the television shows it. It is on until turned off,
+   kept in the browser's storage (`orpheum.together.isTalkingFaceHidden`) only while off, and lasts
+   past the session. The voice itself is untouched: the switch hides a face, never a sound.
+
+**Proven by:** `talking-face-shown.test.tsx` ("hides the face when turned off, kept in this browser,
+and shows it again when turned on", "keeps the face hidden on the next page, read from this
+browser's storage").
+
+**Status:** decided; not built.
