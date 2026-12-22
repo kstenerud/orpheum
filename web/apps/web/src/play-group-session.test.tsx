@@ -11,6 +11,7 @@ import { App } from "./app.tsx";
 import { createNavigation } from "./navigation.ts";
 import {
   buttonWithText,
+  leaveAsAGuest,
   click,
   enter,
   mount,
@@ -136,7 +137,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const mounted = await mount(withServices(<GuestsWayIn />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
-    await click(buttonWithText(mounted.container, "Leave"));
+    await leaveAsAGuest(buttonWithText(mounted.container, "Leave"));
     expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /together/leave"]);
     expect(mounted.container.textContent).toContain("You left the session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();

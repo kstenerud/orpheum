@@ -15,6 +15,7 @@ import { createNavigation } from "./navigation.ts";
 import { dismissNotice, currentNotice, showNotice } from "./notice.ts";
 import {
   buttonWithText,
+  leaveAsAGuest,
   click,
   mount,
   refusal,
@@ -289,7 +290,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     });
     await settleUntil(() => buttonWithText(document.body, "Leave") !== undefined);
     const before = services.navigation.route();
-    await click(buttonWithText(document.body, "Leave"));
+    await leaveAsAGuest(buttonWithText(document.body, "Leave"));
     await settleUntil(() => currentNotice()?.text === "You left the Watch Together session.");
     expect(services.navigation.route()).toEqual(before);
     expect(services.navigation.route().screen).not.toBe("home");
@@ -317,7 +318,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
     await settleUntil(() => buttonWithText(document.body, "Leave") !== undefined);
-    await click(buttonWithText(document.body, "Leave"));
+    await leaveAsAGuest(buttonWithText(document.body, "Leave"));
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(currentNotice()?.text).toBe("The Watch Together session is over.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();

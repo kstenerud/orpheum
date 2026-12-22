@@ -44,6 +44,9 @@ export const enTogether = {
     tapToContinue: "Tap to continue",
     volumeButtons: "Use your phone's volume buttons for the film.",
     leave: "Leave",
+    // A guest's leaving, asked first wherever they can (P18; together-leave.tsx).
+    leaveQuestion: "Leave Watch Together?",
+    leaveConsequence: "You can't undo this. The others keep watching.",
     connecting: "Connecting…",
     cannotKeepUp:
       "{{name}}'s connection carries about {{link}}, and even the lowest quality needs {{lowest}}: their film will keep pausing.",

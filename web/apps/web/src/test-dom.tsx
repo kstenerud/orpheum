@@ -472,7 +472,24 @@ export function isSwitchOn(element: Element | null | undefined): boolean | undef
     : element.getAttribute("aria-checked") === "true";
 }
 
+/**
+ * Leaves a Watch Together session as a guest does (P18): opener, a Leave or a ‹, pressed, then the
+ * question's own Leave, nothing sent between. The question is the open dialog that asks it, not a
+ * panel it may stand in.
+ */
+export async function leaveAsAGuest(opener: Element | null | undefined): Promise<void> {
+  await click(opener);
+  const question = [...document.querySelectorAll<HTMLElement>("dialog[open]")]
+    .reverse()
+    .find((each) => each.textContent.includes("Leave Watch Together?"));
+  if (question === undefined) {
+    throw new Error("no question was asked before leaving");
+  }
+  await click(buttonWithText(question, "Leave"));
+}
+
 /** The button whose text is text, in container (anyButton). */
+
 export function buttonWithText(container: HTMLElement, text: string): HTMLElement | undefined {
   return [...container.querySelectorAll<HTMLElement>(anyButton)].find(
     (each) => each.textContent === text,

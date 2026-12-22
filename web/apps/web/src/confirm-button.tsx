@@ -35,6 +35,8 @@ export function ConfirmButton(
     readonly labelForReader?: string;
     /** Whether it cannot be pressed now, as a role some people hold. */
     readonly isDisabled?: boolean;
+    /** What the button that changes nothing says, where Cancel is not the word: "Keep watching". */
+    readonly cancelLabel?: string;
     readonly onConfirm: () => void;
   },
 ): JSX.Element {
@@ -59,6 +61,7 @@ export function ConfirmButton(
           consequence={props.consequence}
           confirmLabel={props.confirmLabel}
           {...(props.isHarmless === undefined ? {} : { isHarmless: props.isHarmless })}
+          {...(props.cancelLabel === undefined ? {} : { cancelLabel: props.cancelLabel })}
           onConfirm={props.onConfirm}
           onClose={() => {
             setIsAsking(false);

@@ -12,6 +12,7 @@ import { createNavigation } from "./navigation.ts";
 import {
   bodyField,
   buttonWithText,
+  leaveAsAGuest,
   click,
   mount,
   servedBy,
@@ -185,7 +186,7 @@ describe("a Watch Together guest's Leave, which spends the membership their repo
   it("reports where the film stands before it leaves, and nothing after", async () => {
     const { heard, mounted } = await playingTheGroupsFilm(<GuestsWayIn />, undefined);
     const pressedAt = heard.length;
-    await click(buttonWithText(mounted.container, "Leave"));
+    await leaveAsAGuest(buttonWithText(mounted.container, "Leave"));
     await settleUntil(() => mounted.container.textContent.includes("You left the session."));
     // The film's end, and its last report, as the page leaves it (FilmUnderTheMembership).
     await act(async () => {

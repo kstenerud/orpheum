@@ -13,7 +13,15 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
-import { buttonWithText, click, fire, mount, settleUntil, type Mounted } from "./test-dom.tsx";
+import {
+  buttonWithText,
+  click,
+  fire,
+  leaveAsAGuest,
+  mount,
+  settleUntil,
+  type Mounted,
+} from "./test-dom.tsx";
 import { heldUpright } from "./test-castee.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
@@ -422,7 +430,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
   it("revokes the grant as the guest leaves", async () => {
     await joinedAsTheFilmPlays();
     await airPlays();
-    await click(button("Leave"));
+    await leaveAsAGuest(button("Leave"));
     await settleUntil(() => grantsAsked().length >= 2);
     expect(grantsAsked().map((each) => `${each.route} ${String(each.authorization)}`)).toEqual([
       "POST /together/airplay-grants Bearer viewer-credential",
