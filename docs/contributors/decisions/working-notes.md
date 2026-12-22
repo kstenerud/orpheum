@@ -42549,3 +42549,30 @@ the times on the way back's poster's foot, their bottoms one"), `credits.test.ts
 people under Cast as a title's are, until its summary is pressed (D796)").
 
 **Status:** decided; not built.
+
+## D797 — One cast page for every cast, a title's year and genres under its poster, and an episode's genres shown, amending D440 §5, D795 §2 and b2.md Phase A
+
+**Decided by the owner** (2026-12-22). Of a Watch Together guest's cast, which drew a bare stack of
+its own: "The cast page should really be the same base page regardless of the circumstances of the
+cast, as the differences would be small". Then "The year + genres list should be under the poster
+rather than beside it on the info page", and "let's show the genre list also on the per-episode info
+pages".
+
+1. **Every cast is controlled from one page,** the cast page a host's cast draws (play-castee.tsx):
+   the film's picture, its pad, its timeline with the length, and its menus row (🔊 with the
+   Voices ↔ Film slider, 💬, ⚙), Talk in the bar (D787 §8). A Watch Together guest's cast draws it
+   too, fed by the group's session, its differences kept small: a guest by link's Stop casting (D518),
+   and no Up next nor Find subtitles where the guest may not. **Amends D440 §5,** whose guest's cast
+   stage (CastingStage) drew "Playing on", the remote, the subtitles, the sound and Talk stacked.
+2. **A title's year and genres stand under its poster,** on a film's, a series' and an episode's page,
+   on a phone too, not beside it on the line above the notes. **Amends D795 §2's placement;** their
+   order, the year then the genres, stands.
+3. **An episode's page shows its genres,** its series', as the server already sends them
+   (`ItemBody.genres`), each opening its library filtered by it. **Amends b2.md Phase A,** which
+   left them to the series' page.
+
+**Proven by:** `title-head.browser.test.tsx` ("stands the year and the genres under the poster"),
+`title-genres.test.tsx` ("shows an episode's genres, its series', in the server's order, as a film's
+(D797)"); §1's by the cast page's tests, named when built.
+
+**Status:** decided; not built.
