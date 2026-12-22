@@ -515,7 +515,7 @@ func TestPlayback_LogsEachStartAndRefusalButNeverTheToken(t *testing.T) {
 		`"isOnLadder":true`, `"profile":"remux"`, `"notDirectReasons":["container","audioCodec"]`,
 		// what made the page ask, how many it asked for, and where it goes on from, not the resume
 		// position (staging, 2026-10-26)
-		`"cause":"subtitleFetched"`, `"pageStarts":3`, `"pageStartsAtMs":166502`,
+		`"cause":"subtitleFetched"`, `"pageStarts":3`, `"pageStartPositionMs":166502`,
 		// which browser, as an iPhone's player differs
 		`"userAgent":"Go-http-client/1.1"`,
 		// which way, by which name and from where the request reached the server
@@ -727,5 +727,5 @@ func TestPlayback_APlayHereFromACastsEndSaysSoAndFromWhere(t *testing.T) {
 	asked["startPositionMs"] = 982680
 	harness.play(t, user, asked)
 	harness.logs.AwaitEvent(t, "playbackStarted", `"fileId":2`, `"cause":"castOver"`,
-		`"pageStartsAtMs":982680`)
+		`"pageStartPositionMs":982680`)
 }

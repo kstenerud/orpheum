@@ -216,15 +216,15 @@ func TestMainTitle_ADVDsSoundThatDoesNotCarryOnAcrossAClockShiftIsFound(t *testi
 		{"frames carrying on", whole, disctest.AC3Frames(2), 0, carriesOn, nil},
 		{"a whole frame split across the join", split, disctest.AC3Frames(3)[400:], size - 400, carriesOn, nil},
 		{"the last frame cut short", split, disctest.AC3Frames(2), 0, carriesOn - frame, []disc.SoundBreak{
-			{FromByte: 0, AtMs: 600_000, IsCutShort: true},
+			{FromByte: 0, PositionMs: 600_000, IsCutShort: true},
 		}},
 		{
 			"the first frame after repeating the last", whole, disctest.AC3Frames(2), 0, carriesOn - frame,
-			[]disc.SoundBreak{{AtMs: 600_000, GapTicks: -frame}},
+			[]disc.SoundBreak{{PositionMs: 600_000, GapTicks: -frame}},
 		},
 		{
 			"a gap of a frame", whole, disctest.AC3Frames(2), 0, carriesOn + frame,
-			[]disc.SoundBreak{{AtMs: 600_000, GapTicks: frame}},
+			[]disc.SoundBreak{{PositionMs: 600_000, GapTicks: frame}},
 		},
 	} {
 		first := disctest.SoundVOBU(start, end, check.before, 0, soundTicks)

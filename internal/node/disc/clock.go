@@ -211,7 +211,7 @@ func (disc *volume) dvdClockShifts(set *titleSet, cells []clockCell) ([]ClockShi
 				}
 				breaks = disc.appendSoundBreak(breaks, set, soundJoin{
 					index: len(shifts), before: previous, after: vobuSpan{sector, vobu.sectors}, ticksBefore: ticks,
-					shift: shift, atMs: (previousEnd - titleStart) * 1000 / clockTicksPerSecond,
+					shift: shift, positionMs: (previousEnd - titleStart) * 1000 / clockTicksPerSecond,
 				})
 				ticks = shift.Ticks
 				shifts = append(shifts, shift)

@@ -31,7 +31,7 @@ type arrivalKey struct {
 // arrival is a video not yet settled as a listing found it: its size and modified time, and when,
 // by the core's clock, in Unix milliseconds.
 type arrival struct {
-	sizeBytes, modifiedAt, listedAtMs int64
+	sizeBytes, modifiedAtMs, listedAtMs int64
 }
 
 // isSettled is whether a video never read, listed at key now, may be read (D669 §1): its modified
@@ -41,14 +41,14 @@ type arrival struct {
 func (ingester *Ingester) isSettled(key arrivalKey, listed *nodeproto.Listed, nowMs int64) bool {
 	interval := scanStableInterval.Milliseconds()
 	earlier, isNoted := ingester.arrivals[key]
-	isUnchanged := isNoted && earlier.sizeBytes == listed.SizeBytes && earlier.modifiedAt == listed.ModifiedAtMs
+	isUnchanged := isNoted && earlier.sizeBytes == listed.SizeBytes && earlier.modifiedAtMs == listed.ModifiedAtMs
 	if nowMs-listed.ModifiedAtMs >= interval || (isUnchanged && nowMs-earlier.listedAtMs >= interval) {
 		delete(ingester.arrivals, key)
 		return true
 	}
 	if !isUnchanged {
 		ingester.arrivals[key] = arrival{
-			sizeBytes: listed.SizeBytes, modifiedAt: listed.ModifiedAtMs, listedAtMs: nowMs,
+			sizeBytes: listed.SizeBytes, modifiedAtMs: listed.ModifiedAtMs, listedAtMs: nowMs,
 		}
 	}
 	return false

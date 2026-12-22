@@ -129,7 +129,7 @@ func (browser *Browser) listOtherByRecorded(
 func (browser *Browser) listOtherByAdded(
 	ctx context.Context, query ListQuery, from listPosition,
 ) ([]keyedEntry, error) {
-	foundAt, modifiedAt := keyTimes(from.key)
+	foundAtMs, modifiedAtMs := keyTimes(from.key)
 	queries := browser.database.Read()
 	isEveryLibrary, libraryIDsJSON := query.Reach.QueryArgs()
 	itemIDsJSON := query.matched.idsJSON
@@ -143,7 +143,7 @@ func (browser *Browser) listOtherByAdded(
 			return sqlcgen.ListOtherByAddedRow(row)
 		},
 	}.read(ctx, query.isReversed(), sqlcgen.ListOtherByAddedParams{
-		BeforeFoundAtMs: foundAt, BeforeModifiedAtMs: modifiedAt, BeforeID: from.id, MaxRows: query.Limit,
+		BeforeFoundAtMs: foundAtMs, BeforeModifiedAtMs: modifiedAtMs, BeforeID: from.id, MaxRows: query.Limit,
 		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 		ItemIdsJSON: itemIDsJSON,
 	})

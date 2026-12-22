@@ -154,8 +154,9 @@ func (current *session) logCatchUp(
 		attributes = append(attributes, "by", "seek", "why", note.Why, "toMs", note.ToMs,
 			"behindMs", current.positionAt(now).Milliseconds()-note.PositionMs)
 		if note.AimedBy != "" {
-			attributes = append(attributes, "groupAtMs", note.GroupPositionMs, "aheadForLoadMs", note.AheadForLoadMs,
-				"aimedBy", note.AimedBy, "lastLoadMs", note.LastLoadMs, "loadsFaster", note.LoadsFaster)
+			attributes = append(attributes, "groupPositionMs", note.GroupPositionMs,
+				"aheadForLoadMs", note.AheadForLoadMs, "aimedBy", note.AimedBy,
+				"lastLoadMs", note.LastLoadMs, "loadsFaster", note.LoadsFaster)
 		}
 	}
 	current.logger.InfoContext(ctx, "watch together: a follower caught up to its leader", attributes...)

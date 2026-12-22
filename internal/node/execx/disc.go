@@ -62,7 +62,7 @@ func (titles *discTitles) titleOf(
 		}
 		logger.WarnContext(ctx, "a DVD's sound does not carry on where its clock starts again, so it may "+
 			"click there (D405 §4)",
-			slogx.EventKey, "dvdSoundClockRestarts", "path", path, "at", time.Duration(found.AtMs)*time.Millisecond,
+			slogx.EventKey, "dvdSoundClockRestarts", "path", path, "positionMs", found.PositionMs,
 			"cutShort", found.IsCutShort, "gapMs", float64(found.GapTicks)/90) //nolint:mnd // 90 kHz ticks
 	}
 	titles.mutex.Lock()

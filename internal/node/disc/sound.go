@@ -12,8 +12,8 @@ import "encoding/binary"
 type SoundBreak struct {
 	// FromByte is the clock shift's, in the title's stream.
 	FromByte int64
-	// AtMs is when the shift plays, from the title's start.
-	AtMs int64
+	// PositionMs is where in the title the shift plays, from its start.
+	PositionMs int64
 	// IsCutShort is whether the last frame before the shift is cut short.
 	IsCutShort bool
 	// GapTicks is how long after the last whole frame before the shift ends the first after it
@@ -48,7 +48,7 @@ type soundJoin struct {
 	before, after vobuSpan
 	ticksBefore   int64
 	shift         ClockShift
-	atMs          int64
+	positionMs    int64
 }
 
 // appendSoundBreak reads the sound either side of one of a title's first maxSoundJoins clock
@@ -73,7 +73,7 @@ func (disc *volume) appendSoundBreak(breaks []SoundBreak, set *titleSet, join so
 	if !has {
 		return breaks
 	}
-	found.FromByte, found.AtMs = join.shift.FromByte, join.atMs
+	found.FromByte, found.PositionMs = join.shift.FromByte, join.positionMs
 	return append(breaks, found)
 }
 

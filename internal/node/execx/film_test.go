@@ -186,7 +186,7 @@ func TestFilmOf_ADVDsSoundThatDoesNotCarryOnIsLogged(t *testing.T) {
 	runner.LoggingTo(slog.New(slog.NewTextHandler(&logged, nil))).StreamFilms()
 	filmOf(t, runner, path, opened, ReadsIndex)
 	line := logged.String()
-	for _, want := range []string{"level=WARN", "D405 §4", "path=" + path, "at=10m0s", "cutShort=true"} {
+	for _, want := range []string{"level=WARN", "D405 §4", "path=" + path, "positionMs=600000", "cutShort=true"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("reading a DVD whose sound is cut short at its clock shift logged %q; want it to say %q",
 				line, want)

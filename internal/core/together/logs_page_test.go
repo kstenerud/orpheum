@@ -370,7 +370,7 @@ func TestHub_LogsACatchUpsAim(t *testing.T) {
 		AheadForLoadMs: 12_000, AimedBy: "fill", LastLoadMs: 2400, LoadsFaster: 2.5,
 	}})
 	caughtUp := testutil.LineWith(t, stage.logs.String(), "followerCaughtUp")
-	want := "toMs=72000 behindMs=10000 groupAtMs=60000 aheadForLoadMs=12000 aimedBy=fill " +
+	want := "toMs=72000 behindMs=10000 groupPositionMs=60000 aheadForLoadMs=12000 aimedBy=fill " +
 		"lastLoadMs=2400 loadsFaster=2.5"
 	if !strings.Contains(caughtUp, want) {
 		t.Errorf("the catch-up is logged as %q; want %s", caughtUp, want)

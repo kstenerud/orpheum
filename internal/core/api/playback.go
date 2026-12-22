@@ -311,7 +311,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		"isNetworkLimited", input.Body.IsNetworkLimited,
 	}
 	if input.Body.StartPositionMs != nil {
-		who = append(who, "pageStartsAtMs", *input.Body.StartPositionMs)
+		who = append(who, "pageStartPositionMs", *input.Body.StartPositionMs)
 	}
 	if unreadable, isUnreadable := errors.AsType[*library.UnreadableError](err); isUnreadable {
 		server.logPlaybackRefused(ctx, who, err)
