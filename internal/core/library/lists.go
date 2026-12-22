@@ -125,7 +125,7 @@ func (browser *Browser) listFilmsOrSeriesByName(
 			keyed = append(keyed, keyedEntry{key: row.CollationKey, entry: Entry{
 				ID: row.ItemID, Kind: ListSeries, Name: ptr.ValueOrZero(row.Name), Year: ptr.ValueOrZero(row.Year),
 				IdentificationState: ptr.ValueOrZero(row.IdentificationState),
-				AddedAt:             row.AddedAt, IsGuessed: row.IsGuessed,
+				AddedAt:             row.AddedAtMs, IsGuessed: row.IsGuessed,
 			}})
 		}
 		return keyed, listErr
@@ -143,7 +143,7 @@ func (browser *Browser) listFilmsOrSeriesByName(
 	for _, row := range rows {
 		keyed = append(keyed, keyedEntry{key: row.CollationKey, entry: Entry{
 			ID: row.ItemID, Kind: ListFilms, Name: ptr.ValueOrZero(row.Name), Year: ptr.ValueOrZero(row.Year),
-			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAt,
+			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAtMs,
 			IsGuessed: row.IsGuessed,
 		}})
 	}
@@ -161,7 +161,7 @@ func (browser *Browser) listFilmsOrSeriesByAdded(
 	isEveryLibrary, libraryIDsJSON := query.Reach.QueryArgs()
 	itemIDsJSON := query.matched.idsJSON
 	params := sqlcgen.ListFilmsByAddedParams{
-		BeforeFoundAt: foundAt, BeforeModifiedAt: modifiedAt, BeforeID: from.id, MaxRows: query.Limit,
+		BeforeFoundAtMs: foundAt, BeforeModifiedAtMs: modifiedAt, BeforeID: from.id, MaxRows: query.Limit,
 		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 		ItemIdsJSON: itemIDsJSON,
 	}
@@ -179,10 +179,10 @@ func (browser *Browser) listFilmsOrSeriesByAdded(
 			},
 		}.read(ctx, query.isReversed(), sqlcgen.ListSeriesByAddedParams(params))
 		for _, row := range rows {
-			keyed = append(keyed, keyedEntry{key: timeKey(row.FoundAt, row.FoundFileModifiedAt), entry: Entry{
+			keyed = append(keyed, keyedEntry{key: timeKey(row.FoundAtMs, row.FoundFileModifiedAtMs), entry: Entry{
 				ID: row.ItemID, Kind: ListSeries, Name: ptr.ValueOrZero(row.Name), Year: ptr.ValueOrZero(row.Year),
 				IdentificationState: ptr.ValueOrZero(row.IdentificationState),
-				AddedAt:             row.AddedAt, IsGuessed: row.IsGuessed,
+				AddedAt:             row.AddedAtMs, IsGuessed: row.IsGuessed,
 			}})
 		}
 		return keyed, err
@@ -196,9 +196,9 @@ func (browser *Browser) listFilmsOrSeriesByAdded(
 		},
 	}.read(ctx, query.isReversed(), params)
 	for _, row := range rows {
-		keyed = append(keyed, keyedEntry{key: timeKey(row.FoundAt, row.FoundFileModifiedAt), entry: Entry{
+		keyed = append(keyed, keyedEntry{key: timeKey(row.FoundAtMs, row.FoundFileModifiedAtMs), entry: Entry{
 			ID: row.ItemID, Kind: ListFilms, Name: ptr.ValueOrZero(row.Name), Year: ptr.ValueOrZero(row.Year),
-			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAt,
+			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAtMs,
 			IsGuessed: row.IsGuessed,
 		}})
 	}
@@ -209,7 +209,8 @@ func (browser *Browser) listFilmsOrSeriesByAdded(
 // series' and an other video's query take the films' as their own.
 func oldestAddedFirst(forward sqlcgen.ListFilmsByAddedParams) sqlcgen.ListFilmsByAddedAscendingParams {
 	return sqlcgen.ListFilmsByAddedAscendingParams{
-		AfterFoundAt: forward.BeforeFoundAt, AfterModifiedAt: forward.BeforeModifiedAt, AfterID: forward.BeforeID,
+		AfterFoundAtMs: forward.BeforeFoundAtMs, AfterModifiedAtMs: forward.BeforeModifiedAtMs,
+		AfterID: forward.BeforeID,
 		MaxRows: forward.MaxRows, IsEveryLibrary: forward.IsEveryLibrary, LibraryIdsJSON: forward.LibraryIdsJSON,
 		ItemIdsJSON: forward.ItemIdsJSON,
 	}

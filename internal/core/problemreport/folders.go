@@ -27,7 +27,7 @@ func AddFolders(ctx context.Context, database *store.Database, report *Report) e
 	}
 	report.Folders = make([]Folder, 0, len(rows))
 	for _, row := range rows {
-		report.Folders = append(report.Folders, Folder{ID: row.ID, NodeName: row.NodeName, Path: row.Path})
+		report.Folders = append(report.Folders, Folder{ID: row.ID, NodeName: row.NodeName, Path: row.NodePath})
 	}
 	return nil
 }

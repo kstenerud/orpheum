@@ -200,7 +200,7 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	err = keeper.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		var added error
 		params := sqlcgen.AddProblemReportParams{
-			UserID: &request.UserID, MadeAt: now.UnixMilli(), Version: keeper.parts.Version, Words: request.Words,
+			UserID: &request.UserID, MadeAtMs: now.UnixMilli(), Version: keeper.parts.Version, Words: request.Words,
 			GatheredJSON: string(encoded),
 		}
 		if suggested := request.SoundOffset; suggested != nil {
@@ -396,7 +396,10 @@ func (keeper *Keeper) List(ctx context.Context) ([]Summary, error) {
 	}
 	summaries := make([]Summary, 0, len(rows))
 	for _, row := range rows {
-		summary := Summary{ID: row.ID, MadeAt: time.UnixMilli(row.MadeAt).UTC(), Version: row.Version, Words: row.Words}
+		summary := Summary{
+			ID: row.ID, MadeAt: time.UnixMilli(row.MadeAtMs).UTC(), Version: row.Version,
+			Words: row.Words,
+		}
 		if row.UserName != nil {
 			summary.UserName = *row.UserName
 		}
@@ -423,7 +426,7 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 	if err = strictjson.Unmarshal([]byte(row.GatheredJSON), &gathered); err != nil {
 		return Rendered{}, fmt.Errorf("read problem report %d's gathering: %w", reportID, err)
 	}
-	report := gathered.report(time.UnixMilli(row.MadeAt).UTC(), row.Version, row.Words)
+	report := gathered.report(time.UnixMilli(row.MadeAtMs).UTC(), row.Version, row.Words)
 	if row.UserName != nil {
 		report.Reporter.UserName = *row.UserName
 	}

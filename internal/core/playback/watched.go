@@ -120,13 +120,13 @@ func markHandWatched(
 	ctx context.Context, queries *sqlcgen.Queries, marked handMark, before []sqlcgen.ListWorkPlaysOfWorksRow,
 ) error {
 	err := queries.MarkWorksWatched(ctx, sqlcgen.MarkWorksWatchedParams{
-		UserID: marked.userID, MarkedAt: marked.now, WorkIdsJSON: marked.encoded,
+		UserID: marked.userID, MarkedAtMs: marked.now, WorkIdsJSON: marked.encoded,
 	})
 	if err != nil {
 		return fmt.Errorf("mark user %d's titles watched: %w", marked.userID, err)
 	}
 	err = queries.InsertHandPlays(ctx, sqlcgen.InsertHandPlaysParams{
-		UserID: marked.userID, PlayedAt: marked.now, WorkIdsJSON: marked.encoded,
+		UserID: marked.userID, PlayedAtMs: marked.now, WorkIdsJSON: marked.encoded,
 	})
 	if err != nil {
 		return fmt.Errorf("keep user %d's plays by hand: %w", marked.userID, err)
@@ -141,13 +141,13 @@ func markHandWatched(
 // and queues the removal of each at the person's Trakt when it is on.
 func markHandUnwatched(ctx context.Context, queries *sqlcgen.Queries, marked handMark) error {
 	err := queries.MarkWorksUnwatched(ctx, sqlcgen.MarkWorksUnwatchedParams{
-		UserID: marked.userID, MarkedAt: marked.now, WorkIdsJSON: marked.encoded,
+		UserID: marked.userID, MarkedAtMs: marked.now, WorkIdsJSON: marked.encoded,
 	})
 	if err != nil {
 		return fmt.Errorf("mark user %d's titles unwatched: %w", marked.userID, err)
 	}
 	err = queries.RetireWorkPlaysOfWorks(ctx, sqlcgen.RetireWorkPlaysOfWorksParams{
-		RemovedAt: marked.now, UserID: marked.userID, WorkIdsJSON: marked.encoded,
+		RemovedAtMs: marked.now, UserID: marked.userID, WorkIdsJSON: marked.encoded,
 	})
 	if err != nil {
 		return fmt.Errorf("retire user %d's plays of the titles: %w", marked.userID, err)
@@ -175,7 +175,7 @@ func queueHandPlays(
 			continue
 		}
 		err = queueTraktWrite(ctx, queries, sqlcgen.InsertTraktWriteParams{
-			UserID: userID, WorkID: play.WorkID, Action: TraktAdd, PlayID: &play.ID, At: play.PlayedAt,
+			UserID: userID, WorkID: play.WorkID, Action: TraktAdd, PlayID: &play.ID, MadeAtMs: play.PlayedAtMs,
 			Via: TraktViaHistory,
 		})
 		if err != nil {
@@ -201,7 +201,7 @@ func statesBefore(
 	for _, id := range titleIDs {
 		row := byID[id]
 		state := WatchedState{
-			TitleID: id, WatchedAt: row.WatchedAt, MarkedAt: row.MarkedAt, PlayIDs: playsByID[id],
+			TitleID: id, WatchedAt: row.WatchedAtMs, MarkedAt: row.MarkedAtMs, PlayIDs: playsByID[id],
 		}
 		if state.PlayIDs == nil {
 			state.PlayIDs = []int64{}
@@ -300,8 +300,8 @@ func (service *Service) keepWatchedByPlay(
 		return err
 	}
 	counted, err := queries.MarkWatchedByPlay(ctx, sqlcgen.MarkWatchedByPlayParams{
-		UserID: userID, WatchedAt: watchedAt, FileID: playback.fileID,
-		PlaybackStartedAt: playback.startedAt.UnixMilli(),
+		UserID: userID, WatchedAtMs: watchedAt, FileID: playback.fileID,
+		PlaybackStartedAtMs: playback.startedAt.UnixMilli(),
 	})
 	if err != nil {
 		return fmt.Errorf("mark file %d's titles watched for user %d: %w", playback.fileID, userID, err)
@@ -315,7 +315,7 @@ func (service *Service) keepWatchedByPlay(
 	progress := TraktProgress(report.PositionMs, durationMs)
 	for _, titleID := range counted {
 		err = holdPlay(ctx, queries, sqlcgen.InsertTraktWriteParams{
-			UserID: userID, WorkID: titleID, Action: TraktAdd, At: watchedAt, Progress: &progress,
+			UserID: userID, WorkID: titleID, Action: TraktAdd, MadeAtMs: watchedAt, ProgressPercent: &progress,
 			Via: TraktViaScrobble,
 		}, isTraktOn)
 		if err != nil {
@@ -358,7 +358,7 @@ func holdPlay(
 	ctx context.Context, queries *sqlcgen.Queries, write sqlcgen.InsertTraktWriteParams, isTraktOn bool,
 ) error {
 	playID, err := queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
-		UserID: write.UserID, WorkID: write.WorkID, PlayedAt: write.At, How: SourcePlay,
+		UserID: write.UserID, WorkID: write.WorkID, PlayedAtMs: write.MadeAtMs, How: SourcePlay,
 	})
 	if err != nil {
 		return fmt.Errorf("keep user %d's play of title %d: %w", write.UserID, write.WorkID, err)
@@ -497,7 +497,7 @@ func keepPlaysOfOldClient(
 		return nil
 	}
 	_, err := queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
-		UserID: userID, WorkID: state.TitleID, PlayedAt: *state.WatchedAt, How: SourceHand,
+		UserID: userID, WorkID: state.TitleID, PlayedAtMs: *state.WatchedAt, How: SourceHand,
 	})
 	if err != nil {
 		return fmt.Errorf("give user %d's title %d a play by hand: %w", userID, state.TitleID, err)
@@ -558,7 +558,7 @@ func dropUnkeptPlays(
 			continue
 		}
 		err = queueTraktWrite(ctx, queries, sqlcgen.InsertTraktWriteParams{
-			UserID: userID, WorkID: play.WorkID, Action: TraktRemove, At: when.now, Via: TraktViaHistory,
+			UserID: userID, WorkID: play.WorkID, Action: TraktRemove, MadeAtMs: when.now, Via: TraktViaHistory,
 			TraktHistoryID: play.TraktHistoryID,
 		})
 		if err != nil {

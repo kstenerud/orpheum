@@ -36,7 +36,7 @@ func TestLoudnessRecipe_AMeasurementOfAnotherRecipeIsNoneAndTheFileIsReadAgain(t
 	})
 	another := strconv.Itoa(nodeproto.LoudnessRecipe + 1)
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
-		integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+		integrated_lufs, range_lu, true_peak_dbtp, measured_at_ms)
 		VALUES (X'04', 1, 'stereo', `+another+`, -30, 5, -2, 1)`)
 	now := clocktest.NewFake(time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC))
 	service := &Service{database: database, clock: now}

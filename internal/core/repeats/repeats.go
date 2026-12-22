@@ -580,7 +580,7 @@ func upsertMeasurement(
 	}
 	err := queries.UpsertRepeatMeasurement(ctx, sqlcgen.UpsertRepeatMeasurementParams{
 		PayloadHash: measured.payloadHash, Version: measured.version, Outcome: outcome, Failure: failure,
-		MeasuredAt: measured.at,
+		MeasuredAtMs: measured.at,
 	})
 	if err != nil {
 		return fmt.Errorf("keep a video as measured: %w", err)

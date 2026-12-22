@@ -103,7 +103,7 @@ func (service *Service) finishSubtitles(ctx context.Context, texts []keptText) e
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, text := range texts {
 			kept := sqlcgen.KeepSubtitleTextParams{
-				SourceHash: text.key.SourceHash, StreamIndex: text.key.StreamIndex, MadeAt: madeAt,
+				SourceHash: text.key.SourceHash, StreamIndex: text.key.StreamIndex, MadeAtMs: madeAt,
 			}
 			if text.answer.Failure != "" {
 				kept.Failure, kept.FailedOnVersion = &text.answer.Failure, &service.version

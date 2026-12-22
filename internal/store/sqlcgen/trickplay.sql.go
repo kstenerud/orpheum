@@ -76,8 +76,8 @@ FROM file f
 CROSS JOIN file_place ON file_place.file_id = f.id
 CROSS JOIN place AS own ON own.id = file_place.place_id
 CROSS JOIN file_probe ON file_probe.file_id = f.id
-WHERE f.id > ?1 AND f.id <= ?2 AND own.removed_at IS NULL
-  AND own.filing = 'read' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
+WHERE f.id > ?1 AND f.id <= ?2 AND own.removed_at_ms IS NULL
+  AND own.read_outcome = 'read' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
   AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
   AND EXISTS (SELECT 1 FROM stream s WHERE s.video_file = f.id AND s.kind = 'video' AND s.is_attached_picture = 0)
 ORDER BY f.id

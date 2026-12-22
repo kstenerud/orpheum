@@ -10,7 +10,7 @@ import (
 )
 
 const acceptUnconfinedNode = `-- name: AcceptUnconfinedNode :execrows
-INSERT INTO node_unconfined_leave (node_id, accepted_by_user_id, accepted_at)
+INSERT INTO node_unconfined_leave (node_id, accepted_by_user_id, accepted_at_ms)
 VALUES (?1, ?2, ?3)
 ON CONFLICT (node_id) DO NOTHING
 `
@@ -18,13 +18,13 @@ ON CONFLICT (node_id) DO NOTHING
 type AcceptUnconfinedNodeParams struct {
 	NodeID           int64
 	AcceptedByUserID int64
-	AcceptedAt       int64
+	AcceptedAtMs     int64
 }
 
 // An admin lets a node run FFmpeg without a confinement mechanism its kernel lacks (D450 section 1);
 // one already accepted keeps who accepted it first, and when.
 func (q *Queries) AcceptUnconfinedNode(ctx context.Context, arg AcceptUnconfinedNodeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, acceptUnconfinedNode, arg.NodeID, arg.AcceptedByUserID, arg.AcceptedAt)
+	result, err := q.db.ExecContext(ctx, acceptUnconfinedNode, arg.NodeID, arg.AcceptedByUserID, arg.AcceptedAtMs)
 	if err != nil {
 		return 0, err
 	}
@@ -32,33 +32,33 @@ func (q *Queries) AcceptUnconfinedNode(ctx context.Context, arg AcceptUnconfined
 }
 
 const clearDeviceReaderLimit = `-- name: ClearDeviceReaderLimit :exec
-DELETE FROM device_reader_limit WHERE node_id = ?1 AND device_key = ?2
+DELETE FROM disk_reader_limit WHERE node_id = ?1 AND disk_key = ?2
 `
 
 type ClearDeviceReaderLimitParams struct {
-	NodeID    int64
-	DeviceKey string
+	NodeID  int64
+	DiskKey string
 }
 
 // A device's limit given back to its kind's setting.
 func (q *Queries) ClearDeviceReaderLimit(ctx context.Context, arg ClearDeviceReaderLimitParams) error {
-	_, err := q.db.ExecContext(ctx, clearDeviceReaderLimit, arg.NodeID, arg.DeviceKey)
+	_, err := q.db.ExecContext(ctx, clearDeviceReaderLimit, arg.NodeID, arg.DiskKey)
 	return err
 }
 
 const getLiveNodeByName = `-- name: GetLiveNodeByName :one
 
-SELECT id, name, enrolled_at
+SELECT id, name, enrolled_at_ms
 FROM node
-WHERE name = ? AND removed_at IS NULL
+WHERE name = ? AND removed_at_ms IS NULL
 ORDER BY id
 LIMIT 1
 `
 
 type GetLiveNodeByNameRow struct {
-	ID         int64
-	Name       string
-	EnrolledAt int64
+	ID           int64
+	Name         string
+	EnrolledAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -66,7 +66,7 @@ type GetLiveNodeByNameRow struct {
 func (q *Queries) GetLiveNodeByName(ctx context.Context, name string) (GetLiveNodeByNameRow, error) {
 	row := q.db.QueryRowContext(ctx, getLiveNodeByName, name)
 	var i GetLiveNodeByNameRow
-	err := row.Scan(&i.ID, &i.Name, &i.EnrolledAt)
+	err := row.Scan(&i.ID, &i.Name, &i.EnrolledAtMs)
 	return i, err
 }
 
@@ -95,49 +95,49 @@ func (q *Queries) GetNodeNamedCard(ctx context.Context, id int64) (*string, erro
 }
 
 const getUnconfinedLeave = `-- name: GetUnconfinedLeave :one
-SELECT node_unconfined_leave.accepted_at, user.name AS accepted_by
+SELECT node_unconfined_leave.accepted_at_ms, user.name AS accepted_by
 FROM node_unconfined_leave
 JOIN user ON user.id = node_unconfined_leave.accepted_by_user_id
 WHERE node_unconfined_leave.node_id = ?1
 `
 
 type GetUnconfinedLeaveRow struct {
-	AcceptedAt int64
-	AcceptedBy string
+	AcceptedAtMs int64
+	AcceptedBy   string
 }
 
 // Who let a node run unconfined, and when, for its polls and the System page (D450 section 1).
 func (q *Queries) GetUnconfinedLeave(ctx context.Context, nodeID int64) (GetUnconfinedLeaveRow, error) {
 	row := q.db.QueryRowContext(ctx, getUnconfinedLeave, nodeID)
 	var i GetUnconfinedLeaveRow
-	err := row.Scan(&i.AcceptedAt, &i.AcceptedBy)
+	err := row.Scan(&i.AcceptedAtMs, &i.AcceptedBy)
 	return i, err
 }
 
 const insertNode = `-- name: InsertNode :one
-INSERT INTO node (name, enrolled_at)
+INSERT INTO node (name, enrolled_at_ms)
 VALUES (?1, ?2)
 RETURNING id
 `
 
 type InsertNodeParams struct {
-	Name       string
-	EnrolledAt int64
+	Name         string
+	EnrolledAtMs int64
 }
 
 func (q *Queries) InsertNode(ctx context.Context, arg InsertNodeParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, insertNode, arg.Name, arg.EnrolledAt)
+	row := q.db.QueryRowContext(ctx, insertNode, arg.Name, arg.EnrolledAtMs)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
 }
 
 const listDeviceReaderLimits = `-- name: ListDeviceReaderLimits :many
-SELECT device_key, reader_limit FROM device_reader_limit WHERE node_id = ?1 ORDER BY device_key
+SELECT disk_key, reader_limit FROM disk_reader_limit WHERE node_id = ?1 ORDER BY disk_key
 `
 
 type ListDeviceReaderLimitsRow struct {
-	DeviceKey   string
+	DiskKey     string
 	ReaderLimit int64
 }
 
@@ -151,7 +151,7 @@ func (q *Queries) ListDeviceReaderLimits(ctx context.Context, nodeID int64) ([]L
 	items := []ListDeviceReaderLimitsRow{}
 	for rows.Next() {
 		var i ListDeviceReaderLimitsRow
-		if err := rows.Scan(&i.DeviceKey, &i.ReaderLimit); err != nil {
+		if err := rows.Scan(&i.DiskKey, &i.ReaderLimit); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -168,7 +168,7 @@ func (q *Queries) ListDeviceReaderLimits(ctx context.Context, nodeID int64) ([]L
 const listLiveFileIDsOfNode = `-- name: ListLiveFileIDsOfNode :many
 SELECT DISTINCT CAST(file_id AS INTEGER) AS file_id
 FROM place
-WHERE node_id = ?1 AND removed_at IS NULL AND file_id IS NOT NULL
+WHERE node_id = ?1 AND removed_at_ms IS NULL AND file_id IS NOT NULL
 ORDER BY file_id
 `
 
@@ -198,16 +198,16 @@ func (q *Queries) ListLiveFileIDsOfNode(ctx context.Context, nodeID int64) ([]in
 }
 
 const listLiveNodes = `-- name: ListLiveNodes :many
-SELECT id, name, enrolled_at
+SELECT id, name, enrolled_at_ms
 FROM node
-WHERE removed_at IS NULL
+WHERE removed_at_ms IS NULL
 ORDER BY name
 `
 
 type ListLiveNodesRow struct {
-	ID         int64
-	Name       string
-	EnrolledAt int64
+	ID           int64
+	Name         string
+	EnrolledAtMs int64
 }
 
 // Every enrolled node, for an admin choosing where a library's roots are.
@@ -220,7 +220,7 @@ func (q *Queries) ListLiveNodes(ctx context.Context) ([]ListLiveNodesRow, error)
 	items := []ListLiveNodesRow{}
 	for rows.Next() {
 		var i ListLiveNodesRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.EnrolledAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.EnrolledAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -235,28 +235,28 @@ func (q *Queries) ListLiveNodes(ctx context.Context) ([]ListLiveNodesRow, error)
 }
 
 const setDeviceReaderLimit = `-- name: SetDeviceReaderLimit :exec
-INSERT INTO device_reader_limit (node_id, device_key, reader_limit, set_at)
+INSERT INTO disk_reader_limit (node_id, disk_key, reader_limit, set_at_ms)
 VALUES (?1, ?2, ?3, ?4)
-ON CONFLICT (node_id, device_key) DO UPDATE SET reader_limit = excluded.reader_limit, set_at = excluded.set_at
-WHERE (device_reader_limit.reader_limit, device_reader_limit.set_at)
-  IS NOT (excluded.reader_limit, excluded.set_at)
+ON CONFLICT (node_id, disk_key) DO UPDATE SET reader_limit = excluded.reader_limit, set_at_ms = excluded.set_at_ms
+WHERE (disk_reader_limit.reader_limit, disk_reader_limit.set_at_ms)
+  IS NOT (excluded.reader_limit, excluded.set_at_ms)
 `
 
 type SetDeviceReaderLimitParams struct {
 	NodeID      int64
-	DeviceKey   string
+	DiskKey     string
 	ReaderLimit int64
-	SetAt       int64
+	SetAtMs     int64
 }
 
-// How many may read one of a node's devices at once, as an admin set it (D240 section 5).
+// How many may read one of a node's disks at once, as an admin set it (D240 section 5).
 // Only when it changes something (D303, DL9).
 func (q *Queries) SetDeviceReaderLimit(ctx context.Context, arg SetDeviceReaderLimitParams) error {
 	_, err := q.db.ExecContext(ctx, setDeviceReaderLimit,
 		arg.NodeID,
-		arg.DeviceKey,
+		arg.DiskKey,
 		arg.ReaderLimit,
-		arg.SetAt,
+		arg.SetAtMs,
 	)
 	return err
 }

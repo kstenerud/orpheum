@@ -108,7 +108,7 @@ func keepPlaysFromTrakt(
 		held[play.WorkID] = append(held[play.WorkID], ptr.ValueOrZero(play.TraktHistoryID))
 	}
 	for _, mark := range marks {
-		if mark.WatchedAt == nil || isAddWaiting[mark.WorkID] {
+		if mark.WatchedAtMs == nil || isAddWaiting[mark.WorkID] {
 			continue
 		}
 		if err := keepTitlesPlaysFromTrakt(ctx, queries, userID, byTitle[mark.WorkID], held[mark.WorkID]); err != nil {
@@ -159,8 +159,8 @@ func keepPlayFromTrakt(
 		return ownErr
 	}
 	_, err = queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
-		UserID: userID, WorkID: watch.TitleID, PlayedAt: watch.WatchedAt, How: SourceTrakt,
-		TraktHistoryID: &watch.HistoryID, TraktWatchedAt: &watch.WatchedAt,
+		UserID: userID, WorkID: watch.TitleID, PlayedAtMs: watch.WatchedAt, How: SourceTrakt,
+		TraktHistoryID: &watch.HistoryID, TraktWatchedAtMs: &watch.WatchedAt,
 	})
 	if err != nil {
 		return fmt.Errorf("keep user %d's play of title %d from Trakt: %w", userID, watch.TitleID, err)
@@ -175,7 +175,7 @@ func keepPlayFromTrakt(
 // is another viewing.
 func referenceFormerEntry(ctx context.Context, queries *sqlcgen.Queries, userID int64, watch TraktWatch) (bool, error) {
 	former := sqlcgen.GetWorkPlayOfFormerTraktEntryParams{
-		UserID: userID, WorkID: watch.TitleID, TraktWatchedAt: &watch.WatchedAt,
+		UserID: userID, WorkID: watch.TitleID, TraktWatchedAtMs: &watch.WatchedAt,
 	}
 	playID, err := store.OrNotFound(queries.GetWorkPlayOfFormerTraktEntry(ctx, former))
 	if errors.Is(err, store.ErrNotFound) {
@@ -186,7 +186,7 @@ func referenceFormerEntry(ctx context.Context, queries *sqlcgen.Queries, userID 
 			watch.TitleID, err)
 	}
 	err = queries.UpdateWorkPlayTraktEntry(ctx, sqlcgen.UpdateWorkPlayTraktEntryParams{
-		ID: playID, UserID: userID, TraktHistoryID: &watch.HistoryID, TraktWatchedAt: &watch.WatchedAt,
+		ID: playID, UserID: userID, TraktHistoryID: &watch.HistoryID, TraktWatchedAtMs: &watch.WatchedAt,
 	})
 	if err != nil {
 		return false, fmt.Errorf("reference user %d's play %d to its entry at Trakt again: %w", userID, playID, err)
@@ -212,8 +212,8 @@ func KeepResumeFromTrakt(
 ) error {
 	for _, point := range points {
 		err := queries.MovePlayPosition(ctx, sqlcgen.MovePlayPositionParams{
-			UserID: userID, FileID: point.FileID, PositionMs: point.PositionMs, UpdatedAt: now,
-			PositionReadAt: now, ReportSeq: 0, // no report numbered it: not played here (LastPlayed)
+			UserID: userID, FileID: point.FileID, PositionMs: point.PositionMs, UpdatedAtMs: now,
+			PositionReadAtMs: now, ReportSeq: 0, // no report numbered it: not played here (LastPlayed)
 		})
 		if err != nil {
 			return fmt.Errorf("keep user %d's resume point from Trakt in file %d: %w", userID, point.FileID, err)

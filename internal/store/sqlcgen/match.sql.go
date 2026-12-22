@@ -23,46 +23,46 @@ const countWaitingForAPerson = `-- name: CountWaitingForAPerson :one
 SELECT CAST((
   SELECT count(*) FROM item CROSS JOIN work ON work.id = item.id
   WHERE item.identification_state = 'ambiguous' AND item.kind IN ('movie', 'episode', 'extra', 'other')
-    AND item.removed_at IS NULL AND EXISTS (
+    AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL)
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM item CROSS JOIN work ON work.id = item.id
   WHERE item.identification_state = 'unidentified' AND item.followed_source = 'none' AND item.kind != 'episode'
-    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at IS NULL AND EXISTS (
+    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL)
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM item
-  WHERE item.identification_state = 'ambiguous' AND item.kind = 'series' AND item.removed_at IS NULL
+  WHERE item.identification_state = 'ambiguous' AND item.kind = 'series' AND item.removed_at_ms IS NULL
     AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM item
   WHERE item.identification_state = 'unidentified' AND item.followed_source = 'none' AND item.kind != 'episode'
-    AND item.kind = 'series' AND item.removed_at IS NULL
+    AND item.kind = 'series' AND item.removed_at_ms IS NULL
     AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM fetch_failure CROSS JOIN item ON item.id = fetch_failure.item_id
   WHERE item.identification_state = 'unidentified' AND IFNULL(item.followed_source, '') != 'none'
-    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at IS NULL AND EXISTS (
+    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL)
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM fetch_failure CROSS JOIN item ON item.id = fetch_failure.item_id
   WHERE item.kind = 'series' AND item.identification_state = 'unidentified'
-    AND IFNULL(item.followed_source, '') != 'none' AND item.removed_at IS NULL AND EXISTS (
+    AND IFNULL(item.followed_source, '') != 'none' AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
 ) AS INTEGER) AS waiting_count
 `
 
@@ -188,7 +188,7 @@ FROM work
 JOIN item ON item.id = work.id
 JOIN library ON library.id = item.filing_library_id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
-WHERE work.id = ?1 AND item.removed_at IS NULL
+WHERE work.id = ?1 AND item.removed_at_ms IS NULL
 `
 
 type GetWorkForMatchRow struct {
@@ -266,7 +266,7 @@ FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place ON file_place.file_id = file_filing.file_id
 CROSS JOIN place ON place.id = file_place.place_id
-WHERE version.work_id = ?1 AND version.removed_at IS NULL
+WHERE version.work_id = ?1 AND version.removed_at_ms IS NULL
 ORDER BY place.path
 `
 
@@ -314,7 +314,7 @@ SELECT item.id
 FROM item
 JOIN library ON library.id = item.filing_library_id
 WHERE item.identification_state = 'unidentified' AND item.followed_source = 'none' AND item.kind != 'episode'
-  AND item.kind IN ('movie', 'series') AND item.removed_at IS NULL AND library.metadata_source != 'nfo'
+  AND item.kind IN ('movie', 'series') AND item.removed_at_ms IS NULL AND library.metadata_source != 'nfo'
   AND (item.search_rules_version IS NULL OR item.search_rules_version < ?1)
 ORDER BY item.id
 LIMIT ?2
@@ -357,12 +357,12 @@ const listWorksAwaitingMatch = `-- name: ListWorksAwaitingMatch :many
 SELECT work.id
 FROM work
 JOIN item ON item.id = work.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND work.kind = 'movie'
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND work.kind = 'movie'
   AND item.followed_source IS NULL AND item.identification_state = 'unidentified'
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = work.id)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
   )
 ORDER BY work.id
 `
@@ -394,20 +394,20 @@ func (q *Queries) ListWorksAwaitingMatch(ctx context.Context, libraryID *int64) 
 
 const listWorksByIdentification = `-- name: ListWorksByIdentification :many
 SELECT work.id, work.kind, item.year, item.identification_state, item.followed_source, item.followed_source_id, item.filing_library_id,
-  item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at
+  item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms
 FROM work
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = work.id
 LEFT JOIN refresh_request ON refresh_request.item_id = work.id
-WHERE item.identification_state = ?1 AND item.removed_at IS NULL
+WHERE item.identification_state = ?1 AND item.removed_at_ms IS NULL
   AND work.kind NOT IN ('episode', 'other')
   AND (item.identification_state != 'unidentified' OR item.followed_source = 'none'
     OR fetch_failure.item_id IS NOT NULL OR refresh_request.item_id IS NOT NULL)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
       AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
   )
@@ -429,17 +429,17 @@ type ListWorksByIdentificationParams struct {
 }
 
 type ListWorksByIdentificationRow struct {
-	ID                  int64
-	Kind                string
-	Year                *int64
-	IdentificationState *string
-	FollowedSource      *string
-	FollowedSourceID    *string
-	FilingLibraryID     *int64
-	Name                *string
-	FetchFailure        *string
-	FetchFailedAt       *int64
-	RefreshRequestedAt  *int64
+	ID                   int64
+	Kind                 string
+	Year                 *int64
+	IdentificationState  *string
+	FollowedSource       *string
+	FollowedSourceID     *string
+	FilingLibraryID      *int64
+	Name                 *string
+	FetchFailure         *string
+	FetchFailedAtMs      *int64
+	RefreshRequestedAtMs *int64
 }
 
 // The titles in one state of identification, for the chooser's list (cut-a section 5), with a
@@ -476,8 +476,8 @@ func (q *Queries) ListWorksByIdentification(ctx context.Context, arg ListWorksBy
 			&i.FilingLibraryID,
 			&i.Name,
 			&i.FetchFailure,
-			&i.FetchFailedAt,
-			&i.RefreshRequestedAt,
+			&i.FetchFailedAtMs,
+			&i.RefreshRequestedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -493,20 +493,20 @@ func (q *Queries) ListWorksByIdentification(ctx context.Context, arg ListWorksBy
 }
 
 const mergeItem = `-- name: MergeItem :exec
-UPDATE item SET merged_into = ?1, removed_at = ?2
+UPDATE item SET merged_into = ?1, removed_at_ms = ?2
 WHERE id = ?3
 `
 
 type MergeItemParams struct {
-	MergedInto *int64
-	RemovedAt  *int64
-	ID         int64
+	MergedInto  *int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A title found to be another already here: it leaves a tombstone pointing at the one that
 // stays (D173).
 func (q *Queries) MergeItem(ctx context.Context, arg MergeItemParams) error {
-	_, err := q.db.ExecContext(ctx, mergeItem, arg.MergedInto, arg.RemovedAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, mergeItem, arg.MergedInto, arg.RemovedAtMs, arg.ID)
 	return err
 }
 
@@ -595,14 +595,14 @@ func (q *Queries) SetWorkMatch(ctx context.Context, arg SetWorkMatchParams) erro
 }
 
 const upsertOverride = `-- name: UpsertOverride :exec
-INSERT INTO field_override (item_id, field, language, override_value, origin, set_by_user_id, set_at)
+INSERT INTO field_override (item_id, field, language, override_value, origin, set_by_user_id, set_at_ms)
 VALUES (?1, ?2, '', ?3, 'typed', ?4, ?5)
 ON CONFLICT (item_id, field, language) DO UPDATE SET
   revision = field_override.revision + 1,
-  override_value = excluded.override_value, origin = excluded.origin, set_by_user_id = excluded.set_by_user_id, set_at = excluded.set_at
+  override_value = excluded.override_value, origin = excluded.origin, set_by_user_id = excluded.set_by_user_id, set_at_ms = excluded.set_at_ms
 WHERE (field_override.override_value, field_override.origin, field_override.set_by_user_id,
-  field_override.set_at)
-  IS NOT (excluded.override_value, excluded.origin, excluded.set_by_user_id, excluded.set_at)
+  field_override.set_at_ms)
+  IS NOT (excluded.override_value, excluded.origin, excluded.set_by_user_id, excluded.set_at_ms)
 `
 
 type UpsertOverrideParams struct {
@@ -610,7 +610,7 @@ type UpsertOverrideParams struct {
 	Field         string
 	OverrideValue string
 	SetByUserID   *int64
-	SetAt         int64
+	SetAtMs       int64
 }
 
 // A person's value for a field: the lock, kept over every source (D183).
@@ -621,27 +621,27 @@ func (q *Queries) UpsertOverride(ctx context.Context, arg UpsertOverrideParams) 
 		arg.Field,
 		arg.OverrideValue,
 		arg.SetByUserID,
-		arg.SetAt,
+		arg.SetAtMs,
 	)
 	return err
 }
 
 const upsertProviderResponse = `-- name: UpsertProviderResponse :exec
-INSERT INTO provider_response (item_id, provider, part, fetched_at, last_asked_at, body_gzip)
+INSERT INTO provider_response (item_id, provider, part, fetched_at_ms, last_asked_at_ms, body_gzip)
 VALUES (?1, ?2, ?3, ?4, ?4,
         ?5)
 ON CONFLICT (item_id, provider, part) DO UPDATE
-SET fetched_at = excluded.fetched_at, last_asked_at = excluded.last_asked_at, body_gzip = excluded.body_gzip
-WHERE (provider_response.fetched_at, provider_response.last_asked_at, provider_response.body_gzip)
-  IS NOT (excluded.fetched_at, excluded.last_asked_at, excluded.body_gzip)
+SET fetched_at_ms = excluded.fetched_at_ms, last_asked_at_ms = excluded.last_asked_at_ms, body_gzip = excluded.body_gzip
+WHERE (provider_response.fetched_at_ms, provider_response.last_asked_at_ms, provider_response.body_gzip)
+  IS NOT (excluded.fetched_at_ms, excluded.last_asked_at_ms, excluded.body_gzip)
 `
 
 type UpsertProviderResponseParams struct {
-	ItemID    int64
-	Provider  string
-	Part      string
-	FetchedAt int64
-	BodyGzip  []byte
+	ItemID      int64
+	Provider    string
+	Part        string
+	FetchedAtMs int64
+	BodyGzip    []byte
 }
 
 // A body fetched is a body asked for: both times are the fetch's.
@@ -651,7 +651,7 @@ func (q *Queries) UpsertProviderResponse(ctx context.Context, arg UpsertProvider
 		arg.ItemID,
 		arg.Provider,
 		arg.Part,
-		arg.FetchedAt,
+		arg.FetchedAtMs,
 		arg.BodyGzip,
 	)
 	return err

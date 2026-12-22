@@ -24,11 +24,11 @@ func TestFolderID_IsMadeOnceForANodesPathAndALibraryFolderHasOne(t *testing.T) {
 	var den, attic int64
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var inserting error
-		den, inserting = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{Name: "den", EnrolledAt: 1})
+		den, inserting = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{Name: "den", EnrolledAtMs: 1})
 		if inserting != nil {
 			return inserting
 		}
-		attic, inserting = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{Name: "attic", EnrolledAt: 1})
+		attic, inserting = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{Name: "attic", EnrolledAtMs: 1})
 		return inserting
 	})
 	if err != nil {
@@ -44,11 +44,11 @@ func TestFolderID_IsMadeOnceForANodesPathAndALibraryFolderHasOne(t *testing.T) {
 	logged.AwaitEvent(t, "folderIs", "level=DEBUG", "nodeId=", "rootPath=/srv/films")
 	storetest.ExecRaw(t, database.Path(),
 		`INSERT INTO library (id, name, kind, metadata_source, change_detection, check_every_hours,
-		   is_writable, created_at)
+		   is_writable, created_at_ms)
 		 VALUES (7, 'shelf', 'movie', 'tmdb', 'manual', 6, 0, 1)`,
-		fmt.Sprintf(`INSERT INTO library_root (library_id, node_id, root_path) VALUES (7, %d, '/srv/shows')`, den))
+		fmt.Sprintf(`INSERT INTO library_root (library_id, node_id, node_path) VALUES (7, %d, '/srv/shows')`, den))
 	added, err := database.Read().GetNodeFolderID(t.Context(),
-		sqlcgen.GetNodeFolderIDParams{NodeID: den, Path: "/srv/shows"})
+		sqlcgen.GetNodeFolderIDParams{NodeID: den, NodePath: "/srv/shows"})
 	if err != nil || added <= first {
 		t.Errorf("the library folder added has id %d, %v; want one made as it was added", added, err)
 	}

@@ -17,7 +17,7 @@ func TestCountWaitingForAPerson_CountsWhatTheListShows(t *testing.T) {
 	database := openMigrated(t)
 	execRaw(t, database, "PRAGMA foreign_keys = OFF",
 		rowstest.Node(rowstest.NodeSpec{ID: 1, Name: "local"}),
-		rowstest.Library(rowstest.LibrarySpec{ID: 1, NodeID: 1, RootPath: "/"}))
+		rowstest.Library(rowstest.LibrarySpec{ID: 1, NodeID: 1, NodePath: "/"}))
 	title := func(id int64, kind, state, source string, hasFile bool) {
 		t.Helper()
 		execRaw(t, database,

@@ -91,7 +91,7 @@ func TestIngest_AProbeReadAgainReplacesTheChapterSegmentsAndLeavesAPersons(t *te
 	}
 	fileID := world.liveFilesByPath()[root+"/Metropolis.mkv"].ID
 	storetest.ExecRaw(t, world.database.Path(),
-		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES "+
+		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES "+
 			"("+itoa(fileID)+", 'intro', 5000, 55000, 'person', 1)")
 	ids := storetest.QueryRaw(t, world.database.Path(), "SELECT id FROM media_segment ORDER BY id")
 
@@ -149,7 +149,7 @@ func TestReadCreditsStarts_AreTheLatestCreditsTheirPlayerTakes(t *testing.T) {
 		t.Errorf("credits at 60 s and 180 s: %v; want %v, the latest, and none for a file with none", got, want)
 	}
 	storetest.ExecRaw(t, world.database.Path(),
-		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES "+
+		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES "+
 			"("+itoa(fileID)+", 'credits', 150000, 240000, 'person', 1)")
 	if got, want := read(), (CreditsStarts{fileID: 150_000}); !maps.Equal(got, want) {
 		t.Errorf("with a person's credits at 150 s: %v; want %v, the person's", got, want)

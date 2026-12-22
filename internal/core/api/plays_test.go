@@ -18,11 +18,11 @@ func (harness testHarness) playsOf(t *testing.T, withWhen bool) []string {
 	t.Helper()
 	columns := "how"
 	if withWhen {
-		columns = "how || '@' || played_at || '|' || coalesce(trakt_history_id, '-') || '|' || " +
-			"coalesce(trakt_watched_at, '-')"
+		columns = "how || '@' || played_at_ms || '|' || coalesce(trakt_history_id, '-') || '|' || " +
+			"coalesce(trakt_watched_at_ms, '-')"
 	}
 	return storetest.QueryRaw(t, harness.databasePath,
-		"SELECT "+columns+" FROM live_work_play WHERE user_id = 1 AND work_id = 11 ORDER BY played_at, id")
+		"SELECT "+columns+" FROM live_work_play WHERE user_id = 1 AND work_id = 11 ORDER BY played_at_ms, id")
 }
 
 // playToFinish plays film 2, filed as film 11, past its finish in one playback: 1,200 s long, past
@@ -94,7 +94,7 @@ func TestPlays_AMarkUnwatchedRemovesEveryPlay(t *testing.T) {
 	harness.clock.Advance(time.Hour)
 	harness.playToFinish(t, user)
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO work_play
-		(user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at) VALUES (1, 11, 5, 'trakt', 77, 6)`)
+		(user_id, work_id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms) VALUES (1, 11, 5, 'trakt', 77, 6)`)
 	if got := harness.playsOf(t, false); len(got) != 3 {
 		t.Fatalf("before the mark, the film holds plays %v; want three", got)
 	}
@@ -118,7 +118,7 @@ func TestPlays_UndoPutsThePlaysBack(t *testing.T) {
 	harness.clock.Advance(time.Hour)
 	harness.playToFinish(t, user)
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO work_play
-		(user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at) VALUES (1, 11, 5, 'trakt', 77, 6)`)
+		(user_id, work_id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms) VALUES (1, 11, 5, 'trakt', 77, 6)`)
 	held := harness.playsOf(t, true)
 	harness.clock.Advance(time.Minute)
 	unmarked := harness.mark(t, http.MethodDelete, "/items/11/watched", user)
@@ -146,7 +146,8 @@ func TestPlays_TheCountShownIsThePlaysHeld(t *testing.T) {
 	harness.fileFilmsAsTitles(t)
 	harness.mark(t, http.MethodPut, "/items/11/watched", user)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO work_play (user_id, work_id, played_at, how) VALUES (1, 11, 5, 'carried'), (1, 11, 6, 'carried')`)
+		`INSERT INTO work_play (user_id, work_id, played_at_ms, how) VALUES (1, 11, 5, 'carried'), (1, 11, 6,
+			'carried')`)
 	if got := harness.playCountOf(t, user); got != 3 {
 		t.Errorf("holding three plays, the film shows counted %d; want 3", got)
 	}

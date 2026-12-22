@@ -174,12 +174,12 @@ func (service *Service) setRaw(
 	if mode == replacing {
 		err = queries.SetPreference(ctx, sqlcgen.SetPreferenceParams{
 			UserID: where.userID, Scope: where.scope, ScopeID: where.scopeID, Axis: where.axis,
-			ValueJSON: valueJSON, SetAt: setAt,
+			ValueJSON: valueJSON, SetAtMs: setAt,
 		})
 	} else {
 		err = queries.KeepPreferenceUnlessSet(ctx, sqlcgen.KeepPreferenceUnlessSetParams{
 			UserID: where.userID, Scope: where.scope, ScopeID: where.scopeID, Axis: where.axis,
-			ValueJSON: valueJSON, SetAt: setAt,
+			ValueJSON: valueJSON, SetAtMs: setAt,
 		})
 	}
 	if err != nil {

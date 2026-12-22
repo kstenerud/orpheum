@@ -5,22 +5,22 @@
 -- name: SetTraktLink :exec
 -- A person's link as Trakt last answered it: made by linking, or its tokens replaced by a refresh.
 -- Either way the link works again.
-INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again)
-VALUES (sqlc.arg(user_id), sqlc.arg(access_token), sqlc.arg(refresh_token), sqlc.arg(expires_at),
-  sqlc.arg(account_name), sqlc.arg(linked_at), 0)
+INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at_ms, account_name, linked_at_ms, needs_link_again)
+VALUES (sqlc.arg(user_id), sqlc.arg(access_token), sqlc.arg(refresh_token), sqlc.arg(expires_at_ms),
+  sqlc.arg(account_name), sqlc.arg(linked_at_ms), 0)
 ON CONFLICT (user_id) DO UPDATE SET access_token = excluded.access_token,
-  refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
-  account_name = excluded.account_name, linked_at = excluded.linked_at, needs_link_again = 0,
+  refresh_token = excluded.refresh_token, expires_at_ms = excluded.expires_at_ms,
+  account_name = excluded.account_name, linked_at_ms = excluded.linked_at_ms, needs_link_again = 0,
   -- A new link reads its history afresh; a refresh, which keeps when it was linked, does not.
-  watched_stamp = CASE WHEN trakt_link.linked_at = excluded.linked_at THEN trakt_link.watched_stamp END
+  watched_stamp = CASE WHEN trakt_link.linked_at_ms = excluded.linked_at_ms THEN trakt_link.watched_stamp END
 -- Only when it changes something (D303, DL9).
-WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at, trakt_link.account_name,
-  trakt_link.linked_at, trakt_link.needs_link_again)
-  IS NOT (excluded.access_token, excluded.refresh_token, excluded.expires_at, excluded.account_name,
-  excluded.linked_at, 0);
+WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at_ms, trakt_link.account_name,
+  trakt_link.linked_at_ms, trakt_link.needs_link_again)
+  IS NOT (excluded.access_token, excluded.refresh_token, excluded.expires_at_ms, excluded.account_name,
+  excluded.linked_at_ms, 0);
 
 -- name: GetTraktLink :one
-SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp,
+SELECT user_id, access_token, refresh_token, expires_at_ms, account_name, linked_at_ms, needs_link_again, watched_stamp,
   history_offer
 FROM trakt_link WHERE user_id = sqlc.arg(user_id);
 
@@ -41,8 +41,8 @@ UPDATE trakt_link SET history_offer = 'done' WHERE history_offer = 'send';
 
 -- name: ListTraktLinksToRead :many
 -- The links whose history may be read: those that work and whose access token has not expired.
-SELECT user_id, linked_at, watched_stamp, read_mark FROM trakt_link
-WHERE needs_link_again = 0 AND expires_at > sqlc.arg(now)
+SELECT user_id, linked_at_ms, watched_stamp, read_mark FROM trakt_link
+WHERE needs_link_again = 0 AND expires_at_ms > sqlc.arg(now)
 ORDER BY user_id;
 
 -- name: SetTraktWatchedStamp :exec
@@ -60,7 +60,7 @@ WHERE user_id = sqlc.arg(user_id)
 SELECT CAST(count(*) AS INTEGER) AS id_count, CAST(coalesce(sum(source.item_id), 0) AS INTEGER) AS title_sum,
   CAST(coalesce(sum(CAST(ltrim(source.provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
 FROM item_source_id AS source
-CROSS JOIN item ON item.id = source.item_id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = source.item_id AND item.removed_at_ms IS NULL
   AND item.kind IN ('movie', 'series', 'episode')
 WHERE source.provider IN ('tmdb', 'imdb', 'tvdb');
 
@@ -108,7 +108,7 @@ WITH named AS (
 ), matched AS (
   SELECT DISTINCT sought.named_key, item.id AS series_id
   FROM sought
-  CROSS JOIN item ON +item.kind = 'series' AND +item.removed_at IS NULL AND item.id IN (
+  CROSS JOIN item ON +item.kind = 'series' AND +item.removed_at_ms IS NULL AND item.id IN (
     SELECT source.item_id FROM item_source_id AS source
     WHERE source.provider = sought.provider AND source.provider_id = sought.provider_id)
   WHERE sought.provider_id IS NOT NULL
@@ -119,7 +119,7 @@ WITH named AS (
   FROM matched
   CROSS JOIN ordering ON ordering.sequence_id = matched.series_id AND ordering.name = 'aired'
   CROSS JOIN position ON position.ordering_id = ordering.id
-  CROSS JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
+  CROSS JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
   CROSS JOIN item_source_id AS source ON source.item_id = episode.id AND source.provider IN ('tmdb', 'imdb', 'tvdb')
 )
 SELECT named_key, CAST(count(item_id) AS INTEGER) AS id_count,
@@ -141,13 +141,13 @@ SELECT version.work_id, file_filing.file_id,
   CAST((SELECT count(DISTINCT other.version_id) FROM file_filing AS other
     WHERE other.file_id = file_filing.file_id) AS INTEGER) AS title_count,
   CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
-  CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
-  CAST(max(coalesce(trakt_work.sent_trakt_at, 0), coalesce((SELECT max(sent.trakt_watched_at) FROM work_play AS sent
+  CAST(coalesce(play_position.position_read_at_ms, 0) AS INTEGER) AS position_read_at_ms,
+  CAST(max(coalesce(trakt_work.sent_trakt_at_ms, 0), coalesce((SELECT max(sent.trakt_watched_at_ms) FROM work_play AS sent
     WHERE sent.user_id = sqlc.arg(user_id) AND sent.work_id = version.work_id AND sent.how != 'trakt'
       AND sent.trakt_history_id IS NOT NULL), 0))
-    AS INTEGER) AS sent_trakt_at
+    AS INTEGER) AS sent_trakt_at_ms
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
-CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
+CROSS JOIN version ON version.work_id = listed.value AND version.removed_at_ms IS NULL
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
@@ -158,8 +158,8 @@ ORDER BY version.work_id, version.id, file_filing.file_id;
 -- name: ListTraktLinksDueForRefresh :many
 -- The links whose access token expires before a time and that still work: those a refresh keeps.
 SELECT user_id FROM trakt_link
-WHERE expires_at < sqlc.arg(expires_before) AND needs_link_again = 0
-ORDER BY expires_at, user_id;
+WHERE expires_at_ms < sqlc.arg(expires_before) AND needs_link_again = 0
+ORDER BY expires_at_ms, user_id;
 
 -- name: MarkTraktLinkNeedsLinkAgain :exec
 -- Trakt refused the link's tokens: revoked at trakt.tv, or a refresh token already spent.
@@ -179,7 +179,7 @@ SELECT CAST(coalesce(max(id), 0) AS INTEGER) FROM play_event;
 -- a start, a pause, a finish or an end, each sent as Trakt's start or pause (D615 section 3). A seek
 -- is not sent: Trakt has none (finding 8).
 SELECT play_event.id, play_event.user_id, play_event.file_id, play_event.kind, play_event.position_ms,
-  play_event.happened_at
+  play_event.happened_at_ms
 FROM play_event
 CROSS JOIN trakt_link ON trakt_link.user_id = play_event.user_id AND trakt_link.needs_link_again = 0
 WHERE play_event.id > sqlc.arg(after_id) AND play_event.id <= sqlc.arg(through_id)
@@ -192,7 +192,7 @@ LIMIT sqlc.arg(limit_count);
 -- knows it: a file of one film or one episode is what a start or a pause is sent for.
 SELECT DISTINCT work.id AS work_id, work.kind, CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms
 FROM file_filing
-CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 CROSS JOIN work ON work.id = version.work_id
 LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
 WHERE file_filing.file_id = sqlc.arg(file_id)

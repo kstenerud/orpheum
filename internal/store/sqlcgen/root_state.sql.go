@@ -75,7 +75,7 @@ func (q *Queries) GetRootMount(ctx context.Context, arg GetRootMountParams) (Get
 
 const getRootState = `-- name: GetRootState :one
 
-SELECT filesystem_device, is_mount_point, last_scan_outcome, withheld_scan_started_at, withheld_reason, are_removals_approved
+SELECT filesystem_device, is_mount_point, last_scan_outcome, withheld_scan_started_at_ms, withheld_reason, are_removals_approved
 FROM root_state
 WHERE node_id = ? AND root_path = ?
 `
@@ -86,12 +86,12 @@ type GetRootStateParams struct {
 }
 
 type GetRootStateRow struct {
-	FilesystemDevice      *int64
-	IsMountPoint          *int64
-	LastScanOutcome       string
-	WithheldScanStartedAt *int64
-	WithheldReason        *string
-	AreRemovalsApproved   int64
+	FilesystemDevice        *int64
+	IsMountPoint            *int64
+	LastScanOutcome         string
+	WithheldScanStartedAtMs *int64
+	WithheldReason          *string
+	AreRemovalsApproved     int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -103,7 +103,7 @@ func (q *Queries) GetRootState(ctx context.Context, arg GetRootStateParams) (Get
 		&i.FilesystemDevice,
 		&i.IsMountPoint,
 		&i.LastScanOutcome,
-		&i.WithheldScanStartedAt,
+		&i.WithheldScanStartedAtMs,
 		&i.WithheldReason,
 		&i.AreRemovalsApproved,
 	)
@@ -153,24 +153,24 @@ func (q *Queries) ListRootMounts(ctx context.Context, arg ListRootMountsParams) 
 
 const listWithheldRoots = `-- name: ListWithheldRoots :many
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, library_root.node_id,
-  library_root.root_path, root_state.withheld_reason,
-  CAST(root_state.withheld_scan_started_at AS INTEGER) AS withheld_scan_started_at
+  library_root.node_path, root_state.withheld_reason,
+  CAST(root_state.withheld_scan_started_at_ms AS INTEGER) AS withheld_scan_started_at_ms
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-JOIN node ON node.id = library_root.node_id AND node.removed_at IS NULL
-JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = library_root.root_path
-WHERE library_root.retired_at IS NULL AND root_state.last_scan_outcome = 'withheld'
-ORDER BY root_state.withheld_scan_started_at, library.id, library_root.root_path
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+JOIN node ON node.id = library_root.node_id AND node.removed_at_ms IS NULL
+JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = library_root.node_path
+WHERE library_root.retired_at_ms IS NULL AND root_state.last_scan_outcome = 'withheld'
+ORDER BY root_state.withheld_scan_started_at_ms, library.id, library_root.node_path
 `
 
 type ListWithheldRootsRow struct {
-	LibraryID             int64
-	LibraryName           string
-	NodeName              string
-	NodeID                int64
-	RootPath              string
-	WithheldReason        *string
-	WithheldScanStartedAt int64
+	LibraryID               int64
+	LibraryName             string
+	NodeName                string
+	NodeID                  int64
+	NodePath                string
+	WithheldReason          *string
+	WithheldScanStartedAtMs int64
 }
 
 // The roots of live libraries, on live nodes and not retired, whose last scan's removals wait for
@@ -190,9 +190,9 @@ func (q *Queries) ListWithheldRoots(ctx context.Context) ([]ListWithheldRootsRow
 			&i.LibraryName,
 			&i.NodeName,
 			&i.NodeID,
-			&i.RootPath,
+			&i.NodePath,
 			&i.WithheldReason,
-			&i.WithheldScanStartedAt,
+			&i.WithheldScanStartedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -208,18 +208,18 @@ func (q *Queries) ListWithheldRoots(ctx context.Context) ([]ListWithheldRootsRow
 }
 
 const recordRootComplete = `-- name: RecordRootComplete :exec
-INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at,
+INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at_ms,
   is_last_scan_partial)
 VALUES (?1, ?2, ?3, ?4, 'complete', ?5,
   ?6)
 ON CONFLICT (node_id, root_path) DO UPDATE SET
   filesystem_device = excluded.filesystem_device, is_mount_point = excluded.is_mount_point, last_scan_outcome = 'complete',
-  last_scan_at = excluded.last_scan_at, withheld_scan_started_at = NULL, withheld_reason = NULL, are_removals_approved = 0,
+  last_scan_at_ms = excluded.last_scan_at_ms, withheld_scan_started_at_ms = NULL, withheld_reason = NULL, are_removals_approved = 0,
   is_last_scan_partial = excluded.is_last_scan_partial
 WHERE (root_state.filesystem_device, root_state.is_mount_point, root_state.last_scan_outcome,
-  root_state.last_scan_at, root_state.withheld_scan_started_at, root_state.withheld_reason,
+  root_state.last_scan_at_ms, root_state.withheld_scan_started_at_ms, root_state.withheld_reason,
   root_state.are_removals_approved, root_state.is_last_scan_partial)
-  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at, NULL, NULL, 0,
+  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at_ms, NULL, NULL, 0,
     excluded.is_last_scan_partial)
 `
 
@@ -228,7 +228,7 @@ type RecordRootCompleteParams struct {
 	RootPath          string
 	FilesystemDevice  *int64
 	IsMountPoint      *int64
-	LastScanAt        int64
+	LastScanAtMs      int64
 	IsLastScanPartial int64
 }
 
@@ -242,7 +242,7 @@ func (q *Queries) RecordRootComplete(ctx context.Context, arg RecordRootComplete
 		arg.RootPath,
 		arg.FilesystemDevice,
 		arg.IsMountPoint,
-		arg.LastScanAt,
+		arg.LastScanAtMs,
 		arg.IsLastScanPartial,
 	)
 	return err
@@ -292,26 +292,26 @@ func (q *Queries) RecordRootMountPresent(ctx context.Context, arg RecordRootMoun
 }
 
 const recordRootNotComplete = `-- name: RecordRootNotComplete :exec
-INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, withheld_scan_started_at, withheld_reason)
+INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms, withheld_reason)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6)
 ON CONFLICT (node_id, root_path) DO UPDATE SET
-  last_scan_outcome = excluded.last_scan_outcome, last_scan_at = excluded.last_scan_at,
-  withheld_scan_started_at = excluded.withheld_scan_started_at, withheld_reason = excluded.withheld_reason,
+  last_scan_outcome = excluded.last_scan_outcome, last_scan_at_ms = excluded.last_scan_at_ms,
+  withheld_scan_started_at_ms = excluded.withheld_scan_started_at_ms, withheld_reason = excluded.withheld_reason,
   is_last_scan_partial = 0
-WHERE (root_state.last_scan_outcome, root_state.last_scan_at, root_state.withheld_scan_started_at,
+WHERE (root_state.last_scan_outcome, root_state.last_scan_at_ms, root_state.withheld_scan_started_at_ms,
   root_state.withheld_reason, root_state.is_last_scan_partial)
-  IS NOT (excluded.last_scan_outcome, excluded.last_scan_at, excluded.withheld_scan_started_at,
+  IS NOT (excluded.last_scan_outcome, excluded.last_scan_at_ms, excluded.withheld_scan_started_at_ms,
     excluded.withheld_reason, 0)
 `
 
 type RecordRootNotCompleteParams struct {
-	NodeID                int64
-	RootPath              string
-	LastScanOutcome       string
-	LastScanAt            int64
-	WithheldScanStartedAt *int64
-	WithheldReason        *string
+	NodeID                  int64
+	RootPath                string
+	LastScanOutcome         string
+	LastScanAtMs            int64
+	WithheldScanStartedAtMs *int64
+	WithheldReason          *string
 }
 
 // A scan that could not read its root, or whose removals wait for the admin: the known-good
@@ -322,8 +322,8 @@ func (q *Queries) RecordRootNotComplete(ctx context.Context, arg RecordRootNotCo
 		arg.NodeID,
 		arg.RootPath,
 		arg.LastScanOutcome,
-		arg.LastScanAt,
-		arg.WithheldScanStartedAt,
+		arg.LastScanAtMs,
+		arg.WithheldScanStartedAtMs,
 		arg.WithheldReason,
 	)
 	return err

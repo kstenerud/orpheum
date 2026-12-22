@@ -181,46 +181,46 @@ func TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds(t *testing.T) {
 	rows := []sqlcgen.ListOrderingMemberFilesWithPositionsRow{
 		{
 			WorkID: 1, GroupNumber: 1, NumberInGroup: 1, Name: "Pilot", FileID: 10, DurationMs: 1000,
-			PositionMs: position(950), PositionReadAt: position(7), WatchedAt: position(7),
+			PositionMs: position(950), PositionReadAtMs: position(7), WatchedAtMs: position(7),
 		},
 		{
 			WorkID: 2, GroupNumber: 1, NumberInGroup: 2, FileID: 20, DurationMs: 1000, PositionMs: position(500),
-			PositionReadAt: position(9),
+			PositionReadAtMs: position(9),
 		},
 		{
 			WorkID: 2, GroupNumber: 1, NumberInGroup: 2, FileID: 21, DurationMs: 1000, PositionMs: position(400),
-			PositionReadAt: position(11),
+			PositionReadAtMs: position(11),
 		},
 		{WorkID: 2, GroupNumber: 1, NumberInGroup: 2, FileID: 22, DurationMs: 1000},
 		{
 			WorkID: 3, GroupNumber: 2, NumberInGroup: 1, FileID: 30, DurationMs: 1000, PositionMs: position(10),
-			PositionReadAt: position(3),
+			PositionReadAtMs: position(3),
 		},
 		// Past the threshold, but never watched to it: an unattended play, so not finished.
 		{
 			WorkID: 4, GroupNumber: 2, NumberInGroup: 2, FileID: 40, DurationMs: 1000, PositionMs: position(950),
-			PositionReadAt: position(4),
+			PositionReadAtMs: position(4),
 		},
 		// Marked watched by hand at 8, partway at 6 before it: finished, and partway through nothing.
 		{
 			WorkID: 5, GroupNumber: 2, NumberInGroup: 3, FileID: 50, DurationMs: 1000, PositionMs: position(500),
-			PositionReadAt: position(6), WatchedAt: position(8), MarkedAt: position(8),
+			PositionReadAtMs: position(6), WatchedAtMs: position(8), MarkedAtMs: position(8),
 		},
 		// Watched at 2, begun again at 12 and a third in: finished, partway in its rewatch.
 		{
 			WorkID: 6, GroupNumber: 2, NumberInGroup: 4, FileID: 60, DurationMs: 1000, PositionMs: position(300),
-			PositionReadAt: position(12), WatchedAt: position(2),
+			PositionReadAtMs: position(12), WatchedAtMs: position(2),
 		},
 		// Its credits start at 800: at 850, short of 90%, its file is finished, so partway through
 		// nothing (D615 §1).
 		{
 			WorkID: 7, GroupNumber: 2, NumberInGroup: 5, FileID: 70, DurationMs: 1000, PositionMs: position(850),
-			PositionReadAt: position(13),
+			PositionReadAtMs: position(13),
 		},
 		// Its credits start at 970: at 950, past 90%, its file is partway through.
 		{
 			WorkID: 8, GroupNumber: 2, NumberInGroup: 6, FileID: 80, DurationMs: 1000, PositionMs: position(950),
-			PositionReadAt: position(14),
+			PositionReadAtMs: position(14),
 		},
 	}
 	got := MembersOf(rows, thresholds, CreditsStarts{70: 800, 80: 970})

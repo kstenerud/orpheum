@@ -18,12 +18,12 @@ func TestBuild_TriesOnceMoreTheFetchesAnEarlierStartGaveUpForAnUnknownCause(t *t
 	parts := testParts(t)
 	storetest.ExecRaw(t, parts.Database.Path(),
 		`INSERT INTO library (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable,
-		  created_at)
+		  created_at_ms)
 		 VALUES (1, 'Films', 'movie', 'nfo_then_tmdb', 'manual', 6, 0, 1790000000000)`,
-		`INSERT INTO item (id, kind, filing_library_id, added_at, followed_source, identification_state)
+		`INSERT INTO item (id, kind, filing_library_id, added_at_ms, followed_source, identification_state)
 		 VALUES (5, 'movie', 1, 1790000000000, 'none', 'unidentified')`,
-		`INSERT INTO fetch_failure (item_id, failure, failed_at) VALUES (5, 'not JSON', 1790000000000)`,
-		`INSERT INTO unknown_failure (kind, subject, error_text, output, version, first_failed_at, last_failed_at,
+		`INSERT INTO fetch_failure (item_id, failure, failed_at_ms) VALUES (5, 'not JSON', 1790000000000)`,
+		`INSERT INTO unknown_failure (kind, subject, error_text, output, version, first_failed_at_ms, last_failed_at_ms,
 		 failure_count, start_id) VALUES ('fetch_metadata', 'item 5', 'not JSON', '', 'v0.8.2', 1790000000000,
 		 1790000000000, 1, 'an-earlier-start')`)
 	services, err := Build(t.Context(), parts)

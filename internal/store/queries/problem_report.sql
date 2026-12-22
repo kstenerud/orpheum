@@ -3,8 +3,8 @@
 
 -- name: AddProblemReport :one
 -- A report someone made, as gathered, with the file and sound offset it suggests, if any (D537).
-INSERT INTO problem_report (user_id, made_at, version, words, gathered_json, sound_file_id, sound_offset_ms)
-VALUES (sqlc.arg(user_id), sqlc.arg(made_at), sqlc.arg(version), sqlc.arg(words), sqlc.arg(gathered_json),
+INSERT INTO problem_report (user_id, made_at_ms, version, words, gathered_json, sound_file_id, sound_offset_ms)
+VALUES (sqlc.arg(user_id), sqlc.arg(made_at_ms), sqlc.arg(version), sqlc.arg(words), sqlc.arg(gathered_json),
   sqlc.narg(sound_file_id), sqlc.narg(sound_offset_ms))
 RETURNING id;
 
@@ -13,25 +13,25 @@ RETURNING id;
 -- first, without what was gathered: the System page's list. Who made it is named by their account's
 -- name, NULL once the account is deleted. A report suggesting a file's sound offset says the file
 -- and the offset (D537), the file NULL once it is deleted.
-SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at,
+SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
   problem_report.version, problem_report.words, problem_report.sound_file_id, problem_report.sound_offset_ms
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
-WHERE problem_report.made_at >= sqlc.arg(since)
-ORDER BY problem_report.made_at DESC, problem_report.id DESC;
+WHERE problem_report.made_at_ms >= sqlc.arg(since)
+ORDER BY problem_report.made_at_ms DESC, problem_report.id DESC;
 
 -- name: GetProblemReport :one
 -- One report made since a time, with everything gathered, to render a download.
-SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at,
+SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
   problem_report.version, problem_report.words, problem_report.gathered_json
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
-WHERE problem_report.id = sqlc.arg(id) AND problem_report.made_at >= sqlc.arg(since);
+WHERE problem_report.id = sqlc.arg(id) AND problem_report.made_at_ms >= sqlc.arg(since);
 
 -- name: CountProblemReportsByAfter :one
 -- How many reports one person has made after a time: the rate a person may make them at.
 SELECT count(*) FROM problem_report
-WHERE user_id = sqlc.arg(user_id) AND made_at > sqlc.arg(after);
+WHERE user_id = sqlc.arg(user_id) AND made_at_ms > sqlc.arg(after);
 
 -- name: DeleteProblemReport :execrows
 -- One report the admin deleted.
@@ -39,7 +39,7 @@ DELETE FROM problem_report WHERE id = sqlc.arg(id);
 
 -- name: DeleteProblemReportsMadeBefore :execrows
 -- The reports made before a time: those past their 60 days (D524 section 4).
-DELETE FROM problem_report WHERE made_at < sqlc.arg(before);
+DELETE FROM problem_report WHERE made_at_ms < sqlc.arg(before);
 
 -- name: ListProblemReportKnownNames :many
 -- Every name in the database that can say whose a report is, of its kind, marked when it is an other
@@ -51,7 +51,7 @@ FROM item_text
 JOIN item ON item.id = item_text.item_id
 LEFT JOIN library ON library.id = item.filing_library_id
 UNION ALL
-SELECT CAST('path' AS TEXT), library_root.root_path, CAST(library.kind = 'other' AS INTEGER)
+SELECT CAST('path' AS TEXT), library_root.node_path, CAST(library.kind = 'other' AS INTEGER)
 FROM library_root
 JOIN library ON library.id = library_root.library_id
 UNION ALL
@@ -67,7 +67,7 @@ SELECT CAST('node' AS TEXT), node.name, CAST(0 AS INTEGER) FROM node;
 -- The account devices a problem report names by id, removed ones too (proposals-2026-12-02 E3c):
 -- what each is and whose, never its owner's credentials: a report leaves out the lines of another
 -- person's devices (D643 section 7). CROSS JOIN reads each id's row by its key.
-SELECT device.id, device.user_id, device.name, device.platform, device.added_at, device.last_signed_in_at,
-  device.removed_at
+SELECT device.id, device.user_id, device.name, device.platform, device.added_at_ms, device.last_signed_in_at_ms,
+  device.removed_at_ms
 FROM json_each(CAST(sqlc.arg(ids_json) AS TEXT)) AS named
 CROSS JOIN device ON device.id = named.value;

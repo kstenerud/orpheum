@@ -216,7 +216,7 @@ func (service *Service) Fetch(
 			VideoFile: fileID, Provider: providerOpenSubtitles,
 			ProviderFileID: providerFileID, Language: langtag.BCP47(request.Language),
 			Format:   "srt",
-			BodyGzip: body, FetchedByUserID: userID, FetchedAt: service.clock.Now().UnixMilli(),
+			BodyGzip: body, FetchedByUserID: userID, FetchedAtMs: service.clock.Now().UnixMilli(),
 			ReleaseName: &downloaded.FileName,
 		})
 		return insertErr

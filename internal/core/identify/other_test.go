@@ -66,7 +66,7 @@ func TestPass_AnOtherLibraryFilesEachVideoAsATitleOfItsOwnNeverMatched(t *testin
 	for path, wanted := range want {
 		file := files[path]
 		other := lib.otherVideoOf(file.WorkID)
-		got := fmt.Sprintf("%s|%s|%d", titleName(file), other.RecordedFrom, other.RecordedAt)
+		got := fmt.Sprintf("%s|%s|%d", titleName(file), other.RecordedFrom, other.RecordedAtMs)
 		isOther := file.Kind == identify.KindOther && file.Filing == identify.FilingListed &&
 			ptr.ValueOrZero(file.IdentificationState) == identify.IdentificationIdentified
 		if got != wanted || !isOther {
@@ -126,7 +126,7 @@ func TestPass_AnOtherVideoMovedStaysItsTitleAndAPassAgainWritesNothing(t *testin
 			before.WorkID)
 	}
 	if other := lib.otherVideoOf(after.WorkID); other.FileName != "2019-08-01 Beach at dusk.mp4" ||
-		strconv.FormatInt(other.RecordedAt, 10) != msOf(2019, 8, 1, 0, 0, 0) {
+		strconv.FormatInt(other.RecordedAtMs, 10) != msOf(2019, 8, 1, 0, 0, 0) {
 		t.Errorf("moved: %+v; want its new file's name and date", other)
 	}
 	rowsBefore, err := lib.database.RowsChanged(t.Context())
@@ -154,7 +154,7 @@ func TestChooser_AnOtherVideosDateIsCorrectedAndItIsNeverMatched(t *testing.T) {
 		t.Fatal(err)
 	}
 	if other := lib.otherVideoOf(titleID); other.RecordedFrom != "user" ||
-		strconv.FormatInt(other.RecordedAt, 10) != corrected {
+		strconv.FormatInt(other.RecordedAtMs, 10) != corrected {
 		t.Errorf("corrected: %+v; want the person's date, said to be theirs", other)
 	}
 	err := lib.chooser.SetOverride(t.Context(), titleID, "year", "2019", person)

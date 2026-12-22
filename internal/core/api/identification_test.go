@@ -68,7 +68,7 @@ func (harness testHarness) otherVideoTitle(t *testing.T) {
 		Filing: "listed", VersionID: 2,
 	})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO other_video (work_id, recorded_at, recorded_from, file_name, file_name_key)
+		`INSERT INTO other_video (work_id, recorded_at_ms, recorded_from, file_name, file_name_key)
 		 VALUES (20, 1500000000000, 'name', 'Beach day.mp4', X'00')`)
 }
 
@@ -221,7 +221,7 @@ func TestIdentification_AnItemsOwnFailureIsShownOnItsPagesAndARefreshTriesAgain(
 	admin := harness.createAdminAndSignIn(t)
 	harness.ambiguousTitle(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO fetch_failure (item_id, failure, failed_at) VALUES (10, 'TMDB answered 500 five times', 1234)`)
+		`INSERT INTO fetch_failure (item_id, failure, failed_at_ms) VALUES (10, 'TMDB answered 500 five times', 1234)`)
 	const failure = `"fetchFailure":{"failure":"TMDB answered 500 five times","failedAt":1234}`
 	for _, path := range []string{"/items?identification=ambiguous&limit=500", "/items/10"} {
 		if shown := harness.do(t, http.MethodGet, path, admin, nil); !strings.Contains(shown.body, failure) {
@@ -400,7 +400,7 @@ func TestIdentification_APersonConfirmsAGuessedMatch(t *testing.T) {
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		"INSERT INTO guessed_match (item_id, guessed_at) VALUES (10, 5), (20, 5)")
+		"INSERT INTO guessed_match (item_id, guessed_at_ms) VALUES (10, 5), (20, 5)")
 	if _, err := harness.authService.CreateUser(t.Context(),
 		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
 		t.Fatal(err)

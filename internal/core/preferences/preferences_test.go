@@ -104,7 +104,7 @@ func TestSwitches_AShowDebugToolsStoredOnTheAccountIsHarmless(t *testing.T) {
 	userID := storetest.InsertUser(t, database, "alice", "admin")
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
-			UserID: userID, Scope: scopeUser, ScopeID: 0, Axis: "debug_tools", ValueJSON: valueTrue, SetAt: 1,
+			UserID: userID, Scope: scopeUser, ScopeID: 0, Axis: "debug_tools", ValueJSON: valueTrue, SetAtMs: 1,
 		})
 	})
 	if err != nil {
@@ -135,14 +135,14 @@ func TestPreferences_AWithdrawnLibrarySortStoredIsHarmless(t *testing.T) {
 		}{{"library", 1}, {scopeUser, 0}} {
 			if err := queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
 				UserID: userID, Scope: scope.name, ScopeID: scope.id, Axis: "library_sort",
-				ValueJSON: `{"sort":"released","order":"ascending"}`, SetAt: 1,
+				ValueJSON: `{"sort":"released","order":"ascending"}`, SetAtMs: 1,
 			}); err != nil {
 				return err
 			}
 		}
 		for _, axis := range []string{"link_can_play_pause", "link_can_seek", "link_can_next"} {
 			if err := queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
-				UserID: userID, Scope: scopeUser, Axis: axis, ValueJSON: valueTrue, SetAt: 1,
+				UserID: userID, Scope: scopeUser, Axis: axis, ValueJSON: valueTrue, SetAtMs: 1,
 			}); err != nil {
 				return err
 			}

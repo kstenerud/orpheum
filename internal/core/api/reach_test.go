@@ -39,8 +39,8 @@ func (harness testHarness) shelveReachableFilm(t *testing.T, partnerID int64) {
 			hex.EncodeToString(sorter.Key("Film"))+"')",
 		"INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen) "+
 			"VALUES (30, 'poster', 'tmdb', '/p.jpg', X'"+artSha256+"', 1)",
-		fmt.Sprintf("INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, "+
-			"position_read_at) VALUES (%d, 2, 60000, 1, 1, 1)", partnerID))
+		fmt.Sprintf("INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms, "+
+			"position_read_at_ms) VALUES (%d, 2, 60000, 1, 1, 1)", partnerID))
 	if err = harness.directories.WriteArt(artSha256, "portrait-s.webp", []byte("RIFF....WEBP")); err != nil {
 		t.Fatal(err)
 	}

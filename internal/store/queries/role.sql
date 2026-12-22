@@ -5,7 +5,7 @@
 -- name: ListRoles :many
 -- Every role, the built-in ones first, with how many live people hold each.
 SELECT role.id, role.name, role.is_builtin, role.capabilities,
-  (SELECT count(*) FROM user WHERE user.role_id = role.id AND user.removed_at IS NULL) AS holder_count
+  (SELECT count(*) FROM user WHERE user.role_id = role.id AND user.removed_at_ms IS NULL) AS holder_count
 FROM role
 ORDER BY role.is_builtin DESC, role.name, role.id;
 
@@ -13,7 +13,7 @@ ORDER BY role.is_builtin DESC, role.name, role.id;
 -- Every role's live libraries, and whether each may be rebroadcast.
 SELECT role_library.role_id, role_library.library_id, role_library.may_rebroadcast
 FROM role_library
-JOIN library ON library.id = role_library.library_id AND library.removed_at IS NULL
+JOIN library ON library.id = role_library.library_id AND library.removed_at_ms IS NULL
 ORDER BY role_library.role_id, role_library.library_id;
 
 -- name: GetRole :one
@@ -43,4 +43,4 @@ INSERT INTO role_library (role_id, library_id, may_rebroadcast)
 VALUES (sqlc.arg(role_id), sqlc.arg(library_id), sqlc.arg(may_rebroadcast));
 
 -- name: UpdateUserRole :exec
-UPDATE user SET revision = revision + 1, role_id = sqlc.arg(role_id) WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+UPDATE user SET revision = revision + 1, role_id = sqlc.arg(role_id) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;

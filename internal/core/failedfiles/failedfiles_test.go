@@ -85,7 +85,7 @@ func TestList_AFailureOfUnknownCauseIsListedUnderTheFileItsSubjectNames(t *testi
 	}
 	admin := storetest.InsertUser(t, fixture.database, "alice", "admin")
 	storetest.ExecRaw(t, fixture.database.Path(), `INSERT INTO fetched_subtitle
-		(id, video_file, provider, provider_file_id, language, format, body_gzip, fetched_by_user_id, fetched_at)
+		(id, video_file, provider, provider_file_id, language, format, body_gzip, fetched_by_user_id, fetched_at_ms)
 		VALUES (4, 7, 'p', 'f', 'en', 'srt', X'00', `+strconv.FormatInt(admin, 10)+`, 1)`)
 
 	fixture.fail(t, "read_through", "file 7", "the read stopped")
@@ -134,13 +134,13 @@ func TestList_AFailureKeptAsAFactIsListedUnderEachLiveFileOfItsBytes(t *testing.
 	// version 1 and were made at version 2.
 	storetest.ExecRaw(t, fixture.database.Path(),
 		rowstest.File(rowstest.FileSpec{ID: 9, NodeID: 1, Path: "/m/c.mkv", PayloadHash: []byte{0x0a}}),
-		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure, measured_at) VALUES
+		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure, measured_at_ms) VALUES
 			(X'0b', 1, 'multichannel', 1, 'no sound was read', 1000),
 			(X'0b', 1, 'stereo', 1, 'no sound was read at all', 3000)`,
-		`INSERT INTO subtitle_text (source_hash, stream_index, failure, made_at) VALUES (X'0a', 2, 'no cues', 5000)`,
-		`INSERT INTO video_timeline (payload_hash, video_stream_index, read_failure, made_at)
+		`INSERT INTO subtitle_text (source_hash, stream_index, failure, made_at_ms) VALUES (X'0a', 2, 'no cues', 5000)`,
+		`INSERT INTO video_timeline (payload_hash, video_stream_index, read_failure, made_at_ms)
 			VALUES (X'0b', 0, 'the read failed', 4000)`,
-		`INSERT INTO whole_file_hash (file_id, failure, hashed_at) VALUES (8, 'the disk went away', 6000)`)
+		`INSERT INTO whole_file_hash (file_id, failure, hashed_at_ms) VALUES (8, 'the disk went away', 6000)`)
 	pictures := func(hash byte, version int64, failure string) {
 		t.Helper()
 		row := cachegen.UpsertTrickplayParams{PayloadHash: []byte{hash}, Version: version}
@@ -193,11 +193,11 @@ func TestList_AFileNoLongerThereIsLeftOut(t *testing.T) {
 	fixture.fail(t, "read_through", "file 7", "the read stopped")
 	fixture.fail(t, "read_through", "file 8", "the read stopped")
 	storetest.ExecRaw(t, fixture.database.Path(),
-		`INSERT INTO whole_file_hash (file_id, failure, hashed_at) VALUES (7, 'the disk went away', 6000)`)
+		`INSERT INTO whole_file_hash (file_id, failure, hashed_at_ms) VALUES (7, 'the disk went away', 6000)`)
 	if got := fixture.list(t); len(got) != 3 {
 		t.Fatalf("list = %+v, want three rows while both files are there", got)
 	}
-	storetest.ExecRaw(t, fixture.database.Path(), `UPDATE place SET removed_at = 9000 WHERE file_id = 7`)
+	storetest.ExecRaw(t, fixture.database.Path(), `UPDATE place SET removed_at_ms = 9000 WHERE file_id = 7`)
 	got := fixture.list(t)
 	if len(got) != 1 || got[0].FileID != 8 {
 		t.Errorf("list = %+v, want file 8's row alone once file 7 is removed", got)
@@ -233,7 +233,7 @@ func TestList_AFailureKeptWithItsVersionAndTimeListsThemAndIsSeenByTime(t *testi
 	fixture := newFixture(t)
 	storetest.ExecRaw(t, fixture.database.Path(),
 		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure, failed_on_version,
-			measured_at) VALUES
+			measured_at_ms) VALUES
 			(X'0b', 1, 'multichannel', 1, 'no sound was read', 'v0.8.9', 1000),
 			(X'0b', 1, 'stereo', 1, 'no sound was read at all', 'v0.9.0', 3000)`)
 	pictures := func(version, failedAt int64, on string) {

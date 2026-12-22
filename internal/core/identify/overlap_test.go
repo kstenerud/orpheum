@@ -37,7 +37,7 @@ func (lib *testLibrary) filings() []string {
 	lib.t.Helper()
 	return storetest.QueryRaw(lib.t, lib.database.Path(),
 		`SELECT file_filing.library_kind, file_filing.filing, work.kind, coalesce(item_text.name, '')
-		 FROM file_filing JOIN place ON place.id = file_filing.file_id AND place.removed_at IS NULL
+		 FROM file_filing JOIN place ON place.id = file_filing.file_id AND place.removed_at_ms IS NULL
 		 LEFT JOIN version ON version.id = file_filing.version_id
 		 LEFT JOIN work ON work.id = version.work_id
 		 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
@@ -269,7 +269,7 @@ func TestPass_AnNFOInALibraryIgnoringThemScoresNothing(t *testing.T) {
 func (lib *testLibrary) filingLibraries(kind string) []string {
 	lib.t.Helper()
 	return storetest.QueryRaw(lib.t, lib.database.Path(),
-		"SELECT filing_library_id FROM item WHERE kind = '"+kind+"' AND removed_at IS NULL")
+		"SELECT filing_library_id FROM item WHERE kind = '"+kind+"' AND removed_at_ms IS NULL")
 }
 
 // twoPlaces are the records of a video at first and at copied.
@@ -319,7 +319,7 @@ func (lib *testLibrary) copiedIntoASiblingLibrary(kind string, beside ...nodepro
 	lib.t.Helper()
 	lib.atTwoPlaces(keptPlace+".mkv", copiedPlace+".mkv", beside...)
 	// The test library's folder becomes the first place's alone.
-	storetest.ExecRaw(lib.t, lib.database.Path(), "UPDATE library_root SET root_path = root_path || '/Kept longer'")
+	storetest.ExecRaw(lib.t, lib.database.Path(), "UPDATE library_root SET node_path = node_path || '/Kept longer'")
 	return lib.alsoOver("Copies", kind, libraryRoot+"/Z")
 }
 

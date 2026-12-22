@@ -40,9 +40,9 @@ func (q *Queries) DeleteUnknownFailuresOfSubjects(ctx context.Context, subjectsJ
 }
 
 const listUnknownFailures = `-- name: ListUnknownFailures :many
-SELECT kind, subject, error_text, output, version, first_failed_at, last_failed_at, failure_count, start_id
+SELECT kind, subject, error_text, output, version, first_failed_at_ms, last_failed_at_ms, failure_count, start_id
 FROM unknown_failure
-ORDER BY kind, last_failed_at DESC, subject
+ORDER BY kind, last_failed_at_ms DESC, subject
 `
 
 // Every one, a kind's together, its newest first: the Needs attention page's and the export's.
@@ -61,8 +61,8 @@ func (q *Queries) ListUnknownFailures(ctx context.Context) ([]UnknownFailure, er
 			&i.ErrorText,
 			&i.Output,
 			&i.Version,
-			&i.FirstFailedAt,
-			&i.LastFailedAt,
+			&i.FirstFailedAtMs,
+			&i.LastFailedAtMs,
 			&i.FailureCount,
 			&i.StartID,
 		); err != nil {
@@ -117,25 +117,25 @@ func (q *Queries) ListUnknownFailuresOfStartsBefore(ctx context.Context, startID
 
 const recordUnknownFailure = `-- name: RecordUnknownFailure :exec
 
-INSERT INTO unknown_failure (kind, subject, error_text, output, version, first_failed_at, last_failed_at,
+INSERT INTO unknown_failure (kind, subject, error_text, output, version, first_failed_at_ms, last_failed_at_ms,
   failure_count, start_id)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?6, 1, ?7)
 ON CONFLICT (kind, subject) DO UPDATE SET
   error_text = excluded.error_text, output = excluded.output, version = excluded.version,
-  last_failed_at = max(unknown_failure.last_failed_at, excluded.last_failed_at),
-  first_failed_at = min(unknown_failure.first_failed_at, excluded.first_failed_at),
+  last_failed_at_ms = max(unknown_failure.last_failed_at_ms, excluded.last_failed_at_ms),
+  first_failed_at_ms = min(unknown_failure.first_failed_at_ms, excluded.first_failed_at_ms),
   failure_count = unknown_failure.failure_count + 1, start_id = excluded.start_id
 `
 
 type RecordUnknownFailureParams struct {
-	Kind      string
-	Subject   string
-	ErrorText string
-	Output    string
-	Version   string
-	FailedAt  int64
-	StartID   string
+	Kind       string
+	Subject    string
+	ErrorText  string
+	Output     string
+	Version    string
+	FailedAtMs int64
+	StartID    string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -151,7 +151,7 @@ func (q *Queries) RecordUnknownFailure(ctx context.Context, arg RecordUnknownFai
 		arg.ErrorText,
 		arg.Output,
 		arg.Version,
-		arg.FailedAt,
+		arg.FailedAtMs,
 		arg.StartID,
 	)
 	return err

@@ -137,7 +137,7 @@ func InsertUser(tb testing.TB, database *store.Database, name, role string) int6
 		if err != nil {
 			return fmt.Errorf("find role %q: %w", role, err)
 		}
-		id, err = queries.InsertUser(ctx, sqlcgen.InsertUserParams{Name: name, RoleID: found.ID, CreatedAt: 1})
+		id, err = queries.InsertUser(ctx, sqlcgen.InsertUserParams{Name: name, RoleID: found.ID, CreatedAtMs: 1})
 		if err != nil {
 			return fmt.Errorf("insert user: %w", err)
 		}

@@ -6,7 +6,7 @@
 -- Every file with a live place none of whose live places a library owns.
 SELECT DISTINCT CAST(place.file_id AS INTEGER) AS file_id
 FROM place
-WHERE place.removed_at IS NULL AND place.file_id IS NOT NULL
+WHERE place.removed_at_ms IS NULL AND place.file_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM library_place WHERE library_place.file_id = place.file_id)
 ORDER BY 1;
 

@@ -35,7 +35,7 @@ func (lib *testLibrary) deleteAndStartAnother(kind, source string) {
 	err := lib.database.Write(lib.t.Context(), func(queries *sqlcgen.Queries) error {
 		kidsID, err := queries.InsertLibrary(lib.t.Context(), sqlcgen.InsertLibraryParams{
 			Name: "Kids", Kind: kind, MetadataSource: source, ChangeDetection: "manual",
-			CheckEveryHours: 6, CreatedAt: 1,
+			CheckEveryHours: 6, CreatedAtMs: 1,
 		})
 		if err != nil {
 			return fmt.Errorf("library: %w", err)
@@ -214,7 +214,7 @@ func TestMatch_AnEpisodeMergedIntoASeriesThatComesBackTakesAPersonsHiddenProgres
 	}
 	person := storetest.InsertUser(t, lib.database, "alice", "admin")
 	err := lib.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
-		hide := sqlcgen.HideProgressParams{UserID: person, ItemID: merged, HiddenAt: 7}
+		hide := sqlcgen.HideProgressParams{UserID: person, ItemID: merged, HiddenAtMs: 7}
 		return queries.HideProgress(t.Context(), hide)
 	})
 	if err != nil {
@@ -227,7 +227,7 @@ func TestMatch_AnEpisodeMergedIntoASeriesThatComesBackTakesAPersonsHiddenProgres
 	if got := lib.titlesByPath()[orbitoramaFiles[0]].WorkID; got != kept {
 		t.Fatalf("S02E10 is title %d after the match, want %d brought back", got, kept)
 	}
-	got := storetest.QueryRaw(t, lib.database.Path(), "SELECT user_id, item_id, hidden_at FROM item_hidden")
+	got := storetest.QueryRaw(t, lib.database.Path(), "SELECT user_id, item_id, hidden_at_ms FROM item_hidden")
 	if want := []string{fmt.Sprintf("%d|%d|7", person, kept)}; !slices.Equal(got, want) {
 		t.Errorf("item_hidden after the merge = %v, want %v: the hiding moved to the episode that stays", got, want)
 	}

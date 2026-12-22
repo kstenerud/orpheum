@@ -156,7 +156,7 @@ func (batch *ingestBatch) recordComplete(ctx context.Context, scan *scanState) e
 		return nil
 	}
 	err := batch.queries.UpsertRootScan(ctx, sqlcgen.UpsertRootScanParams{
-		NodeID: batch.nodeID, RootPath: scan.root, CompletedAt: batch.nowMs,
+		NodeID: batch.nodeID, RootPath: scan.root, CompletedAtMs: batch.nowMs,
 	})
 	if err != nil {
 		return fmt.Errorf("record the scan of %s as complete: %w", scan.root, err)
@@ -165,7 +165,7 @@ func (batch *ingestBatch) recordComplete(ctx context.Context, scan *scanState) e
 	mountPoint := boolInt(scan.facts.IsMountPoint)
 	err = batch.queries.RecordRootComplete(ctx, sqlcgen.RecordRootCompleteParams{
 		NodeID: batch.nodeID, RootPath: scan.root, FilesystemDevice: &device, IsMountPoint: &mountPoint,
-		LastScanAt: batch.nowMs, IsLastScanPartial: boolInt(scan.completedOutcome() == outcomePartial),
+		LastScanAtMs: batch.nowMs, IsLastScanPartial: boolInt(scan.completedOutcome() == outcomePartial),
 	})
 	if err != nil {
 		return fmt.Errorf("record %s's facts: %w", scan.root, err)
@@ -294,7 +294,7 @@ func (batch *ingestBatch) unseenUnder(ctx context.Context, scan *scanState) (roo
 			continue
 		}
 		counted.liveCount++
-		if file.LastSeenAt >= scan.startedAt {
+		if file.LastSeenAtMs >= scan.startedAt {
 			counted.seenCount++
 			continue
 		}
@@ -427,8 +427,8 @@ func (batch *ingestBatch) recordNotComplete(
 		withheldSince, withheldReason = &scan.startedAt, &reason
 	}
 	err := batch.queries.RecordRootNotComplete(ctx, sqlcgen.RecordRootNotCompleteParams{
-		NodeID: batch.nodeID, RootPath: scan.root, LastScanOutcome: outcome, LastScanAt: batch.nowMs,
-		WithheldScanStartedAt: withheldSince, WithheldReason: withheldReason,
+		NodeID: batch.nodeID, RootPath: scan.root, LastScanOutcome: outcome, LastScanAtMs: batch.nowMs,
+		WithheldScanStartedAtMs: withheldSince, WithheldReason: withheldReason,
 	})
 	if err != nil {
 		return fmt.Errorf("record the scan of %s as %s: %w", scan.root, outcome, err)
@@ -449,7 +449,7 @@ func (batch *ingestBatch) concludeMoves(ctx context.Context, scan *scanState) er
 		}
 		movedFrom := int64(0)
 		for _, candidate := range candidates {
-			if candidate.ID == move.fromFileID && candidate.LastSeenAt < scan.startedAt {
+			if candidate.ID == move.fromFileID && candidate.LastSeenAtMs < scan.startedAt {
 				movedFrom = candidate.ID
 			}
 		}

@@ -275,9 +275,9 @@ func TestTrickplay_AFileUnderAMissingRootIsNotSwept(t *testing.T) {
 	harness.createAdminAndSignIn(t)
 	harness.shelveFilmsForTrickplay(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 5000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'unread')`)
 	if ids := harness.filesForTrickplay(t); len(ids) != 0 {
 		t.Errorf("with its root unreadable, the sweep finds %v; want none", ids)

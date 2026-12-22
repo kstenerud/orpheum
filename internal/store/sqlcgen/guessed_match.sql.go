@@ -47,14 +47,14 @@ func (q *Queries) IsGuessedMatch(ctx context.Context, itemID int64) (bool, error
 
 const markGuessedMatch = `-- name: MarkGuessedMatch :exec
 
-INSERT INTO guessed_match (item_id, guessed_at) VALUES (?1, ?2)
-ON CONFLICT (item_id) DO UPDATE SET guessed_at = excluded.guessed_at
-WHERE (guessed_match.guessed_at) IS NOT (excluded.guessed_at)
+INSERT INTO guessed_match (item_id, guessed_at_ms) VALUES (?1, ?2)
+ON CONFLICT (item_id) DO UPDATE SET guessed_at_ms = excluded.guessed_at_ms
+WHERE (guessed_match.guessed_at_ms) IS NOT (excluded.guessed_at_ms)
 `
 
 type MarkGuessedMatchParams struct {
-	ItemID    int64
-	GuessedAt int64
+	ItemID      int64
+	GuessedAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -62,6 +62,6 @@ type MarkGuessedMatchParams struct {
 // corrects it (D301 section 4).
 // Only when it changes something (D303, DL9).
 func (q *Queries) MarkGuessedMatch(ctx context.Context, arg MarkGuessedMatchParams) error {
-	_, err := q.db.ExecContext(ctx, markGuessedMatch, arg.ItemID, arg.GuessedAt)
+	_, err := q.db.ExecContext(ctx, markGuessedMatch, arg.ItemID, arg.GuessedAtMs)
 	return err
 }

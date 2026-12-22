@@ -63,13 +63,13 @@ func newChosenAndWatched(t *testing.T) chosenAndWatched {
 	if err != nil {
 		t.Fatal(err)
 	}
-	storetest.ExecRaw(t, lib.database.Path(), `INSERT INTO fetch_failure (item_id, failure, failed_at)
+	storetest.ExecRaw(t, lib.database.Path(), `INSERT INTO fetch_failure (item_id, failure, failed_at_ms)
 		VALUES (`+strconv.FormatInt(file.WorkID, 10)+`, 'the provider said no', 1)`)
 	subtitles := &subtitlesDiscarded{}
 	rescan.matcher.SetFetchedDiscarder(subtitles)
 	alice := storetest.InsertUser(t, lib.database, "alice", "user")
 	storetest.ExecRaw(t, lib.database.Path(),
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, position_read_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms, position_read_at_ms)
 		 VALUES (`+strconv.FormatInt(alice, 10)+`, `+strconv.FormatInt(file.ID, 10)+`, 600000, 1, 1, 1)`)
 	return chosenAndWatched{
 		rescan: rescan, images: images, subtitles: subtitles, chosen: file.WorkID, file: file.ID, alice: alice,

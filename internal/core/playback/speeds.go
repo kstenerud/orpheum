@@ -86,7 +86,7 @@ func (speeds *linkSpeeds) remember(
 	return speeds.keep(ctx, speed.at, freshFor, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertLinkSpeed(ctx, sqlcgen.UpsertLinkSpeedParams{
 			Player: key.player, Network: key.network, SpeedKbps: &speed.kbps, SpeedLogSpread: spread,
-			SpeedAt: &measuredAtMs,
+			SpeedAtMs: &measuredAtMs,
 		})
 	})
 }
@@ -102,7 +102,7 @@ func (speeds *linkSpeeds) rememberSteadiness(
 	kept, reportedAtMs := int64(min(level, highestSteadiness)), reportedAt.UnixMilli()
 	return speeds.keep(ctx, reportedAt, freshFor, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertLinkSteadiness(ctx, sqlcgen.UpsertLinkSteadinessParams{
-			Player: key.player, Network: key.network, Steadiness: &kept, SteadinessAt: &reportedAtMs,
+			Player: key.player, Network: key.network, Steadiness: &kept, SteadinessAtMs: &reportedAtMs,
 		})
 	})
 }
@@ -144,11 +144,11 @@ func (speeds *linkSpeeds) fresh(
 	ctx context.Context, key speedKey, now time.Time, freshFor time.Duration,
 ) (measuredSpeed, bool, error) {
 	row, found, err := speeds.remembered(ctx, key)
-	if err != nil || !found || row.SpeedKbps == nil || row.SpeedAt == nil {
+	if err != nil || !found || row.SpeedKbps == nil || row.SpeedAtMs == nil {
 		return measuredSpeed{}, false, err
 	}
 	speed := measuredSpeed{
-		kbps: *row.SpeedKbps, logSpread: ptr.ValueOrZero(row.SpeedLogSpread), at: time.UnixMilli(*row.SpeedAt),
+		kbps: *row.SpeedKbps, logSpread: ptr.ValueOrZero(row.SpeedLogSpread), at: time.UnixMilli(*row.SpeedAtMs),
 	}
 	if now.Sub(speed.at) > freshFor {
 		return measuredSpeed{}, false, nil
@@ -165,10 +165,10 @@ func (speeds *linkSpeeds) steadiness(
 	ctx context.Context, key speedKey, now time.Time, freshFor, relaxEvery time.Duration,
 ) (int, error) {
 	row, found, err := speeds.remembered(ctx, key)
-	if err != nil || !found || row.Steadiness == nil || row.SteadinessAt == nil {
+	if err != nil || !found || row.Steadiness == nil || row.SteadinessAtMs == nil {
 		return 0, err
 	}
-	since := max(0, now.Sub(time.UnixMilli(*row.SteadinessAt)))
+	since := max(0, now.Sub(time.UnixMilli(*row.SteadinessAtMs)))
 	if since > freshFor {
 		return 0, nil
 	}

@@ -503,7 +503,8 @@ func (links *Links) store(
 	writeErr := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if err := queries.SetTraktLink(ctx, sqlcgen.SetTraktLinkParams{
 			UserID: userID, AccessToken: access, RefreshToken: refresh,
-			ExpiresAt: now.Add(tokens.ExpiresIn).UnixMilli(), AccountName: accountName, LinkedAt: linkedAt.UnixMilli(),
+			ExpiresAtMs: now.Add(tokens.ExpiresIn).UnixMilli(), AccountName: accountName,
+			LinkedAtMs: linkedAt.UnixMilli(),
 		}); err != nil {
 			return fmt.Errorf("store a Trakt link: %w", err)
 		}
@@ -554,7 +555,7 @@ func (links *Links) refresh(ctx context.Context, userID int64) {
 		if err == nil {
 			delete(links.refreshRetryAt, userID)
 			if storeErr := links.store(
-				ctx, userID, tokens, row.AccountName, time.UnixMilli(row.LinkedAt),
+				ctx, userID, tokens, row.AccountName, time.UnixMilli(row.LinkedAtMs),
 			); storeErr != nil {
 				links.logger.ErrorContext(ctx, "a refreshed Trakt link could not be stored",
 					slogx.EventKey, "traktRefreshStoreFailed",

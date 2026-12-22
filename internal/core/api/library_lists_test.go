@@ -257,7 +257,7 @@ func TestBrowse_LibrariesLeftOutOfFilmsAndSeriesBeforeD722LeaveNothingOut(t *tes
 	harness.shelveOtherVideos(t)
 	if err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
-			UserID: 1, Scope: "user", ScopeID: 0, Axis: "left_out_libraries", ValueJSON: "[1]", SetAt: 1,
+			UserID: 1, Scope: "user", ScopeID: 0, Axis: "left_out_libraries", ValueJSON: "[1]", SetAtMs: 1,
 		})
 	}); err != nil {
 		t.Fatal(err)

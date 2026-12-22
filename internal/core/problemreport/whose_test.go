@@ -48,7 +48,7 @@ func TestLeaveOutOthersLines_KeepsOnlyTheReportersLinesAndThoseNamingNoOne(t *te
 	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var inserting error
 		othersDevice, inserting = queries.InsertDevice(t.Context(), sqlcgen.InsertDeviceParams{
-			UserID: &other, Name: "kitchen tablet", Platform: "android", SignedInAt: keeperStart.UnixMilli(),
+			UserID: &other, Name: "kitchen tablet", Platform: "android", SignedInAtMs: keeperStart.UnixMilli(),
 		})
 		return inserting
 	})

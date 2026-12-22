@@ -61,7 +61,7 @@ func (world *shelf) fileAsFilm(text, path string) int64 {
 	err := world.database.Write(world.t.Context(), func(queries *sqlcgen.Queries) error {
 		var err error
 		titleID, err = queries.InsertItem(world.t.Context(), sqlcgen.InsertItemParams{
-			Kind: "movie", LibraryID: new(int64(1)), AddedAt: world.clock.Now().UnixMilli(),
+			Kind: "movie", LibraryID: new(int64(1)), AddedAtMs: world.clock.Now().UnixMilli(),
 			IdentificationState: new("identified"),
 		})
 		if err != nil {
@@ -74,7 +74,7 @@ func (world *shelf) fileAsFilm(text, path string) int64 {
 		}
 		nameItem(world.t, queries, titleID, string(ListFilms), text)
 		version, err := queries.InsertVersion(world.t.Context(),
-			sqlcgen.InsertVersionParams{WorkID: titleID, CreatedAt: 1})
+			sqlcgen.InsertVersionParams{WorkID: titleID, CreatedAtMs: 1})
 		if err != nil || fileID == 0 {
 			return err // with no file, a film whose files are gone: its version is all that is left
 		}

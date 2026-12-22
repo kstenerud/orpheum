@@ -29,7 +29,7 @@ func (lib *testLibrary) seriesOfEach() map[int64]string {
 			lib.t.Fatal(err)
 		}
 		for _, place := range places {
-			if place.RemovedAt == nil {
+			if place.RemovedAtMs == nil {
 				byTitle[place.WorkID] = *one.Name
 			}
 		}
@@ -148,7 +148,7 @@ func (lib *testLibrary) seriesIDOf(titleID int64) int64 {
 			lib.t.Fatal(err)
 		}
 		for _, place := range places {
-			if place.WorkID == titleID && place.RemovedAt == nil {
+			if place.WorkID == titleID && place.RemovedAtMs == nil {
 				return id
 			}
 		}

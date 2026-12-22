@@ -8,11 +8,11 @@ FROM role
 WHERE name = ?;
 
 -- name: CountLiveUsers :one
-SELECT count(*) FROM user WHERE removed_at IS NULL;
+SELECT count(*) FROM user WHERE removed_at_ms IS NULL;
 
 -- name: InsertUser :one
-INSERT INTO user (name, role_id, password_hash, admin_note, created_at, admin_away)
-VALUES (sqlc.arg(name), sqlc.arg(role_id), sqlc.arg(password_hash), sqlc.arg(admin_note), sqlc.arg(created_at), 'always')
+INSERT INTO user (name, role_id, password_hash, admin_note, created_at_ms, admin_away)
+VALUES (sqlc.arg(name), sqlc.arg(role_id), sqlc.arg(password_hash), sqlc.arg(admin_note), sqlc.arg(created_at_ms), 'always')
 RETURNING id;
 
 -- name: GetLiveUserByName :one
@@ -21,39 +21,39 @@ RETURNING id;
 SELECT user.id, user.name, user.password_hash, role.name AS role_name, role.capabilities
 FROM user
 JOIN role ON role.id = user.role_id
-WHERE user.name = ? COLLATE NOCASE AND user.removed_at IS NULL;
+WHERE user.name = ? COLLATE NOCASE AND user.removed_at_ms IS NULL;
 
 -- name: GetLiveUserByID :one
 SELECT user.id, user.name, user.password_hash, user.admin_note, user.role_id, role.name AS role_name,
   role.capabilities, user.admin_away
 FROM user
 JOIN role ON role.id = user.role_id
-WHERE user.id = ? AND user.removed_at IS NULL;
+WHERE user.id = ? AND user.removed_at_ms IS NULL;
 
 -- name: SetAdminAway :exec
 -- Whether an admin administers from away from home too (D302): 'never' or 'always'.
-UPDATE user SET revision = revision + 1, admin_away = sqlc.arg(admin_away) WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+UPDATE user SET revision = revision + 1, admin_away = sqlc.arg(admin_away) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: UpdateUserPasswordHash :exec
 UPDATE user SET revision = revision + 1, password_hash = sqlc.arg(password_hash)
-WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: ListLiveUsers :many
 -- Everyone, for the admin's list of people: whether each has set a password yet, and the admin's
 -- note of who each is for (D246 section 2). A page: at most max_rows (-1 for everyone) after the
 -- person named after_name with after_id, by name ('' and 0 for the first).
 SELECT user.id, user.name, role.name AS role_name, user.admin_note, user.password_hash IS NOT NULL AS has_password,
-  user.created_at
+  user.created_at_ms
 FROM user
 JOIN role ON role.id = user.role_id
-WHERE user.removed_at IS NULL
+WHERE user.removed_at_ms IS NULL
   AND (user.name COLLATE NOCASE > CAST(sqlc.arg(after_name) AS TEXT)
     OR (user.name COLLATE NOCASE = CAST(sqlc.arg(after_name) AS TEXT) AND user.id > CAST(sqlc.arg(after_id) AS INTEGER)))
 ORDER BY user.name COLLATE NOCASE, user.id
 LIMIT sqlc.arg(max_rows);
 
 -- name: SetUserAdminNote :exec
-UPDATE user SET revision = revision + 1, admin_note = sqlc.narg(admin_note) WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+UPDATE user SET revision = revision + 1, admin_note = sqlc.narg(admin_note) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: RenameUser :exec
 UPDATE user SET revision = revision + 1, name = sqlc.arg(name) WHERE id = sqlc.arg(id);
@@ -61,7 +61,7 @@ UPDATE user SET revision = revision + 1, name = sqlc.arg(name) WHERE id = sqlc.a
 -- name: ListLibraryIDsOfRole :many
 -- The live libraries a role lists, which its members may browse and play (D243 section 4).
 SELECT role_library.library_id FROM role_library
-JOIN library ON library.id = role_library.library_id AND library.removed_at IS NULL
+JOIN library ON library.id = role_library.library_id AND library.removed_at_ms IS NULL
 WHERE role_library.role_id = sqlc.arg(role_id)
 ORDER BY role_library.library_id;
 
@@ -70,9 +70,9 @@ ORDER BY role_library.library_id;
 
 -- name: RemoveUser :execrows
 -- Their row, nameless: no name, password or note of theirs is kept.
-UPDATE user SET revision = revision + 1, removed_at = sqlc.arg(removed_at), name = '', password_hash = NULL,
+UPDATE user SET revision = revision + 1, removed_at_ms = sqlc.arg(removed_at_ms), name = '', password_hash = NULL,
   admin_note = NULL
-WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: DeleteLocatorsOfRemovedUser :exec
 -- What each of their sessions was found by at a discovery (discovery-core.md K7).
@@ -98,7 +98,7 @@ WHERE parent_secret_sha256 IN (SELECT owned.secret_sha256 FROM "grant" AS owned 
 -- Every credential of theirs, live or ended: sessions, links, device codes (D154). It names each
 -- session that was live, so its live sockets can be told (D621).
 DELETE FROM "grant" WHERE user_id = sqlc.arg(user_id)
-RETURNING kind, secret_sha256, revoked_at;
+RETURNING kind, secret_sha256, revoked_at_ms;
 
 -- name: DeleteDevicesOfRemovedUser :exec
 -- Their devices, once their plays, which name them, are deleted.
@@ -113,6 +113,6 @@ DELETE FROM realm_key WHERE user_id = sqlc.arg(user_id);
 -- Everyone whose role administers, given the built-in user role: the first step of the operator's
 -- reset of who administers (orpheum reset-admin). Returns who was demoted.
 UPDATE user SET revision = revision + 1, role_id = (SELECT id FROM role WHERE name = 'user' AND is_builtin = 1)
-WHERE removed_at IS NULL
+WHERE removed_at_ms IS NULL
   AND role_id IN (SELECT id FROM role WHERE ',' || capabilities || ',' LIKE '%,administer,%')
 RETURNING name;

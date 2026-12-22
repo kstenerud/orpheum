@@ -69,7 +69,7 @@ func unavailableOfNode(ctx context.Context, queries *sqlcgen.Queries, nodeID int
 	candidates := make([]Unavailable, 0, len(places))
 	for _, place := range places {
 		candidates = append(candidates, Unavailable{
-			Path: place.Path, Since: time.UnixMilli(place.Since), IsMount: place.Path != place.RootPath,
+			Path: place.Path, Since: time.UnixMilli(place.UnavailableSinceAtMs), IsMount: place.Path != place.RootPath,
 		})
 	}
 	return candidates, nil

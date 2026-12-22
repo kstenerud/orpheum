@@ -158,11 +158,11 @@ func TestVerifyPragmas_RefusesAConnectionWithoutThem(t *testing.T) {
 func TestRead_RefusesAWrite(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
-	_, err := database.readers.ExecContext(t.Context(), "INSERT INTO node (name, enrolled_at) VALUES ('x', 1)")
+	_, err := database.readers.ExecContext(t.Context(), "INSERT INTO node (name, enrolled_at_ms) VALUES ('x', 1)")
 	if err == nil || !strings.Contains(err.Error(), "readonly") {
 		t.Errorf("write through the reader pool: error = %v, want SQLite's read-only refusal", err)
 	}
-	write := "INSERT INTO node (name, enrolled_at) VALUES ('x', 1)"
+	write := "INSERT INTO node (name, enrolled_at_ms) VALUES ('x', 1)"
 	if _, err := database.writer.ExecContext(t.Context(), write); err != nil {
 		t.Errorf("write through the writer: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestWrite_RollsBackWhenTheChangeFails(t *testing.T) {
 	failure := errors.New("the change failed")
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		upsertErr := queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{
-			Key: "shouldCheckForUpdates", ValueJSON: "false", SetAt: 1,
+			Key: "shouldCheckForUpdates", ValueJSON: "false", SetAtMs: 1,
 		})
 		return errors.Join(upsertErr, failure)
 	})
@@ -192,7 +192,7 @@ func TestWrite_RollsBackWhenTheChangeFails(t *testing.T) {
 
 	err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{
-			Key: "shouldCheckForUpdates", ValueJSON: "false", SetAt: 1,
+			Key: "shouldCheckForUpdates", ValueJSON: "false", SetAtMs: 1,
 		})
 	})
 	if err != nil {

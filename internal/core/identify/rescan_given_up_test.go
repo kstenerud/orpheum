@@ -59,24 +59,25 @@ func newGivenUpWorld(t *testing.T) givenUpWorld {
 		id := strconv.FormatInt(file, 10)
 		payload := `(SELECT payload_hash FROM file WHERE id = ` + id + `)`
 		storetest.ExecRaw(t, path, `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure,
-			measured_at) VALUES (`+payload+`, 1, 'stereo', 1, 'ffmpeg exited 1', 1)`)
+			measured_at_ms) VALUES (`+payload+`, 1, 'stereo', 1, 'ffmpeg exited 1', 1)`)
 		storetest.ExecRaw(t, path, `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
-			integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+			integrated_lufs, range_lu, true_peak_dbtp, measured_at_ms)
 			VALUES (`+payload+`, 2, 'stereo', 1, -23, 7, -1, 1)`)
 		storetest.ExecRaw(t, path, `INSERT INTO video_timeline (payload_hash, video_stream_index, failure,
-			made_at) VALUES (`+payload+`, 0, 'ffmpeg exited 1', 1)`)
+			made_at_ms) VALUES (`+payload+`, 0, 'ffmpeg exited 1', 1)`)
 		storetest.ExecRaw(t, path, `INSERT INTO video_timeline (payload_hash, video_stream_index,
-			keyframes_ms_json, made_at, read_failure) VALUES (`+payload+`, 1, '[0,2000]', 1, 'the read stopped')`)
+			keyframes_ms_json, made_at_ms, read_failure) VALUES (`+payload+`, 1, '[0,2000]', 1, 'the read stopped')`)
 		storetest.ExecRaw(t, path, `INSERT INTO video_timeline (payload_hash, video_stream_index,
-			keyframes_ms_json, bytes_in_each_second_json, made_at) VALUES (`+payload+`, 2, '[0,2000]', '[10,10]', 1)`)
+			keyframes_ms_json, bytes_in_each_second_json, made_at_ms) VALUES (`+payload+`, 2, '[0,2000]', '[10,10]',
+				1)`)
 		storetest.ExecRaw(t, path, `INSERT INTO repeat_measurement (payload_hash, version, outcome, failure,
-			measured_at) VALUES (`+payload+`, 1, 'failed', 'ffmpeg exited 1', 1)`)
-		storetest.ExecRaw(t, path, `INSERT INTO repeat_measurement (payload_hash, version, outcome, measured_at)
+			measured_at_ms) VALUES (`+payload+`, 1, 'failed', 'ffmpeg exited 1', 1)`)
+		storetest.ExecRaw(t, path, `INSERT INTO repeat_measurement (payload_hash, version, outcome, measured_at_ms)
 			VALUES (`+payload+`, 2, 'none', 1)`)
-		storetest.ExecRaw(t, path, `INSERT INTO whole_file_hash (file_id, failure, hashed_at)
+		storetest.ExecRaw(t, path, `INSERT INTO whole_file_hash (file_id, failure, hashed_at_ms)
 			VALUES (`+id+`, 'the read stopped', 1)`)
 	}
-	storetest.ExecRaw(t, path, `INSERT INTO fetch_failure (item_id, failure, failed_at)
+	storetest.ExecRaw(t, path, `INSERT INTO fetch_failure (item_id, failure, failed_at_ms)
 		VALUES (`+strconv.FormatInt(world.otherWork, 10)+`, 'the provider said no', 1)`)
 	return world
 }

@@ -19,7 +19,7 @@ func TestTally_CountsEveryStatementByItsNameAndEveryWrite(t *testing.T) {
 	cache := openCacheAt(t, t.TempDir()+"/cache.db")
 	ctx, tally := querytally.New(t.Context())
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "probe", ValueJSON: "1", SetAt: 1})
+		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "probe", ValueJSON: "1", SetAtMs: 1})
 	})
 	if err != nil {
 		t.Fatal(err)

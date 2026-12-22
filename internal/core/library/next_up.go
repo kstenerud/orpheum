@@ -64,25 +64,25 @@ func MembersOf(
 		if len(members) == 0 || members[len(members)-1].TitleID != row.WorkID {
 			members = append(members, Member{
 				TitleID: row.WorkID, Group: row.GroupNumber, NumberInGroup: row.NumberInGroup, Name: row.Name,
-				partwayWatchedAt: -1, HiddenAt: ptr.ValueOrZero(row.HiddenAt),
+				partwayWatchedAt: -1, HiddenAt: ptr.ValueOrZero(row.HiddenAtMs),
 			})
 		}
 		last := &members[len(members)-1]
 		last.FileIDs = append(last.FileIDs, row.FileID)
-		if row.WatchedAt != nil {
+		if row.WatchedAtMs != nil {
 			// Watched, by playing or by hand, whatever its positions say now (D370 §5).
 			last.IsFinished = true
-			last.FinishedAt = max(*row.WatchedAt, ptr.ValueOrZero(row.MarkedAt))
+			last.FinishedAt = max(*row.WatchedAtMs, ptr.ValueOrZero(row.MarkedAtMs))
 			last.WatchedAt = max(last.WatchedAt, last.FinishedAt)
 		}
 		if row.PositionMs == nil {
 			continue
 		}
-		readAt := ptr.ValueOrZero(row.PositionReadAt)
-		if IsBeforeMark(readAt, row.MarkedAt) {
+		readAt := ptr.ValueOrZero(row.PositionReadAtMs)
+		if IsBeforeMark(readAt, row.MarkedAtMs) {
 			continue // marked by hand since: a fresh start (D370 §4)
 		}
-		end := credits.EndOf(row.FileID, row.DurationMs, row.WatchedAt != nil)
+		end := credits.EndOf(row.FileID, row.DurationMs, row.WatchedAtMs != nil)
 		if thresholds.IsPartwayThrough(*row.PositionMs, end) {
 			last.IsPartway = true
 			if readAt > last.partwayWatchedAt {

@@ -16,14 +16,14 @@ func foundShelf(t *testing.T, database *Database) {
 	t.Helper()
 	execRaw(t, database,
 		rowstest.Node(rowstest.NodeSpec{ID: 1}),
-		rowstest.Library(rowstest.LibrarySpec{ID: 1, Name: "Everything", NodeID: 1, RootPath: "/"}),
-		rowstest.Title(rowstest.ItemSpec{ID: 1, LibraryID: 1, AddedAt: 4}),
-		rowstest.Title(rowstest.ItemSpec{ID: 2, LibraryID: 1, AddedAt: 3}),
-		rowstest.Title(rowstest.ItemSpec{ID: 3, LibraryID: 1, AddedAt: 2}),
-		rowstest.Title(rowstest.ItemSpec{ID: 4, LibraryID: 1, AddedAt: 1}),
-		rowstest.Series(rowstest.ItemSpec{ID: 10, LibraryID: 1, AddedAt: 9}),
-		rowstest.Title(rowstest.ItemSpec{ID: 11, Kind: "episode", LibraryID: 1, AddedAt: 9}),
-		rowstest.Title(rowstest.ItemSpec{ID: 12, Kind: "episode", LibraryID: 1, AddedAt: 9}),
+		rowstest.Library(rowstest.LibrarySpec{ID: 1, Name: "Everything", NodeID: 1, NodePath: "/"}),
+		rowstest.Title(rowstest.ItemSpec{ID: 1, LibraryID: 1, AddedAtMs: 4}),
+		rowstest.Title(rowstest.ItemSpec{ID: 2, LibraryID: 1, AddedAtMs: 3}),
+		rowstest.Title(rowstest.ItemSpec{ID: 3, LibraryID: 1, AddedAtMs: 2}),
+		rowstest.Title(rowstest.ItemSpec{ID: 4, LibraryID: 1, AddedAtMs: 1}),
+		rowstest.Series(rowstest.ItemSpec{ID: 10, LibraryID: 1, AddedAtMs: 9}),
+		rowstest.Title(rowstest.ItemSpec{ID: 11, Kind: "episode", LibraryID: 1, AddedAtMs: 9}),
+		rowstest.Title(rowstest.ItemSpec{ID: 12, Kind: "episode", LibraryID: 1, AddedAtMs: 9}),
 		rowstest.Series(rowstest.ItemSpec{ID: 20, LibraryID: 1}),
 		rowstest.Title(rowstest.ItemSpec{ID: 21, Kind: "episode", LibraryID: 1}),
 		rowstest.Ordering(rowstest.OrderingSpec{ID: 1, SeriesID: 10, Kind: "aired"}),
@@ -52,7 +52,7 @@ func foundShelf(t *testing.T, database *Database) {
 // whose id is its own.
 func foundFile(id int64, path string, modifiedAt, foundAt int64) string {
 	return rowstest.File(rowstest.FileSpec{
-		ID: id, NodeID: 1, Path: path, ModifiedAt: modifiedAt, FirstSeenAt: foundAt,
+		ID: id, NodeID: 1, Path: path, ModifiedAtMs: modifiedAt, FirstSeenAtMs: foundAt,
 		LibraryKind: "movie", VersionID: id,
 	})
 }
@@ -61,7 +61,7 @@ func foundFile(id int64, path string, modifiedAt, foundAt int64) string {
 func newestFilms(t *testing.T, database *Database) string {
 	t.Helper()
 	params := sqlcgen.ListFilmsByAddedParams{
-		BeforeFoundAt: 1 << 62, BeforeModifiedAt: 1 << 62, BeforeID: 1 << 62, MaxRows: 2, IsEveryLibrary: 1,
+		BeforeFoundAtMs: 1 << 62, BeforeModifiedAtMs: 1 << 62, BeforeID: 1 << 62, MaxRows: 2, IsEveryLibrary: 1,
 		LibraryIdsJSON: "[]",
 	}
 	var ids []int64
@@ -77,7 +77,7 @@ func newestFilms(t *testing.T, database *Database) string {
 			return fmt.Sprint(ids)
 		}
 		last := rows[len(rows)-1]
-		params.BeforeFoundAt, params.BeforeModifiedAt = last.FoundAt, last.FoundFileModifiedAt
+		params.BeforeFoundAtMs, params.BeforeModifiedAtMs = last.FoundAtMs, last.FoundFileModifiedAtMs
 		params.BeforeID = last.ItemID
 	}
 }
@@ -86,7 +86,7 @@ func newestFilms(t *testing.T, database *Database) string {
 func newestSeries(t *testing.T, database *Database) string {
 	t.Helper()
 	rows, err := database.Read().ListSeriesByAdded(t.Context(), sqlcgen.ListSeriesByAddedParams{
-		BeforeFoundAt: 1 << 62, BeforeModifiedAt: 1 << 62, BeforeID: 1 << 62, MaxRows: 10, IsEveryLibrary: 1,
+		BeforeFoundAtMs: 1 << 62, BeforeModifiedAtMs: 1 << 62, BeforeID: 1 << 62, MaxRows: 10, IsEveryLibrary: 1,
 		LibraryIdsJSON: "[]",
 	})
 	if err != nil {
@@ -117,7 +117,7 @@ func TestFound_FilmsNewestFirstByTheScanThatFoundThemThenTheirFilesTime(t *testi
 	if got, want := newestFilms(t, database), "[4 3 2 1]"; got != want {
 		t.Errorf("with film 1's second version found later = %s; want %s", got, want)
 	}
-	execRaw(t, database, `UPDATE place SET removed_at = 400 WHERE id = 1`)
+	execRaw(t, database, `UPDATE place SET removed_at_ms = 400 WHERE id = 1`)
 	if got, want := newestFilms(t, database), "[1 4 3 2]"; got != want {
 		t.Errorf("with film 1's first file gone = %s; want %s", got, want)
 	}
@@ -134,25 +134,25 @@ func TestFound_ASeriesIsAsNewAsItsNewestEpisode(t *testing.T) {
 	}
 	execRaw(t, database,
 		rowstest.File(rowstest.FileSpec{
-			ID: 12, NodeID: 1, Path: "/s/2.mkv", ModifiedAt: 2, FirstSeenAt: 300, LibraryKind: "movie",
+			ID: 12, NodeID: 1, Path: "/s/2.mkv", ModifiedAtMs: 2, FirstSeenAtMs: 300, LibraryKind: "movie",
 		}),
 		`UPDATE file_filing SET version_id = 12 WHERE file_id = 12`)
 	if got, want := newestSeries(t, database), "[10 20]"; got != want {
 		t.Errorf("with series 10's second episode found by a later scan = %s; want %s", got, want)
 	}
-	execRaw(t, database, `UPDATE place SET removed_at = 400 WHERE id = 12`)
+	execRaw(t, database, `UPDATE place SET removed_at_ms = 400 WHERE id = 12`)
 	if got, want := newestSeries(t, database), "[20 10]"; got != want {
 		t.Errorf("with that episode's file gone = %s; want %s", got, want)
 	}
 	execRaw(t, database, `DELETE FROM position WHERE ordering_id = 2`,
 		rowstest.Position(rowstest.PositionSpec{OrderingID: 1, TitleID: 21, SortOrder: 3}))
-	got := fmt.Sprint(queryRows(t, database, "SELECT id, found_at FROM item WHERE kind = 'series' ORDER BY id", 2))
+	got := fmt.Sprint(queryRows(t, database, "SELECT id, found_at_ms FROM item WHERE kind = 'series' ORDER BY id", 2))
 	if want := "[[10 200] [20 0]]"; got != want {
 		t.Errorf("with series 20's episode moved to 10 = %s; want %s", got, want)
 	}
 	// What a write sets again as it was changes nothing derived (D303, DL9).
 	if changes := writerChangesOf(t.Context(), t, database,
-		"UPDATE place SET modified_at = modified_at"); changes != 7 {
+		"UPDATE place SET modified_at_ms = modified_at_ms"); changes != 7 {
 		t.Errorf("setting the files as they were changed %d rows; want the 7 files alone", changes)
 	}
 }

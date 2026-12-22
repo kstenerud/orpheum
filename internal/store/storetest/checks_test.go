@@ -68,7 +68,7 @@ func TestOpenMigrated_FailsATestThatBreaksAnInvariant(t *testing.T) {
 	storetest.ExecRaw(t, database.Path(),
 		rowstest.Node(rowstest.NodeSpec{ID: 1}),
 		rowstest.Library(rowstest.LibrarySpec{ID: 1}),
-		rowstest.Title(rowstest.ItemSpec{ID: 7, RemovedAt: 2, IdentificationState: "unidentified"}),
+		rowstest.Title(rowstest.ItemSpec{ID: 7, RemovedAtMs: 2, IdentificationState: "unidentified"}),
 		rowstest.Version(rowstest.VersionSpec{ID: 5, TitleID: 7}),
 		rowstest.File(rowstest.FileSpec{ID: 1, NodeID: 1, Path: "/m/f.mkv", LibraryKind: "movie", VersionID: 5}))
 	for _, cleanup := range slices.Backward(recording.cleanups) {

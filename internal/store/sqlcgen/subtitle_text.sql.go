@@ -62,7 +62,7 @@ func (q *Queries) ForgetSubtitleTextFailuresOfFiles(ctx context.Context, fileIds
 
 const getSubtitleText = `-- name: GetSubtitleText :one
 
-SELECT source_hash, stream_index, ass, vtt, failure, made_at
+SELECT source_hash, stream_index, ass, vtt, failure, made_at_ms
 FROM subtitle_text WHERE source_hash = ? AND stream_index = ?
 `
 
@@ -77,7 +77,7 @@ type GetSubtitleTextRow struct {
 	ASS         []byte
 	VTT         []byte
 	Failure     *string
-	MadeAt      int64
+	MadeAtMs    int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -95,21 +95,21 @@ func (q *Queries) GetSubtitleText(ctx context.Context, arg GetSubtitleTextParams
 		&i.ASS,
 		&i.VTT,
 		&i.Failure,
-		&i.MadeAt,
+		&i.MadeAtMs,
 	)
 	return i, err
 }
 
 const keepSubtitleText = `-- name: KeepSubtitleText :exec
-INSERT INTO subtitle_text (source_hash, stream_index, ass, vtt, failure, failed_on_version, made_at)
+INSERT INTO subtitle_text (source_hash, stream_index, ass, vtt, failure, failed_on_version, made_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7)
 ON CONFLICT (source_hash, stream_index) DO UPDATE SET
   ass = excluded.ass, vtt = excluded.vtt, failure = excluded.failure,
-  failed_on_version = excluded.failed_on_version, made_at = excluded.made_at
+  failed_on_version = excluded.failed_on_version, made_at_ms = excluded.made_at_ms
 WHERE (subtitle_text.ass, subtitle_text.vtt, subtitle_text.failure, subtitle_text.failed_on_version,
-  subtitle_text.made_at)
-  IS NOT (excluded.ass, excluded.vtt, excluded.failure, excluded.failed_on_version, excluded.made_at)
+  subtitle_text.made_at_ms)
+  IS NOT (excluded.ass, excluded.vtt, excluded.failure, excluded.failed_on_version, excluded.made_at_ms)
 `
 
 type KeepSubtitleTextParams struct {
@@ -119,7 +119,7 @@ type KeepSubtitleTextParams struct {
 	VTT             []byte
 	Failure         *string
 	FailedOnVersion *string
-	MadeAt          int64
+	MadeAtMs        int64
 }
 
 // What the node answered: the text, or why none could be made and the version that happened on
@@ -133,7 +133,7 @@ func (q *Queries) KeepSubtitleText(ctx context.Context, arg KeepSubtitleTextPara
 		arg.VTT,
 		arg.Failure,
 		arg.FailedOnVersion,
-		arg.MadeAt,
+		arg.MadeAtMs,
 	)
 	return err
 }

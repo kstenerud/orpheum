@@ -42,8 +42,8 @@ func TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117(t *testi
 	if err = database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
-	rows := queryRows(t, database, `SELECT library_id, node_id, root_path, retired_at IS NOT NULL
-		FROM library_root ORDER BY node_id, root_path, library_id`, 4)
+	rows := queryRows(t, database, `SELECT library_id, node_id, node_path, retired_at_ms IS NOT NULL
+		FROM library_root ORDER BY node_id, node_path, library_id`, 4)
 	want := "[[1 1 /media/films 0] [2 1 /media/films 1] [2 1 /media/films/inner 0] [3 1 /media/gone 1] " +
 		"[1 1 /media/old 1] " +
 		"[4 1 /media/old 0] [3 1 /media/shows 1] [4 1 /media/shows 0] [2 2 /media/films 0]]"
@@ -51,12 +51,12 @@ func TestMigrate_AFolderTwoLibrariesShareStaysWithTheOlderAfterStep0117(t *testi
 		t.Errorf("after step 0117 the folders (library, node, path, retired) are %s; want %s", got, want)
 	}
 	_, err = database.writer.ExecContext(t.Context(),
-		"INSERT INTO library_root (library_id, node_id, root_path) VALUES (4, 1, '/media/films')")
+		"INSERT INTO library_root (library_id, node_id, node_path) VALUES (4, 1, '/media/films')")
 	if err == nil || !strings.Contains(err.Error(), "UNIQUE") {
 		t.Errorf("a second live folder at a node's path: %v; want the database to refuse it", err)
 	}
 	execRaw(t, database, // a retired one beside the live one is history, and allowed
-		"INSERT INTO library_root (library_id, node_id, root_path, retired_at) VALUES (4, 1, '/media/films', 7)")
+		"INSERT INTO library_root (library_id, node_id, node_path, retired_at_ms) VALUES (4, 1, '/media/films', 7)")
 }
 
 // D671 §1, §3: a place is the library's whose live folder, of a live library, is deepest above it on
@@ -68,13 +68,13 @@ func TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt(t *testing.
 	t.Parallel()
 	database := openMigrated(t)
 	execRaw(t, database,
-		"INSERT INTO node (id, name, enrolled_at) VALUES (1, 'local', 1), (2, 'other', 1)",
+		"INSERT INTO node (id, name, enrolled_at_ms) VALUES (1, 'local', 1), (2, 'other', 1)",
 		`INSERT INTO library (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable,
-		created_at, removed_at) VALUES (11, 'Outer', 'movie', 'nfo', 'manual', 6, 0, 1, NULL),
+		created_at_ms, removed_at_ms) VALUES (11, 'Outer', 'movie', 'nfo', 'manual', 6, 0, 1, NULL),
 		(12, 'Inner', 'movie', 'nfo', 'manual', 6, 0, 2, NULL), (13, 'Gone', 'movie', 'nfo', 'manual', 6, 0, 3, 9),
 		(14, 'Retired', 'movie', 'nfo', 'manual', 6, 0, 4, NULL),
 		(15, 'Root', 'movie', 'nfo', 'manual', 6, 0, 5, NULL)`,
-		`INSERT INTO library_root (library_id, node_id, root_path, retired_at) VALUES
+		`INSERT INTO library_root (library_id, node_id, node_path, retired_at_ms) VALUES
 		(11, 1, '/media/video', NULL), (12, 1, '/media/video/shows', NULL), (11, 1, '/media/video/shows/Kids', NULL),
 		(13, 1, '/media/video/old', 9), (14, 1, '/media/video/films', 5),
 		(11, 2, '/media', NULL), (15, 2, '/', NULL)`,
@@ -98,13 +98,14 @@ func TestLibraryPlace_APlaceIsTheLibrarysWhoseFolderIsDeepestAboveIt(t *testing.
 		id := index + 1
 		execRaw(t, database,
 			fmt.Sprintf("INSERT INTO file (id) VALUES (%d)", id),
-			fmt.Sprintf(`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, filing, first_seen_at,
-			last_seen_at) VALUES (%d, %d, %d, '%s', CAST('%s' AS BLOB), 'read', 1, 1)`,
+			fmt.Sprintf(`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, read_outcome,
+				first_seen_at_ms,
+			last_seen_at_ms) VALUES (%d, %d, %d, '%s', CAST('%s' AS BLOB), 'read', 1, 1)`,
 				id, id, place.node, place.path, place.path),
-			fmt.Sprintf(`INSERT INTO item (id, kind, added_at, identification_state)
+			fmt.Sprintf(`INSERT INTO item (id, kind, added_at_ms, identification_state)
 			VALUES (%d, 'movie', 1, 'identified')`, 100+id),
 			fmt.Sprintf("INSERT INTO work (id, kind) VALUES (%d, 'movie')", 100+id),
-			fmt.Sprintf("INSERT INTO version (id, work_id, created_at) VALUES (%d, %d, 1)", 200+id, 100+id),
+			fmt.Sprintf("INSERT INTO version (id, work_id, created_at_ms) VALUES (%d, %d, 1)", 200+id, 100+id),
 			fmt.Sprintf(`INSERT INTO file_filing (file_id, library_kind, filing, version_id)
 			VALUES (%d, 'movie', 'listed', %d)`, id, 200+id),
 		)

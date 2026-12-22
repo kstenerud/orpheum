@@ -39,14 +39,14 @@ func TestMigrate_EveryLibraryHasItsHoursBetweenChecksAfterStep0101(t *testing.T)
 	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
-	rows := queryRows(t, database, `SELECT id, name, change_detection, check_every_hours, quote(removed_at)
+	rows := queryRows(t, database, `SELECT id, name, change_detection, check_every_hours, quote(removed_at_ms)
 		FROM library ORDER BY id`, 5)
 	want := "[[1 Films interval 3 NULL] [2 Shows watch 6 NULL] [3 Gone manual 6 9]]"
 	if got := fmt.Sprint(rows); got != want {
 		t.Errorf("after step 0101 the libraries are %q; want %q: an interval's hours kept, 6 for the rest", got, want)
 	}
 	execRaw(t, database, `INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours,
-		is_writable, created_at) VALUES ('Next', 'movie', 'nfo', 'watch', 6, 0, 5)`)
+		is_writable, created_at_ms) VALUES ('Next', 'movie', 'nfo', 'watch', 6, 0, 5)`)
 	if got := fmt.Sprint(queryRows(t, database, "SELECT id FROM library WHERE name = 'Next'", 1)); got != "[[5]]" {
 		t.Errorf("the library made after step 0101 has id %s; want [[5]], past every id given before", got)
 	}

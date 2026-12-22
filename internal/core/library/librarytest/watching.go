@@ -36,10 +36,10 @@ func Watch(t *testing.T, database *store.Database, spec WatchSpec) {
 	t.Helper()
 	userID := defaultInt(spec.UserID, 1)
 	storetest.ExecRaw(t, database.Path(), fmt.Sprintf(
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, position_read_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms, position_read_at_ms)
 		 VALUES (%d, %d, %d, 1, %d, %d)
 		 ON CONFLICT (user_id, file_id) DO UPDATE SET position_ms = excluded.position_ms,
-		   position_read_at = excluded.position_read_at`,
+		   position_read_at_ms = excluded.position_read_at_ms`,
 		userID, spec.FileID, spec.PositionMs, spec.ReadAt, spec.ReadAt))
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		durationMs, err := store.OrNotFound(queries.GetFileDuration(t.Context(), spec.FileID))
@@ -50,14 +50,14 @@ func Watch(t *testing.T, database *store.Database, spec WatchSpec) {
 			return nil // unknown length, or not finished
 		}
 		counted, err := queries.MarkWatchedByPlay(t.Context(), sqlcgen.MarkWatchedByPlayParams{
-			UserID: userID, WatchedAt: spec.ReadAt, FileID: spec.FileID, PlaybackStartedAt: spec.ReadAt,
+			UserID: userID, WatchedAtMs: spec.ReadAt, FileID: spec.FileID, PlaybackStartedAtMs: spec.ReadAt,
 		})
 		if err != nil {
 			return err
 		}
 		for _, titleID := range counted {
 			_, err = queries.InsertWorkPlay(t.Context(), sqlcgen.InsertWorkPlayParams{
-				UserID: userID, WorkID: titleID, PlayedAt: spec.ReadAt, How: "play",
+				UserID: userID, WorkID: titleID, PlayedAtMs: spec.ReadAt, How: "play",
 			})
 			if err != nil {
 				return err

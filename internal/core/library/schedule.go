@@ -143,7 +143,7 @@ func (schedule *ScanSchedule) RescanUnavailable(ctx context.Context) (int, error
 		if _, isRunning := running[root]; isRunning {
 			continue
 		}
-		if now.Sub(time.UnixMilli(place.LastScanAt)) < every {
+		if now.Sub(time.UnixMilli(place.LastScanAtMs)) < every {
 			continue
 		}
 		if err := schedule.scans.RequestUnder(ctx, root.NodeID, root.RootPath, wholeRoot,
@@ -168,8 +168,8 @@ func (schedule *ScanSchedule) WatchedFolders(ctx context.Context, nodeID int64) 
 	folders := []string{}
 	for _, row := range rows {
 		isWatchedHere := row.NodeID == nodeID && row.ChangeDetection == changeDetectionWatch
-		if isWatchedHere && !slices.Contains(folders, row.RootPath) {
-			folders = append(folders, row.RootPath)
+		if isWatchedHere && !slices.Contains(folders, row.NodePath) {
+			folders = append(folders, row.NodePath)
 		}
 	}
 	return outermostFolders(folders), nil
@@ -199,14 +199,14 @@ func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root
 	var liveOnNode []string
 	for _, row := range live {
 		if row.NodeID == nodeID {
-			liveOnNode = append(liveOnNode, row.RootPath)
+			liveOnNode = append(liveOnNode, row.NodePath)
 		}
 	}
 	var watched []libraryFolder
 	for _, row := range rows {
 		isWatchedHere := row.NodeID == nodeID && row.ChangeDetection == changeDetectionWatch
-		if isWatchedHere && ownsTheChange(row.RootPath, changed, liveOnNode) {
-			watched = append(watched, libraryFolder{nodeID: nodeID, path: row.RootPath})
+		if isWatchedHere && ownsTheChange(row.NodePath, changed, liveOnNode) {
+			watched = append(watched, libraryFolder{nodeID: nodeID, path: row.NodePath})
 		}
 	}
 	for _, touched := range foldersTouched(watched, changed, map[folderScope]bool{}) {
@@ -302,7 +302,7 @@ func dueRoots(rows []sqlcgen.ListCheckedRootsRow, watchedEvery time.Duration, no
 	lastScan := map[ScanRoot]*int64{}
 	var order []ScanRoot
 	for _, row := range rows {
-		root := ScanRoot{NodeID: row.NodeID, RootPath: row.RootPath}
+		root := ScanRoot{NodeID: row.NodeID, RootPath: row.NodePath}
 		every := watchedEvery
 		if row.ChangeDetection == "interval" {
 			every = time.Duration(HoursBetweenChecks(row.CheckEveryHours)) * time.Hour
@@ -310,7 +310,7 @@ func dueRoots(rows []sqlcgen.ListCheckedRootsRow, watchedEvery time.Duration, no
 		known, isKnown := shortest[root]
 		if !isKnown {
 			order = append(order, root)
-			lastScan[root] = row.LastScanAt
+			lastScan[root] = row.LastScanAtMs
 		}
 		if !isKnown || every < known {
 			shortest[root] = every

@@ -307,7 +307,7 @@ func (service *Service) insertUser(ctx context.Context, queries *sqlcgen.Queries
 	}
 	id, err := queries.InsertUser(ctx, sqlcgen.InsertUserParams{
 		Name: name, RoleID: role.ID, PasswordHash: hash, AdminNote: ptr.NilIfZero(textindex.Line(user.AdminNote)),
-		CreatedAt: service.clock.Now().UnixMilli(),
+		CreatedAtMs: service.clock.Now().UnixMilli(),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("insert user %q: %w", name, err)
@@ -543,7 +543,7 @@ func resumeOrMakeDevice(
 		known, liveErr := liveDevice(ctx, queries, userID, device.PreviousDeviceID)
 		if liveErr == nil {
 			touch := sqlcgen.RecordDeviceSignInParams{
-				Platform: textindex.Line(device.Platform), SignedInAt: now, ID: known.ID,
+				Platform: textindex.Line(device.Platform), SignedInAtMs: now, ID: known.ID,
 			}
 			if touchErr := queries.RecordDeviceSignIn(ctx, touch); touchErr != nil {
 				return 0, fmt.Errorf("resume device %d: %w", known.ID, touchErr)
@@ -555,7 +555,8 @@ func resumeOrMakeDevice(
 		}
 	}
 	id, insertErr := queries.InsertDevice(ctx, sqlcgen.InsertDeviceParams{
-		UserID: &userID, Name: textindex.Line(device.Name), Platform: textindex.Line(device.Platform), SignedInAt: now,
+		UserID: &userID, Name: textindex.Line(device.Name), Platform: textindex.Line(device.Platform),
+		SignedInAtMs: now,
 	})
 	if insertErr != nil {
 		return 0, fmt.Errorf("record the device: %w", insertErr)
@@ -604,7 +605,7 @@ func (service *Service) issueSession(
 		}
 		if insertErr := queries.InsertGrant(ctx, sqlcgen.InsertGrantParams{
 			SecretSha256: tokenHash(token), Kind: grantKindSession, UserID: &userID, Scope: scope,
-			IssuedAt: now, DeviceID: &deviceID,
+			IssuedAtMs: now, DeviceID: &deviceID,
 		}); insertErr != nil {
 			return insertErr
 		}
@@ -625,13 +626,13 @@ func replaceDeviceSecret(
 	ctx context.Context, queries *sqlcgen.Queries, userID, deviceID int64, secret string, now int64,
 ) error {
 	if err := queries.RevokeDeviceSecretsOfDevice(ctx, sqlcgen.RevokeDeviceSecretsOfDeviceParams{
-		RevokedAt: &now, DeviceID: &deviceID,
+		RevokedAtMs: &now, DeviceID: &deviceID,
 	}); err != nil {
 		return fmt.Errorf("revoke the device's old secret: %w", err)
 	}
 	return queries.InsertGrant(ctx, sqlcgen.InsertGrantParams{
 		SecretSha256: tokenHash(secret), Kind: grantKindIssuedSecret, UserID: &userID,
-		Scope: grantScopeDeviceSecret, IssuedAt: now, DeviceID: &deviceID,
+		Scope: grantScopeDeviceSecret, IssuedAtMs: now, DeviceID: &deviceID,
 	})
 }
 
@@ -680,9 +681,9 @@ func (service *Service) sessionPrincipal(
 		return Principal{}, fmt.Errorf("look up the session: %w", err)
 	}
 	// Sessions end on idle, not absolutely (D154 §3). issued_at stands in for a session never used.
-	lastUsedAt := grant.IssuedAt
-	if grant.LastUsedAt != nil {
-		lastUsedAt = *grant.LastUsedAt
+	lastUsedAt := grant.IssuedAtMs
+	if grant.LastUsedAtMs != nil {
+		lastUsedAt = *grant.LastUsedAtMs
 	}
 	if remembered, ok := service.uses.latest(hash); ok && remembered > lastUsedAt {
 		lastUsedAt = remembered
@@ -740,7 +741,7 @@ func whyNotLive(ctx context.Context, queries *sqlcgen.Queries, hash []byte) erro
 		return ErrNotAuthenticated
 	case err != nil:
 		return fmt.Errorf("look up the session: %w", err)
-	case state.RevokedAt != nil:
+	case state.RevokedAtMs != nil:
 		return ErrSessionEnded
 	}
 	return ErrSessionExpired
@@ -761,7 +762,7 @@ func (service *Service) SignOut(ctx context.Context, token string) error {
 		if lookErr == nil && live.Kind == grantKindSession {
 			endedOf = live.UserID
 		}
-		return queries.MarkGrantRevoked(ctx, sqlcgen.MarkGrantRevokedParams{SecretSha256: hash, RevokedAt: &now})
+		return queries.MarkGrantRevoked(ctx, sqlcgen.MarkGrantRevokedParams{SecretSha256: hash, RevokedAtMs: &now})
 	})
 	if err != nil {
 		return err

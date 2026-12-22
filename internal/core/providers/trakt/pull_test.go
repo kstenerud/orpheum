@@ -27,7 +27,7 @@ func (fixture linksFixture) retiredHere(t *testing.T, title int64) []string {
 	t.Helper()
 	return storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`SELECT coalesce(trakt_history_id, '-') || ' ' || removed_why FROM work_play
-		  WHERE user_id = %d AND work_id = %d AND removed_at IS NOT NULL ORDER BY id`, person, title))
+		  WHERE user_id = %d AND work_id = %d AND removed_at_ms IS NOT NULL ORDER BY id`, person, title))
 }
 
 // A person whose last activities at Trakt are unchanged costs one request an hour, the watched list
@@ -124,7 +124,7 @@ func TestPull_ATitleGoneFromTraktRetiresItsReferencedPlaysAlone(t *testing.T) {
 	fixture.fake.watched("movies", filmPlay(1, day, 101))
 	fixture.ticks(t, 8)
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_play (user_id, work_id, played_at, how) VALUES (%d, %d, %d, 'play')`,
+		`INSERT INTO work_play (user_id, work_id, played_at_ms, how) VALUES (%d, %d, %d, 'play')`,
 		person, film, day.Add(time.Hour).UnixMilli()))
 	fixture.fake.watched("movies")
 	fixture.clock.Advance(checkInterval)
@@ -144,9 +144,9 @@ func TestPull_APlayWaitingToBeSentIsLeftAlone(t *testing.T) {
 	fixture := newImportFixture(t)
 	day := fixture.clock.Now().Add(-24 * time.Hour).Truncate(time.Second)
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_play (id, user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
+		`INSERT INTO work_play (id, user_id, work_id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms)
 		 VALUES (50, %d, %d, %d, 'play', 9, %d)`, person, film, day.UnixMilli(), day.UnixMilli()),
-		fmt.Sprintf(`INSERT INTO trakt_write (user_id, work_id, action, play_id, at, via)
+		fmt.Sprintf(`INSERT INTO trakt_write (user_id, work_id, action, play_id, made_at_ms, via)
 			VALUES (%d, %d, 'add', 50, %d, 'history')`, person, film, day.UnixMilli()))
 	pass := &pullPass{userID: person, titles: []pullTitle{
 		{traktID: 1101, line: "0|", held: []int64{film}, isRead: true},
@@ -281,10 +281,10 @@ func TestPull_ASeriesGainingAnEpisodeReadsItsShowAgain(t *testing.T) {
 	reads := len(fixture.fake.requestsTo(showPath))
 	storetest.ExecRaw(t, fixture.database.Path(),
 		`INSERT INTO item
-		  (id, kind, filing_library_id, added_at, followed_source, followed_source_id, identification_state)
+		  (id, kind, filing_library_id, added_at_ms, followed_source, followed_source_id, identification_state)
 		  VALUES (16, 'episode', 1, 1, 'tvdb', '2003', 'identified')`,
 		`INSERT INTO work (id, kind) VALUES (16, 'episode')`,
-		`INSERT INTO version (id, work_id, created_at) VALUES (16, 16, 1)`,
+		`INSERT INTO version (id, work_id, created_at_ms) VALUES (16, 16, 1)`,
 		storetest.Positions("(1, 16, 1, 2, 10002)"))
 	fixture.clock.Advance(checkInterval)
 	fixture.ticks(t, 8)

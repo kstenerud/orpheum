@@ -150,9 +150,9 @@ func (browser *Browser) otherFolder(
 	folder.Videos = make([]FolderVideo, 0, len(here))
 	for _, video := range here {
 		row := video.row
-		facts := &OtherFacts{RecordedAtMs: row.RecordedAt, RecordedFrom: row.RecordedFrom, FileName: row.FileName}
+		facts := &OtherFacts{RecordedAtMs: row.RecordedAtMs, RecordedFrom: row.RecordedFrom, FileName: row.FileName}
 		page.Entries = append(page.Entries, otherEntry(row.WorkID, &row.Name, ptr.ValueOrZero(row.IdentificationState),
-			row.AddedAt, facts))
+			row.AddedAtMs, facts))
 		file, isRead := videos[row.FileID]
 		if !isRead { // filed, but its place not read: the title's own
 			file = FolderVideo{FileID: row.FileID, Name: path.Base(video.relative), Title: &FolderVideoTitle{
@@ -291,7 +291,7 @@ func (browser *Browser) folderVideos(ctx context.Context, files []placedFile) (m
 			}
 		}
 		if row.PositionMs > 0 {
-			video.ResumeAtMs = thresholds.ResumeAtMs(row.PositionMs, row.PositionReadAt, row.MarkedAt,
+			video.ResumeAtMs = thresholds.ResumeAtMs(row.PositionMs, row.PositionReadAtMs, row.MarkedAtMs,
 				credits.EndOf(row.FileID, row.DurationMs, row.IsTitleWatched == 1))
 		}
 		videos[row.FileID] = video
@@ -305,7 +305,7 @@ func belowRoots(filePath string, roots []sqlcgen.ListLibraryRootsRow) string {
 	relative := path.Base(filePath)
 	longest := -1
 	for _, root := range roots {
-		prefix := strings.TrimSuffix(PathText([]byte(root.RootPath)), "/") + "/"
+		prefix := strings.TrimSuffix(PathText([]byte(root.NodePath)), "/") + "/"
 		if strings.HasPrefix(filePath, prefix) && len(prefix) > longest {
 			relative, longest = strings.TrimPrefix(filePath, prefix), len(prefix)
 		}
@@ -358,10 +358,10 @@ func (browser *Browser) sortPlaced(ctx context.Context, videos []placedVideo, so
 		case SortFileName:
 			return cmp.Or(bytes.Compare(one.FileNameKey, two.FileNameKey), cmp.Compare(one.WorkID, two.WorkID))
 		case SortAdded:
-			return cmp.Or(cmp.Compare(two.FoundAt, one.FoundAt), cmp.Compare(two.FoundFileModifiedAt,
-				one.FoundFileModifiedAt), cmp.Compare(two.WorkID, one.WorkID))
+			return cmp.Or(cmp.Compare(two.FoundAtMs, one.FoundAtMs), cmp.Compare(two.FoundFileModifiedAtMs,
+				one.FoundFileModifiedAtMs), cmp.Compare(two.WorkID, one.WorkID))
 		}
-		return cmp.Or(cmp.Compare(two.RecordedAt, one.RecordedAt),
+		return cmp.Or(cmp.Compare(two.RecordedAtMs, one.RecordedAtMs),
 			cmp.Compare(two.WorkID, one.WorkID))
 	})
 	return nil
@@ -395,7 +395,7 @@ func (browser *Browser) sortFiles(ctx context.Context, files []placedFile, sort 
 	slices.SortStableFunc(files, func(first, second placedFile) int {
 		one, two := first.row, second.row
 		if sort == SortAdded {
-			return cmp.Or(cmp.Compare(two.FirstSeenAt, one.FirstSeenAt), cmp.Compare(two.FileID, one.FileID))
+			return cmp.Or(cmp.Compare(two.FirstSeenAtMs, one.FirstSeenAtMs), cmp.Compare(two.FileID, one.FileID))
 		}
 		return cmp.Or(bytes.Compare(keys[one.FileID], keys[two.FileID]), cmp.Compare(one.FileID, two.FileID))
 	})

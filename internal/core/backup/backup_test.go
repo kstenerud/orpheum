@@ -508,7 +508,7 @@ func TestWrite_RefusesADamagedCopyAndLeavesNothingBehind(t *testing.T) {
 	t.Parallel()
 	instance := newServer(t)
 	storetest.ExecRaw(t, instance.database.Path(), "PRAGMA ignore_check_constraints = 1; "+
-		"INSERT INTO user (name, role_id, created_at, admin_away) VALUES ('mallory', 1, 1, 'sometimes')")
+		"INSERT INTO user (name, role_id, created_at_ms, admin_away) VALUES ('mallory', 1, 1, 'sometimes')")
 	_, err := Write(t.Context(), instance.database, instance.directories, testTime, false)
 	if !errors.Is(err, store.ErrDamagedCopy) {
 		t.Errorf("a backup of a row its CHECK forbids: %v, want store.ErrDamagedCopy", err)

@@ -350,7 +350,7 @@ func TestPass_ATitleFollowsItsFilesToAnotherLibrary(t *testing.T) {
 		var err error
 		kidsID, err = queries.InsertLibrary(t.Context(), sqlcgen.InsertLibraryParams{
 			Name: "Kids", Kind: "movie", MetadataSource: "nfo", ChangeDetection: "manual",
-			CheckEveryHours: 6, CreatedAt: 1,
+			CheckEveryHours: 6, CreatedAtMs: 1,
 		})
 		if err != nil {
 			return fmt.Errorf("library: %w", err)
@@ -532,12 +532,12 @@ func TestPass_ATitleAFileLeftIsMergedIntoItsNewOneAndNoneIsMadeForAFileThatStays
 		videoMoved("Nosferatu (1922).mkv", "Nosferatu 2 (1998).mkv"))
 	metropolis := lib.titlesByPath()["Metropolis (1927).mkv"].WorkID
 	merged := storetest.QueryRaw(t, lib.database.Path(),
-		fmt.Sprintf("SELECT merged_into FROM item WHERE id = %d AND removed_at IS NOT NULL", typo))
+		fmt.Sprintf("SELECT merged_into FROM item WHERE id = %d AND removed_at_ms IS NOT NULL", typo))
 	if want := []string{strconv.FormatInt(metropolis, 10)}; !slices.Equal(merged, want) {
 		t.Errorf("the title the renamed file left is merged into %v; want %v, the file's new title", merged, want)
 	}
 	live := storetest.QueryRaw(t, lib.database.Path(),
-		"SELECT count(*) FROM item WHERE kind IN ('movie', 'episode', 'extra', 'other') AND removed_at IS NULL")
+		"SELECT count(*) FROM item WHERE kind IN ('movie', 'episode', 'extra', 'other') AND removed_at_ms IS NULL")
 	if !slices.Equal(live, []string{"2"}) {
 		t.Errorf("%v live titles; want 2, Metropolis and the confirmed Nosferatu, "+
 			"none made for Nosferatu 2 and left empty", live)
@@ -559,7 +559,7 @@ func TestPass_AnEpisodeRenumberedByItsNFOLeavesNoEmptyTitleAtItsNewPlace(t *test
 	lib.scan(show, videoRecord(rel), numbered(2))
 	lib.scan(show, videoRecord(rel), numbered(4))
 	live := storetest.QueryRaw(t, lib.database.Path(),
-		"SELECT count(*) FROM item WHERE kind IN ('movie', 'episode', 'extra', 'other') AND removed_at IS NULL")
+		"SELECT count(*) FROM item WHERE kind IN ('movie', 'episode', 'extra', 'other') AND removed_at_ms IS NULL")
 	if !slices.Equal(live, []string{"1"}) {
 		t.Errorf("%v live episodes; want 1, none made at the NFO's new place and left empty", live)
 	}
@@ -751,7 +751,7 @@ func TestPass_AFilmMovedToAnotherDiskEndsInItsOldTitle(t *testing.T) {
 	}
 	merged := storetest.QueryRaw(t, lib.database.Path(), fmt.Sprintf(
 		"SELECT count(*) FROM item WHERE kind IN ('movie', 'episode', 'extra', 'other') "+
-			"AND removed_at IS NULL AND id != %d", old))
+			"AND removed_at_ms IS NULL AND id != %d", old))
 	if !slices.Equal(merged, []string{"0"}) {
 		t.Errorf("%v other live titles; want none, the one made from its path merged into its old one", merged)
 	}

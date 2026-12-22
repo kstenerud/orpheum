@@ -485,7 +485,7 @@ func (filer *libraryFiler) retireEmptied(ctx context.Context) error {
 	for _, titleID := range slices.Sorted(maps.Keys(filer.leftFor)) {
 		into := filer.leftFor[titleID]
 		merged, err := filer.queries.MergeWorkLeftWithoutVersions(ctx, sqlcgen.MergeWorkLeftWithoutVersionsParams{
-			MergedInto: &into, RemovedAt: &filer.nowMs, WorkID: titleID,
+			MergedInto: &into, RemovedAtMs: &filer.nowMs, WorkID: titleID,
 		})
 		if err != nil {
 			return fmt.Errorf("merge title %d, left with no version, into %d: %w", titleID, into, err)
@@ -548,7 +548,7 @@ func (filer *libraryFiler) relativePath(file sqlcgen.ListIdentifyFilesRow) (stri
 	var rootPaths []string
 	for _, root := range filer.roots {
 		if root.NodeID == file.NodeID {
-			rootPaths = append(rootPaths, root.RootPath)
+			rootPaths = append(rootPaths, root.NodePath)
 		}
 	}
 	_, relative, found := library.RootHolding(file.ReportedPathRaw, rootPaths)
@@ -732,7 +732,7 @@ func (filer *libraryFiler) noteLeft(leftTitleID, inTitleID int64) {
 // newVersion gives a file its own Version under the title.
 func (filer *libraryFiler) newVersion(ctx context.Context, file sqlcgen.ListIdentifyFilesRow, titleID int64) error {
 	version, err := filer.queries.InsertVersion(ctx,
-		sqlcgen.InsertVersionParams{WorkID: titleID, CreatedAt: filer.nowMs})
+		sqlcgen.InsertVersionParams{WorkID: titleID, CreatedAtMs: filer.nowMs})
 	if err != nil {
 		return fmt.Errorf("add a version for %s: %w", file.Path, err)
 	}

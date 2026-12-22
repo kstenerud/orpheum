@@ -3,7 +3,7 @@
 -- what the pass and the matcher read and write about it.
 
 -- name: GetItemKind :one
-SELECT kind FROM item WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+SELECT kind FROM item WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: GetSeriesForMatch :one
 SELECT sequence.id, item.year, item.followed_source, item.followed_source_id, item.identification_state,
@@ -12,7 +12,7 @@ FROM sequence
 JOIN item ON item.id = sequence.id
 JOIN library ON library.id = item.filing_library_id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
-WHERE sequence.id = sqlc.arg(id) AND sequence.kind = 'series' AND item.removed_at IS NULL;
+WHERE sequence.id = sqlc.arg(id) AND sequence.kind = 'series' AND item.removed_at_ms IS NULL;
 
 -- name: SetSeriesMatch :exec
 -- The outcome of a series' match: the source with its id, together, as a title's match writes them
@@ -50,17 +50,17 @@ WHERE id = sqlc.arg(id) AND kind = 'series'
 -- A series' episodes in its aired order, with where each takes its values from and when it
 -- first appeared: a new episode missing from a season listing fetched before it arrived is
 -- what fetches that listing again (D209 section 3).
-SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.followed_source, item.added_at
+SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.followed_source, item.added_at_ms
 FROM position
 JOIN ordering ON ordering.id = position.ordering_id
 JOIN work ON work.id = position.work_id
 JOIN item ON item.id = work.id
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE ordering.sequence_id = sqlc.arg(sequence_id) AND ordering.name = 'aired' AND item.removed_at IS NULL
+WHERE ordering.sequence_id = sqlc.arg(sequence_id) AND ordering.name = 'aired' AND item.removed_at_ms IS NULL
 ORDER BY position.sort_order;
 
 -- name: GetProviderResponseFetchedAt :one
-SELECT fetched_at
+SELECT fetched_at_ms
 FROM provider_response
 WHERE item_id = sqlc.arg(item_id) AND provider = sqlc.arg(provider) AND part = sqlc.arg(part);
 
@@ -72,21 +72,21 @@ WHERE item_id = sqlc.arg(item_id) AND provider = sqlc.arg(provider) AND part = s
 -- fetch failed on its own or a person asked for it again: the list is what CountWaitingForAPerson
 -- counts, and those asked for.
 SELECT sequence.id, item.year, item.identification_state, item.followed_source, item.followed_source_id,
-  item.filing_library_id, item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at
+  item.filing_library_id, item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms
 FROM sequence
 JOIN item ON item.id = sequence.id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = sequence.id
 LEFT JOIN refresh_request ON refresh_request.item_id = sequence.id
-WHERE sequence.kind = 'series' AND item.identification_state = sqlc.arg(identification_state) AND item.removed_at IS NULL
+WHERE sequence.kind = 'series' AND item.identification_state = sqlc.arg(identification_state) AND item.removed_at_ms IS NULL
   AND (item.identification_state != 'unidentified' OR item.followed_source = 'none'
     OR fetch_failure.item_id IS NOT NULL OR refresh_request.item_id IS NOT NULL)
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -104,7 +104,7 @@ SELECT sequence.id
 FROM sequence
 JOIN item ON item.id = sequence.id
 JOIN library ON library.id = item.filing_library_id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND sequence.kind = 'series'
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND sequence.kind = 'series'
   AND library.metadata_source != 'nfo' AND item.identification_state = 'unidentified'
   AND item.followed_source IS NOT 'none'
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = sequence.id)
@@ -119,7 +119,7 @@ WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL 
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
   )
 ORDER BY sequence.id;
 

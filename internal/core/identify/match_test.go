@@ -572,7 +572,7 @@ func TestMatch_ATitleJoiningAnotherTakesAPersonsHiddenProgressWithIt(t *testing.
 	merged := lib.titlesByPath()["other/Metropolis (1927).mkv"].WorkID
 	person := storetest.InsertUser(t, lib.database, "alice", "admin")
 	err := lib.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
-		hide := sqlcgen.HideProgressParams{UserID: person, ItemID: merged, HiddenAt: 7}
+		hide := sqlcgen.HideProgressParams{UserID: person, ItemID: merged, HiddenAtMs: 7}
 		return queries.HideProgress(t.Context(), hide)
 	})
 	if err != nil {
@@ -583,7 +583,7 @@ func TestMatch_ATitleJoiningAnotherTakesAPersonsHiddenProgressWithIt(t *testing.
 	if kept == merged {
 		t.Fatalf("the second title %d was kept; want it merged into the first", merged)
 	}
-	got := storetest.QueryRaw(t, lib.database.Path(), "SELECT user_id, item_id, hidden_at FROM item_hidden")
+	got := storetest.QueryRaw(t, lib.database.Path(), "SELECT user_id, item_id, hidden_at_ms FROM item_hidden")
 	if want := []string{fmt.Sprintf("%d|%d|7", person, kept)}; !slices.Equal(got, want) {
 		t.Errorf("item_hidden after the merge = %v, want %v: the hiding moved to the title that stays", got, want)
 	}
@@ -601,7 +601,7 @@ func TestMatch_AnOverrideSurvivesTheMatchAndReDerivation(t *testing.T) {
 	err := lib.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.InsertOverrideIfAbsent(t.Context(), sqlcgen.InsertOverrideIfAbsentParams{
 			ItemID: titleID, Field: identify.FieldName, OverrideValue: "Metropolis (director's copy)", Origin: "user",
-			SetAt: 1,
+			SetAtMs: 1,
 		})
 	})
 	if err != nil {

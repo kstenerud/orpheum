@@ -383,7 +383,7 @@ func (admin *Admin) sayHowRootIs(root *RootSummary, scanning map[ScanRoot]ScanPr
 	if progress, isScanning := scanning[ScanRoot{NodeID: root.NodeID, RootPath: root.ScanRootPath}]; isScanning {
 		root.Scan = &progress
 	}
-	root.IsNotGivenToNode = notGiven[ScanRoot{NodeID: root.NodeID, RootPath: root.RootPath}]
+	root.IsNotGivenToNode = notGiven[ScanRoot{NodeID: root.NodeID, RootPath: root.NodePath}]
 }
 
 // sayHowRootIsWatched fills in whether a root's node watches it: as the node said of it, or of the
@@ -392,7 +392,7 @@ func (admin *Admin) sayHowRootIs(root *RootSummary, scanning map[ScanRoot]ScanPr
 // not connected, or not yet saying.
 func (admin *Admin) sayHowRootIsWatched(ctx context.Context, root *RootSummary, isLibraryWatched bool) error {
 	watches := admin.nodes.RootWatches(root.NodeID)
-	if watch, isSaid := watchOf(watches, root.RootPath); isSaid {
+	if watch, isSaid := watchOf(watches, root.NodePath); isSaid {
 		root.Watch = &watch
 		return nil
 	}
@@ -402,7 +402,7 @@ func (admin *Admin) sayHowRootIsWatched(ctx context.Context, root *RootSummary, 
 			NodeID: root.NodeID, RootPath: root.ScanRootPath,
 		})
 		if err != nil {
-			return fmt.Errorf("read the library of the folder above %s: %w", root.RootPath, err)
+			return fmt.Errorf("read the library of the folder above %s: %w", root.NodePath, err)
 		}
 		root.WatchFolderAbove = &FolderOfLibrary{RootPath: root.ScanRootPath, LibraryName: name}
 		return nil
@@ -414,7 +414,7 @@ func (admin *Admin) sayHowRootIsWatched(ctx context.Context, root *RootSummary, 
 	if connection, _ := admin.nodes.NodeConnection(ctx, root.NodeID); connection != corenodes.Connected {
 		cause = WatchCauseNodeNotConnected
 	}
-	root.Watch = &nodeproto.RootWatch{RootPath: root.RootPath, Cause: cause}
+	root.Watch = &nodeproto.RootWatch{RootPath: root.NodePath, Cause: cause}
 	return nil
 }
 
@@ -430,7 +430,7 @@ func rootSummaries(ctx context.Context, queries *sqlcgen.Queries, libraryID int6
 			NodeID: root.NodeID, RootPath: root.ScanRootPath,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("list the mounts under %s: %w", root.RootPath, err)
+			return nil, fmt.Errorf("list the mounts under %s: %w", root.NodePath, err)
 		}
 		missing := []string{}
 		for _, mount := range mounts {
@@ -621,7 +621,7 @@ func (admin *Admin) findRoot(
 		return sqlcgen.ListLibraryRootStatesRow{}, err
 	}
 	for _, root := range roots {
-		if root.NodeName == nodeName && root.RootPath == path {
+		if root.NodeName == nodeName && root.NodePath == path {
 			return root, nil
 		}
 	}
@@ -680,7 +680,7 @@ func (admin *Admin) rescan(
 	if err != nil {
 		return rescanNodeAway, err
 	}
-	if notGiven[ScanRoot{NodeID: root.NodeID, RootPath: root.RootPath}] {
+	if notGiven[ScanRoot{NodeID: root.NodeID, RootPath: root.NodePath}] {
 		return rescanNotGiven, nil
 	}
 	nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, root.NodeName)
@@ -689,13 +689,13 @@ func (admin *Admin) rescan(
 	}
 	switch {
 	case len(readAgain) > 0 && isDiscarding:
-		err = admin.scans.RequestDiscarding(ctx, nodeID, root.RootPath, wholeRoot, readAgain,
+		err = admin.scans.RequestDiscarding(ctx, nodeID, root.NodePath, wholeRoot, readAgain,
 			jobs.PriorityPersonsRequest)
 	case len(readAgain) > 0:
-		err = admin.scans.RequestReadingAgain(ctx, nodeID, root.RootPath, wholeRoot, readAgain,
+		err = admin.scans.RequestReadingAgain(ctx, nodeID, root.NodePath, wholeRoot, readAgain,
 			jobs.PriorityPersonsRequest)
 	default:
-		err = admin.scans.Request(ctx, nodeID, root.RootPath, jobs.PriorityPersonsRequest)
+		err = admin.scans.Request(ctx, nodeID, root.NodePath, jobs.PriorityPersonsRequest)
 	}
 	if err != nil {
 		return rescanNodeAway, err

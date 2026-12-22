@@ -166,7 +166,7 @@ func (service *Service) heal(ctx context.Context, definition Definition) error {
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.InsertSettingIfMissing(ctx, sqlcgen.InsertSettingIfMissingParams{
 			Key: string(definition.Key), ValueJSON: compactJSON(definition.StartJSON),
-			SetAt: service.clock.Now().UnixMilli(),
+			SetAtMs: service.clock.Now().UnixMilli(),
 		})
 	})
 	service.readStored(ctx)
@@ -221,7 +221,7 @@ func (service *Service) storedSettings(ctx context.Context) (map[string]storedSe
 	storedByKey := map[string]storedSetting{}
 	for _, row := range rows {
 		storedByKey[row.Key] = storedSetting{
-			Value: row.ValueJSON, SetByUserID: row.SetByUserID, SetAt: row.SetAt, IsModified: row.IsModified == 1,
+			Value: row.ValueJSON, SetByUserID: row.SetByUserID, SetAt: row.SetAtMs, IsModified: row.IsModified == 1,
 		}
 	}
 	return storedByKey, nil
@@ -372,7 +372,7 @@ func upsert(ctx context.Context, queries *sqlcgen.Queries, write settingWrite) e
 		modified = 1
 	}
 	return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{
-		Key: write.key, ValueJSON: write.value, SetByUserID: write.setByUserID, SetAt: write.setAt,
+		Key: write.key, ValueJSON: write.value, SetByUserID: write.setByUserID, SetAtMs: write.setAt,
 		IsModified: modified,
 	})
 }

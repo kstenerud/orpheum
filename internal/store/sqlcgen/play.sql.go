@@ -130,16 +130,16 @@ func (q *Queries) DeleteWorksWatchedOfUser(ctx context.Context, userID int64) er
 
 const foldWatchingOfPurgedFiles = `-- name: FoldWatchingOfPurgedFiles :exec
 
-INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, last_watched_at)
+INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, last_watched_at_ms)
 SELECT watching.user_id, primary_filing.version_id, sum(watching.completed), sum(watching.watched_ms),
-  max(watching.happened_at)
+  max(watching.happened_at_ms)
 FROM (
   SELECT play_span.user_id, play_span.file_id, 0 AS completed,
-    play_span.ended_at - play_span.started_at AS watched_ms, play_span.ended_at AS happened_at
+    play_span.ended_at_ms - play_span.started_at_ms AS watched_ms, play_span.ended_at_ms AS happened_at_ms
   FROM play_span
   WHERE play_span.file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
   UNION ALL
-  SELECT play_event.user_id, play_event.file_id, 1, 0, play_event.happened_at
+  SELECT play_event.user_id, play_event.file_id, 1, 0, play_event.happened_at_ms
   FROM play_event
   WHERE play_event.kind = 'completed'
     AND play_event.file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
@@ -152,9 +152,9 @@ GROUP BY watching.user_id, primary_filing.version_id
 ON CONFLICT (user_id, version_id) DO UPDATE SET
   completed_count = purged_watching.completed_count + excluded.completed_count,
   watched_ms = purged_watching.watched_ms + excluded.watched_ms,
-  last_watched_at = max(purged_watching.last_watched_at, excluded.last_watched_at)
+  last_watched_at_ms = max(purged_watching.last_watched_at_ms, excluded.last_watched_at_ms)
 WHERE excluded.completed_count > 0 OR excluded.watched_ms > 0
-  OR excluded.last_watched_at > purged_watching.last_watched_at
+  OR excluded.last_watched_at_ms > purged_watching.last_watched_at_ms
 `
 
 // A removed file deleted past its keeping leaves what was watched of it on its version (D306
@@ -169,7 +169,7 @@ func (q *Queries) FoldWatchingOfPurgedFiles(ctx context.Context, fileIdsJson str
 const forgetUnmarkedWithoutPlays = `-- name: ForgetUnmarkedWithoutPlays :exec
 DELETE FROM work_watched
 WHERE work_watched.user_id = ?1 AND work_watched.work_id = ?2
-  AND work_watched.marked_at IS NULL
+  AND work_watched.marked_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM live_work_play AS held WHERE held.user_id = ?1 AND held.work_id = ?2)
 `
@@ -187,9 +187,9 @@ func (q *Queries) ForgetUnmarkedWithoutPlays(ctx context.Context, arg ForgetUnma
 
 const forgetWatchedWithoutPlays = `-- name: ForgetWatchedWithoutPlays :exec
 UPDATE work_watched
-SET watched_at = NULL
+SET watched_at_ms = NULL
 WHERE work_watched.user_id = ?1 AND work_watched.work_id = ?2
-  AND work_watched.watched_at IS NOT NULL AND work_watched.marked_at IS NOT NULL
+  AND work_watched.watched_at_ms IS NOT NULL AND work_watched.marked_at_ms IS NOT NULL
   AND NOT EXISTS (
     SELECT 1 FROM live_work_play AS held WHERE held.user_id = ?1 AND held.work_id = ?2)
 `
@@ -224,19 +224,19 @@ func (q *Queries) GetFileDuration(ctx context.Context, fileID int64) (int64, err
 
 const getPlayPosition = `-- name: GetPlayPosition :one
 
-SELECT play_position.position_ms, play_position.report_seq, play_position.device_id, play_position.updated_at,
-  play_position.position_read_at,
+SELECT play_position.position_ms, play_position.report_seq, play_position.device_id, play_position.updated_at_ms,
+  play_position.position_read_at_ms,
   CAST(coalesce((
-    SELECT max(work_watched.marked_at) FROM file_filing
+    SELECT max(work_watched.marked_at_ms) FROM file_filing
     CROSS JOIN version ON version.id = file_filing.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
       AND work_watched.work_id = version.work_id
-    WHERE file_filing.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+    WHERE file_filing.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at_ms,
   CAST(EXISTS (
     SELECT 1 FROM file_filing
     CROSS JOIN version ON version.id = file_filing.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
-      AND work_watched.work_id = version.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = version.work_id AND work_watched.watched_at_ms IS NOT NULL
     WHERE file_filing.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
 FROM play_position
 WHERE play_position.user_id = ?1 AND play_position.file_id = ?2
@@ -248,13 +248,13 @@ type GetPlayPositionParams struct {
 }
 
 type GetPlayPositionRow struct {
-	PositionMs     int64
-	ReportSeq      int64
-	DeviceID       *int64
-	UpdatedAt      int64
-	PositionReadAt int64
-	MarkedAt       int64
-	IsTitleWatched int64
+	PositionMs       int64
+	ReportSeq        int64
+	DeviceID         *int64
+	UpdatedAtMs      int64
+	PositionReadAtMs int64
+	MarkedAtMs       int64
+	IsTitleWatched   int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -271,35 +271,35 @@ func (q *Queries) GetPlayPosition(ctx context.Context, arg GetPlayPositionParams
 		&i.PositionMs,
 		&i.ReportSeq,
 		&i.DeviceID,
-		&i.UpdatedAt,
-		&i.PositionReadAt,
-		&i.MarkedAt,
+		&i.UpdatedAtMs,
+		&i.PositionReadAtMs,
+		&i.MarkedAtMs,
 		&i.IsTitleWatched,
 	)
 	return i, err
 }
 
 const hideProgress = `-- name: HideProgress :exec
-INSERT INTO item_hidden (user_id, item_id, hidden_at) VALUES (?1, ?2, ?3)
-ON CONFLICT (user_id, item_id) DO UPDATE SET hidden_at = excluded.hidden_at
-WHERE (item_hidden.hidden_at) IS NOT (excluded.hidden_at)
+INSERT INTO item_hidden (user_id, item_id, hidden_at_ms) VALUES (?1, ?2, ?3)
+ON CONFLICT (user_id, item_id) DO UPDATE SET hidden_at_ms = excluded.hidden_at_ms
+WHERE (item_hidden.hidden_at_ms) IS NOT (excluded.hidden_at_ms)
 `
 
 type HideProgressParams struct {
-	UserID   int64
-	ItemID   int64
-	HiddenAt int64
+	UserID     int64
+	ItemID     int64
+	HiddenAtMs int64
 }
 
 // A work hidden from Continue Watching until it next has activity (D188): not a completion.
 // Only when it changes something (D303, DL9).
 func (q *Queries) HideProgress(ctx context.Context, arg HideProgressParams) error {
-	_, err := q.db.ExecContext(ctx, hideProgress, arg.UserID, arg.ItemID, arg.HiddenAt)
+	_, err := q.db.ExecContext(ctx, hideProgress, arg.UserID, arg.ItemID, arg.HiddenAtMs)
 	return err
 }
 
 const insertPlayEvent = `-- name: InsertPlayEvent :exec
-INSERT INTO play_event (user_id, file_id, device_id, kind, position_ms, happened_at, happened_mono_ms)
+INSERT INTO play_event (user_id, file_id, device_id, kind, position_ms, happened_at_ms, happened_mono_ms)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7)
 `
@@ -310,7 +310,7 @@ type InsertPlayEventParams struct {
 	DeviceID       *int64
 	Kind           string
 	PositionMs     int64
-	HappenedAt     int64
+	HappenedAtMs   int64
 	HappenedMonoMs *int64
 }
 
@@ -321,14 +321,14 @@ func (q *Queries) InsertPlayEvent(ctx context.Context, arg InsertPlayEventParams
 		arg.DeviceID,
 		arg.Kind,
 		arg.PositionMs,
-		arg.HappenedAt,
+		arg.HappenedAtMs,
 		arg.HappenedMonoMs,
 	)
 	return err
 }
 
 const insertPlaySpan = `-- name: InsertPlaySpan :exec
-INSERT INTO play_span (user_id, file_id, device_id, from_position_ms, to_position_ms, started_at, ended_at, is_unattended)
+INSERT INTO play_span (user_id, file_id, device_id, from_position_ms, to_position_ms, started_at_ms, ended_at_ms, is_unattended)
 VALUES (?1, ?2, ?3, ?4,
   ?5, ?6, ?7, ?8)
 `
@@ -339,8 +339,8 @@ type InsertPlaySpanParams struct {
 	DeviceID       *int64
 	FromPositionMs int64
 	ToPositionMs   int64
-	StartedAt      int64
-	EndedAt        int64
+	StartedAtMs    int64
+	EndedAtMs      int64
 	IsUnattended   int64
 }
 
@@ -351,22 +351,22 @@ func (q *Queries) InsertPlaySpan(ctx context.Context, arg InsertPlaySpanParams) 
 		arg.DeviceID,
 		arg.FromPositionMs,
 		arg.ToPositionMs,
-		arg.StartedAt,
-		arg.EndedAt,
+		arg.StartedAtMs,
+		arg.EndedAtMs,
 		arg.IsUnattended,
 	)
 	return err
 }
 
 const keepWatchedFromTrakt = `-- name: KeepWatchedFromTrakt :exec
-INSERT INTO work_watched (user_id, work_id, watched_at)
+INSERT INTO work_watched (user_id, work_id, watched_at_ms)
 SELECT CAST(?1 AS INTEGER), work.id, min(json_extract(matched.value, '$[2]'))
 FROM json_each(CAST(?2 AS TEXT)) AS matched
 CROSS JOIN work ON work.id = json_extract(matched.value, '$[0]') AND work.kind IN ('movie', 'episode')
 WHERE true
 GROUP BY work.id
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at
-WHERE work_watched.watched_at IS NULL
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at_ms = excluded.watched_at_ms
+WHERE work_watched.watched_at_ms IS NULL
 `
 
 type KeepWatchedFromTraktParams struct {
@@ -386,23 +386,23 @@ func (q *Queries) KeepWatchedFromTrakt(ctx context.Context, arg KeepWatchedFromT
 
 const listFilesByUse = `-- name: ListFilesByUse :many
 SELECT f.id,
-  CAST(coalesce((SELECT max(played.position_read_at) FROM play_position AS played WHERE played.file_id = f.id), 0)
-    AS INTEGER) AS latest_played_at,
-  CAST(coalesce((SELECT min(found.first_seen_at) FROM place AS found WHERE found.file_id = f.id), 0)
-    AS INTEGER) AS found_at
+  CAST(coalesce((SELECT max(played.position_read_at_ms) FROM play_position AS played WHERE played.file_id = f.id), 0)
+    AS INTEGER) AS latest_played_at_ms,
+  CAST(coalesce((SELECT min(found.first_seen_at_ms) FROM place AS found WHERE found.file_id = f.id), 0)
+    AS INTEGER) AS found_at_ms
 FROM file f
 CROSS JOIN file_place ON file_place.file_id = f.id
 CROSS JOIN place AS own ON own.id = file_place.place_id
-WHERE own.removed_at IS NULL AND own.filing = 'read' AND f.sidecar_kind IS NULL
+WHERE own.removed_at_ms IS NULL AND own.read_outcome = 'read' AND f.sidecar_kind IS NULL
   AND EXISTS (SELECT 1 FROM file_probe WHERE file_probe.file_id = f.id)
   AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
-ORDER BY latest_played_at DESC, found_at DESC, f.id
+ORDER BY latest_played_at_ms DESC, found_at_ms DESC, f.id
 `
 
 type ListFilesByUseRow struct {
-	ID             int64
-	LatestPlayedAt int64
-	FoundAt        int64
+	ID               int64
+	LatestPlayedAtMs int64
+	FoundAtMs        int64
 }
 
 // Every live video file a library covers whose probe is kept, with when anyone last played it (the
@@ -418,7 +418,7 @@ func (q *Queries) ListFilesByUse(ctx context.Context) ([]ListFilesByUseRow, erro
 	items := []ListFilesByUseRow{}
 	for rows.Next() {
 		var i ListFilesByUseRow
-		if err := rows.Scan(&i.ID, &i.LatestPlayedAt, &i.FoundAt); err != nil {
+		if err := rows.Scan(&i.ID, &i.LatestPlayedAtMs, &i.FoundAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -433,32 +433,32 @@ func (q *Queries) ListFilesByUse(ctx context.Context) ([]ListFilesByUseRow, erro
 }
 
 const listPartwayPositions = `-- name: ListPartwayPositions :many
-SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
+SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at_ms,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = play_position.file_id), 0)
     AS INTEGER) AS duration_ms,
   CAST(coalesce((
-    SELECT max(work_watched.marked_at) FROM file_filing AS filed
+    SELECT max(work_watched.marked_at_ms) FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
       AND work_watched.work_id = filed_version.work_id
-    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at_ms,
   CAST(EXISTS (
     SELECT 1 FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
-      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at_ms IS NOT NULL
     WHERE filed.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
 FROM play_position
 WHERE play_position.position_ms > 0
 `
 
 type ListPartwayPositionsRow struct {
-	FileID         int64
-	PositionMs     int64
-	PositionReadAt int64
-	DurationMs     int64
-	MarkedAt       int64
-	IsTitleWatched int64
+	FileID           int64
+	PositionMs       int64
+	PositionReadAtMs int64
+	DurationMs       int64
+	MarkedAtMs       int64
+	IsTitleWatched   int64
 }
 
 // Every person's position past a file's start, with the file's length where its probe knows it, the
@@ -477,9 +477,9 @@ func (q *Queries) ListPartwayPositions(ctx context.Context) ([]ListPartwayPositi
 		if err := rows.Scan(
 			&i.FileID,
 			&i.PositionMs,
-			&i.PositionReadAt,
+			&i.PositionReadAtMs,
 			&i.DurationMs,
-			&i.MarkedAt,
+			&i.MarkedAtMs,
 			&i.IsTitleWatched,
 		); err != nil {
 			return nil, err
@@ -496,10 +496,10 @@ func (q *Queries) ListPartwayPositions(ctx context.Context) ([]ListPartwayPositi
 }
 
 const listPlayEventsOfFile = `-- name: ListPlayEventsOfFile :many
-SELECT kind, position_ms, happened_at, device_id
+SELECT kind, position_ms, happened_at_ms, device_id
 FROM play_event
 WHERE user_id = ?1 AND file_id = ?2
-ORDER BY happened_at, id
+ORDER BY happened_at_ms, id
 `
 
 type ListPlayEventsOfFileParams struct {
@@ -508,10 +508,10 @@ type ListPlayEventsOfFileParams struct {
 }
 
 type ListPlayEventsOfFileRow struct {
-	Kind       string
-	PositionMs int64
-	HappenedAt int64
-	DeviceID   *int64
+	Kind         string
+	PositionMs   int64
+	HappenedAtMs int64
+	DeviceID     *int64
 }
 
 // A person's changes of play state in one file, in the order they happened.
@@ -527,7 +527,7 @@ func (q *Queries) ListPlayEventsOfFile(ctx context.Context, arg ListPlayEventsOf
 		if err := rows.Scan(
 			&i.Kind,
 			&i.PositionMs,
-			&i.HappenedAt,
+			&i.HappenedAtMs,
 			&i.DeviceID,
 		); err != nil {
 			return nil, err
@@ -544,10 +544,10 @@ func (q *Queries) ListPlayEventsOfFile(ctx context.Context, arg ListPlayEventsOf
 }
 
 const listPlaySpansOfFile = `-- name: ListPlaySpansOfFile :many
-SELECT from_position_ms, to_position_ms, started_at, ended_at, device_id, is_unattended
+SELECT from_position_ms, to_position_ms, started_at_ms, ended_at_ms, device_id, is_unattended
 FROM play_span
 WHERE user_id = ?1 AND file_id = ?2
-ORDER BY started_at, id
+ORDER BY started_at_ms, id
 `
 
 type ListPlaySpansOfFileParams struct {
@@ -558,8 +558,8 @@ type ListPlaySpansOfFileParams struct {
 type ListPlaySpansOfFileRow struct {
 	FromPositionMs int64
 	ToPositionMs   int64
-	StartedAt      int64
-	EndedAt        int64
+	StartedAtMs    int64
+	EndedAtMs      int64
 	DeviceID       *int64
 	IsUnattended   int64
 }
@@ -577,8 +577,8 @@ func (q *Queries) ListPlaySpansOfFile(ctx context.Context, arg ListPlaySpansOfFi
 		if err := rows.Scan(
 			&i.FromPositionMs,
 			&i.ToPositionMs,
-			&i.StartedAt,
-			&i.EndedAt,
+			&i.StartedAtMs,
+			&i.EndedAtMs,
 			&i.DeviceID,
 			&i.IsUnattended,
 		); err != nil {
@@ -596,7 +596,7 @@ func (q *Queries) ListPlaySpansOfFile(ctx context.Context, arg ListPlaySpansOfFi
 }
 
 const listRecentPlayPositions = `-- name: ListRecentPlayPositions :many
-SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
+SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at_ms,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
   CAST((
@@ -604,15 +604,15 @@ SELECT play_position.file_id, play_position.position_ms, play_position.position_
     WHERE version_library.version_id = version.id AND version_library.file_id = own.file_id
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
-    ORDER BY place.id <> place.file_id, place.first_seen_at, place.id LIMIT 1) AS TEXT) AS path,
-  work.id AS work_id, work.kind, item.year, item_text.name, item_hidden.hidden_at, work_watched.marked_at,
-  work_watched.watched_at
+    ORDER BY place.id <> place.file_id, place.first_seen_at_ms, place.id LIMIT 1) AS TEXT) AS path,
+  work.id AS work_id, work.kind, item.year, item_text.name, item_hidden.hidden_at_ms, work_watched.marked_at_ms,
+  work_watched.watched_at_ms
 FROM play_position
 JOIN file_place AS own ON own.file_id = play_position.file_id
 JOIN file_filing ON file_filing.file_id = own.file_id
-JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 JOIN work ON work.id = version.work_id AND work.kind IN ('movie', 'episode', 'other')
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN item_hidden ON item_hidden.user_id = play_position.user_id AND item_hidden.item_id = work.id
 LEFT JOIN work_watched ON work_watched.user_id = play_position.user_id AND work_watched.work_id = work.id
@@ -623,7 +623,7 @@ WHERE play_position.user_id = ?3
       AND version_library.file_id = own.file_id
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))))
-ORDER BY play_position.position_read_at DESC
+ORDER BY play_position.position_read_at_ms DESC
 LIMIT ?5
 `
 
@@ -636,18 +636,18 @@ type ListRecentPlayPositionsParams struct {
 }
 
 type ListRecentPlayPositionsRow struct {
-	FileID         int64
-	PositionMs     int64
-	PositionReadAt int64
-	DurationMs     int64
-	Path           string
-	WorkID         int64
-	Kind           string
-	Year           *int64
-	Name           *string
-	HiddenAt       *int64
-	MarkedAt       *int64
-	WatchedAt      *int64
+	FileID           int64
+	PositionMs       int64
+	PositionReadAtMs int64
+	DurationMs       int64
+	Path             string
+	WorkID           int64
+	Kind             string
+	Year             *int64
+	Name             *string
+	HiddenAtMs       *int64
+	MarkedAtMs       *int64
+	WatchedAtMs      *int64
 }
 
 // A person's positions in live files of live films, episodes and other videos (D349), most recent
@@ -678,16 +678,16 @@ func (q *Queries) ListRecentPlayPositions(ctx context.Context, arg ListRecentPla
 		if err := rows.Scan(
 			&i.FileID,
 			&i.PositionMs,
-			&i.PositionReadAt,
+			&i.PositionReadAtMs,
 			&i.DurationMs,
 			&i.Path,
 			&i.WorkID,
 			&i.Kind,
 			&i.Year,
 			&i.Name,
-			&i.HiddenAt,
-			&i.MarkedAt,
-			&i.WatchedAt,
+			&i.HiddenAtMs,
+			&i.MarkedAtMs,
+			&i.WatchedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -707,9 +707,9 @@ SELECT DISTINCT play_position.file_id, work.id AS work_id
 FROM play_position
 JOIN file_place AS own ON own.file_id = play_position.file_id
 JOIN file_filing ON file_filing.file_id = own.file_id
-JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 JOIN work ON work.id = version.work_id AND work.kind IN ('movie', 'episode', 'other')
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 ORDER BY play_position.file_id
 `
 
@@ -745,15 +745,15 @@ func (q *Queries) ListWatchedLiveFiles(ctx context.Context) ([]ListWatchedLiveFi
 }
 
 const listWatchedToCarry = `-- name: ListWatchedToCarry :many
-SELECT old_watched.user_id, new_version.work_id, CAST(max(old_watched.watched_at) AS INTEGER) AS watched_at
+SELECT old_watched.user_id, new_version.work_id, CAST(max(old_watched.watched_at_ms) AS INTEGER) AS watched_at_ms
 FROM work_watched AS old_watched
 CROSS JOIN version AS old_version ON old_version.work_id = old_watched.work_id
 CROSS JOIN file_filing AS old_filing ON old_filing.version_id = old_version.id
 CROSS JOIN file_filing AS new_filing ON new_filing.file_id = old_filing.file_id
   AND new_filing.library_kind <> old_filing.library_kind AND new_filing.version_id IS NOT NULL
-CROSS JOIN version AS new_version ON new_version.id = new_filing.version_id AND new_version.removed_at IS NULL
+CROSS JOIN version AS new_version ON new_version.id = new_filing.version_id AND new_version.removed_at_ms IS NULL
 CROSS JOIN work AS new_work ON new_work.id = new_version.work_id AND new_work.kind IN ('movie', 'episode', 'other')
-WHERE old_watched.watched_at IS NOT NULL
+WHERE old_watched.watched_at_ms IS NOT NULL
   AND EXISTS (
     SELECT 1 FROM version_library AS here
     WHERE here.library_id = ?1 AND here.version_id = new_filing.version_id
@@ -769,9 +769,9 @@ ORDER BY old_watched.user_id, new_version.work_id
 `
 
 type ListWatchedToCarryRow struct {
-	UserID    int64
-	WorkID    int64
-	WatchedAt int64
+	UserID      int64
+	WorkID      int64
+	WatchedAtMs int64
 }
 
 // What each person watched of a file whose item of one kind no library of that kind owns any more,
@@ -789,7 +789,7 @@ func (q *Queries) ListWatchedToCarry(ctx context.Context, libraryID int64) ([]Li
 	items := []ListWatchedToCarryRow{}
 	for rows.Next() {
 		var i ListWatchedToCarryRow
-		if err := rows.Scan(&i.UserID, &i.WorkID, &i.WatchedAt); err != nil {
+		if err := rows.Scan(&i.UserID, &i.WorkID, &i.WatchedAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -804,25 +804,25 @@ func (q *Queries) ListWatchedToCarry(ctx context.Context, libraryID int64) ([]Li
 }
 
 const listWorkFilePlayPositions = `-- name: ListWorkFilePlayPositions :many
-SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
+SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at_ms,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = play_position.file_id), 0)
     AS INTEGER) AS duration_ms,
   CAST(coalesce((
-    SELECT max(work_watched.marked_at) FROM file_filing AS filed
+    SELECT max(work_watched.marked_at_ms) FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
       AND work_watched.work_id = filed_version.work_id
-    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at_ms,
   CAST(EXISTS (
     SELECT 1 FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
-      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at_ms IS NOT NULL
     WHERE filed.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
 FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN play_position ON play_position.user_id = ?1 AND play_position.file_id = file_filing.file_id
-WHERE version.work_id = ?2 AND version.removed_at IS NULL
+WHERE version.work_id = ?2 AND version.removed_at_ms IS NULL
 `
 
 type ListWorkFilePlayPositionsParams struct {
@@ -831,12 +831,12 @@ type ListWorkFilePlayPositionsParams struct {
 }
 
 type ListWorkFilePlayPositionsRow struct {
-	FileID         int64
-	PositionMs     int64
-	PositionReadAt int64
-	DurationMs     int64
-	MarkedAt       int64
-	IsTitleWatched int64
+	FileID           int64
+	PositionMs       int64
+	PositionReadAtMs int64
+	DurationMs       int64
+	MarkedAtMs       int64
+	IsTitleWatched   int64
 }
 
 // A person's positions in a title's files, each with its file's length where its probe knows it and
@@ -855,9 +855,9 @@ func (q *Queries) ListWorkFilePlayPositions(ctx context.Context, arg ListWorkFil
 		if err := rows.Scan(
 			&i.FileID,
 			&i.PositionMs,
-			&i.PositionReadAt,
+			&i.PositionReadAtMs,
 			&i.DurationMs,
-			&i.MarkedAt,
+			&i.MarkedAtMs,
 			&i.IsTitleWatched,
 		); err != nil {
 			return nil, err
@@ -874,18 +874,18 @@ func (q *Queries) ListWorkFilePlayPositions(ctx context.Context, arg ListWorkFil
 }
 
 const listWorksPlayPositions = `-- name: ListWorksPlayPositions :many
-SELECT version.work_id, play_position.file_id, play_position.position_ms, play_position.position_read_at,
+SELECT version.work_id, play_position.file_id, play_position.position_ms, play_position.position_read_at_ms,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
-  item_hidden.hidden_at, work_watched.marked_at, work_watched.watched_at
+  item_hidden.hidden_at_ms, work_watched.marked_at_ms, work_watched.watched_at_ms
 FROM json_each(CAST(?1 AS TEXT)) AS listed
-CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
+CROSS JOIN version ON version.work_id = listed.value AND version.removed_at_ms IS NULL
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 CROSS JOIN play_position ON play_position.user_id = ?2 AND play_position.file_id = own.file_id
 LEFT JOIN item_hidden ON item_hidden.user_id = play_position.user_id AND item_hidden.item_id = version.work_id
 LEFT JOIN work_watched ON work_watched.user_id = play_position.user_id AND work_watched.work_id = version.work_id
-ORDER BY play_position.position_read_at DESC
+ORDER BY play_position.position_read_at_ms DESC
 `
 
 type ListWorksPlayPositionsParams struct {
@@ -894,14 +894,14 @@ type ListWorksPlayPositionsParams struct {
 }
 
 type ListWorksPlayPositionsRow struct {
-	WorkID         int64
-	FileID         int64
-	PositionMs     int64
-	PositionReadAt int64
-	DurationMs     int64
-	HiddenAt       *int64
-	MarkedAt       *int64
-	WatchedAt      *int64
+	WorkID           int64
+	FileID           int64
+	PositionMs       int64
+	PositionReadAtMs int64
+	DurationMs       int64
+	HiddenAtMs       *int64
+	MarkedAtMs       *int64
+	WatchedAtMs      *int64
 }
 
 // A person's positions in the live files of some titles, most recent watching first, with each
@@ -922,11 +922,11 @@ func (q *Queries) ListWorksPlayPositions(ctx context.Context, arg ListWorksPlayP
 			&i.WorkID,
 			&i.FileID,
 			&i.PositionMs,
-			&i.PositionReadAt,
+			&i.PositionReadAtMs,
 			&i.DurationMs,
-			&i.HiddenAt,
-			&i.MarkedAt,
-			&i.WatchedAt,
+			&i.HiddenAtMs,
+			&i.MarkedAtMs,
+			&i.WatchedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -942,7 +942,7 @@ func (q *Queries) ListWorksPlayPositions(ctx context.Context, arg ListWorksPlayP
 }
 
 const listWorksWatched = `-- name: ListWorksWatched :many
-SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at
+SELECT work_watched.work_id, work_watched.watched_at_ms, work_watched.marked_at_ms
 FROM json_each(CAST(?1 AS TEXT)) AS listed
 CROSS JOIN work_watched ON work_watched.user_id = ?2 AND work_watched.work_id = listed.value
 ORDER BY work_watched.work_id
@@ -954,9 +954,9 @@ type ListWorksWatchedParams struct {
 }
 
 type ListWorksWatchedRow struct {
-	WorkID    int64
-	WatchedAt *int64
-	MarkedAt  *int64
+	WorkID      int64
+	WatchedAtMs *int64
+	MarkedAtMs  *int64
 }
 
 // A person's marks of some titles, those that have one: when each became watched, NULL while it is
@@ -970,7 +970,7 @@ func (q *Queries) ListWorksWatched(ctx context.Context, arg ListWorksWatchedPara
 	items := []ListWorksWatchedRow{}
 	for rows.Next() {
 		var i ListWorksWatchedRow
-		if err := rows.Scan(&i.WorkID, &i.WatchedAt, &i.MarkedAt); err != nil {
+		if err := rows.Scan(&i.WorkID, &i.WatchedAtMs, &i.MarkedAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -985,27 +985,27 @@ func (q *Queries) ListWorksWatched(ctx context.Context, arg ListWorksWatchedPara
 }
 
 const markWatchedByPlay = `-- name: MarkWatchedByPlay :many
-INSERT INTO work_watched (user_id, work_id, watched_at)
+INSERT INTO work_watched (user_id, work_id, watched_at_ms)
 SELECT DISTINCT CAST(?1 AS INTEGER), version.work_id, CAST(?2 AS INTEGER)
 FROM file_filing
-CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 CROSS JOIN work ON work.id = version.work_id AND work.kind IN ('movie', 'episode', 'other')
 WHERE file_filing.file_id = ?3
   -- Once a playback: not a title that gained a play since this playback started.
   AND NOT EXISTS (
     SELECT 1 FROM live_work_play AS counted
     WHERE counted.user_id = ?1 AND counted.work_id = version.work_id AND counted.how != 'trakt'
-      AND counted.played_at >= CAST(?4 AS INTEGER))
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = coalesce(work_watched.watched_at, excluded.watched_at)
-WHERE work_watched.marked_at IS NULL OR work_watched.marked_at < excluded.watched_at
+      AND counted.played_at_ms >= CAST(?4 AS INTEGER))
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at_ms = coalesce(work_watched.watched_at_ms, excluded.watched_at_ms)
+WHERE work_watched.marked_at_ms IS NULL OR work_watched.marked_at_ms < excluded.watched_at_ms
 RETURNING work_id
 `
 
 type MarkWatchedByPlayParams struct {
-	UserID            int64
-	WatchedAt         int64
-	FileID            int64
-	PlaybackStartedAt int64
+	UserID              int64
+	WatchedAtMs         int64
+	FileID              int64
+	PlaybackStartedAtMs int64
 }
 
 // A person played a file to its finish (D370 section 1): each film, episode or other video it is filed
@@ -1018,9 +1018,9 @@ type MarkWatchedByPlayParams struct {
 func (q *Queries) MarkWatchedByPlay(ctx context.Context, arg MarkWatchedByPlayParams) ([]int64, error) {
 	rows, err := q.db.QueryContext(ctx, markWatchedByPlay,
 		arg.UserID,
-		arg.WatchedAt,
+		arg.WatchedAtMs,
 		arg.FileID,
-		arg.PlaybackStartedAt,
+		arg.PlaybackStartedAtMs,
 	)
 	if err != nil {
 		return nil, err
@@ -1044,18 +1044,18 @@ func (q *Queries) MarkWatchedByPlay(ctx context.Context, arg MarkWatchedByPlayPa
 }
 
 const markWorksUnwatched = `-- name: MarkWorksUnwatched :exec
-INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
+INSERT INTO work_watched (user_id, work_id, watched_at_ms, marked_at_ms)
 SELECT CAST(?1 AS INTEGER), work.id, NULL, CAST(?2 AS INTEGER)
 FROM json_each(CAST(?3 AS TEXT)) AS marked
 CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
 WHERE true
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = NULL, marked_at = excluded.marked_at
-WHERE work_watched.watched_at IS NOT NULL OR work_watched.marked_at IS NOT excluded.marked_at
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at_ms = NULL, marked_at_ms = excluded.marked_at_ms
+WHERE work_watched.watched_at_ms IS NOT NULL OR work_watched.marked_at_ms IS NOT excluded.marked_at_ms
 `
 
 type MarkWorksUnwatchedParams struct {
 	UserID      int64
-	MarkedAt    int64
+	MarkedAtMs  int64
 	WorkIdsJSON string
 }
 
@@ -1064,25 +1064,25 @@ type MarkWorksUnwatchedParams struct {
 // (RetireWorkPlaysOfWorks).
 // Only when it changes something (D303, DL9).
 func (q *Queries) MarkWorksUnwatched(ctx context.Context, arg MarkWorksUnwatchedParams) error {
-	_, err := q.db.ExecContext(ctx, markWorksUnwatched, arg.UserID, arg.MarkedAt, arg.WorkIdsJSON)
+	_, err := q.db.ExecContext(ctx, markWorksUnwatched, arg.UserID, arg.MarkedAtMs, arg.WorkIdsJSON)
 	return err
 }
 
 const markWorksWatched = `-- name: MarkWorksWatched :exec
-INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
+INSERT INTO work_watched (user_id, work_id, watched_at_ms, marked_at_ms)
 SELECT CAST(?1 AS INTEGER), work.id, CAST(?2 AS INTEGER),
   CAST(?2 AS INTEGER)
 FROM json_each(CAST(?3 AS TEXT)) AS marked
 CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
 WHERE true
 ON CONFLICT (user_id, work_id) DO UPDATE SET
-  watched_at = coalesce(work_watched.watched_at, excluded.watched_at), marked_at = excluded.marked_at
-WHERE work_watched.watched_at IS NULL OR work_watched.marked_at IS NOT excluded.marked_at
+  watched_at_ms = coalesce(work_watched.watched_at_ms, excluded.watched_at_ms), marked_at_ms = excluded.marked_at_ms
+WHERE work_watched.watched_at_ms IS NULL OR work_watched.marked_at_ms IS NOT excluded.marked_at_ms
 `
 
 type MarkWorksWatchedParams struct {
 	UserID      int64
-	MarkedAt    int64
+	MarkedAtMs  int64
 	WorkIdsJSON string
 }
 
@@ -1091,7 +1091,7 @@ type MarkWorksWatchedParams struct {
 // are the caller's (InsertHandPlays).
 // Only when it changes something (D303, DL9).
 func (q *Queries) MarkWorksWatched(ctx context.Context, arg MarkWorksWatchedParams) error {
-	_, err := q.db.ExecContext(ctx, markWorksWatched, arg.UserID, arg.MarkedAt, arg.WorkIdsJSON)
+	_, err := q.db.ExecContext(ctx, markWorksWatched, arg.UserID, arg.MarkedAtMs, arg.WorkIdsJSON)
 	return err
 }
 
@@ -1110,23 +1110,23 @@ func (q *Queries) MovePlayEventsToFile(ctx context.Context, arg MovePlayEventsTo
 }
 
 const movePlayPosition = `-- name: MovePlayPosition :exec
-INSERT INTO play_position (user_id, file_id, position_ms, report_seq, device_id, updated_at, position_read_at)
+INSERT INTO play_position (user_id, file_id, position_ms, report_seq, device_id, updated_at_ms, position_read_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7)
 ON CONFLICT (user_id, file_id) DO UPDATE SET
   position_ms = excluded.position_ms, report_seq = excluded.report_seq, device_id = excluded.device_id,
-  updated_at = excluded.updated_at, position_read_at = excluded.position_read_at
-WHERE excluded.position_read_at > play_position.position_read_at
+  updated_at_ms = excluded.updated_at_ms, position_read_at_ms = excluded.position_read_at_ms
+WHERE excluded.position_read_at_ms > play_position.position_read_at_ms
 `
 
 type MovePlayPositionParams struct {
-	UserID         int64
-	FileID         int64
-	PositionMs     int64
-	ReportSeq      int64
-	DeviceID       *int64
-	UpdatedAt      int64
-	PositionReadAt int64
+	UserID           int64
+	FileID           int64
+	PositionMs       int64
+	ReportSeq        int64
+	DeviceID         *int64
+	UpdatedAtMs      int64
+	PositionReadAtMs int64
 }
 
 // The guard: a report moves the position only when the watching it describes is later than the
@@ -1138,20 +1138,20 @@ func (q *Queries) MovePlayPosition(ctx context.Context, arg MovePlayPositionPara
 		arg.PositionMs,
 		arg.ReportSeq,
 		arg.DeviceID,
-		arg.UpdatedAt,
-		arg.PositionReadAt,
+		arg.UpdatedAtMs,
+		arg.PositionReadAtMs,
 	)
 	return err
 }
 
 const movePlayPositionsToFile = `-- name: MovePlayPositionsToFile :exec
 
-INSERT INTO play_position (user_id, file_id, position_ms, report_seq, device_id, updated_at, position_read_at)
-SELECT user_id, ?1, position_ms, report_seq, device_id, updated_at, position_read_at
+INSERT INTO play_position (user_id, file_id, position_ms, report_seq, device_id, updated_at_ms, position_read_at_ms)
+SELECT user_id, ?1, position_ms, report_seq, device_id, updated_at_ms, position_read_at_ms
 FROM play_position WHERE play_position.file_id = ?2
 ON CONFLICT (user_id, file_id) DO UPDATE SET position_ms = excluded.position_ms, report_seq = excluded.report_seq,
-  device_id = excluded.device_id, updated_at = excluded.updated_at, position_read_at = excluded.position_read_at
-WHERE excluded.position_read_at > play_position.position_read_at
+  device_id = excluded.device_id, updated_at_ms = excluded.updated_at_ms, position_read_at_ms = excluded.position_read_at_ms
+WHERE excluded.position_read_at_ms > play_position.position_read_at_ms
 `
 
 type MovePlayPositionsToFileParams struct {
@@ -1183,12 +1183,12 @@ func (q *Queries) MovePlaySpansToFile(ctx context.Context, arg MovePlaySpansToFi
 
 const moveProgressHidesToItem = `-- name: MoveProgressHidesToItem :exec
 
-INSERT INTO item_hidden (user_id, item_id, hidden_at)
-SELECT hidden.user_id, ?1, hidden.hidden_at
+INSERT INTO item_hidden (user_id, item_id, hidden_at_ms)
+SELECT hidden.user_id, ?1, hidden.hidden_at_ms
 FROM user CROSS JOIN item_hidden AS hidden ON hidden.user_id = user.id AND hidden.item_id = ?2
 WHERE true
-ON CONFLICT (user_id, item_id) DO UPDATE SET hidden_at = excluded.hidden_at
-WHERE excluded.hidden_at > item_hidden.hidden_at
+ON CONFLICT (user_id, item_id) DO UPDATE SET hidden_at_ms = excluded.hidden_at_ms
+WHERE excluded.hidden_at_ms > item_hidden.hidden_at_ms
 `
 
 type MoveProgressHidesToItemParams struct {
@@ -1206,14 +1206,14 @@ func (q *Queries) MoveProgressHidesToItem(ctx context.Context, arg MoveProgressH
 }
 
 const restoreWorksWatched = `-- name: RestoreWorksWatched :exec
-INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
+INSERT INTO work_watched (user_id, work_id, watched_at_ms, marked_at_ms)
 SELECT CAST(?1 AS INTEGER), work.id, json_extract(restored.value, '$[1]'),
   json_extract(restored.value, '$[2]')
 FROM json_each(CAST(?2 AS TEXT)) AS restored
 CROSS JOIN work ON work.id = json_extract(restored.value, '$[0]') AND work.kind IN ('movie', 'episode', 'other')
 WHERE json_extract(restored.value, '$[1]') IS NOT NULL OR json_extract(restored.value, '$[2]') IS NOT NULL
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at, marked_at = excluded.marked_at
-WHERE (work_watched.watched_at, work_watched.marked_at) IS NOT (excluded.watched_at, excluded.marked_at)
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at_ms = excluded.watched_at_ms, marked_at_ms = excluded.marked_at_ms
+WHERE (work_watched.watched_at_ms, work_watched.marked_at_ms) IS NOT (excluded.watched_at_ms, excluded.marked_at_ms)
 `
 
 type RestoreWorksWatchedParams struct {
@@ -1222,7 +1222,7 @@ type RestoreWorksWatchedParams struct {
 }
 
 // An undo puts titles' marks back as they were before a mark by hand (D370 section 4): each named
-// [title id, watched_at, marked_at], one of the two times at least. Its plays are the caller's.
+// [title id, watched_at_ms, marked_at_ms], one of the two times at least. Its plays are the caller's.
 // Only when it changes something (D303, DL9).
 func (q *Queries) RestoreWorksWatched(ctx context.Context, arg RestoreWorksWatchedParams) error {
 	_, err := q.db.ExecContext(ctx, restoreWorksWatched, arg.UserID, arg.StatesJSON)

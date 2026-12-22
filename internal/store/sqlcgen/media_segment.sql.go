@@ -73,7 +73,7 @@ func (q *Queries) DeleteSegmentsOfPurgedFiles(ctx context.Context, fileIdsJson s
 }
 
 const insertDetectedSegmentsMissing = `-- name: InsertDetectedSegmentsMissing :exec
-INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence)
+INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share)
 SELECT ?1, json_extract(found.value, '$.type'), json_extract(found.value, '$.startMs'),
   json_extract(found.value, '$.endMs'), ?2, ?3
 FROM json_each(CAST(?4 AS TEXT)) AS found
@@ -86,10 +86,10 @@ WHERE NOT EXISTS (
 `
 
 type InsertDetectedSegmentsMissingParams struct {
-	FileID     int64
-	Provider   string
-	Confidence float64
-	Found      string
+	FileID          int64
+	Provider        string
+	ConfidenceShare float64
+	Found           string
 }
 
 // What a detector finds of a file that it has not kept already, so a file read again unchanged
@@ -98,25 +98,25 @@ func (q *Queries) InsertDetectedSegmentsMissing(ctx context.Context, arg InsertD
 	_, err := q.db.ExecContext(ctx, insertDetectedSegmentsMissing,
 		arg.FileID,
 		arg.Provider,
-		arg.Confidence,
+		arg.ConfidenceShare,
 		arg.Found,
 	)
 	return err
 }
 
 const insertSegment = `-- name: InsertSegment :exec
-INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence)
+INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6)
 `
 
 type InsertSegmentParams struct {
-	FileID     int64
-	Type       string
-	StartMs    int64
-	EndMs      int64
-	Provider   string
-	Confidence float64
+	FileID          int64
+	Type            string
+	StartMs         int64
+	EndMs           int64
+	Provider        string
+	ConfidenceShare float64
 }
 
 // One segment of a file, as a detector found it, with how sure it is.
@@ -127,7 +127,7 @@ func (q *Queries) InsertSegment(ctx context.Context, arg InsertSegmentParams) er
 		arg.StartMs,
 		arg.EndMs,
 		arg.Provider,
-		arg.Confidence,
+		arg.ConfidenceShare,
 	)
 	return err
 }

@@ -33,7 +33,7 @@ func TestTakeListing_UnderADirectoryChangedWhileListedAFileIsRemovedOnlyByAStabl
 	missing := world.liveFilesByPath()[root+"/Show/Season 1/b.mkv"]
 	filingsOf := func() []string {
 		return storetest.QueryRaw(t, world.database.Path(),
-			"SELECT place.filing FROM place WHERE place.id = "+itoa(missing.ID))
+			"SELECT place.read_outcome FROM place WHERE place.id = "+itoa(missing.ID))
 	}
 	filedBefore := filingsOf()
 	listing := []nodeproto.ScanRecord{

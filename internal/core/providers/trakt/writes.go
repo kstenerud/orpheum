@@ -125,13 +125,13 @@ func (links *Links) tryAdd(
 ) (Scrobbled, error) {
 	if write.Via == playback.TraktViaScrobble && write.IsUncertain == 0 {
 		progress := stopProgressLeast
-		if write.Progress != nil {
-			progress = *write.Progress
+		if write.ProgressPercent != nil {
+			progress = *write.ProgressPercent
 		}
 		return links.client.Scrobble(ctx, access, ScrobbleStop, title, progress)
 	}
 	added, err := links.client.AddToHistory(ctx, access,
-		[]HistoryAdd{{Title: title, WatchedAt: time.UnixMilli(write.PlayedAt)}})
+		[]HistoryAdd{{Title: title, WatchedAt: time.UnixMilli(write.PlayedAtMs)}})
 	if err == nil && len(added.NotFound) > 0 {
 		err = errNotAtTrakt
 	}
@@ -382,7 +382,7 @@ func (links *Links) titleAtTrakt(
 	err = links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertTraktWork(ctx, sqlcgen.UpsertTraktWorkParams{
 			UserID: userID, WorkID: write.WorkID, TraktItemID: kept.TraktItemID, Line: kept.Line,
-			SentTraktAt: kept.SentTraktAt, IsRefused: kept.IsRefused,
+			SentTraktAtMs: kept.SentTraktAtMs, IsRefused: kept.IsRefused,
 		})
 	})
 	if err != nil {
@@ -456,7 +456,7 @@ func (links *Links) refuseTitle(ctx context.Context, userID, titleID int64) {
 		}
 		err = queries.UpsertTraktWork(ctx, sqlcgen.UpsertTraktWorkParams{
 			UserID: userID, WorkID: titleID, TraktItemID: kept.TraktItemID, Line: kept.Line,
-			SentTraktAt: kept.SentTraktAt, IsRefused: 1,
+			SentTraktAtMs: kept.SentTraktAtMs, IsRefused: 1,
 		})
 		if err != nil {
 			return fmt.Errorf("keep title %d as refused at Trakt: %w", titleID, err)

@@ -162,7 +162,7 @@ SELECT item.id AS sequence_id, ordering.name, ordering.provider, ordering.source
 FROM item
 CROSS JOIN sequence ON sequence.id = item.id -- the library's series first, by their filing library
 JOIN ordering ON ordering.id = sequence.files_ordering_id
-WHERE item.filing_library_id = ?1 AND item.kind = 'series' AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.kind = 'series' AND item.removed_at_ms IS NULL
 ORDER BY item.id
 `
 
@@ -206,7 +206,7 @@ func (q *Queries) ListLibrarySeriesFilesOrderings(ctx context.Context, libraryID
 const listLibrarySeriesWithFetchedGroups = `-- name: ListLibrarySeriesWithFetchedGroups :many
 SELECT item.id AS sequence_id
 FROM item
-WHERE item.filing_library_id = ?1 AND item.kind = 'series' AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.kind = 'series' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM ordering
     JOIN provider_response ON provider_response.item_id = ordering.sequence_id
@@ -382,7 +382,7 @@ const listSeriesEpisodeSourceIDs = `-- name: ListSeriesEpisodeSourceIDs :many
 SELECT work.id AS work_id, CAST(item.followed_source_id AS TEXT) AS followed_source_id
 FROM series_member
 JOIN work ON work.id = series_member.member_work
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 WHERE series_member.sequence_id = ?1 AND item.followed_source = ?2
   AND item.followed_source_id IS NOT NULL
 ORDER BY work.id
@@ -436,7 +436,7 @@ SELECT sequence.id, CAST(EXISTS (
       )
   ) AS INTEGER) AS is_chosen
 FROM sequence
-JOIN item ON item.id = sequence.id AND item.removed_at IS NULL
+JOIN item ON item.id = sequence.id AND item.removed_at_ms IS NULL
 WHERE sequence.kind = 'series' AND item.followed_source = ?2
   AND item.followed_source_id IS NOT NULL
   AND item.identification_state IN ('identified', 'confirmed')

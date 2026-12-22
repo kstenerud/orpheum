@@ -39,13 +39,13 @@ func TestNeedsAttention_CountsTheFoldersAndDisksOffline(t *testing.T) {
 		t.Errorf("with nothing offline: %+v, want nothing counted", nothing)
 	}
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 9000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'unread')`,
 		`INSERT INTO root_mount (node_id, root_path, mount_path, filesystem_device, is_present)
 		 VALUES (1, '/media', '/media/disk1', 21, 0)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media/disk1', '/media', 3000, 'missing')`)
 	if offline := counts().Body; offline.RootCount != 1 || offline.DiskCount != 1 {
 		t.Errorf("counts = %+v, want one folder and one disk offline", offline)
@@ -250,7 +250,7 @@ func seedTitles(t *testing.T, databasePath string, rows titleRows) {
 		works = append(works, fmt.Sprintf("(%d, '%s')", id, rows.kind))
 	}
 	storetest.ExecRaw(t, databasePath,
-		"INSERT INTO item (id, kind, filing_library_id, added_at, year, identification_state) VALUES "+
+		"INSERT INTO item (id, kind, filing_library_id, added_at_ms, year, identification_state) VALUES "+
 			strings.Join(items, ", "),
 		"INSERT INTO work (id, kind) VALUES "+strings.Join(works, ", "))
 }
@@ -313,10 +313,11 @@ func seedListedFiles(t *testing.T, harness testHarness, files []listedFile) {
 	}
 	statements := []string{
 		"INSERT INTO file (id, size_bytes, payload_hash) VALUES " + strings.Join(fileRows, ", "),
-		`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, filing, first_seen_at, last_seen_at)
+		`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, read_outcome, first_seen_at_ms,
+			last_seen_at_ms)
 		 VALUES ` + strings.Join(placeRows, ", "),
 		"INSERT INTO file_filing (file_id, library_kind, filing) VALUES " + strings.Join(filingRows, ", "),
-		"INSERT INTO version (id, work_id, created_at) VALUES " + strings.Join(versionRows, ", "),
+		"INSERT INTO version (id, work_id, created_at_ms) VALUES " + strings.Join(versionRows, ", "),
 		// SetFileVersionAndIdentifiedPath's statement, over every file at once.
 		fmt.Sprintf(`INSERT INTO file_filing (file_id, library_kind, filing, version_id, identified_from_path)
 		 SELECT place.id, '%s', 'unidentified', place.id + %d, place.path FROM place WHERE place.id BETWEEN %d AND %d

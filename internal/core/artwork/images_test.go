@@ -216,7 +216,7 @@ func TestTake_ARefusedImageBesideTheMediaIsOwedAgainOnceAScanHasSeenItsFile(t *t
 	ref := localRef(poster)
 	// The node could not read it at 2000: its disk was away, though no scan had found so yet.
 	bench.insert(t, sqlcgen.InsertArtworkParams{
-		Kind: library.ArtPoster, Source: SourceLocal, SourceRef: &ref, RefusedAt: new(int64(2000)),
+		Kind: library.ArtPoster, Source: SourceLocal, SourceRef: &ref, RefusedAtMs: new(int64(2000)),
 		Refusal: new("the node refused it: no such file"),
 	})
 	found := Found{BesideTheMedia: &LocalImages{LibraryID: libraryID, Images: []LocalImage{poster}}}
@@ -224,7 +224,7 @@ func TestTake_ARefusedImageBesideTheMediaIsOwedAgainOnceAScanHasSeenItsFile(t *t
 	if len(*queue) != 0 {
 		t.Fatalf("queued %+v; want the refusal held until a scan sees the file again", *queue)
 	}
-	storetest.ExecRaw(t, bench.database.Path(), "UPDATE place SET last_seen_at = 3000 WHERE id = 40")
+	storetest.ExecRaw(t, bench.database.Path(), "UPDATE place SET last_seen_at_ms = 3000 WHERE id = 40")
 	bench.service.Take(t.Context(), found)
 	if got := queuedRefs(t, queue)[SourceLocal]; !slices.Equal(got, []Ref{{Kind: library.ArtPoster, SourceRef: ref}}) {
 		t.Errorf("queued %+v once a scan saw the file again; want the poster asked for once more (G9)", got)
@@ -253,7 +253,7 @@ func TestRecordFailure_AnArtworkJobThatGaveUpHoldsItsImagesAsRefusedWithWhy(t *t
 		}
 	}
 	if len(rows) != 2 || len(refused) != 1 || refused[0].Kind != library.ArtBackdrop ||
-		refused[0].RefusedAt == nil || *refused[0].RefusedAt != bench.clock.Now().UnixMilli() {
+		refused[0].RefusedAtMs == nil || *refused[0].RefusedAtMs != bench.clock.Now().UnixMilli() {
 		t.Errorf("rows %+v; want the backdrop held as refused, when it was given up (D231 section 10)", rows)
 	}
 }

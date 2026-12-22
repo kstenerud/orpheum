@@ -19,7 +19,7 @@ func TestForgetText_ThrowsOutOneTracksText(t *testing.T) {
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, streamIndex := range []int64{3, 4} {
 			err := queries.KeepSubtitleText(ctx, sqlcgen.KeepSubtitleTextParams{
-				SourceHash: hash, StreamIndex: streamIndex, ASS: []byte("a"), VTT: []byte("v"), MadeAt: 1,
+				SourceHash: hash, StreamIndex: streamIndex, ASS: []byte("a"), VTT: []byte("v"), MadeAtMs: 1,
 			})
 			if err != nil {
 				return err

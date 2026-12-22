@@ -87,7 +87,7 @@ func TestTakeRealmSignIn_TakesTheOldKeyUntilThePasswordIsSeenAndThenTheNew(t *te
 	underNew := proof.RealmAsk(karlsPersonKey("a password"), "karlnas", person)
 	// Both held, as for a moment no code path leaves them: each sign-in is answered under its own key.
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		"INSERT INTO realm_key (user_id, master_realm, key, made_at) VALUES (%d, 'karlnas', X'%x', 1)", id, oldKey))
+		"INSERT INTO realm_key (user_id, master_realm, key, made_at_ms) VALUES (%d, 'karlnas', X'%x', 1)", id, oldKey))
 	for what, ask := range map[string]string{"old": underOld, "new": underNew} {
 		want := map[string][]byte{"old": oldKey, "new": karlsPersonKey("a password")}[what]
 		if key, err := fixture.service.TakeRealmSignIn(ctx, person, ask); err != nil || !bytes.Equal(key, want) {

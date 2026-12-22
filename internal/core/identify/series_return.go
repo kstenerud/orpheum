@@ -28,7 +28,7 @@ func (filer *libraryFiler) claimSeriesByProviderID(ctx context.Context, ids map[
 			return 0, fmt.Errorf("look up the series %s %s: %w", provider, providerID, err)
 		}
 		for _, row := range rows {
-			if row.FilingLibraryID != nil && *row.FilingLibraryID == filer.library.ID && row.RemovedAt == nil {
+			if row.FilingLibraryID != nil && *row.FilingLibraryID == filer.library.ID && row.RemovedAtMs == nil {
 				return row.ID, nil
 			}
 		}
@@ -93,7 +93,7 @@ func joinDeletedSeries(
 		if joinErr := joinEpisodes(ctx, queries, series.ID, row.ID, *series.FilingLibraryID, now); joinErr != nil {
 			return 0, joinErr
 		}
-		err = queries.MergeItem(ctx, sqlcgen.MergeItemParams{MergedInto: &row.ID, RemovedAt: &now, ID: series.ID})
+		err = queries.MergeItem(ctx, sqlcgen.MergeItemParams{MergedInto: &row.ID, RemovedAtMs: &now, ID: series.ID})
 		if err != nil {
 			return 0, fmt.Errorf("merge series %d into %d: %w", series.ID, row.ID, err)
 		}
@@ -176,7 +176,10 @@ func (join seriesJoin) mergeEpisode(ctx context.Context, episode, kept int64) er
 		err = join.bringBack(ctx, kept)
 	}
 	if err == nil {
-		err = join.queries.MergeItem(ctx, sqlcgen.MergeItemParams{MergedInto: &kept, RemovedAt: &join.now, ID: episode})
+		err = join.queries.MergeItem(ctx, sqlcgen.MergeItemParams{
+			MergedInto: &kept, RemovedAtMs: &join.now,
+			ID: episode,
+		})
 	}
 	if err != nil {
 		return fmt.Errorf("join episode %d to %d: %w", episode, kept, err)

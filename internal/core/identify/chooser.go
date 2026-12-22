@@ -152,8 +152,8 @@ func (chooser *Chooser) Items(
 			Year: ptr.ValueOrZero(row.Year), IdentificationState: ptr.ValueOrZero(row.IdentificationState),
 			FollowedSource:     ptr.ValueOrZero(row.FollowedSource),
 			FollowedSourceID:   ptr.ValueOrZero(row.FollowedSourceID),
-			FetchFailure:       fetchFailureOf(row.FetchFailure, row.FetchFailedAt),
-			RefreshRequestedAt: requestedAtOf(row.RefreshRequestedAt),
+			FetchFailure:       fetchFailureOf(row.FetchFailure, row.FetchFailedAtMs),
+			RefreshRequestedAt: requestedAtOf(row.RefreshRequestedAtMs),
 		})
 	}
 	for _, row := range series {
@@ -162,8 +162,8 @@ func (chooser *Chooser) Items(
 			Year: ptr.ValueOrZero(row.Year), IdentificationState: ptr.ValueOrZero(row.IdentificationState),
 			FollowedSource:     ptr.ValueOrZero(row.FollowedSource),
 			FollowedSourceID:   ptr.ValueOrZero(row.FollowedSourceID),
-			FetchFailure:       fetchFailureOf(row.FetchFailure, row.FetchFailedAt),
-			RefreshRequestedAt: requestedAtOf(row.RefreshRequestedAt),
+			FetchFailure:       fetchFailureOf(row.FetchFailure, row.FetchFailedAtMs),
+			RefreshRequestedAt: requestedAtOf(row.RefreshRequestedAtMs),
 		})
 	}
 	slices.SortStableFunc(items, func(a, b ItemSummary) int {
@@ -391,7 +391,7 @@ func (chooser *Chooser) SetOverride(ctx context.Context, itemID int64, field, va
 	err = chooser.matcher.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertOverride(ctx, sqlcgen.UpsertOverrideParams{
 			ItemID: itemID, Field: field, OverrideValue: value, SetByUserID: &setByUserID,
-			SetAt: chooser.matcher.clock.Now().UnixMilli(),
+			SetAtMs: chooser.matcher.clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {

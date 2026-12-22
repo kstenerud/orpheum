@@ -25,7 +25,7 @@ func Node(t *testing.T, database *store.Database, name string) int64 {
 	var nodeID int64
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var err error
-		nodeID, err = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{Name: name, EnrolledAt: 1})
+		nodeID, err = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{Name: name, EnrolledAtMs: 1})
 		return err
 	})
 	if err != nil {
@@ -44,7 +44,7 @@ func LibraryOn(t *testing.T, database *store.Database, nodeID int64, library Lib
 		var err error
 		libraryID, err = queries.InsertLibrary(t.Context(), sqlcgen.InsertLibraryParams{
 			Name: library.Name, Kind: library.Kind, MetadataSource: library.MetadataSource,
-			ChangeDetection: "manual", CheckEveryHours: 6, CreatedAt: 1,
+			ChangeDetection: "manual", CheckEveryHours: 6, CreatedAtMs: 1,
 		})
 		if err != nil {
 			return err

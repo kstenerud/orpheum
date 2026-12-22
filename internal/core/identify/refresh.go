@@ -310,7 +310,8 @@ func (matcher *Matcher) keepGoneCopy(ctx context.Context, libraryID *int64, gone
 func (matcher *Matcher) noteRefreshAttempt(ctx context.Context, gone goneResponsePart) error {
 	err := matcher.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.MarkProviderResponseAsked(ctx, sqlcgen.MarkProviderResponseAskedParams{
-			LastAskedAt: matcher.clock.Now().UnixMilli(), ItemID: gone.itemID, Provider: gone.provider, Part: gone.part,
+			LastAskedAtMs: matcher.clock.Now().UnixMilli(), ItemID: gone.itemID, Provider: gone.provider,
+			Part: gone.part,
 		})
 	})
 	if err != nil {
@@ -402,7 +403,7 @@ func (refresher *Refresher) Request(ctx context.Context, itemID int64) (bool, er
 			return fmt.Errorf("clear its failure: %w", clearErr)
 		}
 		requestErr := queries.RequestRefresh(ctx, sqlcgen.RequestRefreshParams{
-			ItemID: itemID, RequestedAt: refresher.clock.Now().UnixMilli(), ShouldFetchImages: 1,
+			ItemID: itemID, RequestedAtMs: refresher.clock.Now().UnixMilli(), ShouldFetchImages: 1,
 		})
 		if requestErr != nil {
 			return fmt.Errorf("keep the request: %w", requestErr)
@@ -546,7 +547,7 @@ func (refresher *Refresher) Sweep(ctx context.Context) (int, error) {
 			return queued, fmt.Errorf("list %s data due: %w", provider, err)
 		}
 		for _, item := range due {
-			if now.Before(time.UnixMilli(item.OldestAskedAt).Add(dueAfter(period, item.ItemID))) {
+			if now.Before(time.UnixMilli(item.OldestAskedAtMs).Add(dueAfter(period, item.ItemID))) {
 				continue
 			}
 			added, err := refresher.queueDue(ctx, item.ItemID, provider)

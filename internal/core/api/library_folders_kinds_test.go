@@ -50,7 +50,7 @@ func TestBrowse_EveryKindOfLibrarysFolderListsItsVideoFiles(t *testing.T) {
 	})
 	librarytest.Probe(t, harness.database, librarytest.ProbeSpec{FileID: 1, DurationMs: 600000})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, position_read_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms, position_read_at_ms)
 		 SELECT id, 1, 120000, 1, 1, 1 FROM user`)
 	for _, check := range []struct{ query, subfolders, titles, videos string }{
 		{ // a film library's top: its unmatched file by its name, before the film by its title's

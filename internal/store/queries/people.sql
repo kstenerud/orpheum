@@ -14,7 +14,7 @@ FROM item
 CROSS JOIN credit ON credit.item_id = item.id
 CROSS JOIN person ON person.id = credit.person_id
 CROSS JOIN item_text ON item_text.item_id = person.id AND item_text.is_original = 1
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL
 ORDER BY credit.item_id, credit.job, credit.ordinal;
 
 -- name: ListItemCredits :many
@@ -33,7 +33,7 @@ SELECT item_genre.item_id, item_genre.ordinal, genre.id AS genre_id, genre.name
 FROM item
 CROSS JOIN item_genre ON item_genre.item_id = item.id
 CROSS JOIN genre ON genre.id = item_genre.genre_id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL
 ORDER BY item_genre.item_id, item_genre.ordinal;
 
 -- name: ListItemGenres :many
@@ -103,17 +103,17 @@ WHERE person.id = sqlc.arg(person_id) AND EXISTS (
   CROSS JOIN item ON item.id = credit.item_id
   LEFT JOIN work ON work.id = credit.item_id
   LEFT JOIN sequence ON sequence.id = credit.item_id
-  WHERE credit.person_id = person.id AND item.removed_at IS NULL AND (
+  WHERE credit.person_id = person.id AND item.removed_at_ms IS NULL AND (
     (work.kind IN ('movie', 'other') AND EXISTS (
       SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-      WHERE version.work_id = work.id AND version.removed_at IS NULL
+      WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
         AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
           OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))))
     OR (sequence.kind = 'series' AND EXISTS (
       SELECT 1 FROM series_member
       CROSS JOIN version ON version.work_id = series_member.member_work
       CROSS JOIN version_library ON version_library.version_id = version.id
-      WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+      WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
         AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
           OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))))));
 
@@ -136,7 +136,7 @@ CROSS JOIN item_genre ON item_genre.genre_id = genre.id
 CROSS JOIN item ON item.id = item_genre.item_id
 LEFT JOIN work ON work.id = item_genre.item_id
 LEFT JOIN sequence ON sequence.id = item_genre.item_id
-WHERE item.removed_at IS NULL
+WHERE item.removed_at_ms IS NULL
   AND (genre.name, genre.id) > (CAST(sqlc.arg(after_name) AS TEXT), CAST(sqlc.arg(after_id) AS INTEGER))
   AND (work.kind IN (SELECT value FROM json_each(CAST(sqlc.arg(kinds_json) AS TEXT)))
     OR (sequence.kind = 'series'
@@ -144,14 +144,14 @@ WHERE item.removed_at IS NULL
   AND (
   (work.kind IN ('movie', 'other') AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))))
   OR (sequence.kind = 'series' AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT)))))))
 GROUP BY genre.id
@@ -167,7 +167,7 @@ SELECT item.id
 FROM item
 LEFT JOIN work ON work.id = item.id
 LEFT JOIN sequence ON sequence.id = item.id
-WHERE item.removed_at IS NULL AND (work.kind IN ('movie', 'other') OR sequence.kind = 'series')
+WHERE item.removed_at_ms IS NULL AND (work.kind IN ('movie', 'other') OR sequence.kind = 'series')
   AND (CAST(sqlc.narg(genre_id) AS INTEGER) IS NULL OR EXISTS (
     SELECT 1 FROM item_genre
     WHERE item_genre.item_id = item.id AND item_genre.genre_id = CAST(sqlc.narg(genre_id) AS INTEGER)))
@@ -181,14 +181,14 @@ WHERE item.removed_at IS NULL AND (work.kind IN ('movie', 'other') OR sequence.k
     OR (work.id IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM work_watched
       WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = work.id
-        AND work_watched.watched_at IS NOT NULL))
+        AND work_watched.watched_at_ms IS NOT NULL))
     OR (sequence.id IS NOT NULL AND EXISTS (
       SELECT 1 FROM series_member
       CROSS JOIN item AS episode ON episode.id = series_member.member_work
-      WHERE series_member.sequence_id = sequence.id AND episode.removed_at IS NULL
-        AND EXISTS (SELECT 1 FROM version WHERE version.work_id = episode.id AND version.removed_at IS NULL)
+      WHERE series_member.sequence_id = sequence.id AND episode.removed_at_ms IS NULL
+        AND EXISTS (SELECT 1 FROM version WHERE version.work_id = episode.id AND version.removed_at_ms IS NULL)
         AND NOT EXISTS (
           SELECT 1 FROM work_watched
           WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = episode.id
-            AND work_watched.watched_at IS NOT NULL))))
+            AND work_watched.watched_at_ms IS NOT NULL))))
 ORDER BY item.id;

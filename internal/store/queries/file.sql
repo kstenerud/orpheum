@@ -8,29 +8,29 @@
 -- The live libraries with a live folder at or under a scan's root on its node: those whose files its
 -- scan finds, handed on to identification. A root no library's folder is at is no scan's to store.
 SELECT DISTINCT library_root.library_id,
-  CAST(library_root.root_path = sqlc.arg(root_path) AS INTEGER) AS is_at_root
+  CAST(library_root.node_path = sqlc.arg(root_path) AS INTEGER) AS is_at_root
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.retired_at IS NULL
-  AND (library_root.root_path = sqlc.arg(root_path) OR sqlc.arg(root_path) = '/'
-    OR substr(library_root.root_path, 1, length(sqlc.arg(root_path)) + 1) = sqlc.arg(root_path) || '/')
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.retired_at_ms IS NULL
+  AND (library_root.node_path = sqlc.arg(root_path) OR sqlc.arg(root_path) = '/'
+    OR substr(library_root.node_path, 1, length(sqlc.arg(root_path)) + 1) = sqlc.arg(root_path) || '/')
 ORDER BY library_root.library_id;
 
 -- name: GetLiveFileByReportedPathRaw :one
 -- A live place by the bytes its node reported (D211), and the payload of the file there: two names
 -- that are one NFC text are two places.
-SELECT place.id, file.payload_hash, place.last_seen_at, place.filing
+SELECT place.id, file.payload_hash, place.last_seen_at_ms, place.read_outcome
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 WHERE place.node_id = sqlc.arg(node_id) AND place.reported_path_raw = sqlc.arg(reported_path_raw)
-  AND place.removed_at IS NULL;
+  AND place.removed_at_ms IS NULL;
 
 -- name: ListLiveFilesByPayloadHash :many
 -- The live places on a node holding a payload: a file's own and its copies', and a duplicate not yet
 -- confirmed one (D179, D363 section 2).
-SELECT place.id, place.path, place.reported_path_raw, place.last_seen_at
+SELECT place.id, place.path, place.reported_path_raw, place.last_seen_at_ms
 FROM file
-CROSS JOIN place ON place.file_id = file.id AND place.removed_at IS NULL
+CROSS JOIN place ON place.file_id = file.id AND place.removed_at_ms IS NULL
 WHERE place.node_id = sqlc.arg(node_id) AND file.payload_hash = sqlc.arg(payload_hash)
 ORDER BY place.id;
 
@@ -46,12 +46,12 @@ RETURNING id;
 -- name: InsertPlace :exec
 -- The place a file was first found at, its own: it has the file's id (D426 section 4).
 INSERT INTO place (
-  id, file_id, node_id, path, reported_path_raw, modified_at, filing, filing_reason, error_detail_json,
-  first_seen_at, last_seen_at, filesystem_device, inode
+  id, file_id, node_id, path, reported_path_raw, modified_at_ms, read_outcome, filing_reason, error_detail_json,
+  first_seen_at_ms, last_seen_at_ms, filesystem_device, inode
 ) VALUES (
   sqlc.arg(file_id), sqlc.arg(file_id), sqlc.arg(node_id), sqlc.arg(path), sqlc.arg(reported_path_raw),
-  sqlc.narg(modified_at), sqlc.arg(filing), sqlc.narg(filing_reason), sqlc.narg(error_detail_json),
-  sqlc.arg(seen_at), sqlc.arg(seen_at), sqlc.narg(filesystem_device), sqlc.narg(inode)
+  sqlc.narg(modified_at_ms), sqlc.arg(read_outcome), sqlc.narg(filing_reason), sqlc.narg(error_detail_json),
+  sqlc.arg(seen_at_ms), sqlc.arg(seen_at_ms), sqlc.narg(filesystem_device), sqlc.narg(inode)
 );
 
 -- name: UpdateObservedPlace :exec
@@ -60,15 +60,15 @@ INSERT INTO place (
 UPDATE place SET
   path = sqlc.arg(path),
   reported_path_raw = sqlc.arg(reported_path_raw),
-  modified_at = sqlc.arg(modified_at),
-  filing = 'read',
-  filing_reason = CASE WHEN filing IN ('skipped', 'errored') THEN sqlc.arg(unidentified_reason)
+  modified_at_ms = sqlc.arg(modified_at_ms),
+  read_outcome = 'read',
+  filing_reason = CASE WHEN read_outcome IN ('skipped', 'errored') THEN sqlc.arg(unidentified_reason)
                   ELSE filing_reason END,
   error_detail_json = NULL,
   read_failure = NULL,
   filesystem_device = sqlc.narg(filesystem_device),
   inode = sqlc.narg(inode),
-  last_seen_at = sqlc.arg(seen_at),
+  last_seen_at_ms = sqlc.arg(seen_at_ms),
   is_unconfirmed = 0
 WHERE id = sqlc.arg(id);
 
@@ -95,24 +95,24 @@ RETURNING id;
 UPDATE place SET
   path = sqlc.arg(path),
   reported_path_raw = sqlc.arg(reported_path_raw),
-  last_seen_at = sqlc.arg(seen_at)
-WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+  last_seen_at_ms = sqlc.arg(seen_at_ms)
+WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: UpdateFileFilingAndLastSeen :exec
 -- A path the node skipped or could not read: its place's filing says why, and it was seen.
 UPDATE place SET
-  filing = sqlc.arg(filing),
+  read_outcome = sqlc.arg(read_outcome),
   filing_reason = sqlc.arg(filing_reason),
   error_detail_json = sqlc.arg(error_detail_json),
-  last_seen_at = sqlc.arg(seen_at)
+  last_seen_at_ms = sqlc.arg(seen_at_ms)
 WHERE id = sqlc.arg(id);
 
 -- name: ListLiveFilesUnder :many
 -- The live places on a node under a folder: those whose reported bytes lie after the folder's path and
 -- a slash and before its path and the character after the slash (library.PathRange; D211).
-SELECT id, path, reported_path_raw, last_seen_at
+SELECT id, path, reported_path_raw, last_seen_at_ms
 FROM place
-WHERE node_id = sqlc.arg(node_id) AND removed_at IS NULL
+WHERE node_id = sqlc.arg(node_id) AND removed_at_ms IS NULL
   AND reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
 ORDER BY id;
 
@@ -121,23 +121,23 @@ ORDER BY id;
 -- never a copy's place, whose identity is its file's.
 SELECT place.id
 FROM file
-CROSS JOIN place ON place.id = file.id AND place.removed_at IS NOT NULL
+CROSS JOIN place ON place.id = file.id AND place.removed_at_ms IS NOT NULL
 WHERE place.node_id = sqlc.arg(node_id) AND file.payload_hash = sqlc.arg(payload_hash)
-ORDER BY place.removed_at DESC, place.id DESC
+ORDER BY place.removed_at_ms DESC, place.id DESC
 LIMIT 1;
 
 -- name: ReviveFile :exec
-UPDATE place SET removed_at = NULL WHERE id = ?;
+UPDATE place SET removed_at_ms = NULL WHERE id = ?;
 
 -- name: TombstoneFile :exec
 -- A place removed: a file whose own place this is is removed with it (D34, D179).
-UPDATE place SET removed_at = sqlc.arg(removed_at) WHERE id = sqlc.arg(id);
+UPDATE place SET removed_at_ms = sqlc.arg(removed_at_ms) WHERE id = sqlc.arg(id);
 -- name: UpsertRootScan :exec
-INSERT INTO root_scan (node_id, root_path, completed_at)
-VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(completed_at))
-ON CONFLICT (node_id, root_path) DO UPDATE SET completed_at = excluded.completed_at
+INSERT INTO root_scan (node_id, root_path, completed_at_ms)
+VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(completed_at_ms))
+ON CONFLICT (node_id, root_path) DO UPDATE SET completed_at_ms = excluded.completed_at_ms
 -- Only when it changes something (D303, DL9).
-WHERE (root_scan.completed_at) IS NOT (excluded.completed_at);
+WHERE (root_scan.completed_at_ms) IS NOT (excluded.completed_at_ms);
 
 -- name: DeleteStreamsOfBytesFile :exec
 DELETE FROM stream WHERE bytes_file = ?;
@@ -173,12 +173,12 @@ WHERE bytes_file = sqlc.arg(file_id) AND stream_index IS NOT NULL
 -- video, as a library's files page words it.
 SELECT place.id, CAST(place.file_id IS NOT place.id AS INTEGER) AS is_copy, place.path, place.reported_path_raw,
   file.size_bytes, file.payload_hash, file.payload_bytes,
-  CAST(CASE WHEN place.filing <> 'read' THEN place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+  CAST(CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN place.file_id IS NOT place.id THEN 'copy' ELSE 'video' END AS TEXT) AS filing,
-  place.filing_reason, place.error_detail_json, place.first_seen_at, place.last_seen_at
+  place.filing_reason, place.error_detail_json, place.first_seen_at_ms, place.last_seen_at_ms
 FROM place
 LEFT JOIN file ON file.id = place.file_id
-WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
+WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL
 ORDER BY place.path;
 
 -- name: ListStreamsOfBytesFile :many
@@ -198,8 +198,8 @@ WHERE file.id = (SELECT place.file_id FROM place WHERE place.id = sqlc.arg(place
 -- name: UpdateSidecarPlace :exec
 -- A sidecar's place observed again: read, whatever a skip or an error once filed it.
 UPDATE place SET
-  modified_at = sqlc.arg(modified_at), filing = 'read', filing_reason = sqlc.arg(filing_reason),
-  error_detail_json = NULL, read_failure = NULL, last_seen_at = sqlc.arg(seen_at), is_unconfirmed = 0
+  modified_at_ms = sqlc.arg(modified_at_ms), read_outcome = 'read', filing_reason = sqlc.arg(filing_reason),
+  error_detail_json = NULL, read_failure = NULL, last_seen_at_ms = sqlc.arg(seen_at_ms), is_unconfirmed = 0
 WHERE id = sqlc.arg(id);
 
 -- name: SetPlaceReadFailure :exec
@@ -207,7 +207,7 @@ WHERE id = sqlc.arg(id);
 -- failure is kept beside them, to be read again and shown until a read succeeds (D669 section 2).
 UPDATE place SET
   read_failure = sqlc.arg(read_failure), error_detail_json = sqlc.narg(error_detail_json),
-  last_seen_at = sqlc.arg(seen_at)
+  last_seen_at_ms = sqlc.arg(seen_at_ms)
 WHERE id = sqlc.arg(id);
 
 -- name: ListLiveFilesForAttaching :many
@@ -220,7 +220,7 @@ SELECT place.id, file.id AS file_id, place.path, place.reported_path_raw,
   file.sidecar_kind, file.payload_hash, place.attached_to_place
 FROM place
 CROSS JOIN file ON file.id = place.file_id
-WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL AND place.filing = 'read'
+WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL AND place.read_outcome = 'read'
   AND place.reported_path_raw > CAST(sqlc.arg(after) AS BLOB)
   AND place.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
 ORDER BY place.path;
@@ -245,7 +245,7 @@ SELECT file.id, place.node_id, place.path, file_probe.probe_json
 FROM file_probe
 CROSS JOIN file ON file.id = file_probe.file_id
 CROSS JOIN file_place ON file_place.file_id = file.id
-CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read' AND place.removed_at IS NULL
+CROSS JOIN place ON place.id = file_place.place_id AND place.read_outcome = 'read' AND place.removed_at_ms IS NULL
 WHERE (place.node_id = sqlc.arg(node_id) OR sqlc.arg(node_id) = 0)
   AND file.sidecar_kind IS NULL
   AND coalesce(json_extract(file_probe.probe_json, '$.version'), 0) < CAST(sqlc.arg(probe_version) AS INTEGER)
@@ -275,7 +275,7 @@ SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file_
   file.size_bytes
 FROM file
 CROSS JOIN file_place ON file_place.file_id = file.id
-CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read'
+CROSS JOIN place ON place.id = file_place.place_id AND place.read_outcome = 'read'
 LEFT JOIN file_probe ON file_probe.file_id = file.id
 WHERE file.id = ? AND file.sidecar_kind IS NULL;
 
@@ -283,22 +283,22 @@ WHERE file.id = ? AND file.sidecar_kind IS NULL;
 -- A live file's live places, its own and then its copies in the order they were found, each with
 -- the live libraries that cover it, as a JSON array, empty where none does: where it may be read, and
 -- by whom (D363 section 8).
-SELECT place.id AS place_id, place.node_id, place.path, place.reported_path_raw, place.first_seen_at,
+SELECT place.id AS place_id, place.node_id, place.path, place.reported_path_raw, place.first_seen_at_ms,
   CAST(coalesce((
     SELECT json_group_array(library_place.library_id) FROM library_place WHERE library_place.place_id = place.id
   ), '[]') AS TEXT) AS library_ids_json
 FROM place
-WHERE place.file_id = CAST(sqlc.arg(file_id) AS INTEGER) AND place.removed_at IS NULL
-ORDER BY place.id <> place.file_id, place.first_seen_at, place.id;
+WHERE place.file_id = CAST(sqlc.arg(file_id) AS INTEGER) AND place.removed_at_ms IS NULL
+ORDER BY place.id <> place.file_id, place.first_seen_at_ms, place.id;
 
 -- name: ListLiveRootPathsOnNode :many
 -- Every live library folder on a node, longest first, so the folder a path is under is the first
 -- that is a prefix of it: where the node's byte socket names a file from (D363 section 2).
-SELECT DISTINCT library_root.root_path
+SELECT DISTINCT library_root.node_path
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.retired_at IS NULL
-ORDER BY length(library_root.root_path) DESC, library_root.root_path;
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.retired_at_ms IS NULL
+ORDER BY length(library_root.node_path) DESC, library_root.node_path;
 
 -- name: ListSubtitleTracksOfVideo :many
 -- A video's subtitle tracks, its own and those of the live sidecar files attached to its place or to a
@@ -371,7 +371,7 @@ FROM file f
 CROSS JOIN file_place ON file_place.file_id = f.id
 LEFT JOIN version v ON v.id = (
   SELECT file_filing.version_id FROM file_filing
-  CROSS JOIN version AS live ON live.id = file_filing.version_id AND live.removed_at IS NULL
+  CROSS JOIN version AS live ON live.id = file_filing.version_id AND live.removed_at_ms IS NULL
   WHERE file_filing.file_id = f.id
   ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1)
 LEFT JOIN work t ON t.id = v.work_id
@@ -402,8 +402,8 @@ WHERE (file_filing.filing, file_filing.filing_reason) IS NOT (excluded.filing, e
 -- The live places under a scan's root on its node (ListLiveFilesUnder's range), with what a listing
 -- is compared with (D240 section 3): a file whose size and modified time are as stored, and which was
 -- read whole, needs nothing. The filing is ListLiveFilesByNode's word.
-SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at,
-  CAST(CASE WHEN place.filing <> 'read' THEN place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at_ms,
+  CAST(CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN place.file_id IS NOT place.id THEN 'copy' ELSE 'video' END AS TEXT) AS filing,
   file.sidecar_kind, place.filesystem_device, place.inode, place.is_unconfirmed,
   CAST(file.payload_hash IS NOT NULL AS INTEGER) AS has_payload_hash,
@@ -411,14 +411,14 @@ SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at,
   CAST(place.read_failure IS NOT NULL AS INTEGER) AS has_read_failure
 FROM place
 LEFT JOIN file ON file.id = place.file_id
-WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
+WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(sqlc.arg(after) AS BLOB)
   AND place.reported_path_raw < CAST(sqlc.arg(before) AS BLOB);
 
 -- name: SetFilesSeen :exec
 -- The places a listing found as stored: they were seen, and nothing else changed. One statement
 -- for the listing's places, not one a place (D303, DL7).
-UPDATE place SET last_seen_at = sqlc.arg(seen_at)
+UPDATE place SET last_seen_at_ms = sqlc.arg(seen_at_ms)
 WHERE id IN (SELECT value FROM json_each(CAST(sqlc.arg(ids_json) AS TEXT)));
 
 -- name: IsFileReached :one
@@ -437,13 +437,13 @@ SELECT CAST(EXISTS (
 -- the places under it, are not among them: a scan removes nothing it could not read.
 SELECT place.path
 FROM place
-WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
+WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(sqlc.arg(after) AS BLOB)
   AND place.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
-  AND place.last_seen_at < sqlc.arg(scan_started_at) AND place.filing <> 'errored'
+  AND place.last_seen_at_ms < sqlc.arg(scan_started_at_ms) AND place.read_outcome <> 'errored'
   AND NOT EXISTS (
     SELECT 1 FROM place AS unread
-    WHERE unread.filing = 'errored' AND unread.removed_at IS NULL AND unread.node_id = place.node_id
+    WHERE unread.read_outcome = 'errored' AND unread.removed_at_ms IS NULL AND unread.node_id = place.node_id
       AND substr(place.path, 1, length(unread.path) + 1) = unread.path || '/'
   )
 ORDER BY place.path;
@@ -454,22 +454,22 @@ ORDER BY place.path;
 -- the fix (D277 section 3); and the known files whose last read failed, which keep their filing, with
 -- that failure's code (D669 section 2).
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
-  place.path, place.filing_reason, place.error_detail_json, place.first_seen_at
+  place.path, place.filing_reason, place.error_detail_json, place.first_seen_at_ms
 FROM place
-JOIN node ON node.id = place.node_id AND node.removed_at IS NULL
+JOIN node ON node.id = place.node_id AND node.removed_at_ms IS NULL
 JOIN library ON library.id = (
   SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
   ORDER BY library_place.library_id LIMIT 1)
-WHERE place.filing = 'errored' AND place.removed_at IS NULL
+WHERE place.read_outcome = 'errored' AND place.removed_at_ms IS NULL
 UNION ALL
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
-  place.path, place.read_failure AS filing_reason, place.error_detail_json, place.first_seen_at
+  place.path, place.read_failure AS filing_reason, place.error_detail_json, place.first_seen_at_ms
 FROM place
-JOIN node ON node.id = place.node_id AND node.removed_at IS NULL
+JOIN node ON node.id = place.node_id AND node.removed_at_ms IS NULL
 JOIN library ON library.id = (
   SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
   ORDER BY library_place.library_id LIMIT 1)
-WHERE place.read_failure IS NOT NULL AND place.removed_at IS NULL
+WHERE place.read_failure IS NOT NULL AND place.removed_at_ms IS NULL
 -- Each half by its own index, place_errored's and place_read_failed's, never the whole table (D303).
 ORDER BY node_id, path;
 
@@ -478,12 +478,12 @@ ORDER BY node_id, path;
 -- each with no sidecar beside it and, a file's own, no other place of its file that stays, oldest
 -- first, a batch at a time. A file goes with its last place (DeletePurgedFiles).
 SELECT place.id FROM place
-WHERE place.removed_at IS NOT NULL AND place.removed_at < sqlc.arg(removed_before)
+WHERE place.removed_at_ms IS NOT NULL AND place.removed_at_ms < sqlc.arg(removed_before)
   AND NOT EXISTS (SELECT 1 FROM place AS sidecar WHERE sidecar.attached_to_place = place.id
-    AND (sidecar.removed_at IS NULL OR sidecar.removed_at >= sqlc.arg(removed_before)))
+    AND (sidecar.removed_at_ms IS NULL OR sidecar.removed_at_ms >= sqlc.arg(removed_before)))
   AND NOT EXISTS (SELECT 1 FROM place AS copy WHERE copy.file_id = place.id AND copy.id <> place.id
-    AND (copy.removed_at IS NULL OR copy.removed_at >= sqlc.arg(removed_before)))
-ORDER BY place.removed_at, place.id
+    AND (copy.removed_at_ms IS NULL OR copy.removed_at_ms >= sqlc.arg(removed_before)))
+ORDER BY place.removed_at_ms, place.id
 LIMIT sqlc.arg(max_rows);
 
 -- name: DeleteStreamsOfPurgedFiles :exec
@@ -524,55 +524,55 @@ DELETE FROM file WHERE id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids
 -- read, is settled as two files and listed no more until one changes. At most max_rows, in the order
 -- they were found.
 SELECT candidate.id, candidate.node_id, candidate.reported_path_raw, candidate_file.size_bytes,
-  candidate.modified_at,
+  candidate.modified_at_ms,
   first.id AS first_id, first.node_id AS first_node_id, first.reported_path_raw AS first_reported_path_raw,
-  first_file.size_bytes AS first_size_bytes, first.modified_at AS first_modified_at,
+  first_file.size_bytes AS first_size_bytes, first.modified_at_ms AS first_modified_at_ms,
   candidate_hash.sha256 AS candidate_sha256, candidate_hash.size_bytes AS candidate_hashed_size_bytes,
-  candidate_hash.modified_at AS candidate_hashed_modified_at, candidate_hash.failure AS candidate_failure,
+  candidate_hash.modified_at_ms AS candidate_hashed_modified_at_ms, candidate_hash.failure AS candidate_failure,
   first_hash.sha256 AS first_sha256, first_hash.size_bytes AS first_hashed_size_bytes,
-  first_hash.modified_at AS first_hashed_modified_at, first_hash.failure AS first_failure
+  first_hash.modified_at_ms AS first_hashed_modified_at_ms, first_hash.failure AS first_failure
 FROM file AS candidate_file
 CROSS JOIN place AS candidate ON candidate.id = candidate_file.id
 CROSS JOIN place AS first ON first.id = (
   SELECT earlier.id FROM file AS earlier_file
   CROSS JOIN place AS earlier ON earlier.id = earlier_file.id
   WHERE earlier_file.payload_hash = candidate_file.payload_hash AND earlier_file.sidecar_kind IS NULL
-    AND earlier.removed_at IS NULL AND earlier.filing = 'read'
-    AND (earlier.first_seen_at, earlier.id) < (candidate.first_seen_at, candidate.id)
-  ORDER BY earlier.first_seen_at, earlier.id LIMIT 1)
+    AND earlier.removed_at_ms IS NULL AND earlier.read_outcome = 'read'
+    AND (earlier.first_seen_at_ms, earlier.id) < (candidate.first_seen_at_ms, candidate.id)
+  ORDER BY earlier.first_seen_at_ms, earlier.id LIMIT 1)
 CROSS JOIN file AS first_file ON first_file.id = first.id
 LEFT JOIN whole_file_hash AS candidate_hash ON candidate_hash.file_id = candidate.id
 LEFT JOIN whole_file_hash AS first_hash ON first_hash.file_id = first.id
-WHERE candidate.removed_at IS NULL AND candidate.filing = 'read' AND candidate_file.sidecar_kind IS NULL
+WHERE candidate.removed_at_ms IS NULL AND candidate.read_outcome = 'read' AND candidate_file.sidecar_kind IS NULL
   AND candidate_file.payload_hash IS NOT NULL
   AND NOT coalesce(candidate_hash.file_id IS NOT NULL AND first_hash.file_id IS NOT NULL
     AND candidate_hash.size_bytes IS candidate_file.size_bytes
-    AND candidate_hash.modified_at IS candidate.modified_at
-    AND first_hash.size_bytes IS first_file.size_bytes AND first_hash.modified_at IS first.modified_at
+    AND candidate_hash.modified_at_ms IS candidate.modified_at_ms
+    AND first_hash.size_bytes IS first_file.size_bytes AND first_hash.modified_at_ms IS first.modified_at_ms
     AND (candidate_hash.failure IS NOT NULL OR first_hash.failure IS NOT NULL
       OR candidate_hash.sha256 IS NOT first_hash.sha256), 0)
-ORDER BY candidate.first_seen_at, candidate.id
+ORDER BY candidate.first_seen_at_ms, candidate.id
 LIMIT sqlc.arg(max_rows);
 
 -- name: UpsertWholeFileHash :exec
 -- A file's every byte hashed by its node, or why it could not be, at the size and modified time it
 -- had (D116, D363 section 2), a failure with the version it happened on (D583 section 2); written only
 -- when it changed (D303, DL9), so the time and the version kept are of the write that changed it.
-INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at, failure, failed_on_version, hashed_at)
-VALUES (sqlc.arg(file_id), sqlc.arg(sha256), sqlc.arg(size_bytes), sqlc.arg(modified_at), sqlc.arg(failure),
-  sqlc.narg(failed_on_version), sqlc.arg(hashed_at))
+INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at_ms, failure, failed_on_version, hashed_at_ms)
+VALUES (sqlc.arg(file_id), sqlc.arg(sha256), sqlc.arg(size_bytes), sqlc.arg(modified_at_ms), sqlc.arg(failure),
+  sqlc.narg(failed_on_version), sqlc.arg(hashed_at_ms))
 ON CONFLICT (file_id) DO UPDATE SET sha256 = excluded.sha256, size_bytes = excluded.size_bytes,
-  modified_at = excluded.modified_at, failure = excluded.failure, failed_on_version = excluded.failed_on_version,
-  hashed_at = excluded.hashed_at
-WHERE (whole_file_hash.sha256, whole_file_hash.size_bytes, whole_file_hash.modified_at, whole_file_hash.failure)
-  IS NOT (excluded.sha256, excluded.size_bytes, excluded.modified_at, excluded.failure);
+  modified_at_ms = excluded.modified_at_ms, failure = excluded.failure, failed_on_version = excluded.failed_on_version,
+  hashed_at_ms = excluded.hashed_at_ms
+WHERE (whole_file_hash.sha256, whole_file_hash.size_bytes, whole_file_hash.modified_at_ms, whole_file_hash.failure)
+  IS NOT (excluded.sha256, excluded.size_bytes, excluded.modified_at_ms, excluded.failure);
 
 -- name: GetFileToHashWhole :one
 -- A live video to read whole, at its own place and as it is now.
-SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file.size_bytes, place.modified_at
+SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file.size_bytes, place.modified_at_ms
 FROM file
 CROSS JOIN file_place ON file_place.file_id = file.id
-CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read'
+CROSS JOIN place ON place.id = file_place.place_id AND place.read_outcome = 'read'
 WHERE file.id = sqlc.arg(id) AND file.sidecar_kind IS NULL;
 
 -- name: MakeFileACopy :execrows
@@ -580,7 +580,7 @@ WHERE file.id = sqlc.arg(id) AND file.sidecar_kind IS NULL;
 -- that file from now on (D363 section 2), and the file it held, which no place holds then, goes
 -- (DeleteFileOfACopy).
 UPDATE place SET file_id = CAST(sqlc.arg(file_id) AS INTEGER), filing_reason = sqlc.arg(filing_reason)
-WHERE place.id = sqlc.arg(id) AND place.removed_at IS NULL AND place.filing = 'read' AND place.file_id = place.id
+WHERE place.id = sqlc.arg(id) AND place.removed_at_ms IS NULL AND place.read_outcome = 'read' AND place.file_id = place.id
   AND (SELECT file.sidecar_kind FROM file WHERE file.id = place.id) IS NULL;
 
 -- name: DeleteFileOfACopy :exec
@@ -615,19 +615,19 @@ WHERE file_filing.file_id = sqlc.arg(from_file) AND file_filing.library_kind = s
 
 -- name: ListLiveCopiesOf :many
 -- A file's live copies' places, the earliest found first: those that take its own place's when it goes.
-SELECT id, node_id, path, reported_path_raw, modified_at, filesystem_device, inode, last_seen_at, is_unconfirmed
+SELECT id, node_id, path, reported_path_raw, modified_at_ms, filesystem_device, inode, last_seen_at_ms, is_unconfirmed
 FROM place
-WHERE file_id = CAST(sqlc.arg(file_id) AS INTEGER) AND id <> CAST(sqlc.arg(file_id) AS INTEGER) AND removed_at IS NULL
-ORDER BY first_seen_at, id;
+WHERE file_id = CAST(sqlc.arg(file_id) AS INTEGER) AND id <> CAST(sqlc.arg(file_id) AS INTEGER) AND removed_at_ms IS NULL
+ORDER BY first_seen_at_ms, id;
 
 -- name: MoveFileToItsCopysPlace :exec
 -- A file whose own place went, at the place of a copy of it: its own place keeps its id, its history,
 -- its filings and its tracks, at the copy's place (D363 section 2).
 UPDATE place SET node_id = sqlc.arg(node_id), path = sqlc.arg(path), reported_path_raw = sqlc.arg(reported_path_raw),
-  modified_at = sqlc.arg(modified_at),
-  filesystem_device = sqlc.narg(filesystem_device), inode = sqlc.narg(inode), last_seen_at = sqlc.arg(last_seen_at),
+  modified_at_ms = sqlc.arg(modified_at_ms),
+  filesystem_device = sqlc.narg(filesystem_device), inode = sqlc.narg(inode), last_seen_at_ms = sqlc.arg(last_seen_at_ms),
   is_unconfirmed = sqlc.arg(is_unconfirmed)
-WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: ReattachSidecars :exec
 -- What lay beside a copy's place, beside the place that took its place.
@@ -637,7 +637,7 @@ UPDATE place SET attached_to_place = sqlc.arg(to_place) WHERE attached_to_place 
 -- The live places of some files, their own and their copies': what retiring a file or a node
 -- removes with it. The ids are a JSON array.
 SELECT id, CAST(file_id IS NOT id AS INTEGER) AS is_copy FROM place
-WHERE removed_at IS NULL AND file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
+WHERE removed_at_ms IS NULL AND file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
 ORDER BY id;
 
 -- name: ListFilesAtSeveralPlaces :many
@@ -645,11 +645,11 @@ ORDER BY id;
 -- section 8), a page at a time after a file id.
 SELECT own.id AS file_id, place.id AS place_id, place.node_id, place.path
 FROM place AS own
-CROSS JOIN place ON place.file_id = own.id AND place.removed_at IS NULL
-WHERE own.removed_at IS NULL AND own.file_id = own.id AND own.id > sqlc.arg(after_id)
+CROSS JOIN place ON place.file_id = own.id AND place.removed_at_ms IS NULL
+WHERE own.removed_at_ms IS NULL AND own.file_id = own.id AND own.id > sqlc.arg(after_id)
   AND EXISTS (SELECT 1 FROM place AS copy WHERE copy.file_id = own.id AND copy.id <> own.id
-    AND copy.removed_at IS NULL)
-ORDER BY own.id, place.id <> place.file_id, place.first_seen_at, place.id
+    AND copy.removed_at_ms IS NULL)
+ORDER BY own.id, place.id <> place.file_id, place.first_seen_at_ms, place.id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListNFOsOfFilesAtSeveralPlaces :many
@@ -657,13 +657,13 @@ LIMIT sqlc.arg(max_rows);
 -- places' NFO files disagree, which the doctor lists (D363 section 9). Read from the copies' places.
 SELECT own.id AS file_id, place.id AS place_id, place.path, nfo.id AS nfo_id, file_nfo.body
 FROM place AS own
-CROSS JOIN place ON place.file_id = own.id AND place.removed_at IS NULL
-CROSS JOIN place AS nfo ON nfo.attached_to_place = place.id AND nfo.removed_at IS NULL
+CROSS JOIN place ON place.file_id = own.id AND place.removed_at_ms IS NULL
+CROSS JOIN place AS nfo ON nfo.attached_to_place = place.id AND nfo.removed_at_ms IS NULL
 CROSS JOIN file AS nfo_file ON nfo_file.id = nfo.file_id AND nfo_file.sidecar_kind = 'nfo'
 CROSS JOIN file_nfo ON file_nfo.file_id = nfo.file_id
-WHERE own.removed_at IS NULL AND own.file_id = own.id
-  AND own.id IN (SELECT copy.file_id FROM place AS copy WHERE copy.file_id <> copy.id AND copy.removed_at IS NULL)
-ORDER BY own.id, place.id <> place.file_id, place.first_seen_at, place.id;
+WHERE own.removed_at_ms IS NULL AND own.file_id = own.id
+  AND own.id IN (SELECT copy.file_id FROM place AS copy WHERE copy.file_id <> copy.id AND copy.removed_at_ms IS NULL)
+ORDER BY own.id, place.id <> place.file_id, place.first_seen_at_ms, place.id;
 
 -- name: ForgetWholeFileHashFailuresOfFiles :execrows
 -- The whole reads that failed of the files named, a JSON array of ids: every rescan forgets them, so

@@ -60,9 +60,9 @@ LEFT JOIN repeat_measurement AS measured
     FROM repeat_measurement AS newest WHERE newest.payload_hash = f.payload_hash)
 WHERE ordering.name = 'aired' AND position.grp_id IS NOT NULL
   AND (position.grp_id = ?1 OR ?1 = 0)
-  AND episode.kind = 'episode' AND episode.removed_at IS NULL AND version.removed_at IS NULL
+  AND episode.kind = 'episode' AND episode.removed_at_ms IS NULL AND version.removed_at_ms IS NULL
   AND file_filing.filing = 'listed' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
-  AND own.removed_at IS NULL AND own.filing = 'read' AND file_probe.duration_ms > 0
+  AND own.removed_at_ms IS NULL AND own.read_outcome = 'read' AND file_probe.duration_ms > 0
   AND EXISTS (SELECT 1 FROM stream WHERE stream.video_file = f.id AND stream.kind = 'audio')
   AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
 ORDER BY position.grp_id, own.node_id, f.id
@@ -121,19 +121,19 @@ func (q *Queries) ListSeasonVideos(ctx context.Context, groupID *int64) ([]ListS
 }
 
 const upsertRepeatMeasurement = `-- name: UpsertRepeatMeasurement :exec
-INSERT INTO repeat_measurement (payload_hash, version, outcome, failure, measured_at)
+INSERT INTO repeat_measurement (payload_hash, version, outcome, failure, measured_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5)
 ON CONFLICT (payload_hash, version) DO UPDATE SET
-  outcome = excluded.outcome, failure = excluded.failure, measured_at = excluded.measured_at
+  outcome = excluded.outcome, failure = excluded.failure, measured_at_ms = excluded.measured_at_ms
 WHERE (repeat_measurement.outcome, repeat_measurement.failure) IS NOT (excluded.outcome, excluded.failure)
 `
 
 type UpsertRepeatMeasurementParams struct {
-	PayloadHash []byte
-	Version     int64
-	Outcome     string
-	Failure     *string
-	MeasuredAt  int64
+	PayloadHash  []byte
+	Version      int64
+	Outcome      string
+	Failure      *string
+	MeasuredAtMs int64
 }
 
 // A video's bytes measured at a version: what the comparison found, or FFmpeg's failure.
@@ -143,7 +143,7 @@ func (q *Queries) UpsertRepeatMeasurement(ctx context.Context, arg UpsertRepeatM
 		arg.Version,
 		arg.Outcome,
 		arg.Failure,
-		arg.MeasuredAt,
+		arg.MeasuredAtMs,
 	)
 	return err
 }

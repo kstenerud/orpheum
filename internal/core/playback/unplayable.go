@@ -25,7 +25,7 @@ func (service *Service) keepOwnPictureGivenUp(ctx context.Context, deviceID, fil
 	}
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.KeepOwnPictureGivenUp(ctx, sqlcgen.KeepOwnPictureGivenUpParams{
-			DeviceID: deviceID, FileID: fileID, GivenUpAt: service.clock.Now().UnixMilli(),
+			DeviceID: deviceID, FileID: fileID, GivenUpAtMs: service.clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {

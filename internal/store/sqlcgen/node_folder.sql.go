@@ -13,46 +13,46 @@ const getNodeFolderID = `-- name: GetNodeFolderID :one
 
 SELECT id
 FROM node_folder
-WHERE node_id = ? AND path = ?
+WHERE node_id = ? AND node_path = ?
 `
 
 type GetNodeFolderIDParams struct {
-	NodeID int64
-	Path   string
+	NodeID   int64
+	NodePath string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A folder's id, one a path on a node, never deleted nor reused (schema.md, node_folder;
 // proposals-2026-12-02 E1): what the log names a folder by at INFO and above.
 func (q *Queries) GetNodeFolderID(ctx context.Context, arg GetNodeFolderIDParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getNodeFolderID, arg.NodeID, arg.Path)
+	row := q.db.QueryRowContext(ctx, getNodeFolderID, arg.NodeID, arg.NodePath)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
 }
 
 const insertNodeFolder = `-- name: InsertNodeFolder :exec
-INSERT INTO node_folder (node_id, path)
+INSERT INTO node_folder (node_id, node_path)
 VALUES (?1, ?2)
-ON CONFLICT (node_id, path) DO NOTHING
+ON CONFLICT (node_id, node_path) DO NOTHING
 `
 
 type InsertNodeFolderParams struct {
-	NodeID int64
-	Path   string
+	NodeID   int64
+	NodePath string
 }
 
 // The first time the core meets the pair; met again, it changes nothing.
 func (q *Queries) InsertNodeFolder(ctx context.Context, arg InsertNodeFolderParams) error {
-	_, err := q.db.ExecContext(ctx, insertNodeFolder, arg.NodeID, arg.Path)
+	_, err := q.db.ExecContext(ctx, insertNodeFolder, arg.NodeID, arg.NodePath)
 	return err
 }
 
 const listNodeFolders = `-- name: ListNodeFolders :many
-SELECT node_folder.id, node_folder.node_id, node.name AS node_name, node_folder.path
+SELECT node_folder.id, node_folder.node_id, node.name AS node_name, node_folder.node_path
 FROM node_folder
 JOIN node ON node.id = node_folder.node_id
-WHERE node.removed_at IS NULL
+WHERE node.removed_at_ms IS NULL
 ORDER BY node_folder.id
 `
 
@@ -60,7 +60,7 @@ type ListNodeFoldersRow struct {
 	ID       int64
 	NodeID   int64
 	NodeName string
-	Path     string
+	NodePath string
 }
 
 // Every folder of the live nodes, for a problem report's Folders section.
@@ -77,7 +77,7 @@ func (q *Queries) ListNodeFolders(ctx context.Context) ([]ListNodeFoldersRow, er
 			&i.ID,
 			&i.NodeID,
 			&i.NodeName,
-			&i.Path,
+			&i.NodePath,
 		); err != nil {
 			return nil, err
 		}
@@ -93,15 +93,15 @@ func (q *Queries) ListNodeFolders(ctx context.Context) ([]ListNodeFoldersRow, er
 }
 
 const listNodeFoldersOf = `-- name: ListNodeFoldersOf :many
-SELECT id, path
+SELECT id, node_path
 FROM node_folder
 WHERE node_id = ?
 ORDER BY id
 `
 
 type ListNodeFoldersOfRow struct {
-	ID   int64
-	Path string
+	ID       int64
+	NodePath string
 }
 
 // A node's folders, for the folders' ids the core hands it.
@@ -114,7 +114,7 @@ func (q *Queries) ListNodeFoldersOf(ctx context.Context, nodeID int64) ([]ListNo
 	items := []ListNodeFoldersOfRow{}
 	for rows.Next() {
 		var i ListNodeFoldersOfRow
-		if err := rows.Scan(&i.ID, &i.Path); err != nil {
+		if err := rows.Scan(&i.ID, &i.NodePath); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

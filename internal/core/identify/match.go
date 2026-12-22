@@ -412,7 +412,7 @@ func (matcher *Matcher) recordMatch(
 		return err
 	}
 	err = queries.UpsertProviderResponse(ctx, sqlcgen.UpsertProviderResponseParams{
-		ItemID: titleID, Provider: provider, Part: "", FetchedAt: now, BodyGzip: bodyGzip,
+		ItemID: titleID, Provider: provider, Part: "", FetchedAtMs: now, BodyGzip: bodyGzip,
 	})
 	if err != nil {
 		return fmt.Errorf("store the response: %w", err)
@@ -481,7 +481,7 @@ func joinExisting(
 		if err != nil {
 			return 0, fmt.Errorf("join title %d to %d: %w", title.ID, row.ID, err)
 		}
-		err = queries.MergeItem(ctx, sqlcgen.MergeItemParams{MergedInto: &row.ID, RemovedAt: &now, ID: title.ID})
+		err = queries.MergeItem(ctx, sqlcgen.MergeItemParams{MergedInto: &row.ID, RemovedAtMs: &now, ID: title.ID})
 		if err != nil {
 			return 0, fmt.Errorf("merge title %d into %d: %w", title.ID, row.ID, err)
 		}
@@ -536,7 +536,7 @@ func (matcher *Matcher) markGuess(ctx context.Context, provider Provider, itemID
 	}
 	err := matcher.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.MarkGuessedMatch(ctx, sqlcgen.MarkGuessedMatchParams{
-			ItemID: itemID, GuessedAt: matcher.clock.Now().UnixMilli(),
+			ItemID: itemID, GuessedAtMs: matcher.clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {
@@ -668,7 +668,7 @@ func (matcher *Matcher) Handle(ctx context.Context, job jobs.Job) error {
 	case err != nil:
 		return err
 	}
-	if err := matcher.settle(ctx, job.ItemID, request.RequestedAt); err != nil {
+	if err := matcher.settle(ctx, job.ItemID, request.RequestedAtMs); err != nil {
 		return err
 	}
 	matcher.logger.InfoContext(ctx, "matched an item",
@@ -684,7 +684,7 @@ func (matcher *Matcher) settle(ctx context.Context, itemID, readAt int64) error 
 		if err := queries.ClearFetchFailure(ctx, itemID); err != nil {
 			return fmt.Errorf("clear its failure: %w", err)
 		}
-		err := queries.SettleRefreshRequest(ctx, sqlcgen.SettleRefreshRequestParams{ItemID: itemID, ReadAt: readAt})
+		err := queries.SettleRefreshRequest(ctx, sqlcgen.SettleRefreshRequestParams{ItemID: itemID, ReadAtMs: readAt})
 		if err != nil {
 			return fmt.Errorf("answer its refresh: %w", err)
 		}
@@ -709,12 +709,12 @@ func (matcher *Matcher) RecordFailure(ctx context.Context, job jobs.Job, failure
 			return fmt.Errorf("read it: %w", err)
 		}
 		err := queries.RecordFetchFailure(ctx, sqlcgen.RecordFetchFailureParams{
-			ItemID: job.ItemID, Failure: failure, FailedAt: now,
+			ItemID: job.ItemID, Failure: failure, FailedAtMs: now,
 		})
 		if err != nil {
 			return fmt.Errorf("keep why: %w", err)
 		}
-		err = queries.SettleRefreshRequest(ctx, sqlcgen.SettleRefreshRequestParams{ItemID: job.ItemID, ReadAt: now})
+		err = queries.SettleRefreshRequest(ctx, sqlcgen.SettleRefreshRequestParams{ItemID: job.ItemID, ReadAtMs: now})
 		if err != nil {
 			return fmt.Errorf("answer its refresh: %w", err)
 		}

@@ -51,7 +51,7 @@ func (batch *ingestBatch) ingestObserved(ctx context.Context, scan *scanState, o
 		return batch.updateObservedFile(ctx, scan, existing.ID, seenFile)
 	case err == nil:
 		// A different file at the path: the old row's history stays with it (D173).
-		tombstone := sqlcgen.TombstoneFileParams{RemovedAt: &batch.nowMs, ID: existing.ID}
+		tombstone := sqlcgen.TombstoneFileParams{RemovedAtMs: &batch.nowMs, ID: existing.ID}
 		tombstoneErr := batch.queries.TombstoneFile(ctx, tombstone)
 		if tombstoneErr != nil {
 			return fmt.Errorf("tombstone the file replaced at %s: %w", seenFile.path, tombstoneErr)
@@ -79,7 +79,7 @@ func (batch *ingestBatch) fileNoPicture(ctx context.Context, scan *scanState, se
 		}))
 	switch {
 	case err == nil && existing.PayloadHash != nil && !bytes.Equal(existing.PayloadHash, seenFile.hash):
-		tombstone := sqlcgen.TombstoneFileParams{RemovedAt: &batch.nowMs, ID: existing.ID}
+		tombstone := sqlcgen.TombstoneFileParams{RemovedAtMs: &batch.nowMs, ID: existing.ID}
 		if tombstoneErr := batch.queries.TombstoneFile(ctx, tombstone); tombstoneErr != nil {
 			return fmt.Errorf("tombstone the file replaced at %s: %w", seenFile.path, tombstoneErr)
 		}
@@ -104,7 +104,7 @@ func (batch *ingestBatch) placeRead(ctx context.Context, scan *scanState, seenFi
 	// root, outside the folder a scan of a folder lists, or in a place the listing could not read,
 	// was simply not looked at, so a match there is a duplicate, never a move (D272 §9, D40).
 	unseenIndex := slices.IndexFunc(elsewhere, func(row sqlcgen.ListLiveFilesByPayloadHashRow) bool {
-		return row.LastSeenAt < scan.startedAt && scan.mayJudgeAbsent(row.ReportedPathRaw)
+		return row.LastSeenAtMs < scan.startedAt && scan.mayJudgeAbsent(row.ReportedPathRaw)
 	})
 	if unseenIndex >= 0 && len(elsewhere) == 1 {
 		move := pendingMove{seenFile: seenFile, fromFileID: elsewhere[unseenIndex].ID, unreadID: unreadID}
@@ -167,7 +167,7 @@ func (batch *ingestBatch) retireUnread(ctx context.Context, unreadID, fileID int
 	if unreadID == 0 {
 		return nil
 	}
-	tombstone := sqlcgen.TombstoneFileParams{RemovedAt: &batch.nowMs, ID: unreadID}
+	tombstone := sqlcgen.TombstoneFileParams{RemovedAtMs: &batch.nowMs, ID: unreadID}
 	if err := batch.queries.TombstoneFile(ctx, tombstone); err != nil {
 		return fmt.Errorf("retire the unread file %d: %w", unreadID, err)
 	}
@@ -235,7 +235,7 @@ func (batch *ingestBatch) insertFile(ctx context.Context, scan *scanState, seenF
 	if err == nil {
 		err = batch.queries.InsertPlace(ctx, sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: batch.nodeID, Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes,
-			ModifiedAt: &observed.ModifiedAt, Filing: FilingRead, FilingReason: &reason, SeenAt: batch.nowMs,
+			ModifiedAtMs: &observed.ModifiedAt, ReadOutcome: FilingRead, FilingReason: &reason, SeenAtMs: batch.nowMs,
 			FilesystemDevice: storedNumber(observed.FilesystemDevice), Inode: storedNumber(observed.Inode),
 		})
 	}
@@ -261,10 +261,10 @@ func (batch *ingestBatch) updateObservedFile(
 		return fmt.Errorf("read the payload kept at %s: %w", seenFile.path, err)
 	}
 	err = batch.queries.UpdateObservedPlace(ctx, sqlcgen.UpdateObservedPlaceParams{
-		Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes, ModifiedAt: &observed.ModifiedAt,
+		Path: seenFile.path, ReportedPathRaw: seenFile.reportedBytes, ModifiedAtMs: &observed.ModifiedAt,
 		UnidentifiedReason: &reason,
 		FilesystemDevice:   storedNumber(observed.FilesystemDevice), Inode: storedNumber(observed.Inode),
-		SeenAt: batch.nowMs, ID: placeID,
+		SeenAtMs: batch.nowMs, ID: placeID,
 	})
 	var id int64
 	if err == nil {
@@ -341,7 +341,7 @@ func (batch *ingestBatch) recordFiling(
 		}))
 	if err == nil {
 		err = batch.queries.UpdateFileFilingAndLastSeen(ctx, sqlcgen.UpdateFileFilingAndLastSeenParams{
-			Filing: filing, FilingReason: &reason, ErrorDetailJSON: detail, SeenAt: batch.nowMs, ID: existing.ID,
+			ReadOutcome: filing, FilingReason: &reason, ErrorDetailJSON: detail, SeenAtMs: batch.nowMs, ID: existing.ID,
 		})
 		if err != nil {
 			return fmt.Errorf("file %s as %s: %w", located.text, filing, err)
@@ -360,7 +360,7 @@ func (batch *ingestBatch) recordFiling(
 	if err == nil {
 		err = batch.queries.InsertPlace(ctx, sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: batch.nodeID, Path: located.text, ReportedPathRaw: located.reportedBytes,
-			Filing: filing, FilingReason: &reason, ErrorDetailJSON: detail, SeenAt: batch.nowMs,
+			ReadOutcome: filing, FilingReason: &reason, ErrorDetailJSON: detail, SeenAtMs: batch.nowMs,
 		})
 	}
 	if err != nil {
@@ -391,10 +391,10 @@ func (batch *ingestBatch) recordError(ctx context.Context, scan *scanState, fail
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return err
 		}
-		if err == nil && known.Filing != FilingSkipped && known.Filing != FilingErrored {
+		if err == nil && known.ReadOutcome != FilingSkipped && known.ReadOutcome != FilingErrored {
 			scan.readFailedCount++
 			err = batch.queries.SetPlaceReadFailure(ctx, sqlcgen.SetPlaceReadFailureParams{
-				ReadFailure: new(string(failure.Code)), ErrorDetailJSON: detail, SeenAt: batch.nowMs, ID: known.ID,
+				ReadFailure: new(string(failure.Code)), ErrorDetailJSON: detail, SeenAtMs: batch.nowMs, ID: known.ID,
 			})
 			if err != nil {
 				return fmt.Errorf("keep %s's failed read: %w", located.text, err)

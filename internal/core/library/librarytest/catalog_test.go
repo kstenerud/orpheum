@@ -20,7 +20,7 @@ func TestItem_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 	if chosen != 20 {
 		t.Fatalf("Item with ID 20 returned %d", chosen)
 	}
-	got := storetest.QueryRaw(t, database.Path(), "SELECT kind, filing_library_id, added_at FROM item WHERE id = 20")
+	got := storetest.QueryRaw(t, database.Path(), "SELECT kind, filing_library_id, added_at_ms FROM item WHERE id = 20")
 	if want := []string{"series|<nil>|5"}; !slices.Equal(got, want) {
 		t.Errorf("item 20 = %v, want %v", got, want)
 	}
@@ -30,7 +30,7 @@ func TestItem_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 		t.Fatalf("Item with no ID returned %d, want a fresh one", chosenByDatabase)
 	}
 	got = storetest.QueryRaw(t, database.Path(),
-		"SELECT kind, filing_library_id, added_at FROM item WHERE id = "+itoa(chosenByDatabase))
+		"SELECT kind, filing_library_id, added_at_ms FROM item WHERE id = "+itoa(chosenByDatabase))
 	if want := []string{"movie|<nil>|1"}; !slices.Equal(got, want) {
 		t.Errorf("item %d (defaults) = %v, want %v", chosenByDatabase, got, want)
 	}
@@ -77,14 +77,15 @@ func TestVersion_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 	if chosen != 20 {
 		t.Fatalf("Version with ID 20 returned %d", chosen)
 	}
-	got := storetest.QueryRaw(t, database.Path(), "SELECT work_id, created_at, removed_at FROM version WHERE id = 20")
+	got := storetest.QueryRaw(t, database.Path(), "SELECT work_id, created_at_ms, removed_at_ms FROM version "+
+		"WHERE id = 20")
 	if want := []string{"10|3|<nil>"}; !slices.Equal(got, want) {
 		t.Errorf("version 20 = %v, want %v", got, want)
 	}
 
 	removed := librarytest.Version(t, database, librarytest.VersionSpec{TitleID: titleID, RemovedAt: 9})
 	got = storetest.QueryRaw(t, database.Path(),
-		"SELECT work_id, created_at, removed_at FROM version WHERE id = "+itoa(removed))
+		"SELECT work_id, created_at_ms, removed_at_ms FROM version WHERE id = "+itoa(removed))
 	if want := []string{"10|1|9"}; !slices.Equal(got, want) {
 		t.Errorf("removed version %d = %v, want %v", removed, got, want)
 	}
@@ -107,7 +108,7 @@ func TestFile_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 	})
 	got := storetest.QueryRaw(t, database.Path(),
 		"SELECT path, reported_path_raw, size_bytes, payload_hash, "+filingWord+", "+
-			"file_filing.library_kind, file_filing.filing, version_id, first_seen_at, last_seen_at "+
+			"file_filing.library_kind, file_filing.filing, version_id, first_seen_at_ms, last_seen_at_ms "+
 			"FROM place JOIN file ON file.id = place.file_id JOIN file_filing ON file_filing.file_id = file.id "+
 			"WHERE place.id = "+itoa(auto))
 	if want := []string{"/media/Metropolis (1927).mkv|2f6d656469612f4d6574726f706f6c6973202831393237292e6d6b76" +
@@ -123,7 +124,7 @@ func TestFile_LetsTheDatabaseChooseOrTakesAChosenID(t *testing.T) {
 		t.Fatalf("File with ID 50 returned %d", chosen)
 	}
 	got = storetest.QueryRaw(t, database.Path(),
-		"SELECT filing, filing_reason, first_seen_at, last_seen_at FROM place WHERE id = 50")
+		"SELECT read_outcome, filing_reason, first_seen_at_ms, last_seen_at_ms FROM place WHERE id = 50")
 	if want := []string{"errored|permissionDenied|7000|9000"}; !slices.Equal(got, want) {
 		t.Errorf("chosen file 50 = %v, want %v", got, want)
 	}
@@ -232,6 +233,6 @@ func itoa(id int64) string {
 // filingWord is how a place is filed, in the words the API answers with: skipped or errored as it was
 // stored, else attached for a sidecar, copy for a place holding a file found first elsewhere, and
 // video (D426 section 4).
-const filingWord = "CASE WHEN place.filing <> 'read' THEN place.filing " +
+const filingWord = "CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome " +
 	"WHEN file.sidecar_kind IS NOT NULL THEN 'attached' " +
 	"WHEN place.id IS NOT place.file_id THEN 'copy' ELSE 'video' END"

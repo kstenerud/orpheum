@@ -81,7 +81,7 @@ func (filer *libraryFiler) mapLocalArtwork() {
 		}
 		choice.image.ItemID, choice.image.FileID = itemID, file.ID
 		choice.image.SizeBytes = ptr.ValueOrZero(file.SizeBytes)
-		choice.image.ModifiedAtMs = ptr.ValueOrZero(file.ModifiedAt)
+		choice.image.ModifiedAtMs = ptr.ValueOrZero(file.ModifiedAtMs)
 		if chosen[itemID] == nil {
 			chosen[itemID] = map[string]localChoice{}
 		}
@@ -134,7 +134,7 @@ func (filer *libraryFiler) lendImages(chosen map[int64]map[string]localChoice, t
 		}
 		chosen[titleID][kind] = localChoice{rank: rank, image: LocalImage{
 			ItemID: titleID, Kind: kind, FileID: image.ID,
-			SizeBytes: ptr.ValueOrZero(image.SizeBytes), ModifiedAtMs: ptr.ValueOrZero(image.ModifiedAt),
+			SizeBytes: ptr.ValueOrZero(image.SizeBytes), ModifiedAtMs: ptr.ValueOrZero(image.ModifiedAtMs),
 		}}
 	}
 }

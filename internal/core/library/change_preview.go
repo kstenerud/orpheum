@@ -115,7 +115,7 @@ func (admin *Admin) PreviewDelete(ctx context.Context, libraryID int64) (ChangeP
 	}
 	folders := make([]nodeFolder, 0, len(roots))
 	for _, root := range roots {
-		folders = append(folders, nodeFolder{nodeID: root.NodeID, path: root.RootPath})
+		folders = append(folders, nodeFolder{nodeID: root.NodeID, path: root.NodePath})
 	}
 	return admin.previewChange(ctx, folders, nil, admin.retiringChange(ctx, deleting(ctx, libraryID)))
 }

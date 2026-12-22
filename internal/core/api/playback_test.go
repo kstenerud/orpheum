@@ -379,7 +379,7 @@ func TestPlayback_CarriesTheSegmentsOfTheFileItPlays(t *testing.T) {
 		t.Errorf("a file with no segments has %+v; want an empty list", none.Segments)
 	}
 	storetest.ExecRaw(t, harness.databasePath,
-		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES "+
+		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES "+
 			"(1, 'credits', 1100000, 1200000, 'chapters', 1), (1, 'intro', 0, 90000, 'chapters', 1), "+
 			"(1, 'intro', 5000, 85000, 'person', 1), (1, 'unknown', 300000, 310000, 'chapters', 1), "+
 			"(1, 'episode_boundary', 600000, 600001, 'chapters', 1), (2, 'recap', 0, 30000, 'chapters', 1)")
@@ -454,7 +454,7 @@ func TestPlayback_SaysWhatItPlaysAndWhereItLives(t *testing.T) {
 		}
 	}
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO preference (user_id, scope, scope_id, axis, value_json,
-		set_at) VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`)
+		set_at_ms) VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`)
 	for fileID, want := range map[int64]string{
 		5: `episode 24 in library 1, series 20 season 2 "tmdb:dvd" group 2`,
 		4: `episode 23 in library 1, series 20 season 1 "tmdb:dvd" group 1`,
@@ -648,7 +648,7 @@ func TestPlayback_AFileRemovedWhilePlayingIsNoFileToPlayAsItIsToStart(t *testing
 	user := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	decided := harness.play(t, user, chrome(1))
-	storetest.ExecRaw(t, harness.databasePath, "UPDATE place SET removed_at = 2 WHERE id = 1")
+	storetest.ExecRaw(t, harness.databasePath, "UPDATE place SET removed_at_ms = 2 WHERE id = 1")
 	playing := harness.getBytePath(t, decided.URL, user, false, "")
 	wantErrorSaying(t, response{status: playing.status, body: playing.body}, http.StatusNotFound, api.CodeNotFound,
 		"no such file to play")

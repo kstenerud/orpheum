@@ -237,8 +237,8 @@ func (server *Server) titleBody(
 	body.FollowedSource = ptr.ValueOrZero(detail.FollowedSource)
 	body.Year = ptr.ValueOrZero(detail.Year)
 	body.RuntimeMs = ptr.ValueOrZero(detail.RuntimeMs)
-	body.FetchFailure = fetchFailureBody(detail.FetchFailure, detail.FetchFailedAt)
-	body.RefreshRequestedAt = ptr.ValueOrZero(detail.RefreshRequestedAt)
+	body.FetchFailure = fetchFailureBody(detail.FetchFailure, detail.FetchFailedAtMs)
+	body.RefreshRequestedAt = ptr.ValueOrZero(detail.RefreshRequestedAtMs)
 	body.Versions = versionBodies(detail.Versions, administersHere(ctx, principal))
 	body.Extras = make([]ExtraBody, 0, len(detail.Extras))
 	for _, extra := range detail.Extras {
@@ -362,8 +362,8 @@ func (server *Server) seriesBody(
 	body.Name, body.Overview = ptr.ValueOrZero(series.Name), ptr.ValueOrZero(series.Overview)
 	body.Year = ptr.ValueOrZero(series.Year)
 	body.IdentificationState, body.IsGuessed = ptr.ValueOrZero(series.IdentificationState), series.IsGuessed
-	body.FetchFailure = fetchFailureBody(series.FetchFailure, series.FetchFailedAt)
-	body.RefreshRequestedAt = ptr.ValueOrZero(series.RefreshRequestedAt)
+	body.FetchFailure = fetchFailureBody(series.FetchFailure, series.FetchFailedAtMs)
+	body.RefreshRequestedAt = ptr.ValueOrZero(series.RefreshRequestedAtMs)
 	body.Unavailable = unavailableBody(series.Unreadable, server.nodeNamer(ctx, dependencies))
 	body.Seasons = make([]SeasonBody, 0, len(series.Seasons))
 	for _, season := range series.Seasons {

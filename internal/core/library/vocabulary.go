@@ -10,7 +10,7 @@ const (
 	FilingListed       = "listed"
 	FilingUnidentified = "unidentified"
 	FilingExtra        = "extra"
-	// How a scan filed what it found at a place (place.filing, D426 §4): read, or a path skipped or
+	// How a scan filed what it found at a place (place.read_outcome, D426 §4): read, or a path skipped or
 	// that could not be read.
 	FilingRead = "read"
 	// How a read place is reported, from the file it holds: a video, which each kind of library that

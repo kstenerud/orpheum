@@ -29,7 +29,7 @@ func TestWrite_PreparesEachStatementThatReturnsNoRowsOnceAWrite(t *testing.T) {
 	upsertFive := func(queries *sqlcgen.Queries) error {
 		for index := range 5 {
 			err := queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{
-				Key: fmt.Sprintf("probe-%d", index), ValueJSON: "1", SetAt: 1,
+				Key: fmt.Sprintf("probe-%d", index), ValueJSON: "1", SetAtMs: 1,
 			})
 			if err != nil {
 				return fmt.Errorf("upsert setting %d: %w", index, err)
@@ -73,7 +73,7 @@ func TestWrite_ClosesTheStatementsItKeptWhenItEnds(t *testing.T) {
 	database.onKeep = func(_ string, statement *sql.Stmt) { kept = append(kept, statement) }
 	ctx := t.Context()
 	upsert := func(queries *sqlcgen.Queries) error {
-		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "probe", ValueJSON: "1", SetAt: 1})
+		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "probe", ValueJSON: "1", SetAtMs: 1})
 	}
 	if err := database.Write(ctx, upsert); err != nil {
 		t.Fatal(err)
@@ -126,7 +126,7 @@ func TestWrite_APanickingChangeLeavesTheWriterToTheNextWrite(t *testing.T) {
 	database := openMigrated(t)
 	panicked := func() (value any) {
 		defer func() { value = recover() }()
-		half := sqlcgen.UpsertSettingParams{Key: "half", ValueJSON: "1", SetAt: 1}
+		half := sqlcgen.UpsertSettingParams{Key: "half", ValueJSON: "1", SetAtMs: 1}
 		err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 			if err := queries.UpsertSetting(t.Context(), half); err != nil {
 				return fmt.Errorf("upsert: %w", err)
@@ -142,7 +142,7 @@ func TestWrite_APanickingChangeLeavesTheWriterToTheNextWrite(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "next", ValueJSON: "1", SetAt: 1})
+		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "next", ValueJSON: "1", SetAtMs: 1})
 	})
 	if err != nil {
 		t.Fatalf("the write after a panicking one: %v; want it to have the writer", err)

@@ -40,7 +40,8 @@ func failedFilesKeeper(t *testing.T, failed []problemreport.FailedFile) (*proble
 	storetest.ExecRaw(t, database.Path(),
 		rowstest.Node(rowstest.NodeSpec{ID: 1}),
 		rowstest.File(rowstest.FileSpec{ID: 7, NodeID: 1, Path: "/m/x.mkv"}),
-		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at)
+		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable,
+			created_at_ms)
 		 VALUES ('grandmas shelf', 'movie', 'tmdb', 'manual', 6, 0, 1)`)
 	fake := &fakeNodes{
 		lines: map[int64][]slogx.Line{}, failures: map[int64]error{}, connections: map[int64]nodes.Connection{},

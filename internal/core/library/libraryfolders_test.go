@@ -58,7 +58,7 @@ func TestAdmin_AFolderInsideAConfiguredRootIsListedWithItsOwnWatch(t *testing.T)
 	}
 	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
 	libraries, err := admin.List(t.Context(), auth.EveryLibrary())
-	if err != nil || len(libraries) != 1 || len(libraries[0].Roots) != 1 || libraries[0].Roots[0].RootPath != root {
+	if err != nil || len(libraries) != 1 || len(libraries[0].Roots) != 1 || libraries[0].Roots[0].NodePath != root {
 		t.Fatalf("List = %+v, %v; want Films over %s", libraries, err, root)
 	}
 	if got := libraries[0].Roots[0].Watch; got == nil || *got != watch {
@@ -130,7 +130,7 @@ func TestAdmin_AFolderIsOneLibrarysAndWithinOneAFolderBeneathItsOwnAddsNothing(t
 	roots, err := admin.libraryRoots(t.Context(), shows)
 	var paths []string
 	for _, each := range roots {
-		paths = append(paths, each.RootPath)
+		paths = append(paths, each.NodePath)
 	}
 	if want := []string{"/media/video", "/media/video/shows/Kids/Old"}; err != nil || !slices.Equal(paths, want) {
 		t.Errorf("the library's folders are %v, %v; want %v: the parent took the place of its own folders but "+

@@ -74,14 +74,14 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 	partwayFileCountByTitle := map[int64]int{}
 	latestWatchedAt := map[int64]int64{} // a title's most recent watching, in any file
 	for _, row := range rows {
-		if IsBeforeMark(row.PositionReadAt, row.MarkedAt) {
+		if IsBeforeMark(row.PositionReadAtMs, row.MarkedAtMs) {
 			continue // marked by hand since: a fresh start (D370 §4)
 		}
 		if _, seen := latestWatchedAt[row.WorkID]; !seen {
-			latestWatchedAt[row.WorkID] = row.PositionReadAt
+			latestWatchedAt[row.WorkID] = row.PositionReadAtMs
 		}
-		end := credits.EndOf(row.FileID, row.DurationMs, row.WatchedAt != nil)
-		if !thresholds.resumesAt(row.PositionMs, end, row.HiddenAt, latestWatchedAt[row.WorkID]) {
+		end := credits.EndOf(row.FileID, row.DurationMs, row.WatchedAtMs != nil)
+		if !thresholds.resumesAt(row.PositionMs, end, row.HiddenAtMs, latestWatchedAt[row.WorkID]) {
 			continue
 		}
 		partwayFileCountByTitle[row.WorkID]++
@@ -129,9 +129,9 @@ func (browser *Browser) LastPlayed(ctx context.Context, userID int64, reach auth
 	latestWatchedAt := map[int64]int64{} // a work's most recent watching, in any file
 	for _, row := range rows {
 		if _, seen := latestWatchedAt[row.WorkID]; !seen {
-			latestWatchedAt[row.WorkID] = row.PositionReadAt
+			latestWatchedAt[row.WorkID] = row.PositionReadAtMs
 		}
-		if row.HiddenAt != nil && *row.HiddenAt >= latestWatchedAt[row.WorkID] {
+		if row.HiddenAtMs != nil && *row.HiddenAtMs >= latestWatchedAt[row.WorkID] {
 			continue
 		}
 		last := InProgress{
@@ -141,7 +141,7 @@ func (browser *Browser) LastPlayed(ctx context.Context, userID int64, reach auth
 			},
 			FileID: row.FileID, PositionMs: row.PositionMs, DurationMs: row.DurationMs,
 		}
-		if IsBeforeMark(row.PositionReadAt, row.MarkedAt) {
+		if IsBeforeMark(row.PositionReadAtMs, row.MarkedAtMs) {
 			last.PositionMs = 0
 		}
 		if row.Kind == TitleKindEpisode {

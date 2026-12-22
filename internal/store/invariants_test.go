@@ -30,7 +30,7 @@ func TestCheckInvariants_NamesEachThatDoesNotHold(t *testing.T) {
 	database := openMigrated(t)
 	execRaw(t, database,
 		"PRAGMA foreign_keys = OFF",
-		rowstest.Title(rowstest.ItemSpec{ID: 7, RemovedAt: 2, IdentificationState: "unidentified"}),
+		rowstest.Title(rowstest.ItemSpec{ID: 7, RemovedAtMs: 2, IdentificationState: "unidentified"}),
 		rowstest.Version(rowstest.VersionSpec{ID: 5, TitleID: 7}),
 		rowstest.File(rowstest.FileSpec{ID: 1, NodeID: 1, Path: "/m/f.mkv", LibraryKind: "movie", VersionID: 5}),
 		"PRAGMA foreign_keys = ON",

@@ -63,7 +63,7 @@ func (lister *Lister) PlayerFailed(ctx context.Context, failure PlayerFailure) (
 	err := lister.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.RecordPlayerFailure(ctx, sqlcgen.RecordPlayerFailureParams{
 			FileID: failure.FileID, Code: failure.Code, Failure: failure.Code + ": " + failure.Words,
-			FailedOnVersion: lister.parts.Version, FailedAt: lister.parts.Clock.Now().UnixMilli(),
+			FailedOnVersion: lister.parts.Version, FailedAtMs: lister.parts.Clock.Now().UnixMilli(),
 			SoleDeviceID: soleDevice,
 		})
 	})
@@ -83,7 +83,7 @@ func (lister *Lister) played(ctx context.Context) ([]Row, error) {
 	}
 	var rows []Row
 	for _, failure := range failures { // ordered by file and last time
-		firstAt, lastAt := time.UnixMilli(failure.FirstFailedAt), time.UnixMilli(failure.LastFailedAt)
+		firstAt, lastAt := time.UnixMilli(failure.FirstFailedAtMs), time.UnixMilli(failure.LastFailedAtMs)
 		if last := len(rows) - 1; last >= 0 && rows[last].FileID == failure.FileID {
 			row := &rows[last]
 			row.Error, row.Version, row.LastAt = failure.Failure, failure.FailedOnVersion, lastAt

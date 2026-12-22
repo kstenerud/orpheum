@@ -99,7 +99,7 @@ func (fixture fixture) createUnregistered(t *testing.T, name string) int64 {
 			return err
 		}
 		id, err = queries.InsertUser(t.Context(), sqlcgen.InsertUserParams{
-			Name: name, RoleID: role.ID, CreatedAt: fixture.clock.Now().UnixMilli(),
+			Name: name, RoleID: role.ID, CreatedAtMs: fixture.clock.Now().UnixMilli(),
 		})
 		return err
 	})

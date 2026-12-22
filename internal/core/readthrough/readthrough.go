@@ -720,7 +720,7 @@ func loudnessRows(
 			rows = append(rows, sqlcgen.UpsertLoudnessParams{
 				PayloadHash: payloadHash, StreamIndex: int64(track.StreamIndex), MeasuredMix: decide.MixStereo,
 				Recipe: int64(wanted.Of(int64(track.StreamIndex))), Failure: &answer.Failure, FailedOnVersion: &version,
-				MeasuredAt: now,
+				MeasuredAtMs: now,
 			})
 		}
 	}
@@ -742,7 +742,7 @@ func loudnessRow(
 	return sqlcgen.UpsertLoudnessParams{
 		PayloadHash: payloadHash, StreamIndex: int64(streamIndex), MeasuredMix: mix, Recipe: recipe,
 		IntegratedLUFS: &measured.IntegratedLUFS, RangeLU: &measured.RangeLU, TruePeakDBTP: measured.TruePeakDBTP,
-		MeasuredAt: now,
+		MeasuredAtMs: now,
 	}
 }
 
@@ -754,7 +754,7 @@ func timelineRow(
 ) (*sqlcgen.UpsertVideoTimelineParams, error) {
 	row := sqlcgen.UpsertVideoTimelineParams{
 		PayloadHash: payloadHash, VideoStreamIndex: int64(videoStreamIndex), KeyframesMsJSON: "[]",
-		BytesInEachSecondJSON: "[]", MadeAt: now,
+		BytesInEachSecondJSON: "[]", MadeAtMs: now,
 	}
 	switch {
 	case answer.Failure != "":

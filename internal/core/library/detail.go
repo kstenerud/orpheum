@@ -137,7 +137,7 @@ func watchingOf(ctx context.Context, queries *sqlcgen.Queries, userID, titleID i
 	if err != nil {
 		return false, 0, fmt.Errorf("read user %d's watched mark of title %d: %w", userID, titleID, err)
 	}
-	isWatched := len(marks) > 0 && marks[0].WatchedAt != nil
+	isWatched := len(marks) > 0 && marks[0].WatchedAtMs != nil
 	plays, err := queries.CountWorkPlays(ctx, sqlcgen.CountWorkPlaysParams{UserID: userID, WorkID: titleID})
 	if err != nil {
 		return false, 0, fmt.Errorf("count user %d's plays of title %d: %w", userID, titleID, err)
@@ -218,8 +218,8 @@ func (browser *Browser) withResumePositions(ctx context.Context, userID, titleID
 	}
 	resumeAt := map[int64]int64{}
 	for _, position := range positions {
-		resumeAt[position.FileID] = thresholds.ResumeAtMs(position.PositionMs, position.PositionReadAt,
-			position.MarkedAt, credits.EndOf(position.FileID, position.DurationMs, position.IsTitleWatched == 1))
+		resumeAt[position.FileID] = thresholds.ResumeAtMs(position.PositionMs, position.PositionReadAtMs,
+			position.MarkedAtMs, credits.EndOf(position.FileID, position.DurationMs, position.IsTitleWatched == 1))
 	}
 	for versionIndex := range versions {
 		files := versions[versionIndex].Files

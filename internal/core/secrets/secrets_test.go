@@ -176,7 +176,7 @@ func TestStore_ASealedValueCopiedToAnotherRowDoesNotOpen(t *testing.T) {
 	err = fixture.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertSealedSecret(ctx, sqlcgen.UpsertSealedSecretParams{
 			Scope: row.Scope, Name: string(TURNSecret), KeyID: row.KeyID,
-			Nonce: row.Nonce, Ciphertext: row.Ciphertext, SetAt: row.SetAt,
+			Nonce: row.Nonce, Ciphertext: row.Ciphertext, SetAtMs: row.SetAtMs,
 		})
 	})
 	if err != nil {

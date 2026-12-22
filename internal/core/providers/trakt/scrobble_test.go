@@ -36,12 +36,12 @@ const (
 func (fixture linksFixture) seedTitles(t *testing.T) {
 	t.Helper()
 	storetest.ExecRaw(t, fixture.database.Path(),
-		`INSERT INTO node (id, name, enrolled_at) VALUES (1, 'nas', 1)`,
+		`INSERT INTO node (id, name, enrolled_at_ms) VALUES (1, 'nas', 1)`,
 		`INSERT INTO library
-		  (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at)
+		  (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at_ms)
 		  VALUES (1, 'Films', 'movie', 'nfo_then_tmdb', 'interval', 6, 0, 1)`,
 		`INSERT INTO item
-		  (id, kind, filing_library_id, added_at, followed_source, followed_source_id, identification_state)
+		  (id, kind, filing_library_id, added_at_ms, followed_source, followed_source_id, identification_state)
 		  VALUES (10, 'movie', 1, 1, 'tmdb', '101', 'identified'),
 		         (11, 'episode', 1, 1, 'tvdb', '2002', 'identified'),
 		         (12, 'extra', 1, 1, 'tmdb', '103', 'identified'),
@@ -52,11 +52,12 @@ func (fixture linksFixture) seedTitles(t *testing.T) {
 		  VALUES (10, 'tmdb', '101'), (10, 'imdb', 'tt0000101')`,
 		`INSERT INTO work (id, kind) VALUES (10, 'movie'), (11, 'episode'), (12, 'extra'), (13, 'movie'),
 		  (14, 'movie'), (15, 'movie')`,
-		`INSERT INTO version (id, work_id, created_at) VALUES (10, 10, 1), (11, 11, 1), (12, 12, 1), (13, 13, 1),
+		`INSERT INTO version (id, work_id, created_at_ms) VALUES (10, 10, 1), (11, 11, 1), (12, 12, 1), (13, 13, 1),
 		  (14, 14, 1), (15, 15, 1)`,
 		`INSERT INTO file (id, size_bytes) VALUES (10, 1), (11, 1), (12, 1), (13, 1), (14, 1)`,
 		`INSERT INTO place
-		  (id, file_id, node_id, path, reported_path_raw, modified_at, filing, first_seen_at, last_seen_at)
+		  (id, file_id, node_id, path, reported_path_raw, modified_at_ms, read_outcome, first_seen_at_ms,
+			last_seen_at_ms)
 		  SELECT id AS place_id, id AS file_id, 1, '/a/' || id || '.mp4', CAST('/a/' || id || '.mp4' AS BLOB),
 		    1, 'read', 1, 1
 		  FROM file`,
@@ -79,12 +80,12 @@ func (fixture linksFixture) play(t *testing.T, kind string, file, positionMs int
 	t.Helper()
 	now := fixture.clock.Now().UnixMilli()
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at) VALUES (%d, %d, '%s', %d, %d)`,
+		`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at_ms) VALUES (%d, %d, '%s', %d, %d)`,
 		person, file, kind, positionMs, now), fmt.Sprintf(
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, position_read_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms, position_read_at_ms)
 		  VALUES (%[1]d, %[2]d, %[3]d, 1, %[4]d, %[4]d)
 		  ON CONFLICT (user_id, file_id) DO UPDATE SET position_ms = excluded.position_ms,
-		    updated_at = excluded.updated_at, position_read_at = excluded.position_read_at`,
+		    updated_at_ms = excluded.updated_at_ms, position_read_at_ms = excluded.position_read_at_ms`,
 		person, file, positionMs, now))
 }
 
@@ -104,7 +105,7 @@ func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 		`SELECT play_position.position_ms FROM version
 		  JOIN file_filing ON file_filing.version_id = version.id
 		  JOIN play_position ON play_position.user_id = %d AND play_position.file_id = file_filing.file_id
-		  WHERE version.work_id = %d ORDER BY play_position.position_read_at DESC LIMIT 1`,
+		  WHERE version.work_id = %d ORDER BY play_position.position_read_at_ms DESC LIMIT 1`,
 		person, title)); len(positions) == 1 {
 		position, parseErr := strconv.ParseInt(positions[0], 10, 64)
 		if parseErr != nil {
@@ -114,7 +115,7 @@ func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 	}
 	err = fixture.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		playID, insertErr := queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
-			UserID: person, WorkID: title, PlayedAt: now, How: playback.SourcePlay,
+			UserID: person, WorkID: title, PlayedAtMs: now, How: playback.SourcePlay,
 		})
 		if insertErr != nil {
 			return fmt.Errorf("hold the play: %w", insertErr)
@@ -130,8 +131,8 @@ func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 			return nil
 		}
 		_, insertErr = queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
-			UserID: person, WorkID: title, Action: playback.TraktAdd, PlayID: &playID, At: now,
-			Progress: &progress, Via: playback.TraktViaScrobble,
+			UserID: person, WorkID: title, Action: playback.TraktAdd, PlayID: &playID, MadeAtMs: now,
+			ProgressPercent: &progress, Via: playback.TraktViaScrobble,
 		})
 		if insertErr != nil {
 			return fmt.Errorf("queue the play: %w", insertErr)
@@ -142,8 +143,8 @@ func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 		t.Fatal(err)
 	}
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, watched_at) VALUES (%[1]d, %[2]d, %[3]d)
-		  ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = coalesce(watched_at, excluded.watched_at)`,
+		`INSERT INTO work_watched (user_id, work_id, watched_at_ms) VALUES (%[1]d, %[2]d, %[3]d)
+		  ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at_ms = coalesce(watched_at_ms, excluded.watched_at_ms)`,
 		person, title, fixture.clock.Now().UnixMilli()))
 }
 

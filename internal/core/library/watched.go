@@ -43,7 +43,7 @@ func watchedTitles(ctx context.Context, queries *sqlcgen.Queries, userID int64, 
 		return nil, fmt.Errorf("read user %d's watched marks of %d titles: %w", userID, len(titleIDs), err)
 	}
 	for _, row := range rows {
-		watched[row.WorkID] = row.WatchedAt != nil
+		watched[row.WorkID] = row.WatchedAtMs != nil
 	}
 	return watched, nil
 }

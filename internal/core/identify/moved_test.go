@@ -45,9 +45,9 @@ func (lib *testLibrary) watchedMoved() (personID, fileID int64) {
 func (lib *testLibrary) keptOf(fileID int64, kind string) []string {
 	lib.t.Helper()
 	return storetest.QueryRaw(lib.t, lib.database.Path(), fmt.Sprintf(
-		`SELECT item.id, item.added_at, item.found_at, coalesce(item.filing_library_id, 0),
+		`SELECT item.id, item.added_at_ms, item.found_at_ms, coalesce(item.filing_library_id, 0),
 		   coalesce(item_text.name, ''),
-		   coalesce((SELECT group_concat(user_id || ':' || coalesce(watched_at, '')) FROM work_watched
+		   coalesce((SELECT group_concat(user_id || ':' || coalesce(watched_at_ms, '')) FROM work_watched
 		     WHERE work_id = item.id), ''),
 		   coalesce((SELECT group_concat(user_id || ':' || position_ms) FROM play_position
 		     WHERE file_id = %[1]d), '')
@@ -80,7 +80,7 @@ func TestPass_AVideoMovedBetweenLibrariesOfOneKindIsTheSameItem(t *testing.T) {
 		t.Errorf("made the inner library's, the film's item = %v; want %v, filed by the inner library", got, want)
 	}
 	storetest.ExecRaw(t, lib.database.Path(),
-		fmt.Sprintf("UPDATE library_root SET retired_at = 1 WHERE library_id = %d", inner))
+		fmt.Sprintf("UPDATE library_root SET retired_at_ms = 1 WHERE library_id = %d", inner))
 	lib.passOf(lib.libraryID)
 	if got := lib.keptOf(fileID, "movie"); !slices.Equal(got, before) {
 		t.Errorf("the inner folder retired, the film's item = %v; want it as it was, %v", got, before)
@@ -103,7 +103,7 @@ func TestPass_AVideoMovedToALibraryOfAnotherKindCarriesWhatWasWatched(t *testing
 			other, wantMarks)
 	}
 	plays := storetest.QueryRaw(t, lib.database.Path(), fmt.Sprintf(
-		`SELECT work_play.how, work_play.played_at FROM work_play
+		`SELECT work_play.how, work_play.played_at_ms FROM work_play
 		 JOIN version ON version.work_id = work_play.work_id
 		 JOIN file_filing ON file_filing.version_id = version.id AND file_filing.library_kind = 'other'
 		 WHERE file_filing.file_id = %d AND work_play.user_id = %d`, fileID, personID))
@@ -123,7 +123,7 @@ func TestPass_AWatchCarriedToAnotherKindQueuesNothingForTrakt(t *testing.T) {
 	lib := newTestLibrary(t, "other", "nfo")
 	personID, fileID := lib.watchedMoved()
 	storetest.ExecRaw(t, lib.database.Path(), fmt.Sprintf(
-		`INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at)
+		`INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at_ms, account_name, linked_at_ms)
 		 VALUES (%d, X'01', X'02', 1, 'someone', %d)`, personID, watchedAtMs+1))
 	// The NFO now names the film's id at TMDB, read by the films library alone.
 	lib.clock.Advance(time.Minute)

@@ -186,7 +186,7 @@ func (secrets *Store) Set(ctx context.Context, name Name, value Value, setByUser
 			Ciphertext:  sealed,
 			LastChars:   lastChars,
 			SetByUserID: setByUserID,
-			SetAt:       secrets.clock.Now().UnixMilli(),
+			SetAtMs:     secrets.clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {
@@ -258,7 +258,7 @@ func (secrets *Store) Statuses(ctx context.Context) ([]Status, error) {
 		status := Status{Name: definition.Name}
 		if row, isSet := storedByName[string(definition.Name)]; isSet {
 			status.IsSet = true
-			status.SetByUserID, status.SetAt = row.SetByUserID, row.SetAt
+			status.SetByUserID, status.SetAt = row.SetByUserID, row.SetAtMs
 			status.NeedsReentry = row.KeyID != secrets.key.ID()
 			status.LastChars = ptr.ValueOrZero(row.LastChars)
 		}

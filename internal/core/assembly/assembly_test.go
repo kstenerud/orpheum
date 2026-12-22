@@ -45,7 +45,7 @@ func TestLibraryAdminOf_NamesAsManyRemovalsAsTheServersSetting(t *testing.T) {
 		LibraryID: libraryID, NodeID: nodeID, Path: "/media/b.mkv", Filing: "skipped",
 	})
 	storetest.ExecRaw(t, database.Path(), fmt.Sprintf(
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, withheld_scan_started_at,
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms,
 		 withheld_reason) VALUES (%d, '/media', 'withheld', 9000, 5000, 'the scan would remove 2 of 2 files')`,
 		nodeID))
 	now := clocktest.NewFake(time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC))

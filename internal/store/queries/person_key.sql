@@ -4,18 +4,18 @@
 
 -- name: SetPersonKey :exec
 -- The person's key, replacing the one they had: a new password makes another.
-INSERT INTO person_key (user_id, key, made_at)
-VALUES (sqlc.arg(user_id), sqlc.arg(key), sqlc.arg(made_at))
-ON CONFLICT (user_id) DO UPDATE SET key = excluded.key, made_at = excluded.made_at
+INSERT INTO person_key (user_id, key, made_at_ms)
+VALUES (sqlc.arg(user_id), sqlc.arg(key), sqlc.arg(made_at_ms))
+ON CONFLICT (user_id) DO UPDATE SET key = excluded.key, made_at_ms = excluded.made_at_ms
 -- Only when it changes something (D303, DL9).
-WHERE (person_key.key, person_key.made_at) IS NOT (excluded.key, excluded.made_at);
+WHERE (person_key.key, person_key.made_at_ms) IS NOT (excluded.key, excluded.made_at_ms);
 
 -- name: ListLivePersonKeys :many
 -- Every live person's key, with their name: a sign-in names its person by the whole realm and their
 -- name, which the core matches against each.
 SELECT person_key.user_id, user.name, person_key.key FROM person_key
 JOIN user ON user.id = person_key.user_id
-WHERE user.removed_at IS NULL
+WHERE user.removed_at_ms IS NULL
 ORDER BY person_key.user_id;
 
 -- name: HasPersonKey :one

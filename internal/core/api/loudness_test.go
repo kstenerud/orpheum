@@ -132,7 +132,8 @@ func TestLoudness_TheGainGoesTowardsTheLevelWithinItsLimits(t *testing.T) {
 		err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 			return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
 				PayloadHash: []byte{0x0a, 0x0b}, StreamIndex: 0, MeasuredMix: "stereo",
-				Recipe: nodeproto.LoudnessRecipe, IntegratedLUFS: &integrated, TruePeakDBTP: check.peak, MeasuredAt: 1,
+				Recipe: nodeproto.LoudnessRecipe, IntegratedLUFS: &integrated, TruePeakDBTP: check.peak,
+				MeasuredAtMs: 1,
 			})
 		})
 		if err != nil {
@@ -166,7 +167,7 @@ func TestLoudness_TheGainFollowsTheLevelAndTheRaiseTheSettingsSay(t *testing.T) 
 		err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 			return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
 				PayloadHash: []byte{0x0a, 0x0b}, StreamIndex: 0, MeasuredMix: "stereo",
-				Recipe: nodeproto.LoudnessRecipe, IntegratedLUFS: &integrated, TruePeakDBTP: &peak, MeasuredAt: 1,
+				Recipe: nodeproto.LoudnessRecipe, IntegratedLUFS: &integrated, TruePeakDBTP: &peak, MeasuredAtMs: 1,
 			})
 		})
 		if err != nil {
@@ -188,7 +189,7 @@ func TestLoudness_AStartLogsHowManyFilesARaiseLeavesOwingAMeasurement(t *testing
 	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
 			PayloadHash: film2PayloadHash, StreamIndex: 1, MeasuredMix: "stereo", Recipe: nodeproto.LoudnessRecipe,
-			IntegratedLUFS: new(-20.0), MeasuredAt: 1,
+			IntegratedLUFS: new(-20.0), MeasuredAtMs: 1,
 		})
 	})
 	if err != nil {

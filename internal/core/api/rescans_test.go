@@ -48,8 +48,8 @@ func TestRescan_ForgetsTheUnknownFailuresAndSubtitleTextFailuresOfItsFilmsAndFil
 		}
 	}
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO subtitle_text (source_hash, stream_index, failure,
-		made_at) VALUES ((SELECT payload_hash FROM file WHERE id = `+file+`), 2, 'ffmpeg exited 1', 1)`,
-		`INSERT INTO whole_file_hash (file_id, failure, hashed_at) VALUES (`+file+`, 'the read stopped', 1)`)
+		made_at_ms) VALUES ((SELECT payload_hash FROM file WHERE id = `+file+`), 2, 'ffmpeg exited 1', 1)`,
+		`INSERT INTO whole_file_hash (file_id, failure, hashed_at_ms) VALUES (`+file+`, 'the read stopped', 1)`)
 	if started := harness.do(t, http.MethodPost, "/libraries/1/rescan", admin, nil); started.status !=
 		http.StatusAccepted {
 		t.Fatalf("POST /libraries/1/rescan = %d %s", started.status, started.body)
@@ -255,7 +255,7 @@ func TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid(t
 	t.Parallel()
 	const user = `(SELECT min(id) FROM user)`
 	made := []aRowOf{
-		{"fetch_failure", rowBySQL(`INSERT INTO fetch_failure (item_id, failure, failed_at)
+		{"fetch_failure", rowBySQL(`INSERT INTO fetch_failure (item_id, failure, failed_at_ms)
 			VALUES (40, 'no', 1)`), true},
 		{"unknown_failure", func(t *testing.T, harness testHarness, file string) {
 			t.Helper()
@@ -266,34 +266,39 @@ func TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid(t
 				t.Fatal(err)
 			}
 		}, true},
-		{"whole_file_hash", rowBySQL(`INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at,
-			hashed_at) VALUES (FILE, X'aa', 10, 1, 1)`), false},
-		{"guessed_match", rowBySQL(`INSERT INTO guessed_match (item_id, guessed_at) VALUES (40, 1)`), false},
-		{"own_picture_given_up", rowBySQL(`INSERT INTO own_picture_given_up (device_id, file_id, given_up_at)
+		{"whole_file_hash", rowBySQL(`INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at_ms,
+			hashed_at_ms) VALUES (FILE, X'aa', 10, 1, 1)`), false},
+		{"guessed_match", rowBySQL(`INSERT INTO guessed_match (item_id, guessed_at_ms) VALUES (40, 1)`), false},
+		{"own_picture_given_up", rowBySQL(`INSERT INTO own_picture_given_up (device_id, file_id, given_up_at_ms)
 			VALUES (900, FILE, 1)`), false},
 		{"player_failure", rowBySQL(`INSERT INTO player_failure (file_id, code, failure, failed_on_version,
-			first_failed_at, last_failed_at, failure_count) VALUES (FILE, 'cannotMake', 'no', 'v1', 1, 1, 1)`), false},
+			first_failed_at_ms, last_failed_at_ms, failure_count) VALUES (FILE, 'cannotMake', 'no', 'v1', 1, 1,
+				1)`), false},
 	}
 	personsDoing := []aRowOf{
-		{"field_override", rowBySQL(`INSERT INTO field_override (item_id, field, override_value, origin, set_at)
+		{"field_override", rowBySQL(`INSERT INTO field_override (item_id, field, override_value, origin, set_at_ms)
 			VALUES (40, 'title', '"A"', 'typed', 1)`), false},
-		{"file_sound_offset", rowBySQL(`INSERT INTO file_sound_offset (file_id, offset_ms, set_at)
+		{"file_sound_offset", rowBySQL(`INSERT INTO file_sound_offset (file_id, offset_ms, set_at_ms)
 			VALUES (FILE, -1200, 1)`), false},
-		{"item_hidden", rowBySQL(`INSERT INTO item_hidden (user_id, item_id, hidden_at)
+		{"item_hidden", rowBySQL(`INSERT INTO item_hidden (user_id, item_id, hidden_at_ms)
 			VALUES (` + user + `, 40, 1)`), false},
-		{"play_event", rowBySQL(`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at)
+		{"play_event", rowBySQL(`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at_ms)
 			VALUES (` + user + `, FILE, 'started', 0, 1)`), false},
-		{"play_position", rowBySQL(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at)
+		{"play_position", rowBySQL(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms)
 			VALUES (` + user + `, FILE, 600000, 1, 1)`), false},
-		{"play_span", rowBySQL(`INSERT INTO play_span (user_id, file_id, from_position_ms, to_position_ms, started_at,
-			ended_at) VALUES (` + user + `, FILE, 0, 600000, 1, 2)`), false},
-		{"preference", rowBySQL(`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
+		{"play_span", rowBySQL(`INSERT INTO play_span (user_id, file_id, from_position_ms, to_position_ms,
+			started_at_ms,
+			ended_at_ms) VALUES (` + user + `, FILE, 0, 600000, 1, 2)`), false},
+		{"preference", rowBySQL(`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 			VALUES (` + user + `, 'item', 40, 'subtitle_language', '"en"', 1)`), false},
-		{"purged_watching", rowBySQL(`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms,
-			last_watched_at) VALUES (` + user + `, (SELECT id FROM version WHERE work_id = 40), 1, 600000, 1)`), false},
-		{"work_watched", rowBySQL(`INSERT INTO work_watched (user_id, work_id, watched_at)
+		{
+			"purged_watching", rowBySQL(`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms,
+			last_watched_at_ms) VALUES (` + user + `, (SELECT id FROM version WHERE work_id = 40), 1, 600000, 1)`),
+			false,
+		},
+		{"work_watched", rowBySQL(`INSERT INTO work_watched (user_id, work_id, watched_at_ms)
 			VALUES (` + user + `, 40, 1)`), false},
-		{"work_play", rowBySQL(`INSERT INTO work_play (user_id, work_id, played_at, how)
+		{"work_play", rowBySQL(`INSERT INTO work_play (user_id, work_id, played_at_ms, how)
 			VALUES (` + user + `, 40, 1, 'play')`), false},
 	}
 	for _, isDiscarding := range []bool{true, false} {
@@ -312,8 +317,8 @@ func TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid(t
 			workID: 40, path: "/media/shows/a.mkv", sizeBytes: 10, versionCreatedAt: 2,
 		}})
 		file := strconv.FormatInt(nextID(t, harness.databasePath, "file")-1, 10)
-		storetest.ExecRaw(t, harness.databasePath, `INSERT INTO device (id, user_id, name, platform, added_at,
-			last_signed_in_at) VALUES (900, `+user+`, 'tv', 'web', 1, 1)`)
+		storetest.ExecRaw(t, harness.databasePath, `INSERT INTO device (id, user_id, name, platform, added_at_ms,
+			last_signed_in_at_ms) VALUES (900, `+user+`, 'tv', 'web', 1, 1)`)
 		for _, row := range slices.Concat(made, personsDoing) {
 			row.seed(t, harness, file)
 		}

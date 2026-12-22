@@ -51,7 +51,7 @@ func TestLoudnessRecipe_ARaiseMeasuresAgainOnlyTheFilesItConcerns(t *testing.T) 
 			BytesFile: file.id, StreamIndex: 1, Kind: "audio", Codec: file.codec, ChannelCount: 2,
 		})
 		storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix,
-			recipe, integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+			recipe, integrated_lufs, range_lu, true_peak_dbtp, measured_at_ms)
 			VALUES (X'0`+strconv.FormatInt(file.id, 10)+`', 1, 'stereo', `+strconv.Itoa(nodeproto.LoudnessRecipe)+
 			`, -30, 5, -2, 1)`)
 	}

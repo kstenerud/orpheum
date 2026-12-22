@@ -146,7 +146,7 @@ func TestLoudness_LevellingIsAlwaysOnWhateverWasKept(t *testing.T) {
 	}
 	if err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
-			UserID: 1, Scope: "user", ScopeID: 0, Axis: "levelling", ValueJSON: "false", SetAt: 1,
+			UserID: 1, Scope: "user", ScopeID: 0, Axis: "levelling", ValueJSON: "false", SetAtMs: 1,
 		})
 	}); err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func (harness testHarness) measureFilmOnesLoudness(t *testing.T) {
 	if err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
 			PayloadHash: []byte{0x0a, 0x0b}, StreamIndex: 1, MeasuredMix: "stereo", Recipe: nodeproto.LoudnessRecipe,
-			IntegratedLUFS: &lufs, MeasuredAt: 1,
+			IntegratedLUFS: &lufs, MeasuredAtMs: 1,
 		})
 	}); err != nil {
 		t.Fatal(err)
@@ -619,9 +619,9 @@ func TestChunks_AnUnmadeChunkOfAFilmWhoseRootIsUnavailableIsUnreachable(t *testi
 	base := api.Prefix + "/bytes/media/chunks/" + harness.play(t, user, chrome(1)).MediaToken + "/"
 	harness.keepFilmOnesTimeline(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 5000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 4000, 'unread')`)
 	unmade := harness.getBytePath(t, base+"q1200k480p/00000.m4s", user, true, "")
 	if unmade.status != http.StatusServiceUnavailable || !strings.Contains(unmade.body, `"code":"mediaUnreachable"`) ||

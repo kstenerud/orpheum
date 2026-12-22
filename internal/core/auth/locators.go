@@ -122,8 +122,8 @@ func (service *Service) LiveLinks(ctx context.Context) ([]LiveLink, error) {
 	links := make([]LiveLink, 0, len(rows))
 	for _, row := range rows {
 		live := LiveLink{LocateHash: base64.RawURLEncoding.EncodeToString(row.LocateHash)}
-		if row.ExpiresAt != nil {
-			live.ExpiresAt = time.UnixMilli(*row.ExpiresAt)
+		if row.ExpiresAtMs != nil {
+			live.ExpiresAt = time.UnixMilli(*row.ExpiresAtMs)
 		}
 		links = append(links, live)
 	}
@@ -164,7 +164,7 @@ func (service *Service) FreshLocator(ctx context.Context, principal Principal) (
 			return setErr
 		}
 		return queries.RenewOwnLinksOfUser(ctx, sqlcgen.RenewOwnLinksOfUserParams{
-			ExpiresAt: new(now.Add(ownLinkLife).UnixMilli()), UserID: &principal.UserID, Now: new(now.UnixMilli()),
+			ExpiresAtMs: new(now.Add(ownLinkLife).UnixMilli()), UserID: &principal.UserID, Now: new(now.UnixMilli()),
 		})
 	})
 	if err != nil {
@@ -181,7 +181,7 @@ func setLocator(ctx context.Context, queries *sqlcgen.Queries, session []byte, l
 		return err
 	}
 	if err = queries.SetLocator(ctx, sqlcgen.SetLocatorParams{
-		SessionSecretSha256: session, Hash: hash, IssuedAt: now,
+		SessionSecretSha256: session, Hash: hash, IssuedAtMs: now,
 	}); err != nil {
 		return fmt.Errorf("record the session's locator: %w", err)
 	}
@@ -197,16 +197,16 @@ func becomeOwnLink(
 	usedAt := now.UnixMilli()
 	if locateHash == nil {
 		return queries.MarkGrantRevoked(ctx, sqlcgen.MarkGrantRevokedParams{
-			SecretSha256: secretHash, RevokedAt: &usedAt,
+			SecretSha256: secretHash, RevokedAtMs: &usedAt,
 		})
 	}
 	if err := queries.RevokeLiveGrantsOfUser(ctx, sqlcgen.RevokeLiveGrantsOfUserParams{
-		RevokedAt: &usedAt, UserID: &userID, Kind: grantKindLink, Scope: grantScopeOwn,
+		RevokedAtMs: &usedAt, UserID: &userID, Kind: grantKindLink, Scope: grantScopeOwn,
 	}); err != nil {
 		return fmt.Errorf("revoke the person's earlier link: %w", err)
 	}
 	return queries.BecomeOwnLink(ctx, sqlcgen.BecomeOwnLinkParams{
-		UserID: &userID, ExpiresAt: new(now.Add(ownLinkLife).UnixMilli()), Now: &usedAt, SecretSha256: secretHash,
+		UserID: &userID, ExpiresAtMs: new(now.Add(ownLinkLife).UnixMilli()), Now: &usedAt, SecretSha256: secretHash,
 	})
 }
 
@@ -227,12 +227,12 @@ func (service *Service) OwnLink(ctx context.Context, userID int64) (OwnLink, boo
 	row, err := store.OrNotFound(service.database.Read().GetOwnLinkOfUser(ctx,
 		sqlcgen.GetOwnLinkOfUserParams{UserID: &userID, Now: new(service.clock.Now().UnixMilli())}))
 	switch {
-	case errors.Is(err, store.ErrNotFound), err == nil && row.ExpiresAt == nil:
+	case errors.Is(err, store.ErrNotFound), err == nil && row.ExpiresAtMs == nil:
 		return OwnLink{}, false, nil
 	case err != nil:
 		return OwnLink{}, false, fmt.Errorf("read the person's own link: %w", err)
 	}
-	own := OwnLink{ExpiresAt: time.UnixMilli(*row.ExpiresAt)}
+	own := OwnLink{ExpiresAt: time.UnixMilli(*row.ExpiresAtMs)}
 	if made, isOpen := service.openLink(row.SecretSha256, row.LinkSealed); isOpen {
 		made.Kind = link.KindOwn
 		own.Secret, own.Link = made.Secret, made.String()
@@ -267,7 +267,8 @@ func (service *Service) RevokeOwnLink(ctx context.Context, userID int64) error {
 	}
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.RevokeLiveGrantsOfUser(ctx, sqlcgen.RevokeLiveGrantsOfUserParams{
-			RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID, Kind: grantKindLink, Scope: grantScopeOwn,
+			RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID, Kind: grantKindLink,
+			Scope: grantScopeOwn,
 		})
 	})
 	if err != nil {

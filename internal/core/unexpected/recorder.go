@@ -134,7 +134,7 @@ func (recorder *Recorder) Record(ctx context.Context, failure Failure) error {
 	err := recorder.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.RecordUnknownFailure(ctx, sqlcgen.RecordUnknownFailureParams{
 			Kind: failure.Kind, Subject: failure.Subject, ErrorText: failure.Error, Output: failure.Output,
-			Version: recorder.version, FailedAt: now.UnixMilli(), StartID: recorder.startID,
+			Version: recorder.version, FailedAtMs: now.UnixMilli(), StartID: recorder.startID,
 		})
 	})
 	if err != nil {

@@ -33,18 +33,18 @@ func (q *Queries) ForgetFetchFailuresOfItems(ctx context.Context, itemIdsJson st
 }
 
 const getRefreshRequest = `-- name: GetRefreshRequest :one
-SELECT item_id, requested_at, should_fetch_images FROM refresh_request WHERE item_id = ?1
+SELECT item_id, requested_at_ms, should_fetch_images FROM refresh_request WHERE item_id = ?1
 `
 
 func (q *Queries) GetRefreshRequest(ctx context.Context, itemID int64) (RefreshRequest, error) {
 	row := q.db.QueryRowContext(ctx, getRefreshRequest, itemID)
 	var i RefreshRequest
-	err := row.Scan(&i.ItemID, &i.RequestedAt, &i.ShouldFetchImages)
+	err := row.Scan(&i.ItemID, &i.RequestedAtMs, &i.ShouldFetchImages)
 	return i, err
 }
 
 const listProviderMatchedLibraryIDs = `-- name: ListProviderMatchedLibraryIDs :many
-SELECT id FROM library WHERE removed_at IS NULL AND metadata_source <> 'nfo' ORDER BY id
+SELECT id FROM library WHERE removed_at_ms IS NULL AND metadata_source <> 'nfo' ORDER BY id
 `
 
 // The live libraries whose items are matched at a provider, which the first-match sweep looks
@@ -75,9 +75,9 @@ func (q *Queries) ListProviderMatchedLibraryIDs(ctx context.Context) ([]int64, e
 const listRefreshRequests = `-- name: ListRefreshRequests :many
 SELECT refresh_request.item_id, refresh_request.should_fetch_images
 FROM refresh_request
-CROSS JOIN item ON item.id = refresh_request.item_id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = refresh_request.item_id AND item.removed_at_ms IS NULL
 WHERE NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = refresh_request.item_id)
-ORDER BY refresh_request.requested_at, refresh_request.item_id
+ORDER BY refresh_request.requested_at_ms, refresh_request.item_id
 `
 
 type ListRefreshRequestsRow struct {
@@ -113,16 +113,16 @@ func (q *Queries) ListRefreshRequests(ctx context.Context) ([]ListRefreshRequest
 
 const recordFetchFailure = `-- name: RecordFetchFailure :exec
 
-INSERT INTO fetch_failure (item_id, failure, failed_at)
+INSERT INTO fetch_failure (item_id, failure, failed_at_ms)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (item_id) DO UPDATE SET failure = excluded.failure, failed_at = excluded.failed_at
-WHERE (fetch_failure.failure, fetch_failure.failed_at) IS NOT (excluded.failure, excluded.failed_at)
+ON CONFLICT (item_id) DO UPDATE SET failure = excluded.failure, failed_at_ms = excluded.failed_at_ms
+WHERE (fetch_failure.failure, fetch_failure.failed_at_ms) IS NOT (excluded.failure, excluded.failed_at_ms)
 `
 
 type RecordFetchFailureParams struct {
-	ItemID   int64
-	Failure  string
-	FailedAt int64
+	ItemID     int64
+	Failure    string
+	FailedAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -133,22 +133,22 @@ type RecordFetchFailureParams struct {
 // the sweeps pass the item over until a person's refresh, or a fetch that succeeds, clears it.
 // Only when it changes something (D303, DL9).
 func (q *Queries) RecordFetchFailure(ctx context.Context, arg RecordFetchFailureParams) error {
-	_, err := q.db.ExecContext(ctx, recordFetchFailure, arg.ItemID, arg.Failure, arg.FailedAt)
+	_, err := q.db.ExecContext(ctx, recordFetchFailure, arg.ItemID, arg.Failure, arg.FailedAtMs)
 	return err
 }
 
 const requestRefresh = `-- name: RequestRefresh :exec
-INSERT INTO refresh_request (item_id, requested_at, should_fetch_images)
+INSERT INTO refresh_request (item_id, requested_at_ms, should_fetch_images)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (item_id) DO UPDATE SET requested_at = excluded.requested_at,
+ON CONFLICT (item_id) DO UPDATE SET requested_at_ms = excluded.requested_at_ms,
   should_fetch_images = max(refresh_request.should_fetch_images, excluded.should_fetch_images)
-WHERE (refresh_request.requested_at, refresh_request.should_fetch_images)
-  IS NOT (excluded.requested_at, max(refresh_request.should_fetch_images, excluded.should_fetch_images))
+WHERE (refresh_request.requested_at_ms, refresh_request.should_fetch_images)
+  IS NOT (excluded.requested_at_ms, max(refresh_request.should_fetch_images, excluded.should_fetch_images))
 `
 
 type RequestRefreshParams struct {
 	ItemID            int64
-	RequestedAt       int64
+	RequestedAtMs     int64
 	ShouldFetchImages int64
 }
 
@@ -156,21 +156,21 @@ type RequestRefreshParams struct {
 // this one or one still waiting does.
 // Only when it changes something (D303, DL9).
 func (q *Queries) RequestRefresh(ctx context.Context, arg RequestRefreshParams) error {
-	_, err := q.db.ExecContext(ctx, requestRefresh, arg.ItemID, arg.RequestedAt, arg.ShouldFetchImages)
+	_, err := q.db.ExecContext(ctx, requestRefresh, arg.ItemID, arg.RequestedAtMs, arg.ShouldFetchImages)
 	return err
 }
 
 const settleRefreshRequest = `-- name: SettleRefreshRequest :exec
-DELETE FROM refresh_request WHERE item_id = ?1 AND requested_at <= ?2
+DELETE FROM refresh_request WHERE item_id = ?1 AND requested_at_ms <= ?2
 `
 
 type SettleRefreshRequestParams struct {
-	ItemID int64
-	ReadAt int64
+	ItemID   int64
+	ReadAtMs int64
 }
 
 // A fetch that read the request has answered it; a request made since stays for the next.
 func (q *Queries) SettleRefreshRequest(ctx context.Context, arg SettleRefreshRequestParams) error {
-	_, err := q.db.ExecContext(ctx, settleRefreshRequest, arg.ItemID, arg.ReadAt)
+	_, err := q.db.ExecContext(ctx, settleRefreshRequest, arg.ItemID, arg.ReadAtMs)
 	return err
 }

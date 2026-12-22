@@ -67,7 +67,7 @@ func (harness testHarness) shelve(t *testing.T) {
 		storetest.Positions(
 			"(1, 21, 1, 1, 10001)"),
 		// Metropolis's poster is a person's choice over a newer one TMDB named; its backdrop was refused.
-		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at) VALUES
+		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at_ms) VALUES
 		 (10, 'poster', 'user', NULL, X'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 1, NULL),
 		 (10, 'poster', 'tmdb', '/p.jpg', X'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 0, NULL),
 		 (10, 'backdrop', 'tmdb', '/b.jpg', NULL, 0, NULL),
@@ -264,9 +264,9 @@ func TestBrowse_ATitleThatCannotBeReadNowIsListedAndMarkedUnavailable(t *testing
 	harness.shelve(t)
 	storetest.ExecRaw(t, harness.databasePath,
 		"UPDATE place SET reported_path_raw = CAST(path AS BLOB)",
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/m', 'unreadable', 5000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/m', '/m', 4000, 'unread')`)
 	const missing = `"unavailable":{"reason":"rootMissing","nodeName":"local","path":"/m","unavailableAt":4000}`
 	for _, path := range []string{
@@ -589,7 +589,7 @@ func TestBrowse_AGuessedMatchSaysSoWhereItsTitleIsShown(t *testing.T) {
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelve(t)
-	storetest.ExecRaw(t, harness.databasePath, "INSERT INTO guessed_match (item_id, guessed_at) VALUES (20, 5)")
+	storetest.ExecRaw(t, harness.databasePath, "INSERT INTO guessed_match (item_id, guessed_at_ms) VALUES (20, 5)")
 	films := harness.do(t, http.MethodGet, "/items?kind=film&sort=name&limit=10", admin, nil)
 	if strings.Contains(films.body, "isGuessed") {
 		t.Errorf("films = %s; Metropolis's match is no guess", films.body)
@@ -606,7 +606,7 @@ func TestBrowse_AGuessedMatchSaysSoWhereItsTitleIsShown(t *testing.T) {
 	if detail := harness.do(t, http.MethodGet, "/items/10", admin, nil); strings.Contains(detail.body, "isGuessed") {
 		t.Errorf("Metropolis's page = %s; its match is no guess", detail.body)
 	}
-	storetest.ExecRaw(t, harness.databasePath, "INSERT INTO guessed_match (item_id, guessed_at) VALUES (10, 6)")
+	storetest.ExecRaw(t, harness.databasePath, "INSERT INTO guessed_match (item_id, guessed_at_ms) VALUES (10, 6)")
 	for _, path := range []string{
 		"/items?kind=film&sort=name&limit=10", "/items?kind=film&sort=added&limit=10",
 		"/items/10",
@@ -678,9 +678,9 @@ func TestBrowse_AListShowsHowFarThePersonIsThroughEach(t *testing.T) {
 		t.Errorf("series in aired: %s; want %s, two of its four episodes finished", got, want)
 	}
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
+		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 		 VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`,
-		`INSERT INTO item_hidden (user_id, item_id, hidden_at) VALUES (1, 10, 5)`)
+		`INSERT INTO item_hidden (user_id, item_id, hidden_at_ms) VALUES (1, 10, 5)`)
 	if got, want := harness.titlesProgress(t, "/items?kind=series&sort=name&limit=10", user), "20:0:1/3"; got != want {
 		t.Errorf("series in the DVD order: %s; want %s, one of its three finished", got, want)
 	}
@@ -719,7 +719,7 @@ func TestBrowse_ASeriesSeasonsShowTheirOwnPostersInAiredOrderAlone(t *testing.T)
 			seen.Art.PosterSha256, want)
 	}
 	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO preference (user_id, scope, scope_id, axis, value_json,
-		set_at) VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`)
+		set_at_ms) VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`)
 	seen.Seasons = nil
 	harness.readJSON(t, "/items/20", user, &seen)
 	if got, want = fmt.Sprint(seen.Seasons), "[{1 } {2 }]"; got != want {

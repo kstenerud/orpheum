@@ -98,7 +98,7 @@ func (admin *Admin) RetireNode(ctx context.Context, nodeName string) (Retired, e
 			return fmt.Errorf("list node %q's roots: %w", nodeName, listErr)
 		}
 		for _, root := range roots {
-			if rootErr := retire.root(ctx, root.LibraryID, node.ID, root.RootPath); rootErr != nil {
+			if rootErr := retire.root(ctx, root.LibraryID, node.ID, root.NodePath); rootErr != nil {
 				return rootErr
 			}
 		}
@@ -133,7 +133,7 @@ func (admin *Admin) Delete(ctx context.Context, libraryID int64) (Retired, error
 func deleting(ctx context.Context, libraryID int64) func(retire *retiring) error {
 	return func(retire *retiring) error {
 		removed, removeErr := retire.queries.RemoveLibrary(ctx, sqlcgen.RemoveLibraryParams{
-			RemovedAt: &retire.nowMs, ID: libraryID,
+			RemovedAtMs: &retire.nowMs, ID: libraryID,
 		})
 		if removeErr != nil {
 			return fmt.Errorf("remove library %d: %w", libraryID, removeErr)
@@ -142,13 +142,13 @@ func deleting(ctx context.Context, libraryID int64) func(retire *retiring) error
 			return fmt.Errorf("library %d: %w", libraryID, ErrNoLibrary)
 		}
 		roots, rootsErr := retire.queries.RetireRootsOfLibrary(ctx, sqlcgen.RetireRootsOfLibraryParams{
-			RetiredAt: &retire.nowMs, LibraryID: libraryID,
+			RetiredAtMs: &retire.nowMs, LibraryID: libraryID,
 		})
 		if rootsErr != nil {
 			return fmt.Errorf("retire library %d's roots: %w", libraryID, rootsErr)
 		}
 		for _, root := range roots {
-			if leftErr := retire.leftUncovered(ctx, root.NodeID, root.RootPath); leftErr != nil {
+			if leftErr := retire.leftUncovered(ctx, root.NodeID, root.NodePath); leftErr != nil {
 				return leftErr
 			}
 		}
@@ -190,7 +190,7 @@ func (admin *Admin) retire(ctx context.Context, change func(retire *retiring) er
 // to no one (leftUncovered).
 func (retire *retiring) root(ctx context.Context, libraryID, nodeID int64, rootPath string) error {
 	retiredCount, err := retire.queries.RetireLibraryRoot(ctx, sqlcgen.RetireLibraryRootParams{
-		RetiredAt: &retire.nowMs, LibraryID: libraryID, NodeID: nodeID, RootPath: rootPath,
+		RetiredAtMs: &retire.nowMs, LibraryID: libraryID, NodeID: nodeID, RootPath: rootPath,
 	})
 	if err != nil {
 		return fmt.Errorf("retire %s: %w", rootPath, err)
@@ -343,7 +343,7 @@ func (admin *Admin) Offline(ctx context.Context) ([]Offline, error) {
 		}
 		offline = append(offline, Offline{
 			LibraryID: place.LibraryID, LibraryName: place.LibraryName, NodeName: place.NodeName,
-			RootPath: place.RootPath, MountPath: mountPath, Since: time.UnixMilli(place.Since),
+			RootPath: place.RootPath, MountPath: mountPath, Since: time.UnixMilli(place.UnavailableSinceAtMs),
 		})
 	}
 	return offline, nil

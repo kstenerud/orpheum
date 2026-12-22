@@ -184,7 +184,8 @@ func referencePages(t *testing.T, database *Database, reader sqlcgen.DBTX) map[s
 		},
 		"series newest first, a person's": func() error {
 			first := sqlcgen.ListSeriesByAddedParams{
-				BeforeFoundAt: 1 << 62, BeforeModifiedAt: 1 << 62, BeforeID: 1 << 62, MaxRows: 60, IsEveryLibrary: 0,
+				BeforeFoundAtMs: 1 << 62, BeforeModifiedAtMs: 1 << 62, BeforeID: 1 << 62, MaxRows: 60,
+				IsEveryLibrary: 0,
 				LibraryIdsJSON: "[2]",
 			}
 			_, err := queries.ListSeriesByAdded(ctx, first)
@@ -192,7 +193,8 @@ func referencePages(t *testing.T, database *Database, reader sqlcgen.DBTX) map[s
 		},
 		"films newest first": func() error {
 			first := sqlcgen.ListFilmsByAddedParams{
-				BeforeFoundAt: 1 << 62, BeforeModifiedAt: 1 << 62, BeforeID: 1 << 62, MaxRows: 60, IsEveryLibrary: 1,
+				BeforeFoundAtMs: 1 << 62, BeforeModifiedAtMs: 1 << 62, BeforeID: 1 << 62, MaxRows: 60,
+				IsEveryLibrary: 1,
 				LibraryIdsJSON: "[]",
 			}
 			_, err := queries.ListFilmsByAdded(ctx, first)
@@ -207,7 +209,8 @@ func referencePages(t *testing.T, database *Database, reader sqlcgen.DBTX) map[s
 		},
 		"series newest first": func() error {
 			first := sqlcgen.ListSeriesByAddedParams{
-				BeforeFoundAt: 1 << 62, BeforeModifiedAt: 1 << 62, BeforeID: 1 << 62, MaxRows: 60, IsEveryLibrary: 1,
+				BeforeFoundAtMs: 1 << 62, BeforeModifiedAtMs: 1 << 62, BeforeID: 1 << 62, MaxRows: 60,
+				IsEveryLibrary: 1,
 				LibraryIdsJSON: "[]",
 			}
 			_, err := queries.ListSeriesByAdded(ctx, first)

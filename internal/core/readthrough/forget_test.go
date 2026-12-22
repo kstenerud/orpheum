@@ -21,15 +21,15 @@ func TestForget_ThrowsOutOneTracksLoudnessAndOnePicturesTimeline(t *testing.T) {
 		for _, kept := range []sqlcgen.UpsertLoudnessParams{
 			{
 				PayloadHash: hash, StreamIndex: 1, MeasuredMix: "stereo", Recipe: 1, IntegratedLUFS: new(-20.0),
-				MeasuredAt: 1,
+				MeasuredAtMs: 1,
 			},
 			{
 				PayloadHash: hash, StreamIndex: 1, MeasuredMix: "multichannel", Recipe: 1, IntegratedLUFS: new(-21.0),
-				MeasuredAt: 1,
+				MeasuredAtMs: 1,
 			},
 			{
 				PayloadHash: hash, StreamIndex: 2, MeasuredMix: "stereo", Recipe: 1, IntegratedLUFS: new(-22.0),
-				MeasuredAt: 1,
+				MeasuredAtMs: 1,
 			},
 		} {
 			if err := queries.UpsertLoudness(ctx, kept); err != nil {
@@ -37,7 +37,7 @@ func TestForget_ThrowsOutOneTracksLoudnessAndOnePicturesTimeline(t *testing.T) {
 			}
 		}
 		return queries.UpsertVideoTimeline(ctx, sqlcgen.UpsertVideoTimelineParams{
-			PayloadHash: hash, VideoStreamIndex: 0, KeyframesMsJSON: "[0]", BytesInEachSecondJSON: "[]", MadeAt: 1,
+			PayloadHash: hash, VideoStreamIndex: 0, KeyframesMsJSON: "[0]", BytesInEachSecondJSON: "[]", MadeAtMs: 1,
 		})
 	})
 	if err != nil {

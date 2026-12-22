@@ -27,7 +27,7 @@ func RetireVersionInto(ctx context.Context, queries *sqlcgen.Queries, versionID,
 	if err != nil {
 		return fmt.Errorf("read version %d's title: %w", versionID, err)
 	}
-	err = queries.RemoveVersion(ctx, sqlcgen.RemoveVersionParams{RemovedAt: &nowMs, ID: versionID})
+	err = queries.RemoveVersion(ctx, sqlcgen.RemoveVersionParams{RemovedAtMs: &nowMs, ID: versionID})
 	if err != nil {
 		return fmt.Errorf("remove version %d: %w", versionID, err)
 	}
@@ -35,7 +35,7 @@ func RetireVersionInto(ctx context.Context, queries *sqlcgen.Queries, versionID,
 		return nil
 	}
 	err = queries.MergeWorkWithNoLiveVersion(ctx, sqlcgen.MergeWorkWithNoLiveVersionParams{
-		MergedInto: &intoTitleID, RemovedAt: &nowMs, WorkID: version.WorkID,
+		MergedInto: &intoTitleID, RemovedAtMs: &nowMs, WorkID: version.WorkID,
 	})
 	if err != nil {
 		return fmt.Errorf("merge title %d into %d: %w", version.WorkID, intoTitleID, err)

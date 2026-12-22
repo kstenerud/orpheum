@@ -50,7 +50,7 @@ func (harness testHarness) creditsOfFilm11(t *testing.T, startMs int64) {
 		"INSERT INTO sort_key (item_id, locale, listing, collation_key) VALUES (10, 'en', 'movie', X'01'), "+
 			"(11, 'en', 'movie', X'02')",
 		fmt.Sprintf(
-			`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES
+			`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES
 		 (2, 'credits', 300000, 360000, 'chapters', 1), (2, 'credits', %d, 1200000, 'fingerprint', 0.9)`, startMs))
 }
 

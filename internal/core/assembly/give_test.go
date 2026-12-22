@@ -68,13 +68,13 @@ func TestLibraryAdmin_AGiveBetweenLibrariesOfOneKindKeepsTheSameItem(t *testing.
 	kept := func() []string {
 		t.Helper()
 		return storetest.QueryRaw(t, world.database.Path(), fmt.Sprintf(
-			`SELECT item.id, item.added_at, item.followed_source, item.followed_source_id,
+			`SELECT item.id, item.added_at_ms, item.followed_source, item.followed_source_id,
 			        item.identification_state,
 			        (SELECT group_concat(user_id || ':' || position_ms) FROM play_position WHERE file_id = %[1]d),
-			        (SELECT group_concat(user_id || ':' || COALESCE(watched_at, 'no'))
+			        (SELECT group_concat(user_id || ':' || COALESCE(watched_at_ms, 'no'))
 			           FROM work_watched WHERE work_id = item.id)
 			 FROM file_filing JOIN version ON version.id = file_filing.version_id
-			 JOIN item ON item.id = version.work_id AND item.removed_at IS NULL
+			 JOIN item ON item.id = version.work_id AND item.removed_at_ms IS NULL
 			 WHERE file_filing.file_id = %[1]d`, fileID))
 	}
 	before := kept()

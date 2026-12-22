@@ -160,7 +160,7 @@ func TestReport_ASignedInViewersWatchingIsKeptAsTheirOwn(t *testing.T) {
 		{"the place in the file", "SELECT user.name, file_id, position_ms FROM play_position " +
 			"JOIN user ON user.id = play_position.user_id", "partner|2|1150000"},
 		{"the watched mark", "SELECT user.name, work_id FROM work_watched " +
-			"JOIN user ON user.id = work_watched.user_id WHERE watched_at IS NOT NULL", "partner|11"},
+			"JOIN user ON user.id = work_watched.user_id WHERE watched_at_ms IS NOT NULL", "partner|11"},
 	} {
 		if got := storetest.QueryRaw(t, harness.databasePath, kept.query); strings.Join(got, " ") != kept.want {
 			t.Errorf("%s kept %q; want %q, the signed-in viewer's own", kept.what, got, kept.want)

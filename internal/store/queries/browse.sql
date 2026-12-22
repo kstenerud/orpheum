@@ -12,16 +12,16 @@
 -- every item (one listing API with search a criterion of it, the owner 2026-10-30).
 
 -- name: ListFilmsByName :many
-SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.year, item.identification_state, item.added_at,
+SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.year, item.identification_state, item.added_at_ms,
   EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM sort_key
 JOIN item ON item.id = sort_key.item_id
 LEFT JOIN item_text ON item_text.item_id = sort_key.item_id AND item_text.is_original = 1
-WHERE sort_key.locale = sqlc.arg(locale) AND sort_key.listing = 'movie' AND item.removed_at IS NULL
+WHERE sort_key.locale = sqlc.arg(locale) AND sort_key.listing = 'movie' AND item.removed_at_ms IS NULL
   AND (sort_key.collation_key > sqlc.arg(after_key) OR (sort_key.collation_key = sqlc.arg(after_key) AND sort_key.item_id > sqlc.arg(after_id)))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -31,40 +31,40 @@ ORDER BY sort_key.collation_key, sort_key.item_id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListFilmsByAdded :many
--- Newest first: the scan that found it, then its file's own time (item.found_at, step 0058), by
+-- Newest first: the scan that found it, then its file's own time (item.found_at_ms, step 0058), by
 -- item_kind_found from its top, stopping at its LIMIT; the row value is the page's keyset.
-SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at,
-  item.found_at, item.found_file_modified_at,
+SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at_ms,
+  item.found_at_ms, item.found_file_modified_at_ms,
   EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM item
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
-WHERE item.kind = 'movie' AND item.removed_at IS NULL
-  AND (item.found_at, item.found_file_modified_at, item.id)
-    < (sqlc.arg(before_found_at), sqlc.arg(before_modified_at), sqlc.arg(before_id))
+WHERE item.kind = 'movie' AND item.removed_at_ms IS NULL
+  AND (item.found_at_ms, item.found_file_modified_at_ms, item.id)
+    < (sqlc.arg(before_found_at_ms), sqlc.arg(before_modified_at_ms), sqlc.arg(before_id))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
   AND (CAST(sqlc.narg(item_ids_json) AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(sqlc.narg(item_ids_json) AS TEXT))))
-ORDER BY item.found_at DESC, item.found_file_modified_at DESC, item.id DESC
+ORDER BY item.found_at_ms DESC, item.found_file_modified_at_ms DESC, item.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListSeriesByName :many
 SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.year, item.identification_state,
-  item.added_at, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
+  item.added_at_ms, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM sort_key
 JOIN item ON item.id = sort_key.item_id
 LEFT JOIN item_text ON item_text.item_id = sort_key.item_id AND item_text.is_original = 1
-WHERE sort_key.locale = sqlc.arg(locale) AND sort_key.listing = 'series' AND item.removed_at IS NULL
+WHERE sort_key.locale = sqlc.arg(locale) AND sort_key.listing = 'series' AND item.removed_at_ms IS NULL
   AND (sort_key.collation_key > sqlc.arg(after_key) OR (sort_key.collation_key = sqlc.arg(after_key) AND sort_key.item_id > sqlc.arg(after_id)))
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -75,26 +75,26 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ListSeriesByAdded :many
 -- Newest first: the scan that found its newest episode, then that episode's file's own time
--- (item.found_at, step 0058), by item_kind_found from its top, stopping at its LIMIT.
-SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at,
-  item.found_at, item.found_file_modified_at,
+-- (item.found_at_ms, step 0058), by item_kind_found from its top, stopping at its LIMIT.
+SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at_ms,
+  item.found_at_ms, item.found_file_modified_at_ms,
   EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM item
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
-WHERE item.kind = 'series' AND item.removed_at IS NULL
-  AND (item.found_at, item.found_file_modified_at, item.id)
-    < (sqlc.arg(before_found_at), sqlc.arg(before_modified_at), sqlc.arg(before_id))
+WHERE item.kind = 'series' AND item.removed_at_ms IS NULL
+  AND (item.found_at_ms, item.found_file_modified_at_ms, item.id)
+    < (sqlc.arg(before_found_at_ms), sqlc.arg(before_modified_at_ms), sqlc.arg(before_id))
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
   AND (CAST(sqlc.narg(item_ids_json) AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(sqlc.narg(item_ids_json) AS TEXT))))
-ORDER BY item.found_at DESC, item.found_file_modified_at DESC, item.id DESC
+ORDER BY item.found_at_ms DESC, item.found_file_modified_at_ms DESC, item.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: CountFilmsListed :one
@@ -102,10 +102,10 @@ LIMIT sqlc.arg(max_rows);
 -- from their start, without a LIMIT, so a client sizes the list before its pages come (the owner,
 -- 2026-11-11).
 SELECT COUNT(*) FROM item
-WHERE item.kind = 'movie' AND item.removed_at IS NULL
+WHERE item.kind = 'movie' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -115,12 +115,12 @@ WHERE item.kind = 'movie' AND item.removed_at IS NULL
 -- name: CountSeriesListed :one
 -- How many series a list of them holds, as CountFilmsListed counts films.
 SELECT COUNT(*) FROM item
-WHERE item.kind = 'series' AND item.removed_at IS NULL
+WHERE item.kind = 'series' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -130,10 +130,10 @@ WHERE item.kind = 'series' AND item.removed_at IS NULL
 -- name: CountOtherListed :one
 -- How many other videos a list of them holds, as CountFilmsListed counts films.
 SELECT COUNT(*) FROM item
-WHERE item.kind = 'other' AND item.removed_at IS NULL
+WHERE item.kind = 'other' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -143,15 +143,15 @@ WHERE item.kind = 'other' AND item.removed_at IS NULL
 -- name: GetWorkDetail :one
 -- A title, with a failure of its own to be fetched and a person's refresh waiting (D231 section 4).
 SELECT work.id, work.kind, item.year, work.runtime_ms, item.identification_state, item.followed_source, item.followed_source_id,
-  item.added_at, item_text.name, item_text.overview, item_text.tagline,
-  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
+  item.added_at_ms, item_text.name, item_text.overview, item_text.tagline,
+  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM work
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = work.id
 LEFT JOIN refresh_request ON refresh_request.item_id = work.id
-WHERE work.id = sqlc.arg(id) AND item.removed_at IS NULL;
+WHERE work.id = sqlc.arg(id) AND item.removed_at_ms IS NULL;
 
 -- name: ListWorkFiles :many
 -- A title's versions and their live files, a version's parts in order, each file at each of its live
@@ -163,14 +163,14 @@ FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 CROSS JOIN file ON file.id = own.file_id
-CROSS JOIN place ON place.file_id = file.id AND place.removed_at IS NULL
-WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at IS NULL
+CROSS JOIN place ON place.file_id = file.id AND place.removed_at_ms IS NULL
+WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM library_place WHERE library_place.place_id = place.id
       AND library_place.library_kind = file_filing.library_kind
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR library_place.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT)))))
-ORDER BY version.id, file_filing.part_index, file.id, place.id <> place.file_id, place.first_seen_at, place.id;
+ORDER BY version.id, file_filing.part_index, file.id, place.id <> place.file_id, place.first_seen_at_ms, place.id;
 
 -- name: ListStreamsOfVideoFile :many
 SELECT id, kind, codec, language, container_title, channel_count, disposition_flags
@@ -183,10 +183,10 @@ SELECT extra_relation.extra_work, extra_relation.extra_type, item_text.name
 FROM extra_relation
 JOIN item ON item.id = extra_relation.extra_work
 LEFT JOIN item_text ON item_text.item_id = extra_relation.extra_work AND item_text.is_original = 1
-WHERE extra_relation.owner_work = sqlc.arg(owner_work) AND item.removed_at IS NULL
+WHERE extra_relation.owner_work = sqlc.arg(owner_work) AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = extra_relation.extra_work AND version.removed_at IS NULL
+    WHERE version.work_id = extra_relation.extra_work AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -239,14 +239,14 @@ FROM json_each(CAST(sqlc.arg(sequence_ids_json) AS TEXT)) AS chosen;
 -- A series, with a failure of its own to be fetched and a person's refresh waiting (D231 section 4).
 SELECT sequence.id, item.year, item.identification_state, item.followed_source, item.followed_source_id,
   item_text.name, item_text.overview,
-  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
+  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM sequence
 JOIN item ON item.id = sequence.id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = sequence.id
 LEFT JOIN refresh_request ON refresh_request.item_id = sequence.id
-WHERE sequence.id = sqlc.arg(id) AND sequence.kind = 'series' AND item.removed_at IS NULL;
+WHERE sequence.id = sqlc.arg(id) AND sequence.kind = 'series' AND item.removed_at_ms IS NULL;
 
 -- name: ListSeriesEpisodeDetails :many
 -- A series' episodes in one of its named orderings (D159; the one its person watches in), each
@@ -255,7 +255,7 @@ SELECT position.work_id, grp.number AS group_number, position.number_in_group, i
   item.identification_state,
   EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = position.work_id AND version.removed_at IS NULL
+    WHERE version.work_id = position.work_id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   ) AS available
@@ -265,7 +265,7 @@ JOIN work ON work.id = position.work_id
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = position.work_id AND item_text.is_original = 1
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE ordering.sequence_id = sqlc.arg(sequence_id) AND ordering.name = sqlc.arg(ordering_name) AND item.removed_at IS NULL
+WHERE ordering.sequence_id = sqlc.arg(sequence_id) AND ordering.name = sqlc.arg(ordering_name) AND item.removed_at_ms IS NULL
 ORDER BY position.sort_order;
 
 -- name: ListSeasonEpisodeDetails :many
@@ -277,7 +277,7 @@ SELECT position.work_id, grp.number AS group_number, position.number_in_group, p
   item.year, work.runtime_ms, item.identification_state,
   EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = position.work_id AND version.removed_at IS NULL
+    WHERE version.work_id = position.work_id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   ) AS available
@@ -287,7 +287,7 @@ JOIN work ON work.id = position.work_id
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = position.work_id AND item_text.is_original = 1
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE ordering.sequence_id = sqlc.arg(sequence_id) AND ordering.name = sqlc.arg(ordering_name) AND item.removed_at IS NULL
+WHERE ordering.sequence_id = sqlc.arg(sequence_id) AND ordering.name = sqlc.arg(ordering_name) AND item.removed_at_ms IS NULL
   AND coalesce(grp.number, 0) = CAST(sqlc.arg(season_number) AS INTEGER)
   AND (position.sort_order, position.work_id)
     > (CAST(sqlc.arg(after_sort_order) AS REAL), CAST(sqlc.arg(after_id) AS INTEGER))
@@ -300,7 +300,7 @@ LIMIT sqlc.arg(max_rows);
 -- how many episodes the provider lists in it, how many of the series' live episodes it holds, and
 -- whether it is a provider's group whose contents are not fetched yet.
 SELECT ordering.name, ordering.kind, ordering.label, ordering.listed_count, ordering.is_unlisted,
-  (SELECT count(*) FROM position JOIN item ON item.id = position.work_id AND item.removed_at IS NULL
+  (SELECT count(*) FROM position JOIN item ON item.id = position.work_id AND item.removed_at_ms IS NULL
    WHERE position.ordering_id = ordering.id) AS episode_count,
   CAST(ordering.source_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM provider_response
@@ -329,7 +329,7 @@ SELECT aired.work_id, aired_group.number AS group_number, aired.number_in_group,
   item.year, work.runtime_ms, item.identification_state,
   EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = aired.work_id AND version.removed_at IS NULL
+    WHERE version.work_id = aired.work_id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   ) AS available
@@ -340,7 +340,7 @@ JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = aired.work_id AND item_text.is_original = 1
 LEFT JOIN grp AS aired_group ON aired_group.id = aired.grp_id
 WHERE aired_ordering.sequence_id = sqlc.arg(sequence_id) AND aired_ordering.name = 'aired'
-  AND item.removed_at IS NULL
+  AND item.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM ordering AS chosen JOIN position AS there ON there.ordering_id = chosen.id
     WHERE chosen.sequence_id = aired_ordering.sequence_id AND chosen.name = sqlc.arg(ordering_name)
@@ -356,7 +356,7 @@ LIMIT sqlc.arg(max_rows);
 SELECT count(*)
 FROM ordering AS aired_ordering
 JOIN position AS aired ON aired.ordering_id = aired_ordering.id
-JOIN item ON item.id = aired.work_id AND item.removed_at IS NULL
+JOIN item ON item.id = aired.work_id AND item.removed_at_ms IS NULL
 WHERE aired_ordering.sequence_id = sqlc.arg(sequence_id) AND aired_ordering.name = 'aired'
   AND NOT EXISTS (
     SELECT 1 FROM ordering AS chosen JOIN position AS there ON there.ordering_id = chosen.id
@@ -374,7 +374,7 @@ CROSS JOIN version_library ON version_library.version_id = version.id
 CROSS JOIN file ON file.id = version_library.file_id
 CROSS JOIN place ON place.id = version_library.place_id
 WHERE version.work_id IN (SELECT value FROM json_each(CAST(sqlc.arg(item_id_list_json) AS TEXT)))
-  AND version.removed_at IS NULL AND file.sidecar_kind IS NULL
+  AND version.removed_at_ms IS NULL AND file.sidecar_kind IS NULL
   AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
 ORDER BY version.work_id, place.id;
@@ -386,7 +386,7 @@ SELECT ordering.sequence_id AS item_id, place.node_id, place.reported_path_raw,
   CAST(file.payload_hash IS NULL AS INTEGER) AS is_unread
 FROM ordering
 JOIN position ON position.ordering_id = ordering.id
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 CROSS JOIN version_library ON version_library.version_id = version.id
 CROSS JOIN file ON file.id = version_library.file_id
 CROSS JOIN place ON place.id = version_library.place_id
@@ -401,14 +401,14 @@ ORDER BY ordering.sequence_id, place.id;
 -- series one of whose episodes' it does (D243 section 4, D363 section 8).
 SELECT CAST(EXISTS (
   SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE version.work_id = sqlc.arg(item_id) AND version.removed_at IS NULL
+  WHERE version.work_id = sqlc.arg(item_id) AND version.removed_at_ms IS NULL
     AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
 ) OR EXISTS (
   SELECT 1 FROM series_member
   CROSS JOIN version ON version.work_id = series_member.member_work
   CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE series_member.sequence_id = sqlc.arg(item_id) AND version.removed_at IS NULL
+  WHERE series_member.sequence_id = sqlc.arg(item_id) AND version.removed_at_ms IS NULL
     AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
 ) AS INTEGER) AS is_reached;
@@ -455,7 +455,7 @@ CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place ON file_place.file_id = file_filing.file_id
 CROSS JOIN place ON place.id = file_place.place_id
 CROSS JOIN file ON file.id = place.file_id
-WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at IS NULL AND place.removed_at IS NULL
+WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at_ms IS NULL AND place.removed_at_ms IS NULL
   AND file.payload_hash IS NULL AND file.sidecar_kind IS NULL
 ORDER BY file.id;
 
@@ -476,14 +476,14 @@ SELECT ordering.sequence_id, position.work_id, CAST(coalesce(grp.number, 0) AS I
   file_filing.file_id,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
-  play_position.position_ms, play_position.position_read_at, work_watched.watched_at, work_watched.marked_at,
-  item_hidden.hidden_at
+  play_position.position_ms, play_position.position_read_at_ms, work_watched.watched_at_ms, work_watched.marked_at_ms,
+  item_hidden.hidden_at_ms
 FROM json_each(CAST(sqlc.arg(orderings_json) AS TEXT)) AS named
 CROSS JOIN ordering ON ordering.sequence_id = json_extract(named.value, '$[0]')
   AND ordering.name = json_extract(named.value, '$[1]')
 JOIN position ON position.ordering_id = ordering.id
-JOIN item ON item.id = position.work_id AND item.removed_at IS NULL
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN item ON item.id = position.work_id AND item.removed_at_ms IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id AND file_filing.filing IN ('listed', 'unidentified')
 JOIN file_place AS own ON own.file_id = file_filing.file_id
 LEFT JOIN item_text ON item_text.item_id = position.work_id AND item_text.is_original = 1
@@ -506,16 +506,16 @@ SELECT ordering.sequence_id
 FROM work_watched
 CROSS JOIN position ON position.work_id = work_watched.work_id
 CROSS JOIN ordering ON ordering.id = position.ordering_id
-WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.watched_at IS NOT NULL
+WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.watched_at_ms IS NOT NULL
 GROUP BY ordering.sequence_id
 HAVING EXISTS (
   SELECT 1 FROM ordering AS any_ordering
   CROSS JOIN position AS member ON member.ordering_id = any_ordering.id
-  CROSS JOIN item ON item.id = member.work_id AND item.removed_at IS NULL
+  CROSS JOIN item ON item.id = member.work_id AND item.removed_at_ms IS NULL
   WHERE any_ordering.sequence_id = ordering.sequence_id
     AND NOT EXISTS (
       SELECT 1 FROM work_watched AS seen WHERE seen.user_id = sqlc.arg(user_id)
-        AND seen.work_id = member.work_id AND seen.watched_at IS NOT NULL))
+        AND seen.work_id = member.work_id AND seen.watched_at_ms IS NOT NULL))
 ORDER BY ordering.sequence_id;
 
 -- name: CountOrderingMembers :many
@@ -527,17 +527,17 @@ ORDER BY ordering.sequence_id;
 SELECT ordering.sequence_id, count(*) AS member_count,
   CAST(sum(EXISTS (
     SELECT 1 FROM work_watched WHERE work_watched.user_id = sqlc.arg(user_id)
-      AND work_watched.work_id = position.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = position.work_id AND work_watched.watched_at_ms IS NOT NULL
   )) AS INTEGER) AS watched_count
 FROM json_each(CAST(sqlc.arg(orderings_json) AS TEXT)) AS named
 CROSS JOIN ordering ON ordering.sequence_id = json_extract(named.value, '$[0]')
   AND ordering.name = json_extract(named.value, '$[1]')
 CROSS JOIN position ON position.ordering_id = ordering.id
-CROSS JOIN item ON item.id = position.work_id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = position.work_id AND item.removed_at_ms IS NULL
 WHERE EXISTS (
   SELECT 1 FROM version CROSS JOIN file_filing ON file_filing.version_id = version.id
   CROSS JOIN version_library ON version_library.version_id = version.id AND version_library.file_id = file_filing.file_id
-  WHERE version.work_id = position.work_id AND version.removed_at IS NULL
+  WHERE version.work_id = position.work_id AND version.removed_at_ms IS NULL
     AND file_filing.filing IN ('listed', 'unidentified')
     AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
@@ -547,16 +547,16 @@ GROUP BY ordering.sequence_id;
 -- name: ListOtherByName :many
 -- Other videos by name in the locale (D349), as films by name are.
 SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.identification_state,
-  item.added_at, other_video.recorded_at, other_video.recorded_from, other_video.file_name
+  item.added_at_ms, other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name
 FROM sort_key
 JOIN item ON item.id = sort_key.item_id
 LEFT JOIN item_text ON item_text.item_id = sort_key.item_id AND item_text.is_original = 1
 LEFT JOIN other_video ON other_video.work_id = sort_key.item_id
-WHERE sort_key.locale = sqlc.arg(locale) AND sort_key.listing = 'other' AND item.removed_at IS NULL
+WHERE sort_key.locale = sqlc.arg(locale) AND sort_key.listing = 'other' AND item.removed_at_ms IS NULL
   AND (sort_key.collation_key > sqlc.arg(after_key) OR (sort_key.collation_key = sqlc.arg(after_key) AND sort_key.item_id > sqlc.arg(after_id)))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -566,61 +566,61 @@ ORDER BY sort_key.collation_key, sort_key.item_id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListOtherByAdded :many
--- Other videos newest added first, as films are (step 0058's found_at), by item_kind_found.
-SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at,
-  item.found_at, item.found_file_modified_at, other_video.recorded_at, other_video.recorded_from,
+-- Other videos newest added first, as films are (step 0058's found_at_ms), by item_kind_found.
+SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at_ms,
+  item.found_at_ms, item.found_file_modified_at_ms, other_video.recorded_at_ms, other_video.recorded_from,
   other_video.file_name
 FROM item
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
 LEFT JOIN other_video ON other_video.work_id = item.id
-WHERE item.kind = 'other' AND item.removed_at IS NULL
-  AND (item.found_at, item.found_file_modified_at, item.id)
-    < (sqlc.arg(before_found_at), sqlc.arg(before_modified_at), sqlc.arg(before_id))
+WHERE item.kind = 'other' AND item.removed_at_ms IS NULL
+  AND (item.found_at_ms, item.found_file_modified_at_ms, item.id)
+    < (sqlc.arg(before_found_at_ms), sqlc.arg(before_modified_at_ms), sqlc.arg(before_id))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
   AND (CAST(sqlc.narg(item_ids_json) AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(sqlc.narg(item_ids_json) AS TEXT))))
-ORDER BY item.found_at DESC, item.found_file_modified_at DESC, item.id DESC
+ORDER BY item.found_at_ms DESC, item.found_file_modified_at_ms DESC, item.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListOtherByRecorded :many
 -- Other videos newest recorded first (D349 section 4), by other_video_recorded from its top: only an
 -- other video has an other_video row.
-SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at,
-  other_video.recorded_at, other_video.recorded_from, other_video.file_name
+SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at_ms,
+  other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name
 FROM other_video
 CROSS JOIN item ON item.id = other_video.work_id
 LEFT JOIN item_text ON item_text.item_id = other_video.work_id AND item_text.is_original = 1
-WHERE item.removed_at IS NULL
-  AND (other_video.recorded_at, other_video.work_id) < (sqlc.arg(before_recorded_at), sqlc.arg(before_id))
+WHERE item.removed_at_ms IS NULL
+  AND (other_video.recorded_at_ms, other_video.work_id) < (sqlc.arg(before_recorded_at_ms), sqlc.arg(before_id))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
   AND (CAST(sqlc.narg(item_ids_json) AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(sqlc.narg(item_ids_json) AS TEXT))))
-ORDER BY other_video.recorded_at DESC, other_video.work_id DESC
+ORDER BY other_video.recorded_at_ms DESC, other_video.work_id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListOtherByFileName :many
 -- Other videos by their files' names in the locale (D349 section 4), by other_video_file_name.
 SELECT item.id AS item_id, other_video.file_name_key, item_text.name, item.identification_state,
-  item.added_at, other_video.recorded_at, other_video.recorded_from, other_video.file_name
+  item.added_at_ms, other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name
 FROM other_video
 CROSS JOIN item ON item.id = other_video.work_id
 LEFT JOIN item_text ON item_text.item_id = other_video.work_id AND item_text.is_original = 1
-WHERE item.removed_at IS NULL
+WHERE item.removed_at_ms IS NULL
   AND (other_video.file_name_key, other_video.work_id)
     > (CAST(sqlc.arg(after_key) AS BLOB), CAST(sqlc.arg(after_id) AS INTEGER))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -634,15 +634,15 @@ LIMIT sqlc.arg(max_rows);
 -- whose file the library covers, once, at the first of its places the library covers, by path (D363
 -- section 6); one the pass has not named and dated yet waits for it.
 SELECT work.id AS work_id, file_filing.file_id, library_place.path, item_text.name, item.identification_state,
-  item.added_at,
-  other_video.recorded_at, other_video.recorded_from, other_video.file_name, other_video.file_name_key,
-  item.found_at, item.found_file_modified_at
+  item.added_at_ms,
+  other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name, other_video.file_name_key,
+  item.found_at_ms, item.found_file_modified_at_ms
 FROM library_place
 CROSS JOIN file_filing ON file_filing.file_id = library_place.file_id
   AND file_filing.library_kind = library_place.library_kind
-CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 CROSS JOIN work ON work.id = version.work_id
-CROSS JOIN item ON item.id = work.id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 CROSS JOIN other_video ON other_video.work_id = work.id
 JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 WHERE library_place.library_id = sqlc.arg(library_id)
@@ -650,8 +650,8 @@ WHERE library_place.library_id = sqlc.arg(library_id)
     SELECT 1 FROM library_place AS earlier
     WHERE earlier.file_id = library_place.file_id
       AND earlier.library_id = library_place.library_id
-      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at, earlier.place_id)
-        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))
+      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at_ms, earlier.place_id)
+        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at_ms, library_place.place_id))
 ORDER BY library_place.path;
 
 -- name: ListVideoFilesOfLibrary :many
@@ -661,42 +661,42 @@ ORDER BY library_place.path;
 -- for one filed as no live title, its length where its probe knows it, 0 otherwise, and the person's
 -- position in it, 0 for none, with the latest of their marks by hand of the titles it is filed as and
 -- whether they watched any of them, as ListWorkFilePlayPositions has them: where it resumes.
-SELECT file.id AS file_id, library_place.path, library_place.first_seen_at,
+SELECT file.id AS file_id, library_place.path, library_place.first_seen_at_ms,
   CAST(coalesce(item.id, 0) AS INTEGER) AS item_id, CAST(coalesce(item.kind, '') AS TEXT) AS item_kind,
   CAST(coalesce(item_text.name, '') AS TEXT) AS item_name, item.year,
   CAST(coalesce(item.identification_state, '') AS TEXT) AS identification_state,
   CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
   CAST(coalesce(play_position.position_ms, 0) AS INTEGER) AS position_ms,
-  CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
+  CAST(coalesce(play_position.position_read_at_ms, 0) AS INTEGER) AS position_read_at_ms,
   CAST(coalesce((
-    SELECT max(work_watched.marked_at) FROM file_filing AS filed
+    SELECT max(work_watched.marked_at_ms) FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id)
       AND work_watched.work_id = filed_version.work_id
-    WHERE filed.file_id = library_place.file_id), 0) AS INTEGER) AS marked_at,
+    WHERE filed.file_id = library_place.file_id), 0) AS INTEGER) AS marked_at_ms,
   CAST(EXISTS (
     SELECT 1 FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id)
-      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at_ms IS NOT NULL
     WHERE filed.file_id = library_place.file_id) AS INTEGER) AS is_title_watched
 FROM library_place
 CROSS JOIN file ON file.id = library_place.file_id AND file.sidecar_kind IS NULL
 LEFT JOIN file_filing ON file_filing.file_id = library_place.file_id
   AND file_filing.library_kind = library_place.library_kind
-LEFT JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
-LEFT JOIN item ON item.id = version.work_id AND item.removed_at IS NULL
+LEFT JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
+LEFT JOIN item ON item.id = version.work_id AND item.removed_at_ms IS NULL
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
 LEFT JOIN file_probe ON file_probe.file_id = library_place.file_id
 LEFT JOIN play_position ON play_position.user_id = sqlc.arg(user_id)
   AND play_position.file_id = library_place.file_id
-WHERE library_place.library_id = sqlc.arg(library_id) AND library_place.filing = 'read'
+WHERE library_place.library_id = sqlc.arg(library_id) AND library_place.read_outcome = 'read'
   AND NOT EXISTS (
     SELECT 1 FROM library_place AS earlier
     WHERE earlier.file_id = library_place.file_id
       AND earlier.library_id = library_place.library_id
-      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at, earlier.place_id)
-        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))
+      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at_ms, earlier.place_id)
+        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at_ms, library_place.place_id))
 ORDER BY library_place.path;
 
 -- name: ListLibrariesOfItem :many
@@ -705,16 +705,16 @@ ORDER BY library_place.path;
 -- section 3).
 SELECT library.id, library.name
 FROM library
-WHERE library.removed_at IS NULL AND library.id IN (
+WHERE library.removed_at_ms IS NULL AND library.id IN (
   SELECT version_library.library_id
   FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE version.work_id = sqlc.arg(item_id) AND version.removed_at IS NULL
+  WHERE version.work_id = sqlc.arg(item_id) AND version.removed_at_ms IS NULL
   UNION
   SELECT version_library.library_id
   FROM series_member
   CROSS JOIN version ON version.work_id = series_member.member_work
   CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE series_member.sequence_id = sqlc.arg(item_id) AND version.removed_at IS NULL
+  WHERE series_member.sequence_id = sqlc.arg(item_id) AND version.removed_at_ms IS NULL
 )
 ORDER BY library.name, library.id;
 
@@ -725,6 +725,6 @@ SELECT extra_relation.owner_work, item_text.name
 FROM extra_relation
 JOIN item ON item.id = extra_relation.owner_work
 LEFT JOIN item_text ON item_text.item_id = extra_relation.owner_work AND item_text.is_original = 1
-WHERE extra_relation.extra_work = sqlc.arg(extra_work) AND item.removed_at IS NULL
+WHERE extra_relation.extra_work = sqlc.arg(extra_work) AND item.removed_at_ms IS NULL
 ORDER BY extra_relation.owner_work
 LIMIT 1;

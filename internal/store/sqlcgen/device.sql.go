@@ -27,7 +27,7 @@ func (q *Queries) DiscardOwnPicturesGivenUpOfFiles(ctx context.Context, fileIdsJ
 const getLiveDeviceOfUser = `-- name: GetLiveDeviceOfUser :one
 SELECT id, name, platform, sound_offset_ms
 FROM device
-WHERE id = ?1 AND user_id = ?2 AND removed_at IS NULL
+WHERE id = ?1 AND user_id = ?2 AND removed_at_ms IS NULL
 `
 
 type GetLiveDeviceOfUserParams struct {
@@ -57,16 +57,16 @@ func (q *Queries) GetLiveDeviceOfUser(ctx context.Context, arg GetLiveDeviceOfUs
 
 const insertDevice = `-- name: InsertDevice :one
 
-INSERT INTO device (user_id, name, platform, added_at, last_signed_in_at)
+INSERT INTO device (user_id, name, platform, added_at_ms, last_signed_in_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?4)
 RETURNING id
 `
 
 type InsertDeviceParams struct {
-	UserID     *int64
-	Name       string
-	Platform   string
-	SignedInAt int64
+	UserID       *int64
+	Name         string
+	Platform     string
+	SignedInAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -76,7 +76,7 @@ func (q *Queries) InsertDevice(ctx context.Context, arg InsertDeviceParams) (int
 		arg.UserID,
 		arg.Name,
 		arg.Platform,
-		arg.SignedInAt,
+		arg.SignedInAtMs,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -103,26 +103,26 @@ func (q *Queries) IsOwnPictureGivenUp(ctx context.Context, arg IsOwnPictureGiven
 }
 
 const keepOwnPictureGivenUp = `-- name: KeepOwnPictureGivenUp :exec
-INSERT INTO own_picture_given_up (device_id, file_id, given_up_at)
+INSERT INTO own_picture_given_up (device_id, file_id, given_up_at_ms)
 VALUES (?1, ?2, ?3)
 ON CONFLICT (device_id, file_id) DO NOTHING
 `
 
 type KeepOwnPictureGivenUpParams struct {
-	DeviceID  int64
-	FileID    int64
-	GivenUpAt int64
+	DeviceID    int64
+	FileID      int64
+	GivenUpAtMs int64
 }
 
 // A device's player gave a film's own picture up as one it cannot play (D266): kept, when first.
 func (q *Queries) KeepOwnPictureGivenUp(ctx context.Context, arg KeepOwnPictureGivenUpParams) error {
-	_, err := q.db.ExecContext(ctx, keepOwnPictureGivenUp, arg.DeviceID, arg.FileID, arg.GivenUpAt)
+	_, err := q.db.ExecContext(ctx, keepOwnPictureGivenUp, arg.DeviceID, arg.FileID, arg.GivenUpAtMs)
 	return err
 }
 
 const listLiveDevicesOfSessionScope = `-- name: ListLiveDevicesOfSessionScope :many
 SELECT device.id, device.user_id FROM device
-WHERE device.removed_at IS NULL AND device.user_id IS NOT NULL
+WHERE device.removed_at_ms IS NULL AND device.user_id IS NOT NULL
   AND EXISTS (
     SELECT 1 FROM "grant"
     WHERE "grant".device_id = device.id AND "grant".kind = 'session' AND "grant".scope = ?1
@@ -162,19 +162,19 @@ func (q *Queries) ListLiveDevicesOfSessionScope(ctx context.Context, scope strin
 }
 
 const listLiveDevicesOfUser = `-- name: ListLiveDevicesOfUser :many
-SELECT device.id, device.name, device.platform, device.added_at, device.sound_offset_ms,
-  CAST(coalesce(max("grant".last_used_at), device.added_at) AS INTEGER) AS last_used_at,
-  CAST(coalesce(max("grant".revoked_at IS NULL AND ("grant".expires_at IS NULL OR "grant".expires_at > ?1)), 0) AS INTEGER) AS is_signed_in,
-  CAST(coalesce(max("grant".scope = 'device' AND "grant".revoked_at IS NULL), 0) AS INTEGER) AS is_by_code
+SELECT device.id, device.name, device.platform, device.added_at_ms, device.sound_offset_ms,
+  CAST(coalesce(max("grant".last_used_at_ms), device.added_at_ms) AS INTEGER) AS last_used_at_ms,
+  CAST(coalesce(max("grant".revoked_at_ms IS NULL AND ("grant".expires_at_ms IS NULL OR "grant".expires_at_ms > ?1)), 0) AS INTEGER) AS is_signed_in,
+  CAST(coalesce(max("grant".scope = 'device' AND "grant".revoked_at_ms IS NULL), 0) AS INTEGER) AS is_by_code
 FROM device
 LEFT JOIN "grant" ON "grant".device_id = device.id AND "grant".kind = 'session'
-WHERE device.user_id = ?2 AND device.removed_at IS NULL
+WHERE device.user_id = ?2 AND device.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM "grant" AS guest
     WHERE guest.device_id = device.id AND guest.kind = 'session' AND guest.scope = 'guestReceiver'
   )
 GROUP BY device.id
-ORDER BY last_used_at DESC, device.id DESC
+ORDER BY last_used_at_ms DESC, device.id DESC
 `
 
 type ListLiveDevicesOfUserParams struct {
@@ -186,9 +186,9 @@ type ListLiveDevicesOfUserRow struct {
 	ID            int64
 	Name          string
 	Platform      string
-	AddedAt       int64
+	AddedAtMs     int64
 	SoundOffsetMs int64
-	LastUsedAt    int64
+	LastUsedAtMs  int64
 	IsSignedIn    int64
 	IsByCode      int64
 }
@@ -212,9 +212,9 @@ func (q *Queries) ListLiveDevicesOfUser(ctx context.Context, arg ListLiveDevices
 			&i.ID,
 			&i.Name,
 			&i.Platform,
-			&i.AddedAt,
+			&i.AddedAtMs,
 			&i.SoundOffsetMs,
-			&i.LastUsedAt,
+			&i.LastUsedAtMs,
 			&i.IsSignedIn,
 			&i.IsByCode,
 		); err != nil {
@@ -232,33 +232,33 @@ func (q *Queries) ListLiveDevicesOfUser(ctx context.Context, arg ListLiveDevices
 }
 
 const recordDeviceSignIn = `-- name: RecordDeviceSignIn :exec
-UPDATE device SET platform = ?1, last_signed_in_at = ?2 WHERE id = ?3
+UPDATE device SET platform = ?1, last_signed_in_at_ms = ?2 WHERE id = ?3
 `
 
 type RecordDeviceSignInParams struct {
-	Platform   string
-	SignedInAt int64
-	ID         int64
+	Platform     string
+	SignedInAtMs int64
+	ID           int64
 }
 
 // A device signed in again (D221): its platform as it says now, and when.
 func (q *Queries) RecordDeviceSignIn(ctx context.Context, arg RecordDeviceSignInParams) error {
-	_, err := q.db.ExecContext(ctx, recordDeviceSignIn, arg.Platform, arg.SignedInAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, recordDeviceSignIn, arg.Platform, arg.SignedInAtMs, arg.ID)
 	return err
 }
 
 const removeDevice = `-- name: RemoveDevice :exec
-UPDATE device SET removed_at = ?1 WHERE id = ?2
+UPDATE device SET removed_at_ms = ?1 WHERE id = ?2
 `
 
 type RemoveDeviceParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A device revoked (D218 section 4): it leaves the list, and its sessions end.
 func (q *Queries) RemoveDevice(ctx context.Context, arg RemoveDeviceParams) error {
-	_, err := q.db.ExecContext(ctx, removeDevice, arg.RemovedAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, removeDevice, arg.RemovedAtMs, arg.ID)
 	return err
 }
 
@@ -277,15 +277,15 @@ func (q *Queries) RenameDevice(ctx context.Context, arg RenameDeviceParams) erro
 }
 
 const revokeCredentialsOfDevice = `-- name: RevokeCredentialsOfDevice :many
-UPDATE "grant" SET revoked_at = ?1
-WHERE device_id = ?2 AND revoked_at IS NULL
+UPDATE "grant" SET revoked_at_ms = ?1
+WHERE device_id = ?2 AND revoked_at_ms IS NULL
   AND (kind = 'session' OR (kind = 'issued_secret' AND scope = 'deviceSecret'))
 RETURNING kind, secret_sha256
 `
 
 type RevokeCredentialsOfDeviceParams struct {
-	RevokedAt *int64
-	DeviceID  *int64
+	RevokedAtMs *int64
+	DeviceID    *int64
 }
 
 type RevokeCredentialsOfDeviceRow struct {
@@ -296,7 +296,7 @@ type RevokeCredentialsOfDeviceRow struct {
 // A removed device's sessions and its device secret: it is neither signed in nor resumed again.
 // Each one ended says its kind and its hash, so the sessions ended can be counted and named (D621).
 func (q *Queries) RevokeCredentialsOfDevice(ctx context.Context, arg RevokeCredentialsOfDeviceParams) ([]RevokeCredentialsOfDeviceRow, error) {
-	rows, err := q.db.QueryContext(ctx, revokeCredentialsOfDevice, arg.RevokedAt, arg.DeviceID)
+	rows, err := q.db.QueryContext(ctx, revokeCredentialsOfDevice, arg.RevokedAtMs, arg.DeviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -319,19 +319,19 @@ func (q *Queries) RevokeCredentialsOfDevice(ctx context.Context, arg RevokeCrede
 }
 
 const revokeDeviceSecretsOfDevice = `-- name: RevokeDeviceSecretsOfDevice :exec
-UPDATE "grant" SET revoked_at = ?1
+UPDATE "grant" SET revoked_at_ms = ?1
 WHERE device_id = ?2 AND kind = 'issued_secret' AND scope = 'deviceSecret'
-  AND revoked_at IS NULL
+  AND revoked_at_ms IS NULL
 `
 
 type RevokeDeviceSecretsOfDeviceParams struct {
-	RevokedAt *int64
-	DeviceID  *int64
+	RevokedAtMs *int64
+	DeviceID    *int64
 }
 
 // The device secrets a device held before a sign-in issued it a new one (the third audit's A8).
 func (q *Queries) RevokeDeviceSecretsOfDevice(ctx context.Context, arg RevokeDeviceSecretsOfDeviceParams) error {
-	_, err := q.db.ExecContext(ctx, revokeDeviceSecretsOfDevice, arg.RevokedAt, arg.DeviceID)
+	_, err := q.db.ExecContext(ctx, revokeDeviceSecretsOfDevice, arg.RevokedAtMs, arg.DeviceID)
 	return err
 }
 

@@ -34,7 +34,7 @@ func episodePause(pausedAt time.Time) map[string]any {
 func (fixture linksFixture) positionIn(t *testing.T, file int64) string {
 	t.Helper()
 	rows := storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`SELECT position_ms || ' at ' || position_read_at FROM play_position WHERE user_id = %d AND file_id = %d`,
+		`SELECT position_ms || ' at ' || position_read_at_ms FROM play_position WHERE user_id = %d AND file_id = %d`,
 		person, file))
 	if len(rows) == 0 {
 		return "none"
@@ -204,10 +204,11 @@ func TestResume_APositionHereAfterThePauseInAnotherFileOfTheTitleKeepsItFromTaki
 	t.Parallel()
 	fixture := newImportFixture(t)
 	storetest.ExecRaw(t, fixture.database.Path(),
-		`INSERT INTO version (id, work_id, created_at) VALUES (16, 10, 1)`,
+		`INSERT INTO version (id, work_id, created_at_ms) VALUES (16, 10, 1)`,
 		`INSERT INTO file (id, size_bytes) VALUES (16, 1)`,
 		`INSERT INTO place
-		  (id, file_id, node_id, path, reported_path_raw, modified_at, filing, first_seen_at, last_seen_at)
+		  (id, file_id, node_id, path, reported_path_raw, modified_at_ms, read_outcome, first_seen_at_ms,
+			last_seen_at_ms)
 		  VALUES (16, 16, 1, '/a/16.mp4', CAST('/a/16.mp4' AS BLOB), 1, 'read', 1, 1)`,
 		`INSERT INTO file_filing
 		  (file_id, library_kind, filing, filing_reason, version_id, part_index, identified_from_path)
@@ -309,7 +310,7 @@ func TestResume_ASentPauseIsReadBackOnce(t *testing.T) {
 		t.Errorf("after a pause was sent, /sync/playback was read %d times; want once", got)
 	}
 	kept := storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`SELECT sent_trakt_at FROM trakt_work WHERE user_id = %d AND work_id = %d`, person, film))
+		`SELECT sent_trakt_at_ms FROM trakt_work WHERE user_id = %d AND work_id = %d`, person, film))
 	if want := strconv.FormatInt(sentAt, 10); len(kept) != 1 || kept[0] != want {
 		t.Errorf("Trakt's time of the pause sent is kept as %v; want %s", kept, want)
 	}

@@ -462,8 +462,9 @@ func TestScenario_S78_DiscardingCacheDBLosesOnlyTiming(t *testing.T) {
 		t.Fatal(err)
 	}
 	storetest.ExecRaw(t, world.database.Path(),
-		fmt.Sprintf(`INSERT INTO fetch_failure (item_id, failure, failed_at) VALUES (%d, 'a 500', 1)`, failed),
-		fmt.Sprintf(`INSERT INTO artwork (item_id, kind, source, source_ref, refused_at, refusal, is_missing_at_source)
+		fmt.Sprintf(`INSERT INTO fetch_failure (item_id, failure, failed_at_ms) VALUES (%d, 'a 500', 1)`, failed),
+		fmt.Sprintf(`INSERT INTO artwork (item_id, kind, source, source_ref, refused_at_ms, refusal,
+			is_missing_at_source)
 		 VALUES (%d, 'poster', 'tmdb', '/poster.jpg', %d, 'a 404', 1)`, rechecked, world.clock.Now().UnixMilli()))
 
 	world.wireQueue(storetest.OpenCache(t)) // cache.db discarded: a new, empty one

@@ -13,7 +13,7 @@ const listLiveRealmKeys = `-- name: ListLiveRealmKeys :many
 
 SELECT realm_key.user_id, user.name, realm_key.key FROM realm_key
 JOIN user ON user.id = realm_key.user_id
-WHERE realm_key.master_realm = ?1 AND user.removed_at IS NULL
+WHERE realm_key.master_realm = ?1 AND user.removed_at_ms IS NULL
 ORDER BY realm_key.user_id
 `
 

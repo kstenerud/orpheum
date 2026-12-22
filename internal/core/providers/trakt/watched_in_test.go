@@ -36,7 +36,7 @@ func (fixture linksFixture) seedSeries(t *testing.T) {
 	t.Helper()
 	storetest.ExecRaw(t, fixture.database.Path(),
 		fmt.Sprintf(`INSERT INTO item
-		  (id, kind, filing_library_id, added_at, followed_source, followed_source_id, identification_state)
+		  (id, kind, filing_library_id, added_at_ms, followed_source, followed_source_id, identification_state)
 		  VALUES (%d, 'series', 1, 1, 'tvdb', '%d', 'identified')`, seriesTitle, fakeShowTVDB),
 		fmt.Sprintf(`INSERT INTO sequence (id, kind, created_by) VALUES (%d, 'series', 'scanner')`, seriesTitle),
 		fmt.Sprintf(`INSERT INTO ordering (id, sequence_id, name) VALUES (1, %d, 'aired')`, seriesTitle),
@@ -79,12 +79,12 @@ func (fixture linksFixture) watchedHere(t *testing.T, title int64) string {
 	rows := storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`SELECT count(play.id) || ' by ' || coalesce((SELECT latest.how FROM live_work_play AS latest
 		    WHERE latest.user_id = work_watched.user_id AND latest.work_id = work_watched.work_id
-		    ORDER BY latest.played_at DESC, latest.id DESC LIMIT 1), '-') || ' at ' ||
-		    coalesce(max(play.played_at), '-')
+		    ORDER BY latest.played_at_ms DESC, latest.id DESC LIMIT 1), '-') || ' at ' ||
+		    coalesce(max(play.played_at_ms), '-')
 		  FROM work_watched
 		  LEFT JOIN live_work_play AS play
 		    ON play.user_id = work_watched.user_id AND play.work_id = work_watched.work_id
-		  WHERE work_watched.user_id = %d AND work_watched.work_id = %d AND work_watched.watched_at IS NOT NULL
+		  WHERE work_watched.user_id = %d AND work_watched.work_id = %d AND work_watched.watched_at_ms IS NOT NULL
 		  GROUP BY work_watched.user_id, work_watched.work_id`, person, title))
 	if len(rows) == 0 {
 		return "none"
@@ -204,7 +204,7 @@ func TestImport_AnEntryAtTraktWatchesATitleMarkedUnwatchedHereSince(t *testing.T
 	fixture := newImportFixture(t)
 	now := fixture.clock.Now().UnixMilli()
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, marked_at) VALUES (%d, %d, %d)`, person, film, now))
+		`INSERT INTO work_watched (user_id, work_id, marked_at_ms) VALUES (%d, %d, %d)`, person, film, now))
 	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 101))
 	fixture.ticks(t, 8)
 	if got := fixture.watchedHere(t, film); !strings.HasPrefix(got, "1 by trak") {
@@ -246,8 +246,8 @@ func TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink(t *testing
 func (fixture linksFixture) playsHere(t *testing.T, title int64) []string {
 	t.Helper()
 	return storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`SELECT how || '@' || played_at || '|' || coalesce(trakt_history_id, '-') || '|' ||
-		   coalesce(trakt_watched_at, '-') FROM live_work_play WHERE user_id = %d AND work_id = %d ORDER BY id`,
+		`SELECT how || '@' || played_at_ms || '|' || coalesce(trakt_history_id, '-') || '|' ||
+		   coalesce(trakt_watched_at_ms, '-') FROM live_work_play WHERE user_id = %d AND work_id = %d ORDER BY id`,
 		person, title))
 }
 
@@ -261,9 +261,9 @@ func TestPlays_APlayFromTraktIsHeldOnce(t *testing.T) {
 	first := fixture.clock.Now().Add(-2 * time.Hour).Truncate(time.Second)
 	// The episode was played here and sent through the queue: its play references Trakt's entry.
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, watched_at) VALUES (%d, %d, %d)`,
+		`INSERT INTO work_watched (user_id, work_id, watched_at_ms) VALUES (%d, %d, %d)`,
 		person, episodeTitle, first.UnixMilli()),
-		fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
+		fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms)
 			VALUES (%d, %d, %d, 'play', 3, %d)`, person, episodeTitle, first.UnixMilli(), first.UnixMilli()))
 	fixture.fake.watched("movies", filmPlay(1, first, 101))
 	fixture.fake.watched("episodes", episodePlay(3, first))

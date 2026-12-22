@@ -106,7 +106,7 @@ func (fixture *keeperFixture) addNode(t *testing.T, name string) int64 {
 	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var inserting error
 		nodeID, inserting = queries.InsertNode(t.Context(), sqlcgen.InsertNodeParams{
-			Name: name, EnrolledAt: keeperStart.UnixMilli(),
+			Name: name, EnrolledAtMs: keeperStart.UnixMilli(),
 		})
 		return inserting
 	})
@@ -208,7 +208,8 @@ func TestDownload_TheShareableFormHidesTheNamesTheDatabaseHolds(t *testing.T) {
 	fixture := newKeeperFixture(t)
 	fixture.addNode(t, "garagebox")
 	storetest.ExecRaw(t, fixture.database.Path(),
-		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at)
+		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable,
+			created_at_ms)
 		 VALUES ('grandmas shelf', 'movie', 'tmdb', 'manual', 6, 0, 1)`)
 	words := "danielle on the lounge telly: grandmas shelf from garagebox stalls at hillhouse"
 	reportID := fixture.report(t, words)
@@ -407,7 +408,7 @@ func (fixture *keeperFixture) insertDevice(t *testing.T, name, platform string, 
 	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var inserting error
 		deviceID, inserting = queries.InsertDevice(t.Context(), sqlcgen.InsertDeviceParams{
-			UserID: &fixture.userID, Name: name, Platform: platform, SignedInAt: signedIn.UnixMilli(),
+			UserID: &fixture.userID, Name: name, Platform: platform, SignedInAtMs: signedIn.UnixMilli(),
 		})
 		return inserting
 	})
@@ -430,7 +431,7 @@ func TestDownload_TheDevicesSectionListsTheReportersDeviceAndEachItsLinesName(t 
 	removed := fixture.insertDevice(t, "old laptop", "web", added)
 	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.RemoveDevice(t.Context(), sqlcgen.RemoveDeviceParams{
-			ID: removed, RemovedAt: new(keeperStart.Add(-time.Hour).UnixMilli()),
+			ID: removed, RemovedAtMs: new(keeperStart.Add(-time.Hour).UnixMilli()),
 		})
 	})
 	if err != nil {

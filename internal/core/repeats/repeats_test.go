@@ -218,7 +218,8 @@ func (bench *repeatsBench) answer(job jobs.Job, sent *nodeproto.FindRepeats, vid
 func (bench *repeatsBench) segments(fileID int64) string {
 	bench.t.Helper()
 	return strings.Join(storetest.QueryRaw(bench.t, bench.database.Path(),
-		"SELECT type || ' ' || provider || ' ' || start_ms || '-' || end_ms || ' ' || confidence FROM media_segment "+
+		"SELECT type || ' ' || provider || ' ' || start_ms || '-' || end_ms || ' ' || confidence_share FROM "+
+			"media_segment "+
 			"WHERE file_id = "+itoa(fileID)+" ORDER BY provider, type, start_ms"), "; ")
 }
 
@@ -311,7 +312,7 @@ func TestRepeats_APersonsSegmentSurvivesAFingerprintAgain(t *testing.T) {
 	bench := newRepeatsBench(t)
 	files := bench.season(1, 2)
 	storetest.ExecRaw(t, bench.database.Path(), fmt.Sprintf("INSERT INTO media_segment (file_id, type, "+
-		"start_ms, end_ms, provider, confidence) VALUES (%d, 'intro', 1000, 2000, 'person', 1)", files[0]))
+		"start_ms, end_ms, provider, confidence_share) VALUES (%d, 'intro', 1000, 2000, 'person', 1)", files[0]))
 	job := bench.sweep()[0]
 	sent := bench.run(job)
 	for _, startMs := range []int64{30_000, 60_000} {

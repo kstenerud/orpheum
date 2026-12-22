@@ -119,7 +119,7 @@ func TestNeighboursOf_AFileFiledAsAFilmAndAnEpisodePlaysAsTheTitleItWasOpenedFro
 	world := newShelf(t)
 	// The films library moves to a folder of its own, as no two libraries share one (D671 §2).
 	storetest.ExecRaw(t, world.database.Path(),
-		"UPDATE library_root SET root_path = '/media/film copies' WHERE library_id = 1")
+		"UPDATE library_root SET node_path = '/media/film copies' WHERE library_id = 1")
 	shows := librarytest.LibraryOn(t, world.database, world.nodeID,
 		librarytest.Library{Name: "Shows", Kind: "series", MetadataSource: "nfo", Root: world.rootPath})
 	files, titles := seriesWithAnExtraIn(t, world, shows)
@@ -130,8 +130,8 @@ func TestNeighboursOf_AFileFiledAsAFilmAndAnEpisodePlaysAsTheTitleItWasOpenedFro
 	// bytes as the film.
 	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf("INSERT INTO file_filing (file_id, library_kind, "+
 		"filing, version_id) VALUES (%d, 'movie', 'listed', %d)", both, filmVersion),
-		fmt.Sprintf("INSERT INTO place (file_id, node_id, path, reported_path_raw, filing, first_seen_at, "+
-			"last_seen_at) VALUES (%d, %d, '/media/film copies/S1E1.mkv', CAST('/media/film copies/S1E1.mkv' "+
+		fmt.Sprintf("INSERT INTO place (file_id, node_id, path, reported_path_raw, read_outcome, first_seen_at_ms, "+
+			"last_seen_at_ms) VALUES (%d, %d, '/media/film copies/S1E1.mkv', CAST('/media/film copies/S1E1.mkv' "+
 			"AS BLOB), 'read', 0, 0)", both, world.nodeID))
 	for _, each := range []struct {
 		openedAs, wantTitle, wantNext int64

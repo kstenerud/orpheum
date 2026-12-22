@@ -18,7 +18,7 @@ var identifiedTables = []string{
 	"SELECT * FROM work ORDER BY id",
 	"SELECT * FROM sequence ORDER BY id",
 	"SELECT * FROM version ORDER BY id",
-	"SELECT place.id, place.file_id, place.filing, place.filing_reason, file_filing.filing, " +
+	"SELECT place.id, place.file_id, place.read_outcome, place.filing_reason, file_filing.filing, " +
 		"file_filing.filing_reason, file_filing.version_id, file_filing.identified_from_path FROM place " +
 		"LEFT JOIN file_filing ON file_filing.file_id = place.file_id ORDER BY place.id, file_filing.library_kind",
 	// Not its id: a surrogate, numbered in the order a pass happens to resolve its titles.

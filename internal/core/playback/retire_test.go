@@ -53,8 +53,8 @@ func (world retireWorld) play(t *testing.T, userID, titleID, playedAt int64, ent
 	if why != "" {
 		retired = fmt.Sprintf("%d, '%s'", world.clock.Now().UnixMilli(), why)
 	}
-	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at, how,
-	  trakt_history_id, trakt_watched_at, removed_at, removed_why) VALUES (%d, %d, %d, 'play', %s, %s, %s)`,
+	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at_ms, how,
+	  trakt_history_id, trakt_watched_at_ms, removed_at_ms, removed_why) VALUES (%d, %d, %d, 'play', %s, %s, %s)`,
 		userID, titleID, playedAt, entry, entry, retired))
 	ids := storetest.QueryRaw(t, world.database.Path(), "SELECT max(id) FROM work_play")
 	var id int64
@@ -67,7 +67,7 @@ func (world retireWorld) play(t *testing.T, userID, titleID, playedAt int64, ent
 // rows are every play of the database, live or retired, as "id:played_at:entry:why".
 func (world retireWorld) rows(t *testing.T) []string {
 	t.Helper()
-	return storetest.QueryRaw(t, world.database.Path(), `SELECT id || ':' || played_at || ':' ||
+	return storetest.QueryRaw(t, world.database.Path(), `SELECT id || ':' || played_at_ms || ':' ||
 	  coalesce(trakt_history_id, '-') || ':' || coalesce(removed_why, 'live') FROM work_play ORDER BY id`)
 }
 
@@ -99,7 +99,7 @@ func TestRetire_AMarkUnwatchedRetiresAndThePlaysNoLongerCount(t *testing.T) {
 	if got := world.rows(t); !slices.Equal(got, want) {
 		t.Errorf("after a mark unwatched the plays are %v; want %v, kept", got, want)
 	}
-	at := storetest.QueryRaw(t, world.database.Path(), "SELECT DISTINCT removed_at FROM work_play")
+	at := storetest.QueryRaw(t, world.database.Path(), "SELECT DISTINCT removed_at_ms FROM work_play")
 	if !slices.Equal(at, []string{fmt.Sprint(world.clock.Now().UnixMilli())}) {
 		t.Errorf("the plays were retired at %v; want now, %d", at, world.clock.Now().UnixMilli())
 	}
@@ -177,7 +177,7 @@ func TestRetire_AnEntryShowingAgainBringsItsPlayBack(t *testing.T) {
 	waiting := world.play(t, world.alice, world.title, 150, "NULL", "")
 	superseded := world.play(t, world.alice, world.title, 200, "6", RetiredSuperseded)
 	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf(`INSERT INTO trakt_write (user_id, work_id, action,
-	  play_id, at, via) VALUES (%d, %d, 'add', %d, 150, 'history')`, world.alice, world.title, waiting))
+	  play_id, made_at_ms, via) VALUES (%d, %d, 'add', %d, 150, 'history')`, world.alice, world.title, waiting))
 	world.write(t, func(ctx context.Context, queries *sqlcgen.Queries) error {
 		return RetireGoneFromTrakt(ctx, queries, slog.New(slog.DiscardHandler), GoneFromTrakt{
 			UserID: world.alice, TitleID: world.title, IsWholeTitle: true,

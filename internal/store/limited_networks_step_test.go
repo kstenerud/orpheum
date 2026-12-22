@@ -44,10 +44,10 @@ func TestMigrate_ADevicesDataCapsGiveWayToAPersonsLimitedNetworksAtStep0122(t *t
 		t.Errorf("after step 0122 the devices are %s; want the phone kept as it was", got)
 	}
 	execRaw(t, database,
-		"INSERT INTO limited_network (user_id, network, marked_at) VALUES (1, '198.51.100.7', 5), "+
+		"INSERT INTO limited_network (user_id, network, marked_at_ms) VALUES (1, '198.51.100.7', 5), "+
 			"(1, '2001:db8:1:2::/64', 6)")
 	if got := fmt.Sprint(queryRows(t, database,
-		"SELECT network FROM limited_network WHERE user_id = 1 ORDER BY marked_at", 1)); got !=
+		"SELECT network FROM limited_network WHERE user_id = 1 ORDER BY marked_at_ms", 1)); got !=
 		"[[198.51.100.7] [2001:db8:1:2::/64]]" {
 		t.Errorf("the person's limited networks are %s; want both kept", got)
 	}
@@ -56,7 +56,7 @@ func TestMigrate_ADevicesDataCapsGiveWayToAPersonsLimitedNetworksAtStep0122(t *t
 		t.Error("a person with limited networks was deleted under them; want it refused until they are forgotten")
 	}
 	if _, err = database.writer.ExecContext(t.Context(),
-		"INSERT INTO limited_network (user_id, network, marked_at) VALUES (1, '', 7)"); err == nil {
+		"INSERT INTO limited_network (user_id, network, marked_at_ms) VALUES (1, '', 7)"); err == nil {
 		t.Error("a limited network with no name was kept; want it refused")
 	}
 }

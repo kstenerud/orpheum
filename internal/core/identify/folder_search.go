@@ -57,7 +57,7 @@ func (matcher *Matcher) folderOfFiles(ctx context.Context, itemID int64, name st
 	}
 	roots := make([]string, 0, len(rootRows))
 	for _, root := range rootRows {
-		roots = append(roots, root.RootPath)
+		roots = append(roots, root.NodePath)
 	}
 	files, err := reads.ListLiveFilesOfWork(ctx, itemID)
 	if err != nil {

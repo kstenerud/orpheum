@@ -93,7 +93,7 @@ func (filer *libraryFiler) findOrAddTitle(ctx context.Context, spec titleSpec) (
 	}
 	libraryID := filer.library.ID
 	id, err := filer.queries.InsertItem(ctx, sqlcgen.InsertItemParams{
-		Kind: spec.kind, LibraryID: &libraryID, AddedAt: filer.nowMs,
+		Kind: spec.kind, LibraryID: &libraryID, AddedAtMs: filer.nowMs,
 		IdentificationState: ptr.NilIfZero(identificationUnidentified),
 	})
 	if err != nil {

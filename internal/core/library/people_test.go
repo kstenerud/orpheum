@@ -50,13 +50,13 @@ func newCreditedShelf(t *testing.T) *creditedShelf {
 	world.write(func(queries *sqlcgen.Queries) error {
 		var err error
 		world.userID, err = queries.InsertUser(t.Context(), sqlcgen.InsertUserParams{
-			Name: "viewer", RoleID: 1, CreatedAt: 1,
+			Name: "viewer", RoleID: 1, CreatedAtMs: 1,
 		})
 		if err != nil {
 			return err
 		}
 		return queries.MarkWorksWatched(t.Context(), sqlcgen.MarkWorksWatchedParams{
-			UserID: world.userID, MarkedAt: 2, WorkIdsJSON: fmt.Sprintf("[%d]", world.films["Faust"]),
+			UserID: world.userID, MarkedAtMs: 2, WorkIdsJSON: fmt.Sprintf("[%d]", world.films["Faust"]),
 		})
 	})
 	world.gonePal = world.people["Ghost Actor"]
@@ -108,7 +108,7 @@ func (world *creditedShelf) addGenres(queries *sqlcgen.Queries) error {
 func (world *creditedShelf) addPeople(queries *sqlcgen.Queries) error {
 	ctx := world.t.Context()
 	for _, name := range []string{"Ansel Vardo", "Oren Talisk", "Ghost Actor"} {
-		id, err := queries.InsertItem(ctx, sqlcgen.InsertItemParams{Kind: "person", AddedAt: 1})
+		id, err := queries.InsertItem(ctx, sqlcgen.InsertItemParams{Kind: "person", AddedAtMs: 1})
 		if err != nil {
 			return err
 		}

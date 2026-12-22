@@ -8,24 +8,24 @@
 -- invariant: no live version belongs to a removed title
 SELECT version.id FROM version
 JOIN item ON item.id = version.work_id
-WHERE version.removed_at IS NULL AND item.removed_at IS NOT NULL AND EXISTS (
+WHERE version.removed_at_ms IS NULL AND item.removed_at_ms IS NOT NULL AND EXISTS (
   SELECT 1 FROM file_filing CROSS JOIN place ON place.id = file_filing.file_id
-  WHERE file_filing.version_id = version.id AND place.removed_at IS NULL);
+  WHERE file_filing.version_id = version.id AND place.removed_at_ms IS NULL);
 
 -- invariant: every live title has a version
 -- A pass makes a title for a file, and tombstones one it moves the last version out of or made and
 -- did not use (identify's retireEmptied).
 SELECT work.id FROM work
 JOIN item ON item.id = work.id
-WHERE item.removed_at IS NULL AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = work.id);
+WHERE item.removed_at_ms IS NULL AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = work.id);
 
 -- invariant: every title and series is as new as its files say
--- found_at and found_file_modified_at, which newest first sorts by, are derived by step 0058's
+-- found_at_ms and found_file_modified_at_ms, which newest first sorts by, are derived by step 0058's
 -- triggers, on the item since step 0072, from the files; a write they missed leaves one out of date.
 SELECT item.id FROM item
 JOIN item_found ON item_found.item_id = item.id
-WHERE item.kind != 'person' AND (item.found_at IS NOT item_found.found_at
-  OR item.found_file_modified_at IS NOT item_found.found_file_modified_at);
+WHERE item.kind != 'person' AND (item.found_at_ms IS NOT item_found.found_at_ms
+  OR item.found_file_modified_at_ms IS NOT item_found.found_file_modified_at_ms);
 
 -- invariant: no row meaning a file points at a file no place holds
 -- A file goes with the last of its places (D426 section 4): what is kept of it, its tracks, its

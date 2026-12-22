@@ -58,8 +58,8 @@ func TestDueRoots_ARootIsDueOnceItsLibrariesIntervalHasPassedSinceItsLastScan(t 
 	hoursAgo := func(hours int) *int64 { return new(now.Add(-time.Duration(hours) * time.Hour).UnixMilli()) }
 	row := func(root, detection string, checkEvery int64, lastScan *int64) sqlcgen.ListCheckedRootsRow {
 		return sqlcgen.ListCheckedRootsRow{
-			NodeID: 1, RootPath: root, ChangeDetection: detection,
-			CheckEveryHours: checkEvery, LastScanAt: lastScan,
+			NodeID: 1, NodePath: root, ChangeDetection: detection,
+			CheckEveryHours: checkEvery, LastScanAtMs: lastScan,
 		}
 	}
 	for _, tc := range []struct {
@@ -313,11 +313,11 @@ func TestScanSchedule_ScansAnUnavailableRootAgainUntilOneReadsIt(t *testing.T) {
 	}
 	now := world.clock.Now().UnixMilli()
 	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf(`INSERT INTO root_state
-		(node_id, root_path, last_scan_outcome, last_scan_at) VALUES
+		(node_id, root_path, last_scan_outcome, last_scan_at_ms) VALUES
 		(%[1]d, '/media/away', 'unreadable', %[2]d), (%[1]d, '/media/lately', 'unreadable', %[3]d),
 		(%[1]d, '/media/running', 'unreadable', %[2]d), (%[1]d, '/media/fine', 'complete', %[2]d)`,
 		world.nodeID, now-2*60_000, now-2_000), fmt.Sprintf(`INSERT INTO unavailable_place
-		(node_id, path, root_path, since, cause) VALUES
+		(node_id, path, root_path, unavailable_since_at_ms, cause) VALUES
 		(%[1]d, '/media/away', '/media/away', %[2]d, 'unread'),
 		(%[1]d, '/media/lately', '/media/lately', %[2]d, 'unread'),
 		(%[1]d, '/media/running', '/media/running', %[2]d, 'unread')`, world.nodeID, now-2*60_000))
@@ -352,10 +352,11 @@ func TestScanSchedule_ProbesAnUnavailableRootBeforeScanningIt(t *testing.T) {
 	}
 	long := world.clock.Now().UnixMilli() - 2*60_000
 	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf(`INSERT INTO root_state
-		(node_id, root_path, last_scan_outcome, last_scan_at) VALUES
+		(node_id, root_path, last_scan_outcome, last_scan_at_ms) VALUES
 		(%[1]d, '/media/dead', 'unreadable', %[2]d), (%[1]d, '/media/back', 'unreadable', %[2]d),
 		(%[1]d, '/media/moved', 'unreadable', %[2]d), (%[1]d, '/media/running', 'unreadable', %[2]d)`,
-		world.nodeID, long), fmt.Sprintf(`INSERT INTO unavailable_place (node_id, path, root_path, since, cause) VALUES
+		world.nodeID, long), fmt.Sprintf(`INSERT INTO unavailable_place (node_id, path, root_path,
+			unavailable_since_at_ms, cause) VALUES
 		(%[1]d, '/media/dead', '/media/dead', %[2]d, 'unread'), (%[1]d, '/media/back', '/media/back', %[2]d, 'unread'),
 		(%[1]d, '/media/moved', '/media/moved', %[2]d, 'unread'),
 		(%[1]d, '/media/running', '/media/running', %[2]d, 'unread')`, world.nodeID, long))
@@ -400,7 +401,7 @@ func TestScanSchedule_AsksNoScanOfAFolderItsNodeWasNotGiven(t *testing.T) {
 	}
 	long := world.clock.Now().UnixMilli() - 2*60_000
 	storetest.ExecRaw(t, world.database.Path(), fmt.Sprintf(`INSERT INTO unavailable_place
-		(node_id, path, root_path, since, cause) VALUES
+		(node_id, path, root_path, unavailable_since_at_ms, cause) VALUES
 		(%[1]d, '/media/elsewhere', '/media/elsewhere', %[2]d, 'not_named'),
 		(%[1]d, '/media/away', '/media/away', %[2]d, 'unread')`, world.nodeID, long))
 	due := &scheduledRequests{}

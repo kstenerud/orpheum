@@ -42,12 +42,12 @@ func CarryWatched(ctx context.Context, database *store.Database, logger *slog.Lo
 		if _, isKnown := byUser[row.UserID]; !isKnown {
 			users = append(users, row.UserID)
 		}
-		byUser[row.UserID] = append(byUser[row.UserID], [3]any{row.WorkID, row.WatchedAt, nil})
+		byUser[row.UserID] = append(byUser[row.UserID], [3]any{row.WorkID, row.WatchedAtMs, nil})
 	}
 	err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, row := range rows {
 			_, playErr := queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
-				UserID: row.UserID, WorkID: row.WorkID, PlayedAt: row.WatchedAt, How: HowCarried,
+				UserID: row.UserID, WorkID: row.WorkID, PlayedAtMs: row.WatchedAtMs, How: HowCarried,
 			})
 			if playErr != nil {
 				return fmt.Errorf("carry user %d's play to title %d: %w", row.UserID, row.WorkID, playErr)

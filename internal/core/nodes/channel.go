@@ -291,7 +291,7 @@ func (service *Service) foldersNow(ctx context.Context, nodeID int64) []nodeprot
 	}
 	folders := make([]nodeproto.FolderName, 0, len(rows))
 	for _, row := range rows {
-		folders = append(folders, nodeproto.FolderName{ID: row.ID, Path: row.Path})
+		folders = append(folders, nodeproto.FolderName{ID: row.ID, Path: row.NodePath})
 	}
 	return folders
 }

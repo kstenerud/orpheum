@@ -4,8 +4,8 @@
 
 -- name: MarkNetworkLimited :exec
 -- A person said a network is limited: kept, when first.
-INSERT INTO limited_network (user_id, network, marked_at)
-VALUES (sqlc.arg(user_id), sqlc.arg(network), sqlc.arg(marked_at))
+INSERT INTO limited_network (user_id, network, marked_at_ms)
+VALUES (sqlc.arg(user_id), sqlc.arg(network), sqlc.arg(marked_at_ms))
 ON CONFLICT (user_id, network) DO NOTHING;
 
 -- name: ForgetLimitedNetwork :exec

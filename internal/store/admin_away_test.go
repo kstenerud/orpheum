@@ -19,7 +19,7 @@ func TestUser_AdministersFromAwayOnlyWhenSetAlways(t *testing.T) {
 	database := storetest.OpenMigrated(t)
 	storetest.ExecRaw(t, database.Path(),
 		"INSERT INTO role (id, name, capabilities) VALUES (9, 'admins', 'administer')",
-		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 9, 1)")
+		"INSERT INTO user (id, name, role_id, created_at_ms) VALUES (1, 'owner', 9, 1)")
 	ctx := t.Context()
 	user, err := database.Read().GetLiveUserByID(ctx, 1)
 	if err != nil || user.AdminAway != "never" {
@@ -63,7 +63,7 @@ func TestStep0105_AllowsEveryoneToAdministerFromAway(t *testing.T) {
 	}
 	storetest.ExecRaw(t, database.Path(),
 		"INSERT INTO role (id, name, capabilities) VALUES (9, 'admins', 'administer')",
-		"INSERT INTO user (id, name, role_id, created_at, admin_away, revision)"+
+		"INSERT INTO user (id, name, role_id, created_at_ms, admin_away, revision)"+
 			" VALUES (1, 'owner', 9, 1, 'never', 4), (2, 'partner', 9, 1, 'always', 4)",
 		string(step))
 	got := storetest.QueryRaw(t, database.Path(), "SELECT id, admin_away, revision FROM user ORDER BY id")

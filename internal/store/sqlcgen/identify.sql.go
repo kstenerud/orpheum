@@ -34,8 +34,8 @@ func (q *Queries) CountFilingsOfVersion(ctx context.Context, versionID *int64) (
 const countFilmsWithoutSound = `-- name: CountFilmsWithoutSound :one
 SELECT COUNT(DISTINCT work.id)
 FROM work
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
-JOIN version ON version.work_id = work.id AND version.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
+JOIN version ON version.work_id = work.id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -58,7 +58,7 @@ const countItemsMissingSortKey = `-- name: CountItemsMissingSortKey :one
 SELECT count(*)
 FROM item_text
 JOIN item ON item.id = item_text.item_id
-WHERE item_text.is_original = 1 AND item.removed_at IS NULL
+WHERE item_text.is_original = 1 AND item.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM sort_key WHERE sort_key.item_id = item_text.item_id AND sort_key.locale = ?1
   )
@@ -78,7 +78,7 @@ SELECT count(*)
 FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place ON file_place.file_id = file_filing.file_id
-WHERE version.work_id = ? AND version.removed_at IS NULL
+WHERE version.work_id = ? AND version.removed_at_ms IS NULL
 `
 
 // A title's live files: live files of its live versions, as ListWorkFiles and
@@ -138,7 +138,7 @@ func (q *Queries) GetFilingLibraryOfItem(ctx context.Context, id int64) (*int64,
 }
 
 const getLibraryForIdentify = `-- name: GetLibraryForIdentify :one
-SELECT id, kind, metadata_source FROM library WHERE id = ? AND removed_at IS NULL
+SELECT id, kind, metadata_source FROM library WHERE id = ? AND removed_at_ms IS NULL
 `
 
 type GetLibraryForIdentifyRow struct {
@@ -171,7 +171,7 @@ func (q *Queries) GetOrdering(ctx context.Context, arg GetOrderingParams) (int64
 }
 
 const getOtherVideo = `-- name: GetOtherVideo :one
-SELECT work_id, recorded_at, recorded_from, file_name, file_name_key
+SELECT work_id, recorded_at_ms, recorded_from, file_name, file_name_key
 FROM other_video
 WHERE work_id = ?
 `
@@ -181,7 +181,7 @@ func (q *Queries) GetOtherVideo(ctx context.Context, workID int64) (OtherVideo, 
 	var i OtherVideo
 	err := row.Scan(
 		&i.WorkID,
-		&i.RecordedAt,
+		&i.RecordedAtMs,
 		&i.RecordedFrom,
 		&i.FileName,
 		&i.FileNameKey,
@@ -235,7 +235,7 @@ func (q *Queries) HasSortKeysOfOtherLocales(ctx context.Context, locale string) 
 }
 
 const insertItem = `-- name: InsertItem :one
-INSERT INTO item (kind, filing_library_id, added_at, year, followed_source, followed_source_id, identification_state)
+INSERT INTO item (kind, filing_library_id, added_at_ms, year, followed_source, followed_source_id, identification_state)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7)
 RETURNING id
@@ -244,7 +244,7 @@ RETURNING id
 type InsertItemParams struct {
 	Kind                string
 	LibraryID           *int64
-	AddedAt             int64
+	AddedAtMs           int64
 	Year                *int64
 	FollowedSource      *string
 	FollowedSourceID    *string
@@ -253,12 +253,12 @@ type InsertItemParams struct {
 
 // An item of its kind, the library whose pass files it (D363 section 5), and what every kind shares
 // (D426 section 2): its year, the source it follows and how far it is identified, NULL for a person
-// alone. Its found_at starts at 0, as a new item has no file; the triggers move it (step 0058).
+// alone. Its found_at_ms starts at 0, as a new item has no file; the triggers move it (step 0058).
 func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, insertItem,
 		arg.Kind,
 		arg.LibraryID,
-		arg.AddedAt,
+		arg.AddedAtMs,
 		arg.Year,
 		arg.FollowedSource,
 		arg.FollowedSourceID,
@@ -307,7 +307,7 @@ func (q *Queries) InsertOrdering(ctx context.Context, arg InsertOrderingParams) 
 }
 
 const insertOverrideIfAbsent = `-- name: InsertOverrideIfAbsent :exec
-INSERT INTO field_override (item_id, field, language, override_value, origin, set_at)
+INSERT INTO field_override (item_id, field, language, override_value, origin, set_at_ms)
 VALUES (?1, ?2, '', ?3, ?4, ?5)
 ON CONFLICT (item_id, field, language) DO NOTHING
 `
@@ -317,7 +317,7 @@ type InsertOverrideIfAbsentParams struct {
 	Field         string
 	OverrideValue string
 	Origin        string
-	SetAt         int64
+	SetAtMs       int64
 }
 
 // A locked NFO field is an override (D182); one a person already set here stays.
@@ -327,7 +327,7 @@ func (q *Queries) InsertOverrideIfAbsent(ctx context.Context, arg InsertOverride
 		arg.Field,
 		arg.OverrideValue,
 		arg.Origin,
-		arg.SetAt,
+		arg.SetAtMs,
 	)
 	return err
 }
@@ -348,17 +348,17 @@ func (q *Queries) InsertSequence(ctx context.Context, arg InsertSequenceParams) 
 }
 
 const insertVersion = `-- name: InsertVersion :one
-INSERT INTO version (work_id, created_at) VALUES (?1, ?2)
+INSERT INTO version (work_id, created_at_ms) VALUES (?1, ?2)
 RETURNING id
 `
 
 type InsertVersionParams struct {
-	WorkID    int64
-	CreatedAt int64
+	WorkID      int64
+	CreatedAtMs int64
 }
 
 func (q *Queries) InsertVersion(ctx context.Context, arg InsertVersionParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, insertVersion, arg.WorkID, arg.CreatedAt)
+	row := q.db.QueryRowContext(ctx, insertVersion, arg.WorkID, arg.CreatedAtMs)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -525,7 +525,7 @@ SELECT file.id, place.path, file_filing.filing, file_filing.filing_reason, file.
   grp.number AS group_number, position.number_in_group
 FROM work
 JOIN item ON item.id = work.id
-JOIN version ON version.work_id = work.id AND version.removed_at IS NULL
+JOIN version ON version.work_id = work.id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -604,9 +604,9 @@ func (q *Queries) ListFilesOfWork(ctx context.Context, arg ListFilesOfWorkParams
 const listFilmsWithoutSound = `-- name: ListFilmsWithoutSound :many
 SELECT work.id AS work_id, CAST(coalesce(work_text.name, '') AS TEXT) AS work_name, place.path
 FROM work
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 LEFT JOIN item_text AS work_text ON work_text.item_id = work.id AND work_text.is_original = 1
-JOIN version ON version.work_id = work.id AND version.removed_at IS NULL
+JOIN version ON version.work_id = work.id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -653,7 +653,7 @@ func (q *Queries) ListFilmsWithoutSound(ctx context.Context, maxRows int64) ([]L
 const listIdentifyFiles = `-- name: ListIdentifyFiles :many
 SELECT file.id, library_place.place_id, library_place.node_id, library_place.path,
   library_place.reported_path_raw,
-  CAST(CASE WHEN library_place.filing <> 'read' THEN library_place.filing
+  CAST(CASE WHEN library_place.read_outcome <> 'read' THEN library_place.read_outcome
     WHEN file.sidecar_kind IS NOT NULL THEN 'attached' ELSE coalesce(file_filing.filing, 'unidentified') END AS TEXT)
     AS filing,
   file_filing.filing_reason,
@@ -664,7 +664,7 @@ SELECT file.id, library_place.place_id, library_place.node_id, library_place.pat
     WHERE other.file_id = file.id AND other.library_kind = library_place.library_kind
       AND other.place_id <> library_place.place_id) AS INTEGER) AS has_copies,
   CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
-  file_filing.identified_from_path, file.size_bytes, place.modified_at
+  file_filing.identified_from_path, file.size_bytes, place.modified_at_ms
 FROM library_place
 CROSS JOIN place ON place.id = library_place.place_id
 CROSS JOIN file ON file.id = library_place.file_id
@@ -691,7 +691,7 @@ type ListIdentifyFilesRow struct {
 	DurationMs         int64
 	IdentifiedFromPath *string
 	SizeBytes          *int64
-	ModifiedAt         *int64
+	ModifiedAtMs       *int64
 }
 
 // What a library's pass files and reads (D363 sections 3, 5; D664): each video at a place of it the
@@ -724,7 +724,7 @@ func (q *Queries) ListIdentifyFiles(ctx context.Context, libraryID int64) ([]Lis
 			&i.DurationMs,
 			&i.IdentifiedFromPath,
 			&i.SizeBytes,
-			&i.ModifiedAt,
+			&i.ModifiedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -746,7 +746,7 @@ FROM item
 CROSS JOIN position ON position.work_id = item.id
 CROSS JOIN ordering ON ordering.id = position.ordering_id AND ordering.name = 'aired'
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
 `
 
 type ListLibraryAiredPositionsRow struct {
@@ -793,7 +793,7 @@ const listLibraryExtraRelations = `-- name: ListLibraryExtraRelations :many
 SELECT extra_relation.owner_work, extra_relation.extra_work, extra_relation.extra_type, extra_relation.asserted_by
 FROM item
 JOIN extra_relation ON extra_relation.owner_work = item.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
 `
 
 // The extras of the library's live titles, and who asserted each.
@@ -827,14 +827,14 @@ func (q *Queries) ListLibraryExtraRelations(ctx context.Context, libraryID *int6
 
 const listLibraryLiveEpisodeSources = `-- name: ListLibraryLiveEpisodeSources :many
 SELECT ordering.sequence_id, position.work_id, grp.number AS group_number, position.number_in_group,
-  episode.followed_source, episode.added_at
+  episode.followed_source, episode.added_at_ms
 FROM item
 CROSS JOIN ordering ON ordering.sequence_id = item.id AND ordering.name = 'aired'
 CROSS JOIN position ON position.ordering_id = ordering.id
 CROSS JOIN work ON work.id = position.work_id
 CROSS JOIN item AS episode ON episode.id = work.id
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind = 'series' AND episode.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind = 'series' AND episode.removed_at_ms IS NULL
 ORDER BY ordering.sequence_id, position.sort_order
 `
 
@@ -844,7 +844,7 @@ type ListLibraryLiveEpisodeSourcesRow struct {
 	GroupNumber    *int64
 	NumberInGroup  *int64
 	FollowedSource *string
-	AddedAt        int64
+	AddedAtMs      int64
 }
 
 // ListLiveSeriesEpisodeSources for every live series of the library.
@@ -863,7 +863,7 @@ func (q *Queries) ListLibraryLiveEpisodeSources(ctx context.Context, libraryID *
 			&i.GroupNumber,
 			&i.NumberInGroup,
 			&i.FollowedSource,
-			&i.AddedAt,
+			&i.AddedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -915,7 +915,7 @@ SELECT item_text.item_id, item_text.language, item_text.name, item_text.overview
 FROM item
 CROSS JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
 LEFT JOIN sort_key ON sort_key.item_id = item.id AND sort_key.locale = ?1
-WHERE item.filing_library_id = ?2 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?2 AND item.removed_at_ms IS NULL
 `
 
 type ListLibraryOriginalTextsParams struct {
@@ -970,11 +970,11 @@ func (q *Queries) ListLibraryOriginalTexts(ctx context.Context, arg ListLibraryO
 }
 
 const listLibraryOtherVideos = `-- name: ListLibraryOtherVideos :many
-SELECT other_video.work_id, other_video.recorded_at, other_video.recorded_from, other_video.file_name,
+SELECT other_video.work_id, other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name,
   other_video.file_name_key
 FROM item
 JOIN other_video ON other_video.work_id = item.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
 `
 
 // The other videos of a library's live titles, as the pass last derived them (D349 section 4).
@@ -989,7 +989,7 @@ func (q *Queries) ListLibraryOtherVideos(ctx context.Context, libraryID *int64) 
 		var i OtherVideo
 		if err := rows.Scan(
 			&i.WorkID,
-			&i.RecordedAt,
+			&i.RecordedAtMs,
 			&i.RecordedFrom,
 			&i.FileName,
 			&i.FileNameKey,
@@ -1011,7 +1011,7 @@ const listLibraryOverrides = `-- name: ListLibraryOverrides :many
 SELECT field_override.item_id, field_override.field, field_override.override_value
 FROM item
 JOIN field_override ON field_override.item_id = item.id AND field_override.language = ''
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL
 ORDER BY field_override.item_id, field_override.field
 `
 
@@ -1049,7 +1049,7 @@ const listLibraryProviderIDs = `-- name: ListLibraryProviderIDs :many
 SELECT item_provider_id.item_id, item_provider_id.provider, item_provider_id.provider_id
 FROM item
 CROSS JOIN item_provider_id ON item_provider_id.item_id = item.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL
 `
 
 // The provider ids of the library's live items.
@@ -1078,18 +1078,18 @@ func (q *Queries) ListLibraryProviderIDs(ctx context.Context, libraryID *int64) 
 
 const listLibraryProviderResponses = `-- name: ListLibraryProviderResponses :many
 SELECT provider_response.item_id, provider_response.provider, provider_response.part,
-  provider_response.fetched_at, provider_response.body_gzip
+  provider_response.fetched_at_ms, provider_response.body_gzip
 FROM item
 CROSS JOIN provider_response ON provider_response.item_id = item.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL
 `
 
 type ListLibraryProviderResponsesRow struct {
-	ItemID    int64
-	Provider  string
-	Part      string
-	FetchedAt int64
-	BodyGzip  []byte
+	ItemID      int64
+	Provider    string
+	Part        string
+	FetchedAtMs int64
+	BodyGzip    []byte
 }
 
 // The stored responses of the library's live items, which a pass parses and never fetches (D170).
@@ -1106,7 +1106,7 @@ func (q *Queries) ListLibraryProviderResponses(ctx context.Context, libraryID *i
 			&i.ItemID,
 			&i.Provider,
 			&i.Part,
-			&i.FetchedAt,
+			&i.FetchedAtMs,
 			&i.BodyGzip,
 		); err != nil {
 			return nil, err
@@ -1163,12 +1163,12 @@ func (q *Queries) ListLibraryRecordedTimes(ctx context.Context, libraryID int64)
 
 const listLibraryRoots = `-- name: ListLibraryRoots :many
 
-SELECT node_id, root_path FROM library_root WHERE library_id = ?1 AND retired_at IS NULL ORDER BY root_path
+SELECT node_id, node_path FROM library_root WHERE library_id = ?1 AND retired_at_ms IS NULL ORDER BY node_path
 `
 
 type ListLibraryRootsRow struct {
 	NodeID   int64
-	RootPath string
+	NodePath string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -1182,7 +1182,7 @@ func (q *Queries) ListLibraryRoots(ctx context.Context, libraryID int64) ([]List
 	items := []ListLibraryRootsRow{}
 	for rows.Next() {
 		var i ListLibraryRootsRow
-		if err := rows.Scan(&i.NodeID, &i.RootPath); err != nil {
+		if err := rows.Scan(&i.NodeID, &i.NodePath); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1201,7 +1201,7 @@ SELECT sequence.id, item_text.name
 FROM sequence
 JOIN item ON item.id = sequence.id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND sequence.kind = 'series'
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND sequence.kind = 'series'
 ORDER BY sequence.id
 `
 
@@ -1234,14 +1234,14 @@ func (q *Queries) ListLibrarySeries(ctx context.Context, libraryID *int64) ([]Li
 }
 
 const listLibrarySeriesEpisodePlaces = `-- name: ListLibrarySeriesEpisodePlaces :many
-SELECT ordering.sequence_id, position.work_id, grp.number AS group_number, position.number_in_group, episode.removed_at
+SELECT ordering.sequence_id, position.work_id, grp.number AS group_number, position.number_in_group, episode.removed_at_ms
 FROM item
 CROSS JOIN ordering ON ordering.sequence_id = item.id AND ordering.name = 'aired'
 CROSS JOIN position ON position.ordering_id = ordering.id
 CROSS JOIN item AS episode ON episode.id = position.work_id
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind = 'series'
-  AND (episode.removed_at IS NULL OR episode.merged_into IS NULL)
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind = 'series'
+  AND (episode.removed_at_ms IS NULL OR episode.merged_into IS NULL)
 ORDER BY ordering.sequence_id, position.sort_order
 `
 
@@ -1250,7 +1250,7 @@ type ListLibrarySeriesEpisodePlacesRow struct {
 	WorkID        int64
 	GroupNumber   *int64
 	NumberInGroup *int64
-	RemovedAt     *int64
+	RemovedAtMs   *int64
 }
 
 // ListSeriesEpisodePlaces for every live series of the library.
@@ -1268,7 +1268,7 @@ func (q *Queries) ListLibrarySeriesEpisodePlaces(ctx context.Context, libraryID 
 			&i.WorkID,
 			&i.GroupNumber,
 			&i.NumberInGroup,
-			&i.RemovedAt,
+			&i.RemovedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1292,7 +1292,7 @@ CROSS JOIN sequence ON sequence.id = item.id AND sequence.kind = 'series'
 CROSS JOIN library ON library.id = item.filing_library_id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
 LEFT JOIN ordering ON ordering.sequence_id = sequence.id AND ordering.name = 'aired'
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind = 'series'
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind = 'series'
 `
 
 type ListLibrarySeriesForPassRow struct {
@@ -1348,12 +1348,12 @@ SELECT ordering.sequence_id AS series_id, place.path
 FROM item AS series
 JOIN ordering ON ordering.sequence_id = series.id AND ordering.name = 'aired'
 JOIN position ON position.ordering_id = ordering.id AND position.number_in_group IS NULL
-JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
-WHERE series.filing_library_id = ?1 AND series.removed_at IS NULL
+WHERE series.filing_library_id = ?1 AND series.removed_at_ms IS NULL
 ORDER BY ordering.sequence_id, place.path
 `
 
@@ -1437,7 +1437,7 @@ SELECT work.id, work.kind, item.year, item.identification_state, item.filing_lib
 FROM work
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL
 ORDER BY work.id
 `
 
@@ -1485,7 +1485,7 @@ SELECT work.id, work.kind, item.year, item.released_on, work.runtime_ms, item.id
   item.followed_source, item.followed_source_id
 FROM item
 JOIN work ON work.id = item.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other')
 `
 
 type ListLibraryWorksForPassRow struct {
@@ -1567,7 +1567,7 @@ func (q *Queries) ListLiveFileIDsOfLibrary(ctx context.Context, libraryID int64)
 const listLiveItemIDsOfLibrary = `-- name: ListLiveItemIDsOfLibrary :many
 SELECT item.id
 FROM item
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND item.kind <> 'person'
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND item.kind <> 'person'
 ORDER BY item.id
 `
 
@@ -1597,7 +1597,7 @@ func (q *Queries) ListLiveItemIDsOfLibrary(ctx context.Context, libraryID *int64
 }
 
 const listLiveLibraryIDs = `-- name: ListLiveLibraryIDs :many
-SELECT id FROM library WHERE removed_at IS NULL ORDER BY id
+SELECT id FROM library WHERE removed_at_ms IS NULL ORDER BY id
 `
 
 // Every live library, which the identification sweep passes over (D231 section 3).
@@ -1632,7 +1632,7 @@ JOIN item ON item.id = item_text.item_id
 LEFT JOIN work ON work.id = item_text.item_id
 LEFT JOIN sequence ON sequence.id = item_text.item_id
 LEFT JOIN sort_key ON sort_key.item_id = item_text.item_id AND sort_key.locale = ?1
-WHERE item_text.is_original = 1 AND item.removed_at IS NULL
+WHERE item_text.is_original = 1 AND item.removed_at_ms IS NULL
 ORDER BY item_text.item_id
 `
 
@@ -1751,14 +1751,14 @@ func (q *Queries) ListOverrides(ctx context.Context, itemID int64) ([]ListOverri
 const listPlacesOfFilesForKind = `-- name: ListPlacesOfFilesForKind :many
 SELECT CAST(place.file_id AS INTEGER) AS file_id, place.id AS place_id, place.node_id, place.path,
   place.reported_path_raw,
-  owning.library_id AS owning_library_id, owning.root_path AS owning_root_path,
+  owning.library_id AS owning_library_id, owning.node_path AS owning_node_path,
   library.metadata_source AS owning_metadata_source
 FROM place
 CROSS JOIN library_place AS owning ON owning.place_id = place.id
   AND owning.library_kind = ?1
 CROSS JOIN library ON library.id = owning.library_id
 WHERE place.file_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
-  AND place.removed_at IS NULL AND place.filing = 'read'
+  AND place.removed_at_ms IS NULL AND place.read_outcome = 'read'
 ORDER BY place.file_id, place.id
 `
 
@@ -1774,7 +1774,7 @@ type ListPlacesOfFilesForKindRow struct {
 	Path                 string
 	ReportedPathRaw      []byte
 	OwningLibraryID      int64
-	OwningRootPath       string
+	OwningNodePath       string
 	OwningMetadataSource string
 }
 
@@ -1798,7 +1798,7 @@ func (q *Queries) ListPlacesOfFilesForKind(ctx context.Context, arg ListPlacesOf
 			&i.Path,
 			&i.ReportedPathRaw,
 			&i.OwningLibraryID,
-			&i.OwningRootPath,
+			&i.OwningNodePath,
 			&i.OwningMetadataSource,
 		); err != nil {
 			return nil, err
@@ -1815,19 +1815,19 @@ func (q *Queries) ListPlacesOfFilesForKind(ctx context.Context, arg ListPlacesOf
 }
 
 const listSeriesByProviderID = `-- name: ListSeriesByProviderID :many
-SELECT sequence.id, item.filing_library_id, item.removed_at,
-  CAST(item.removed_at IS NOT NULL OR NOT EXISTS (
+SELECT sequence.id, item.filing_library_id, item.removed_at_ms,
+  CAST(item.removed_at_ms IS NOT NULL OR NOT EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
       AND version_library.library_id = item.filing_library_id) AS INTEGER) AS is_filed_by_none
 FROM item_provider_id
 JOIN sequence ON sequence.id = item_provider_id.item_id AND sequence.kind = 'series'
 JOIN item ON item.id = sequence.id
 WHERE item_provider_id.provider = ? AND item_provider_id.provider_id = ?
-  AND (item.removed_at IS NULL OR item.merged_into IS NULL)
-ORDER BY item.removed_at IS NOT NULL, sequence.id
+  AND (item.removed_at_ms IS NULL OR item.merged_into IS NULL)
+ORDER BY item.removed_at_ms IS NOT NULL, sequence.id
 `
 
 type ListSeriesByProviderIDParams struct {
@@ -1838,7 +1838,7 @@ type ListSeriesByProviderIDParams struct {
 type ListSeriesByProviderIDRow struct {
 	ID              int64
 	FilingLibraryID *int64
-	RemovedAt       *int64
+	RemovedAtMs     *int64
 	IsFiledByNone   int64
 }
 
@@ -1858,7 +1858,7 @@ func (q *Queries) ListSeriesByProviderID(ctx context.Context, arg ListSeriesByPr
 		if err := rows.Scan(
 			&i.ID,
 			&i.FilingLibraryID,
-			&i.RemovedAt,
+			&i.RemovedAtMs,
 			&i.IsFiledByNone,
 		); err != nil {
 			return nil, err
@@ -1875,13 +1875,13 @@ func (q *Queries) ListSeriesByProviderID(ctx context.Context, arg ListSeriesByPr
 }
 
 const listSeriesEpisodePlaces = `-- name: ListSeriesEpisodePlaces :many
-SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.removed_at
+SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.removed_at_ms
 FROM position
 JOIN ordering ON ordering.id = position.ordering_id
 JOIN item ON item.id = position.work_id
 LEFT JOIN grp ON grp.id = position.grp_id
 WHERE ordering.sequence_id = ? AND ordering.name = 'aired'
-  AND (item.removed_at IS NULL OR item.merged_into IS NULL)
+  AND (item.removed_at_ms IS NULL OR item.merged_into IS NULL)
 ORDER BY position.sort_order
 `
 
@@ -1889,7 +1889,7 @@ type ListSeriesEpisodePlacesRow struct {
 	WorkID        int64
 	GroupNumber   *int64
 	NumberInGroup *int64
-	RemovedAt     *int64
+	RemovedAtMs   *int64
 }
 
 // A series' episodes in its aired order: the live ones, and those hidden with a deleted library,
@@ -1907,7 +1907,7 @@ func (q *Queries) ListSeriesEpisodePlaces(ctx context.Context, sequenceID int64)
 			&i.WorkID,
 			&i.GroupNumber,
 			&i.NumberInGroup,
-			&i.RemovedAt,
+			&i.RemovedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1927,12 +1927,12 @@ SELECT DISTINCT series_member.sequence_id
 FROM item AS episode
 CROSS JOIN series_member ON series_member.member_work = episode.id
 CROSS JOIN item AS series ON series.id = series_member.sequence_id
-WHERE episode.filing_library_id = ?1 AND episode.removed_at IS NULL AND episode.kind IN ('movie', 'episode', 'extra', 'other')
-  AND series.removed_at IS NULL AND series.kind = 'series' AND series.filing_library_id IS NOT ?1
+WHERE episode.filing_library_id = ?1 AND episode.removed_at_ms IS NULL AND episode.kind IN ('movie', 'episode', 'extra', 'other')
+  AND series.removed_at_ms IS NULL AND series.kind = 'series' AND series.filing_library_id IS NOT ?1
   AND NOT EXISTS (
     SELECT 1 FROM series_member AS held
     CROSS JOIN item AS sibling ON sibling.id = held.member_work
-    WHERE held.sequence_id = series.id AND sibling.removed_at IS NULL
+    WHERE held.sequence_id = series.id AND sibling.removed_at_ms IS NULL
       AND sibling.filing_library_id = series.filing_library_id)
 ORDER BY series_member.sequence_id
 `
@@ -1964,21 +1964,21 @@ func (q *Queries) ListSeriesToAdopt(ctx context.Context, libraryID *int64) ([]in
 
 const listSidecarsBesidePlaces = `-- name: ListSidecarsBesidePlaces :many
 SELECT CAST(beside.file_id AS INTEGER) AS id, CAST(beside.attached_to_place AS INTEGER) AS place_id, beside.path,
-  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at
+  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at_ms
 FROM place AS beside
 CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind IN ('nfo', 'image')
 WHERE beside.attached_to_place IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
-  AND beside.removed_at IS NULL
+  AND beside.removed_at_ms IS NULL
 ORDER BY beside.path
 `
 
 type ListSidecarsBesidePlacesRow struct {
-	ID          int64
-	PlaceID     int64
-	Path        string
-	SidecarKind string
-	SizeBytes   *int64
-	ModifiedAt  *int64
+	ID           int64
+	PlaceID      int64
+	Path         string
+	SidecarKind  string
+	SizeBytes    *int64
+	ModifiedAtMs *int64
 }
 
 // The NFO files and images attached to the places named (a JSON array of ids), in whatever library's
@@ -1999,7 +1999,7 @@ func (q *Queries) ListSidecarsBesidePlaces(ctx context.Context, placeIdsJson str
 			&i.Path,
 			&i.SidecarKind,
 			&i.SizeBytes,
-			&i.ModifiedAt,
+			&i.ModifiedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -2018,10 +2018,10 @@ const listUnnumberedEpisodeFiles = `-- name: ListUnnumberedEpisodeFiles :many
 SELECT ordering.sequence_id AS series_id, CAST(coalesce(series_text.name, '') AS TEXT) AS series_name, place.path
 FROM position
 JOIN ordering ON ordering.id = position.ordering_id AND ordering.name = 'aired'
-JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
-JOIN item AS series ON series.id = ordering.sequence_id AND series.removed_at IS NULL
+JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
+JOIN item AS series ON series.id = ordering.sequence_id AND series.removed_at_ms IS NULL
 LEFT JOIN item_text AS series_text ON series_text.item_id = ordering.sequence_id AND series_text.is_original = 1
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -2066,8 +2066,8 @@ const listUnnumberedEpisodePathsOfSeries = `-- name: ListUnnumberedEpisodePathsO
 SELECT place.path
 FROM ordering
 JOIN position ON position.ordering_id = ordering.id AND position.number_in_group IS NULL
-JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -2108,17 +2108,17 @@ func (q *Queries) ListUnnumberedEpisodePathsOfSeries(ctx context.Context, arg Li
 }
 
 const listWorksByProviderID = `-- name: ListWorksByProviderID :many
-SELECT work.id, item.filing_library_id, item.identification_state, work.kind, item.removed_at,
-  CAST(item.removed_at IS NOT NULL OR NOT EXISTS (
+SELECT work.id, item.filing_library_id, item.identification_state, work.kind, item.removed_at_ms,
+  CAST(item.removed_at_ms IS NOT NULL OR NOT EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
       AND version_library.library_id = item.filing_library_id) AS INTEGER) AS is_filed_by_none
 FROM item_provider_id
 JOIN work ON work.id = item_provider_id.item_id
 JOIN item ON item.id = work.id
 WHERE item_provider_id.provider = ? AND item_provider_id.provider_id = ?
-  AND (item.removed_at IS NULL OR item.merged_into IS NULL)
-ORDER BY item.removed_at IS NOT NULL, work.id
+  AND (item.removed_at_ms IS NULL OR item.merged_into IS NULL)
+ORDER BY item.removed_at_ms IS NOT NULL, work.id
 `
 
 type ListWorksByProviderIDParams struct {
@@ -2131,7 +2131,7 @@ type ListWorksByProviderIDRow struct {
 	FilingLibraryID     *int64
 	IdentificationState *string
 	Kind                string
-	RemovedAt           *int64
+	RemovedAtMs         *int64
 	IsFiledByNone       int64
 }
 
@@ -2154,7 +2154,7 @@ func (q *Queries) ListWorksByProviderID(ctx context.Context, arg ListWorksByProv
 			&i.FilingLibraryID,
 			&i.IdentificationState,
 			&i.Kind,
-			&i.RemovedAt,
+			&i.RemovedAtMs,
 			&i.IsFiledByNone,
 		); err != nil {
 			return nil, err
@@ -2180,7 +2180,7 @@ CROSS JOIN item ON item.id = version.work_id
 CROSS JOIN version AS held ON held.work_id = item.id
 CROSS JOIN file_filing AS filed ON filed.version_id = held.id AND filed.library_kind = file_filing.library_kind
 WHERE library_place.library_id = ?1
-  AND item.removed_at IS NULL AND item.filing_library_id IS NOT library_place.library_id
+  AND item.removed_at_ms IS NULL AND item.filing_library_id IS NOT library_place.library_id
 ORDER BY version.work_id, filed.file_id
 `
 
@@ -2218,22 +2218,22 @@ func (q *Queries) ListWorksToAdopt(ctx context.Context, libraryID int64) ([]List
 }
 
 const mergeWorkLeftWithoutVersions = `-- name: MergeWorkLeftWithoutVersions :execrows
-UPDATE item SET merged_into = ?1, removed_at = ?2
-WHERE item.id = ?3 AND item.removed_at IS NULL
+UPDATE item SET merged_into = ?1, removed_at_ms = ?2
+WHERE item.id = ?3 AND item.removed_at_ms IS NULL
   AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = ?3)
 `
 
 type MergeWorkLeftWithoutVersionsParams struct {
-	MergedInto *int64
-	RemovedAt  *int64
-	WorkID     int64
+	MergedInto  *int64
+	RemovedAtMs *int64
+	WorkID      int64
 }
 
 // A title a pass moved its last version out of, tombstoned pointing at the title the version went
 // to, as a match's join leaves one (D173): left live, it stayed in its series and its library with
 // no file, one more each time it happened. Merged, it is no deleted library's to bring back.
 func (q *Queries) MergeWorkLeftWithoutVersions(ctx context.Context, arg MergeWorkLeftWithoutVersionsParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, mergeWorkLeftWithoutVersions, arg.MergedInto, arg.RemovedAt, arg.WorkID)
+	result, err := q.db.ExecContext(ctx, mergeWorkLeftWithoutVersions, arg.MergedInto, arg.RemovedAtMs, arg.WorkID)
 	if err != nil {
 		return 0, err
 	}
@@ -2241,26 +2241,26 @@ func (q *Queries) MergeWorkLeftWithoutVersions(ctx context.Context, arg MergeWor
 }
 
 const mergeWorkWithNoLiveVersion = `-- name: MergeWorkWithNoLiveVersion :exec
-UPDATE item SET merged_into = ?1, removed_at = ?2
-WHERE item.id = ?3 AND item.removed_at IS NULL
-  AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = ?3 AND version.removed_at IS NULL)
+UPDATE item SET merged_into = ?1, removed_at_ms = ?2
+WHERE item.id = ?3 AND item.removed_at_ms IS NULL
+  AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = ?3 AND version.removed_at_ms IS NULL)
 `
 
 type MergeWorkWithNoLiveVersionParams struct {
-	MergedInto *int64
-	RemovedAt  *int64
-	WorkID     int64
+	MergedInto  *int64
+	RemovedAtMs *int64
+	WorkID      int64
 }
 
 // A title the pass filed an unread file in, merged into the title of the file its read found it
 // was, once it has no live version left (D304 section 5).
 func (q *Queries) MergeWorkWithNoLiveVersion(ctx context.Context, arg MergeWorkWithNoLiveVersionParams) error {
-	_, err := q.db.ExecContext(ctx, mergeWorkWithNoLiveVersion, arg.MergedInto, arg.RemovedAt, arg.WorkID)
+	_, err := q.db.ExecContext(ctx, mergeWorkWithNoLiveVersion, arg.MergedInto, arg.RemovedAtMs, arg.WorkID)
 	return err
 }
 
 const moveItemToLibrary = `-- name: MoveItemToLibrary :exec
-UPDATE item SET filing_library_id = ?1, removed_at = NULL WHERE id = ?2
+UPDATE item SET filing_library_id = ?1, removed_at_ms = NULL WHERE id = ?2
 `
 
 type MoveItemToLibraryParams struct {
@@ -2312,17 +2312,17 @@ func (q *Queries) MoveVersionToWork(ctx context.Context, arg MoveVersionToWorkPa
 }
 
 const removeVersion = `-- name: RemoveVersion :exec
-UPDATE version SET removed_at = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE version SET removed_at_ms = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type RemoveVersionParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A version whose file was retired: the row a listing stored unread for a file stored before.
 func (q *Queries) RemoveVersion(ctx context.Context, arg RemoveVersionParams) error {
-	_, err := q.db.ExecContext(ctx, removeVersion, arg.RemovedAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, removeVersion, arg.RemovedAtMs, arg.ID)
 	return err
 }
 
@@ -2469,17 +2469,17 @@ func (q *Queries) UpsertOriginalText(ctx context.Context, arg UpsertOriginalText
 }
 
 const upsertOtherVideo = `-- name: UpsertOtherVideo :exec
-INSERT INTO other_video (work_id, recorded_at, recorded_from, file_name, file_name_key)
+INSERT INTO other_video (work_id, recorded_at_ms, recorded_from, file_name, file_name_key)
 VALUES (?1, ?2, ?3, ?4, ?5)
-ON CONFLICT (work_id) DO UPDATE SET recorded_at = excluded.recorded_at, recorded_from = excluded.recorded_from,
+ON CONFLICT (work_id) DO UPDATE SET recorded_at_ms = excluded.recorded_at_ms, recorded_from = excluded.recorded_from,
   file_name = excluded.file_name, file_name_key = excluded.file_name_key
-WHERE (other_video.recorded_at, other_video.recorded_from, other_video.file_name, other_video.file_name_key)
-  IS NOT (excluded.recorded_at, excluded.recorded_from, excluded.file_name, excluded.file_name_key)
+WHERE (other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name, other_video.file_name_key)
+  IS NOT (excluded.recorded_at_ms, excluded.recorded_from, excluded.file_name, excluded.file_name_key)
 `
 
 type UpsertOtherVideoParams struct {
 	WorkID       int64
-	RecordedAt   int64
+	RecordedAtMs int64
 	RecordedFrom string
 	FileName     string
 	FileNameKey  []byte
@@ -2490,7 +2490,7 @@ type UpsertOtherVideoParams struct {
 func (q *Queries) UpsertOtherVideo(ctx context.Context, arg UpsertOtherVideoParams) error {
 	_, err := q.db.ExecContext(ctx, upsertOtherVideo,
 		arg.WorkID,
-		arg.RecordedAt,
+		arg.RecordedAtMs,
 		arg.RecordedFrom,
 		arg.FileName,
 		arg.FileNameKey,

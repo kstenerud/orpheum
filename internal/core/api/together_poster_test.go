@@ -23,7 +23,7 @@ func TestTogether_AGuestByLinkIsToldTheFilmsNameAndSeesItsPosterAlone(t *testing
 	harness.fileFilmAsTitle(t, "Metropolis")
 	poster, backdrop := strings.Repeat("a1", 32), strings.Repeat("b2", 32)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at) VALUES
+		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at_ms) VALUES
 		 (10, 'poster', 'tmdb', '/p.jpg', X'`+poster+`', 0, NULL),
 		 (10, 'backdrop', 'tmdb', '/b.jpg', X'`+backdrop+`', 0, NULL)`,
 		`UPDATE file_probe SET probe_json = json_set(probe_json, '$.format.durationMs', 600000),`+

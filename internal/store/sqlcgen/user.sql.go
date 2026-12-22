@@ -10,7 +10,7 @@ import (
 )
 
 const countLiveUsers = `-- name: CountLiveUsers :one
-SELECT count(*) FROM user WHERE removed_at IS NULL
+SELECT count(*) FROM user WHERE removed_at_ms IS NULL
 `
 
 func (q *Queries) CountLiveUsers(ctx context.Context) (int64, error) {
@@ -43,13 +43,13 @@ func (q *Queries) DeleteGrantsDerivedFromRemovedUser(ctx context.Context, userID
 
 const deleteGrantsOfRemovedUser = `-- name: DeleteGrantsOfRemovedUser :many
 DELETE FROM "grant" WHERE user_id = ?1
-RETURNING kind, secret_sha256, revoked_at
+RETURNING kind, secret_sha256, revoked_at_ms
 `
 
 type DeleteGrantsOfRemovedUserRow struct {
 	Kind         string
 	SecretSha256 []byte
-	RevokedAt    *int64
+	RevokedAtMs  *int64
 }
 
 // Every credential of theirs, live or ended: sessions, links, device codes (D154). It names each
@@ -63,7 +63,7 @@ func (q *Queries) DeleteGrantsOfRemovedUser(ctx context.Context, userID *int64) 
 	items := []DeleteGrantsOfRemovedUserRow{}
 	for rows.Next() {
 		var i DeleteGrantsOfRemovedUserRow
-		if err := rows.Scan(&i.Kind, &i.SecretSha256, &i.RevokedAt); err != nil {
+		if err := rows.Scan(&i.Kind, &i.SecretSha256, &i.RevokedAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -125,7 +125,7 @@ func (q *Queries) DeleteRealmKeyOfUser(ctx context.Context, userID int64) (int64
 
 const demoteAdministrators = `-- name: DemoteAdministrators :many
 UPDATE user SET revision = revision + 1, role_id = (SELECT id FROM role WHERE name = 'user' AND is_builtin = 1)
-WHERE removed_at IS NULL
+WHERE removed_at_ms IS NULL
   AND role_id IN (SELECT id FROM role WHERE ',' || capabilities || ',' LIKE '%,administer,%')
 RETURNING name
 `
@@ -160,7 +160,7 @@ SELECT user.id, user.name, user.password_hash, user.admin_note, user.role_id, ro
   role.capabilities, user.admin_away
 FROM user
 JOIN role ON role.id = user.role_id
-WHERE user.id = ? AND user.removed_at IS NULL
+WHERE user.id = ? AND user.removed_at_ms IS NULL
 `
 
 type GetLiveUserByIDRow struct {
@@ -194,7 +194,7 @@ const getLiveUserByName = `-- name: GetLiveUserByName :one
 SELECT user.id, user.name, user.password_hash, role.name AS role_name, role.capabilities
 FROM user
 JOIN role ON role.id = user.role_id
-WHERE user.name = ? COLLATE NOCASE AND user.removed_at IS NULL
+WHERE user.name = ? COLLATE NOCASE AND user.removed_at_ms IS NULL
 `
 
 type GetLiveUserByNameRow struct {
@@ -244,7 +244,7 @@ func (q *Queries) GetRoleByName(ctx context.Context, name string) (Role, error) 
 }
 
 const insertUser = `-- name: InsertUser :one
-INSERT INTO user (name, role_id, password_hash, admin_note, created_at, admin_away)
+INSERT INTO user (name, role_id, password_hash, admin_note, created_at_ms, admin_away)
 VALUES (?1, ?2, ?3, ?4, ?5, 'always')
 RETURNING id
 `
@@ -254,7 +254,7 @@ type InsertUserParams struct {
 	RoleID       int64
 	PasswordHash []byte
 	AdminNote    *string
-	CreatedAt    int64
+	CreatedAtMs  int64
 }
 
 func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (int64, error) {
@@ -263,7 +263,7 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (int64, 
 		arg.RoleID,
 		arg.PasswordHash,
 		arg.AdminNote,
-		arg.CreatedAt,
+		arg.CreatedAtMs,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -272,7 +272,7 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (int64, 
 
 const listLibraryIDsOfRole = `-- name: ListLibraryIDsOfRole :many
 SELECT role_library.library_id FROM role_library
-JOIN library ON library.id = role_library.library_id AND library.removed_at IS NULL
+JOIN library ON library.id = role_library.library_id AND library.removed_at_ms IS NULL
 WHERE role_library.role_id = ?1
 ORDER BY role_library.library_id
 `
@@ -303,10 +303,10 @@ func (q *Queries) ListLibraryIDsOfRole(ctx context.Context, roleID int64) ([]int
 
 const listLiveUsers = `-- name: ListLiveUsers :many
 SELECT user.id, user.name, role.name AS role_name, user.admin_note, user.password_hash IS NOT NULL AS has_password,
-  user.created_at
+  user.created_at_ms
 FROM user
 JOIN role ON role.id = user.role_id
-WHERE user.removed_at IS NULL
+WHERE user.removed_at_ms IS NULL
   AND (user.name COLLATE NOCASE > CAST(?1 AS TEXT)
     OR (user.name COLLATE NOCASE = CAST(?1 AS TEXT) AND user.id > CAST(?2 AS INTEGER)))
 ORDER BY user.name COLLATE NOCASE, user.id
@@ -325,7 +325,7 @@ type ListLiveUsersRow struct {
 	RoleName    string
 	AdminNote   *string
 	HasPassword bool
-	CreatedAt   int64
+	CreatedAtMs int64
 }
 
 // Everyone, for the admin's list of people: whether each has set a password yet, and the admin's
@@ -346,7 +346,7 @@ func (q *Queries) ListLiveUsers(ctx context.Context, arg ListLiveUsersParams) ([
 			&i.RoleName,
 			&i.AdminNote,
 			&i.HasPassword,
-			&i.CreatedAt,
+			&i.CreatedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -363,21 +363,21 @@ func (q *Queries) ListLiveUsers(ctx context.Context, arg ListLiveUsersParams) ([
 
 const removeUser = `-- name: RemoveUser :execrows
 
-UPDATE user SET revision = revision + 1, removed_at = ?1, name = '', password_hash = NULL,
+UPDATE user SET revision = revision + 1, removed_at_ms = ?1, name = '', password_hash = NULL,
   admin_note = NULL
-WHERE id = ?2 AND removed_at IS NULL
+WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type RemoveUserParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A person removed (S40, D305 section 1): what was theirs is deleted, and their row stays only as
 // a nameless tombstone, so ids are never reused and their name is free for someone new.
 // Their row, nameless: no name, password or note of theirs is kept.
 func (q *Queries) RemoveUser(ctx context.Context, arg RemoveUserParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, removeUser, arg.RemovedAt, arg.ID)
+	result, err := q.db.ExecContext(ctx, removeUser, arg.RemovedAtMs, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -399,7 +399,7 @@ func (q *Queries) RenameUser(ctx context.Context, arg RenameUserParams) error {
 }
 
 const setAdminAway = `-- name: SetAdminAway :exec
-UPDATE user SET revision = revision + 1, admin_away = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE user SET revision = revision + 1, admin_away = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type SetAdminAwayParams struct {
@@ -414,7 +414,7 @@ func (q *Queries) SetAdminAway(ctx context.Context, arg SetAdminAwayParams) erro
 }
 
 const setUserAdminNote = `-- name: SetUserAdminNote :exec
-UPDATE user SET revision = revision + 1, admin_note = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE user SET revision = revision + 1, admin_note = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type SetUserAdminNoteParams struct {
@@ -429,7 +429,7 @@ func (q *Queries) SetUserAdminNote(ctx context.Context, arg SetUserAdminNotePara
 
 const updateUserPasswordHash = `-- name: UpdateUserPasswordHash :exec
 UPDATE user SET revision = revision + 1, password_hash = ?1
-WHERE id = ?2 AND removed_at IS NULL
+WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type UpdateUserPasswordHashParams struct {

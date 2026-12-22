@@ -211,7 +211,7 @@ func (filer *libraryFiler) recordedOf(file sqlcgen.ListIdentifyFilesRow, relativ
 			return dated.date.UnixMilli(), recordedFromName
 		}
 	}
-	return ptr.ValueOrZero(file.ModifiedAt), recordedFromFile
+	return ptr.ValueOrZero(file.ModifiedAtMs), recordedFromFile
 }
 
 // loadRecordedTimes reads when each of an other library's files says it was recorded.
@@ -236,11 +236,11 @@ func (filer *libraryFiler) resolveOtherVideo(
 	ctx context.Context, titleID int64, facts otherFacts, corrected string,
 ) error {
 	values := sqlcgen.UpsertOtherVideoParams{
-		WorkID: titleID, RecordedAt: facts.recordedAtMs, RecordedFrom: facts.recordedFrom,
+		WorkID: titleID, RecordedAtMs: facts.recordedAtMs, RecordedFrom: facts.recordedFrom,
 		FileName: facts.fileName, FileNameKey: filer.sorter.KeyExact(facts.fileName),
 	}
 	if at, err := strconv.ParseInt(corrected, 10, 64); err == nil && at > 0 {
-		values.RecordedAt, values.RecordedFrom = at, recordedFromUser
+		values.RecordedAtMs, values.RecordedFrom = at, recordedFromUser
 	}
 	if held, isHeld := filer.snap.otherVideos[titleID]; isHeld && isSameOtherVideo(held, values) {
 		return nil
@@ -256,7 +256,7 @@ func (filer *libraryFiler) resolveOtherVideo(
 
 // isSameOtherVideo is whether two of an other video's rows hold the same values.
 func isSameOtherVideo(first, second sqlcgen.UpsertOtherVideoParams) bool {
-	return first.WorkID == second.WorkID && first.RecordedAt == second.RecordedAt &&
+	return first.WorkID == second.WorkID && first.RecordedAtMs == second.RecordedAtMs &&
 		first.RecordedFrom == second.RecordedFrom && first.FileName == second.FileName &&
 		string(first.FileNameKey) == string(second.FileNameKey)
 }

@@ -145,7 +145,8 @@ func TestUnlink_KeepsThePlaysAndClearsTheirEntries(t *testing.T) {
 	fixture.watchedByPlay(t, film)
 	fixture.ticks(t, 3)
 	plays := fmt.Sprintf(`SELECT coalesce(removed_why, 'live'), coalesce(trakt_history_id, '-'),
-		  CASE WHEN trakt_watched_at IS NULL THEN '-' ELSE 'dated' END FROM work_play WHERE user_id = %d ORDER BY id`,
+		  CASE WHEN trakt_watched_at_ms IS NULL THEN '-' ELSE 'dated' END FROM work_play WHERE user_id = %d ORDER BY
+			id`,
 		person)
 	before := storetest.QueryRaw(t, fixture.database.Path(), plays)
 	if len(before) != 2 || slices.Contains(before, "live|-|-") || slices.Contains(before, "live|-|dated") {
@@ -156,7 +157,7 @@ func TestUnlink_KeepsThePlaysAndClearsTheirEntries(t *testing.T) {
 	}
 	after := storetest.QueryRaw(t, fixture.database.Path(), plays)
 	if len(after) != 2 || after[1] != "live|-|dated" || after[0] == "live|-|dated" ||
-		storetest.QueryRaw(t, fixture.database.Path(), `SELECT watched_at IS NOT NULL FROM work_watched`)[0] != "1" {
+		storetest.QueryRaw(t, fixture.database.Path(), `SELECT watched_at_ms IS NOT NULL FROM work_watched`)[0] != "1" {
 		t.Errorf("after unlinking the plays are %v; want both kept, live and retired, referencing nothing, "+
 			"dated by Trakt, the title still watched", after)
 	}

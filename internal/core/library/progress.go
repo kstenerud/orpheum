@@ -89,15 +89,15 @@ func filmsProgress(
 	decided := map[int64]bool{}
 	percent := map[int64]int64{}
 	for _, row := range rows {
-		if IsBeforeMark(row.PositionReadAt, row.MarkedAt) {
+		if IsBeforeMark(row.PositionReadAtMs, row.MarkedAtMs) {
 			continue // marked by hand since: a fresh start (D370 §4)
 		}
 		if _, seen := latestWatchedAt[row.WorkID]; !seen {
-			latestWatchedAt[row.WorkID] = row.PositionReadAt
+			latestWatchedAt[row.WorkID] = row.PositionReadAtMs
 		}
 		if decided[row.WorkID] ||
-			!thresholds.resumesAt(row.PositionMs, credits.EndOf(row.FileID, row.DurationMs, row.WatchedAt != nil),
-				row.HiddenAt, latestWatchedAt[row.WorkID]) {
+			!thresholds.resumesAt(row.PositionMs, credits.EndOf(row.FileID, row.DurationMs, row.WatchedAtMs != nil),
+				row.HiddenAtMs, latestWatchedAt[row.WorkID]) {
 			continue
 		}
 		decided[row.WorkID] = true

@@ -487,10 +487,10 @@ func TestPeople_ARemovedPersonsSettingsStayAndWhoSetThemIsForgotten(t *testing.T
 	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10})
 	librarytest.Version(t, harness.database, librarytest.VersionSpec{TitleID: 10})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO field_override (item_id, field, language, override_value, origin, set_by_user_id, set_at)
+		`INSERT INTO field_override (item_id, field, language, override_value, origin, set_by_user_id, set_at_ms)
 		 VALUES (10, 'name', '', 'Metropolis', 'typed', 2, 1)`,
 		"UPDATE setting SET set_by_user_id = 2 WHERE key = 'sortLocale'",
-		`INSERT INTO secret (scope, user_id, name, key_id, nonce, ciphertext, last_chars, set_by_user_id, set_at)
+		`INSERT INTO secret (scope, user_id, name, key_id, nonce, ciphertext, last_chars, set_by_user_id, set_at_ms)
 		 VALUES ('server', NULL, 'tmdb_api_key', 1, X'02', X'03', 'abcd', 2, 1)`)
 	if removed := harness.do(t, http.MethodDelete, "/users/2", admin, nil); removed.status != http.StatusNoContent {
 		t.Fatalf("DELETE /users/2 = %d %s", removed.status, removed.body)
@@ -519,7 +519,7 @@ func TestPeople_ARemovedPersonsWatchingOfDeletedFilesGoesWithThem(t *testing.T) 
 	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10})
 	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 20, TitleID: 10})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, last_watched_at)
+		`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, last_watched_at_ms)
 		 VALUES (1, 20, 1, 600000, 1), (2, 20, 3, 900000, 1)`)
 	if removed := harness.do(t, http.MethodDelete, "/users/2", admin, nil); removed.status != http.StatusNoContent {
 		t.Fatalf("DELETE /users/2 = %d %s", removed.status, removed.body)
@@ -542,9 +542,9 @@ func TestPeople_ARemovedPersonsPlaysAndTraktQueueGoWithThem(t *testing.T) {
 	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 20, TitleID: 10})
 	const work = "(SELECT min(id) FROM work)"
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO work_play (id, user_id, work_id, played_at, how) VALUES (1, 1, `+work+`, 1, 'play'),
+		`INSERT INTO work_play (id, user_id, work_id, played_at_ms, how) VALUES (1, 1, `+work+`, 1, 'play'),
 		 (2, 2, `+work+`, 1, 'play')`,
-		`INSERT INTO trakt_write (user_id, work_id, action, play_id, at, via) VALUES
+		`INSERT INTO trakt_write (user_id, work_id, action, play_id, made_at_ms, via) VALUES
 		 (1, `+work+`, 'add', 1, 1, 'history'), (2, `+work+`, 'add', 2, 1, 'history')`,
 		`INSERT INTO trakt_work (user_id, work_id) VALUES (1, `+work+`), (2, `+work+`)`)
 	if removed := harness.do(t, http.MethodDelete, "/users/2", admin, nil); removed.status != http.StatusNoContent {
@@ -569,7 +569,7 @@ func TestPeople_TheAdminsPagesSayNothingOfAPersonsWatching(t *testing.T) {
 	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10})
 	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 20, TitleID: 10})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, last_watched_at)
+		`INSERT INTO purged_watching (user_id, version_id, completed_count, watched_ms, last_watched_at_ms)
 		 VALUES (2, 20, 1, 600000, 1700000000000)`)
 	for _, path := range []string{"/users?limit=500", "/users/2"} {
 		page := harness.do(t, http.MethodGet, path, admin, nil)

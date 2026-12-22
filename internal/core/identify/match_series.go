@@ -170,7 +170,7 @@ func recordSeries(
 		}
 	}
 	err := queries.UpsertProviderResponse(ctx, sqlcgen.UpsertProviderResponseParams{
-		ItemID: seriesID, Provider: provider, Part: "", FetchedAt: now, BodyGzip: bodyGzip,
+		ItemID: seriesID, Provider: provider, Part: "", FetchedAtMs: now, BodyGzip: bodyGzip,
 	})
 	if err != nil {
 		return fmt.Errorf("store the response: %w", err)

@@ -24,7 +24,7 @@ type ItemProviderID struct {
 
 type OtherVideo struct {
 	WorkID       int64
-	RecordedAt   int64
+	RecordedAtMs int64
 	RecordedFrom string
 	FileName     string
 	FileNameKey  []byte
@@ -32,7 +32,7 @@ type OtherVideo struct {
 
 type RefreshRequest struct {
 	ItemID            int64
-	RequestedAt       int64
+	RequestedAtMs     int64
 	ShouldFetchImages int64
 }
 
@@ -59,28 +59,28 @@ type Secret struct {
 	Ciphertext  []byte
 	LastChars   *string
 	SetByUserID *int64
-	SetAt       int64
+	SetAtMs     int64
 }
 
 type Setting struct {
 	Key         string
 	ValueJSON   string
 	SetByUserID *int64
-	SetAt       int64
+	SetAtMs     int64
 	IsModified  int64
 	Revision    int64
 }
 
 type UnknownFailure struct {
-	Kind          string
-	Subject       string
-	ErrorText     string
-	Output        string
-	Version       string
-	FirstFailedAt int64
-	LastFailedAt  int64
-	FailureCount  int64
-	StartID       string
+	Kind            string
+	Subject         string
+	ErrorText       string
+	Output          string
+	Version         string
+	FirstFailedAtMs int64
+	LastFailedAtMs  int64
+	FailureCount    int64
+	StartID         string
 }
 
 type VideoTimeline struct {
@@ -89,7 +89,7 @@ type VideoTimeline struct {
 	KeyframesMsJSON       string
 	BytesInEachSecondJSON string
 	Failure               *string
-	MadeAt                int64
+	MadeAtMs              int64
 	ReadFailure           *string
 	FailedOnVersion       *string
 }

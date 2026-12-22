@@ -341,12 +341,13 @@ func TestTakeListing_AFileAsStoredIsSeenAndNotReadAgain(t *testing.T) {
 	}
 	after := world.liveFilesByPath()
 	for _, name := range []string{"Arkon/Arkon.mkv", "Arkon/Arkon.nfo", "Arkon/Arkon.en.srt"} {
-		if seen := after[root+"/"+name]; seen.LastSeenAt <= before[root+"/"+name].LastSeenAt ||
+		if seen := after[root+"/"+name]; seen.LastSeenAtMs <= before[root+"/"+name].LastSeenAtMs ||
 			seen.Filing != before[root+"/"+name].Filing {
 			t.Errorf("%s = %+v, want it seen again as it was", name, seen)
 		}
 	}
-	if metropolis := after[root+"/Metropolis.mkv"]; metropolis.LastSeenAt != before[root+"/Metropolis.mkv"].LastSeenAt {
+	metropolis := after[root+"/Metropolis.mkv"]
+	if metropolis.LastSeenAtMs != before[root+"/Metropolis.mkv"].LastSeenAtMs {
 		t.Errorf("Metropolis.mkv, changed, was marked seen before it was read: %+v", metropolis)
 	}
 }
@@ -378,8 +379,8 @@ func TestTakeListing_OfFilesAllAsStoredRunsTheSameStatementsAtTwiceTheirNumber(t
 			t.Fatalf("listing %d files as stored: %v to read, %v", size, examined(taken), err)
 		}
 		for path, file := range world.liveFilesByPath() {
-			if file.LastSeenAt != world.clock.Now().UnixMilli() {
-				t.Errorf("%s was last seen at %d, want now: the listing saw it", path, file.LastSeenAt)
+			if file.LastSeenAtMs != world.clock.Now().UnixMilli() {
+				t.Errorf("%s was last seen at %d, want now: the listing saw it", path, file.LastSeenAtMs)
 			}
 		}
 		statements, tallies = append(statements, tally.Statements()), append(tallies, tally.String())

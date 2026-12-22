@@ -56,9 +56,9 @@ func (browser *Browser) listOtherByName(
 	})
 	keyed := make([]keyedEntry, 0, len(rows))
 	for _, row := range rows {
-		facts := otherFactsOf(row.RecordedAt, row.RecordedFrom, row.FileName)
+		facts := otherFactsOf(row.RecordedAtMs, row.RecordedFrom, row.FileName)
 		keyed = append(keyed, keyedEntry{key: row.CollationKey, entry: otherEntry(
-			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAt, facts)})
+			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAtMs, facts)})
 	}
 	return keyed, err
 }
@@ -85,9 +85,9 @@ func (browser *Browser) listOtherByFileName(
 	})
 	keyed := make([]keyedEntry, 0, len(rows))
 	for _, row := range rows {
-		facts := &OtherFacts{RecordedAtMs: row.RecordedAt, RecordedFrom: row.RecordedFrom, FileName: row.FileName}
+		facts := &OtherFacts{RecordedAtMs: row.RecordedAtMs, RecordedFrom: row.RecordedFrom, FileName: row.FileName}
 		keyed = append(keyed, keyedEntry{key: row.FileNameKey, entry: otherEntry(
-			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAt, facts)})
+			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAtMs, facts)})
 	}
 	return keyed, err
 }
@@ -104,7 +104,7 @@ func (browser *Browser) listOtherByRecorded(
 		forward: queries.ListOtherByRecorded, reversed: queries.ListOtherByRecordedAscending,
 		paramsOf: func(forward sqlcgen.ListOtherByRecordedParams) sqlcgen.ListOtherByRecordedAscendingParams {
 			return sqlcgen.ListOtherByRecordedAscendingParams{
-				AfterRecordedAt: forward.BeforeRecordedAt, AfterID: forward.BeforeID, MaxRows: forward.MaxRows,
+				AfterRecordedAtMs: forward.BeforeRecordedAtMs, AfterID: forward.BeforeID, MaxRows: forward.MaxRows,
 				IsEveryLibrary: forward.IsEveryLibrary, LibraryIdsJSON: forward.LibraryIdsJSON,
 				ItemIdsJSON: forward.ItemIdsJSON,
 			}
@@ -113,15 +113,15 @@ func (browser *Browser) listOtherByRecorded(
 			return sqlcgen.ListOtherByRecordedRow(row)
 		},
 	}.read(ctx, query.isReversed(), sqlcgen.ListOtherByRecordedParams{
-		BeforeRecordedAt: recordedAt, BeforeID: from.id, MaxRows: query.Limit,
+		BeforeRecordedAtMs: recordedAt, BeforeID: from.id, MaxRows: query.Limit,
 		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 		ItemIdsJSON: itemIDsJSON,
 	})
 	keyed := make([]keyedEntry, 0, len(rows))
 	for _, row := range rows {
-		facts := &OtherFacts{RecordedAtMs: row.RecordedAt, RecordedFrom: row.RecordedFrom, FileName: row.FileName}
-		keyed = append(keyed, keyedEntry{key: timeKey(row.RecordedAt), entry: otherEntry(
-			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAt, facts)})
+		facts := &OtherFacts{RecordedAtMs: row.RecordedAtMs, RecordedFrom: row.RecordedFrom, FileName: row.FileName}
+		keyed = append(keyed, keyedEntry{key: timeKey(row.RecordedAtMs), entry: otherEntry(
+			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAtMs, facts)})
 	}
 	return keyed, err
 }
@@ -143,15 +143,15 @@ func (browser *Browser) listOtherByAdded(
 			return sqlcgen.ListOtherByAddedRow(row)
 		},
 	}.read(ctx, query.isReversed(), sqlcgen.ListOtherByAddedParams{
-		BeforeFoundAt: foundAt, BeforeModifiedAt: modifiedAt, BeforeID: from.id, MaxRows: query.Limit,
+		BeforeFoundAtMs: foundAt, BeforeModifiedAtMs: modifiedAt, BeforeID: from.id, MaxRows: query.Limit,
 		IsEveryLibrary: isEveryLibrary, LibraryIdsJSON: libraryIDsJSON,
 		ItemIdsJSON: itemIDsJSON,
 	})
 	keyed := make([]keyedEntry, 0, len(rows))
 	for _, row := range rows {
-		facts := otherFactsOf(row.RecordedAt, row.RecordedFrom, row.FileName)
-		keyed = append(keyed, keyedEntry{key: timeKey(row.FoundAt, row.FoundFileModifiedAt), entry: otherEntry(
-			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAt, facts)})
+		facts := otherFactsOf(row.RecordedAtMs, row.RecordedFrom, row.FileName)
+		keyed = append(keyed, keyedEntry{key: timeKey(row.FoundAtMs, row.FoundFileModifiedAtMs), entry: otherEntry(
+			row.ItemID, row.Name, ptr.ValueOrZero(row.IdentificationState), row.AddedAtMs, facts)})
 	}
 	return keyed, err
 }

@@ -13,7 +13,7 @@ const countEpisodesNotInOrdering = `-- name: CountEpisodesNotInOrdering :one
 SELECT count(*)
 FROM ordering AS aired_ordering
 JOIN position AS aired ON aired.ordering_id = aired_ordering.id
-JOIN item ON item.id = aired.work_id AND item.removed_at IS NULL
+JOIN item ON item.id = aired.work_id AND item.removed_at_ms IS NULL
 WHERE aired_ordering.sequence_id = ?1 AND aired_ordering.name = 'aired'
   AND NOT EXISTS (
     SELECT 1 FROM ordering AS chosen JOIN position AS there ON there.ordering_id = chosen.id
@@ -37,10 +37,10 @@ func (q *Queries) CountEpisodesNotInOrdering(ctx context.Context, arg CountEpiso
 
 const countFilmsListed = `-- name: CountFilmsListed :one
 SELECT COUNT(*) FROM item
-WHERE item.kind = 'movie' AND item.removed_at IS NULL
+WHERE item.kind = 'movie' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
   )
@@ -68,17 +68,17 @@ const countOrderingMembers = `-- name: CountOrderingMembers :many
 SELECT ordering.sequence_id, count(*) AS member_count,
   CAST(sum(EXISTS (
     SELECT 1 FROM work_watched WHERE work_watched.user_id = ?1
-      AND work_watched.work_id = position.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = position.work_id AND work_watched.watched_at_ms IS NOT NULL
   )) AS INTEGER) AS watched_count
 FROM json_each(CAST(?2 AS TEXT)) AS named
 CROSS JOIN ordering ON ordering.sequence_id = json_extract(named.value, '$[0]')
   AND ordering.name = json_extract(named.value, '$[1]')
 CROSS JOIN position ON position.ordering_id = ordering.id
-CROSS JOIN item ON item.id = position.work_id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = position.work_id AND item.removed_at_ms IS NULL
 WHERE EXISTS (
   SELECT 1 FROM version CROSS JOIN file_filing ON file_filing.version_id = version.id
   CROSS JOIN version_library ON version_library.version_id = version.id AND version_library.file_id = file_filing.file_id
-  WHERE version.work_id = position.work_id AND version.removed_at IS NULL
+  WHERE version.work_id = position.work_id AND version.removed_at_ms IS NULL
     AND file_filing.filing IN ('listed', 'unidentified')
     AND (CAST(?3 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?4 AS TEXT))))
@@ -134,10 +134,10 @@ func (q *Queries) CountOrderingMembers(ctx context.Context, arg CountOrderingMem
 
 const countOtherListed = `-- name: CountOtherListed :one
 SELECT COUNT(*) FROM item
-WHERE item.kind = 'other' AND item.removed_at IS NULL
+WHERE item.kind = 'other' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
   )
@@ -161,12 +161,12 @@ func (q *Queries) CountOtherListed(ctx context.Context, arg CountOtherListedPara
 
 const countSeriesListed = `-- name: CountSeriesListed :one
 SELECT COUNT(*) FROM item
-WHERE item.kind = 'series' AND item.removed_at IS NULL
+WHERE item.kind = 'series' AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
   )
@@ -272,7 +272,7 @@ SELECT extra_relation.owner_work, item_text.name
 FROM extra_relation
 JOIN item ON item.id = extra_relation.owner_work
 LEFT JOIN item_text ON item_text.item_id = extra_relation.owner_work AND item_text.is_original = 1
-WHERE extra_relation.extra_work = ?1 AND item.removed_at IS NULL
+WHERE extra_relation.extra_work = ?1 AND item.removed_at_ms IS NULL
 ORDER BY extra_relation.owner_work
 LIMIT 1
 `
@@ -339,28 +339,28 @@ func (q *Queries) GetPlaceInOrdering(ctx context.Context, arg GetPlaceInOrdering
 const getSeriesDetail = `-- name: GetSeriesDetail :one
 SELECT sequence.id, item.year, item.identification_state, item.followed_source, item.followed_source_id,
   item_text.name, item_text.overview,
-  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
+  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM sequence
 JOIN item ON item.id = sequence.id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = sequence.id
 LEFT JOIN refresh_request ON refresh_request.item_id = sequence.id
-WHERE sequence.id = ?1 AND sequence.kind = 'series' AND item.removed_at IS NULL
+WHERE sequence.id = ?1 AND sequence.kind = 'series' AND item.removed_at_ms IS NULL
 `
 
 type GetSeriesDetailRow struct {
-	ID                  int64
-	Year                *int64
-	IdentificationState *string
-	FollowedSource      *string
-	FollowedSourceID    *string
-	Name                *string
-	Overview            *string
-	FetchFailure        *string
-	FetchFailedAt       *int64
-	RefreshRequestedAt  *int64
-	IsGuessed           bool
+	ID                   int64
+	Year                 *int64
+	IdentificationState  *string
+	FollowedSource       *string
+	FollowedSourceID     *string
+	Name                 *string
+	Overview             *string
+	FetchFailure         *string
+	FetchFailedAtMs      *int64
+	RefreshRequestedAtMs *int64
+	IsGuessed            bool
 }
 
 // A series, with a failure of its own to be fetched and a person's refresh waiting (D231 section 4).
@@ -376,8 +376,8 @@ func (q *Queries) GetSeriesDetail(ctx context.Context, id int64) (GetSeriesDetai
 		&i.Name,
 		&i.Overview,
 		&i.FetchFailure,
-		&i.FetchFailedAt,
-		&i.RefreshRequestedAt,
+		&i.FetchFailedAtMs,
+		&i.RefreshRequestedAtMs,
 		&i.IsGuessed,
 	)
 	return i, err
@@ -385,33 +385,33 @@ func (q *Queries) GetSeriesDetail(ctx context.Context, id int64) (GetSeriesDetai
 
 const getWorkDetail = `-- name: GetWorkDetail :one
 SELECT work.id, work.kind, item.year, work.runtime_ms, item.identification_state, item.followed_source, item.followed_source_id,
-  item.added_at, item_text.name, item_text.overview, item_text.tagline,
-  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
+  item.added_at_ms, item_text.name, item_text.overview, item_text.tagline,
+  fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM work
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = work.id
 LEFT JOIN refresh_request ON refresh_request.item_id = work.id
-WHERE work.id = ?1 AND item.removed_at IS NULL
+WHERE work.id = ?1 AND item.removed_at_ms IS NULL
 `
 
 type GetWorkDetailRow struct {
-	ID                  int64
-	Kind                string
-	Year                *int64
-	RuntimeMs           *int64
-	IdentificationState *string
-	FollowedSource      *string
-	FollowedSourceID    *string
-	AddedAt             int64
-	Name                *string
-	Overview            *string
-	Tagline             *string
-	FetchFailure        *string
-	FetchFailedAt       *int64
-	RefreshRequestedAt  *int64
-	IsGuessed           bool
+	ID                   int64
+	Kind                 string
+	Year                 *int64
+	RuntimeMs            *int64
+	IdentificationState  *string
+	FollowedSource       *string
+	FollowedSourceID     *string
+	AddedAtMs            int64
+	Name                 *string
+	Overview             *string
+	Tagline              *string
+	FetchFailure         *string
+	FetchFailedAtMs      *int64
+	RefreshRequestedAtMs *int64
+	IsGuessed            bool
 }
 
 // A title, with a failure of its own to be fetched and a person's refresh waiting (D231 section 4).
@@ -426,13 +426,13 @@ func (q *Queries) GetWorkDetail(ctx context.Context, id int64) (GetWorkDetailRow
 		&i.IdentificationState,
 		&i.FollowedSource,
 		&i.FollowedSourceID,
-		&i.AddedAt,
+		&i.AddedAtMs,
 		&i.Name,
 		&i.Overview,
 		&i.Tagline,
 		&i.FetchFailure,
-		&i.FetchFailedAt,
-		&i.RefreshRequestedAt,
+		&i.FetchFailedAtMs,
+		&i.RefreshRequestedAtMs,
 		&i.IsGuessed,
 	)
 	return i, err
@@ -441,14 +441,14 @@ func (q *Queries) GetWorkDetail(ctx context.Context, id int64) (GetWorkDetailRow
 const isItemReached = `-- name: IsItemReached :one
 SELECT CAST(EXISTS (
   SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE version.work_id = ?1 AND version.removed_at IS NULL
+  WHERE version.work_id = ?1 AND version.removed_at_ms IS NULL
     AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
 ) OR EXISTS (
   SELECT 1 FROM series_member
   CROSS JOIN version ON version.work_id = series_member.member_work
   CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE series_member.sequence_id = ?1 AND version.removed_at IS NULL
+  WHERE series_member.sequence_id = ?1 AND version.removed_at_ms IS NULL
     AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
 ) AS INTEGER) AS is_reached
@@ -524,7 +524,7 @@ SELECT aired.work_id, aired_group.number AS group_number, aired.number_in_group,
   item.year, work.runtime_ms, item.identification_state,
   EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = aired.work_id AND version.removed_at IS NULL
+    WHERE version.work_id = aired.work_id AND version.removed_at_ms IS NULL
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
   ) AS available
@@ -535,7 +535,7 @@ JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = aired.work_id AND item_text.is_original = 1
 LEFT JOIN grp AS aired_group ON aired_group.id = aired.grp_id
 WHERE aired_ordering.sequence_id = ?3 AND aired_ordering.name = 'aired'
-  AND item.removed_at IS NULL
+  AND item.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM ordering AS chosen JOIN position AS there ON there.ordering_id = chosen.id
     WHERE chosen.sequence_id = aired_ordering.sequence_id AND chosen.name = ?4
@@ -614,53 +614,53 @@ func (q *Queries) ListEpisodesNotInOrdering(ctx context.Context, arg ListEpisode
 }
 
 const listFilmsByAdded = `-- name: ListFilmsByAdded :many
-SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at,
-  item.found_at, item.found_file_modified_at,
+SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at_ms,
+  item.found_at_ms, item.found_file_modified_at_ms,
   EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM item
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
-WHERE item.kind = 'movie' AND item.removed_at IS NULL
-  AND (item.found_at, item.found_file_modified_at, item.id)
+WHERE item.kind = 'movie' AND item.removed_at_ms IS NULL
+  AND (item.found_at_ms, item.found_file_modified_at_ms, item.id)
     < (?1, ?2, ?3)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?4 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   )
   AND (CAST(?6 AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(?6 AS TEXT))))
-ORDER BY item.found_at DESC, item.found_file_modified_at DESC, item.id DESC
+ORDER BY item.found_at_ms DESC, item.found_file_modified_at_ms DESC, item.id DESC
 LIMIT ?7
 `
 
 type ListFilmsByAddedParams struct {
-	BeforeFoundAt    int64
-	BeforeModifiedAt int64
-	BeforeID         int64
-	IsEveryLibrary   int64
-	LibraryIdsJSON   string
-	ItemIdsJSON      *string
-	MaxRows          int64
+	BeforeFoundAtMs    int64
+	BeforeModifiedAtMs int64
+	BeforeID           int64
+	IsEveryLibrary     int64
+	LibraryIdsJSON     string
+	ItemIdsJSON        *string
+	MaxRows            int64
 }
 
 type ListFilmsByAddedRow struct {
-	ItemID              int64
-	Name                *string
-	Year                *int64
-	IdentificationState *string
-	AddedAt             int64
-	FoundAt             int64
-	FoundFileModifiedAt int64
-	IsGuessed           bool
+	ItemID                int64
+	Name                  *string
+	Year                  *int64
+	IdentificationState   *string
+	AddedAtMs             int64
+	FoundAtMs             int64
+	FoundFileModifiedAtMs int64
+	IsGuessed             bool
 }
 
-// Newest first: the scan that found it, then its file's own time (item.found_at, step 0058), by
+// Newest first: the scan that found it, then its file's own time (item.found_at_ms, step 0058), by
 // item_kind_found from its top, stopping at its LIMIT; the row value is the page's keyset.
 func (q *Queries) ListFilmsByAdded(ctx context.Context, arg ListFilmsByAddedParams) ([]ListFilmsByAddedRow, error) {
 	rows, err := q.db.QueryContext(ctx, listFilmsByAdded,
-		arg.BeforeFoundAt,
-		arg.BeforeModifiedAt,
+		arg.BeforeFoundAtMs,
+		arg.BeforeModifiedAtMs,
 		arg.BeforeID,
 		arg.IsEveryLibrary,
 		arg.LibraryIdsJSON,
@@ -679,9 +679,9 @@ func (q *Queries) ListFilmsByAdded(ctx context.Context, arg ListFilmsByAddedPara
 			&i.Name,
 			&i.Year,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.FoundAt,
-			&i.FoundFileModifiedAt,
+			&i.AddedAtMs,
+			&i.FoundAtMs,
+			&i.FoundFileModifiedAtMs,
 			&i.IsGuessed,
 		); err != nil {
 			return nil, err
@@ -699,16 +699,16 @@ func (q *Queries) ListFilmsByAdded(ctx context.Context, arg ListFilmsByAddedPara
 
 const listFilmsByName = `-- name: ListFilmsByName :many
 
-SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.year, item.identification_state, item.added_at,
+SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.year, item.identification_state, item.added_at_ms,
   EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM sort_key
 JOIN item ON item.id = sort_key.item_id
 LEFT JOIN item_text ON item_text.item_id = sort_key.item_id AND item_text.is_original = 1
-WHERE sort_key.locale = ?1 AND sort_key.listing = 'movie' AND item.removed_at IS NULL
+WHERE sort_key.locale = ?1 AND sort_key.listing = 'movie' AND item.removed_at_ms IS NULL
   AND (sort_key.collation_key > ?2 OR (sort_key.collation_key = ?2 AND sort_key.item_id > ?3))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?4 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   )
@@ -734,7 +734,7 @@ type ListFilmsByNameRow struct {
 	Name                *string
 	Year                *int64
 	IdentificationState *string
-	AddedAt             int64
+	AddedAtMs           int64
 	IsGuessed           bool
 }
 
@@ -773,7 +773,7 @@ func (q *Queries) ListFilmsByName(ctx context.Context, arg ListFilmsByNameParams
 			&i.Name,
 			&i.Year,
 			&i.IdentificationState,
-			&i.AddedAt,
+			&i.AddedAtMs,
 			&i.IsGuessed,
 		); err != nil {
 			return nil, err
@@ -826,16 +826,16 @@ func (q *Queries) ListLibrariesOfFile(ctx context.Context, fileID int64) ([]int6
 const listLibrariesOfItem = `-- name: ListLibrariesOfItem :many
 SELECT library.id, library.name
 FROM library
-WHERE library.removed_at IS NULL AND library.id IN (
+WHERE library.removed_at_ms IS NULL AND library.id IN (
   SELECT version_library.library_id
   FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE version.work_id = ?1 AND version.removed_at IS NULL
+  WHERE version.work_id = ?1 AND version.removed_at_ms IS NULL
   UNION
   SELECT version_library.library_id
   FROM series_member
   CROSS JOIN version ON version.work_id = series_member.member_work
   CROSS JOIN version_library ON version_library.version_id = version.id
-  WHERE series_member.sequence_id = ?1 AND version.removed_at IS NULL
+  WHERE series_member.sequence_id = ?1 AND version.removed_at_ms IS NULL
 )
 ORDER BY library.name, library.id
 `
@@ -876,7 +876,7 @@ SELECT ordering.sequence_id AS item_id, place.node_id, place.reported_path_raw,
   CAST(file.payload_hash IS NULL AS INTEGER) AS is_unread
 FROM ordering
 JOIN position ON position.ordering_id = ordering.id
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 CROSS JOIN version_library ON version_library.version_id = version.id
 CROSS JOIN file ON file.id = version_library.file_id
 CROSS JOIN place ON place.id = version_library.place_id
@@ -938,7 +938,7 @@ CROSS JOIN version_library ON version_library.version_id = version.id
 CROSS JOIN file ON file.id = version_library.file_id
 CROSS JOIN place ON place.id = version_library.place_id
 WHERE version.work_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
-  AND version.removed_at IS NULL AND file.sidecar_kind IS NULL
+  AND version.removed_at_ms IS NULL AND file.sidecar_kind IS NULL
   AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
 ORDER BY version.work_id, place.id
@@ -1038,14 +1038,14 @@ SELECT ordering.sequence_id, position.work_id, CAST(coalesce(grp.number, 0) AS I
   file_filing.file_id,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
-  play_position.position_ms, play_position.position_read_at, work_watched.watched_at, work_watched.marked_at,
-  item_hidden.hidden_at
+  play_position.position_ms, play_position.position_read_at_ms, work_watched.watched_at_ms, work_watched.marked_at_ms,
+  item_hidden.hidden_at_ms
 FROM json_each(CAST(?1 AS TEXT)) AS named
 CROSS JOIN ordering ON ordering.sequence_id = json_extract(named.value, '$[0]')
   AND ordering.name = json_extract(named.value, '$[1]')
 JOIN position ON position.ordering_id = ordering.id
-JOIN item ON item.id = position.work_id AND item.removed_at IS NULL
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN item ON item.id = position.work_id AND item.removed_at_ms IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id AND file_filing.filing IN ('listed', 'unidentified')
 JOIN file_place AS own ON own.file_id = file_filing.file_id
 LEFT JOIN item_text ON item_text.item_id = position.work_id AND item_text.is_original = 1
@@ -1069,18 +1069,18 @@ type ListOrderingMemberFilesWithPositionsParams struct {
 }
 
 type ListOrderingMemberFilesWithPositionsRow struct {
-	SequenceID     int64
-	WorkID         int64
-	GroupNumber    int64
-	NumberInGroup  int64
-	Name           string
-	FileID         int64
-	DurationMs     int64
-	PositionMs     *int64
-	PositionReadAt *int64
-	WatchedAt      *int64
-	MarkedAt       *int64
-	HiddenAt       *int64
+	SequenceID       int64
+	WorkID           int64
+	GroupNumber      int64
+	NumberInGroup    int64
+	Name             string
+	FileID           int64
+	DurationMs       int64
+	PositionMs       *int64
+	PositionReadAtMs *int64
+	WatchedAtMs      *int64
+	MarkedAtMs       *int64
+	HiddenAtMs       *int64
 }
 
 // Some collections' members, each collection in one of its named orderings (D159; 'aired' for a
@@ -1116,10 +1116,10 @@ func (q *Queries) ListOrderingMemberFilesWithPositions(ctx context.Context, arg 
 			&i.FileID,
 			&i.DurationMs,
 			&i.PositionMs,
-			&i.PositionReadAt,
-			&i.WatchedAt,
-			&i.MarkedAt,
-			&i.HiddenAt,
+			&i.PositionReadAtMs,
+			&i.WatchedAtMs,
+			&i.MarkedAtMs,
+			&i.HiddenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1135,54 +1135,54 @@ func (q *Queries) ListOrderingMemberFilesWithPositions(ctx context.Context, arg 
 }
 
 const listOtherByAdded = `-- name: ListOtherByAdded :many
-SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at,
-  item.found_at, item.found_file_modified_at, other_video.recorded_at, other_video.recorded_from,
+SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at_ms,
+  item.found_at_ms, item.found_file_modified_at_ms, other_video.recorded_at_ms, other_video.recorded_from,
   other_video.file_name
 FROM item
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
 LEFT JOIN other_video ON other_video.work_id = item.id
-WHERE item.kind = 'other' AND item.removed_at IS NULL
-  AND (item.found_at, item.found_file_modified_at, item.id)
+WHERE item.kind = 'other' AND item.removed_at_ms IS NULL
+  AND (item.found_at_ms, item.found_file_modified_at_ms, item.id)
     < (?1, ?2, ?3)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?4 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   )
   AND (CAST(?6 AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(?6 AS TEXT))))
-ORDER BY item.found_at DESC, item.found_file_modified_at DESC, item.id DESC
+ORDER BY item.found_at_ms DESC, item.found_file_modified_at_ms DESC, item.id DESC
 LIMIT ?7
 `
 
 type ListOtherByAddedParams struct {
-	BeforeFoundAt    int64
-	BeforeModifiedAt int64
-	BeforeID         int64
-	IsEveryLibrary   int64
-	LibraryIdsJSON   string
-	ItemIdsJSON      *string
-	MaxRows          int64
+	BeforeFoundAtMs    int64
+	BeforeModifiedAtMs int64
+	BeforeID           int64
+	IsEveryLibrary     int64
+	LibraryIdsJSON     string
+	ItemIdsJSON        *string
+	MaxRows            int64
 }
 
 type ListOtherByAddedRow struct {
-	ItemID              int64
-	Name                *string
-	IdentificationState *string
-	AddedAt             int64
-	FoundAt             int64
-	FoundFileModifiedAt int64
-	RecordedAt          *int64
-	RecordedFrom        *string
-	FileName            *string
+	ItemID                int64
+	Name                  *string
+	IdentificationState   *string
+	AddedAtMs             int64
+	FoundAtMs             int64
+	FoundFileModifiedAtMs int64
+	RecordedAtMs          *int64
+	RecordedFrom          *string
+	FileName              *string
 }
 
-// Other videos newest added first, as films are (step 0058's found_at), by item_kind_found.
+// Other videos newest added first, as films are (step 0058's found_at_ms), by item_kind_found.
 func (q *Queries) ListOtherByAdded(ctx context.Context, arg ListOtherByAddedParams) ([]ListOtherByAddedRow, error) {
 	rows, err := q.db.QueryContext(ctx, listOtherByAdded,
-		arg.BeforeFoundAt,
-		arg.BeforeModifiedAt,
+		arg.BeforeFoundAtMs,
+		arg.BeforeModifiedAtMs,
 		arg.BeforeID,
 		arg.IsEveryLibrary,
 		arg.LibraryIdsJSON,
@@ -1200,10 +1200,10 @@ func (q *Queries) ListOtherByAdded(ctx context.Context, arg ListOtherByAddedPara
 			&i.ItemID,
 			&i.Name,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.FoundAt,
-			&i.FoundFileModifiedAt,
-			&i.RecordedAt,
+			&i.AddedAtMs,
+			&i.FoundAtMs,
+			&i.FoundFileModifiedAtMs,
+			&i.RecordedAtMs,
 			&i.RecordedFrom,
 			&i.FileName,
 		); err != nil {
@@ -1222,16 +1222,16 @@ func (q *Queries) ListOtherByAdded(ctx context.Context, arg ListOtherByAddedPara
 
 const listOtherByFileName = `-- name: ListOtherByFileName :many
 SELECT item.id AS item_id, other_video.file_name_key, item_text.name, item.identification_state,
-  item.added_at, other_video.recorded_at, other_video.recorded_from, other_video.file_name
+  item.added_at_ms, other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name
 FROM other_video
 CROSS JOIN item ON item.id = other_video.work_id
 LEFT JOIN item_text ON item_text.item_id = other_video.work_id AND item_text.is_original = 1
-WHERE item.removed_at IS NULL
+WHERE item.removed_at_ms IS NULL
   AND (other_video.file_name_key, other_video.work_id)
     > (CAST(?1 AS BLOB), CAST(?2 AS INTEGER))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?3 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?4 AS TEXT))))
   )
@@ -1255,8 +1255,8 @@ type ListOtherByFileNameRow struct {
 	FileNameKey         []byte
 	Name                *string
 	IdentificationState *string
-	AddedAt             int64
-	RecordedAt          int64
+	AddedAtMs           int64
+	RecordedAtMs        int64
 	RecordedFrom        string
 	FileName            string
 }
@@ -1283,8 +1283,8 @@ func (q *Queries) ListOtherByFileName(ctx context.Context, arg ListOtherByFileNa
 			&i.FileNameKey,
 			&i.Name,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.RecordedAt,
+			&i.AddedAtMs,
+			&i.RecordedAtMs,
 			&i.RecordedFrom,
 			&i.FileName,
 		); err != nil {
@@ -1303,16 +1303,16 @@ func (q *Queries) ListOtherByFileName(ctx context.Context, arg ListOtherByFileNa
 
 const listOtherByName = `-- name: ListOtherByName :many
 SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.identification_state,
-  item.added_at, other_video.recorded_at, other_video.recorded_from, other_video.file_name
+  item.added_at_ms, other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name
 FROM sort_key
 JOIN item ON item.id = sort_key.item_id
 LEFT JOIN item_text ON item_text.item_id = sort_key.item_id AND item_text.is_original = 1
 LEFT JOIN other_video ON other_video.work_id = sort_key.item_id
-WHERE sort_key.locale = ?1 AND sort_key.listing = 'other' AND item.removed_at IS NULL
+WHERE sort_key.locale = ?1 AND sort_key.listing = 'other' AND item.removed_at_ms IS NULL
   AND (sort_key.collation_key > ?2 OR (sort_key.collation_key = ?2 AND sort_key.item_id > ?3))
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?4 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   )
@@ -1337,8 +1337,8 @@ type ListOtherByNameRow struct {
 	CollationKey        []byte
 	Name                *string
 	IdentificationState *string
-	AddedAt             int64
-	RecordedAt          *int64
+	AddedAtMs           int64
+	RecordedAtMs        *int64
 	RecordedFrom        *string
 	FileName            *string
 }
@@ -1366,8 +1366,8 @@ func (q *Queries) ListOtherByName(ctx context.Context, arg ListOtherByNameParams
 			&i.CollationKey,
 			&i.Name,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.RecordedAt,
+			&i.AddedAtMs,
+			&i.RecordedAtMs,
 			&i.RecordedFrom,
 			&i.FileName,
 		); err != nil {
@@ -1385,40 +1385,40 @@ func (q *Queries) ListOtherByName(ctx context.Context, arg ListOtherByNameParams
 }
 
 const listOtherByRecorded = `-- name: ListOtherByRecorded :many
-SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at,
-  other_video.recorded_at, other_video.recorded_from, other_video.file_name
+SELECT item.id AS item_id, item_text.name, item.identification_state, item.added_at_ms,
+  other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name
 FROM other_video
 CROSS JOIN item ON item.id = other_video.work_id
 LEFT JOIN item_text ON item_text.item_id = other_video.work_id AND item_text.is_original = 1
-WHERE item.removed_at IS NULL
-  AND (other_video.recorded_at, other_video.work_id) < (?1, ?2)
+WHERE item.removed_at_ms IS NULL
+  AND (other_video.recorded_at_ms, other_video.work_id) < (?1, ?2)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?3 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?4 AS TEXT))))
   )
   AND (CAST(?5 AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
-ORDER BY other_video.recorded_at DESC, other_video.work_id DESC
+ORDER BY other_video.recorded_at_ms DESC, other_video.work_id DESC
 LIMIT ?6
 `
 
 type ListOtherByRecordedParams struct {
-	BeforeRecordedAt int64
-	BeforeID         int64
-	IsEveryLibrary   int64
-	LibraryIdsJSON   string
-	ItemIdsJSON      *string
-	MaxRows          int64
+	BeforeRecordedAtMs int64
+	BeforeID           int64
+	IsEveryLibrary     int64
+	LibraryIdsJSON     string
+	ItemIdsJSON        *string
+	MaxRows            int64
 }
 
 type ListOtherByRecordedRow struct {
 	ItemID              int64
 	Name                *string
 	IdentificationState *string
-	AddedAt             int64
-	RecordedAt          int64
+	AddedAtMs           int64
+	RecordedAtMs        int64
 	RecordedFrom        string
 	FileName            string
 }
@@ -1427,7 +1427,7 @@ type ListOtherByRecordedRow struct {
 // other video has an other_video row.
 func (q *Queries) ListOtherByRecorded(ctx context.Context, arg ListOtherByRecordedParams) ([]ListOtherByRecordedRow, error) {
 	rows, err := q.db.QueryContext(ctx, listOtherByRecorded,
-		arg.BeforeRecordedAt,
+		arg.BeforeRecordedAtMs,
 		arg.BeforeID,
 		arg.IsEveryLibrary,
 		arg.LibraryIdsJSON,
@@ -1445,8 +1445,8 @@ func (q *Queries) ListOtherByRecorded(ctx context.Context, arg ListOtherByRecord
 			&i.ItemID,
 			&i.Name,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.RecordedAt,
+			&i.AddedAtMs,
+			&i.RecordedAtMs,
 			&i.RecordedFrom,
 			&i.FileName,
 		); err != nil {
@@ -1465,15 +1465,15 @@ func (q *Queries) ListOtherByRecorded(ctx context.Context, arg ListOtherByRecord
 
 const listOtherVideosOfLibrary = `-- name: ListOtherVideosOfLibrary :many
 SELECT work.id AS work_id, file_filing.file_id, library_place.path, item_text.name, item.identification_state,
-  item.added_at,
-  other_video.recorded_at, other_video.recorded_from, other_video.file_name, other_video.file_name_key,
-  item.found_at, item.found_file_modified_at
+  item.added_at_ms,
+  other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name, other_video.file_name_key,
+  item.found_at_ms, item.found_file_modified_at_ms
 FROM library_place
 CROSS JOIN file_filing ON file_filing.file_id = library_place.file_id
   AND file_filing.library_kind = library_place.library_kind
-CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 CROSS JOIN work ON work.id = version.work_id
-CROSS JOIN item ON item.id = work.id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 CROSS JOIN other_video ON other_video.work_id = work.id
 JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 WHERE library_place.library_id = ?1
@@ -1481,24 +1481,24 @@ WHERE library_place.library_id = ?1
     SELECT 1 FROM library_place AS earlier
     WHERE earlier.file_id = library_place.file_id
       AND earlier.library_id = library_place.library_id
-      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at, earlier.place_id)
-        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))
+      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at_ms, earlier.place_id)
+        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at_ms, library_place.place_id))
 ORDER BY library_place.path
 `
 
 type ListOtherVideosOfLibraryRow struct {
-	WorkID              int64
-	FileID              int64
-	Path                string
-	Name                string
-	IdentificationState *string
-	AddedAt             int64
-	RecordedAt          int64
-	RecordedFrom        string
-	FileName            string
-	FileNameKey         []byte
-	FoundAt             int64
-	FoundFileModifiedAt int64
+	WorkID                int64
+	FileID                int64
+	Path                  string
+	Name                  string
+	IdentificationState   *string
+	AddedAtMs             int64
+	RecordedAtMs          int64
+	RecordedFrom          string
+	FileName              string
+	FileNameKey           []byte
+	FoundAtMs             int64
+	FoundFileModifiedAtMs int64
 }
 
 // An other library's videos with where their files are, for its folders (D349 section 5): each title
@@ -1519,13 +1519,13 @@ func (q *Queries) ListOtherVideosOfLibrary(ctx context.Context, libraryID int64)
 			&i.Path,
 			&i.Name,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.RecordedAt,
+			&i.AddedAtMs,
+			&i.RecordedAtMs,
 			&i.RecordedFrom,
 			&i.FileName,
 			&i.FileNameKey,
-			&i.FoundAt,
-			&i.FoundFileModifiedAt,
+			&i.FoundAtMs,
+			&i.FoundFileModifiedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1545,7 +1545,7 @@ SELECT position.work_id, grp.number AS group_number, position.number_in_group, p
   item.year, work.runtime_ms, item.identification_state,
   EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = position.work_id AND version.removed_at IS NULL
+    WHERE version.work_id = position.work_id AND version.removed_at_ms IS NULL
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
   ) AS available
@@ -1555,7 +1555,7 @@ JOIN work ON work.id = position.work_id
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = position.work_id AND item_text.is_original = 1
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE ordering.sequence_id = ?3 AND ordering.name = ?4 AND item.removed_at IS NULL
+WHERE ordering.sequence_id = ?3 AND ordering.name = ?4 AND item.removed_at_ms IS NULL
   AND coalesce(grp.number, 0) = CAST(?5 AS INTEGER)
   AND (position.sort_order, position.work_id)
     > (CAST(?6 AS REAL), CAST(?7 AS INTEGER))
@@ -1633,55 +1633,55 @@ func (q *Queries) ListSeasonEpisodeDetails(ctx context.Context, arg ListSeasonEp
 }
 
 const listSeriesByAdded = `-- name: ListSeriesByAdded :many
-SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at,
-  item.found_at, item.found_file_modified_at,
+SELECT item.id AS item_id, item_text.name, item.year, item.identification_state, item.added_at_ms,
+  item.found_at_ms, item.found_file_modified_at_ms,
   EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM item
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
-WHERE item.kind = 'series' AND item.removed_at IS NULL
-  AND (item.found_at, item.found_file_modified_at, item.id)
+WHERE item.kind = 'series' AND item.removed_at_ms IS NULL
+  AND (item.found_at_ms, item.found_file_modified_at_ms, item.id)
     < (?1, ?2, ?3)
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?4 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   )
   AND (CAST(?6 AS TEXT) IS NULL
     OR item.id IN (SELECT value FROM json_each(CAST(?6 AS TEXT))))
-ORDER BY item.found_at DESC, item.found_file_modified_at DESC, item.id DESC
+ORDER BY item.found_at_ms DESC, item.found_file_modified_at_ms DESC, item.id DESC
 LIMIT ?7
 `
 
 type ListSeriesByAddedParams struct {
-	BeforeFoundAt    int64
-	BeforeModifiedAt int64
-	BeforeID         int64
-	IsEveryLibrary   int64
-	LibraryIdsJSON   string
-	ItemIdsJSON      *string
-	MaxRows          int64
+	BeforeFoundAtMs    int64
+	BeforeModifiedAtMs int64
+	BeforeID           int64
+	IsEveryLibrary     int64
+	LibraryIdsJSON     string
+	ItemIdsJSON        *string
+	MaxRows            int64
 }
 
 type ListSeriesByAddedRow struct {
-	ItemID              int64
-	Name                *string
-	Year                *int64
-	IdentificationState *string
-	AddedAt             int64
-	FoundAt             int64
-	FoundFileModifiedAt int64
-	IsGuessed           bool
+	ItemID                int64
+	Name                  *string
+	Year                  *int64
+	IdentificationState   *string
+	AddedAtMs             int64
+	FoundAtMs             int64
+	FoundFileModifiedAtMs int64
+	IsGuessed             bool
 }
 
 // Newest first: the scan that found its newest episode, then that episode's file's own time
-// (item.found_at, step 0058), by item_kind_found from its top, stopping at its LIMIT.
+// (item.found_at_ms, step 0058), by item_kind_found from its top, stopping at its LIMIT.
 func (q *Queries) ListSeriesByAdded(ctx context.Context, arg ListSeriesByAddedParams) ([]ListSeriesByAddedRow, error) {
 	rows, err := q.db.QueryContext(ctx, listSeriesByAdded,
-		arg.BeforeFoundAt,
-		arg.BeforeModifiedAt,
+		arg.BeforeFoundAtMs,
+		arg.BeforeModifiedAtMs,
 		arg.BeforeID,
 		arg.IsEveryLibrary,
 		arg.LibraryIdsJSON,
@@ -1700,9 +1700,9 @@ func (q *Queries) ListSeriesByAdded(ctx context.Context, arg ListSeriesByAddedPa
 			&i.Name,
 			&i.Year,
 			&i.IdentificationState,
-			&i.AddedAt,
-			&i.FoundAt,
-			&i.FoundFileModifiedAt,
+			&i.AddedAtMs,
+			&i.FoundAtMs,
+			&i.FoundFileModifiedAtMs,
 			&i.IsGuessed,
 		); err != nil {
 			return nil, err
@@ -1720,17 +1720,17 @@ func (q *Queries) ListSeriesByAdded(ctx context.Context, arg ListSeriesByAddedPa
 
 const listSeriesByName = `-- name: ListSeriesByName :many
 SELECT sort_key.item_id, sort_key.collation_key, item_text.name, item.year, item.identification_state,
-  item.added_at, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
+  item.added_at_ms, EXISTS (SELECT 1 FROM guessed_match WHERE guessed_match.item_id = item.id) AS is_guessed
 FROM sort_key
 JOIN item ON item.id = sort_key.item_id
 LEFT JOIN item_text ON item_text.item_id = sort_key.item_id AND item_text.is_original = 1
-WHERE sort_key.locale = ?1 AND sort_key.listing = 'series' AND item.removed_at IS NULL
+WHERE sort_key.locale = ?1 AND sort_key.listing = 'series' AND item.removed_at_ms IS NULL
   AND (sort_key.collation_key > ?2 OR (sort_key.collation_key = ?2 AND sort_key.item_id > ?3))
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
       AND (CAST(?4 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   )
@@ -1756,7 +1756,7 @@ type ListSeriesByNameRow struct {
 	Name                *string
 	Year                *int64
 	IdentificationState *string
-	AddedAt             int64
+	AddedAtMs           int64
 	IsGuessed           bool
 }
 
@@ -1783,7 +1783,7 @@ func (q *Queries) ListSeriesByName(ctx context.Context, arg ListSeriesByNamePara
 			&i.Name,
 			&i.Year,
 			&i.IdentificationState,
-			&i.AddedAt,
+			&i.AddedAtMs,
 			&i.IsGuessed,
 		); err != nil {
 			return nil, err
@@ -1804,7 +1804,7 @@ SELECT position.work_id, grp.number AS group_number, position.number_in_group, i
   item.identification_state,
   EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = position.work_id AND version.removed_at IS NULL
+    WHERE version.work_id = position.work_id AND version.removed_at_ms IS NULL
       AND (CAST(?1 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
   ) AS available
@@ -1814,7 +1814,7 @@ JOIN work ON work.id = position.work_id
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = position.work_id AND item_text.is_original = 1
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE ordering.sequence_id = ?3 AND ordering.name = ?4 AND item.removed_at IS NULL
+WHERE ordering.sequence_id = ?3 AND ordering.name = ?4 AND item.removed_at_ms IS NULL
 ORDER BY position.sort_order
 `
 
@@ -1877,7 +1877,7 @@ func (q *Queries) ListSeriesEpisodeDetails(ctx context.Context, arg ListSeriesEp
 
 const listSeriesOrderings = `-- name: ListSeriesOrderings :many
 SELECT ordering.name, ordering.kind, ordering.label, ordering.listed_count, ordering.is_unlisted,
-  (SELECT count(*) FROM position JOIN item ON item.id = position.work_id AND item.removed_at IS NULL
+  (SELECT count(*) FROM position JOIN item ON item.id = position.work_id AND item.removed_at_ms IS NULL
    WHERE position.ordering_id = ordering.id) AS episode_count,
   CAST(ordering.source_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM provider_response
@@ -1939,16 +1939,16 @@ SELECT ordering.sequence_id
 FROM work_watched
 CROSS JOIN position ON position.work_id = work_watched.work_id
 CROSS JOIN ordering ON ordering.id = position.ordering_id
-WHERE work_watched.user_id = ?1 AND work_watched.watched_at IS NOT NULL
+WHERE work_watched.user_id = ?1 AND work_watched.watched_at_ms IS NOT NULL
 GROUP BY ordering.sequence_id
 HAVING EXISTS (
   SELECT 1 FROM ordering AS any_ordering
   CROSS JOIN position AS member ON member.ordering_id = any_ordering.id
-  CROSS JOIN item ON item.id = member.work_id AND item.removed_at IS NULL
+  CROSS JOIN item ON item.id = member.work_id AND item.removed_at_ms IS NULL
   WHERE any_ordering.sequence_id = ordering.sequence_id
     AND NOT EXISTS (
       SELECT 1 FROM work_watched AS seen WHERE seen.user_id = ?1
-        AND seen.work_id = member.work_id AND seen.watched_at IS NOT NULL))
+        AND seen.work_id = member.work_id AND seen.watched_at_ms IS NOT NULL))
 ORDER BY ordering.sequence_id
 `
 
@@ -2033,7 +2033,7 @@ CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place ON file_place.file_id = file_filing.file_id
 CROSS JOIN place ON place.id = file_place.place_id
 CROSS JOIN file ON file.id = place.file_id
-WHERE version.work_id = ?1 AND version.removed_at IS NULL AND place.removed_at IS NULL
+WHERE version.work_id = ?1 AND version.removed_at_ms IS NULL AND place.removed_at_ms IS NULL
   AND file.payload_hash IS NULL AND file.sidecar_kind IS NULL
 ORDER BY file.id
 `
@@ -2070,42 +2070,42 @@ func (q *Queries) ListUnreadFilesOfWork(ctx context.Context, workID int64) ([]Li
 }
 
 const listVideoFilesOfLibrary = `-- name: ListVideoFilesOfLibrary :many
-SELECT file.id AS file_id, library_place.path, library_place.first_seen_at,
+SELECT file.id AS file_id, library_place.path, library_place.first_seen_at_ms,
   CAST(coalesce(item.id, 0) AS INTEGER) AS item_id, CAST(coalesce(item.kind, '') AS TEXT) AS item_kind,
   CAST(coalesce(item_text.name, '') AS TEXT) AS item_name, item.year,
   CAST(coalesce(item.identification_state, '') AS TEXT) AS identification_state,
   CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
   CAST(coalesce(play_position.position_ms, 0) AS INTEGER) AS position_ms,
-  CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
+  CAST(coalesce(play_position.position_read_at_ms, 0) AS INTEGER) AS position_read_at_ms,
   CAST(coalesce((
-    SELECT max(work_watched.marked_at) FROM file_filing AS filed
+    SELECT max(work_watched.marked_at_ms) FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = ?1
       AND work_watched.work_id = filed_version.work_id
-    WHERE filed.file_id = library_place.file_id), 0) AS INTEGER) AS marked_at,
+    WHERE filed.file_id = library_place.file_id), 0) AS INTEGER) AS marked_at_ms,
   CAST(EXISTS (
     SELECT 1 FROM file_filing AS filed
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = ?1
-      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at_ms IS NOT NULL
     WHERE filed.file_id = library_place.file_id) AS INTEGER) AS is_title_watched
 FROM library_place
 CROSS JOIN file ON file.id = library_place.file_id AND file.sidecar_kind IS NULL
 LEFT JOIN file_filing ON file_filing.file_id = library_place.file_id
   AND file_filing.library_kind = library_place.library_kind
-LEFT JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
-LEFT JOIN item ON item.id = version.work_id AND item.removed_at IS NULL
+LEFT JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
+LEFT JOIN item ON item.id = version.work_id AND item.removed_at_ms IS NULL
 LEFT JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
 LEFT JOIN file_probe ON file_probe.file_id = library_place.file_id
 LEFT JOIN play_position ON play_position.user_id = ?1
   AND play_position.file_id = library_place.file_id
-WHERE library_place.library_id = ?2 AND library_place.filing = 'read'
+WHERE library_place.library_id = ?2 AND library_place.read_outcome = 'read'
   AND NOT EXISTS (
     SELECT 1 FROM library_place AS earlier
     WHERE earlier.file_id = library_place.file_id
       AND earlier.library_id = library_place.library_id
-      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at, earlier.place_id)
-        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at, library_place.place_id))
+      AND (earlier.place_id <> earlier.file_id, earlier.first_seen_at_ms, earlier.place_id)
+        < (library_place.place_id <> library_place.file_id, library_place.first_seen_at_ms, library_place.place_id))
 ORDER BY library_place.path
 `
 
@@ -2117,7 +2117,7 @@ type ListVideoFilesOfLibraryParams struct {
 type ListVideoFilesOfLibraryRow struct {
 	FileID              int64
 	Path                string
-	FirstSeenAt         int64
+	FirstSeenAtMs       int64
 	ItemID              int64
 	ItemKind            string
 	ItemName            string
@@ -2125,8 +2125,8 @@ type ListVideoFilesOfLibraryRow struct {
 	IdentificationState string
 	DurationMs          int64
 	PositionMs          int64
-	PositionReadAt      int64
-	MarkedAt            int64
+	PositionReadAtMs    int64
+	MarkedAtMs          int64
 	IsTitleWatched      int64
 }
 
@@ -2148,7 +2148,7 @@ func (q *Queries) ListVideoFilesOfLibrary(ctx context.Context, arg ListVideoFile
 		if err := rows.Scan(
 			&i.FileID,
 			&i.Path,
-			&i.FirstSeenAt,
+			&i.FirstSeenAtMs,
 			&i.ItemID,
 			&i.ItemKind,
 			&i.ItemName,
@@ -2156,8 +2156,8 @@ func (q *Queries) ListVideoFilesOfLibrary(ctx context.Context, arg ListVideoFile
 			&i.IdentificationState,
 			&i.DurationMs,
 			&i.PositionMs,
-			&i.PositionReadAt,
-			&i.MarkedAt,
+			&i.PositionReadAtMs,
+			&i.MarkedAtMs,
 			&i.IsTitleWatched,
 		); err != nil {
 			return nil, err
@@ -2178,10 +2178,10 @@ SELECT extra_relation.extra_work, extra_relation.extra_type, item_text.name
 FROM extra_relation
 JOIN item ON item.id = extra_relation.extra_work
 LEFT JOIN item_text ON item_text.item_id = extra_relation.extra_work AND item_text.is_original = 1
-WHERE extra_relation.owner_work = ?1 AND item.removed_at IS NULL
+WHERE extra_relation.owner_work = ?1 AND item.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = extra_relation.extra_work AND version.removed_at IS NULL
+    WHERE version.work_id = extra_relation.extra_work AND version.removed_at_ms IS NULL
       AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
   )
@@ -2230,14 +2230,14 @@ FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 CROSS JOIN file ON file.id = own.file_id
-CROSS JOIN place ON place.file_id = file.id AND place.removed_at IS NULL
-WHERE version.work_id = ?1 AND version.removed_at IS NULL
+CROSS JOIN place ON place.file_id = file.id AND place.removed_at_ms IS NULL
+WHERE version.work_id = ?1 AND version.removed_at_ms IS NULL
   AND EXISTS (
     SELECT 1 FROM library_place WHERE library_place.place_id = place.id
       AND library_place.library_kind = file_filing.library_kind
       AND (CAST(?2 AS INTEGER) = 1
         OR library_place.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT)))))
-ORDER BY version.id, file_filing.part_index, file.id, place.id <> place.file_id, place.first_seen_at, place.id
+ORDER BY version.id, file_filing.part_index, file.id, place.id <> place.file_id, place.first_seen_at_ms, place.id
 `
 
 type ListWorkFilesParams struct {

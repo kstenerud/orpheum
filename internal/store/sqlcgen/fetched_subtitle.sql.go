@@ -44,7 +44,7 @@ func (q *Queries) DeleteFetchedSubtitlesOfPurgedFiles(ctx context.Context, fileI
 const getFetchedSubtitle = `-- name: GetFetchedSubtitle :one
 SELECT s.id, s.video_file, s.body_gzip, f.node_id
 FROM fetched_subtitle s
-JOIN place f ON f.id = s.video_file AND f.removed_at IS NULL
+JOIN place f ON f.id = s.video_file AND f.removed_at_ms IS NULL
 WHERE s.id = ?1
 `
 
@@ -91,7 +91,7 @@ func (q *Queries) GetFetchedSubtitleOfProviderFile(ctx context.Context, arg GetF
 
 const insertFetchedSubtitle = `-- name: InsertFetchedSubtitle :one
 
-INSERT INTO fetched_subtitle (video_file, provider, provider_file_id, language, format, body_gzip, fetched_by_user_id, fetched_at,
+INSERT INTO fetched_subtitle (video_file, provider, provider_file_id, language, format, body_gzip, fetched_by_user_id, fetched_at_ms,
   release_name)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7, ?8, ?9)
@@ -106,7 +106,7 @@ type InsertFetchedSubtitleParams struct {
 	Format          string
 	BodyGzip        []byte
 	FetchedByUserID int64
-	FetchedAt       int64
+	FetchedAtMs     int64
 	ReleaseName     *string
 }
 
@@ -122,7 +122,7 @@ func (q *Queries) InsertFetchedSubtitle(ctx context.Context, arg InsertFetchedSu
 		arg.Format,
 		arg.BodyGzip,
 		arg.FetchedByUserID,
-		arg.FetchedAt,
+		arg.FetchedAtMs,
 		arg.ReleaseName,
 	)
 	var id int64

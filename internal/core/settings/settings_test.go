@@ -385,7 +385,7 @@ func TestUnused_ARenamedKeysRowSaysWhatItIsNow(t *testing.T) {
 	service, _ := newSeededService(t)
 	ctx := t.Context()
 	storetest.ExecRaw(t, service.database.Path(),
-		"INSERT INTO setting (key, value_json, set_at) VALUES ('resumeMinPercent', '12', 1)")
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('resumeMinPercent', '12', 1)")
 	unused, err := service.Unused(ctx)
 	if err != nil || len(unused) != 1 || unused[0].Retired == nil ||
 		unused[0].Retired.Reason != "renamed inProgressAfterPercent" {
@@ -403,7 +403,7 @@ func TestUnused_ListsRowsNothingReadsAndDeletesOnlyThem(t *testing.T) {
 	service, _ := newSeededService(t)
 	ctx := t.Context()
 	storetest.ExecRaw(t, service.database.Path(),
-		"INSERT INTO setting (key, value_json, set_at) VALUES ('signin_falure_limit', '3', 1), ('old_key', '1', 1)")
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('signin_falure_limit', '3', 1), ('old_key', '1', 1)")
 	report, err := service.Seed(ctx)
 	if err != nil || len(report.Unused) != 2 {
 		t.Fatalf("Seed reported unused %v, %v; want both rows, left alone", report.Unused, err)
@@ -649,7 +649,7 @@ func TestUnused_TheRemoteCeilingsRowSaysItWasRetiredAndWhy(t *testing.T) {
 	t.Parallel()
 	service, _ := newSeededService(t)
 	storetest.ExecRaw(t, service.database.Path(),
-		"INSERT INTO setting (key, value_json, set_at) VALUES ('remoteBitRateCeilingKbps', '10000', 1)")
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('remoteBitRateCeilingKbps', '10000', 1)")
 	unused, err := service.Unused(t.Context())
 	if err != nil || len(unused) != 1 {
 		t.Fatalf("Unused = %v, %v; want the ceiling's row", unused, err)
@@ -751,7 +751,7 @@ func TestUnused_TheAnotherCopyCheckReadsAsRetiredByD437(t *testing.T) {
 	t.Parallel()
 	service, _ := newSeededService(t)
 	storetest.ExecRaw(t, service.database.Path(),
-		"INSERT INTO setting (key, value_json, set_at) VALUES ('discoveryAnotherCopyCheckEverySeconds', '60', 1)")
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('discoveryAnotherCopyCheckEverySeconds', '60', 1)")
 	unused, err := service.Unused(t.Context())
 	if err != nil || len(unused) != 1 {
 		t.Fatalf("Unused = %v, %v; want the one row", unused, err)

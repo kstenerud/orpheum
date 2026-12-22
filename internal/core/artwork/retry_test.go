@@ -83,7 +83,7 @@ func TestService_AMissingImageIsRecheckedOnceAfterTheCDNForgetsThenGivenUp(t *te
 		t.Errorf("due rechecks %v after the second miss; want it given up", due)
 	}
 	rows := bench.rows(t)
-	if len(rows) != 1 || rows[0].SourceSha256 != nil || rows[0].RefusedAt == nil {
+	if len(rows) != 1 || rows[0].SourceSha256 != nil || rows[0].RefusedAtMs == nil {
 		t.Errorf("rows %+v; want the miss held with when, so no pass asks for it again", rows)
 	}
 }

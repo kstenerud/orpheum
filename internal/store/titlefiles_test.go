@@ -22,7 +22,7 @@ func TestTitleFiles_EveryQueryLeavesOutARemovedVersion(t *testing.T) {
 		rowstest.Library(rowstest.LibrarySpec{ID: 1, NodeID: 1}),
 		rowstest.Title(rowstest.ItemSpec{ID: 10, LibraryID: 1}),
 		rowstest.Version(rowstest.VersionSpec{ID: 1, TitleID: 10}),
-		rowstest.Version(rowstest.VersionSpec{ID: 2, TitleID: 10, RemovedAt: 5}),
+		rowstest.Version(rowstest.VersionSpec{ID: 2, TitleID: 10, RemovedAtMs: 5}),
 		rowstest.File(rowstest.FileSpec{
 			ID: 1, SizeBytes: 10, NodeID: 1, Path: "/m/kept.mkv", LibraryKind: "movie", VersionID: 1,
 		}),

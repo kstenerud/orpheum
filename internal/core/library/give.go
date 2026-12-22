@@ -87,7 +87,7 @@ func (admin *Admin) writeGive(ctx context.Context, queries *sqlcgen.Queries, giv
 			owner = give.libraryID
 		}
 		_, retireErr := queries.RetireLibraryRoot(ctx, sqlcgen.RetireLibraryRootParams{
-			RetiredAt: &nowMs, LibraryID: owner, NodeID: give.nodeID, RootPath: folder,
+			RetiredAtMs: &nowMs, LibraryID: owner, NodeID: give.nodeID, RootPath: folder,
 		})
 		if retireErr != nil {
 			return fmt.Errorf("retire library %d's %s: %w", owner, folder, retireErr)

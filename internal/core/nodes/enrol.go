@@ -183,13 +183,13 @@ func (service *Service) markRootsNotNamed(ctx context.Context, nodeID int64, nam
 	}
 	for _, root := range libraryRoots {
 		// A library folder is a root the hello names or a folder inside one (D359 §4).
-		if _, isHeld := pathtree.DeepestHolding(root.RootPath, named); isHeld {
-			if err := service.scans.MarkRootNamed(ctx, nodeID, root.RootPath); err != nil {
+		if _, isHeld := pathtree.DeepestHolding(root.NodePath, named); isHeld {
+			if err := service.scans.MarkRootNamed(ctx, nodeID, root.NodePath); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := service.scans.MarkRootNotNamed(ctx, nodeID, root.RootPath); err != nil {
+		if err := service.scans.MarkRootNotNamed(ctx, nodeID, root.NodePath); err != nil {
 			return err
 		}
 	}
@@ -207,9 +207,9 @@ func (service *Service) coveredRoots(ctx context.Context, nodeID int64, roots []
 	}
 	covered := make([]string, 0, len(libraryRoots))
 	for _, root := range libraryRoots {
-		_, isHeld := pathtree.DeepestHolding(root.RootPath, roots)
-		if isHeld && !slices.Contains(covered, root.RootPath) {
-			covered = append(covered, root.RootPath)
+		_, isHeld := pathtree.DeepestHolding(root.NodePath, roots)
+		if isHeld && !slices.Contains(covered, root.NodePath) {
+			covered = append(covered, root.NodePath)
 		}
 	}
 	return covered, nil
@@ -237,11 +237,11 @@ func enrol(
 			return err
 		}
 		enrolledAt := clockSource.Now().UnixMilli()
-		id, err := queries.InsertNode(ctx, sqlcgen.InsertNodeParams{Name: name, EnrolledAt: enrolledAt})
+		id, err := queries.InsertNode(ctx, sqlcgen.InsertNodeParams{Name: name, EnrolledAtMs: enrolledAt})
 		if err != nil {
 			return fmt.Errorf("enrol node %q: %w", name, err)
 		}
-		node = sqlcgen.GetLiveNodeByNameRow{ID: id, Name: name, EnrolledAt: enrolledAt}
+		node = sqlcgen.GetLiveNodeByNameRow{ID: id, Name: name, EnrolledAtMs: enrolledAt}
 		return nil
 	})
 	return node, err
@@ -295,7 +295,7 @@ func (service *Service) RemoveNode(ctx context.Context, nodeID int64) error {
 func Remove(ctx context.Context, database *store.Database, clockSource clock.Clock, nodeID int64) error {
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		nowMs := clockSource.Now().UnixMilli()
-		_, err := queries.RemoveNode(ctx, sqlcgen.RemoveNodeParams{RemovedAt: &nowMs, ID: nodeID})
+		_, err := queries.RemoveNode(ctx, sqlcgen.RemoveNodeParams{RemovedAtMs: &nowMs, ID: nodeID})
 		return err
 	})
 	if err != nil {

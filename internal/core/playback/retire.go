@@ -80,7 +80,7 @@ func RetireGoneFromTrakt(
 		isWholeTitle = 1
 	}
 	retired, err := queries.RetireGoneWorkPlays(ctx, sqlcgen.RetireGoneWorkPlaysParams{
-		RemovedAt: now, UserID: gone.UserID, WorkID: gone.TitleID, IsWholeTitle: isWholeTitle,
+		RemovedAtMs: now, UserID: gone.UserID, WorkID: gone.TitleID, IsWholeTitle: isWholeTitle,
 		HistoryIdsJSON: string(encoded),
 	})
 	if err != nil {

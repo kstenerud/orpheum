@@ -39,13 +39,13 @@ func (q *Queries) GetVideoFileOfFetchedSubtitle(ctx context.Context, id int64) (
 const listFailedFileFacts = `-- name: ListFailedFileFacts :many
 
 SELECT file_place.file_id, CAST('sound' AS TEXT) AS what, CAST(loudness.failure AS TEXT) AS failure,
-  loudness.measured_at AS failed_at, loudness.failed_on_version
+  loudness.measured_at_ms AS failed_at_ms, loudness.failed_on_version
 FROM loudness
 CROSS JOIN file ON file.payload_hash = loudness.payload_hash
 CROSS JOIN file_place ON file_place.file_id = file.id
 WHERE loudness.failure IS NOT NULL
 UNION ALL
-SELECT file_place.file_id, CAST('subtitles' AS TEXT), CAST(subtitle_text.failure AS TEXT), subtitle_text.made_at,
+SELECT file_place.file_id, CAST('subtitles' AS TEXT), CAST(subtitle_text.failure AS TEXT), subtitle_text.made_at_ms,
   subtitle_text.failed_on_version
 FROM subtitle_text
 CROSS JOIN file ON file.payload_hash = subtitle_text.source_hash
@@ -53,13 +53,13 @@ CROSS JOIN file_place ON file_place.file_id = file.id
 WHERE subtitle_text.failure IS NOT NULL
 UNION ALL
 SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(coalesce(video_timeline.failure, video_timeline.read_failure) AS TEXT),
-  video_timeline.made_at, video_timeline.failed_on_version
+  video_timeline.made_at_ms, video_timeline.failed_on_version
 FROM video_timeline
 CROSS JOIN file ON file.payload_hash = video_timeline.payload_hash
 CROSS JOIN file_place ON file_place.file_id = file.id
 WHERE video_timeline.failure IS NOT NULL OR video_timeline.read_failure IS NOT NULL
 UNION ALL
-SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(whole_file_hash.failure AS TEXT), whole_file_hash.hashed_at,
+SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(whole_file_hash.failure AS TEXT), whole_file_hash.hashed_at_ms,
   whole_file_hash.failed_on_version
 FROM whole_file_hash
 CROSS JOIN file_place ON file_place.file_id = whole_file_hash.file_id
@@ -71,7 +71,7 @@ type ListFailedFileFactsRow struct {
 	FileID          *int64
 	What            string
 	Failure         string
-	FailedAt        int64
+	FailedAtMs      int64
 	FailedOnVersion *string
 }
 
@@ -100,7 +100,7 @@ func (q *Queries) ListFailedFileFacts(ctx context.Context) ([]ListFailedFileFact
 			&i.FileID,
 			&i.What,
 			&i.Failure,
-			&i.FailedAt,
+			&i.FailedAtMs,
 			&i.FailedOnVersion,
 		); err != nil {
 			return nil, err
@@ -119,7 +119,7 @@ func (q *Queries) ListFailedFileFacts(ctx context.Context) ([]ListFailedFileFact
 const listFilesWithNoPicture = `-- name: ListFilesWithNoPicture :many
 SELECT DISTINCT CAST(place.file_id AS INTEGER) AS file_id
 FROM place
-WHERE place.removed_at IS NULL AND place.filing = 'skipped' AND place.filing_reason = ?1
+WHERE place.removed_at_ms IS NULL AND place.read_outcome = 'skipped' AND place.filing_reason = ?1
   AND place.file_id IS NOT NULL
 ORDER BY 1
 `
@@ -185,7 +185,7 @@ func (q *Queries) ListLiveFileIDsOfPayloadHash(ctx context.Context, payloadHash 
 const listLivePathsOfFiles = `-- name: ListLivePathsOfFiles :many
 SELECT file_place.file_id, place.path
 FROM file_place
-JOIN place ON place.id = file_place.place_id AND place.removed_at IS NULL
+JOIN place ON place.id = file_place.place_id AND place.removed_at_ms IS NULL
 WHERE file_place.file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
 ORDER BY file_place.file_id
 `
@@ -221,10 +221,10 @@ func (q *Queries) ListLivePathsOfFiles(ctx context.Context, fileIdsJson string) 
 }
 
 const listPlayerFailures = `-- name: ListPlayerFailures :many
-SELECT file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count
+SELECT file_id, code, failure, failed_on_version, first_failed_at_ms, last_failed_at_ms, failure_count
 FROM player_failure
 WHERE sole_device_id IS NULL
-ORDER BY file_id, last_failed_at, code
+ORDER BY file_id, last_failed_at_ms, code
 `
 
 type ListPlayerFailuresRow struct {
@@ -232,8 +232,8 @@ type ListPlayerFailuresRow struct {
 	Code            string
 	Failure         string
 	FailedOnVersion string
-	FirstFailedAt   int64
-	LastFailedAt    int64
+	FirstFailedAtMs int64
+	LastFailedAtMs  int64
 	FailureCount    int64
 }
 
@@ -253,8 +253,8 @@ func (q *Queries) ListPlayerFailures(ctx context.Context) ([]ListPlayerFailuresR
 			&i.Code,
 			&i.Failure,
 			&i.FailedOnVersion,
-			&i.FirstFailedAt,
-			&i.LastFailedAt,
+			&i.FirstFailedAtMs,
+			&i.LastFailedAtMs,
 			&i.FailureCount,
 		); err != nil {
 			return nil, err
@@ -272,7 +272,7 @@ func (q *Queries) ListPlayerFailures(ctx context.Context) ([]ListPlayerFailuresR
 
 const recordPlayerFailure = `-- name: RecordPlayerFailure :exec
 INSERT INTO player_failure (
-  file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count, sole_device_id
+  file_id, code, failure, failed_on_version, first_failed_at_ms, last_failed_at_ms, failure_count, sole_device_id
 )
 SELECT file.id, ?1, ?2, ?3, ?4,
   ?4, 1, ?5
@@ -281,7 +281,7 @@ WHERE file.id = ?6
 ON CONFLICT (file_id, code) DO UPDATE SET
   failure = excluded.failure,
   failed_on_version = excluded.failed_on_version,
-  last_failed_at = max(player_failure.last_failed_at, excluded.last_failed_at),
+  last_failed_at_ms = max(player_failure.last_failed_at_ms, excluded.last_failed_at_ms),
   failure_count = player_failure.failure_count + 1,
   sole_device_id = CASE
     WHEN player_failure.sole_device_id IS excluded.sole_device_id THEN player_failure.sole_device_id
@@ -292,7 +292,7 @@ type RecordPlayerFailureParams struct {
 	Code            string
 	Failure         string
 	FailedOnVersion string
-	FailedAt        int64
+	FailedAtMs      int64
 	SoleDeviceID    *int64
 	FileID          int64
 }
@@ -308,7 +308,7 @@ func (q *Queries) RecordPlayerFailure(ctx context.Context, arg RecordPlayerFailu
 		arg.Code,
 		arg.Failure,
 		arg.FailedOnVersion,
-		arg.FailedAt,
+		arg.FailedAtMs,
 		arg.SoleDeviceID,
 		arg.FileID,
 	)

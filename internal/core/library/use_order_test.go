@@ -28,7 +28,7 @@ func TestFilesByUse_FilesAreListedInOrderOfUse(t *testing.T) {
 	rows := []string{
 		rowstest.Node(rowstest.NodeSpec{ID: 1, Name: "local"}),
 		rowstest.Library(rowstest.LibrarySpec{ID: 1, NodeID: 1}),
-		`INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'first', 1, 1), (2, 'second', 1, 1)`,
+		`INSERT INTO user (id, name, role_id, created_at_ms) VALUES (1, 'first', 1, 1), (2, 'second', 1, 1)`,
 	}
 	for _, file := range []useFile{
 		{id: 1, path: "/m/1.mkv", foundAt: 10},              // never played, found early
@@ -43,12 +43,12 @@ func TestFilesByUse_FilesAreListedInOrderOfUse(t *testing.T) {
 		rows = append(rows,
 			rowstest.File(rowstest.FileSpec{
 				ID: file.id, SizeBytes: 10, PayloadHash: []byte(file.path), NodeID: 1, Path: file.path,
-				FirstSeenAt: file.foundAt, RemovedAt: file.removed,
+				FirstSeenAtMs: file.foundAt, RemovedAtMs: file.removed,
 			}),
 			fmt.Sprintf(`INSERT INTO file_probe (file_id, probe_json, duration_ms) VALUES (%d, '{}', 1000)`, file.id))
 	}
-	rows = append(rows, `INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at,
-		position_read_at) VALUES (1, 3, 999, 1, 100, 100), (1, 4, 500, 1, 50, 50), (1, 5, 300, 1, 80, 80),
+	rows = append(rows, `INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms,
+		position_read_at_ms) VALUES (1, 3, 999, 1, 100, 100), (1, 4, 500, 1, 50, 50), (1, 5, 300, 1, 80, 80),
 		(1, 6, 500, 1, 90, 90), (1, 7, 500, 1, 95, 95), (1, 8, 400, 1, 60, 60), (2, 8, 999, 1, 300, 300)`)
 	storetest.ExecRaw(t, database.Path(), rows...)
 

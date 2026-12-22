@@ -30,7 +30,7 @@ func (q *Queries) CountWorkPlays(ctx context.Context, arg CountWorkPlaysParams) 
 
 const deleteRetiredWorkPlays = `-- name: DeleteRetiredWorkPlays :execrows
 DELETE FROM work_play
-WHERE removed_at < CAST(?1 AS INTEGER) AND removed_why IN ('unwatched', 'gone')
+WHERE removed_at_ms < CAST(?1 AS INTEGER) AND removed_why IN ('unwatched', 'gone')
 `
 
 // The plays retired as unwatched or gone before before, deleted for good (D622 settled list: after
@@ -88,7 +88,7 @@ SELECT id, work_id
 FROM work_play
 WHERE user_id = ?1 AND trakt_history_id = ?2
   AND removed_why IN ('unwatched', 'gone')
-ORDER BY removed_at DESC, id DESC
+ORDER BY removed_at_ms DESC, id DESC
 LIMIT 1
 `
 
@@ -112,7 +112,7 @@ func (q *Queries) GetComingBackWorkPlay(ctx context.Context, arg GetComingBackWo
 }
 
 const getWorkPlayByTraktHistoryID = `-- name: GetWorkPlayByTraktHistoryID :one
-SELECT id, work_id, played_at, how, trakt_watched_at
+SELECT id, work_id, played_at_ms, how, trakt_watched_at_ms
 FROM live_work_play
 WHERE user_id = ?1 AND trakt_history_id = ?2
 `
@@ -123,11 +123,11 @@ type GetWorkPlayByTraktHistoryIDParams struct {
 }
 
 type GetWorkPlayByTraktHistoryIDRow struct {
-	ID             int64
-	WorkID         int64
-	PlayedAt       int64
-	How            string
-	TraktWatchedAt *int64
+	ID               int64
+	WorkID           int64
+	PlayedAtMs       int64
+	How              string
+	TraktWatchedAtMs *int64
 }
 
 // The live play here that references an entry at Trakt: a play is matched to an entry by its id
@@ -138,9 +138,9 @@ func (q *Queries) GetWorkPlayByTraktHistoryID(ctx context.Context, arg GetWorkPl
 	err := row.Scan(
 		&i.ID,
 		&i.WorkID,
-		&i.PlayedAt,
+		&i.PlayedAtMs,
 		&i.How,
-		&i.TraktWatchedAt,
+		&i.TraktWatchedAtMs,
 	)
 	return i, err
 }
@@ -149,29 +149,29 @@ const getWorkPlayOfFormerTraktEntry = `-- name: GetWorkPlayOfFormerTraktEntry :o
 SELECT id
 FROM live_work_play
 WHERE user_id = ?1 AND work_id = ?2 AND trakt_history_id IS NULL
-  AND trakt_watched_at = ?3
+  AND trakt_watched_at_ms = ?3
 ORDER BY id
 LIMIT 1
 `
 
 type GetWorkPlayOfFormerTraktEntryParams struct {
-	UserID         int64
-	WorkID         int64
-	TraktWatchedAt *int64
+	UserID           int64
+	WorkID           int64
+	TraktWatchedAtMs *int64
 }
 
 // The live play of a title that references no entry at Trakt and kept, from an entry it referenced
 // before its person unlinked, Trakt's time of that entry: an entry read at that time is that viewing,
 // not another (2026-12-11). Trakt's times alone are compared (D622 section 10).
 func (q *Queries) GetWorkPlayOfFormerTraktEntry(ctx context.Context, arg GetWorkPlayOfFormerTraktEntryParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getWorkPlayOfFormerTraktEntry, arg.UserID, arg.WorkID, arg.TraktWatchedAt)
+	row := q.db.QueryRowContext(ctx, getWorkPlayOfFormerTraktEntry, arg.UserID, arg.WorkID, arg.TraktWatchedAtMs)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
 }
 
 const insertHandPlays = `-- name: InsertHandPlays :exec
-INSERT INTO work_play (user_id, work_id, played_at, how)
+INSERT INTO work_play (user_id, work_id, played_at_ms, how)
 SELECT DISTINCT CAST(?1 AS INTEGER), work.id, CAST(?2 AS INTEGER), 'hand'
 FROM json_each(CAST(?3 AS TEXT)) AS marked
 CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
@@ -181,32 +181,32 @@ WHERE NOT EXISTS (
 
 type InsertHandPlaysParams struct {
 	UserID      int64
-	PlayedAt    int64
+	PlayedAtMs  int64
 	WorkIdsJSON string
 }
 
 // A mark watched by hand (D370 section 4) adds one play, at the mark, to each title that holds no
 // live one: a title already watched keeps its plays (D622 section 6).
 func (q *Queries) InsertHandPlays(ctx context.Context, arg InsertHandPlaysParams) error {
-	_, err := q.db.ExecContext(ctx, insertHandPlays, arg.UserID, arg.PlayedAt, arg.WorkIdsJSON)
+	_, err := q.db.ExecContext(ctx, insertHandPlays, arg.UserID, arg.PlayedAtMs, arg.WorkIdsJSON)
 	return err
 }
 
 const insertWorkPlay = `-- name: InsertWorkPlay :one
 
-INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
+INSERT INTO work_play (user_id, work_id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms)
 VALUES (?1, ?2, ?3, ?4,
   ?5, ?6)
 RETURNING id
 `
 
 type InsertWorkPlayParams struct {
-	UserID         int64
-	WorkID         int64
-	PlayedAt       int64
-	How            string
-	TraktHistoryID *int64
-	TraktWatchedAt *int64
+	UserID           int64
+	WorkID           int64
+	PlayedAtMs       int64
+	How              string
+	TraktHistoryID   *int64
+	TraktWatchedAtMs *int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -219,10 +219,10 @@ func (q *Queries) InsertWorkPlay(ctx context.Context, arg InsertWorkPlayParams) 
 	row := q.db.QueryRowContext(ctx, insertWorkPlay,
 		arg.UserID,
 		arg.WorkID,
-		arg.PlayedAt,
+		arg.PlayedAtMs,
 		arg.How,
 		arg.TraktHistoryID,
-		arg.TraktWatchedAt,
+		arg.TraktWatchedAtMs,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -230,7 +230,7 @@ func (q *Queries) InsertWorkPlay(ctx context.Context, arg InsertWorkPlayParams) 
 }
 
 const listWorkPlays = `-- name: ListWorkPlays :many
-SELECT id, played_at, how, trakt_history_id, trakt_watched_at
+SELECT id, played_at_ms, how, trakt_history_id, trakt_watched_at_ms
 FROM live_work_play
 WHERE user_id = ?1 AND work_id = ?2
 ORDER BY id
@@ -242,11 +242,11 @@ type ListWorkPlaysParams struct {
 }
 
 type ListWorkPlaysRow struct {
-	ID             int64
-	PlayedAt       int64
-	How            string
-	TraktHistoryID *int64
-	TraktWatchedAt *int64
+	ID               int64
+	PlayedAtMs       int64
+	How              string
+	TraktHistoryID   *int64
+	TraktWatchedAtMs *int64
 }
 
 // A person's live plays of a title, in the order they were held.
@@ -261,10 +261,10 @@ func (q *Queries) ListWorkPlays(ctx context.Context, arg ListWorkPlaysParams) ([
 		var i ListWorkPlaysRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.PlayedAt,
+			&i.PlayedAtMs,
 			&i.How,
 			&i.TraktHistoryID,
-			&i.TraktWatchedAt,
+			&i.TraktWatchedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -329,8 +329,8 @@ func (q *Queries) ListWorkPlaysByID(ctx context.Context, arg ListWorkPlaysByIDPa
 }
 
 const listWorkPlaysOfWorks = `-- name: ListWorkPlaysOfWorks :many
-SELECT live_work_play.work_id, live_work_play.id, live_work_play.played_at, live_work_play.how,
-  live_work_play.trakt_history_id, live_work_play.trakt_watched_at
+SELECT live_work_play.work_id, live_work_play.id, live_work_play.played_at_ms, live_work_play.how,
+  live_work_play.trakt_history_id, live_work_play.trakt_watched_at_ms
 FROM json_each(CAST(?1 AS TEXT)) AS listed
 CROSS JOIN live_work_play ON live_work_play.user_id = ?2 AND live_work_play.work_id = listed.value
 ORDER BY live_work_play.work_id, live_work_play.id
@@ -342,12 +342,12 @@ type ListWorkPlaysOfWorksParams struct {
 }
 
 type ListWorkPlaysOfWorksRow struct {
-	WorkID         int64
-	ID             int64
-	PlayedAt       int64
-	How            string
-	TraktHistoryID *int64
-	TraktWatchedAt *int64
+	WorkID           int64
+	ID               int64
+	PlayedAtMs       int64
+	How              string
+	TraktHistoryID   *int64
+	TraktWatchedAtMs *int64
 }
 
 // A person's live plays of some titles, those that hold any, in the order they were held: a mark by
@@ -364,10 +364,10 @@ func (q *Queries) ListWorkPlaysOfWorks(ctx context.Context, arg ListWorkPlaysOfW
 		if err := rows.Scan(
 			&i.WorkID,
 			&i.ID,
-			&i.PlayedAt,
+			&i.PlayedAtMs,
 			&i.How,
 			&i.TraktHistoryID,
-			&i.TraktWatchedAt,
+			&i.TraktWatchedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -383,16 +383,16 @@ func (q *Queries) ListWorkPlaysOfWorks(ctx context.Context, arg ListWorkPlaysOfW
 }
 
 const retireGoneWorkPlays = `-- name: RetireGoneWorkPlays :execrows
-UPDATE work_play SET removed_at = CAST(?1 AS INTEGER), removed_why = 'gone'
+UPDATE work_play SET removed_at_ms = CAST(?1 AS INTEGER), removed_why = 'gone'
 WHERE work_play.user_id = ?2 AND work_play.work_id = ?3
-  AND work_play.removed_at IS NULL
+  AND work_play.removed_at_ms IS NULL
   AND (CAST(?4 AS INTEGER) = 1
     OR work_play.trakt_history_id IN (SELECT value FROM json_each(CAST(?5 AS TEXT))))
   AND NOT EXISTS (SELECT 1 FROM trakt_write WHERE trakt_write.play_id = work_play.id)
 `
 
 type RetireGoneWorkPlaysParams struct {
-	RemovedAt      int64
+	RemovedAtMs    int64
 	UserID         int64
 	WorkID         int64
 	IsWholeTitle   int64
@@ -404,7 +404,7 @@ type RetireGoneWorkPlaysParams struct {
 // not. A play whose write still waits to be sent stays: once sent, Trakt holds it.
 func (q *Queries) RetireGoneWorkPlays(ctx context.Context, arg RetireGoneWorkPlaysParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, retireGoneWorkPlays,
-		arg.RemovedAt,
+		arg.RemovedAtMs,
 		arg.UserID,
 		arg.WorkID,
 		arg.IsWholeTitle,
@@ -418,22 +418,22 @@ func (q *Queries) RetireGoneWorkPlays(ctx context.Context, arg RetireGoneWorkPla
 
 const retireWorkPlay = `-- name: RetireWorkPlay :exec
 UPDATE work_play
-SET removed_at = CAST(?1 AS INTEGER), removed_why = CAST(?2 AS TEXT)
-WHERE id = ?3 AND user_id = ?4 AND removed_at IS NULL
+SET removed_at_ms = CAST(?1 AS INTEGER), removed_why = CAST(?2 AS TEXT)
+WHERE id = ?3 AND user_id = ?4 AND removed_at_ms IS NULL
 `
 
 type RetireWorkPlayParams struct {
-	RemovedAt  int64
-	RemovedWhy string
-	ID         int64
-	UserID     int64
+	RemovedAtMs int64
+	RemovedWhy  string
+	ID          int64
+	UserID      int64
 }
 
-// One live play retired, at removed_at, for removed_why: superseded at Trakt (D622 section 5). A
+// One live play retired, at removed_at_ms, for removed_why: superseded at Trakt (D622 section 5). A
 // write naming it goes with it (0112's trigger).
 func (q *Queries) RetireWorkPlay(ctx context.Context, arg RetireWorkPlayParams) error {
 	_, err := q.db.ExecContext(ctx, retireWorkPlay,
-		arg.RemovedAt,
+		arg.RemovedAtMs,
 		arg.RemovedWhy,
 		arg.ID,
 		arg.UserID,
@@ -442,13 +442,13 @@ func (q *Queries) RetireWorkPlay(ctx context.Context, arg RetireWorkPlayParams) 
 }
 
 const retireWorkPlaysOfWorks = `-- name: RetireWorkPlaysOfWorks :exec
-UPDATE work_play SET removed_at = CAST(?1 AS INTEGER), removed_why = 'unwatched'
-WHERE user_id = ?2 AND removed_at IS NULL
+UPDATE work_play SET removed_at_ms = CAST(?1 AS INTEGER), removed_why = 'unwatched'
+WHERE user_id = ?2 AND removed_at_ms IS NULL
   AND work_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT)))
 `
 
 type RetireWorkPlaysOfWorksParams struct {
-	RemovedAt   int64
+	RemovedAtMs int64
 	UserID      int64
 	WorkIdsJSON string
 }
@@ -456,13 +456,13 @@ type RetireWorkPlaysOfWorksParams struct {
 // Every live play of some titles, retired as unwatched: a mark unwatched by hand (D622 section 3). A
 // write naming one goes with it (0112's trigger).
 func (q *Queries) RetireWorkPlaysOfWorks(ctx context.Context, arg RetireWorkPlaysOfWorksParams) error {
-	_, err := q.db.ExecContext(ctx, retireWorkPlaysOfWorks, arg.RemovedAt, arg.UserID, arg.WorkIdsJSON)
+	_, err := q.db.ExecContext(ctx, retireWorkPlaysOfWorks, arg.RemovedAtMs, arg.UserID, arg.WorkIdsJSON)
 	return err
 }
 
 const unretireWorkPlay = `-- name: UnretireWorkPlay :exec
-UPDATE work_play SET removed_at = NULL, removed_why = NULL
-WHERE id = ?1 AND user_id = ?2 AND removed_at IS NOT NULL
+UPDATE work_play SET removed_at_ms = NULL, removed_why = NULL
+WHERE id = ?1 AND user_id = ?2 AND removed_at_ms IS NOT NULL
 `
 
 type UnretireWorkPlayParams struct {
@@ -478,16 +478,16 @@ func (q *Queries) UnretireWorkPlay(ctx context.Context, arg UnretireWorkPlayPara
 }
 
 const updateWorkPlayTraktEntry = `-- name: UpdateWorkPlayTraktEntry :exec
-UPDATE work_play SET trakt_history_id = ?1, trakt_watched_at = ?2
+UPDATE work_play SET trakt_history_id = ?1, trakt_watched_at_ms = ?2
 WHERE id = ?3 AND user_id = ?4
-  AND (trakt_history_id, trakt_watched_at) IS NOT (?1, ?2)
+  AND (trakt_history_id, trakt_watched_at_ms) IS NOT (?1, ?2)
 `
 
 type UpdateWorkPlayTraktEntryParams struct {
-	TraktHistoryID *int64
-	TraktWatchedAt *int64
-	ID             int64
-	UserID         int64
+	TraktHistoryID   *int64
+	TraktWatchedAtMs *int64
+	ID               int64
+	UserID           int64
 }
 
 // The entry at Trakt that holds a play, and Trakt's time for it: an answer to a play sent, or an
@@ -495,7 +495,7 @@ type UpdateWorkPlayTraktEntryParams struct {
 func (q *Queries) UpdateWorkPlayTraktEntry(ctx context.Context, arg UpdateWorkPlayTraktEntryParams) error {
 	_, err := q.db.ExecContext(ctx, updateWorkPlayTraktEntry,
 		arg.TraktHistoryID,
-		arg.TraktWatchedAt,
+		arg.TraktWatchedAtMs,
 		arg.ID,
 		arg.UserID,
 	)

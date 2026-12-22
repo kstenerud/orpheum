@@ -3,7 +3,7 @@
 -- in each second, by the bytes it was read from.
 
 -- name: GetVideoTimeline :one
-SELECT payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure, made_at,
+SELECT payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure, made_at_ms,
   read_failure, failed_on_version
 FROM video_timeline WHERE payload_hash = ? AND video_stream_index = ?;
 
@@ -14,9 +14,9 @@ FROM video_timeline WHERE payload_hash = ? AND video_stream_index = ?;
 -- section 1); a read through that succeeds clears it. The failure kept, either one, names the version
 -- it happened on (D583 section 2): the write's when its failure is the one kept, none once neither is.
 INSERT INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure,
-  failed_on_version, made_at)
+  failed_on_version, made_at_ms)
 VALUES (sqlc.arg(payload_hash), sqlc.arg(video_stream_index), sqlc.arg(keyframes_ms_json),
-  sqlc.arg(bytes_in_each_second_json), sqlc.arg(failure), sqlc.narg(failed_on_version), sqlc.arg(made_at))
+  sqlc.arg(bytes_in_each_second_json), sqlc.arg(failure), sqlc.narg(failed_on_version), sqlc.arg(made_at_ms))
 ON CONFLICT (payload_hash, video_stream_index) DO UPDATE SET
   keyframes_ms_json = CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.keyframes_ms_json
     ELSE video_timeline.keyframes_ms_json END,
@@ -34,24 +34,24 @@ ON CONFLICT (payload_hash, video_stream_index) DO UPDATE SET
       THEN excluded.failed_on_version
     WHEN excluded.bytes_in_each_second_json <> '[]' AND video_timeline.failure IS NULL THEN NULL
     ELSE video_timeline.failed_on_version END,
-  made_at = excluded.made_at
+  made_at_ms = excluded.made_at_ms
 -- Only when it changes something (D303, DL9).
 WHERE (video_timeline.keyframes_ms_json, video_timeline.bytes_in_each_second_json, video_timeline.failure,
-  video_timeline.read_failure, video_timeline.failed_on_version, video_timeline.made_at)
+  video_timeline.read_failure, video_timeline.failed_on_version, video_timeline.made_at_ms)
   IS NOT (
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.keyframes_ms_json ELSE video_timeline.keyframes_ms_json END,
     CASE WHEN excluded.bytes_in_each_second_json = '[]' THEN video_timeline.bytes_in_each_second_json ELSE excluded.bytes_in_each_second_json END,
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failure ELSE video_timeline.failure END,
     CASE WHEN video_timeline.keyframes_ms_json <> '[]' AND video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL THEN excluded.failure WHEN excluded.bytes_in_each_second_json <> '[]' THEN NULL ELSE video_timeline.read_failure END,
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failed_on_version WHEN video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL THEN excluded.failed_on_version WHEN excluded.bytes_in_each_second_json <> '[]' AND video_timeline.failure IS NULL THEN NULL ELSE video_timeline.failed_on_version END,
-    excluded.made_at);
+    excluded.made_at_ms);
 
 -- name: DeleteVideoTimelineFailedBefore :execrows
 -- A person's play tries again what failed before they pressed play: the failure goes, and the
 -- picture is read through again.
 DELETE FROM video_timeline
 WHERE payload_hash = sqlc.arg(payload_hash) AND video_stream_index = sqlc.arg(video_stream_index)
-  AND failure IS NOT NULL AND made_at < sqlc.arg(before);
+  AND failure IS NOT NULL AND made_at_ms < sqlc.arg(before);
 
 -- name: DeleteVideoTimeline :execrows
 -- A picture's timeline thrown out once the picture's facts it was read by changed in its file's probe:

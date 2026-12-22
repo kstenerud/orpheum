@@ -41,18 +41,19 @@ func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 			BytesFile: int64(fileID), StreamIndex: 0, Kind: "video", Codec: "h264",
 		})
 		statements = append(statements,
-			fmt.Sprintf(`INSERT INTO play_span (user_id, file_id, from_position_ms, to_position_ms, started_at,
-			 ended_at) VALUES (%[1]d, %[2]d, 0, 600000, %[2]d000, %[2]d600)`, userID, fileID),
-			fmt.Sprintf(`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at)
+			fmt.Sprintf(`INSERT INTO play_span (user_id, file_id, from_position_ms, to_position_ms, started_at_ms,
+			 ended_at_ms) VALUES (%[1]d, %[2]d, 0, 600000, %[2]d000, %[2]d600)`, userID, fileID),
+			fmt.Sprintf(`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at_ms)
 			 VALUES (%[1]d, %[2]d, 'completed', 600000, %[2]d600)`, userID, fileID),
-			fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at)
+			fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms)
 			 VALUES (%d, %d, 600000, 1, 1)`, userID, fileID),
-			fmt.Sprintf(`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
+			fmt.Sprintf(`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 			 VALUES (%d, 'file', %d, 'subtitle_offset_ms', '500', 1)`, userID, fileID),
 			fmt.Sprintf(`INSERT INTO fetched_subtitle (video_file, provider, provider_file_id, language, format,
-			 body_gzip, fetched_by_user_id, fetched_at) VALUES (%d, 'opensubtitles', '%d', 'en', 'srt', X'00', %d, 1)`,
+			 body_gzip, fetched_by_user_id, fetched_at_ms) VALUES (%d, 'opensubtitles', '%d', 'en', 'srt', X'00',
+				%d, 1)`,
 				fileID, fileID, userID),
-			fmt.Sprintf(`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence)
+			fmt.Sprintf(`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share)
 			 VALUES (%d, 'intro', 0, 90000, 'person', 1)`, fileID))
 	}
 	storetest.ExecRaw(t, database.Path(), statements...)
@@ -81,7 +82,7 @@ func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 		}
 	}
 	kept := storetest.QueryRaw(t, database.Path(),
-		"SELECT version_id || '|' || completed_count || '|' || watched_ms || '|' || last_watched_at "+
+		"SELECT version_id || '|' || completed_count || '|' || watched_ms || '|' || last_watched_at_ms "+
 			"FROM purged_watching")
 	if !slices.Equal(kept, []string{"20|2|1200|2600"}) {
 		t.Errorf("kept on the version: %v; want 20|2|1200|2600: two finishes, 1.2 s watched, last at 2600", kept)

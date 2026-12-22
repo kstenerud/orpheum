@@ -46,13 +46,13 @@ func (q *Queries) ListResponseParts(ctx context.Context, arg ListResponsePartsPa
 
 const listResponsesAskedBefore = `-- name: ListResponsesAskedBefore :many
 
-SELECT provider_response.item_id, CAST(MIN(provider_response.last_asked_at) AS INTEGER) AS oldest_asked_at
+SELECT provider_response.item_id, CAST(MIN(provider_response.last_asked_at_ms) AS INTEGER) AS oldest_asked_at_ms
 FROM provider_response
 JOIN item ON item.id = provider_response.item_id
-WHERE provider_response.provider = ?1 AND item.removed_at IS NULL
+WHERE provider_response.provider = ?1 AND item.removed_at_ms IS NULL
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = provider_response.item_id)
 GROUP BY provider_response.item_id
-HAVING MIN(provider_response.last_asked_at) < ?2
+HAVING MIN(provider_response.last_asked_at_ms) < ?2
 `
 
 type ListResponsesAskedBeforeParams struct {
@@ -61,8 +61,8 @@ type ListResponsesAskedBeforeParams struct {
 }
 
 type ListResponsesAskedBeforeRow struct {
-	ItemID        int64
-	OldestAskedAt int64
+	ItemID          int64
+	OldestAskedAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -79,7 +79,7 @@ func (q *Queries) ListResponsesAskedBefore(ctx context.Context, arg ListResponse
 	items := []ListResponsesAskedBeforeRow{}
 	for rows.Next() {
 		var i ListResponsesAskedBeforeRow
-		if err := rows.Scan(&i.ItemID, &i.OldestAskedAt); err != nil {
+		if err := rows.Scan(&i.ItemID, &i.OldestAskedAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -94,22 +94,22 @@ func (q *Queries) ListResponsesAskedBefore(ctx context.Context, arg ListResponse
 }
 
 const markProviderResponseAsked = `-- name: MarkProviderResponseAsked :exec
-UPDATE provider_response SET last_asked_at = ?1
+UPDATE provider_response SET last_asked_at_ms = ?1
 WHERE item_id = ?2 AND provider = ?3 AND part = ?4
 `
 
 type MarkProviderResponseAskedParams struct {
-	LastAskedAt int64
-	ItemID      int64
-	Provider    string
-	Part        string
+	LastAskedAtMs int64
+	ItemID        int64
+	Provider      string
+	Part          string
 }
 
 // A refresh that found the item gone upstream keeps our copy and notes that it asked, so it is
-// not asked again before its next period, D213 section 4. The copy's fetched_at stays its age.
+// not asked again before its next period, D213 section 4. The copy's fetched_at_ms stays its age.
 func (q *Queries) MarkProviderResponseAsked(ctx context.Context, arg MarkProviderResponseAskedParams) error {
 	_, err := q.db.ExecContext(ctx, markProviderResponseAsked,
-		arg.LastAskedAt,
+		arg.LastAskedAtMs,
 		arg.ItemID,
 		arg.Provider,
 		arg.Part,

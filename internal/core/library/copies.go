@@ -78,10 +78,10 @@ func (copies *Copies) QueueCopyChecks(ctx context.Context) (int, error) {
 	done := 0
 	for _, candidate := range candidates {
 		firstCurrent := isHashCurrent(candidate.FirstSha256, candidate.FirstFailure, candidate.FirstHashedSizeBytes,
-			candidate.FirstHashedModifiedAt, candidate.FirstSizeBytes, candidate.FirstModifiedAt)
+			candidate.FirstHashedModifiedAtMs, candidate.FirstSizeBytes, candidate.FirstModifiedAtMs)
 		candidateCurrent := isHashCurrent(candidate.CandidateSha256, candidate.CandidateFailure,
-			candidate.CandidateHashedSizeBytes, candidate.CandidateHashedModifiedAt, candidate.SizeBytes,
-			candidate.ModifiedAt)
+			candidate.CandidateHashedSizeBytes, candidate.CandidateHashedModifiedAtMs, candidate.SizeBytes,
+			candidate.ModifiedAtMs)
 		if firstCurrent && candidateCurrent {
 			if isSame(candidate.FirstSha256, candidate.CandidateSha256) {
 				if err := copies.confirm(ctx, candidate.ID, candidate.FirstID); err != nil {
@@ -257,9 +257,9 @@ func (copies *Copies) take(ctx context.Context, fileID int64, answer nodeproto.W
 	}
 	err = copies.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertWholeFileHash(ctx, sqlcgen.UpsertWholeFileHashParams{
-			FileID: fileID, Sha256: sha256, SizeBytes: &answer.SizeBytes, ModifiedAt: &answer.ModifiedAt,
+			FileID: fileID, Sha256: sha256, SizeBytes: &answer.SizeBytes, ModifiedAtMs: &answer.ModifiedAt,
 			Failure: ptr.NilIfZero(answer.Failure), FailedOnVersion: failedOnVersion,
-			HashedAt: copies.parts.Clock.Now().UnixMilli(),
+			HashedAtMs: copies.parts.Clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {
@@ -284,14 +284,14 @@ func (copies *Copies) settle(
 		switch fileID {
 		case candidate.ID:
 			if !isHashCurrent(candidate.FirstSha256, candidate.FirstFailure, candidate.FirstHashedSizeBytes,
-				candidate.FirstHashedModifiedAt, candidate.FirstSizeBytes, candidate.FirstModifiedAt) {
+				candidate.FirstHashedModifiedAtMs, candidate.FirstSizeBytes, candidate.FirstModifiedAtMs) {
 				continue // the other half is not read yet, or has changed since
 			}
 			other = candidate.FirstSha256
 		case candidate.FirstID:
 			if !isHashCurrent(candidate.CandidateSha256, candidate.CandidateFailure,
-				candidate.CandidateHashedSizeBytes, candidate.CandidateHashedModifiedAt, candidate.SizeBytes,
-				candidate.ModifiedAt) {
+				candidate.CandidateHashedSizeBytes, candidate.CandidateHashedModifiedAtMs, candidate.SizeBytes,
+				candidate.ModifiedAtMs) {
 				continue
 			}
 			other = candidate.CandidateSha256

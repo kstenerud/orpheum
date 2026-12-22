@@ -10,18 +10,18 @@ import (
 )
 
 const deleteLinkMemoriesSaidBefore = `-- name: DeleteLinkMemoriesSaidBefore :exec
-DELETE FROM link_memory WHERE said_at < ?
+DELETE FROM link_memory WHERE said_at_ms < ?
 `
 
 // Forgets every link said nothing of since a time: those no longer fresh (linkSpeedFreshHours).
-func (q *Queries) DeleteLinkMemoriesSaidBefore(ctx context.Context, saidAt int64) error {
-	_, err := q.db.ExecContext(ctx, deleteLinkMemoriesSaidBefore, saidAt)
+func (q *Queries) DeleteLinkMemoriesSaidBefore(ctx context.Context, saidAtMs int64) error {
+	_, err := q.db.ExecContext(ctx, deleteLinkMemoriesSaidBefore, saidAtMs)
 	return err
 }
 
 const getLinkMemory = `-- name: GetLinkMemory :one
 
-SELECT speed_kbps, speed_log_spread, speed_at, steadiness, steadiness_at
+SELECT speed_kbps, speed_log_spread, speed_at_ms, steadiness, steadiness_at_ms
 FROM link_memory
 WHERE player = ? AND network = ?
 `
@@ -34,9 +34,9 @@ type GetLinkMemoryParams struct {
 type GetLinkMemoryRow struct {
 	SpeedKbps      *int64
 	SpeedLogSpread *float64
-	SpeedAt        *int64
+	SpeedAtMs      *int64
 	Steadiness     *int64
-	SteadinessAt   *int64
+	SteadinessAtMs *int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -48,22 +48,22 @@ func (q *Queries) GetLinkMemory(ctx context.Context, arg GetLinkMemoryParams) (G
 	err := row.Scan(
 		&i.SpeedKbps,
 		&i.SpeedLogSpread,
-		&i.SpeedAt,
+		&i.SpeedAtMs,
 		&i.Steadiness,
-		&i.SteadinessAt,
+		&i.SteadinessAtMs,
 	)
 	return i, err
 }
 
 const upsertLinkSpeed = `-- name: UpsertLinkSpeed :exec
-INSERT INTO link_memory (player, network, speed_kbps, speed_log_spread, speed_at, said_at)
+INSERT INTO link_memory (player, network, speed_kbps, speed_log_spread, speed_at_ms, said_at_ms)
 VALUES (?1, ?2, ?3, ?4,
   ?5, ?5)
 ON CONFLICT (player, network) DO UPDATE SET speed_kbps = excluded.speed_kbps,
-  speed_log_spread = excluded.speed_log_spread, speed_at = excluded.speed_at,
-  said_at = max(link_memory.said_at, excluded.said_at)
-WHERE (link_memory.speed_kbps, link_memory.speed_log_spread, link_memory.speed_at)
-  IS NOT (excluded.speed_kbps, excluded.speed_log_spread, excluded.speed_at)
+  speed_log_spread = excluded.speed_log_spread, speed_at_ms = excluded.speed_at_ms,
+  said_at_ms = max(link_memory.said_at_ms, excluded.said_at_ms)
+WHERE (link_memory.speed_kbps, link_memory.speed_log_spread, link_memory.speed_at_ms)
+  IS NOT (excluded.speed_kbps, excluded.speed_log_spread, excluded.speed_at_ms)
 `
 
 type UpsertLinkSpeedParams struct {
@@ -71,7 +71,7 @@ type UpsertLinkSpeedParams struct {
 	Network        string
 	SpeedKbps      *int64
 	SpeedLogSpread *float64
-	SpeedAt        *int64
+	SpeedAtMs      *int64
 }
 
 // A player's speed on a network, with the spread of its samples, in place of the last.
@@ -82,26 +82,26 @@ func (q *Queries) UpsertLinkSpeed(ctx context.Context, arg UpsertLinkSpeedParams
 		arg.Network,
 		arg.SpeedKbps,
 		arg.SpeedLogSpread,
-		arg.SpeedAt,
+		arg.SpeedAtMs,
 	)
 	return err
 }
 
 const upsertLinkSteadiness = `-- name: UpsertLinkSteadiness :exec
-INSERT INTO link_memory (player, network, steadiness, steadiness_at, said_at)
+INSERT INTO link_memory (player, network, steadiness, steadiness_at_ms, said_at_ms)
 VALUES (?1, ?2, ?3, ?4,
   ?4)
 ON CONFLICT (player, network) DO UPDATE SET steadiness = excluded.steadiness,
-  steadiness_at = excluded.steadiness_at, said_at = max(link_memory.said_at, excluded.said_at)
-WHERE (link_memory.steadiness, link_memory.steadiness_at)
-  IS NOT (excluded.steadiness, excluded.steadiness_at)
+  steadiness_at_ms = excluded.steadiness_at_ms, said_at_ms = max(link_memory.said_at_ms, excluded.said_at_ms)
+WHERE (link_memory.steadiness, link_memory.steadiness_at_ms)
+  IS NOT (excluded.steadiness, excluded.steadiness_at_ms)
 `
 
 type UpsertLinkSteadinessParams struct {
-	Player       string
-	Network      string
-	Steadiness   *int64
-	SteadinessAt *int64
+	Player         string
+	Network        string
+	Steadiness     *int64
+	SteadinessAtMs *int64
 }
 
 // A player's steadiness level on a network, in place of the last.
@@ -111,7 +111,7 @@ func (q *Queries) UpsertLinkSteadiness(ctx context.Context, arg UpsertLinkSteadi
 		arg.Player,
 		arg.Network,
 		arg.Steadiness,
-		arg.SteadinessAt,
+		arg.SteadinessAtMs,
 	)
 	return err
 }

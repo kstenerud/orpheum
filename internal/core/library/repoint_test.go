@@ -34,7 +34,8 @@ func TestRepoint_AMovedFileIsUnconfirmedAndKeepsItsIdentification(t *testing.T) 
 		t.Fatal(err)
 	}
 	path := world.database.Path()
-	found := storetest.QueryRaw(t, path, "SELECT found_at, found_file_modified_at FROM item WHERE id = "+itoa(titleID))
+	found := storetest.QueryRaw(t, path,
+		"SELECT found_at_ms, found_file_modified_at_ms FROM item WHERE id = "+itoa(titleID))
 	nodes := &fakeNodes{id: world.nodeID, roots: []string{"/media"}}
 	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
 	admin.ListFoldersThrough(readableFolders())
@@ -43,10 +44,11 @@ func TestRepoint_AMovedFileIsUnconfirmedAndKeepsItsIdentification(t *testing.T) 
 	}
 	const moved = "/media/moved/Arkon (1979)/Arkon.mkv"
 	checks := []struct{ what, query, want string }{
-		{"the place", "SELECT path, modified_at, is_unconfirmed FROM place", moved + "|1|1"},
+		{"the place", "SELECT path, modified_at_ms, is_unconfirmed FROM place", moved + "|1|1"},
 		{"the path identified from", "SELECT identified_from_path FROM file_filing", moved},
 		{
-			"the film's found time", "SELECT found_at, found_file_modified_at FROM item WHERE id = " + itoa(titleID),
+			"the film's found time",
+			"SELECT found_at_ms, found_file_modified_at_ms FROM item WHERE id = " + itoa(titleID),
 			found[0],
 		},
 	}
@@ -111,10 +113,13 @@ func TestRepoint_MovesEveryPlaceLiveAndRemovedAndForgetsTheOldFoldersState(t *te
 		{"places left at the old folder", "SELECT count(*) FROM place WHERE path LIKE '/media/films%'", "0"},
 		{
 			"the removed place",
-			"SELECT count(*) FROM place WHERE removed_at IS NOT NULL AND path = '/media/new/a/b.mkv'", "1",
+			"SELECT count(*) FROM place WHERE removed_at_ms IS NOT NULL AND path = '/media/new/a/b.mkv'", "1",
 		},
-		{"the live place", "SELECT count(*) FROM place WHERE removed_at IS NULL AND path = '/media/new/a/a.mkv'", "1"},
-		{"Films' folder", "SELECT root_path FROM library_root", "/media/new"},
+		{
+			"the live place", "SELECT count(*) FROM place WHERE removed_at_ms IS NULL AND path = '/media/new/a/a.mkv'",
+			"1",
+		},
+		{"Films' folder", "SELECT node_path FROM library_root", "/media/new"},
 		{"the old folder's state", "SELECT count(*) FROM root_state WHERE root_path = '" + root + "'", "0"},
 		{"the old folder's last scan", "SELECT count(*) FROM root_scan WHERE root_path = '" + root + "'", "0"},
 	}
@@ -264,7 +269,7 @@ func TestRepoint_AFolderMovedToAnotherNodeForgetsWhereOnDiskItsFilesWere(t *test
 			"places that kept a device or inode",
 			"SELECT count(*) FROM place WHERE filesystem_device IS NOT NULL OR inode IS NOT NULL", "0",
 		},
-		{"Films' folder", "SELECT node_id || ':' || root_path FROM library_root", itoa(otherID) + ":/srv/films"},
+		{"Films' folder", "SELECT node_id || ':' || node_path FROM library_root", itoa(otherID) + ":/srv/films"},
 	}
 	for _, check := range checks {
 		if got := storetest.QueryRaw(t, path, check.query); !slices.Equal(got, []string{check.want}) {

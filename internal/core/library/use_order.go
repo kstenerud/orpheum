@@ -44,8 +44,8 @@ func FilesByUse(ctx context.Context, database *store.Database, config IntSetting
 	partwayAt := map[int64]int64{}
 	for _, position := range positions {
 		end := credits.EndOf(position.FileID, position.DurationMs, position.IsTitleWatched == 1)
-		if thresholds.ResumeAtMs(position.PositionMs, position.PositionReadAt, position.MarkedAt, end) > 0 {
-			partwayAt[position.FileID] = max(partwayAt[position.FileID], position.PositionReadAt)
+		if thresholds.ResumeAtMs(position.PositionMs, position.PositionReadAtMs, position.MarkedAtMs, end) > 0 {
+			partwayAt[position.FileID] = max(partwayAt[position.FileID], position.PositionReadAtMs)
 		}
 	}
 	var partway, rest []int64

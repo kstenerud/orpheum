@@ -42,13 +42,13 @@ func (service *Service) Devices(ctx context.Context, userID int64) ([]Device, er
 	}
 	devices := make([]Device, 0, len(rows))
 	for _, row := range rows {
-		lastUsedAt := row.LastUsedAt
+		lastUsedAt := row.LastUsedAtMs
 		if remembered, ok := service.uses.latestOfDevice(row.ID); ok && remembered > lastUsedAt {
 			lastUsedAt = remembered // a use not yet written (FlushSessionUses)
 		}
 		devices = append(devices, Device{
 			ID: row.ID, Name: row.Name, Platform: row.Platform,
-			AddedAt:    time.UnixMilli(row.AddedAt),
+			AddedAt:    time.UnixMilli(row.AddedAtMs),
 			LastUsedAt: time.UnixMilli(lastUsedAt), IsSignedIn: row.IsSignedIn == 1, IsByCode: row.IsByCode == 1,
 			SoundOffsetMs: row.SoundOffsetMs,
 		})
@@ -94,7 +94,7 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 	var sessionsEnded [][]byte
 	err := service.onOwnDevice(ctx, userID, deviceID, func(queries *sqlcgen.Queries) error {
 		ended, err := queries.RevokeCredentialsOfDevice(ctx, sqlcgen.RevokeCredentialsOfDeviceParams{
-			RevokedAt: &now, DeviceID: &deviceID,
+			RevokedAtMs: &now, DeviceID: &deviceID,
 		})
 		if err != nil {
 			return fmt.Errorf("end the device's sessions: %w", err)
@@ -109,7 +109,7 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 				return forgetErr
 			}
 		}
-		return queries.RemoveDevice(ctx, sqlcgen.RemoveDeviceParams{RemovedAt: &now, ID: deviceID})
+		return queries.RemoveDevice(ctx, sqlcgen.RemoveDeviceParams{RemovedAtMs: &now, ID: deviceID})
 	})
 	if err != nil {
 		return 0, err
@@ -149,7 +149,7 @@ func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keep
 		var revokeErr error
 		sessionsEnded, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
 			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-				RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
+				RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID,
 				KeepSecretSha256: tokenHash(keepToken),
 			})
 		return revokeErr

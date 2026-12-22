@@ -32,7 +32,7 @@ func (service *Service) ResumePositionMs(ctx context.Context, userID, fileID, du
 	if err != nil {
 		return 0, err
 	}
-	return thresholds.ResumeAtMs(stored.PositionMs, stored.PositionReadAt, stored.MarkedAt,
+	return thresholds.ResumeAtMs(stored.PositionMs, stored.PositionReadAtMs, stored.MarkedAtMs,
 		credits.EndOf(fileID, durationMs, stored.IsTitleWatched == 1)), nil
 }
 

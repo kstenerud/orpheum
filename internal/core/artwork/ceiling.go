@@ -227,7 +227,7 @@ func (service *Service) Sweep(ctx context.Context) (Pressure, error) {
 	for _, row := range rows {
 		key := hex.EncodeToString(row.SourceSha256)
 		shownBySourceSha256[key] = shown{isLive: row.IsLive == 1, isListed: row.IsListed == 1}
-		goneAtBySourceSha256[key] = row.GoneAt
+		goneAtBySourceSha256[key] = row.GoneAtMs
 	}
 	if err := service.keepUnownedUntilTheirTime(ctx, shownBySourceSha256); err != nil {
 		return Pressure{}, err

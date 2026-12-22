@@ -564,9 +564,9 @@ func TestRescan_WhatAPersonWatchedSurvivesAChangedMatch(t *testing.T) {
 	file := lib.titlesByPath()[crowdFile]
 	person := storetest.InsertUser(t, lib.database, "alice", "user")
 	storetest.ExecRaw(t, lib.database.Path(),
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, position_read_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms, position_read_at_ms)
 		 VALUES (`+strconv.FormatInt(person, 10)+`, `+strconv.FormatInt(file.ID, 10)+`, 600000, 1, 1, 1)`,
-		`INSERT INTO play_span (user_id, file_id, from_position_ms, to_position_ms, started_at, ended_at)
+		`INSERT INTO play_span (user_id, file_id, from_position_ms, to_position_ms, started_at_ms, ended_at_ms)
 		 VALUES (`+strconv.FormatInt(person, 10)+`, `+strconv.FormatInt(file.ID, 10)+`, 0, 600000, 1, 2)`)
 	rescan := lib.rescanning()
 	rescan.library()

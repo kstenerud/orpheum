@@ -322,7 +322,7 @@ func (admin *Admin) planRepoint(
 func (plan *repointPlan) takePlaces(places []sqlcgen.ListPlacesUnderRow) {
 	plan.places = places
 	for _, place := range places {
-		if place.RemovedAt == nil {
+		if place.RemovedAtMs == nil {
 			plan.preview.LivePlaceCount++
 		} else {
 			plan.preview.RemovedPlaceCount++
@@ -338,10 +338,10 @@ func (plan *repointPlan) takePlaces(places []sqlcgen.ListPlacesUnderRow) {
 // takeRoots takes the library folders, live and retired, at or under the folder that moves.
 func (plan *repointPlan) takeRoots(fromRoots []sqlcgen.ListRootsOfNodeWithRetiredRow) {
 	for _, root := range fromRoots {
-		if pathtree.IsAtOrUnder(root.RootPath, plan.from) {
+		if pathtree.IsAtOrUnder(root.NodePath, plan.from) {
 			plan.movedRoot = append(plan.movedRoot, MovedRoot{
-				LibraryID: root.LibraryID, LibraryName: root.LibraryName, Path: root.RootPath,
-				NewPath: plan.newRootPath(root.RootPath), IsLive: root.IsLive == 1,
+				LibraryID: root.LibraryID, LibraryName: root.LibraryName, Path: root.NodePath,
+				NewPath: plan.newRootPath(root.NodePath), IsLive: root.IsLive == 1,
 			})
 		}
 	}
@@ -373,8 +373,8 @@ func (plan *repointPlan) findConflicts(
 		}
 	}
 	for _, root := range toRoots {
-		if pathtree.IsAtOrUnder(root.RootPath, plan.to) && !plan.isMoving(plan.toNode, root.RootPath) {
-			conflicts = append(conflicts, root.RootPath)
+		if pathtree.IsAtOrUnder(root.NodePath, plan.to) && !plan.isMoving(plan.toNode, root.NodePath) {
+			conflicts = append(conflicts, root.NodePath)
 		}
 	}
 	plan.preview.ConflictCount = len(conflicts)
@@ -411,11 +411,11 @@ func (plan *repointPlan) placeRoots(
 			continue
 		}
 		placed := placedRoot{
-			libraryID: root.LibraryID, libraryName: root.LibraryName, nodeID: plan.fromNode, path: root.RootPath,
+			libraryID: root.LibraryID, libraryName: root.LibraryName, nodeID: plan.fromNode, path: root.NodePath,
 		}
 		beforeRoots = append(beforeRoots, placed)
-		if plan.isMoving(plan.fromNode, root.RootPath) {
-			placed.nodeID, placed.path = plan.toNode, plan.newRootPath(root.RootPath)
+		if plan.isMoving(plan.fromNode, root.NodePath) {
+			placed.nodeID, placed.path = plan.toNode, plan.newRootPath(root.NodePath)
 		}
 		afterRoots = append(afterRoots, placed)
 	}
@@ -423,7 +423,7 @@ func (plan *repointPlan) placeRoots(
 		for _, root := range toRoots {
 			if root.IsLive == 1 {
 				afterRoots = append(afterRoots, placedRoot{
-					libraryID: root.LibraryID, libraryName: root.LibraryName, nodeID: plan.toNode, path: root.RootPath,
+					libraryID: root.LibraryID, libraryName: root.LibraryName, nodeID: plan.toNode, path: root.NodePath,
 				})
 			}
 		}
@@ -442,7 +442,7 @@ func (plan *repointPlan) countLibraryChanges(beforeRoots, afterRoots []placedRoo
 		return changes[root.libraryID]
 	}
 	for _, place := range plan.places {
-		if place.RemovedAt != nil {
+		if place.RemovedAtMs != nil {
 			continue
 		}
 		before := coveringLibraries(beforeRoots, plan.fromNode, place.ReportedPathRaw)

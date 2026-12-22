@@ -211,7 +211,7 @@ func TestNextUp_WatchedEpisodesShortOfCreditsFoundLaterLeaveTheSeriesInNextUp(t 
 		t.Fatalf("episodes 1 and 2 watched to 95%%: Home %q; want %q, episode 3", got, want)
 	}
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES
+		`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES
 		 (2, 'credits', 970, 1000, 'fingerprint', 0.9), (3, 'credits', 970, 1000, 'fingerprint', 0.9)`)
 	if got, want := harness.nextUpRow(t, user), "23:4 |"; got != want {
 		t.Errorf("their credits found to start at 97%%: Home %q; want %q, episode 3, and neither partway", got, want)

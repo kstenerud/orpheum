@@ -51,7 +51,7 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 			}
 			reset.IsCreated = true
 			_, insertErr := queries.InsertUser(ctx, sqlcgen.InsertUserParams{
-				Name: name, RoleID: admin.ID, PasswordHash: hash, CreatedAt: service.clock.Now().UnixMilli(),
+				Name: name, RoleID: admin.ID, PasswordHash: hash, CreatedAtMs: service.clock.Now().UnixMilli(),
 			})
 			return insertErr
 		}
@@ -93,6 +93,6 @@ func promote(
 		return nil, fmt.Errorf("set person %d's password: %w", userID, err)
 	}
 	return queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-		RevokedAt: &now, UserID: &userID,
+		RevokedAtMs: &now, UserID: &userID,
 	})
 }

@@ -137,7 +137,7 @@ func TestBrowse_OtherVideosRunEitherWay(t *testing.T) {
 	storetest.ExecRaw(t, harness.databasePath,
 		"INSERT INTO item_text (item_id, language, is_original, name, search_alternates) "+
 			"VALUES (43, 'und', 1, 'alpha', 'alpha')",
-		"INSERT INTO other_video (work_id, recorded_at, recorded_from, file_name, file_name_key) "+
+		"INSERT INTO other_video (work_id, recorded_at_ms, recorded_from, file_name, file_name_key) "+
 			"VALUES (43, -86400000, 'file', 'alpha.mp4', X'01')")
 	// Recorded in 1969, before every other, whichever way the list runs.
 	for path, want := range map[string]string{

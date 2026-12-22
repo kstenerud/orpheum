@@ -31,7 +31,7 @@ func (bench *bench) show(t *testing.T, kind, sourceSha256Hex string, removedAt i
 		removed = fmt.Sprint(removedAt)
 	}
 	storetest.ExecRaw(t, bench.database.Path(), fmt.Sprintf(
-		"INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, removed_at) "+
+		"INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, removed_at_ms) "+
 			"VALUES (%d, '%s', 'tmdb', '/%s.jpg', X'%s', %s)",
 		bench.itemID, kind, sourceSha256Hex[:4], sourceSha256Hex, removed))
 }
@@ -301,7 +301,7 @@ func TestSweep_AnUnownedFilesImagesAreKeptUntilItsTimeThenEvictable(t *testing.T
 	t.Parallel()
 	bench := newBench(t, fakeFetcher{})
 	bench.list(t)
-	storetest.ExecRaw(t, bench.database.Path(), "UPDATE library_root SET retired_at = 1")
+	storetest.ExecRaw(t, bench.database.Path(), "UPDATE library_root SET retired_at_ms = 1")
 	settingstest.Set(t, bench.settings, settings.ArtworkCacheCeilingGiB, "1")
 	poster := sourceSha256HexOf("a")
 	bench.show(t, library.ArtPoster, poster, 0)

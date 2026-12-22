@@ -20,9 +20,9 @@ func TestForgetTextFailures_ForgetsEveryFailureOfTheFilesAndKeepsWhatWasMade(t *
 	ofFile := `(SELECT payload_hash FROM file WHERE id = ` + strconv.FormatInt(bareVideoFileID, 10) + `)`
 	storetest.ExecRaw(t, path, `UPDATE subtitle_text SET ass = NULL, vtt = NULL, failure = 'it would not convert'
 		WHERE source_hash = X'`+hex.EncodeToString(fetched.SourceHash)+`'`)
-	storetest.ExecRaw(t, path, `INSERT INTO subtitle_text (source_hash, stream_index, failure, made_at)
+	storetest.ExecRaw(t, path, `INSERT INTO subtitle_text (source_hash, stream_index, failure, made_at_ms)
 		VALUES (`+ofFile+`, 2, 'ffmpeg exited 1', 1)`)
-	storetest.ExecRaw(t, path, `INSERT INTO subtitle_text (source_hash, stream_index, ass, vtt, made_at)
+	storetest.ExecRaw(t, path, `INSERT INTO subtitle_text (source_hash, stream_index, ass, vtt, made_at_ms)
 		VALUES (`+ofFile+`, 3, X'01', X'02', 1)`)
 	if err := bench.service.ForgetTextFailures(t.Context(), []int64{bareVideoFileID}); err != nil {
 		t.Fatal(err)

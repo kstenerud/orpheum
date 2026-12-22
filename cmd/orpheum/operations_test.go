@@ -161,7 +161,7 @@ func TestDoctor_ListsWhatShouldBeFixedAndChangesNothingAPersonChose(t *testing.T
 	config, path := startServerOnce(t)
 	database := filepath.Join(config.Instance.PersistentDir, "persistent.db")
 	storetest.ExecRaw(t, database,
-		"INSERT INTO setting (key, value_json, set_at) VALUES ('backup_age_warn_h', '24', 1)")
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('backup_age_warn_h', '24', 1)")
 	fullConfig := config.Instance.fullConfigPath()
 	text := strings.Replace(string(readFile(t, fullConfig)),
 		"shutdown_grace_seconds = 10\n", "shutdwn_grace_seconds = 5\n", 1)

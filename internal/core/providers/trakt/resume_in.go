@@ -117,7 +117,7 @@ func takeResumePoints(
 		}
 		sentAt := pause.PausedAt.UnixMilli()
 		if keepErr := queries.KeepTraktPauseSettled(ctx, sqlcgen.KeepTraktPauseSettledParams{
-			UserID: userID, WorkID: title, SentTraktAt: &sentAt,
+			UserID: userID, WorkID: title, SentTraktAtMs: &sentAt,
 		}); keepErr != nil {
 			return 0, fmt.Errorf("keep Trakt's time of the pause sent of title %d: %w", title, keepErr)
 		}
@@ -151,7 +151,7 @@ func takeResumePoints(
 		// position played here since nor is watched again as of that read.
 		takenAt := latest[title].PausedAt.UnixMilli()
 		if keepErr := queries.KeepTraktPauseSettled(ctx, sqlcgen.KeepTraktPauseSettledParams{
-			UserID: userID, WorkID: title, SentTraktAt: &takenAt,
+			UserID: userID, WorkID: title, SentTraktAtMs: &takenAt,
 		}); keepErr != nil {
 			return 0, fmt.Errorf("keep Trakt's time of the pause taken of title %d: %w", title, keepErr)
 		}
@@ -189,13 +189,13 @@ func resumePoint(files []sqlcgen.ListTraktResumeFilesRow, pause Pause) (playback
 	var into *sqlcgen.ListTraktResumeFilesRow
 	for index := range files {
 		file := &files[index]
-		if pause.PausedAt.UnixMilli() <= file.SentTraktAt {
+		if pause.PausedAt.UnixMilli() <= file.SentTraktAtMs {
 			return playback.TraktResume{}, false
 		}
 		if file.DurationMs <= 0 || file.TitleCount != 1 || file.PartCount != 1 {
 			continue
 		}
-		if into == nil || file.PositionReadAt > into.PositionReadAt {
+		if into == nil || file.PositionReadAtMs > into.PositionReadAtMs {
 			into = file
 		}
 	}

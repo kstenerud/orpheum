@@ -36,10 +36,12 @@ func bugreportInstance(t *testing.T, logFile string) (Config, string) {
 	}
 	seedPersistentDatabase(t, config)
 	storetest.ExecRaw(t, filepath.Join(config.Instance.PersistentDir, "persistent.db"),
-		`INSERT INTO user (name, role_id, created_at) VALUES ('danielle', 1, 1)`,
-		`INSERT INTO node (name, enrolled_at) VALUES ('garagebox', 1)`,
-		`INSERT INTO node_folder (node_id, path) VALUES ((SELECT id FROM node WHERE name = 'garagebox'), '/srv/attic')`,
-		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at)
+		`INSERT INTO user (name, role_id, created_at_ms) VALUES ('danielle', 1, 1)`,
+		`INSERT INTO node (name, enrolled_at_ms) VALUES ('garagebox', 1)`,
+		`INSERT INTO node_folder (node_id, node_path) VALUES ((SELECT id FROM node WHERE name = 'garagebox'),
+			'/srv/attic')`,
+		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable,
+			created_at_ms)
 		 VALUES ('grandmas shelf', 'movie', 'tmdb', 'manual', 6, 0, 1)`)
 	return config, configPath
 }

@@ -25,7 +25,7 @@ func settingValue(ctx context.Context, t *testing.T, queries *sqlcgen.Queries) s
 func setSetting(ctx context.Context, t *testing.T, database *Database, value string) {
 	t.Helper()
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "probe", ValueJSON: value, SetAt: 1})
+		return queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{Key: "probe", ValueJSON: value, SetAtMs: 1})
 	})
 	if err != nil {
 		t.Fatalf("Write: %v", err)

@@ -12,7 +12,7 @@ FROM library_place
 JOIN library ON library.id = library_place.library_id
 WHERE library_place.file_id IN (
   SELECT place.file_id FROM place
-  WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
+  WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL
     AND place.reported_path_raw > CAST(sqlc.arg(after) AS BLOB)
     AND place.reported_path_raw < CAST(sqlc.arg(before) AS BLOB))
 ORDER BY library_place.file_id, library_place.library_id;
@@ -29,7 +29,7 @@ FROM place
 CROSS JOIN version_library ON version_library.place_id = place.id
 CROSS JOIN version ON version.id = version_library.version_id
 CROSS JOIN "work" ON "work".id = version.work_id AND "work".kind IN ('movie', 'episode')
-WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
+WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(sqlc.arg(after) AS BLOB)
   AND place.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
   AND NOT (place.reported_path_raw > CAST(sqlc.arg(but_after) AS BLOB)

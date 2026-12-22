@@ -220,13 +220,13 @@ func TestSystem_SaysSinceWhenEachRootAndDiskHasBeenOffline(t *testing.T) {
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 9000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'unread')`,
 		`INSERT INTO root_mount (node_id, root_path, mount_path, filesystem_device, is_present)
 		 VALUES (1, '/media', '/media/disk1', 21, 0)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media/disk1', '/media', 3000, 'missing')`)
 	got := harness.do(t, http.MethodGet, "/system", admin, nil)
 	var system api.SystemOutput
@@ -474,7 +474,7 @@ func TestSystem_NamesAsManyOfAHeldBackScansRemovalsAsTheSettingSays(t *testing.T
 	admin := harness.createAdminAndSignIn(t)
 	harness.shelveFilms(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, withheld_scan_started_at,
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms,
 		 withheld_reason) VALUES (1, '/media', 'withheld', 9000, 5000, 'the scan would remove 3 of 5 files')`)
 	harness.setSetting(t, string(settings.ScanWithheldRemovalsNamed), "2")
 	got := harness.do(t, http.MethodGet, "/system", admin, nil)
@@ -504,7 +504,7 @@ func TestSystem_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead(t *testing
 		ID: 5, LibraryID: 1, NodeID: 1, Path: "/media/Locked/Inside.mkv", Filing: "listed",
 	})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, withheld_scan_started_at,
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms,
 		 withheld_reason) VALUES (1, '/media', 'withheld', 9000, 5000, 'the scan would remove 3 of 5 files')`)
 	got := harness.do(t, http.MethodGet, "/system", admin, nil)
 	var system api.SystemOutput

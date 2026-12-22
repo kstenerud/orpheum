@@ -19,7 +19,7 @@ func setPreference(t *testing.T, database *store.Database, userID int64) {
 	t.Helper()
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.SetPreference(t.Context(), sqlcgen.SetPreferenceParams{
-			UserID: userID, Scope: "user", Axis: "dialogue_boost", ValueJSON: "true", SetAt: 1,
+			UserID: userID, Scope: "user", Axis: "dialogue_boost", ValueJSON: "true", SetAtMs: 1,
 		})
 	})
 	if err != nil {
@@ -123,7 +123,7 @@ func TestRemoveUser_LeavesNothingOfTheirsButANamelessRow(t *testing.T) {
 	phoneAndTelevision(t, fixture.service, partner)
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
 		"UPDATE user SET admin_note = 'my sister' WHERE id = %d", partner),
-		fmt.Sprintf("INSERT INTO realm_key (user_id, master_realm, key, made_at) VALUES (%d, 'home', X'01', 1)",
+		fmt.Sprintf("INSERT INTO realm_key (user_id, master_realm, key, made_at_ms) VALUES (%d, 'home', X'01', 1)",
 			partner))
 	if err := fixture.service.RemoveUser(ctx, owner, partner); err != nil {
 		t.Fatal(err)
@@ -132,7 +132,7 @@ func TestRemoveUser_LeavesNothingOfTheirsButANamelessRow(t *testing.T) {
 	left := map[string][]string{
 		"their row": storetest.QueryRaw(t, path, fmt.Sprintf(
 			"SELECT name || '|' || coalesce(hex(password_hash), '') || '|' || coalesce(admin_note, '') FROM user "+
-				"WHERE id = %d AND removed_at IS NOT NULL", partner)),
+				"WHERE id = %d AND removed_at_ms IS NOT NULL", partner)),
 		"credentials": storetest.QueryRaw(t, path,
 			fmt.Sprintf(`SELECT count(*) FROM "grant" WHERE user_id = %d`, partner)),
 		"devices": storetest.QueryRaw(t, path, fmt.Sprintf("SELECT count(*) FROM device WHERE user_id = %d", partner)),

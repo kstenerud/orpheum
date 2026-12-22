@@ -55,7 +55,7 @@ func TestIngest_AVideoWhoseFirstReadFailsIsReadAgain(t *testing.T) {
 func (world *harness) wantKeptWithItsFailure(fileID int64, want string) {
 	world.t.Helper()
 	got := storetest.QueryRaw(world.t, world.database.Path(),
-		"SELECT place.filing, coalesce(place.read_failure, ''), coalesce(file_filing.library_kind, '') "+
+		"SELECT place.read_outcome, coalesce(place.read_failure, ''), coalesce(file_filing.library_kind, '') "+
 			"FROM place LEFT JOIN file_filing ON file_filing.file_id = place.file_id WHERE place.id = "+itoa(fileID))
 	if !slices.Equal(got, []string{want}) {
 		world.t.Errorf("the file whose read failed = %v; want %v: kept as filed, with its failure", got, want)

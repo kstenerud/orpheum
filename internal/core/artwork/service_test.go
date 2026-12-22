@@ -197,7 +197,7 @@ func newBench(t *testing.T, images fakeFetcher) *bench {
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var err error
 		itemID, err = queries.InsertItem(t.Context(), sqlcgen.InsertItemParams{
-			Kind: "movie", AddedAt: 1, IdentificationState: ptr.NilIfZero("identified"),
+			Kind: "movie", AddedAtMs: 1, IdentificationState: ptr.NilIfZero("identified"),
 		})
 		return err
 	})
@@ -243,7 +243,7 @@ func (bench *bench) becomeSeries(t *testing.T) {
 	t.Helper()
 	err := bench.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		id, err := queries.InsertItem(t.Context(), sqlcgen.InsertItemParams{
-			Kind: "series", AddedAt: 1, IdentificationState: ptr.NilIfZero("identified"),
+			Kind: "series", AddedAtMs: 1, IdentificationState: ptr.NilIfZero("identified"),
 		})
 		if err == nil {
 			err = queries.InsertSequence(t.Context(), sqlcgen.InsertSequenceParams{ID: id, CreatedBy: "scanner"})

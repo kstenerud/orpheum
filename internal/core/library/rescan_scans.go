@@ -40,7 +40,7 @@ func (admin *Admin) ScanWork(ctx context.Context, libraryID, itemID int64, isDis
 	}
 	asked := 0
 	for _, root := range roots {
-		scope, readAgain, holdsAny := filesUnder(root.NodeID, root.RootPath, places)
+		scope, readAgain, holdsAny := filesUnder(root.NodeID, root.NodePath, places)
 		nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, root.NodeName)
 		if !holdsAny || !connected || nodeID != root.NodeID {
 			continue
@@ -49,7 +49,7 @@ func (admin *Admin) ScanWork(ctx context.Context, libraryID, itemID int64, isDis
 		if isDiscarding {
 			request = admin.scans.RequestDiscarding
 		}
-		err := request(ctx, nodeID, root.RootPath, scope, readAgain, jobs.PriorityPersonsRequest)
+		err := request(ctx, nodeID, root.NodePath, scope, readAgain, jobs.PriorityPersonsRequest)
 		if err != nil {
 			return asked, err
 		}
@@ -95,7 +95,7 @@ func (admin *Admin) IsScanning(ctx context.Context, libraryID int64) (bool, erro
 		return false, err
 	}
 	for _, root := range roots {
-		if _, isScanning := progress[ScanRoot{NodeID: root.NodeID, RootPath: root.RootPath}]; isScanning {
+		if _, isScanning := progress[ScanRoot{NodeID: root.NodeID, RootPath: root.NodePath}]; isScanning {
 			return true, nil
 		}
 	}

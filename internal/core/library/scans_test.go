@@ -521,7 +521,7 @@ func TestScans_AHellosScanOfAnUnavailableRootGoesFirst(t *testing.T) {
 		bench := newScanBench(t)
 		if tc.place != "" {
 			storetest.ExecRaw(t, bench.database.Path(), fmt.Sprintf(`INSERT INTO unavailable_place
-				(node_id, path, root_path, since, cause) VALUES (%d, '%s', '%s', 1, 'missing')`,
+				(node_id, path, root_path, unavailable_since_at_ms, cause) VALUES (%d, '%s', '%s', 1, 'missing')`,
 				bench.nodeID, tc.place, root))
 		}
 		if err := bench.scans.RequestOnHello(t.Context(), bench.nodeID, root); err != nil {

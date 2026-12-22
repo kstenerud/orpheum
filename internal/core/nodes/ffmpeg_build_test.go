@@ -57,7 +57,7 @@ func newFFmpegBench(t *testing.T) ffmpegBench {
 	storetest.ExecRaw(t, bench.database.Path(),
 		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: nas, Path: "/m/a.mkv"}),
 		rowstest.File(rowstest.FileSpec{ID: 12, NodeID: nas, Path: "/m/b.mkv"}),
-		rowstest.File(rowstest.FileSpec{ID: 13, NodeID: nas, Path: "/m/c.mkv", RemovedAt: 5}),
+		rowstest.File(rowstest.FileSpec{ID: 13, NodeID: nas, Path: "/m/c.mkv", RemovedAtMs: 5}),
 		rowstest.File(rowstest.FileSpec{ID: 21, NodeID: attic, Path: "/m/d.mkv"}))
 	if bench.forgotten.inWrite != nil || bench.forgotten.subtitles != nil || bench.forgotten.sweeps != 0 {
 		t.Fatalf("the nodes' first hellos forgot %+v; want nothing", *bench.forgotten)

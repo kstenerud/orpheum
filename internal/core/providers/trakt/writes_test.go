@@ -52,7 +52,7 @@ func (fixture linksFixture) references(t *testing.T) []string {
 	t.Helper()
 	return storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`SELECT coalesce(trakt_history_id, '-') FROM live_work_play WHERE user_id = %d AND work_id = %d
-		 ORDER BY played_at, id`, person, film))
+		 ORDER BY played_at_ms, id`, person, film))
 }
 
 // waiting is how many writes wait in the queue to Trakt.

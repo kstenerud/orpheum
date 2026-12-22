@@ -75,7 +75,7 @@ func newPullPass(row sqlcgen.ListTraktLinksToReadRow, read Activities, mark stri
 	isLibraryMoved := hasKept && (row.ReadMark == nil || *row.ReadMark != mark)
 	isMatcherStale := hasKept && (row.ReadMark == nil || matcherOf(*row.ReadMark) != matcherOf(mark))
 	return &pullPass{
-		userID: row.UserID, linkedAt: row.LinkedAt, read: read, hasKept: hasKept, mark: mark,
+		userID: row.UserID, linkedAt: row.LinkedAtMs, read: read, hasKept: hasKept, mark: mark,
 		isMatcherStale: isMatcherStale, isLibraryMoved: isLibraryMoved,
 		needsList: !hasKept || isLibraryMoved || kept.FilmsWatched != read.FilmsWatched ||
 			kept.EpisodesWatched != read.EpisodesWatched,
@@ -95,7 +95,7 @@ func matcherOf(mark string) string {
 // was sent, for Trakt's time of it (D622 settled list): no last activities are asked for it.
 func newReadBackPass(row sqlcgen.ListTraktLinksToReadRow) *pullPass {
 	return &pullPass{
-		userID: row.UserID, linkedAt: row.LinkedAt, needsPauses: true, isReadBack: true,
+		userID: row.UserID, linkedAt: row.LinkedAtMs, needsPauses: true, isReadBack: true,
 		pausePage: 1, seenPaused: map[int64]bool{},
 	}
 }

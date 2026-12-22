@@ -87,7 +87,7 @@ func (service *Service) retireLost(ctx context.Context, sourceSha256Hexes ...str
 				return fmt.Errorf("art %q is named by no hash: %w", sourceSha256Hex, err)
 			}
 			retired, err := queries.RetireArtworkOfLostImage(ctx, sqlcgen.RetireArtworkOfLostImageParams{
-				RemovedAt: &now, SourceSha256: sourceSha256,
+				RemovedAtMs: &now, SourceSha256: sourceSha256,
 			})
 			if err != nil {
 				return fmt.Errorf("retire the records of art %s: %w", sourceSha256Hex, err)

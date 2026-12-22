@@ -91,15 +91,15 @@ func (q *Queries) GetInvitationBySecret(ctx context.Context, secretSha256 []byte
 
 const insertInvitation = `-- name: InsertInvitation :one
 
-INSERT INTO invitation (role_id, admin_note, issued_at)
+INSERT INTO invitation (role_id, admin_note, issued_at_ms)
 VALUES (?1, ?2, ?3)
 RETURNING id
 `
 
 type InsertInvitationParams struct {
-	RoleID    int64
-	AdminNote string
-	IssuedAt  int64
+	RoleID     int64
+	AdminNote  string
+	IssuedAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -107,7 +107,7 @@ type InsertInvitationParams struct {
 // for, with one or more links, each a single-use grant; using any one makes the account and ends
 // the others (D318); the invitation then keeps the account it made, and the list drops it (D403).
 func (q *Queries) InsertInvitation(ctx context.Context, arg InsertInvitationParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, insertInvitation, arg.RoleID, arg.AdminNote, arg.IssuedAt)
+	row := q.db.QueryRowContext(ctx, insertInvitation, arg.RoleID, arg.AdminNote, arg.IssuedAtMs)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -149,38 +149,38 @@ func (q *Queries) IsUsedInvitationLink(ctx context.Context, secretSha256 []byte)
 }
 
 const listInvitations = `-- name: ListInvitations :many
-SELECT invitation.id, invitation.admin_note, role.name AS role_name, invitation.issued_at,
+SELECT invitation.id, invitation.admin_note, role.name AS role_name, invitation.issued_at_ms,
   CAST((SELECT count(*) FROM invitation_link
         CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
         WHERE invitation_link.invitation_id = invitation.id AND "grant".kind = 'issued_secret'
-          AND "grant".revoked_at IS NULL AND "grant".expires_at > ?1) AS INTEGER) AS live_links,
-  CAST((SELECT coalesce(max("grant".expires_at), 0) FROM invitation_link
+          AND "grant".revoked_at_ms IS NULL AND "grant".expires_at_ms > ?1) AS INTEGER) AS live_links,
+  CAST((SELECT coalesce(max("grant".expires_at_ms), 0) FROM invitation_link
         CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
         WHERE invitation_link.invitation_id = invitation.id AND "grant".kind = 'issued_secret'
-          AND "grant".revoked_at IS NULL) AS INTEGER) AS last_expires_at
+          AND "grant".revoked_at_ms IS NULL) AS INTEGER) AS last_expires_at_ms
 FROM invitation
 JOIN role ON role.id = invitation.role_id
 WHERE invitation.made_user_id IS NULL
-  AND (invitation.issued_at, invitation.id)
+  AND (invitation.issued_at_ms, invitation.id)
     < (CAST(?2 AS INTEGER), CAST(?3 AS INTEGER))
-ORDER BY invitation.issued_at DESC, invitation.id DESC
+ORDER BY invitation.issued_at_ms DESC, invitation.id DESC
 LIMIT ?4
 `
 
 type ListInvitationsParams struct {
-	Now            *int64
-	BeforeIssuedAt int64
-	BeforeID       int64
-	MaxRows        int64
+	Now              *int64
+	BeforeIssuedAtMs int64
+	BeforeID         int64
+	MaxRows          int64
 }
 
 type ListInvitationsRow struct {
-	ID            int64
-	AdminNote     string
-	RoleName      string
-	IssuedAt      int64
-	LiveLinks     int64
-	LastExpiresAt int64
+	ID              int64
+	AdminNote       string
+	RoleName        string
+	IssuedAtMs      int64
+	LiveLinks       int64
+	LastExpiresAtMs int64
 }
 
 // Every invitation still waiting, newest first, for the admin's list: its links still live and when
@@ -191,7 +191,7 @@ type ListInvitationsRow struct {
 func (q *Queries) ListInvitations(ctx context.Context, arg ListInvitationsParams) ([]ListInvitationsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listInvitations,
 		arg.Now,
-		arg.BeforeIssuedAt,
+		arg.BeforeIssuedAtMs,
 		arg.BeforeID,
 		arg.MaxRows,
 	)
@@ -206,9 +206,9 @@ func (q *Queries) ListInvitations(ctx context.Context, arg ListInvitationsParams
 			&i.ID,
 			&i.AdminNote,
 			&i.RoleName,
-			&i.IssuedAt,
+			&i.IssuedAtMs,
 			&i.LiveLinks,
-			&i.LastExpiresAt,
+			&i.LastExpiresAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -224,19 +224,19 @@ func (q *Queries) ListInvitations(ctx context.Context, arg ListInvitationsParams
 }
 
 const listLiveInvitationLinks = `-- name: ListLiveInvitationLinks :many
-SELECT invitation_link.invitation_id, "grant".secret_sha256, "grant".expires_at, "grant".link_sealed
+SELECT invitation_link.invitation_id, "grant".secret_sha256, "grant".expires_at_ms, "grant".link_sealed
 FROM invitation
 CROSS JOIN invitation_link ON invitation_link.invitation_id = invitation.id
 CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
-WHERE invitation.made_user_id IS NULL AND "grant".kind = 'issued_secret' AND "grant".revoked_at IS NULL
-  AND "grant".expires_at > ?1
-ORDER BY invitation_link.invitation_id, "grant".issued_at, "grant".secret_sha256
+WHERE invitation.made_user_id IS NULL AND "grant".kind = 'issued_secret' AND "grant".revoked_at_ms IS NULL
+  AND "grant".expires_at_ms > ?1
+ORDER BY invitation_link.invitation_id, "grant".issued_at_ms, "grant".secret_sha256
 `
 
 type ListLiveInvitationLinksRow struct {
 	InvitationID int64
 	SecretSha256 []byte
-	ExpiresAt    *int64
+	ExpiresAtMs  *int64
 	LinkSealed   []byte
 }
 
@@ -256,7 +256,7 @@ func (q *Queries) ListLiveInvitationLinks(ctx context.Context, now *int64) ([]Li
 		if err := rows.Scan(
 			&i.InvitationID,
 			&i.SecretSha256,
-			&i.ExpiresAt,
+			&i.ExpiresAtMs,
 			&i.LinkSealed,
 		); err != nil {
 			return nil, err
@@ -273,48 +273,48 @@ func (q *Queries) ListLiveInvitationLinks(ctx context.Context, now *int64) ([]Li
 }
 
 const markInvitationMade = `-- name: MarkInvitationMade :exec
-UPDATE invitation SET made_user_id = ?1, made_at = ?2
+UPDATE invitation SET made_user_id = ?1, made_at_ms = ?2
 WHERE id = ?3 AND made_user_id IS NULL
 `
 
 type MarkInvitationMadeParams struct {
 	MadeUserID *int64
-	MadeAt     *int64
+	MadeAtMs   *int64
 	ID         int64
 }
 
 func (q *Queries) MarkInvitationMade(ctx context.Context, arg MarkInvitationMadeParams) error {
-	_, err := q.db.ExecContext(ctx, markInvitationMade, arg.MadeUserID, arg.MadeAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, markInvitationMade, arg.MadeUserID, arg.MadeAtMs, arg.ID)
 	return err
 }
 
 const revokeInvitationGrantsOfRole = `-- name: RevokeInvitationGrantsOfRole :exec
-UPDATE "grant" SET revoked_at = ?1, link_sealed = NULL
-WHERE revoked_at IS NULL AND kind = 'issued_secret'
+UPDATE "grant" SET revoked_at_ms = ?1, link_sealed = NULL
+WHERE revoked_at_ms IS NULL AND kind = 'issued_secret'
   AND secret_sha256 IN (SELECT invitation_link.secret_sha256 FROM invitation_link
                         JOIN invitation ON invitation.id = invitation_link.invitation_id
                         WHERE invitation.role_id = ?2)
 `
 
 type RevokeInvitationGrantsOfRoleParams struct {
-	RevokedAt *int64
-	RoleID    int64
+	RevokedAtMs *int64
+	RoleID      int64
 }
 
 // A role deleted withdraws the invitations into it, their sealed secrets forgotten.
 func (q *Queries) RevokeInvitationGrantsOfRole(ctx context.Context, arg RevokeInvitationGrantsOfRoleParams) error {
-	_, err := q.db.ExecContext(ctx, revokeInvitationGrantsOfRole, arg.RevokedAt, arg.RoleID)
+	_, err := q.db.ExecContext(ctx, revokeInvitationGrantsOfRole, arg.RevokedAtMs, arg.RoleID)
 	return err
 }
 
 const revokeInvitationLinks = `-- name: RevokeInvitationLinks :exec
-UPDATE "grant" SET revoked_at = ?1, link_sealed = NULL
-WHERE revoked_at IS NULL AND kind = 'issued_secret'
+UPDATE "grant" SET revoked_at_ms = ?1, link_sealed = NULL
+WHERE revoked_at_ms IS NULL AND kind = 'issued_secret'
   AND secret_sha256 IN (SELECT secret_sha256 FROM invitation_link WHERE invitation_id = ?2)
 `
 
 type RevokeInvitationLinksParams struct {
-	RevokedAt    *int64
+	RevokedAtMs  *int64
 	InvitationID int64
 }
 
@@ -322,6 +322,6 @@ type RevokeInvitationLinksParams struct {
 // it; a used one is its person's own link by now, kind 'link', and stays, sealed (discovery-core.md
 // K7).
 func (q *Queries) RevokeInvitationLinks(ctx context.Context, arg RevokeInvitationLinksParams) error {
-	_, err := q.db.ExecContext(ctx, revokeInvitationLinks, arg.RevokedAt, arg.InvitationID)
+	_, err := q.db.ExecContext(ctx, revokeInvitationLinks, arg.RevokedAtMs, arg.InvitationID)
 	return err
 }

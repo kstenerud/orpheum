@@ -63,7 +63,7 @@ func TestRevision_EachUpdateOfAnEditedRowRaisesIt(t *testing.T) {
 			return counted(queries.DemoteAdministrators(ctx))
 		}},
 		{"RemoveUser", userRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
-			return counted(queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAt: &removedAt, ID: 5}))
+			return counted(queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAtMs: &removedAt, ID: 5}))
 		}},
 		{"UpdateRole", roleRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return counted(0, queries.UpdateRole(ctx, sqlcgen.UpdateRoleParams{Name: "renamed", ID: 99}))
@@ -73,11 +73,11 @@ func TestRevision_EachUpdateOfAnEditedRowRaisesIt(t *testing.T) {
 				sqlcgen.SetLibraryChangeDetectionParams{ChangeDetection: "manual", ID: 2}))
 		}},
 		{"RemoveLibrary", libraryRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
-			return counted(queries.RemoveLibrary(ctx, sqlcgen.RemoveLibraryParams{RemovedAt: &removedAt, ID: 2}))
+			return counted(queries.RemoveLibrary(ctx, sqlcgen.RemoveLibraryParams{RemovedAtMs: &removedAt, ID: 2}))
 		}},
 		{"UpsertOverride", overrideRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return counted(0, queries.UpsertOverride(ctx, sqlcgen.UpsertOverrideParams{
-				ItemID: 1, Field: "title", OverrideValue: "Wings", SetByUserID: &userID, SetAt: 60,
+				ItemID: 1, Field: "title", OverrideValue: "Wings", SetByUserID: &userID, SetAtMs: 60,
 			}))
 		}},
 		{"ClearOverridesSetByRemovedUser", overrideRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
@@ -85,12 +85,12 @@ func TestRevision_EachUpdateOfAnEditedRowRaisesIt(t *testing.T) {
 		}},
 		{"UpsertSetting", settingRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return counted(0, queries.UpsertSetting(ctx, sqlcgen.UpsertSettingParams{
-				Key: "revision.test", ValueJSON: "2", SetByUserID: &userID, SetAt: 70, IsModified: 1,
+				Key: "revision.test", ValueJSON: "2", SetByUserID: &userID, SetAtMs: 70, IsModified: 1,
 			}))
 		}},
 		{"UpdateUnmodifiedSetting", settingRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return counted(queries.UpdateUnmodifiedSetting(ctx,
-				sqlcgen.UpdateUnmodifiedSettingParams{ValueJSON: "3", SetAt: 80, Key: "revision.test"}))
+				sqlcgen.UpdateUnmodifiedSettingParams{ValueJSON: "3", SetAtMs: 80, Key: "revision.test"}))
 		}},
 		{"ClearSettingsSetByRemovedUser", settingRevision, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return counted(0, queries.ClearSettingsSetByRemovedUser(ctx, &userID))
@@ -101,14 +101,14 @@ func TestRevision_EachUpdateOfAnEditedRowRaisesIt(t *testing.T) {
 			database := storetest.OpenMigrated(t)
 			storetest.ExecRaw(t, database.Path(),
 				"INSERT INTO role (id, name, capabilities) VALUES (99, 'admins', 'administer'), (98, 'den', '')",
-				"INSERT INTO user (id, name, role_id, created_at) VALUES (5, 'dan', 99, 1)",
+				"INSERT INTO user (id, name, role_id, created_at_ms) VALUES (5, 'dan', 99, 1)",
 				`INSERT INTO library (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable,
-				  created_at)
+				  created_at_ms)
 				 VALUES (2, 'Films', 'movie', 'tmdb', 'watch', 6, 0, 1)`,
-				"INSERT INTO item (id, kind, identification_state, added_at) VALUES (1, 'movie', 'identified', 1)",
-				`INSERT INTO field_override (item_id, field, override_value, origin, set_by_user_id, set_at)
+				"INSERT INTO item (id, kind, identification_state, added_at_ms) VALUES (1, 'movie', 'identified', 1)",
+				`INSERT INTO field_override (item_id, field, override_value, origin, set_by_user_id, set_at_ms)
 				 VALUES (1, 'title', 'Wing', 'typed', 5, 50)`,
-				`INSERT INTO setting (key, value_json, set_by_user_id, set_at, is_modified)
+				`INSERT INTO setting (key, value_json, set_by_user_id, set_at_ms, is_modified)
 				 VALUES ('revision.test', '1', 5, 60, 0)`)
 			ctx := t.Context()
 			change := func(queries *sqlcgen.Queries) error { return write.write(ctx, queries) }

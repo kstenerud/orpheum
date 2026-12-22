@@ -25,7 +25,7 @@ func (schedule *ScanSchedule) TakePaths(ctx context.Context, paths []string) (in
 	}
 	folders := make([]libraryFolder, 0, len(rows))
 	for _, row := range rows {
-		folders = append(folders, libraryFolder{nodeID: row.NodeID, path: row.RootPath})
+		folders = append(folders, libraryFolder{nodeID: row.NodeID, path: row.NodePath})
 	}
 	held := 0
 	asked := map[folderScope]bool{}

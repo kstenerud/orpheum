@@ -163,8 +163,8 @@ func TestScenario_S76_ADownNodeBlocksNoOtherNodesWork(t *testing.T) {
 	harness.shelveFilms(t)
 	harness.shelveAudioStreams(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO node (id, name, enrolled_at) VALUES (2, 'attic', 1)`,
-		`INSERT INTO library_root (library_id, node_id, root_path) VALUES (1, 2, '/attic')`)
+		`INSERT INTO node (id, name, enrolled_at_ms) VALUES (2, 'attic', 1)`,
+		`INSERT INTO library_root (library_id, node_id, node_path) VALUES (1, 2, '/attic')`)
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		ID: 10, LibraryID: 1, NodeID: 2, Path: "/attic/Film (2003).mp4", SizeBytes: 10,
 		PayloadHash: []byte{0x1a, 0x1b}, Filing: "listed",
@@ -220,9 +220,9 @@ func TestScenario_S76_ADownNodeBlocksNoOtherNodesWork(t *testing.T) {
 func (harness testHarness) missingMedia(t *testing.T) {
 	t.Helper()
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 5000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'unread')`)
 }
 
@@ -279,7 +279,7 @@ func (harness testHarness) watchedFilm2(t *testing.T) {
 	t.Helper()
 	harness.identifyFilm(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms)
 		 SELECT id, 2, 60000, 1, 1 FROM user`)
 }
 
@@ -341,9 +341,9 @@ func TestScenario_S22_ARetiredRootsFilesAreLeftToNoLibraryItsWorkIsCancelledAndI
 	harness.shelveAudioStreams(t)
 	harness.watchedFilm2(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 9000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'unread')`)
 	root := jobs.RootDestination(1, "/media")
 	harness.queueWork(t, []jobs.Request{

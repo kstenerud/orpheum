@@ -34,7 +34,7 @@ func TestContinueWatching_ARowCarriesItsKindAndThePictureItShowsWithNoPoster(t *
 	})
 	otherBackdrop, filmBackdrop := strings.Repeat("41", 32), strings.Repeat("51", 32)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at) VALUES
+		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at_ms) VALUES
 		 (40, 'still', 'frame', NULL, X'4040404040404040404040404040404040404040404040404040404040404040', 0, NULL),
 		 (40, 'backdrop', 'local', NULL, X'`+otherBackdrop+`', 0, NULL),
 		 (50, 'backdrop', 'tmdb', '/n.jpg', X'`+filmBackdrop+`', 0, NULL)`)
@@ -61,14 +61,14 @@ func TestContinueWatching_ARowCarriesItsKindAndThePictureItShowsWithNoPoster(t *
 		t.Errorf("the pilot's row = %+v; want kind episode, its series' poster and no still", episode)
 	}
 	// With no poster, its own nor its series', an episode is drawn as a film: its still above the mark.
-	storetest.ExecRaw(t, harness.databasePath, "UPDATE artwork SET removed_at = 6 WHERE item_id = 20")
+	storetest.ExecRaw(t, harness.databasePath, "UPDATE artwork SET removed_at_ms = 6 WHERE item_id = 20")
 	episode := byID()[21]
 	if episode.PosterSha256 != "" || episode.NoPosterStillSha256 != strings.Repeat("dd", 32) {
 		t.Errorf("the pilot's row with no poster = %+v; want its own still", episode)
 	}
 
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at) VALUES
+		`INSERT INTO artwork (item_id, kind, source, source_ref, source_sha256, is_chosen, removed_at_ms) VALUES
 		 (40, 'poster', 'local', NULL, X'`+strings.Repeat("42", 32)+`', 0, NULL),
 		 (50, 'poster', 'tmdb', '/p.jpg', X'`+strings.Repeat("52", 32)+`', 0, NULL)`)
 	rows = byID()

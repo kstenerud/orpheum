@@ -37,7 +37,7 @@ func CreateSystemLibrary(
 		}
 		id, err := queries.InsertLibrary(ctx, sqlcgen.InsertLibraryParams{
 			Name: systemLibraryName, Kind: LibraryKindOther, MetadataSource: "nfo", ChangeDetection: "manual",
-			CheckEveryHours: hours, CreatedAt: clockSource.Now().UnixMilli(),
+			CheckEveryHours: hours, CreatedAtMs: clockSource.Now().UnixMilli(),
 		})
 		if err != nil {
 			return fmt.Errorf("create the system library: %w", err)

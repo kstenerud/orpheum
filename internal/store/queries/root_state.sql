@@ -2,7 +2,7 @@
 -- Each root's last scan and what it found (D208, D41, D42).
 
 -- name: GetRootState :one
-SELECT filesystem_device, is_mount_point, last_scan_outcome, withheld_scan_started_at, withheld_reason, are_removals_approved
+SELECT filesystem_device, is_mount_point, last_scan_outcome, withheld_scan_started_at_ms, withheld_reason, are_removals_approved
 FROM root_state
 WHERE node_id = ? AND root_path = ?;
 
@@ -10,35 +10,35 @@ WHERE node_id = ? AND root_path = ?;
 -- A complete scan: its facts become the known-good ones later scans are compared against, and it was
 -- partial when it could not read somewhere or left something for later (D669 section 4). That the
 -- root is available again is its place's (ClearUnavailablePlace, D328).
-INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at,
+INSERT INTO root_state (node_id, root_path, filesystem_device, is_mount_point, last_scan_outcome, last_scan_at_ms,
   is_last_scan_partial)
-VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(filesystem_device), sqlc.arg(is_mount_point), 'complete', sqlc.arg(last_scan_at),
+VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(filesystem_device), sqlc.arg(is_mount_point), 'complete', sqlc.arg(last_scan_at_ms),
   sqlc.arg(is_last_scan_partial))
 ON CONFLICT (node_id, root_path) DO UPDATE SET
   filesystem_device = excluded.filesystem_device, is_mount_point = excluded.is_mount_point, last_scan_outcome = 'complete',
-  last_scan_at = excluded.last_scan_at, withheld_scan_started_at = NULL, withheld_reason = NULL, are_removals_approved = 0,
+  last_scan_at_ms = excluded.last_scan_at_ms, withheld_scan_started_at_ms = NULL, withheld_reason = NULL, are_removals_approved = 0,
   is_last_scan_partial = excluded.is_last_scan_partial
 -- Only when it changes something (D303, DL9).
 WHERE (root_state.filesystem_device, root_state.is_mount_point, root_state.last_scan_outcome,
-  root_state.last_scan_at, root_state.withheld_scan_started_at, root_state.withheld_reason,
+  root_state.last_scan_at_ms, root_state.withheld_scan_started_at_ms, root_state.withheld_reason,
   root_state.are_removals_approved, root_state.is_last_scan_partial)
-  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at, NULL, NULL, 0,
+  IS NOT (excluded.filesystem_device, excluded.is_mount_point, 'complete', excluded.last_scan_at_ms, NULL, NULL, 0,
     excluded.is_last_scan_partial);
 
 -- name: RecordRootNotComplete :exec
 -- A scan that could not read its root, or whose removals wait for the admin: the known-good
 -- facts stay as they were. Whether that makes the root unavailable is its place's (D328).
-INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, withheld_scan_started_at, withheld_reason)
-VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(last_scan_outcome), sqlc.arg(last_scan_at), sqlc.arg(withheld_scan_started_at),
+INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms, withheld_reason)
+VALUES (sqlc.arg(node_id), sqlc.arg(root_path), sqlc.arg(last_scan_outcome), sqlc.arg(last_scan_at_ms), sqlc.arg(withheld_scan_started_at_ms),
   sqlc.arg(withheld_reason))
 ON CONFLICT (node_id, root_path) DO UPDATE SET
-  last_scan_outcome = excluded.last_scan_outcome, last_scan_at = excluded.last_scan_at,
-  withheld_scan_started_at = excluded.withheld_scan_started_at, withheld_reason = excluded.withheld_reason,
+  last_scan_outcome = excluded.last_scan_outcome, last_scan_at_ms = excluded.last_scan_at_ms,
+  withheld_scan_started_at_ms = excluded.withheld_scan_started_at_ms, withheld_reason = excluded.withheld_reason,
   is_last_scan_partial = 0
 -- Only when it changes something (D303, DL9).
-WHERE (root_state.last_scan_outcome, root_state.last_scan_at, root_state.withheld_scan_started_at,
+WHERE (root_state.last_scan_outcome, root_state.last_scan_at_ms, root_state.withheld_scan_started_at_ms,
   root_state.withheld_reason, root_state.is_last_scan_partial)
-  IS NOT (excluded.last_scan_outcome, excluded.last_scan_at, excluded.withheld_scan_started_at,
+  IS NOT (excluded.last_scan_outcome, excluded.last_scan_at_ms, excluded.withheld_scan_started_at_ms,
     excluded.withheld_reason, 0);
 
 -- name: ListRootMounts :many
@@ -84,11 +84,11 @@ WHERE node_id = sqlc.arg(node_id) AND mount_path = sqlc.arg(mount_path);
 -- the admin, with why and since when: what the System page says waits (D208 section 3, D277
 -- section 2).
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, library_root.node_id,
-  library_root.root_path, root_state.withheld_reason,
-  CAST(root_state.withheld_scan_started_at AS INTEGER) AS withheld_scan_started_at
+  library_root.node_path, root_state.withheld_reason,
+  CAST(root_state.withheld_scan_started_at_ms AS INTEGER) AS withheld_scan_started_at_ms
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-JOIN node ON node.id = library_root.node_id AND node.removed_at IS NULL
-JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = library_root.root_path
-WHERE library_root.retired_at IS NULL AND root_state.last_scan_outcome = 'withheld'
-ORDER BY root_state.withheld_scan_started_at, library.id, library_root.root_path;
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+JOIN node ON node.id = library_root.node_id AND node.removed_at_ms IS NULL
+JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = library_root.node_path
+WHERE library_root.retired_at_ms IS NULL AND root_state.last_scan_outcome = 'withheld'
+ORDER BY root_state.withheld_scan_started_at_ms, library.id, library_root.node_path;

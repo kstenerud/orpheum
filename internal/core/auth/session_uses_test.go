@@ -21,10 +21,10 @@ func storedLastUse(t *testing.T, database *store.Database, token string) int64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.LastUsedAt == nil {
+	if state.LastUsedAtMs == nil {
 		return 0
 	}
-	return *state.LastUsedAt
+	return *state.LastUsedAtMs
 }
 
 // A request that authenticates writes nothing; its use is written by the next flush (D303 §4, DL10).
@@ -67,7 +67,7 @@ func TestFlushSessionUses_NeverMovesAStoredUseBack(t *testing.T) {
 	later := fixture.clock.Now().Add(time.Hour).UnixMilli()
 	err = fixture.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpdateGrantLastUsed(ctx, sqlcgen.UpdateGrantLastUsedParams{
-			SecretSha256: tokenHash(token), LastUsedAt: new(later),
+			SecretSha256: tokenHash(token), LastUsedAtMs: new(later),
 		})
 	})
 	if err != nil {

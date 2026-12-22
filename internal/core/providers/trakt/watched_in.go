@@ -142,7 +142,7 @@ func (links *Links) importDue(ctx context.Context) {
 			continue
 		}
 		pass := links.importing.passes[row.UserID]
-		if pass != nil && pass.linkedAt != row.LinkedAt {
+		if pass != nil && pass.linkedAt != row.LinkedAtMs {
 			pass = nil // linked anew since: its Trakt is read afresh
 			delete(links.importing.passes, row.UserID)
 		}
@@ -159,7 +159,7 @@ func (links *Links) importDue(ctx context.Context) {
 // or their hour since Trakt was last asked passed.
 func (importing *importing) isDue(row sqlcgen.ListTraktLinksToReadRow, now time.Time) bool {
 	last := importing.checks[row.UserID]
-	return len(importing.sentPauses[row.UserID]) > 0 || last.linkedAt != row.LinkedAt || !now.Before(last.at)
+	return len(importing.sentPauses[row.UserID]) > 0 || last.linkedAt != row.LinkedAtMs || !now.Before(last.at)
 }
 
 // forgetUnlinked drops the passes and the pauses to read back of the people not linked: unlinked,
@@ -225,7 +225,7 @@ func (links *Links) askWhatChanged(ctx context.Context, row sqlcgen.ListTraktLin
 	if err != nil {
 		return
 	}
-	links.importing.checks[row.UserID] = check{linkedAt: row.LinkedAt, at: links.clock.Now().Add(checkInterval)}
+	links.importing.checks[row.UserID] = check{linkedAt: row.LinkedAtMs, at: links.clock.Now().Add(checkInterval)}
 	if pass := newPullPass(row, stamps, readMark(library)); pass.needsList || pass.needsPauses {
 		links.importing.passes[row.UserID] = pass
 	}
@@ -246,7 +246,7 @@ func (links *Links) applyPass(ctx context.Context, userID int64, pass *pullPass)
 	var kept passKept
 	err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		link, err := store.OrNotFound(queries.GetTraktLink(ctx, userID))
-		if errors.Is(err, store.ErrNotFound) || (err == nil && link.LinkedAt != pass.linkedAt) {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && link.LinkedAtMs != pass.linkedAt) {
 			return nil
 		}
 		if err != nil {

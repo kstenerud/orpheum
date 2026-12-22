@@ -10,25 +10,25 @@ import (
 )
 
 const becomeOwnLink = `-- name: BecomeOwnLink :exec
-UPDATE "grant" SET kind = 'link', scope = 'own', user_id = ?1, revoked_at = NULL,
-  expires_at = ?2, last_used_at = ?3
+UPDATE "grant" SET kind = 'link', scope = 'own', user_id = ?1, revoked_at_ms = NULL,
+  expires_at_ms = ?2, last_used_at_ms = ?3
 WHERE secret_sha256 = ?4 AND locate_hash IS NOT NULL
 `
 
 type BecomeOwnLinkParams struct {
 	UserID       *int64
-	ExpiresAt    *int64
+	ExpiresAtMs  *int64
 	Now          *int64
 	SecretSha256 []byte
 }
 
 // A used registration link, or invitation, becomes its person's own link: it locates the core for
-// them at a discovery, grants no sign-in, and lives until expires_at, renewed by their visits
+// them at a discovery, grants no sign-in, and lives until expires_at_ms, renewed by their visits
 // (discovery-core.md K7; the discovery protocol's section 3.1).
 func (q *Queries) BecomeOwnLink(ctx context.Context, arg BecomeOwnLinkParams) error {
 	_, err := q.db.ExecContext(ctx, becomeOwnLink,
 		arg.UserID,
-		arg.ExpiresAt,
+		arg.ExpiresAtMs,
 		arg.Now,
 		arg.SecretSha256,
 	)
@@ -37,7 +37,7 @@ func (q *Queries) BecomeOwnLink(ctx context.Context, arg BecomeOwnLinkParams) er
 
 const deleteEndedGrants = `-- name: DeleteEndedGrants :execrows
 DELETE FROM "grant"
-WHERE ("grant".revoked_at < ?1 OR "grant".expires_at < ?1)
+WHERE ("grant".revoked_at_ms < ?1 OR "grant".expires_at_ms < ?1)
   AND NOT EXISTS (SELECT 1 FROM "grant" AS derived WHERE derived.parent_secret_sha256 = "grant".secret_sha256)
 `
 
@@ -54,7 +54,7 @@ func (q *Queries) DeleteEndedGrants(ctx context.Context, endedBefore *int64) (in
 const deleteInvitationLinksOfEndedGrants = `-- name: DeleteInvitationLinksOfEndedGrants :exec
 DELETE FROM invitation_link WHERE secret_sha256 IN (
   SELECT ended.secret_sha256 FROM "grant" AS ended
-  WHERE ended.revoked_at < ?1 OR ended.expires_at < ?1)
+  WHERE ended.revoked_at_ms < ?1 OR ended.expires_at_ms < ?1)
 `
 
 func (q *Queries) DeleteInvitationLinksOfEndedGrants(ctx context.Context, endedBefore *int64) error {
@@ -66,7 +66,7 @@ const deleteLocatorsOfEndedGrants = `-- name: DeleteLocatorsOfEndedGrants :exec
 
 DELETE FROM locator WHERE session_secret_sha256 IN (
   SELECT ended.secret_sha256 FROM "grant" AS ended
-  WHERE ended.revoked_at < ?1 OR ended.expires_at < ?1)
+  WHERE ended.revoked_at_ms < ?1 OR ended.expires_at_ms < ?1)
 `
 
 // A credential ended, revoked or expired, before ended_before is deleted with what names it (D304
@@ -89,15 +89,15 @@ func (q *Queries) DeleteWaitingInvitationsWithNoLinks(ctx context.Context) error
 }
 
 const getGrantState = `-- name: GetGrantState :one
-SELECT kind, revoked_at, expires_at, last_used_at, issued_at FROM "grant" WHERE secret_sha256 = ?1
+SELECT kind, revoked_at_ms, expires_at_ms, last_used_at_ms, issued_at_ms FROM "grant" WHERE secret_sha256 = ?1
 `
 
 type GetGrantStateRow struct {
-	Kind       string
-	RevokedAt  *int64
-	ExpiresAt  *int64
-	LastUsedAt *int64
-	IssuedAt   int64
+	Kind         string
+	RevokedAtMs  *int64
+	ExpiresAtMs  *int64
+	LastUsedAtMs *int64
+	IssuedAtMs   int64
 }
 
 // A grant whatever its state: why a session no longer works, when one does not.
@@ -106,20 +106,20 @@ func (q *Queries) GetGrantState(ctx context.Context, secretSha256 []byte) (GetGr
 	var i GetGrantStateRow
 	err := row.Scan(
 		&i.Kind,
-		&i.RevokedAt,
-		&i.ExpiresAt,
-		&i.LastUsedAt,
-		&i.IssuedAt,
+		&i.RevokedAtMs,
+		&i.ExpiresAtMs,
+		&i.LastUsedAtMs,
+		&i.IssuedAtMs,
 	)
 	return i, err
 }
 
 const getLiveGrant = `-- name: GetLiveGrant :one
-SELECT secret_sha256, kind, user_id, scope, issued_at, expires_at, last_used_at, device_id, device_name, locate_hash
+SELECT secret_sha256, kind, user_id, scope, issued_at_ms, expires_at_ms, last_used_at_ms, device_id, device_name, locate_hash
 FROM "grant"
 WHERE secret_sha256 = ?1
-  AND revoked_at IS NULL
-  AND (expires_at IS NULL OR expires_at > ?2)
+  AND revoked_at_ms IS NULL
+  AND (expires_at_ms IS NULL OR expires_at_ms > ?2)
 `
 
 type GetLiveGrantParams struct {
@@ -132,9 +132,9 @@ type GetLiveGrantRow struct {
 	Kind         string
 	UserID       *int64
 	Scope        string
-	IssuedAt     int64
-	ExpiresAt    *int64
-	LastUsedAt   *int64
+	IssuedAtMs   int64
+	ExpiresAtMs  *int64
+	LastUsedAtMs *int64
 	DeviceID     *int64
 	DeviceName   *string
 	LocateHash   []byte
@@ -148,9 +148,9 @@ func (q *Queries) GetLiveGrant(ctx context.Context, arg GetLiveGrantParams) (Get
 		&i.Kind,
 		&i.UserID,
 		&i.Scope,
-		&i.IssuedAt,
-		&i.ExpiresAt,
-		&i.LastUsedAt,
+		&i.IssuedAtMs,
+		&i.ExpiresAtMs,
+		&i.LastUsedAtMs,
 		&i.DeviceID,
 		&i.DeviceName,
 		&i.LocateHash,
@@ -160,8 +160,8 @@ func (q *Queries) GetLiveGrant(ctx context.Context, arg GetLiveGrantParams) (Get
 
 const getLiveLinkByLocateHash = `-- name: GetLiveLinkByLocateHash :one
 SELECT secret_sha256, link_sealed FROM "grant"
-WHERE locate_hash = ?1 AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at IS NULL
-  AND (expires_at IS NULL OR expires_at > ?2)
+WHERE locate_hash = ?1 AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
+  AND (expires_at_ms IS NULL OR expires_at_ms > ?2)
 LIMIT 1
 `
 
@@ -185,10 +185,10 @@ func (q *Queries) GetLiveLinkByLocateHash(ctx context.Context, arg GetLiveLinkBy
 }
 
 const getLiveRegistrationLinkOfUser = `-- name: GetLiveRegistrationLinkOfUser :one
-SELECT expires_at FROM "grant"
-WHERE user_id = ?1 AND kind = 'issued_secret' AND scope = 'register' AND revoked_at IS NULL
-  AND expires_at > ?2
-ORDER BY expires_at DESC
+SELECT expires_at_ms FROM "grant"
+WHERE user_id = ?1 AND kind = 'issued_secret' AND scope = 'register' AND revoked_at_ms IS NULL
+  AND expires_at_ms > ?2
+ORDER BY expires_at_ms DESC
 LIMIT 1
 `
 
@@ -201,16 +201,16 @@ type GetLiveRegistrationLinkOfUserParams struct {
 // person's reset link, whose page says until when it is live and never shows it again (D466 section 4).
 func (q *Queries) GetLiveRegistrationLinkOfUser(ctx context.Context, arg GetLiveRegistrationLinkOfUserParams) (*int64, error) {
 	row := q.db.QueryRowContext(ctx, getLiveRegistrationLinkOfUser, arg.UserID, arg.Now)
-	var expires_at *int64
-	err := row.Scan(&expires_at)
-	return expires_at, err
+	var expires_at_ms *int64
+	err := row.Scan(&expires_at_ms)
+	return expires_at_ms, err
 }
 
 const getOwnLinkOfUser = `-- name: GetOwnLinkOfUser :one
-SELECT secret_sha256, expires_at, link_sealed FROM "grant"
-WHERE user_id = ?1 AND kind = 'link' AND scope = 'own' AND revoked_at IS NULL
-  AND expires_at > ?2
-ORDER BY expires_at DESC
+SELECT secret_sha256, expires_at_ms, link_sealed FROM "grant"
+WHERE user_id = ?1 AND kind = 'link' AND scope = 'own' AND revoked_at_ms IS NULL
+  AND expires_at_ms > ?2
+ORDER BY expires_at_ms DESC
 LIMIT 1
 `
 
@@ -221,7 +221,7 @@ type GetOwnLinkOfUserParams struct {
 
 type GetOwnLinkOfUserRow struct {
 	SecretSha256 []byte
-	ExpiresAt    *int64
+	ExpiresAtMs  *int64
 	LinkSealed   []byte
 }
 
@@ -230,13 +230,13 @@ type GetOwnLinkOfUserRow struct {
 func (q *Queries) GetOwnLinkOfUser(ctx context.Context, arg GetOwnLinkOfUserParams) (GetOwnLinkOfUserRow, error) {
 	row := q.db.QueryRowContext(ctx, getOwnLinkOfUser, arg.UserID, arg.Now)
 	var i GetOwnLinkOfUserRow
-	err := row.Scan(&i.SecretSha256, &i.ExpiresAt, &i.LinkSealed)
+	err := row.Scan(&i.SecretSha256, &i.ExpiresAtMs, &i.LinkSealed)
 	return i, err
 }
 
 const insertGrant = `-- name: InsertGrant :exec
 
-INSERT INTO "grant" (secret_sha256, kind, user_id, scope, issued_at, expires_at, last_used_at, device_name, device_id,
+INSERT INTO "grant" (secret_sha256, kind, user_id, scope, issued_at_ms, expires_at_ms, last_used_at_ms, device_name, device_id,
                      locate_hash, link_sealed)
 VALUES (?1, ?2, ?3, ?4, ?5,
         ?6, ?5, ?7, ?8,
@@ -248,8 +248,8 @@ type InsertGrantParams struct {
 	Kind         string
 	UserID       *int64
 	Scope        string
-	IssuedAt     int64
-	ExpiresAt    *int64
+	IssuedAtMs   int64
+	ExpiresAtMs  *int64
 	DeviceName   *string
 	DeviceID     *int64
 	LocateHash   []byte
@@ -267,8 +267,8 @@ func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error 
 		arg.Kind,
 		arg.UserID,
 		arg.Scope,
-		arg.IssuedAt,
-		arg.ExpiresAt,
+		arg.IssuedAtMs,
+		arg.ExpiresAtMs,
 		arg.DeviceName,
 		arg.DeviceID,
 		arg.LocateHash,
@@ -278,15 +278,15 @@ func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error 
 }
 
 const listLiveLinkHashes = `-- name: ListLiveLinkHashes :many
-SELECT locate_hash, expires_at FROM "grant"
-WHERE locate_hash IS NOT NULL AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at IS NULL
-  AND (expires_at IS NULL OR expires_at > ?1)
+SELECT locate_hash, expires_at_ms FROM "grant"
+WHERE locate_hash IS NOT NULL AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
+  AND (expires_at_ms IS NULL OR expires_at_ms > ?1)
 ORDER BY locate_hash
 `
 
 type ListLiveLinkHashesRow struct {
-	LocateHash []byte
-	ExpiresAt  *int64
+	LocateHash  []byte
+	ExpiresAtMs *int64
 }
 
 // Every live link a discovery may find the core by: its locate hash and when it ends. A link made
@@ -300,7 +300,7 @@ func (q *Queries) ListLiveLinkHashes(ctx context.Context, now *int64) ([]ListLiv
 	items := []ListLiveLinkHashesRow{}
 	for rows.Next() {
 		var i ListLiveLinkHashesRow
-		if err := rows.Scan(&i.LocateHash, &i.ExpiresAt); err != nil {
+		if err := rows.Scan(&i.LocateHash, &i.ExpiresAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -315,55 +315,55 @@ func (q *Queries) ListLiveLinkHashes(ctx context.Context, now *int64) ([]ListLiv
 }
 
 const markGrantRevoked = `-- name: MarkGrantRevoked :exec
-UPDATE "grant" SET revoked_at = ?1
-WHERE secret_sha256 = ?2 AND revoked_at IS NULL
+UPDATE "grant" SET revoked_at_ms = ?1
+WHERE secret_sha256 = ?2 AND revoked_at_ms IS NULL
 `
 
 type MarkGrantRevokedParams struct {
-	RevokedAt    *int64
+	RevokedAtMs  *int64
 	SecretSha256 []byte
 }
 
 func (q *Queries) MarkGrantRevoked(ctx context.Context, arg MarkGrantRevokedParams) error {
-	_, err := q.db.ExecContext(ctx, markGrantRevoked, arg.RevokedAt, arg.SecretSha256)
+	_, err := q.db.ExecContext(ctx, markGrantRevoked, arg.RevokedAtMs, arg.SecretSha256)
 	return err
 }
 
 const renewOwnLinksOfUser = `-- name: RenewOwnLinksOfUser :exec
-UPDATE "grant" SET expires_at = ?1
-WHERE user_id = ?2 AND kind = 'link' AND scope = 'own' AND revoked_at IS NULL
-  AND (expires_at IS NULL OR expires_at > ?3)
+UPDATE "grant" SET expires_at_ms = ?1
+WHERE user_id = ?2 AND kind = 'link' AND scope = 'own' AND revoked_at_ms IS NULL
+  AND (expires_at_ms IS NULL OR expires_at_ms > ?3)
 `
 
 type RenewOwnLinksOfUserParams struct {
-	ExpiresAt *int64
-	UserID    *int64
-	Now       *int64
+	ExpiresAtMs *int64
+	UserID      *int64
+	Now         *int64
 }
 
 // A signed-in visit renews the person's own link's life, which rolls.
 func (q *Queries) RenewOwnLinksOfUser(ctx context.Context, arg RenewOwnLinksOfUserParams) error {
-	_, err := q.db.ExecContext(ctx, renewOwnLinksOfUser, arg.ExpiresAt, arg.UserID, arg.Now)
+	_, err := q.db.ExecContext(ctx, renewOwnLinksOfUser, arg.ExpiresAtMs, arg.UserID, arg.Now)
 	return err
 }
 
 const revokeLiveGrantsOfUser = `-- name: RevokeLiveGrantsOfUser :exec
-UPDATE "grant" SET revoked_at = ?1
-WHERE user_id = ?2 AND kind = ?3 AND scope = ?4 AND revoked_at IS NULL
+UPDATE "grant" SET revoked_at_ms = ?1
+WHERE user_id = ?2 AND kind = ?3 AND scope = ?4 AND revoked_at_ms IS NULL
 `
 
 type RevokeLiveGrantsOfUserParams struct {
-	RevokedAt *int64
-	UserID    *int64
-	Kind      string
-	Scope     string
+	RevokedAtMs *int64
+	UserID      *int64
+	Kind        string
+	Scope       string
 }
 
 // A person's live grants of one kind and scope: their other registration links, when one is used
 // (D318 section 2), cancelled (section 3) or, a reset link, replaced by a new one (D466 section 2).
 func (q *Queries) RevokeLiveGrantsOfUser(ctx context.Context, arg RevokeLiveGrantsOfUserParams) error {
 	_, err := q.db.ExecContext(ctx, revokeLiveGrantsOfUser,
-		arg.RevokedAt,
+		arg.RevokedAtMs,
 		arg.UserID,
 		arg.Kind,
 		arg.Scope,
@@ -372,14 +372,14 @@ func (q *Queries) RevokeLiveGrantsOfUser(ctx context.Context, arg RevokeLiveGran
 }
 
 const revokeSessionsOfUserExceptSession = `-- name: RevokeSessionsOfUserExceptSession :many
-UPDATE "grant" SET revoked_at = ?1
-WHERE user_id = ?2 AND kind = 'session' AND revoked_at IS NULL
+UPDATE "grant" SET revoked_at_ms = ?1
+WHERE user_id = ?2 AND kind = 'session' AND revoked_at_ms IS NULL
   AND secret_sha256 IS NOT ?3
 RETURNING secret_sha256
 `
 
 type RevokeSessionsOfUserExceptSessionParams struct {
-	RevokedAt        *int64
+	RevokedAtMs      *int64
 	UserID           *int64
 	KeepSecretSha256 []byte
 }
@@ -387,7 +387,7 @@ type RevokeSessionsOfUserExceptSessionParams struct {
 // Every live session of the person's but one, the one asking: signing out everywhere else, and a
 // changed password. It names each it ended, so their live sockets can be told (D621).
 func (q *Queries) RevokeSessionsOfUserExceptSession(ctx context.Context, arg RevokeSessionsOfUserExceptSessionParams) ([][]byte, error) {
-	rows, err := q.db.QueryContext(ctx, revokeSessionsOfUserExceptSession, arg.RevokedAt, arg.UserID, arg.KeepSecretSha256)
+	rows, err := q.db.QueryContext(ctx, revokeSessionsOfUserExceptSession, arg.RevokedAtMs, arg.UserID, arg.KeepSecretSha256)
 	if err != nil {
 		return nil, err
 	}
@@ -410,17 +410,17 @@ func (q *Queries) RevokeSessionsOfUserExceptSession(ctx context.Context, arg Rev
 }
 
 const updateGrantLastUsed = `-- name: UpdateGrantLastUsed :exec
-UPDATE "grant" SET last_used_at = ?1
-WHERE secret_sha256 = ?2 AND (last_used_at IS NULL OR last_used_at < ?1)
+UPDATE "grant" SET last_used_at_ms = ?1
+WHERE secret_sha256 = ?2 AND (last_used_at_ms IS NULL OR last_used_at_ms < ?1)
 `
 
 type UpdateGrantLastUsedParams struct {
-	LastUsedAt   *int64
+	LastUsedAtMs *int64
 	SecretSha256 []byte
 }
 
 // A later use only: a use written late never moves the stored time back (D303 section 4).
 func (q *Queries) UpdateGrantLastUsed(ctx context.Context, arg UpdateGrantLastUsedParams) error {
-	_, err := q.db.ExecContext(ctx, updateGrantLastUsed, arg.LastUsedAt, arg.SecretSha256)
+	_, err := q.db.ExecContext(ctx, updateGrantLastUsed, arg.LastUsedAtMs, arg.SecretSha256)
 	return err
 }

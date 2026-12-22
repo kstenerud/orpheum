@@ -55,15 +55,15 @@ func (q *Queries) IsNetworkLimited(ctx context.Context, arg IsNetworkLimitedPara
 
 const markNetworkLimited = `-- name: MarkNetworkLimited :exec
 
-INSERT INTO limited_network (user_id, network, marked_at)
+INSERT INTO limited_network (user_id, network, marked_at_ms)
 VALUES (?1, ?2, ?3)
 ON CONFLICT (user_id, network) DO NOTHING
 `
 
 type MarkNetworkLimitedParams struct {
-	UserID   int64
-	Network  string
-	MarkedAt int64
+	UserID     int64
+	Network    string
+	MarkedAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -71,6 +71,6 @@ type MarkNetworkLimitedParams struct {
 // the core saw them at (clientnet.Of), so a film plays there at their quality for limited networks.
 // A person said a network is limited: kept, when first.
 func (q *Queries) MarkNetworkLimited(ctx context.Context, arg MarkNetworkLimitedParams) error {
-	_, err := q.db.ExecContext(ctx, markNetworkLimited, arg.UserID, arg.Network, arg.MarkedAt)
+	_, err := q.db.ExecContext(ctx, markNetworkLimited, arg.UserID, arg.Network, arg.MarkedAtMs)
 	return err
 }

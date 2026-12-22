@@ -345,7 +345,7 @@ func (service *Service) keepReport(
 		}
 		err := queries.MovePlayPosition(ctx, sqlcgen.MovePlayPositionParams{
 			UserID: userID, FileID: playback.fileID, PositionMs: report.PositionMs, ReportSeq: report.ReportSeq,
-			DeviceID: log.deviceID, UpdatedAt: nowMs, PositionReadAt: watchedAt,
+			DeviceID: log.deviceID, UpdatedAtMs: nowMs, PositionReadAtMs: watchedAt,
 		})
 		if err != nil {
 			return err
@@ -374,7 +374,7 @@ func (log playLog) appendEvent(ctx context.Context, queries *sqlcgen.Queries, ev
 	mono := event.HappenedMonoMs
 	err = queries.InsertPlayEvent(ctx, sqlcgen.InsertPlayEventParams{
 		UserID: log.userID, FileID: log.fileID, DeviceID: log.deviceID, Kind: string(event.Kind),
-		PositionMs: event.PositionMs, HappenedAt: happenedAt, HappenedMonoMs: &mono,
+		PositionMs: event.PositionMs, HappenedAtMs: happenedAt, HappenedMonoMs: &mono,
 	})
 	if err != nil {
 		return fmt.Errorf("log a %s event: %w", event.Kind, err)
@@ -400,7 +400,7 @@ func (log playLog) appendSpan(ctx context.Context, queries *sqlcgen.Queries, spa
 	}
 	err = queries.InsertPlaySpan(ctx, sqlcgen.InsertPlaySpanParams{
 		UserID: log.userID, FileID: log.fileID, DeviceID: log.deviceID, FromPositionMs: span.FromPositionMs,
-		ToPositionMs: span.ToPositionMs, StartedAt: started, EndedAt: ended, IsUnattended: unattended,
+		ToPositionMs: span.ToPositionMs, StartedAtMs: started, EndedAtMs: ended, IsUnattended: unattended,
 	})
 	if err != nil {
 		return fmt.Errorf("log a span: %w", err)

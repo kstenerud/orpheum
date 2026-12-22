@@ -174,7 +174,7 @@ func (scored *scoredPlace) score(ctx context.Context, queries *sqlcgen.Queries, 
 	if len(scored.images) > 0 {
 		scored.points += pointsImage
 	}
-	relative, found := library.RelativeToRoot(scored.place.ReportedPathRaw, scored.place.OwningRootPath)
+	relative, found := library.RelativeToRoot(scored.place.ReportedPathRaw, scored.place.OwningNodePath)
 	if kind == library.LibraryKindOther || !found {
 		return nil
 	}

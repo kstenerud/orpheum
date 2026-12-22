@@ -9,7 +9,7 @@ FROM work
 JOIN item ON item.id = work.id
 JOIN library ON library.id = item.filing_library_id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
-WHERE work.id = sqlc.arg(id) AND item.removed_at IS NULL;
+WHERE work.id = sqlc.arg(id) AND item.removed_at_ms IS NULL;
 
 -- name: ListItemProviderIDs :many
 SELECT provider, provider_id
@@ -19,14 +19,14 @@ ORDER BY provider, provider_id;
 
 -- name: UpsertProviderResponse :exec
 -- A body fetched is a body asked for: both times are the fetch's.
-INSERT INTO provider_response (item_id, provider, part, fetched_at, last_asked_at, body_gzip)
-VALUES (sqlc.arg(item_id), sqlc.arg(provider), sqlc.arg(part), sqlc.arg(fetched_at), sqlc.arg(fetched_at),
+INSERT INTO provider_response (item_id, provider, part, fetched_at_ms, last_asked_at_ms, body_gzip)
+VALUES (sqlc.arg(item_id), sqlc.arg(provider), sqlc.arg(part), sqlc.arg(fetched_at_ms), sqlc.arg(fetched_at_ms),
         sqlc.arg(body_gzip))
 ON CONFLICT (item_id, provider, part) DO UPDATE
-SET fetched_at = excluded.fetched_at, last_asked_at = excluded.last_asked_at, body_gzip = excluded.body_gzip
+SET fetched_at_ms = excluded.fetched_at_ms, last_asked_at_ms = excluded.last_asked_at_ms, body_gzip = excluded.body_gzip
 -- Only when it changes something (D303, DL9).
-WHERE (provider_response.fetched_at, provider_response.last_asked_at, provider_response.body_gzip)
-  IS NOT (excluded.fetched_at, excluded.last_asked_at, excluded.body_gzip);
+WHERE (provider_response.fetched_at_ms, provider_response.last_asked_at_ms, provider_response.body_gzip)
+  IS NOT (excluded.fetched_at_ms, excluded.last_asked_at_ms, excluded.body_gzip);
 
 -- name: DeleteSeasonListings :exec
 -- A series' stored season listings, dropped as a person chooses its match, which may be another
@@ -59,7 +59,7 @@ FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place ON file_place.file_id = file_filing.file_id
 CROSS JOIN place ON place.id = file_place.place_id
-WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at IS NULL
+WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at_ms IS NULL
 ORDER BY place.path;
 
 -- name: MoveVersionsBetweenWorks :exec
@@ -69,7 +69,7 @@ WHERE work_id = sqlc.arg(from_work);
 -- name: MergeItem :exec
 -- A title found to be another already here: it leaves a tombstone pointing at the one that
 -- stays (D173).
-UPDATE item SET merged_into = sqlc.arg(merged_into), removed_at = sqlc.arg(removed_at)
+UPDATE item SET merged_into = sqlc.arg(merged_into), removed_at_ms = sqlc.arg(removed_at_ms)
 WHERE id = sqlc.arg(id);
 
 -- name: ListWorksAwaitingMatch :many
@@ -78,12 +78,12 @@ WHERE id = sqlc.arg(id);
 SELECT work.id
 FROM work
 JOIN item ON item.id = work.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND work.kind = 'movie'
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND work.kind = 'movie'
   AND item.followed_source IS NULL AND item.identification_state = 'unidentified'
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = work.id)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
   )
 ORDER BY work.id;
 
@@ -97,20 +97,20 @@ ORDER BY work.id;
 -- asked for it again, which the list says is coming. So the list is what CountWaitingForAPerson counts, and those asked for (the owner's
 -- staging, 2026-10-21, where the count said 15 and the list was hundreds of episodes).
 SELECT work.id, work.kind, item.year, item.identification_state, item.followed_source, item.followed_source_id, item.filing_library_id,
-  item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at
+  item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms
 FROM work
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = work.id
 LEFT JOIN refresh_request ON refresh_request.item_id = work.id
-WHERE item.identification_state = sqlc.arg(identification_state) AND item.removed_at IS NULL
+WHERE item.identification_state = sqlc.arg(identification_state) AND item.removed_at_ms IS NULL
   AND work.kind NOT IN ('episode', 'other')
   AND (item.identification_state != 'unidentified' OR item.followed_source = 'none'
     OR fetch_failure.item_id IS NOT NULL OR refresh_request.item_id IS NOT NULL)
   AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
   )
@@ -128,15 +128,15 @@ WHERE item_id = sqlc.arg(item_id) AND provider = sqlc.arg(provider);
 
 -- name: UpsertOverride :exec
 -- A person's value for a field: the lock, kept over every source (D183).
-INSERT INTO field_override (item_id, field, language, override_value, origin, set_by_user_id, set_at)
-VALUES (sqlc.arg(item_id), sqlc.arg(field), '', sqlc.arg(override_value), 'typed', sqlc.arg(set_by_user_id), sqlc.arg(set_at))
+INSERT INTO field_override (item_id, field, language, override_value, origin, set_by_user_id, set_at_ms)
+VALUES (sqlc.arg(item_id), sqlc.arg(field), '', sqlc.arg(override_value), 'typed', sqlc.arg(set_by_user_id), sqlc.arg(set_at_ms))
 ON CONFLICT (item_id, field, language) DO UPDATE SET
   revision = field_override.revision + 1,
-  override_value = excluded.override_value, origin = excluded.origin, set_by_user_id = excluded.set_by_user_id, set_at = excluded.set_at
+  override_value = excluded.override_value, origin = excluded.origin, set_by_user_id = excluded.set_by_user_id, set_at_ms = excluded.set_at_ms
 -- Only when it changes something (D303, DL9).
 WHERE (field_override.override_value, field_override.origin, field_override.set_by_user_id,
-  field_override.set_at)
-  IS NOT (excluded.override_value, excluded.origin, excluded.set_by_user_id, excluded.set_at);
+  field_override.set_at_ms)
+  IS NOT (excluded.override_value, excluded.origin, excluded.set_by_user_id, excluded.set_at_ms);
 
 -- name: DeleteOverride :execrows
 -- Removing an override is how a field returns to its source (D183). A person's correction is not
@@ -167,7 +167,7 @@ SELECT item.id
 FROM item
 JOIN library ON library.id = item.filing_library_id
 WHERE item.identification_state = 'unidentified' AND item.followed_source = 'none' AND item.kind != 'episode'
-  AND item.kind IN ('movie', 'series') AND item.removed_at IS NULL AND library.metadata_source != 'nfo'
+  AND item.kind IN ('movie', 'series') AND item.removed_at_ms IS NULL AND library.metadata_source != 'nfo'
   AND (item.search_rules_version IS NULL OR item.search_rules_version < sqlc.arg(current_version))
 ORDER BY item.id
 LIMIT sqlc.arg(max_rows);
@@ -188,46 +188,46 @@ WHERE id = sqlc.arg(id) AND kind IN ('movie', 'series') AND identification_state
 SELECT CAST((
   SELECT count(*) FROM item CROSS JOIN work ON work.id = item.id
   WHERE item.identification_state = 'ambiguous' AND item.kind IN ('movie', 'episode', 'extra', 'other')
-    AND item.removed_at IS NULL AND EXISTS (
+    AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL)
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM item CROSS JOIN work ON work.id = item.id
   WHERE item.identification_state = 'unidentified' AND item.followed_source = 'none' AND item.kind != 'episode'
-    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at IS NULL AND EXISTS (
+    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL)
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM item
-  WHERE item.identification_state = 'ambiguous' AND item.kind = 'series' AND item.removed_at IS NULL
+  WHERE item.identification_state = 'ambiguous' AND item.kind = 'series' AND item.removed_at_ms IS NULL
     AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM item
   WHERE item.identification_state = 'unidentified' AND item.followed_source = 'none' AND item.kind != 'episode'
-    AND item.kind = 'series' AND item.removed_at IS NULL
+    AND item.kind = 'series' AND item.removed_at_ms IS NULL
     AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM fetch_failure CROSS JOIN item ON item.id = fetch_failure.item_id
   WHERE item.identification_state = 'unidentified' AND IFNULL(item.followed_source, '') != 'none'
-    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at IS NULL AND EXISTS (
+    AND item.kind IN ('movie', 'extra', 'other') AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = item.id AND version.removed_at IS NULL)
+    WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
 ) + (
   SELECT count(*) FROM fetch_failure CROSS JOIN item ON item.id = fetch_failure.item_id
   WHERE item.kind = 'series' AND item.identification_state = 'unidentified'
-    AND IFNULL(item.followed_source, '') != 'none' AND item.removed_at IS NULL AND EXISTS (
+    AND IFNULL(item.followed_source, '') != 'none' AND item.removed_at_ms IS NULL AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+    WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
 ) AS INTEGER) AS waiting_count;
 
 -- name: ClearOverridesSetByRemovedUser :exec

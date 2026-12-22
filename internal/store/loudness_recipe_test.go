@@ -33,7 +33,7 @@ func TestMigrate_AMeasurementMadeBeforeTheLoudnessKeyHeldItsRecipeIsRecipeOne(t 
 		t.Fatal(err)
 	}
 	rows := queryRows(t, database, `SELECT payload_hash, stream_index, measured_mix, recipe,
-		quote(integrated_lufs), quote(range_lu), quote(true_peak_dbtp), quote(failure), measured_at
+		quote(integrated_lufs), quote(range_lu), quote(true_peak_dbtp), quote(failure), measured_at_ms
 		FROM loudness ORDER BY measured_mix`, 9)
 	want := "[[\x04 1 multichannel 1 -21.5 7.0 NULL 'ffmpeg exited 1' 8] [\x04 1 stereo 1 -20.5 6.0 -1.5 NULL 7]]"
 	if got := fmt.Sprint(rows); got != want {

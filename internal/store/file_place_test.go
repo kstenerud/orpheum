@@ -22,11 +22,11 @@ func TestFilePlace_AFileIsListedAndPlayedAtAPlaceWhoseIDIsNotItsOwn(t *testing.T
 		rowstest.Title(rowstest.ItemSpec{ID: 1, LibraryID: 1}),
 		rowstest.Version(rowstest.VersionSpec{ID: 1, TitleID: 1}),
 		rowstest.File(rowstest.FileSpec{
-			ID: 1, SizeBytes: 5, NodeID: 1, Path: "/m/a.mkv", ModifiedAt: 30, FirstSeenAt: 100, RemovedAt: 300,
+			ID: 1, SizeBytes: 5, NodeID: 1, Path: "/m/a.mkv", ModifiedAtMs: 30, FirstSeenAtMs: 100, RemovedAtMs: 300,
 			LibraryKind: "movie", VersionID: 1,
 		}),
 		rowstest.Place(rowstest.PlaceSpec{
-			ID: 7, FileID: 1, NodeID: 1, Path: "/m/b.mkv", ModifiedAt: 40, FirstSeenAt: 200,
+			ID: 7, FileID: 1, NodeID: 1, Path: "/m/b.mkv", ModifiedAtMs: 40, FirstSeenAtMs: 200,
 		}))
 	ctx := t.Context()
 	queries := database.Read()
@@ -57,7 +57,7 @@ func TestFilePlace_AFileIsListedAndPlayedAtAPlaceWhoseIDIsNotItsOwn(t *testing.T
 		{"where it plays from", string(playable.ReportedPathRaw), "/m/b.mkv"},
 		{
 			"when it was found", fmt.Sprint(queryRows(t, database,
-				"SELECT found_at, found_file_modified_at FROM item WHERE id = 1", 2)), "[[100 40]]",
+				"SELECT found_at_ms, found_file_modified_at_ms FROM item WHERE id = 1", 2)), "[[100 40]]",
 		},
 	}
 	for _, check := range checks {

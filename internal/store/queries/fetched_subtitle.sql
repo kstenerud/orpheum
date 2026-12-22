@@ -3,10 +3,10 @@
 -- because each cost one of the account's daily downloads.
 
 -- name: InsertFetchedSubtitle :one
-INSERT INTO fetched_subtitle (video_file, provider, provider_file_id, language, format, body_gzip, fetched_by_user_id, fetched_at,
+INSERT INTO fetched_subtitle (video_file, provider, provider_file_id, language, format, body_gzip, fetched_by_user_id, fetched_at_ms,
   release_name)
 VALUES (sqlc.arg(video_file), sqlc.arg(provider), sqlc.arg(provider_file_id), sqlc.arg(language), sqlc.arg(format),
-  sqlc.arg(body_gzip), sqlc.arg(fetched_by_user_id), sqlc.arg(fetched_at), sqlc.arg(release_name))
+  sqlc.arg(body_gzip), sqlc.arg(fetched_by_user_id), sqlc.arg(fetched_at_ms), sqlc.arg(release_name))
 RETURNING id;
 
 -- name: ListFetchedSubtitlesOfVideo :many
@@ -20,7 +20,7 @@ ORDER BY id;
 -- A fetched subtitle and the live video it is for, for the job that converts it.
 SELECT s.id, s.video_file, s.body_gzip, f.node_id
 FROM fetched_subtitle s
-JOIN place f ON f.id = s.video_file AND f.removed_at IS NULL
+JOIN place f ON f.id = s.video_file AND f.removed_at_ms IS NULL
 WHERE s.id = sqlc.arg(id);
 
 -- name: DeleteFetchedSubtitle :exec

@@ -87,7 +87,7 @@ func (q *Queries) InsertRoleLibrary(ctx context.Context, arg InsertRoleLibraryPa
 const listRoleLibraries = `-- name: ListRoleLibraries :many
 SELECT role_library.role_id, role_library.library_id, role_library.may_rebroadcast
 FROM role_library
-JOIN library ON library.id = role_library.library_id AND library.removed_at IS NULL
+JOIN library ON library.id = role_library.library_id AND library.removed_at_ms IS NULL
 ORDER BY role_library.role_id, role_library.library_id
 `
 
@@ -118,7 +118,7 @@ func (q *Queries) ListRoleLibraries(ctx context.Context) ([]RoleLibrary, error) 
 const listRoles = `-- name: ListRoles :many
 
 SELECT role.id, role.name, role.is_builtin, role.capabilities,
-  (SELECT count(*) FROM user WHERE user.role_id = role.id AND user.removed_at IS NULL) AS holder_count
+  (SELECT count(*) FROM user WHERE user.role_id = role.id AND user.removed_at_ms IS NULL) AS holder_count
 FROM role
 ORDER BY role.is_builtin DESC, role.name, role.id
 `
@@ -182,7 +182,7 @@ func (q *Queries) UpdateRole(ctx context.Context, arg UpdateRoleParams) error {
 }
 
 const updateUserRole = `-- name: UpdateUserRole :exec
-UPDATE user SET revision = revision + 1, role_id = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE user SET revision = revision + 1, role_id = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type UpdateUserRoleParams struct {

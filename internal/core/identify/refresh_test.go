@@ -59,7 +59,7 @@ func (lib *testLibrary) lastAskedAt(itemID int64) int64 {
 	}
 	for _, item := range due {
 		if item.ItemID == itemID {
-			return item.OldestAskedAt
+			return item.OldestAskedAtMs
 		}
 	}
 	lib.t.Fatalf("item %d has no stored TMDB response", itemID)

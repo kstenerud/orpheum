@@ -77,7 +77,7 @@ func (world *frameWorld) video(t *testing.T, spec librarytest.TitleSpec) (titleI
 func (world *frameWorld) fetched(t *testing.T, itemID int64) {
 	t.Helper()
 	storetest.ExecRaw(t, world.bench.database.Path(), fmt.Sprintf(
-		"INSERT INTO provider_response (item_id, provider, part, fetched_at, last_asked_at, body_gzip) "+
+		"INSERT INTO provider_response (item_id, provider, part, fetched_at_ms, last_asked_at_ms, body_gzip) "+
 			"VALUES (%d, 'tmdb', '', 1, 1, x'00')", itemID))
 }
 
@@ -159,19 +159,19 @@ func TestTake_AFilmGetsAFrameStillOnlyOnceEverySourceWasTriedAndGaveNoPicture(t 
 	ambiguous, _ := world.video(t, librarytest.TitleSpec{IdentificationState: "ambiguous"})
 	failed, _ := world.video(t, librarytest.TitleSpec{FollowedSource: "none", IdentificationState: "unidentified"})
 	storetest.ExecRaw(t, world.bench.database.Path(), fmt.Sprintf(
-		"INSERT INTO fetch_failure (item_id, failure, failed_at) VALUES (%d, 'a 500', 1)", failed))
+		"INSERT INTO fetch_failure (item_id, failure, failed_at_ms) VALUES (%d, 'a 500', 1)", failed))
 	posterToCome, _ := world.video(t, matched)
 	world.fetched(t, posterToCome)
 	missingToRecheck, _ := world.video(t, matched)
 	world.fetched(t, missingToRecheck)
 	world.store(t, missingToRecheck, sqlcgen.InsertArtworkParams{
-		Kind: library.ArtPoster, Source: "tmdb", SourceRef: new("/missing.jpg"), RefusedAt: new(int64(5)),
+		Kind: library.ArtPoster, Source: "tmdb", SourceRef: new("/missing.jpg"), RefusedAtMs: new(int64(5)),
 		Refusal: new("404"), IsMissingAtSource: 1,
 	})
 	givenUp, _ := world.video(t, matched)
 	world.fetched(t, givenUp)
 	world.store(t, givenUp, sqlcgen.InsertArtworkParams{
-		Kind: library.ArtPoster, Source: "tmdb", SourceRef: new("/broken.jpg"), RefusedAt: new(int64(5)),
+		Kind: library.ArtPoster, Source: "tmdb", SourceRef: new("/broken.jpg"), RefusedAtMs: new(int64(5)),
 		Refusal: new("the node refused it: not an image"),
 	})
 	withBackdrop, _ := world.video(t, matched)
@@ -263,18 +263,18 @@ func TestTake_AFrameStillIsNotAskedAgainButAFailureIsOnceAScanSeesTheVideo(t *te
 		Kind: library.ArtStill, Source: SourceFrame, SourceRef: ref(takenFile), SourceSha256: []byte{9},
 	})
 	world.store(t, black, sqlcgen.InsertArtworkParams{
-		Kind: library.ArtStill, Source: SourceFrame, SourceRef: ref(blackFile), RefusedAt: new(int64(20)),
+		Kind: library.ArtStill, Source: SourceFrame, SourceRef: ref(blackFile), RefusedAtMs: new(int64(20)),
 		Refusal: new("no frame"), IsMissingAtSource: 1,
 	})
 	world.store(t, failed, sqlcgen.InsertArtworkParams{
-		Kind: library.ArtStill, Source: SourceFrame, SourceRef: ref(failedFile), RefusedAt: new(int64(20)),
+		Kind: library.ArtStill, Source: SourceFrame, SourceRef: ref(failedFile), RefusedAtMs: new(int64(20)),
 		Refusal: new("a stall"),
 	})
 	if planned := world.pass(t, Found{}); len(planned) != 0 {
 		t.Fatalf("planned %v; want nothing: a still held, a video with no frame, a failure no scan has seen past",
 			planned)
 	}
-	storetest.ExecRaw(t, world.bench.database.Path(), "UPDATE place SET last_seen_at = 30")
+	storetest.ExecRaw(t, world.bench.database.Path(), "UPDATE place SET last_seen_at_ms = 30")
 	if planned := world.pass(t, Found{}); !slices.Equal(planned, []int64{failed}) {
 		t.Errorf("planned %v once a scan saw the videos again; want only the failed %d asked again", planned, failed)
 	}
@@ -353,7 +353,7 @@ func TestHandle_AVideoWithNoFrameIsHeldSoAndAPictureShownTakesNone(t *testing.T)
 	t.Parallel()
 	world, _ := newHandleWorld(t)
 	blackID, blackFile := world.video(t, otherVideo)
-	if rows := runFrameJob(t, world, blackID, blackFile); len(rows) != 1 || rows[0].RefusedAt == nil ||
+	if rows := runFrameJob(t, world, blackID, blackFile); len(rows) != 1 || rows[0].RefusedAtMs == nil ||
 		rows[0].IsMissingAtSource != 1 {
 		t.Errorf("held %+v; want a video the node found no frame in held so", rows)
 	}

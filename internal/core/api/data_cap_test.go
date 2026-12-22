@@ -143,7 +143,7 @@ func TestChunks_AnOwnPictureGivenUpOutlivesTheCoreThatHeardIt(t *testing.T) {
 	harness.keepFilmOnesTimeline(t)
 	deviceID := harness.thisDeviceID(t, user)
 	// As the core before the restart kept it.
-	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO own_picture_given_up (device_id, file_id, given_up_at) `+
+	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO own_picture_given_up (device_id, file_id, given_up_at_ms) `+
 		`VALUES (`+strconv.FormatInt(deviceID, 10)+`, 1, 0)`)
 	next := api.Prefix + "/bytes/media/chunks/" + harness.play(t, user, chrome(1)).MediaToken + "/master.m3u8"
 	if master := harness.getBytePath(t, next, user, true, ""); master.status != http.StatusOK ||

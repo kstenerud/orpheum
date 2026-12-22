@@ -91,7 +91,7 @@ func queueTraktTitleRemoves(
 			continue
 		}
 		err = queries.InsertTraktTitleRemove(ctx, sqlcgen.InsertTraktTitleRemoveParams{
-			UserID: userID, WorkID: titleID, At: when,
+			UserID: userID, WorkID: titleID, MadeAtMs: when,
 		})
 		if err != nil {
 			return fmt.Errorf("queue the removal of user %d's title %d at Trakt: %w", userID, titleID, err)
@@ -105,7 +105,7 @@ func queueTraktTitleRemoves(
 // it (the cascade), and Trakt may hold its entry, which the next read would bring back as watched.
 func queueTraktRemoveOfUncertainAdd(ctx context.Context, queries *sqlcgen.Queries, playID, when int64) error {
 	err := queries.InsertTraktRemoveOfUncertainAdd(ctx, sqlcgen.InsertTraktRemoveOfUncertainAddParams{
-		PlayID: playID, At: when,
+		PlayID: playID, MadeAtMs: when,
 	})
 	if err != nil {
 		return fmt.Errorf("queue the removal at Trakt of play %d's uncertain add: %w", playID, err)
@@ -204,12 +204,12 @@ func supersede(
 		return 0, fmt.Errorf("read user %d's plays of title %d: %w", userID, other.WorkID, err)
 	}
 	for _, play := range plays {
-		if play.ID == playID && play.PlayedAt < other.PlayedAt {
+		if play.ID == playID && play.PlayedAtMs < other.PlayedAtMs {
 			older, newer = playID, other.ID
 		}
 	}
 	err = queries.RetireWorkPlay(ctx, sqlcgen.RetireWorkPlayParams{
-		RemovedAt: retiredAt, RemovedWhy: RetiredSuperseded, ID: older, UserID: userID,
+		RemovedAtMs: retiredAt, RemovedWhy: RetiredSuperseded, ID: older, UserID: userID,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("retire user %d's play %d, superseded at Trakt: %w", userID, older, err)
@@ -223,7 +223,7 @@ func referenceEntry(
 	ctx context.Context, queries *sqlcgen.Queries, userID, playID, historyID, traktWatchedAt int64,
 ) error {
 	err := queries.UpdateWorkPlayTraktEntry(ctx, sqlcgen.UpdateWorkPlayTraktEntryParams{
-		ID: playID, UserID: userID, TraktHistoryID: &historyID, TraktWatchedAt: &traktWatchedAt,
+		ID: playID, UserID: userID, TraktHistoryID: &historyID, TraktWatchedAtMs: &traktWatchedAt,
 	})
 	if err != nil {
 		return fmt.Errorf("reference entry %d at Trakt from user %d's play %d: %w", historyID, userID, playID, err)
@@ -286,7 +286,7 @@ func QueueTraktBackfill(ctx context.Context, queries *sqlcgen.Queries, userID in
 			}
 		}
 		queueErr := queueTraktWrite(ctx, queries, sqlcgen.InsertTraktWriteParams{
-			UserID: userID, WorkID: play.WorkID, Action: TraktAdd, PlayID: &play.ID, At: play.PlayedAt,
+			UserID: userID, WorkID: play.WorkID, Action: TraktAdd, PlayID: &play.ID, MadeAtMs: play.PlayedAtMs,
 			Via: TraktViaHistory, IsBackfill: 1,
 		})
 		if queueErr != nil {

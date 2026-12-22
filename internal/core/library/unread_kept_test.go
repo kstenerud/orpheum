@@ -92,7 +92,7 @@ func TestTakeListing_AFiledVideoItsListingCouldNotStatKeepsItsFilings(t *testing
 	}
 	world.endListing(world.takeListing([]nodeproto.ScanRecord{errorRecord("locked.mkv", nodeproto.ScopeEntry)}, false))
 	got := storetest.QueryRaw(t, world.database.Path(),
-		"SELECT place.filing, coalesce(file_filing.filing, '') FROM place "+
+		"SELECT place.read_outcome, coalesce(file_filing.filing, '') FROM place "+
 			"LEFT JOIN file_filing ON file_filing.file_id = place.file_id WHERE place.id = "+itoa(fileID))
 	if want := []string{"read|unidentified"}; !slices.Equal(got, want) {
 		t.Errorf("the file its listing could not stat = %v; want %v: filed as it was", got, want)

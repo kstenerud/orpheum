@@ -19,7 +19,7 @@ import (
 // report lists every folder's. It is 0 when the database could not say, which the warning it logs
 // explains. Inside a write, FolderIDIn takes the write's queries instead.
 func FolderID(ctx context.Context, database *store.Database, logger *slog.Logger, nodeID int64, path string) int64 {
-	key := sqlcgen.GetNodeFolderIDParams{NodeID: nodeID, Path: path}
+	key := sqlcgen.GetNodeFolderIDParams{NodeID: nodeID, NodePath: path}
 	id, err := store.OrNotFound(database.Read().GetNodeFolderID(ctx, key))
 	if errors.Is(err, store.ErrNotFound) {
 		err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
@@ -33,7 +33,7 @@ func FolderID(ctx context.Context, database *store.Database, logger *slog.Logger
 
 // FolderIDIn is FolderID inside a write, by its queries.
 func FolderIDIn(ctx context.Context, queries *sqlcgen.Queries, logger *slog.Logger, nodeID int64, path string) int64 {
-	key := sqlcgen.GetNodeFolderIDParams{NodeID: nodeID, Path: path}
+	key := sqlcgen.GetNodeFolderIDParams{NodeID: nodeID, NodePath: path}
 	id, err := folderIDMade(ctx, queries, key)
 	return saidFolderID(ctx, logger, key, id, err)
 }
@@ -56,7 +56,7 @@ func FolderIDs(
 // typed that adds nothing, which is given no id of its own (node_folder's rows are a hello's roots and
 // the library folders added). Its path is said at DEBUG beside it.
 func KnownFolderID(ctx context.Context, database *store.Database, nodeID int64, path string) (int64, bool) {
-	id, err := database.Read().GetNodeFolderID(ctx, sqlcgen.GetNodeFolderIDParams{NodeID: nodeID, Path: path})
+	id, err := database.Read().GetNodeFolderID(ctx, sqlcgen.GetNodeFolderIDParams{NodeID: nodeID, NodePath: path})
 	return id, err == nil
 }
 
@@ -78,6 +78,6 @@ func saidFolderID(
 		return 0
 	}
 	logger.DebugContext(ctx, "a folder's id is its path's",
-		slogx.EventKey, "folderIs", "rootId", id, "nodeId", key.NodeID, "rootPath", key.Path)
+		slogx.EventKey, "folderIs", "rootId", id, "nodeId", key.NodeID, "rootPath", key.NodePath)
 	return id
 }

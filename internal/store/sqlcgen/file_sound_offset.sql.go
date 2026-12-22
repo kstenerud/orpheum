@@ -33,8 +33,8 @@ func (q *Queries) GetFileSoundOffset(ctx context.Context, fileID int64) (int64, 
 }
 
 const moveFileSoundOffsetToFile = `-- name: MoveFileSoundOffsetToFile :exec
-INSERT INTO file_sound_offset (file_id, offset_ms, set_at)
-SELECT CAST(?1 AS INTEGER), moved.offset_ms, moved.set_at FROM file_sound_offset AS moved
+INSERT INTO file_sound_offset (file_id, offset_ms, set_at_ms)
+SELECT CAST(?1 AS INTEGER), moved.offset_ms, moved.set_at_ms FROM file_sound_offset AS moved
 WHERE moved.file_id = ?2
 ON CONFLICT DO NOTHING
 `
@@ -53,16 +53,16 @@ func (q *Queries) MoveFileSoundOffsetToFile(ctx context.Context, arg MoveFileSou
 
 const setFileSoundOffset = `-- name: SetFileSoundOffset :exec
 
-INSERT INTO file_sound_offset (file_id, offset_ms, set_at)
+INSERT INTO file_sound_offset (file_id, offset_ms, set_at_ms)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (file_id) DO UPDATE SET offset_ms = excluded.offset_ms, set_at = excluded.set_at
+ON CONFLICT (file_id) DO UPDATE SET offset_ms = excluded.offset_ms, set_at_ms = excluded.set_at_ms
 WHERE file_sound_offset.offset_ms IS NOT excluded.offset_ms
 `
 
 type SetFileSoundOffsetParams struct {
 	FileID   int64
 	OffsetMs int64
-	SetAt    int64
+	SetAtMs  int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -70,6 +70,6 @@ type SetFileSoundOffsetParams struct {
 // negative, in milliseconds. A file with no row plays in step; a person's own is a preference.
 // Written only when it changes something (D303, DL9).
 func (q *Queries) SetFileSoundOffset(ctx context.Context, arg SetFileSoundOffsetParams) error {
-	_, err := q.db.ExecContext(ctx, setFileSoundOffset, arg.FileID, arg.OffsetMs, arg.SetAt)
+	_, err := q.db.ExecContext(ctx, setFileSoundOffset, arg.FileID, arg.OffsetMs, arg.SetAtMs)
 	return err
 }

@@ -35,7 +35,7 @@ func TestWriteUnlessUnchanged_TakesTheWriterOnlyForADerivationThatWrites(t *test
 		runs++
 		var insertErr error
 		itemID, insertErr = queries.InsertItem(ctx, sqlcgen.InsertItemParams{
-			Kind: "movie", AddedAt: 1, IdentificationState: new("identified"),
+			Kind: "movie", AddedAtMs: 1, IdentificationState: new("identified"),
 		})
 		return insertErr //nolint:wrapcheck // the test reads it as it is
 	})

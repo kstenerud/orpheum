@@ -163,7 +163,7 @@ func seasonsToFetch(ctx context.Context, reads seasonReads, provider Provider, s
 			continue
 		}
 		where := seasonAtProvider{provider: provider, seriesID: seriesID, season: season}
-		stale, staleErr := isListingStale(ctx, reads, where, number, episode.AddedAt)
+		stale, staleErr := isListingStale(ctx, reads, where, number, episode.AddedAtMs)
 		if staleErr != nil {
 			return nil, staleErr
 		}

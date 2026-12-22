@@ -280,7 +280,7 @@ func liveFilingsOfNode(t *testing.T, config Config, nodeID int64) []liveFiling {
 		 coalesce(file_filing.filing, `+filingWord+`), coalesce(file_filing.filing_reason, place.filing_reason, '')
 		 FROM place JOIN file ON file.id = place.file_id
 		 LEFT JOIN file_filing ON file_filing.file_id = place.file_id AND place.id = place.file_id
-		 WHERE place.node_id = %d AND place.removed_at IS NULL ORDER BY place.path`, nodeID))
+		 WHERE place.node_id = %d AND place.removed_at_ms IS NULL ORDER BY place.path`, nodeID))
 	filings := make([]liveFiling, 0, len(rows))
 	for _, row := range rows {
 		fields := strings.Split(row, "|")
@@ -300,7 +300,7 @@ func liveFilingsOfNode(t *testing.T, config Config, nodeID int64) []liveFiling {
 // filingWord is how a place is filed, in the words the API answers with: skipped or errored as it
 // was stored, else attached for a sidecar, copy for a place holding a file found first elsewhere, and
 // video (D426 section 4).
-const filingWord = "CASE WHEN place.filing <> 'read' THEN place.filing " +
+const filingWord = "CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome " +
 	"WHEN file.sidecar_kind IS NOT NULL THEN 'attached' " +
 	"WHEN place.id IS NOT place.file_id THEN 'copy' ELSE 'video' END"
 

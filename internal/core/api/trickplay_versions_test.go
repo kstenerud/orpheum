@@ -213,7 +213,7 @@ func TestTrickplay_TheSweepQueuesTheLatestWatchedFirst(t *testing.T) {
 	harness.createAdminAndSignIn(t)
 	harness.shelveFilmsForTrickplay(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at)
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms)
 			VALUES ((SELECT min(id) FROM user), 2, 600000, 1, 1)`)
 	if ids := harness.filesForTrickplay(t); !slices.Equal(ids, []int64{2, 1}) {
 		t.Errorf("with film 2 played, the sweep finds %v; want film 2 first", ids)

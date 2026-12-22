@@ -32,7 +32,7 @@ func (q *Queries) DeleteVideoTimeline(ctx context.Context, arg DeleteVideoTimeli
 const deleteVideoTimelineFailedBefore = `-- name: DeleteVideoTimelineFailedBefore :execrows
 DELETE FROM video_timeline
 WHERE payload_hash = ?1 AND video_stream_index = ?2
-  AND failure IS NOT NULL AND made_at < ?3
+  AND failure IS NOT NULL AND made_at_ms < ?3
 `
 
 type DeleteVideoTimelineFailedBeforeParams struct {
@@ -86,7 +86,7 @@ func (q *Queries) ForgetTimelineReadFailuresOfFiles(ctx context.Context, fileIds
 
 const getVideoTimeline = `-- name: GetVideoTimeline :one
 
-SELECT payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure, made_at,
+SELECT payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure, made_at_ms,
   read_failure, failed_on_version
 FROM video_timeline WHERE payload_hash = ? AND video_stream_index = ?
 `
@@ -108,7 +108,7 @@ func (q *Queries) GetVideoTimeline(ctx context.Context, arg GetVideoTimelinePara
 		&i.KeyframesMsJSON,
 		&i.BytesInEachSecondJSON,
 		&i.Failure,
-		&i.MadeAt,
+		&i.MadeAtMs,
 		&i.ReadFailure,
 		&i.FailedOnVersion,
 	)
@@ -117,7 +117,7 @@ func (q *Queries) GetVideoTimeline(ctx context.Context, arg GetVideoTimelinePara
 
 const upsertVideoTimeline = `-- name: UpsertVideoTimeline :exec
 INSERT INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure,
-  failed_on_version, made_at)
+  failed_on_version, made_at_ms)
 VALUES (?1, ?2, ?3,
   ?4, ?5, ?6, ?7)
 ON CONFLICT (payload_hash, video_stream_index) DO UPDATE SET
@@ -137,16 +137,16 @@ ON CONFLICT (payload_hash, video_stream_index) DO UPDATE SET
       THEN excluded.failed_on_version
     WHEN excluded.bytes_in_each_second_json <> '[]' AND video_timeline.failure IS NULL THEN NULL
     ELSE video_timeline.failed_on_version END,
-  made_at = excluded.made_at
+  made_at_ms = excluded.made_at_ms
 WHERE (video_timeline.keyframes_ms_json, video_timeline.bytes_in_each_second_json, video_timeline.failure,
-  video_timeline.read_failure, video_timeline.failed_on_version, video_timeline.made_at)
+  video_timeline.read_failure, video_timeline.failed_on_version, video_timeline.made_at_ms)
   IS NOT (
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.keyframes_ms_json ELSE video_timeline.keyframes_ms_json END,
     CASE WHEN excluded.bytes_in_each_second_json = '[]' THEN video_timeline.bytes_in_each_second_json ELSE excluded.bytes_in_each_second_json END,
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failure ELSE video_timeline.failure END,
     CASE WHEN video_timeline.keyframes_ms_json <> '[]' AND video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL THEN excluded.failure WHEN excluded.bytes_in_each_second_json <> '[]' THEN NULL ELSE video_timeline.read_failure END,
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failed_on_version WHEN video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL THEN excluded.failed_on_version WHEN excluded.bytes_in_each_second_json <> '[]' AND video_timeline.failure IS NULL THEN NULL ELSE video_timeline.failed_on_version END,
-    excluded.made_at)
+    excluded.made_at_ms)
 `
 
 type UpsertVideoTimelineParams struct {
@@ -156,7 +156,7 @@ type UpsertVideoTimelineParams struct {
 	BytesInEachSecondJSON string
 	Failure               *string
 	FailedOnVersion       *string
-	MadeAt                int64
+	MadeAtMs              int64
 }
 
 // A timeline's keyframes, once known, are kept, so the grid a playback is cut on does not move: a
@@ -173,7 +173,7 @@ func (q *Queries) UpsertVideoTimeline(ctx context.Context, arg UpsertVideoTimeli
 		arg.BytesInEachSecondJSON,
 		arg.Failure,
 		arg.FailedOnVersion,
-		arg.MadeAt,
+		arg.MadeAtMs,
 	)
 	return err
 }

@@ -193,7 +193,7 @@ FROM file f
 CROSS JOIN file_place ON file_place.file_id = f.id
 LEFT JOIN version v ON v.id = (
   SELECT file_filing.version_id FROM file_filing
-  CROSS JOIN version AS live ON live.id = file_filing.version_id AND live.removed_at IS NULL
+  CROSS JOIN version AS live ON live.id = file_filing.version_id AND live.removed_at_ms IS NULL
   WHERE file_filing.file_id = f.id
   ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1)
 LEFT JOIN work t ON t.id = v.work_id
@@ -235,10 +235,10 @@ func (q *Queries) GetFileProbeJSON(ctx context.Context, fileID int64) (string, e
 }
 
 const getFileToHashWhole = `-- name: GetFileToHashWhole :one
-SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file.size_bytes, place.modified_at
+SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file.size_bytes, place.modified_at_ms
 FROM file
 CROSS JOIN file_place ON file_place.file_id = file.id
-CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read'
+CROSS JOIN place ON place.id = file_place.place_id AND place.read_outcome = 'read'
 WHERE file.id = ?1 AND file.sidecar_kind IS NULL
 `
 
@@ -248,7 +248,7 @@ type GetFileToHashWholeRow struct {
 	ReportedPathRaw []byte
 	PayloadHash     []byte
 	SizeBytes       *int64
-	ModifiedAt      *int64
+	ModifiedAtMs    *int64
 }
 
 // A live video to read whole, at its own place and as it is now.
@@ -261,7 +261,7 @@ func (q *Queries) GetFileToHashWhole(ctx context.Context, id int64) (GetFileToHa
 		&i.ReportedPathRaw,
 		&i.PayloadHash,
 		&i.SizeBytes,
-		&i.ModifiedAt,
+		&i.ModifiedAtMs,
 	)
 	return i, err
 }
@@ -269,9 +269,9 @@ func (q *Queries) GetFileToHashWhole(ctx context.Context, id int64) (GetFileToHa
 const getLatestTombstoneByPayloadHash = `-- name: GetLatestTombstoneByPayloadHash :one
 SELECT place.id
 FROM file
-CROSS JOIN place ON place.id = file.id AND place.removed_at IS NOT NULL
+CROSS JOIN place ON place.id = file.id AND place.removed_at_ms IS NOT NULL
 WHERE place.node_id = ?1 AND file.payload_hash = ?2
-ORDER BY place.removed_at DESC, place.id DESC
+ORDER BY place.removed_at_ms DESC, place.id DESC
 LIMIT 1
 `
 
@@ -290,11 +290,11 @@ func (q *Queries) GetLatestTombstoneByPayloadHash(ctx context.Context, arg GetLa
 }
 
 const getLiveFileByReportedPathRaw = `-- name: GetLiveFileByReportedPathRaw :one
-SELECT place.id, file.payload_hash, place.last_seen_at, place.filing
+SELECT place.id, file.payload_hash, place.last_seen_at_ms, place.read_outcome
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 WHERE place.node_id = ?1 AND place.reported_path_raw = ?2
-  AND place.removed_at IS NULL
+  AND place.removed_at_ms IS NULL
 `
 
 type GetLiveFileByReportedPathRawParams struct {
@@ -303,10 +303,10 @@ type GetLiveFileByReportedPathRawParams struct {
 }
 
 type GetLiveFileByReportedPathRawRow struct {
-	ID          int64
-	PayloadHash []byte
-	LastSeenAt  int64
-	Filing      string
+	ID           int64
+	PayloadHash  []byte
+	LastSeenAtMs int64
+	ReadOutcome  string
 }
 
 // A live place by the bytes its node reported (D211), and the payload of the file there: two names
@@ -317,8 +317,8 @@ func (q *Queries) GetLiveFileByReportedPathRaw(ctx context.Context, arg GetLiveF
 	err := row.Scan(
 		&i.ID,
 		&i.PayloadHash,
-		&i.LastSeenAt,
-		&i.Filing,
+		&i.LastSeenAtMs,
+		&i.ReadOutcome,
 	)
 	return i, err
 }
@@ -353,7 +353,7 @@ SELECT file.id, place.node_id, place.reported_path_raw, file.payload_hash, file_
   file.size_bytes
 FROM file
 CROSS JOIN file_place ON file_place.file_id = file.id
-CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read'
+CROSS JOIN place ON place.id = file_place.place_id AND place.read_outcome = 'read'
 LEFT JOIN file_probe ON file_probe.file_id = file.id
 WHERE file.id = ? AND file.sidecar_kind IS NULL
 `
@@ -481,8 +481,8 @@ func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) (int64, 
 
 const insertPlace = `-- name: InsertPlace :exec
 INSERT INTO place (
-  id, file_id, node_id, path, reported_path_raw, modified_at, filing, filing_reason, error_detail_json,
-  first_seen_at, last_seen_at, filesystem_device, inode
+  id, file_id, node_id, path, reported_path_raw, modified_at_ms, read_outcome, filing_reason, error_detail_json,
+  first_seen_at_ms, last_seen_at_ms, filesystem_device, inode
 ) VALUES (
   ?1, ?1, ?2, ?3, ?4,
   ?5, ?6, ?7, ?8,
@@ -495,11 +495,11 @@ type InsertPlaceParams struct {
 	NodeID           int64
 	Path             string
 	ReportedPathRaw  []byte
-	ModifiedAt       *int64
-	Filing           string
+	ModifiedAtMs     *int64
+	ReadOutcome      string
 	FilingReason     *string
 	ErrorDetailJSON  *string
-	SeenAt           int64
+	SeenAtMs         int64
 	FilesystemDevice *int64
 	Inode            *int64
 }
@@ -511,11 +511,11 @@ func (q *Queries) InsertPlace(ctx context.Context, arg InsertPlaceParams) error 
 		arg.NodeID,
 		arg.Path,
 		arg.ReportedPathRaw,
-		arg.ModifiedAt,
-		arg.Filing,
+		arg.ModifiedAtMs,
+		arg.ReadOutcome,
 		arg.FilingReason,
 		arg.ErrorDetailJSON,
-		arg.SeenAt,
+		arg.SeenAtMs,
 		arg.FilesystemDevice,
 		arg.Inode,
 	)
@@ -622,56 +622,56 @@ func (q *Queries) ListAudioTracksOfVideo(ctx context.Context, videoFile int64) (
 const listCopyCandidates = `-- name: ListCopyCandidates :many
 
 SELECT candidate.id, candidate.node_id, candidate.reported_path_raw, candidate_file.size_bytes,
-  candidate.modified_at,
+  candidate.modified_at_ms,
   first.id AS first_id, first.node_id AS first_node_id, first.reported_path_raw AS first_reported_path_raw,
-  first_file.size_bytes AS first_size_bytes, first.modified_at AS first_modified_at,
+  first_file.size_bytes AS first_size_bytes, first.modified_at_ms AS first_modified_at_ms,
   candidate_hash.sha256 AS candidate_sha256, candidate_hash.size_bytes AS candidate_hashed_size_bytes,
-  candidate_hash.modified_at AS candidate_hashed_modified_at, candidate_hash.failure AS candidate_failure,
+  candidate_hash.modified_at_ms AS candidate_hashed_modified_at_ms, candidate_hash.failure AS candidate_failure,
   first_hash.sha256 AS first_sha256, first_hash.size_bytes AS first_hashed_size_bytes,
-  first_hash.modified_at AS first_hashed_modified_at, first_hash.failure AS first_failure
+  first_hash.modified_at_ms AS first_hashed_modified_at_ms, first_hash.failure AS first_failure
 FROM file AS candidate_file
 CROSS JOIN place AS candidate ON candidate.id = candidate_file.id
 CROSS JOIN place AS first ON first.id = (
   SELECT earlier.id FROM file AS earlier_file
   CROSS JOIN place AS earlier ON earlier.id = earlier_file.id
   WHERE earlier_file.payload_hash = candidate_file.payload_hash AND earlier_file.sidecar_kind IS NULL
-    AND earlier.removed_at IS NULL AND earlier.filing = 'read'
-    AND (earlier.first_seen_at, earlier.id) < (candidate.first_seen_at, candidate.id)
-  ORDER BY earlier.first_seen_at, earlier.id LIMIT 1)
+    AND earlier.removed_at_ms IS NULL AND earlier.read_outcome = 'read'
+    AND (earlier.first_seen_at_ms, earlier.id) < (candidate.first_seen_at_ms, candidate.id)
+  ORDER BY earlier.first_seen_at_ms, earlier.id LIMIT 1)
 CROSS JOIN file AS first_file ON first_file.id = first.id
 LEFT JOIN whole_file_hash AS candidate_hash ON candidate_hash.file_id = candidate.id
 LEFT JOIN whole_file_hash AS first_hash ON first_hash.file_id = first.id
-WHERE candidate.removed_at IS NULL AND candidate.filing = 'read' AND candidate_file.sidecar_kind IS NULL
+WHERE candidate.removed_at_ms IS NULL AND candidate.read_outcome = 'read' AND candidate_file.sidecar_kind IS NULL
   AND candidate_file.payload_hash IS NOT NULL
   AND NOT coalesce(candidate_hash.file_id IS NOT NULL AND first_hash.file_id IS NOT NULL
     AND candidate_hash.size_bytes IS candidate_file.size_bytes
-    AND candidate_hash.modified_at IS candidate.modified_at
-    AND first_hash.size_bytes IS first_file.size_bytes AND first_hash.modified_at IS first.modified_at
+    AND candidate_hash.modified_at_ms IS candidate.modified_at_ms
+    AND first_hash.size_bytes IS first_file.size_bytes AND first_hash.modified_at_ms IS first.modified_at_ms
     AND (candidate_hash.failure IS NOT NULL OR first_hash.failure IS NOT NULL
       OR candidate_hash.sha256 IS NOT first_hash.sha256), 0)
-ORDER BY candidate.first_seen_at, candidate.id
+ORDER BY candidate.first_seen_at_ms, candidate.id
 LIMIT ?1
 `
 
 type ListCopyCandidatesRow struct {
-	ID                        int64
-	NodeID                    int64
-	ReportedPathRaw           []byte
-	SizeBytes                 *int64
-	ModifiedAt                *int64
-	FirstID                   int64
-	FirstNodeID               int64
-	FirstReportedPathRaw      []byte
-	FirstSizeBytes            *int64
-	FirstModifiedAt           *int64
-	CandidateSha256           []byte
-	CandidateHashedSizeBytes  *int64
-	CandidateHashedModifiedAt *int64
-	CandidateFailure          *string
-	FirstSha256               []byte
-	FirstHashedSizeBytes      *int64
-	FirstHashedModifiedAt     *int64
-	FirstFailure              *string
+	ID                          int64
+	NodeID                      int64
+	ReportedPathRaw             []byte
+	SizeBytes                   *int64
+	ModifiedAtMs                *int64
+	FirstID                     int64
+	FirstNodeID                 int64
+	FirstReportedPathRaw        []byte
+	FirstSizeBytes              *int64
+	FirstModifiedAtMs           *int64
+	CandidateSha256             []byte
+	CandidateHashedSizeBytes    *int64
+	CandidateHashedModifiedAtMs *int64
+	CandidateFailure            *string
+	FirstSha256                 []byte
+	FirstHashedSizeBytes        *int64
+	FirstHashedModifiedAtMs     *int64
+	FirstFailure                *string
 }
 
 // A file found at a second place (D363 section 2): a video read at one place whose payload hash a
@@ -698,19 +698,19 @@ func (q *Queries) ListCopyCandidates(ctx context.Context, maxRows int64) ([]List
 			&i.NodeID,
 			&i.ReportedPathRaw,
 			&i.SizeBytes,
-			&i.ModifiedAt,
+			&i.ModifiedAtMs,
 			&i.FirstID,
 			&i.FirstNodeID,
 			&i.FirstReportedPathRaw,
 			&i.FirstSizeBytes,
-			&i.FirstModifiedAt,
+			&i.FirstModifiedAtMs,
 			&i.CandidateSha256,
 			&i.CandidateHashedSizeBytes,
-			&i.CandidateHashedModifiedAt,
+			&i.CandidateHashedModifiedAtMs,
 			&i.CandidateFailure,
 			&i.FirstSha256,
 			&i.FirstHashedSizeBytes,
-			&i.FirstHashedModifiedAt,
+			&i.FirstHashedModifiedAtMs,
 			&i.FirstFailure,
 		); err != nil {
 			return nil, err
@@ -729,23 +729,23 @@ func (q *Queries) ListCopyCandidates(ctx context.Context, maxRows int64) ([]List
 const listFilesAHeldBackScanDidNotSee = `-- name: ListFilesAHeldBackScanDidNotSee :many
 SELECT place.path
 FROM place
-WHERE place.node_id = ?1 AND place.removed_at IS NULL
+WHERE place.node_id = ?1 AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(?2 AS BLOB)
   AND place.reported_path_raw < CAST(?3 AS BLOB)
-  AND place.last_seen_at < ?4 AND place.filing <> 'errored'
+  AND place.last_seen_at_ms < ?4 AND place.read_outcome <> 'errored'
   AND NOT EXISTS (
     SELECT 1 FROM place AS unread
-    WHERE unread.filing = 'errored' AND unread.removed_at IS NULL AND unread.node_id = place.node_id
+    WHERE unread.read_outcome = 'errored' AND unread.removed_at_ms IS NULL AND unread.node_id = place.node_id
       AND substr(place.path, 1, length(unread.path) + 1) = unread.path || '/'
   )
 ORDER BY place.path
 `
 
 type ListFilesAHeldBackScanDidNotSeeParams struct {
-	NodeID        int64
-	After         []byte
-	Before        []byte
-	ScanStartedAt int64
+	NodeID          int64
+	After           []byte
+	Before          []byte
+	ScanStartedAtMs int64
 }
 
 // The live places under a root (ListLiveFilesUnder's range) that its held-back scan, started at
@@ -756,7 +756,7 @@ func (q *Queries) ListFilesAHeldBackScanDidNotSee(ctx context.Context, arg ListF
 		arg.NodeID,
 		arg.After,
 		arg.Before,
-		arg.ScanStartedAt,
+		arg.ScanStartedAtMs,
 	)
 	if err != nil {
 		return nil, err
@@ -782,11 +782,11 @@ func (q *Queries) ListFilesAHeldBackScanDidNotSee(ctx context.Context, arg ListF
 const listFilesAtSeveralPlaces = `-- name: ListFilesAtSeveralPlaces :many
 SELECT own.id AS file_id, place.id AS place_id, place.node_id, place.path
 FROM place AS own
-CROSS JOIN place ON place.file_id = own.id AND place.removed_at IS NULL
-WHERE own.removed_at IS NULL AND own.file_id = own.id AND own.id > ?1
+CROSS JOIN place ON place.file_id = own.id AND place.removed_at_ms IS NULL
+WHERE own.removed_at_ms IS NULL AND own.file_id = own.id AND own.id > ?1
   AND EXISTS (SELECT 1 FROM place AS copy WHERE copy.file_id = own.id AND copy.id <> own.id
-    AND copy.removed_at IS NULL)
-ORDER BY own.id, place.id <> place.file_id, place.first_seen_at, place.id
+    AND copy.removed_at_ms IS NULL)
+ORDER BY own.id, place.id <> place.file_id, place.first_seen_at_ms, place.id
 LIMIT ?2
 `
 
@@ -837,7 +837,7 @@ SELECT file.id, place.node_id, place.path, file_probe.probe_json
 FROM file_probe
 CROSS JOIN file ON file.id = file_probe.file_id
 CROSS JOIN file_place ON file_place.file_id = file.id
-CROSS JOIN place ON place.id = file_place.place_id AND place.filing = 'read' AND place.removed_at IS NULL
+CROSS JOIN place ON place.id = file_place.place_id AND place.read_outcome = 'read' AND place.removed_at_ms IS NULL
 WHERE (place.node_id = ?1 OR ?1 = 0)
   AND file.sidecar_kind IS NULL
   AND coalesce(json_extract(file_probe.probe_json, '$.version'), 0) < CAST(?2 AS INTEGER)
@@ -889,8 +889,8 @@ func (q *Queries) ListFilesProbedBefore(ctx context.Context, arg ListFilesProbed
 }
 
 const listFilesToCompare = `-- name: ListFilesToCompare :many
-SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at,
-  CAST(CASE WHEN place.filing <> 'read' THEN place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at_ms,
+  CAST(CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN place.file_id IS NOT place.id THEN 'copy' ELSE 'video' END AS TEXT) AS filing,
   file.sidecar_kind, place.filesystem_device, place.inode, place.is_unconfirmed,
   CAST(file.payload_hash IS NOT NULL AS INTEGER) AS has_payload_hash,
@@ -898,7 +898,7 @@ SELECT place.id, place.reported_path_raw, file.size_bytes, place.modified_at,
   CAST(place.read_failure IS NOT NULL AS INTEGER) AS has_read_failure
 FROM place
 LEFT JOIN file ON file.id = place.file_id
-WHERE place.node_id = ?1 AND place.removed_at IS NULL
+WHERE place.node_id = ?1 AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(?2 AS BLOB)
   AND place.reported_path_raw < CAST(?3 AS BLOB)
 `
@@ -913,7 +913,7 @@ type ListFilesToCompareRow struct {
 	ID               int64
 	ReportedPathRaw  []byte
 	SizeBytes        *int64
-	ModifiedAt       *int64
+	ModifiedAtMs     *int64
 	Filing           string
 	SidecarKind      *string
 	FilesystemDevice *int64
@@ -940,7 +940,7 @@ func (q *Queries) ListFilesToCompare(ctx context.Context, arg ListFilesToCompare
 			&i.ID,
 			&i.ReportedPathRaw,
 			&i.SizeBytes,
-			&i.ModifiedAt,
+			&i.ModifiedAtMs,
 			&i.Filing,
 			&i.SidecarKind,
 			&i.FilesystemDevice,
@@ -965,12 +965,12 @@ func (q *Queries) ListFilesToCompare(ctx context.Context, arg ListFilesToCompare
 
 const listFilesToPurge = `-- name: ListFilesToPurge :many
 SELECT place.id FROM place
-WHERE place.removed_at IS NOT NULL AND place.removed_at < ?1
+WHERE place.removed_at_ms IS NOT NULL AND place.removed_at_ms < ?1
   AND NOT EXISTS (SELECT 1 FROM place AS sidecar WHERE sidecar.attached_to_place = place.id
-    AND (sidecar.removed_at IS NULL OR sidecar.removed_at >= ?1))
+    AND (sidecar.removed_at_ms IS NULL OR sidecar.removed_at_ms >= ?1))
   AND NOT EXISTS (SELECT 1 FROM place AS copy WHERE copy.file_id = place.id AND copy.id <> place.id
-    AND (copy.removed_at IS NULL OR copy.removed_at >= ?1))
-ORDER BY place.removed_at, place.id
+    AND (copy.removed_at_ms IS NULL OR copy.removed_at_ms >= ?1))
+ORDER BY place.removed_at_ms, place.id
 LIMIT ?2
 `
 
@@ -1008,12 +1008,12 @@ func (q *Queries) ListFilesToPurge(ctx context.Context, arg ListFilesToPurgePara
 const listLibrariesAtOrUnderRoot = `-- name: ListLibrariesAtOrUnderRoot :many
 
 SELECT DISTINCT library_root.library_id,
-  CAST(library_root.root_path = ?1 AS INTEGER) AS is_at_root
+  CAST(library_root.node_path = ?1 AS INTEGER) AS is_at_root
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = ?2 AND library_root.retired_at IS NULL
-  AND (library_root.root_path = ?1 OR ?1 = '/'
-    OR substr(library_root.root_path, 1, length(?1) + 1) = ?1 || '/')
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = ?2 AND library_root.retired_at_ms IS NULL
+  AND (library_root.node_path = ?1 OR ?1 = '/'
+    OR substr(library_root.node_path, 1, length(?1) + 1) = ?1 || '/')
 ORDER BY library_root.library_id
 `
 
@@ -1058,10 +1058,10 @@ func (q *Queries) ListLibrariesAtOrUnderRoot(ctx context.Context, arg ListLibrar
 }
 
 const listLiveCopiesOf = `-- name: ListLiveCopiesOf :many
-SELECT id, node_id, path, reported_path_raw, modified_at, filesystem_device, inode, last_seen_at, is_unconfirmed
+SELECT id, node_id, path, reported_path_raw, modified_at_ms, filesystem_device, inode, last_seen_at_ms, is_unconfirmed
 FROM place
-WHERE file_id = CAST(?1 AS INTEGER) AND id <> CAST(?1 AS INTEGER) AND removed_at IS NULL
-ORDER BY first_seen_at, id
+WHERE file_id = CAST(?1 AS INTEGER) AND id <> CAST(?1 AS INTEGER) AND removed_at_ms IS NULL
+ORDER BY first_seen_at_ms, id
 `
 
 type ListLiveCopiesOfRow struct {
@@ -1069,10 +1069,10 @@ type ListLiveCopiesOfRow struct {
 	NodeID           int64
 	Path             string
 	ReportedPathRaw  []byte
-	ModifiedAt       *int64
+	ModifiedAtMs     *int64
 	FilesystemDevice *int64
 	Inode            *int64
-	LastSeenAt       int64
+	LastSeenAtMs     int64
 	IsUnconfirmed    int64
 }
 
@@ -1091,10 +1091,10 @@ func (q *Queries) ListLiveCopiesOf(ctx context.Context, fileID int64) ([]ListLiv
 			&i.NodeID,
 			&i.Path,
 			&i.ReportedPathRaw,
-			&i.ModifiedAt,
+			&i.ModifiedAtMs,
 			&i.FilesystemDevice,
 			&i.Inode,
-			&i.LastSeenAt,
+			&i.LastSeenAtMs,
 			&i.IsUnconfirmed,
 		); err != nil {
 			return nil, err
@@ -1113,12 +1113,12 @@ func (q *Queries) ListLiveCopiesOf(ctx context.Context, fileID int64) ([]ListLiv
 const listLiveFilesByNode = `-- name: ListLiveFilesByNode :many
 SELECT place.id, CAST(place.file_id IS NOT place.id AS INTEGER) AS is_copy, place.path, place.reported_path_raw,
   file.size_bytes, file.payload_hash, file.payload_bytes,
-  CAST(CASE WHEN place.filing <> 'read' THEN place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+  CAST(CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN place.file_id IS NOT place.id THEN 'copy' ELSE 'video' END AS TEXT) AS filing,
-  place.filing_reason, place.error_detail_json, place.first_seen_at, place.last_seen_at
+  place.filing_reason, place.error_detail_json, place.first_seen_at_ms, place.last_seen_at_ms
 FROM place
 LEFT JOIN file ON file.id = place.file_id
-WHERE place.node_id = ?1 AND place.removed_at IS NULL
+WHERE place.node_id = ?1 AND place.removed_at_ms IS NULL
 ORDER BY place.path
 `
 
@@ -1133,8 +1133,8 @@ type ListLiveFilesByNodeRow struct {
 	Filing          string
 	FilingReason    *string
 	ErrorDetailJSON *string
-	FirstSeenAt     int64
-	LastSeenAt      int64
+	FirstSeenAtMs   int64
+	LastSeenAtMs    int64
 }
 
 // The live places on a node, each with its file and how the scan filed it: a place skipped or that
@@ -1160,8 +1160,8 @@ func (q *Queries) ListLiveFilesByNode(ctx context.Context, nodeID int64) ([]List
 			&i.Filing,
 			&i.FilingReason,
 			&i.ErrorDetailJSON,
-			&i.FirstSeenAt,
-			&i.LastSeenAt,
+			&i.FirstSeenAtMs,
+			&i.LastSeenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1177,9 +1177,9 @@ func (q *Queries) ListLiveFilesByNode(ctx context.Context, nodeID int64) ([]List
 }
 
 const listLiveFilesByPayloadHash = `-- name: ListLiveFilesByPayloadHash :many
-SELECT place.id, place.path, place.reported_path_raw, place.last_seen_at
+SELECT place.id, place.path, place.reported_path_raw, place.last_seen_at_ms
 FROM file
-CROSS JOIN place ON place.file_id = file.id AND place.removed_at IS NULL
+CROSS JOIN place ON place.file_id = file.id AND place.removed_at_ms IS NULL
 WHERE place.node_id = ?1 AND file.payload_hash = ?2
 ORDER BY place.id
 `
@@ -1193,7 +1193,7 @@ type ListLiveFilesByPayloadHashRow struct {
 	ID              int64
 	Path            string
 	ReportedPathRaw []byte
-	LastSeenAt      int64
+	LastSeenAtMs    int64
 }
 
 // The live places on a node holding a payload: a file's own and its copies', and a duplicate not yet
@@ -1211,7 +1211,7 @@ func (q *Queries) ListLiveFilesByPayloadHash(ctx context.Context, arg ListLiveFi
 			&i.ID,
 			&i.Path,
 			&i.ReportedPathRaw,
-			&i.LastSeenAt,
+			&i.LastSeenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1233,7 +1233,7 @@ SELECT place.id, file.id AS file_id, place.path, place.reported_path_raw,
   file.sidecar_kind, file.payload_hash, place.attached_to_place
 FROM place
 CROSS JOIN file ON file.id = place.file_id
-WHERE place.node_id = ?1 AND place.removed_at IS NULL AND place.filing = 'read'
+WHERE place.node_id = ?1 AND place.removed_at_ms IS NULL AND place.read_outcome = 'read'
   AND place.reported_path_raw > CAST(?2 AS BLOB)
   AND place.reported_path_raw < CAST(?3 AS BLOB)
 ORDER BY place.path
@@ -1292,9 +1292,9 @@ func (q *Queries) ListLiveFilesForAttaching(ctx context.Context, arg ListLiveFil
 }
 
 const listLiveFilesUnder = `-- name: ListLiveFilesUnder :many
-SELECT id, path, reported_path_raw, last_seen_at
+SELECT id, path, reported_path_raw, last_seen_at_ms
 FROM place
-WHERE node_id = ?1 AND removed_at IS NULL
+WHERE node_id = ?1 AND removed_at_ms IS NULL
   AND reported_path_raw > CAST(?2 AS BLOB) AND reported_path_raw < CAST(?3 AS BLOB)
 ORDER BY id
 `
@@ -1309,7 +1309,7 @@ type ListLiveFilesUnderRow struct {
 	ID              int64
 	Path            string
 	ReportedPathRaw []byte
-	LastSeenAt      int64
+	LastSeenAtMs    int64
 }
 
 // The live places on a node under a folder: those whose reported bytes lie after the folder's path and
@@ -1327,7 +1327,7 @@ func (q *Queries) ListLiveFilesUnder(ctx context.Context, arg ListLiveFilesUnder
 			&i.ID,
 			&i.Path,
 			&i.ReportedPathRaw,
-			&i.LastSeenAt,
+			&i.LastSeenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1344,7 +1344,7 @@ func (q *Queries) ListLiveFilesUnder(ctx context.Context, arg ListLiveFilesUnder
 
 const listLivePlacesOfFiles = `-- name: ListLivePlacesOfFiles :many
 SELECT id, CAST(file_id IS NOT id AS INTEGER) AS is_copy FROM place
-WHERE removed_at IS NULL AND file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+WHERE removed_at_ms IS NULL AND file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
 ORDER BY id
 `
 
@@ -1379,11 +1379,11 @@ func (q *Queries) ListLivePlacesOfFiles(ctx context.Context, fileIdsJson string)
 }
 
 const listLiveRootPathsOnNode = `-- name: ListLiveRootPathsOnNode :many
-SELECT DISTINCT library_root.root_path
+SELECT DISTINCT library_root.node_path
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = ?1 AND library_root.retired_at IS NULL
-ORDER BY length(library_root.root_path) DESC, library_root.root_path
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = ?1 AND library_root.retired_at_ms IS NULL
+ORDER BY length(library_root.node_path) DESC, library_root.node_path
 `
 
 // Every live library folder on a node, longest first, so the folder a path is under is the first
@@ -1396,11 +1396,11 @@ func (q *Queries) ListLiveRootPathsOnNode(ctx context.Context, nodeID int64) ([]
 	defer rows.Close()
 	items := []string{}
 	for rows.Next() {
-		var root_path string
-		if err := rows.Scan(&root_path); err != nil {
+		var node_path string
+		if err := rows.Scan(&node_path); err != nil {
 			return nil, err
 		}
-		items = append(items, root_path)
+		items = append(items, node_path)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -1414,13 +1414,13 @@ func (q *Queries) ListLiveRootPathsOnNode(ctx context.Context, nodeID int64) ([]
 const listNFOsOfFilesAtSeveralPlaces = `-- name: ListNFOsOfFilesAtSeveralPlaces :many
 SELECT own.id AS file_id, place.id AS place_id, place.path, nfo.id AS nfo_id, file_nfo.body
 FROM place AS own
-CROSS JOIN place ON place.file_id = own.id AND place.removed_at IS NULL
-CROSS JOIN place AS nfo ON nfo.attached_to_place = place.id AND nfo.removed_at IS NULL
+CROSS JOIN place ON place.file_id = own.id AND place.removed_at_ms IS NULL
+CROSS JOIN place AS nfo ON nfo.attached_to_place = place.id AND nfo.removed_at_ms IS NULL
 CROSS JOIN file AS nfo_file ON nfo_file.id = nfo.file_id AND nfo_file.sidecar_kind = 'nfo'
 CROSS JOIN file_nfo ON file_nfo.file_id = nfo.file_id
-WHERE own.removed_at IS NULL AND own.file_id = own.id
-  AND own.id IN (SELECT copy.file_id FROM place AS copy WHERE copy.file_id <> copy.id AND copy.removed_at IS NULL)
-ORDER BY own.id, place.id <> place.file_id, place.first_seen_at, place.id
+WHERE own.removed_at_ms IS NULL AND own.file_id = own.id
+  AND own.id IN (SELECT copy.file_id FROM place AS copy WHERE copy.file_id <> copy.id AND copy.removed_at_ms IS NULL)
+ORDER BY own.id, place.id <> place.file_id, place.first_seen_at_ms, place.id
 `
 
 type ListNFOsOfFilesAtSeveralPlacesRow struct {
@@ -1463,13 +1463,13 @@ func (q *Queries) ListNFOsOfFilesAtSeveralPlaces(ctx context.Context) ([]ListNFO
 }
 
 const listPlacesOfFile = `-- name: ListPlacesOfFile :many
-SELECT place.id AS place_id, place.node_id, place.path, place.reported_path_raw, place.first_seen_at,
+SELECT place.id AS place_id, place.node_id, place.path, place.reported_path_raw, place.first_seen_at_ms,
   CAST(coalesce((
     SELECT json_group_array(library_place.library_id) FROM library_place WHERE library_place.place_id = place.id
   ), '[]') AS TEXT) AS library_ids_json
 FROM place
-WHERE place.file_id = CAST(?1 AS INTEGER) AND place.removed_at IS NULL
-ORDER BY place.id <> place.file_id, place.first_seen_at, place.id
+WHERE place.file_id = CAST(?1 AS INTEGER) AND place.removed_at_ms IS NULL
+ORDER BY place.id <> place.file_id, place.first_seen_at_ms, place.id
 `
 
 type ListPlacesOfFileRow struct {
@@ -1477,7 +1477,7 @@ type ListPlacesOfFileRow struct {
 	NodeID          int64
 	Path            string
 	ReportedPathRaw []byte
-	FirstSeenAt     int64
+	FirstSeenAtMs   int64
 	LibraryIdsJSON  string
 }
 
@@ -1498,7 +1498,7 @@ func (q *Queries) ListPlacesOfFile(ctx context.Context, fileID int64) ([]ListPla
 			&i.NodeID,
 			&i.Path,
 			&i.ReportedPathRaw,
-			&i.FirstSeenAt,
+			&i.FirstSeenAtMs,
 			&i.LibraryIdsJSON,
 		); err != nil {
 			return nil, err
@@ -1686,22 +1686,22 @@ func (q *Queries) ListSubtitleTracksOfVideo(ctx context.Context, arg ListSubtitl
 
 const listUnreadablePaths = `-- name: ListUnreadablePaths :many
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
-  place.path, place.filing_reason, place.error_detail_json, place.first_seen_at
+  place.path, place.filing_reason, place.error_detail_json, place.first_seen_at_ms
 FROM place
-JOIN node ON node.id = place.node_id AND node.removed_at IS NULL
+JOIN node ON node.id = place.node_id AND node.removed_at_ms IS NULL
 JOIN library ON library.id = (
   SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
   ORDER BY library_place.library_id LIMIT 1)
-WHERE place.filing = 'errored' AND place.removed_at IS NULL
+WHERE place.read_outcome = 'errored' AND place.removed_at_ms IS NULL
 UNION ALL
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name, place.node_id,
-  place.path, place.read_failure AS filing_reason, place.error_detail_json, place.first_seen_at
+  place.path, place.read_failure AS filing_reason, place.error_detail_json, place.first_seen_at_ms
 FROM place
-JOIN node ON node.id = place.node_id AND node.removed_at IS NULL
+JOIN node ON node.id = place.node_id AND node.removed_at_ms IS NULL
 JOIN library ON library.id = (
   SELECT library_place.library_id FROM library_place WHERE library_place.place_id = place.id
   ORDER BY library_place.library_id LIMIT 1)
-WHERE place.read_failure IS NOT NULL AND place.removed_at IS NULL
+WHERE place.read_failure IS NOT NULL AND place.removed_at_ms IS NULL
 ORDER BY node_id, path
 `
 
@@ -1713,7 +1713,7 @@ type ListUnreadablePathsRow struct {
 	Path            string
 	FilingReason    *string
 	ErrorDetailJSON *string
-	FirstSeenAt     int64
+	FirstSeenAtMs   int64
 }
 
 // What scans could not read in live libraries' folders, each under the first library that covers it,
@@ -1738,7 +1738,7 @@ func (q *Queries) ListUnreadablePaths(ctx context.Context) ([]ListUnreadablePath
 			&i.Path,
 			&i.FilingReason,
 			&i.ErrorDetailJSON,
-			&i.FirstSeenAt,
+			&i.FirstSeenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -1755,7 +1755,7 @@ func (q *Queries) ListUnreadablePaths(ctx context.Context) ([]ListUnreadablePath
 
 const makeFileACopy = `-- name: MakeFileACopy :execrows
 UPDATE place SET file_id = CAST(?1 AS INTEGER), filing_reason = ?2
-WHERE place.id = ?3 AND place.removed_at IS NULL AND place.filing = 'read' AND place.file_id = place.id
+WHERE place.id = ?3 AND place.removed_at_ms IS NULL AND place.read_outcome = 'read' AND place.file_id = place.id
   AND (SELECT file.sidecar_kind FROM file WHERE file.id = place.id) IS NULL
 `
 
@@ -1780,14 +1780,14 @@ const moveFileTo = `-- name: MoveFileTo :exec
 UPDATE place SET
   path = ?1,
   reported_path_raw = ?2,
-  last_seen_at = ?3
-WHERE id = ?4 AND removed_at IS NULL
+  last_seen_at_ms = ?3
+WHERE id = ?4 AND removed_at_ms IS NULL
 `
 
 type MoveFileToParams struct {
 	Path            string
 	ReportedPathRaw []byte
-	SeenAt          int64
+	SeenAtMs        int64
 	ID              int64
 }
 
@@ -1798,7 +1798,7 @@ func (q *Queries) MoveFileTo(ctx context.Context, arg MoveFileToParams) error {
 	_, err := q.db.ExecContext(ctx, moveFileTo,
 		arg.Path,
 		arg.ReportedPathRaw,
-		arg.SeenAt,
+		arg.SeenAtMs,
 		arg.ID,
 	)
 	return err
@@ -1806,20 +1806,20 @@ func (q *Queries) MoveFileTo(ctx context.Context, arg MoveFileToParams) error {
 
 const moveFileToItsCopysPlace = `-- name: MoveFileToItsCopysPlace :exec
 UPDATE place SET node_id = ?1, path = ?2, reported_path_raw = ?3,
-  modified_at = ?4,
-  filesystem_device = ?5, inode = ?6, last_seen_at = ?7,
+  modified_at_ms = ?4,
+  filesystem_device = ?5, inode = ?6, last_seen_at_ms = ?7,
   is_unconfirmed = ?8
-WHERE id = ?9 AND removed_at IS NULL
+WHERE id = ?9 AND removed_at_ms IS NULL
 `
 
 type MoveFileToItsCopysPlaceParams struct {
 	NodeID           int64
 	Path             string
 	ReportedPathRaw  []byte
-	ModifiedAt       *int64
+	ModifiedAtMs     *int64
 	FilesystemDevice *int64
 	Inode            *int64
-	LastSeenAt       int64
+	LastSeenAtMs     int64
 	IsUnconfirmed    int64
 	ID               int64
 }
@@ -1831,10 +1831,10 @@ func (q *Queries) MoveFileToItsCopysPlace(ctx context.Context, arg MoveFileToIts
 		arg.NodeID,
 		arg.Path,
 		arg.ReportedPathRaw,
-		arg.ModifiedAt,
+		arg.ModifiedAtMs,
 		arg.FilesystemDevice,
 		arg.Inode,
-		arg.LastSeenAt,
+		arg.LastSeenAtMs,
 		arg.IsUnconfirmed,
 		arg.ID,
 	)
@@ -1893,7 +1893,7 @@ func (q *Queries) ReattachSidecars(ctx context.Context, arg ReattachSidecarsPara
 }
 
 const reviveFile = `-- name: ReviveFile :exec
-UPDATE place SET removed_at = NULL WHERE id = ?
+UPDATE place SET removed_at_ms = NULL WHERE id = ?
 `
 
 func (q *Queries) ReviveFile(ctx context.Context, id int64) error {
@@ -1942,33 +1942,33 @@ func (q *Queries) SetFileVersionAndIdentifiedPath(ctx context.Context, arg SetFi
 }
 
 const setFilesSeen = `-- name: SetFilesSeen :exec
-UPDATE place SET last_seen_at = ?1
+UPDATE place SET last_seen_at_ms = ?1
 WHERE id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
 `
 
 type SetFilesSeenParams struct {
-	SeenAt  int64
-	IdsJSON string
+	SeenAtMs int64
+	IdsJSON  string
 }
 
 // The places a listing found as stored: they were seen, and nothing else changed. One statement
 // for the listing's places, not one a place (D303, DL7).
 func (q *Queries) SetFilesSeen(ctx context.Context, arg SetFilesSeenParams) error {
-	_, err := q.db.ExecContext(ctx, setFilesSeen, arg.SeenAt, arg.IdsJSON)
+	_, err := q.db.ExecContext(ctx, setFilesSeen, arg.SeenAtMs, arg.IdsJSON)
 	return err
 }
 
 const setPlaceReadFailure = `-- name: SetPlaceReadFailure :exec
 UPDATE place SET
   read_failure = ?1, error_detail_json = ?2,
-  last_seen_at = ?3
+  last_seen_at_ms = ?3
 WHERE id = ?4
 `
 
 type SetPlaceReadFailureParams struct {
 	ReadFailure     *string
 	ErrorDetailJSON *string
-	SeenAt          int64
+	SeenAtMs        int64
 	ID              int64
 }
 
@@ -1978,51 +1978,51 @@ func (q *Queries) SetPlaceReadFailure(ctx context.Context, arg SetPlaceReadFailu
 	_, err := q.db.ExecContext(ctx, setPlaceReadFailure,
 		arg.ReadFailure,
 		arg.ErrorDetailJSON,
-		arg.SeenAt,
+		arg.SeenAtMs,
 		arg.ID,
 	)
 	return err
 }
 
 const tombstoneFile = `-- name: TombstoneFile :exec
-UPDATE place SET removed_at = ?1 WHERE id = ?2
+UPDATE place SET removed_at_ms = ?1 WHERE id = ?2
 `
 
 type TombstoneFileParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A place removed: a file whose own place this is is removed with it (D34, D179).
 func (q *Queries) TombstoneFile(ctx context.Context, arg TombstoneFileParams) error {
-	_, err := q.db.ExecContext(ctx, tombstoneFile, arg.RemovedAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, tombstoneFile, arg.RemovedAtMs, arg.ID)
 	return err
 }
 
 const updateFileFilingAndLastSeen = `-- name: UpdateFileFilingAndLastSeen :exec
 UPDATE place SET
-  filing = ?1,
+  read_outcome = ?1,
   filing_reason = ?2,
   error_detail_json = ?3,
-  last_seen_at = ?4
+  last_seen_at_ms = ?4
 WHERE id = ?5
 `
 
 type UpdateFileFilingAndLastSeenParams struct {
-	Filing          string
+	ReadOutcome     string
 	FilingReason    *string
 	ErrorDetailJSON *string
-	SeenAt          int64
+	SeenAtMs        int64
 	ID              int64
 }
 
 // A path the node skipped or could not read: its place's filing says why, and it was seen.
 func (q *Queries) UpdateFileFilingAndLastSeen(ctx context.Context, arg UpdateFileFilingAndLastSeenParams) error {
 	_, err := q.db.ExecContext(ctx, updateFileFilingAndLastSeen,
-		arg.Filing,
+		arg.ReadOutcome,
 		arg.FilingReason,
 		arg.ErrorDetailJSON,
-		arg.SeenAt,
+		arg.SeenAtMs,
 		arg.ID,
 	)
 	return err
@@ -2064,15 +2064,15 @@ const updateObservedPlace = `-- name: UpdateObservedPlace :exec
 UPDATE place SET
   path = ?1,
   reported_path_raw = ?2,
-  modified_at = ?3,
-  filing = 'read',
-  filing_reason = CASE WHEN filing IN ('skipped', 'errored') THEN ?4
+  modified_at_ms = ?3,
+  read_outcome = 'read',
+  filing_reason = CASE WHEN read_outcome IN ('skipped', 'errored') THEN ?4
                   ELSE filing_reason END,
   error_detail_json = NULL,
   read_failure = NULL,
   filesystem_device = ?5,
   inode = ?6,
-  last_seen_at = ?7,
+  last_seen_at_ms = ?7,
   is_unconfirmed = 0
 WHERE id = ?8
 `
@@ -2080,11 +2080,11 @@ WHERE id = ?8
 type UpdateObservedPlaceParams struct {
 	Path               string
 	ReportedPathRaw    []byte
-	ModifiedAt         *int64
+	ModifiedAtMs       *int64
 	UnidentifiedReason *string
 	FilesystemDevice   *int64
 	Inode              *int64
-	SeenAt             int64
+	SeenAtMs           int64
 	ID                 int64
 }
 
@@ -2094,11 +2094,11 @@ func (q *Queries) UpdateObservedPlace(ctx context.Context, arg UpdateObservedPla
 	_, err := q.db.ExecContext(ctx, updateObservedPlace,
 		arg.Path,
 		arg.ReportedPathRaw,
-		arg.ModifiedAt,
+		arg.ModifiedAtMs,
 		arg.UnidentifiedReason,
 		arg.FilesystemDevice,
 		arg.Inode,
-		arg.SeenAt,
+		arg.SeenAtMs,
 		arg.ID,
 	)
 	return err
@@ -2134,24 +2134,24 @@ func (q *Queries) UpdateSidecarFile(ctx context.Context, arg UpdateSidecarFilePa
 
 const updateSidecarPlace = `-- name: UpdateSidecarPlace :exec
 UPDATE place SET
-  modified_at = ?1, filing = 'read', filing_reason = ?2,
-  error_detail_json = NULL, read_failure = NULL, last_seen_at = ?3, is_unconfirmed = 0
+  modified_at_ms = ?1, read_outcome = 'read', filing_reason = ?2,
+  error_detail_json = NULL, read_failure = NULL, last_seen_at_ms = ?3, is_unconfirmed = 0
 WHERE id = ?4
 `
 
 type UpdateSidecarPlaceParams struct {
-	ModifiedAt   *int64
+	ModifiedAtMs *int64
 	FilingReason *string
-	SeenAt       int64
+	SeenAtMs     int64
 	ID           int64
 }
 
 // A sidecar's place observed again: read, whatever a skip or an error once filed it.
 func (q *Queries) UpdateSidecarPlace(ctx context.Context, arg UpdateSidecarPlaceParams) error {
 	_, err := q.db.ExecContext(ctx, updateSidecarPlace,
-		arg.ModifiedAt,
+		arg.ModifiedAtMs,
 		arg.FilingReason,
-		arg.SeenAt,
+		arg.SeenAtMs,
 		arg.ID,
 	)
 	return err
@@ -2246,21 +2246,21 @@ func (q *Queries) UpsertFileProbe(ctx context.Context, arg UpsertFileProbeParams
 }
 
 const upsertRootScan = `-- name: UpsertRootScan :exec
-INSERT INTO root_scan (node_id, root_path, completed_at)
+INSERT INTO root_scan (node_id, root_path, completed_at_ms)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (node_id, root_path) DO UPDATE SET completed_at = excluded.completed_at
-WHERE (root_scan.completed_at) IS NOT (excluded.completed_at)
+ON CONFLICT (node_id, root_path) DO UPDATE SET completed_at_ms = excluded.completed_at_ms
+WHERE (root_scan.completed_at_ms) IS NOT (excluded.completed_at_ms)
 `
 
 type UpsertRootScanParams struct {
-	NodeID      int64
-	RootPath    string
-	CompletedAt int64
+	NodeID        int64
+	RootPath      string
+	CompletedAtMs int64
 }
 
 // Only when it changes something (D303, DL9).
 func (q *Queries) UpsertRootScan(ctx context.Context, arg UpsertRootScanParams) error {
-	_, err := q.db.ExecContext(ctx, upsertRootScan, arg.NodeID, arg.RootPath, arg.CompletedAt)
+	_, err := q.db.ExecContext(ctx, upsertRootScan, arg.NodeID, arg.RootPath, arg.CompletedAtMs)
 	return err
 }
 
@@ -2311,24 +2311,24 @@ func (q *Queries) UpsertStream(ctx context.Context, arg UpsertStreamParams) erro
 }
 
 const upsertWholeFileHash = `-- name: UpsertWholeFileHash :exec
-INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at, failure, failed_on_version, hashed_at)
+INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at_ms, failure, failed_on_version, hashed_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7)
 ON CONFLICT (file_id) DO UPDATE SET sha256 = excluded.sha256, size_bytes = excluded.size_bytes,
-  modified_at = excluded.modified_at, failure = excluded.failure, failed_on_version = excluded.failed_on_version,
-  hashed_at = excluded.hashed_at
-WHERE (whole_file_hash.sha256, whole_file_hash.size_bytes, whole_file_hash.modified_at, whole_file_hash.failure)
-  IS NOT (excluded.sha256, excluded.size_bytes, excluded.modified_at, excluded.failure)
+  modified_at_ms = excluded.modified_at_ms, failure = excluded.failure, failed_on_version = excluded.failed_on_version,
+  hashed_at_ms = excluded.hashed_at_ms
+WHERE (whole_file_hash.sha256, whole_file_hash.size_bytes, whole_file_hash.modified_at_ms, whole_file_hash.failure)
+  IS NOT (excluded.sha256, excluded.size_bytes, excluded.modified_at_ms, excluded.failure)
 `
 
 type UpsertWholeFileHashParams struct {
 	FileID          int64
 	Sha256          []byte
 	SizeBytes       *int64
-	ModifiedAt      *int64
+	ModifiedAtMs    *int64
 	Failure         *string
 	FailedOnVersion *string
-	HashedAt        int64
+	HashedAtMs      int64
 }
 
 // A file's every byte hashed by its node, or why it could not be, at the size and modified time it
@@ -2339,10 +2339,10 @@ func (q *Queries) UpsertWholeFileHash(ctx context.Context, arg UpsertWholeFileHa
 		arg.FileID,
 		arg.Sha256,
 		arg.SizeBytes,
-		arg.ModifiedAt,
+		arg.ModifiedAtMs,
 		arg.Failure,
 		arg.FailedOnVersion,
-		arg.HashedAt,
+		arg.HashedAtMs,
 	)
 	return err
 }

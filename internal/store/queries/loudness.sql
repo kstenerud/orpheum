@@ -6,7 +6,7 @@
 -- not be measured, each with its recipe. Which one levels a sound is the caller's: the newest at or
 -- below the version wanted of its track (loudness.Levelling, D649 section 8).
 SELECT payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu, true_peak_dbtp, failure,
-  measured_at
+  measured_at_ms
 FROM loudness
 WHERE payload_hash = sqlc.arg(payload_hash)
 ORDER BY stream_index, measured_mix, recipe;
@@ -24,19 +24,19 @@ LIMIT 1;
 -- A measurement, keyed by the recipe it was made with (D536 section 3); a failure names the version it
 -- happened on (D583 section 2).
 INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu, true_peak_dbtp,
-  failure, failed_on_version, measured_at)
+  failure, failed_on_version, measured_at_ms)
 VALUES (sqlc.arg(payload_hash), sqlc.arg(stream_index), sqlc.arg(measured_mix), sqlc.arg(recipe),
   sqlc.arg(integrated_lufs), sqlc.arg(range_lu), sqlc.arg(true_peak_dbtp), sqlc.arg(failure),
-  sqlc.narg(failed_on_version), sqlc.arg(measured_at))
+  sqlc.narg(failed_on_version), sqlc.arg(measured_at_ms))
 ON CONFLICT (payload_hash, stream_index, measured_mix, recipe) DO UPDATE SET
   integrated_lufs = excluded.integrated_lufs, range_lu = excluded.range_lu,
   true_peak_dbtp = excluded.true_peak_dbtp, failure = excluded.failure,
-  failed_on_version = excluded.failed_on_version, measured_at = excluded.measured_at
+  failed_on_version = excluded.failed_on_version, measured_at_ms = excluded.measured_at_ms
 -- Only when it changes something (D303, DL9).
 WHERE (loudness.integrated_lufs, loudness.range_lu, loudness.true_peak_dbtp, loudness.failure,
-  loudness.failed_on_version, loudness.measured_at)
+  loudness.failed_on_version, loudness.measured_at_ms)
   IS NOT (excluded.integrated_lufs, excluded.range_lu, excluded.true_peak_dbtp, excluded.failure,
-    excluded.failed_on_version, excluded.measured_at);
+    excluded.failed_on_version, excluded.measured_at_ms);
 
 -- name: DeleteLoudnessOfSound :execrows
 -- What was measured of one track of a file's bytes, both mixes, thrown out once the track's facts in

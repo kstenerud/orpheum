@@ -110,8 +110,8 @@ func (q *Queries) DeleteTraktWritesOfUser(ctx context.Context, userID int64) err
 
 const getNextTraktWrite = `-- name: GetNextTraktWrite :one
 SELECT trakt_write.id, trakt_write.work_id, work.kind, trakt_write.action, trakt_write.play_id,
-  CAST(coalesce(live_work_play.played_at, trakt_write.at) AS INTEGER) AS played_at,
-  trakt_write.progress, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
+  CAST(coalesce(live_work_play.played_at_ms, trakt_write.made_at_ms) AS INTEGER) AS played_at_ms,
+  trakt_write.progress_percent, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
   trakt_write.trakt_history_id, trakt_write.entries_before
 FROM trakt_write
 CROSS JOIN work ON work.id = trakt_write.work_id
@@ -122,18 +122,18 @@ LIMIT 1
 `
 
 type GetNextTraktWriteRow struct {
-	ID             int64
-	WorkID         int64
-	Kind           string
-	Action         string
-	PlayID         *int64
-	PlayedAt       int64
-	Progress       *float64
-	Via            string
-	IsUncertain    int64
-	IsBackfill     int64
-	TraktHistoryID *int64
-	EntriesBefore  *string
+	ID              int64
+	WorkID          int64
+	Kind            string
+	Action          string
+	PlayID          *int64
+	PlayedAtMs      int64
+	ProgressPercent *float64
+	Via             string
+	IsUncertain     int64
+	IsBackfill      int64
+	TraktHistoryID  *int64
+	EntriesBefore   *string
 }
 
 // A person's next write to send: the oldest made, with its title's kind and, for an add, when its
@@ -147,8 +147,8 @@ func (q *Queries) GetNextTraktWrite(ctx context.Context, userID int64) (GetNextT
 		&i.Kind,
 		&i.Action,
 		&i.PlayID,
-		&i.PlayedAt,
-		&i.Progress,
+		&i.PlayedAtMs,
+		&i.ProgressPercent,
 		&i.Via,
 		&i.IsUncertain,
 		&i.IsBackfill,
@@ -159,7 +159,7 @@ func (q *Queries) GetNextTraktWrite(ctx context.Context, userID int64) (GetNextT
 }
 
 const getTraktWork = `-- name: GetTraktWork :one
-SELECT trakt_item_id, line, sent_trakt_at, is_refused
+SELECT trakt_item_id, line, sent_trakt_at_ms, is_refused
 FROM trakt_work
 WHERE user_id = ?1 AND work_id = ?2
 `
@@ -170,10 +170,10 @@ type GetTraktWorkParams struct {
 }
 
 type GetTraktWorkRow struct {
-	TraktItemID *int64
-	Line        *string
-	SentTraktAt *int64
-	IsRefused   int64
+	TraktItemID   *int64
+	Line          *string
+	SentTraktAtMs *int64
+	IsRefused     int64
 }
 
 // What Orpheum keeps of a title at a person's Trakt.
@@ -183,7 +183,7 @@ func (q *Queries) GetTraktWork(ctx context.Context, arg GetTraktWorkParams) (Get
 	err := row.Scan(
 		&i.TraktItemID,
 		&i.Line,
-		&i.SentTraktAt,
+		&i.SentTraktAtMs,
 		&i.IsRefused,
 	)
 	return i, err
@@ -250,7 +250,7 @@ func (q *Queries) GetTraktWritesWaitingOfTitle(ctx context.Context, arg GetTrakt
 }
 
 const insertTraktRemoveOfUncertainAdd = `-- name: InsertTraktRemoveOfUncertainAdd :exec
-INSERT INTO trakt_write (user_id, work_id, action, at, via, entries_before)
+INSERT INTO trakt_write (user_id, work_id, action, made_at_ms, via, entries_before)
 SELECT added.user_id, added.work_id, 'remove', CAST(?1 AS INTEGER), 'history', added.entries_before
 FROM trakt_write AS added
 WHERE added.play_id = CAST(?2 AS INTEGER) AND added.action = 'add' AND added.is_uncertain = 1
@@ -258,20 +258,20 @@ WHERE added.play_id = CAST(?2 AS INTEGER) AND added.action = 'add' AND added.is_
 `
 
 type InsertTraktRemoveOfUncertainAddParams struct {
-	At     int64
-	PlayID int64
+	MadeAtMs int64
+	PlayID   int64
 }
 
 // The Undo of a mark watched whose add was tried with no answer (D622, stage 3): Trakt may hold
 // the entry, so a removal waits carrying the entries read before the add's first try, and removes
 // the entry not among them that no play references.
 func (q *Queries) InsertTraktRemoveOfUncertainAdd(ctx context.Context, arg InsertTraktRemoveOfUncertainAddParams) error {
-	_, err := q.db.ExecContext(ctx, insertTraktRemoveOfUncertainAdd, arg.At, arg.PlayID)
+	_, err := q.db.ExecContext(ctx, insertTraktRemoveOfUncertainAdd, arg.MadeAtMs, arg.PlayID)
 	return err
 }
 
 const insertTraktTitleRemove = `-- name: InsertTraktTitleRemove :exec
-INSERT INTO trakt_write (user_id, work_id, action, at, via)
+INSERT INTO trakt_write (user_id, work_id, action, made_at_ms, via)
 SELECT CAST(?1 AS INTEGER), CAST(?2 AS INTEGER), 'remove',
   CAST(?3 AS INTEGER), 'history'
 WHERE NOT EXISTS (
@@ -282,36 +282,36 @@ WHERE NOT EXISTS (
 `
 
 type InsertTraktTitleRemoveParams struct {
-	UserID int64
-	WorkID int64
-	At     int64
+	UserID   int64
+	WorkID   int64
+	MadeAtMs int64
 }
 
 // A mark unwatched removes every play of the title at Trakt (D622 section 3): one removal of the
 // title waits, none more while one does, the adds it follows having gone with their plays.
 func (q *Queries) InsertTraktTitleRemove(ctx context.Context, arg InsertTraktTitleRemoveParams) error {
-	_, err := q.db.ExecContext(ctx, insertTraktTitleRemove, arg.UserID, arg.WorkID, arg.At)
+	_, err := q.db.ExecContext(ctx, insertTraktTitleRemove, arg.UserID, arg.WorkID, arg.MadeAtMs)
 	return err
 }
 
 const insertTraktWrite = `-- name: InsertTraktWrite :one
 
-INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_backfill, trakt_history_id)
+INSERT INTO trakt_write (user_id, work_id, action, play_id, made_at_ms, progress_percent, via, is_backfill, trakt_history_id)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7, ?8, ?9)
 RETURNING id
 `
 
 type InsertTraktWriteParams struct {
-	UserID         int64
-	WorkID         int64
-	Action         string
-	PlayID         *int64
-	At             int64
-	Progress       *float64
-	Via            string
-	IsBackfill     int64
-	TraktHistoryID *int64
+	UserID          int64
+	WorkID          int64
+	Action          string
+	PlayID          *int64
+	MadeAtMs        int64
+	ProgressPercent *float64
+	Via             string
+	IsBackfill      int64
+	TraktHistoryID  *int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -326,8 +326,8 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 		arg.WorkID,
 		arg.Action,
 		arg.PlayID,
-		arg.At,
-		arg.Progress,
+		arg.MadeAtMs,
+		arg.ProgressPercent,
 		arg.Via,
 		arg.IsBackfill,
 		arg.TraktHistoryID,
@@ -338,16 +338,16 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 }
 
 const keepTraktPauseSettled = `-- name: KeepTraktPauseSettled :exec
-INSERT INTO trakt_work (user_id, work_id, sent_trakt_at)
+INSERT INTO trakt_work (user_id, work_id, sent_trakt_at_ms)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at = excluded.sent_trakt_at
-WHERE trakt_work.sent_trakt_at IS NOT excluded.sent_trakt_at
+ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at_ms = excluded.sent_trakt_at_ms
+WHERE trakt_work.sent_trakt_at_ms IS NOT excluded.sent_trakt_at_ms
 `
 
 type KeepTraktPauseSettledParams struct {
-	UserID      int64
-	WorkID      int64
-	SentTraktAt *int64
+	UserID        int64
+	WorkID        int64
+	SentTraktAtMs *int64
 }
 
 // Trakt's time of the latest pause of a title Orpheum has settled, the rest of what is kept
@@ -355,7 +355,7 @@ type KeepTraktPauseSettledParams struct {
 // it took as a resume point, which is not taken again (D622 section 11 and its settled list).
 // Only when it changes something (D303, DL9).
 func (q *Queries) KeepTraktPauseSettled(ctx context.Context, arg KeepTraktPauseSettledParams) error {
-	_, err := q.db.ExecContext(ctx, keepTraktPauseSettled, arg.UserID, arg.WorkID, arg.SentTraktAt)
+	_, err := q.db.ExecContext(ctx, keepTraktPauseSettled, arg.UserID, arg.WorkID, arg.SentTraktAtMs)
 	return err
 }
 
@@ -394,7 +394,7 @@ func (q *Queries) KeepTraktWorkListed(ctx context.Context, arg KeepTraktWorkList
 }
 
 const listTraktBackfillPlays = `-- name: ListTraktBackfillPlays :many
-SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at,
+SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at_ms,
   CAST(CASE WHEN live_work_play.how = 'carried' THEN coalesce((
     SELECT min(viewed_before.work_id)
     FROM version AS own_version
@@ -411,15 +411,15 @@ SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at,
 FROM live_work_play
 CROSS JOIN trakt_link ON trakt_link.user_id = live_work_play.user_id
 WHERE live_work_play.user_id = ?1 AND live_work_play.trakt_history_id IS NULL
-  AND live_work_play.how <> 'trakt' AND live_work_play.played_at < trakt_link.linked_at
+  AND live_work_play.how <> 'trakt' AND live_work_play.played_at_ms < trakt_link.linked_at_ms
   AND NOT EXISTS (SELECT 1 FROM trakt_write WHERE trakt_write.play_id = live_work_play.id)
-ORDER BY live_work_play.played_at, live_work_play.id
+ORDER BY live_work_play.played_at_ms, live_work_play.id
 `
 
 type ListTraktBackfillPlaysRow struct {
 	ID                int64
 	WorkID            int64
-	PlayedAt          int64
+	PlayedAtMs        int64
 	CarriedFromWorkID int64
 }
 
@@ -443,7 +443,7 @@ func (q *Queries) ListTraktBackfillPlays(ctx context.Context, userID int64) ([]L
 		if err := rows.Scan(
 			&i.ID,
 			&i.WorkID,
-			&i.PlayedAt,
+			&i.PlayedAtMs,
 			&i.CarriedFromWorkID,
 		); err != nil {
 			return nil, err
@@ -717,22 +717,22 @@ func (q *Queries) UpdateTraktWriteUncertain(ctx context.Context, id int64) error
 }
 
 const upsertTraktWork = `-- name: UpsertTraktWork :exec
-INSERT INTO trakt_work (user_id, work_id, trakt_item_id, line, sent_trakt_at, is_refused)
+INSERT INTO trakt_work (user_id, work_id, trakt_item_id, line, sent_trakt_at_ms, is_refused)
 VALUES (?1, ?2, ?3, ?4,
   ?5, ?6)
 ON CONFLICT (user_id, work_id) DO UPDATE SET trakt_item_id = excluded.trakt_item_id, line = excluded.line,
-  sent_trakt_at = excluded.sent_trakt_at, is_refused = excluded.is_refused
-WHERE (trakt_work.trakt_item_id, trakt_work.line, trakt_work.sent_trakt_at, trakt_work.is_refused)
-  IS NOT (excluded.trakt_item_id, excluded.line, excluded.sent_trakt_at, excluded.is_refused)
+  sent_trakt_at_ms = excluded.sent_trakt_at_ms, is_refused = excluded.is_refused
+WHERE (trakt_work.trakt_item_id, trakt_work.line, trakt_work.sent_trakt_at_ms, trakt_work.is_refused)
+  IS NOT (excluded.trakt_item_id, excluded.line, excluded.sent_trakt_at_ms, excluded.is_refused)
 `
 
 type UpsertTraktWorkParams struct {
-	UserID      int64
-	WorkID      int64
-	TraktItemID *int64
-	Line        *string
-	SentTraktAt *int64
-	IsRefused   int64
+	UserID        int64
+	WorkID        int64
+	TraktItemID   *int64
+	Line          *string
+	SentTraktAtMs *int64
+	IsRefused     int64
 }
 
 // What Orpheum keeps of a title at a person's Trakt, as last learned.
@@ -743,7 +743,7 @@ func (q *Queries) UpsertTraktWork(ctx context.Context, arg UpsertTraktWorkParams
 		arg.WorkID,
 		arg.TraktItemID,
 		arg.Line,
-		arg.SentTraktAt,
+		arg.SentTraktAtMs,
 		arg.IsRefused,
 	)
 	return err

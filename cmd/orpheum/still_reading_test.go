@@ -60,7 +60,7 @@ func TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther(t 
 		"readerLimitUnknownDisk",
 	} {
 		storetest.ExecRaw(t, filepath.Join(shelved.config.Instance.PersistentDir, "persistent.db"),
-			"INSERT INTO setting (key, value_json, set_at, is_modified) VALUES ('"+kind+"', '1', 1, 1) "+
+			"INSERT INTO setting (key, value_json, set_at_ms, is_modified) VALUES ('"+kind+"', '1', 1, 1) "+
 				"ON CONFLICT (key) DO UPDATE SET value_json = '1', is_modified = 1")
 	}
 	server, token, filmFileID := playableFilm(t, shelved)
@@ -95,12 +95,12 @@ func TestServe_AConfirmedFilmCopiedElsewhereAndDeletedKeepsItsTitleAndNoOther(t 
 	}
 	pollUntil(t, "the copy read where it is, its film's row kept", func() bool {
 		moved := storetest.QueryRaw(t, database.Path(), "SELECT path FROM place WHERE id = "+
-			strconv.FormatInt(filmFileID, 10)+" AND removed_at IS NULL")
+			strconv.FormatInt(filmFileID, 10)+" AND removed_at_ms IS NULL")
 		return len(moved) == 1 && strings.HasSuffix(moved[0], "Another Name (2021).mkv")
 	})
 	pollUntil(t, "one live title, the confirmed one", func() bool {
 		live := storetest.QueryRaw(t, database.Path(),
-			"SELECT identification_state FROM work JOIN item ON item.id = work.id WHERE item.removed_at IS NULL")
+			"SELECT identification_state FROM work JOIN item ON item.id = work.id WHERE item.removed_at_ms IS NULL")
 		return len(live) == 1 && live[0] == "confirmed"
 	})
 }

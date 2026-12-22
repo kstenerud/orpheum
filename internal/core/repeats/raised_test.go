@@ -107,9 +107,9 @@ func TestRepeats_TheSeasonWatchedLatestIsMeasuredFirst(t *testing.T) {
 		t.Fatalf("with nothing watched, the sweep queued %v; want %v", got, unwatched)
 	}
 	storetest.ExecRaw(t, bench.database.Path(),
-		`INSERT INTO user (id, name, role_id, created_at) VALUES (901, 'watcher', 1, 1)`,
-		fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at,
-		position_read_at) VALUES (901, %d, 600000, 1, 5, 5)`, second[1]))
+		`INSERT INTO user (id, name, role_id, created_at_ms) VALUES (901, 'watcher', 1, 1)`,
+		fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms,
+		position_read_at_ms) VALUES (901, %d, 600000, 1, 5, 5)`, second[1]))
 	if got, want := targets(bench.sweep()), []int64{unwatched[1], unwatched[0]}; !slices.Equal(got, want) {
 		t.Errorf("with the second season part-way watched, the sweep queued %v; want %v", got, want)
 	}

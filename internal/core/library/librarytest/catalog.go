@@ -103,7 +103,7 @@ func Item(t *testing.T, database *store.Database, spec ItemSpec) int64 {
 	}
 	if spec.ID != 0 {
 		storetest.ExecRaw(t, database.Path(), fmt.Sprintf(
-			"INSERT INTO item (id, kind, filing_library_id, added_at, year, followed_source, followed_source_id, "+
+			"INSERT INTO item (id, kind, filing_library_id, added_at_ms, year, followed_source, followed_source_id, "+
 				"identification_state) VALUES (%d, %s, %s, %d, %s, %s, %s, %s)",
 			spec.ID, sqlString(kind), sqlNullableInt(spec.LibraryID), addedAt, sqlNullableInt(spec.Year),
 			sqlNullableString(spec.FollowedSource), sqlNullableString(spec.FollowedSourceID), sqlNullableString(state)))
@@ -113,7 +113,7 @@ func Item(t *testing.T, database *store.Database, spec ItemSpec) int64 {
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var err error
 		id, err = queries.InsertItem(t.Context(), sqlcgen.InsertItemParams{
-			Kind: kind, LibraryID: ptr.NilIfZero(spec.LibraryID), AddedAt: addedAt, Year: ptr.NilIfZero(spec.Year),
+			Kind: kind, LibraryID: ptr.NilIfZero(spec.LibraryID), AddedAtMs: addedAt, Year: ptr.NilIfZero(spec.Year),
 			FollowedSource: ptr.NilIfZero(spec.FollowedSource), FollowedSourceID: ptr.NilIfZero(spec.FollowedSourceID),
 			IdentificationState: ptr.NilIfZero(state),
 		})
@@ -173,13 +173,13 @@ func Version(t *testing.T, database *store.Database, spec VersionSpec) int64 {
 	var id int64
 	if spec.ID != 0 {
 		storetest.ExecRaw(t, database.Path(), fmt.Sprintf(
-			"INSERT INTO version (id, work_id, created_at) VALUES (%d, %d, %d)", spec.ID, spec.TitleID, createdAt))
+			"INSERT INTO version (id, work_id, created_at_ms) VALUES (%d, %d, %d)", spec.ID, spec.TitleID, createdAt))
 		id = spec.ID
 	} else {
 		err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 			var err error
 			id, err = queries.InsertVersion(t.Context(), sqlcgen.InsertVersionParams{
-				WorkID: spec.TitleID, CreatedAt: createdAt,
+				WorkID: spec.TitleID, CreatedAtMs: createdAt,
 			})
 			return err
 		})
@@ -190,7 +190,7 @@ func Version(t *testing.T, database *store.Database, spec VersionSpec) int64 {
 	if spec.RemovedAt != 0 {
 		removedAt := spec.RemovedAt
 		err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
-			return queries.RemoveVersion(t.Context(), sqlcgen.RemoveVersionParams{RemovedAt: &removedAt, ID: id})
+			return queries.RemoveVersion(t.Context(), sqlcgen.RemoveVersionParams{RemovedAtMs: &removedAt, ID: id})
 		})
 		if err != nil {
 			t.Fatalf("version removed_at: %v", err)
@@ -289,7 +289,7 @@ func requireCovered(t *testing.T, database *store.Database, spec FileSpec) strin
 		t.Fatalf("read library %d: %v", spec.LibraryID, err)
 	}
 	for _, root := range roots {
-		prefix := strings.TrimSuffix(root.RootPath, "/") + "/"
+		prefix := strings.TrimSuffix(root.NodePath, "/") + "/"
 		if root.NodeID == spec.NodeID && strings.HasPrefix(string(fileReportedPathRaw(spec)), prefix) {
 			return kind
 		}
@@ -320,8 +320,8 @@ func fileWithChosenID(t *testing.T, database *store.Database, spec FileSpec) int
 			sqlNullableString(spec.SidecarKind), sqlNullableString(spec.OpensubtitlesHash)))
 	}
 	storetest.ExecRaw(t, database.Path(), fmt.Sprintf(
-		`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, modified_at, filing, filing_reason,
-		 error_detail_json, first_seen_at, last_seen_at, filesystem_device, inode)
+		`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, modified_at_ms, read_outcome, filing_reason,
+		 error_detail_json, first_seen_at_ms, last_seen_at_ms, filesystem_device, inode)
 		 VALUES (%d, %d, %d, %s, %s, %s, %s, %s, %s, %d, %d, %s, %s)`,
 		spec.ID, fileID, spec.NodeID, sqlString(spec.Path), sqlBlob(reportedPathRaw),
 		sqlNullableInt(spec.ModifiedAt), sqlString(filing), sqlNullableString(spec.FilingReason),
@@ -378,7 +378,8 @@ func insertSidecarFile(t *testing.T, database *store.Database, spec FileSpec) in
 		}
 		return queries.InsertPlace(t.Context(), sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: spec.NodeID, Path: spec.Path, ReportedPathRaw: fileReportedPathRaw(spec),
-			ModifiedAt: modifiedAt, Filing: "read", FilingReason: filingReason, SeenAt: defaultInt(spec.FirstSeenAt, 1),
+			ModifiedAtMs: modifiedAt, ReadOutcome: "read", FilingReason: filingReason,
+			SeenAtMs: defaultInt(spec.FirstSeenAt, 1),
 		})
 	})
 	if err != nil {
@@ -428,8 +429,8 @@ func insertOrdinaryFile(t *testing.T, database *store.Database, spec FileSpec) i
 		}
 		return queries.InsertPlace(t.Context(), sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: spec.NodeID, Path: spec.Path, ReportedPathRaw: fileReportedPathRaw(spec),
-			ModifiedAt: modifiedAt, Filing: placeFiling(rowFiling(spec)), FilingReason: filingReason,
-			ErrorDetailJSON: errorDetailJSON, SeenAt: defaultInt(spec.FirstSeenAt, 1),
+			ModifiedAtMs: modifiedAt, ReadOutcome: placeFiling(rowFiling(spec)), FilingReason: filingReason,
+			ErrorDetailJSON: errorDetailJSON, SeenAtMs: defaultInt(spec.FirstSeenAt, 1),
 			FilesystemDevice: filesystemDevice, Inode: inode,
 		})
 	})
@@ -504,7 +505,7 @@ func applyPlaceFollowUps(t *testing.T, queries *sqlcgen.Queries, spec FileSpec, 
 	}
 	if spec.RemovedAt != 0 {
 		removedAt := spec.RemovedAt
-		err := queries.TombstoneFile(t.Context(), sqlcgen.TombstoneFileParams{RemovedAt: &removedAt, ID: id})
+		err := queries.TombstoneFile(t.Context(), sqlcgen.TombstoneFileParams{RemovedAtMs: &removedAt, ID: id})
 		if err != nil {
 			return fmt.Errorf("removed_at: %w", err)
 		}

@@ -164,8 +164,9 @@ func TestRaiser_RaisesThePlayedTheLookedAtAndTheWatched(t *testing.T) {
 		Filing: "listed", VersionID: 2,
 	})
 	storetest.ExecRaw(t, database.Path(),
-		`INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 1, 1)`,
-		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at) VALUES (1, 200, 1000, 1, 1)`)
+		`INSERT INTO user (id, name, role_id, created_at_ms) VALUES (1, 'owner', 1, 1)`,
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms) VALUES (1, 200, 1000,
+			1, 1)`)
 	now := clocktest.NewFake(time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC))
 	register := NewRegister(now)
 	record := &raising{}
@@ -239,7 +240,7 @@ func TestRaiser_ALookThatGoesOnReleasesWhatLeftIt(t *testing.T) {
 	if err := raiser.Raise(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	storetest.ExecRaw(t, database.Path(), `UPDATE place SET removed_at = 2 WHERE id = 101`)
+	storetest.ExecRaw(t, database.Path(), `UPDATE place SET removed_at_ms = 2 WHERE id = 101`)
 	if err := raiser.Raise(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +279,7 @@ func seriesOfSix(t *testing.T) *store.Database {
 		`INSERT INTO ordering (id, sequence_id, name) VALUES (1, 20, 'aired')`,
 		storetest.Positions(`(1, 21, 1, 1, 10001), (1, 22, 1, 2, 10002), (1, 23, 2, 1, 20001), (1, 24, 2, 2, 20002),
 		 (1, 25, 2, 3, 20003), (1, 26, 2, 4, 20004)`),
-		`INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 1, 1)`)
+		`INSERT INTO user (id, name, role_id, created_at_ms) VALUES (1, 'owner', 1, 1)`)
 	return database
 }
 
@@ -443,7 +444,7 @@ func TestRaiser_ALookAtASeriesFollowsTheOrderingItsPersonWatchesItIn(t *testing.
 	storetest.ExecRaw(t, database.Path(),
 		`INSERT INTO ordering (id, sequence_id, name, provider) VALUES (2, 20, 'tmdb:dvd', 'tmdb')`,
 		storetest.Positions(`(2, 23, 1, 1, 10001), (2, 21, 1, 2, 10002), (2, 26, 2, 1, 20001)`),
-		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
+		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 		 VALUES (1, 'item', 20, 'episode_ordering', '"tmdb:dvd"', 1)`)
 	librarytest.Watch(t, database, librarytest.WatchSpec{FileID: 230, PositionMs: 1000, ReadAt: 5})
 	now := clocktest.NewFake(time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC))

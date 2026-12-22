@@ -31,20 +31,20 @@ func removePlace(
 	}
 	if len(copies) == 0 {
 		// A copy, or a file at no other place.
-		if err = queries.TombstoneFile(ctx, sqlcgen.TombstoneFileParams{RemovedAt: &nowMs, ID: placeID}); err != nil {
+		if err = queries.TombstoneFile(ctx, sqlcgen.TombstoneFileParams{RemovedAtMs: &nowMs, ID: placeID}); err != nil {
 			return false, fmt.Errorf("tombstone file %d: %w", placeID, err)
 		}
 		return true, nil
 	}
 	heir := copies[0]
 	// The copy's row goes first, so the one live row at its path is the file's from now on.
-	if err = queries.TombstoneFile(ctx, sqlcgen.TombstoneFileParams{RemovedAt: &nowMs, ID: heir.ID}); err != nil {
+	if err = queries.TombstoneFile(ctx, sqlcgen.TombstoneFileParams{RemovedAtMs: &nowMs, ID: heir.ID}); err != nil {
 		return false, fmt.Errorf("retire copy %d: %w", heir.ID, err)
 	}
 	err = queries.MoveFileToItsCopysPlace(ctx, sqlcgen.MoveFileToItsCopysPlaceParams{
 		NodeID: heir.NodeID, Path: heir.Path, ReportedPathRaw: heir.ReportedPathRaw,
-		ModifiedAt: heir.ModifiedAt, FilesystemDevice: heir.FilesystemDevice, Inode: heir.Inode,
-		LastSeenAt: heir.LastSeenAt, IsUnconfirmed: heir.IsUnconfirmed, ID: placeID,
+		ModifiedAtMs: heir.ModifiedAtMs, FilesystemDevice: heir.FilesystemDevice, Inode: heir.Inode,
+		LastSeenAtMs: heir.LastSeenAtMs, IsUnconfirmed: heir.IsUnconfirmed, ID: placeID,
 	})
 	if err == nil {
 		err = queries.ReattachSidecars(ctx, sqlcgen.ReattachSidecarsParams{ToPlace: &placeID, FromPlace: &heir.ID})

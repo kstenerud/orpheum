@@ -56,11 +56,11 @@ func AddDevices(ctx context.Context, database *store.Database, report *Report) e
 	byID := make(map[int64]Device, len(rows))
 	for _, row := range rows {
 		device := Device{
-			ID: row.ID, Name: row.Name, Platform: row.Platform, Added: time.UnixMilli(row.AddedAt).UTC(),
-			LastSignedIn: time.UnixMilli(row.LastSignedInAt).UTC(),
+			ID: row.ID, Name: row.Name, Platform: row.Platform, Added: time.UnixMilli(row.AddedAtMs).UTC(),
+			LastSignedIn: time.UnixMilli(row.LastSignedInAtMs).UTC(),
 		}
-		if row.RemovedAt != nil {
-			device.Removed = time.UnixMilli(*row.RemovedAt).UTC()
+		if row.RemovedAtMs != nil {
+			device.Removed = time.UnixMilli(*row.RemovedAtMs).UTC()
 		}
 		byID[row.ID] = device
 	}

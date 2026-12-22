@@ -25,7 +25,7 @@ func (service *Service) Hide(ctx context.Context, userID, itemID int64) error {
 	}
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.HideProgress(ctx, sqlcgen.HideProgressParams{
-			UserID: userID, ItemID: itemID, HiddenAt: service.clock.Now().UnixMilli(),
+			UserID: userID, ItemID: itemID, HiddenAtMs: service.clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {

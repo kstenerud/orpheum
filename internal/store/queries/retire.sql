@@ -5,27 +5,27 @@
 
 -- name: RetireLibraryRoot :execrows
 -- One root of a library, retired: it is scanned no more.
-UPDATE library_root SET retired_at = sqlc.arg(retired_at)
-WHERE library_id = sqlc.arg(library_id) AND node_id = sqlc.arg(node_id) AND root_path = sqlc.arg(root_path)
-  AND retired_at IS NULL;
+UPDATE library_root SET retired_at_ms = sqlc.arg(retired_at_ms)
+WHERE library_id = sqlc.arg(library_id) AND node_id = sqlc.arg(node_id) AND node_path = sqlc.arg(root_path)
+  AND retired_at_ms IS NULL;
 
 -- name: RetireRootsOfLibrary :many
 -- A deleted library's roots, retired with it.
-UPDATE library_root SET retired_at = sqlc.arg(retired_at)
-WHERE library_id = sqlc.arg(library_id) AND retired_at IS NULL
-RETURNING node_id, root_path;
+UPDATE library_root SET retired_at_ms = sqlc.arg(retired_at_ms)
+WHERE library_id = sqlc.arg(library_id) AND retired_at_ms IS NULL
+RETURNING node_id, node_path;
 
 -- name: ListLiveRootsOfNode :many
 -- A node's roots in every live library, which retiring the node retires.
-SELECT library_root.library_id, library_root.root_path
+SELECT library_root.library_id, library_root.node_path
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.retired_at IS NULL
-ORDER BY library_root.library_id, library_root.root_path;
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = sqlc.arg(node_id) AND library_root.retired_at_ms IS NULL
+ORDER BY library_root.library_id, library_root.node_path;
 
 -- name: RemoveLibrary :execrows
 -- A library deleted by an admin (D231 section 7).
-UPDATE library SET revision = revision + 1, removed_at = sqlc.arg(removed_at) WHERE id = sqlc.arg(id) AND removed_at IS NULL
+UPDATE library SET revision = revision + 1, removed_at_ms = sqlc.arg(removed_at_ms) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL
   AND id NOT IN (SELECT library_id FROM system_library);
 
 -- name: ListStreamIDsOfFiles :many
@@ -52,10 +52,10 @@ SELECT mount_path FROM root_mount WHERE node_id = sqlc.arg(node_id) AND root_pat
 SELECT work.id
 FROM work
 JOIN item ON item.id = work.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
   )
 ORDER BY work.id;
 
@@ -65,7 +65,7 @@ ORDER BY work.id;
 -- whose work goes (D363 section 10).
 SELECT place.id
 FROM place
-WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at IS NULL
+WHERE place.node_id = sqlc.arg(node_id) AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND place.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)
   AND NOT EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = place.id)
 ORDER BY place.id;
@@ -73,7 +73,7 @@ ORDER BY place.id;
 -- name: RemoveNode :execrows
 -- A node an admin retired (D231 section 7): it is gone, and its name, should it say hello again,
 -- enrols a new node.
-UPDATE node SET removed_at = sqlc.arg(removed_at) WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+UPDATE node SET removed_at_ms = sqlc.arg(removed_at_ms) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: RepointFileFilings :exec
 -- The path a file of a repointed folder was identified from, where it was identified at this place,
@@ -102,6 +102,6 @@ CROSS JOIN version ON version.id = file_filing.version_id
 WHERE file_filing.file_id = sqlc.arg(file_id)
   AND NOT EXISTS (
     SELECT 1 FROM version AS listed CROSS JOIN version_library ON version_library.version_id = listed.id
-    WHERE listed.work_id = version.work_id AND listed.removed_at IS NULL
+    WHERE listed.work_id = version.work_id AND listed.removed_at_ms IS NULL
   )
 ORDER BY version.work_id;

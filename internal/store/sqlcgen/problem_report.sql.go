@@ -11,7 +11,7 @@ import (
 
 const addProblemReport = `-- name: AddProblemReport :one
 
-INSERT INTO problem_report (user_id, made_at, version, words, gathered_json, sound_file_id, sound_offset_ms)
+INSERT INTO problem_report (user_id, made_at_ms, version, words, gathered_json, sound_file_id, sound_offset_ms)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7)
 RETURNING id
@@ -19,7 +19,7 @@ RETURNING id
 
 type AddProblemReportParams struct {
 	UserID        *int64
-	MadeAt        int64
+	MadeAtMs      int64
 	Version       string
 	Words         string
 	GatheredJSON  string
@@ -33,7 +33,7 @@ type AddProblemReportParams struct {
 func (q *Queries) AddProblemReport(ctx context.Context, arg AddProblemReportParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, addProblemReport,
 		arg.UserID,
-		arg.MadeAt,
+		arg.MadeAtMs,
 		arg.Version,
 		arg.Words,
 		arg.GatheredJSON,
@@ -47,7 +47,7 @@ func (q *Queries) AddProblemReport(ctx context.Context, arg AddProblemReportPara
 
 const countProblemReportsByAfter = `-- name: CountProblemReportsByAfter :one
 SELECT count(*) FROM problem_report
-WHERE user_id = ?1 AND made_at > ?2
+WHERE user_id = ?1 AND made_at_ms > ?2
 `
 
 type CountProblemReportsByAfterParams struct {
@@ -77,7 +77,7 @@ func (q *Queries) DeleteProblemReport(ctx context.Context, id int64) (int64, err
 }
 
 const deleteProblemReportsMadeBefore = `-- name: DeleteProblemReportsMadeBefore :execrows
-DELETE FROM problem_report WHERE made_at < ?1
+DELETE FROM problem_report WHERE made_at_ms < ?1
 `
 
 // The reports made before a time: those past their 60 days (D524 section 4).
@@ -90,11 +90,11 @@ func (q *Queries) DeleteProblemReportsMadeBefore(ctx context.Context, before int
 }
 
 const getProblemReport = `-- name: GetProblemReport :one
-SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at,
+SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
   problem_report.version, problem_report.words, problem_report.gathered_json
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
-WHERE problem_report.id = ?1 AND problem_report.made_at >= ?2
+WHERE problem_report.id = ?1 AND problem_report.made_at_ms >= ?2
 `
 
 type GetProblemReportParams struct {
@@ -106,7 +106,7 @@ type GetProblemReportRow struct {
 	ID           int64
 	UserID       *int64
 	UserName     *string
-	MadeAt       int64
+	MadeAtMs     int64
 	Version      string
 	Words        string
 	GatheredJSON string
@@ -120,7 +120,7 @@ func (q *Queries) GetProblemReport(ctx context.Context, arg GetProblemReportPara
 		&i.ID,
 		&i.UserID,
 		&i.UserName,
-		&i.MadeAt,
+		&i.MadeAtMs,
 		&i.Version,
 		&i.Words,
 		&i.GatheredJSON,
@@ -129,20 +129,20 @@ func (q *Queries) GetProblemReport(ctx context.Context, arg GetProblemReportPara
 }
 
 const listProblemReportDevices = `-- name: ListProblemReportDevices :many
-SELECT device.id, device.user_id, device.name, device.platform, device.added_at, device.last_signed_in_at,
-  device.removed_at
+SELECT device.id, device.user_id, device.name, device.platform, device.added_at_ms, device.last_signed_in_at_ms,
+  device.removed_at_ms
 FROM json_each(CAST(?1 AS TEXT)) AS named
 CROSS JOIN device ON device.id = named.value
 `
 
 type ListProblemReportDevicesRow struct {
-	ID             int64
-	UserID         *int64
-	Name           string
-	Platform       string
-	AddedAt        int64
-	LastSignedInAt int64
-	RemovedAt      *int64
+	ID               int64
+	UserID           *int64
+	Name             string
+	Platform         string
+	AddedAtMs        int64
+	LastSignedInAtMs int64
+	RemovedAtMs      *int64
 }
 
 // The account devices a problem report names by id, removed ones too (proposals-2026-12-02 E3c):
@@ -162,9 +162,9 @@ func (q *Queries) ListProblemReportDevices(ctx context.Context, idsJson string) 
 			&i.UserID,
 			&i.Name,
 			&i.Platform,
-			&i.AddedAt,
-			&i.LastSignedInAt,
-			&i.RemovedAt,
+			&i.AddedAtMs,
+			&i.LastSignedInAtMs,
+			&i.RemovedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -186,7 +186,7 @@ FROM item_text
 JOIN item ON item.id = item_text.item_id
 LEFT JOIN library ON library.id = item.filing_library_id
 UNION ALL
-SELECT CAST('path' AS TEXT), library_root.root_path, CAST(library.kind = 'other' AS INTEGER)
+SELECT CAST('path' AS TEXT), library_root.node_path, CAST(library.kind = 'other' AS INTEGER)
 FROM library_root
 JOIN library ON library.id = library_root.library_id
 UNION ALL
@@ -232,19 +232,19 @@ func (q *Queries) ListProblemReportKnownNames(ctx context.Context) ([]ListProble
 }
 
 const listProblemReports = `-- name: ListProblemReports :many
-SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at,
+SELECT problem_report.id, problem_report.user_id, user.name AS user_name, problem_report.made_at_ms,
   problem_report.version, problem_report.words, problem_report.sound_file_id, problem_report.sound_offset_ms
 FROM problem_report
 LEFT JOIN user ON user.id = problem_report.user_id
-WHERE problem_report.made_at >= ?1
-ORDER BY problem_report.made_at DESC, problem_report.id DESC
+WHERE problem_report.made_at_ms >= ?1
+ORDER BY problem_report.made_at_ms DESC, problem_report.id DESC
 `
 
 type ListProblemReportsRow struct {
 	ID            int64
 	UserID        *int64
 	UserName      *string
-	MadeAt        int64
+	MadeAtMs      int64
 	Version       string
 	Words         string
 	SoundFileID   *int64
@@ -268,7 +268,7 @@ func (q *Queries) ListProblemReports(ctx context.Context, since int64) ([]ListPr
 			&i.ID,
 			&i.UserID,
 			&i.UserName,
-			&i.MadeAt,
+			&i.MadeAtMs,
 			&i.Version,
 			&i.Words,
 			&i.SoundFileID,

@@ -37,7 +37,7 @@ func (q *Queries) HasPersonKey(ctx context.Context, userID int64) (bool, error) 
 const listLivePersonKeys = `-- name: ListLivePersonKeys :many
 SELECT person_key.user_id, user.name, person_key.key FROM person_key
 JOIN user ON user.id = person_key.user_id
-WHERE user.removed_at IS NULL
+WHERE user.removed_at_ms IS NULL
 ORDER BY person_key.user_id
 `
 
@@ -74,16 +74,16 @@ func (q *Queries) ListLivePersonKeys(ctx context.Context) ([]ListLivePersonKeysR
 
 const setPersonKey = `-- name: SetPersonKey :exec
 
-INSERT INTO person_key (user_id, key, made_at)
+INSERT INTO person_key (user_id, key, made_at_ms)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (user_id) DO UPDATE SET key = excluded.key, made_at = excluded.made_at
-WHERE (person_key.key, person_key.made_at) IS NOT (excluded.key, excluded.made_at)
+ON CONFLICT (user_id) DO UPDATE SET key = excluded.key, made_at_ms = excluded.made_at_ms
+WHERE (person_key.key, person_key.made_at_ms) IS NOT (excluded.key, excluded.made_at_ms)
 `
 
 type SetPersonKeyParams struct {
-	UserID int64
-	Key    []byte
-	MadeAt int64
+	UserID   int64
+	Key      []byte
+	MadeAtMs int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -92,6 +92,6 @@ type SetPersonKeyParams struct {
 // The person's key, replacing the one they had: a new password makes another.
 // Only when it changes something (D303, DL9).
 func (q *Queries) SetPersonKey(ctx context.Context, arg SetPersonKeyParams) error {
-	_, err := q.db.ExecContext(ctx, setPersonKey, arg.UserID, arg.Key, arg.MadeAt)
+	_, err := q.db.ExecContext(ctx, setPersonKey, arg.UserID, arg.Key, arg.MadeAtMs)
 	return err
 }

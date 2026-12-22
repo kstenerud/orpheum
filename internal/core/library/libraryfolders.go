@@ -132,7 +132,7 @@ func (admin *Admin) writeAddedRoot(
 	nowMs := admin.clock.Now().UnixMilli()
 	for _, child := range replaced {
 		_, retireErr := queries.RetireLibraryRoot(ctx, sqlcgen.RetireLibraryRootParams{
-			RetiredAt: &nowMs, LibraryID: libraryID, NodeID: nodeID, RootPath: child,
+			RetiredAtMs: &nowMs, LibraryID: libraryID, NodeID: nodeID, RootPath: child,
 		})
 		if retireErr != nil {
 			return nil, fmt.Errorf("retire %s, which %s takes the place of: %w", child, path, retireErr)
@@ -214,11 +214,11 @@ func (admin *Admin) refuseCovered(
 	libraryOf := map[string]int64{}
 	var folders []string
 	for _, root := range roots {
-		if root.RootPath == except {
+		if root.NodePath == except {
 			continue
 		}
-		libraryOf[root.RootPath] = root.LibraryID
-		folders = append(folders, root.RootPath)
+		libraryOf[root.NodePath] = root.LibraryID
+		folders = append(folders, root.NodePath)
 	}
 	if nearest, isHeld := pathtree.DeepestHolding(path, folders); isHeld {
 		if libraryOf[nearest] == libraryID {
@@ -271,10 +271,10 @@ func (admin *Admin) newLibraryFolders(
 	}
 	others := make([]string, 0, len(roots))
 	for _, root := range roots {
-		if slices.Contains(asked, root.RootPath) {
-			return nil, admin.refuseTaken(ctx, nodeID, nodeName, root.RootPath, root.LibraryID)
+		if slices.Contains(asked, root.NodePath) {
+			return nil, admin.refuseTaken(ctx, nodeID, nodeName, root.NodePath, root.LibraryID)
 		}
-		others = append(others, root.RootPath)
+		others = append(others, root.NodePath)
 	}
 	kept := []string{}
 	for _, folder := range asked {

@@ -145,14 +145,14 @@ func (bench *copiesBench) row(fileID int64) string {
 	bench.t.Helper()
 	return strings.Join(storetest.QueryRaw(bench.t, bench.database.Path(),
 		"SELECT "+filingWord+", CASE WHEN place.id IS NOT place.file_id THEN place.file_id ELSE 0 END, "+
-			"place.removed_at IS NOT NULL FROM place JOIN file ON file.id = place.file_id WHERE place.id = "+
+			"place.removed_at_ms IS NOT NULL FROM place JOIN file ON file.id = place.file_id WHERE place.id = "+
 			itoa(fileID)), "; ")
 }
 
 // filingWord is how a place is filed, in the words the API answers with: skipped or errored as it was
 // stored, else attached for a sidecar, copy for a place holding a file found first elsewhere, and
 // video (D426 section 4).
-const filingWord = "CASE WHEN place.filing <> 'read' THEN place.filing " +
+const filingWord = "CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome " +
 	"WHEN file.sidecar_kind IS NOT NULL THEN 'attached' " +
 	"WHEN place.id IS NOT place.file_id THEN 'copy' ELSE 'video' END"
 
@@ -169,7 +169,7 @@ func TestCopies_AFileFoundAtASecondPlaceWithTheSameBytesIsOneFileAtTwoPlaces(t *
 	t.Parallel()
 	bench := newCopiesBench(t)
 	storetest.ExecRaw(t, bench.database.Path(),
-		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES "+
+		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES "+
 			"("+itoa(bench.second)+", 'intro', 0, 90000, 'chapters', 1), "+
 			"("+itoa(bench.second)+", 'credits', 2000000, 2100000, 'person', 1)")
 	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.first, bench.second}) {
@@ -254,7 +254,7 @@ func TestCopies_AFileWithTheSamePayloadAndOtherBytesStaysAFileOfItsOwn(t *testin
 	if owed := bench.sweep(); len(owed) != 0 {
 		t.Errorf("the next sweep queued %v; want nothing, the pair settled as two", owed)
 	}
-	storetest.ExecRaw(t, bench.database.Path(), "UPDATE place SET modified_at = 9 WHERE id = "+itoa(bench.second))
+	storetest.ExecRaw(t, bench.database.Path(), "UPDATE place SET modified_at_ms = 9 WHERE id = "+itoa(bench.second))
 	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.second}) {
 		t.Errorf("after the second changed, the sweep queued %v; want its read again", owed)
 	}
@@ -316,7 +316,7 @@ func TestRemovePlace_AFilesFirstPlaceGoingLeavesItAtItsCopysPlace(t *testing.T) 
 	}
 	got := storetest.QueryRaw(t, bench.database.Path(),
 		"SELECT place.id, place.path, "+filingWord+", "+
-			"place.removed_at IS NOT NULL FROM place JOIN file ON file.id = place.file_id "+
+			"place.removed_at_ms IS NOT NULL FROM place JOIN file ON file.id = place.file_id "+
 			"WHERE place.id IN ("+itoa(bench.first)+", "+
 			itoa(bench.second)+") ORDER BY place.id")
 	want := []string{
@@ -369,7 +369,7 @@ func TestRemovePlaces_AFileWhosePlacesAllWentIsGoneAndOneWithACopyLeftIsThere(t 
 				t.Fatal(err)
 			}
 			got := storetest.QueryRaw(t, bench.database.Path(),
-				"SELECT id, path, removed_at IS NOT NULL FROM place WHERE id IN ("+itoa(bench.first)+", "+
+				"SELECT id, path, removed_at_ms IS NOT NULL FROM place WHERE id IN ("+itoa(bench.first)+", "+
 					itoa(bench.second)+") ORDER BY place.id")
 			want := []string{itoa(bench.first) + "|" + tc.wantFirst, itoa(bench.second) + "|" + secondPlace + "|1"}
 			if !slices.Equal(got, want) {

@@ -59,7 +59,7 @@ SELECT CAST(coalesce((
 FROM file_place AS own
 JOIN version ON version.id = (
   SELECT file_filing.version_id FROM file_filing WHERE file_filing.file_id = own.file_id AND file_filing.version_id IS NOT NULL
-  ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1) AND version.removed_at IS NULL
+  ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1) AND version.removed_at_ms IS NULL
 WHERE own.file_id = CAST(?1 AS INTEGER)
 `
 
@@ -73,7 +73,7 @@ func (q *Queries) GetWorkOfFile(ctx context.Context, fileID int64) (int64, error
 }
 
 const keepPreferenceUnlessSet = `-- name: KeepPreferenceUnlessSet :exec
-INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
+INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
 ON CONFLICT (user_id, scope, scope_id, axis) DO NOTHING
 `
@@ -84,7 +84,7 @@ type KeepPreferenceUnlessSetParams struct {
 	ScopeID   int64
 	Axis      string
 	ValueJSON string
-	SetAt     int64
+	SetAtMs   int64
 }
 
 // A value kept only where the axis has none at the scope: what a started file used, which a choice
@@ -96,7 +96,7 @@ func (q *Queries) KeepPreferenceUnlessSet(ctx context.Context, arg KeepPreferenc
 		arg.ScopeID,
 		arg.Axis,
 		arg.ValueJSON,
-		arg.SetAt,
+		arg.SetAtMs,
 	)
 	return err
 }
@@ -166,10 +166,10 @@ func (q *Queries) MoveFilePreferencesToFile(ctx context.Context, arg MoveFilePre
 
 const setPreference = `-- name: SetPreference :exec
 
-INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
+INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-ON CONFLICT (user_id, scope, scope_id, axis) DO UPDATE SET value_json = excluded.value_json, set_at = excluded.set_at
-WHERE (preference.value_json, preference.set_at) IS NOT (excluded.value_json, excluded.set_at)
+ON CONFLICT (user_id, scope, scope_id, axis) DO UPDATE SET value_json = excluded.value_json, set_at_ms = excluded.set_at_ms
+WHERE (preference.value_json, preference.set_at_ms) IS NOT (excluded.value_json, excluded.set_at_ms)
 `
 
 type SetPreferenceParams struct {
@@ -178,7 +178,7 @@ type SetPreferenceParams struct {
 	ScopeID   int64
 	Axis      string
 	ValueJSON string
-	SetAt     int64
+	SetAtMs   int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -192,7 +192,7 @@ func (q *Queries) SetPreference(ctx context.Context, arg SetPreferenceParams) er
 		arg.ScopeID,
 		arg.Axis,
 		arg.ValueJSON,
-		arg.SetAt,
+		arg.SetAtMs,
 	)
 	return err
 }

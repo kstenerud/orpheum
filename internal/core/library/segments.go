@@ -107,7 +107,8 @@ func (batch *ingestBatch) syncChapterSegments(ctx context.Context, fileID int64,
 	})
 	if err == nil {
 		err = batch.queries.InsertDetectedSegmentsMissing(ctx, sqlcgen.InsertDetectedSegmentsMissingParams{
-			FileID: fileID, Provider: string(ProviderChapters), Confidence: chapterConfidence, Found: string(encoded),
+			FileID: fileID, Provider: string(ProviderChapters), ConfidenceShare: chapterConfidence,
+			Found: string(encoded),
 		})
 	}
 	if err != nil {
@@ -140,7 +141,7 @@ func ReplaceDetectedSegments(
 	for _, segment := range found {
 		err := queries.InsertSegment(ctx, sqlcgen.InsertSegmentParams{
 			FileID: fileID, Type: string(segment.Type), StartMs: segment.StartMs, EndMs: segment.EndMs,
-			Provider: string(provider), Confidence: segment.Confidence,
+			Provider: string(provider), ConfidenceShare: segment.Confidence,
 		})
 		if err != nil {
 			return fmt.Errorf("keep file %d's %s: %w", fileID, segment.Type, err)

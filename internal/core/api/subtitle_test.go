@@ -89,7 +89,7 @@ func (harness testHarness) storeExtractedText(t *testing.T, payloadHash []byte, 
 	t.Helper()
 	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.KeepSubtitleText(t.Context(), sqlcgen.KeepSubtitleTextParams{
-			SourceHash: payloadHash, StreamIndex: streamIndex, ASS: []byte(text), VTT: []byte(text), MadeAt: 2,
+			SourceHash: payloadHash, StreamIndex: streamIndex, ASS: []byte(text), VTT: []byte(text), MadeAtMs: 2,
 		})
 	})
 	if err != nil {

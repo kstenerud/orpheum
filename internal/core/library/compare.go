@@ -145,7 +145,7 @@ func (listing *listingComparison) markSeen(ctx context.Context) error {
 		return fmt.Errorf("list the files seen: %w", err)
 	}
 	err = listing.batch.queries.SetFilesSeen(ctx, sqlcgen.SetFilesSeenParams{
-		SeenAt: listing.batch.nowMs, IdsJSON: string(ids),
+		SeenAtMs: listing.batch.nowMs, IdsJSON: string(ids),
 	})
 	if err != nil {
 		return fmt.Errorf("mark %d files seen: %w", len(listing.seen), err)
@@ -312,8 +312,8 @@ func (listing *listingComparison) storeUnread(ctx context.Context, video listedV
 	if err == nil {
 		err = listing.batch.queries.InsertPlace(ctx, sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: listing.batch.nodeID, Path: video.located.text,
-			ReportedPathRaw: video.located.reportedBytes, ModifiedAt: &video.listed.ModifiedAt,
-			Filing: FilingRead, FilingReason: &reason, SeenAt: listing.batch.nowMs,
+			ReportedPathRaw: video.located.reportedBytes, ModifiedAtMs: &video.listed.ModifiedAt,
+			ReadOutcome: FilingRead, FilingReason: &reason, SeenAtMs: listing.batch.nowMs,
 			FilesystemDevice: storedNumber(video.listed.FilesystemDevice), Inode: storedNumber(video.listed.Inode),
 		})
 	}
@@ -366,7 +366,7 @@ func (listing *listingComparison) movableVideos() map[diskPlace]sqlcgen.ListFile
 	for reported, stored := range listing.stored {
 		if listing.listedPaths[reported] || stored.FilesystemDevice == nil || stored.Inode == nil ||
 			!isStoredAsListed(stored, nodeproto.ExamineVideo, &nodeproto.Listed{
-				SizeBytes: ptr.ValueOrZero(stored.SizeBytes), ModifiedAt: ptr.ValueOrZero(stored.ModifiedAt),
+				SizeBytes: ptr.ValueOrZero(stored.SizeBytes), ModifiedAt: ptr.ValueOrZero(stored.ModifiedAtMs),
 			}) {
 			continue
 		}
@@ -403,7 +403,7 @@ func (listing *listingComparison) concludeInodeMoves(ctx context.Context) error 
 		delete(movable, diskPlace{*device, *inode})
 		moved[video.listed.Path.Text] = true
 		err := listing.batch.queries.MoveFileTo(ctx, sqlcgen.MoveFileToParams{
-			Path: video.located.text, ReportedPathRaw: video.located.reportedBytes, SeenAt: listing.batch.nowMs,
+			Path: video.located.text, ReportedPathRaw: video.located.reportedBytes, SeenAtMs: listing.batch.nowMs,
 			ID: stored.ID,
 		})
 		if err != nil {
@@ -485,7 +485,7 @@ func isStoredAsListed(stored sqlcgen.ListFilesToCompareRow, kind nodeproto.Exami
 func isAsListed(stored sqlcgen.ListFilesToCompareRow, listed *nodeproto.Listed) bool {
 	return stored.IsUnconfirmed == 0 && stored.HasReadFailure == 0 && stored.SizeBytes != nil &&
 		*stored.SizeBytes == listed.SizeBytes &&
-		stored.ModifiedAt != nil && *stored.ModifiedAt == listed.ModifiedAt
+		stored.ModifiedAtMs != nil && *stored.ModifiedAtMs == listed.ModifiedAt
 }
 
 // isImage is an image extension a poster or backdrop beside the media is saved with (D215).

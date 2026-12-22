@@ -45,11 +45,11 @@ func TestListFilesToReadThrough_ListsTheLiveVideosThatLackLoudnessOrATimeline(t 
 		readThroughFile(readThrough{id: 10, path: "/x/10.mkv", hasSound: true}),
 		readThroughFile(readThrough{id: 11, path: "/m/11.mkv", hasSound: true, cover: coverFirst}),
 		readThroughFile(readThrough{id: 12, path: "/m/12.mkv", hasSound: true, cover: coverAfter}),
-		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, integrated_lufs, measured_at)
+		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, integrated_lufs, measured_at_ms)
 		 VALUES (X'02', 1, 'stereo', 1, -20, 1), (X'03', 1, 'stereo', 1, -20, 1), (X'07', 1, 'stereo', 1, -20, 1),
 		 (X'0b', 1, 'stereo', 1, -20, 1), (X'0c', 1, 'stereo', 1, -20, 1)`,
 		`INSERT INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json,
-		 made_at) VALUES (X'07', 0, '[0]', '[1]', 1), (X'08', 0, '[0]', '[1]', 1), (X'09', 0, '[0]', '[]', 1)`)
+		 made_at_ms) VALUES (X'07', 0, '[0]', '[1]', 1), (X'08', 0, '[0]', '[1]', 1), (X'09', 0, '[0]', '[]', 1)`)
 	rows, err := database.Read().ListFilesToReadThrough(t.Context(),
 		sqlcgen.ListFilesToReadThroughParams{AfterID: 0, ThroughID: 12, LoudnessRecipe: 1})
 	if err != nil {
@@ -105,7 +105,7 @@ func readThroughFile(file readThrough) string {
 	video := rowstest.Join(
 		rowstest.File(rowstest.FileSpec{
 			ID: id, SizeBytes: 10, PayloadHash: []byte{file.id}, NodeID: 1, Path: file.path,
-			Filing: file.filing, RemovedAt: file.removedAt,
+			ReadOutcome: file.filing, RemovedAtMs: file.removedAt,
 		}),
 		rowstest.Probe(rowstest.ProbeSpec{FileID: id}),
 		rowstest.Stream(rowstest.StreamSpec{
@@ -133,15 +133,15 @@ func TestVideoTimeline_IsKeptByItsBytesAndPictureAndAReadAgainReplacesIt(t *test
 	for _, row := range []sqlcgen.UpsertVideoTimelineParams{
 		{
 			PayloadHash: []byte{0x0a}, VideoStreamIndex: 0, KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]",
-			Failure: &failure, MadeAt: 1,
+			Failure: &failure, MadeAtMs: 1,
 		},
 		{
 			PayloadHash: []byte{0x0a}, VideoStreamIndex: 0, KeyframesMsJSON: "[0,2000]",
-			BytesInEachSecondJSON: "[5,6]", MadeAt: 2,
+			BytesInEachSecondJSON: "[5,6]", MadeAtMs: 2,
 		},
 		{
 			PayloadHash: []byte{0x0a}, VideoStreamIndex: 3, KeyframesMsJSON: "[0]", BytesInEachSecondJSON: "[1]",
-			MadeAt: 3,
+			MadeAtMs: 3,
 		},
 	} {
 		if writeErr := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
@@ -153,7 +153,7 @@ func TestVideoTimeline_IsKeptByItsBytesAndPictureAndAReadAgainReplacesIt(t *test
 	kept, err := database.Read().GetVideoTimeline(t.Context(),
 		sqlcgen.GetVideoTimelineParams{PayloadHash: []byte{0x0a}, VideoStreamIndex: 0})
 	if err != nil || kept.KeyframesMsJSON != "[0,2000]" || kept.BytesInEachSecondJSON != "[5,6]" ||
-		kept.Failure != nil || kept.MadeAt != 2 {
+		kept.Failure != nil || kept.MadeAtMs != 2 {
 		t.Errorf("stream 0's timeline = %+v (%v); want the second read's, without the first's failure", kept, err)
 	}
 	other, err := database.Read().GetVideoTimeline(t.Context(),
@@ -208,12 +208,12 @@ func TestVideoTimeline_AFailedReadAfterTheIndexIsKeptAsItsReadFailure(t *testing
 		}
 		return len(rows)
 	}
-	upsert(sqlcgen.UpsertVideoTimelineParams{KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAt: 1})
+	upsert(sqlcgen.UpsertVideoTimelineParams{KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAtMs: 1})
 	if swept() != 1 {
 		t.Fatal("a film with its index's keyframes alone is not swept; want it read through")
 	}
 	failed := upsert(sqlcgen.UpsertVideoTimelineParams{
-		KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, MadeAt: 2,
+		KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, MadeAtMs: 2,
 	})
 	if failed.KeyframesMsJSON != "[0,2000]" || failed.Failure != nil || failed.ReadFailure == nil ||
 		*failed.ReadFailure != failure {
@@ -223,7 +223,7 @@ func TestVideoTimeline_AFailedReadAfterTheIndexIsKeptAsItsReadFailure(t *testing
 		t.Error("a film whose read through failed is swept again; want it left")
 	}
 	if read := upsert(sqlcgen.UpsertVideoTimelineParams{
-		KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[5,6]", MadeAt: 3,
+		KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[5,6]", MadeAtMs: 3,
 	}); read.ReadFailure != nil {
 		t.Errorf("after a read through that succeeded, the timeline = %+v; want no read failure", read)
 	}
@@ -248,14 +248,14 @@ func TestVideoTimeline_KeepsItsKeyframesAndALaterReadAddsItsBytes(t *testing.T) 
 		}
 		return kept
 	}
-	upsert(sqlcgen.UpsertVideoTimelineParams{KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAt: 1})
+	upsert(sqlcgen.UpsertVideoTimelineParams{KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAtMs: 1})
 	if read := upsert(sqlcgen.UpsertVideoTimelineParams{
-		KeyframesMsJSON: "[0,1500,2000]", BytesInEachSecondJSON: "[5,6]", MadeAt: 2,
+		KeyframesMsJSON: "[0,1500,2000]", BytesInEachSecondJSON: "[5,6]", MadeAtMs: 2,
 	}); read.KeyframesMsJSON != "[0,2000]" || read.BytesInEachSecondJSON != "[5,6]" {
 		t.Errorf("after a read through, the timeline = %+v; want the index's keyframes and the read's bytes", read)
 	}
 	if failed := upsert(sqlcgen.UpsertVideoTimelineParams{
-		KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, MadeAt: 3,
+		KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, MadeAtMs: 3,
 	}); failed.KeyframesMsJSON != "[0,2000]" || failed.BytesInEachSecondJSON != "[5,6]" || failed.Failure != nil {
 		t.Errorf("after a failed read, the timeline = %+v; want it as it was", failed)
 	}
@@ -292,19 +292,19 @@ func TestVideoTimeline_TheFailureKeptNamesTheVersionItFailedOn(t *testing.T) {
 		want string
 	}{
 		{"the first read failed", sqlcgen.UpsertVideoTimelineParams{
-			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &first, MadeAt: 1,
+			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &first, MadeAtMs: 1,
 		}, first},
 		{"the index gave the keyframes", sqlcgen.UpsertVideoTimelineParams{
-			KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAt: 2,
+			KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAtMs: 2,
 		}, "none"},
 		{"the read through failed", sqlcgen.UpsertVideoTimelineParams{
-			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &later, MadeAt: 3,
+			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &later, MadeAtMs: 3,
 		}, later},
 		{"the read through succeeded", sqlcgen.UpsertVideoTimelineParams{
-			KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[5,6]", MadeAt: 4,
+			KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[5,6]", MadeAtMs: 4,
 		}, "none"},
 		{"a read failed after it was whole", sqlcgen.UpsertVideoTimelineParams{
-			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &later, MadeAt: 5,
+			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &later, MadeAtMs: 5,
 		}, "none"},
 	} {
 		if got := upsert(step.row); got != step.want {

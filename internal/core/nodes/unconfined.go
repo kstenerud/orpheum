@@ -85,7 +85,7 @@ func (service *Service) UnconfinedLeave(ctx context.Context, nodeID int64) (Unco
 	if err != nil {
 		return UnconfinedLeave{}, false, fmt.Errorf("read node %d's leave to run unconfined: %w", nodeID, err)
 	}
-	return UnconfinedLeave{AcceptedBy: row.AcceptedBy, AcceptedAt: time.UnixMilli(row.AcceptedAt)}, true, nil
+	return UnconfinedLeave{AcceptedBy: row.AcceptedBy, AcceptedAt: time.UnixMilli(row.AcceptedAtMs)}, true, nil
 }
 
 // LockedConfinement is what a locked node said it lacks, and when it last said it; false for a node
@@ -104,7 +104,7 @@ func (service *Service) AcceptUnconfined(ctx context.Context, nodeName string, u
 	now := service.clock.Now()
 	nodeID, err := service.changeLeave(ctx, nodeName, func(queries *sqlcgen.Queries, nodeID int64) error {
 		_, err := queries.AcceptUnconfinedNode(ctx, sqlcgen.AcceptUnconfinedNodeParams{
-			NodeID: nodeID, AcceptedByUserID: userID, AcceptedAt: now.UnixMilli(),
+			NodeID: nodeID, AcceptedByUserID: userID, AcceptedAtMs: now.UnixMilli(),
 		})
 		return err
 	})

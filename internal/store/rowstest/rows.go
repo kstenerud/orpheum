@@ -17,7 +17,7 @@ import (
 const (
 	columnName      = "name"
 	columnKind      = "kind"
-	columnRemovedAt = "removed_at"
+	columnRemovedAt = "removed_at_ms"
 	columnFileID    = "file_id"
 )
 
@@ -107,9 +107,9 @@ func idOrLastInserted(id int64) string {
 
 // NodeSpec is an enrolled node.
 type NodeSpec struct {
-	ID         int64  // 0: let the database choose
-	Name       string // defaults to "nas"
-	EnrolledAt int64  // defaults to 1
+	ID           int64  // 0: let the database choose
+	Name         string // defaults to "nas"
+	EnrolledAtMs int64  // defaults to 1
 }
 
 // Node inserts a node.
@@ -117,7 +117,7 @@ func Node(spec NodeSpec) string {
 	return insert("node",
 		column{"id", optionalInteger(spec.ID)},
 		column{columnName, text(defaultString(spec.Name, "nas"))},
-		column{"enrolled_at", integer(defaultInt(spec.EnrolledAt, 1))})
+		column{"enrolled_at_ms", integer(defaultInt(spec.EnrolledAtMs, 1))})
 }
 
 // LibrarySpec is a library, and its root on a node when NodeID is set.
@@ -127,9 +127,9 @@ type LibrarySpec struct {
 	Kind            string // movie/series/other; defaults to "movie"
 	MetadataSource  string // defaults to "nfo"
 	ChangeDetection string // defaults to "manual"
-	CreatedAt       int64  // defaults to 1
+	CreatedAtMs     int64  // defaults to 1
 	NodeID          int64  // the node its root is on; 0: no root
-	RootPath        string // its root's path; defaults to "/m"
+	NodePath        string // its root's path; defaults to "/m"
 }
 
 // Library inserts a library and, when its spec names a node, the library's root on it.
@@ -142,14 +142,14 @@ func Library(spec LibrarySpec) string {
 		column{"change_detection", text(defaultString(spec.ChangeDetection, "manual"))},
 		column{"check_every_hours", "6"},
 		column{"is_writable", "0"},
-		column{"created_at", integer(defaultInt(spec.CreatedAt, 1))})
+		column{"created_at_ms", integer(defaultInt(spec.CreatedAtMs, 1))})
 	if spec.NodeID == 0 {
 		return library
 	}
 	return Join(library, insert("library_root",
 		column{"library_id", idOrLastInserted(spec.ID)},
 		column{"node_id", integer(spec.NodeID)},
-		column{"root_path", text(defaultString(spec.RootPath, "/m"))}))
+		column{"node_path", text(defaultString(spec.NodePath, "/m"))}))
 }
 
 // ItemSpec is an item row: a series', a person's, or a title's own, which Title makes for it.
@@ -157,8 +157,8 @@ type ItemSpec struct {
 	ID                  int64  // 0: let the database choose
 	Kind                string // movie/series/episode/extra/other/person; defaults to "movie"
 	LibraryID           int64  // the library whose pass files it (item.filing_library_id); 0: none
-	AddedAt             int64  // defaults to 1
-	RemovedAt           int64  // 0: none
+	AddedAtMs           int64  // defaults to 1
+	RemovedAtMs         int64  // 0: none
 	FollowedSource      string // "": NULL; else nfo/tmdb/tvdb/none
 	IdentificationState string // defaults to "unidentified" for a series, "identified" for a title; NULL for a person
 }
@@ -178,8 +178,8 @@ func Item(spec ItemSpec) string {
 		column{"id", optionalInteger(spec.ID)},
 		column{columnKind, text(kind)},
 		column{"filing_library_id", optionalInteger(spec.LibraryID)},
-		column{"added_at", integer(defaultInt(spec.AddedAt, 1))},
-		column{columnRemovedAt, optionalInteger(spec.RemovedAt)},
+		column{"added_at_ms", integer(defaultInt(spec.AddedAtMs, 1))},
+		column{columnRemovedAt, optionalInteger(spec.RemovedAtMs)},
 		column{"followed_source", optionalText(spec.FollowedSource)},
 		column{"identification_state", state})
 }
@@ -239,10 +239,10 @@ func Position(spec PositionSpec) string {
 
 // VersionSpec is a version of a title.
 type VersionSpec struct {
-	ID        int64 // 0: let the database choose
-	TitleID   int64 // required
-	CreatedAt int64 // defaults to 1
-	RemovedAt int64 // 0: none
+	ID          int64 // 0: let the database choose
+	TitleID     int64 // required
+	CreatedAtMs int64 // defaults to 1
+	RemovedAtMs int64 // 0: none
 }
 
 // Version inserts a version of a title.
@@ -250,21 +250,21 @@ func Version(spec VersionSpec) string {
 	return insert("version",
 		column{"id", optionalInteger(spec.ID)},
 		column{"work_id", integer(spec.TitleID)},
-		column{"created_at", integer(defaultInt(spec.CreatedAt, 1))},
-		column{columnRemovedAt, optionalInteger(spec.RemovedAt)})
+		column{"created_at_ms", integer(defaultInt(spec.CreatedAtMs, 1))},
+		column{columnRemovedAt, optionalInteger(spec.RemovedAtMs)})
 }
 
 // PlaceSpec is a place a file is found at.
 type PlaceSpec struct {
-	ID          int64  // 0: let the database choose
-	FileID      int64  // required
-	NodeID      int64  // required
-	Path        string // required; its reported bytes are its own
-	ModifiedAt  int64  // 0: NULL
-	Filing      string // read/skipped/errored; defaults to "read"
-	FirstSeenAt int64  // defaults to 1
-	LastSeenAt  int64  // defaults to FirstSeenAt
-	RemovedAt   int64  // 0: none
+	ID            int64  // 0: let the database choose
+	FileID        int64  // required
+	NodeID        int64  // required
+	Path          string // required; its reported bytes are its own
+	ModifiedAtMs  int64  // 0: NULL
+	ReadOutcome   string // read/skipped/errored; defaults to "read"
+	FirstSeenAtMs int64  // defaults to 1
+	LastSeenAtMs  int64  // defaults to FirstSeenAtMs
+	RemovedAtMs   int64  // 0: none
 }
 
 // Place inserts a place a file is found at.
@@ -274,36 +274,36 @@ func Place(spec PlaceSpec) string {
 
 // place inserts a place with id, a literal: a file's first place takes the file's id.
 func place(spec PlaceSpec, id string) string {
-	firstSeenAt := defaultInt(spec.FirstSeenAt, 1)
+	firstSeenAtMs := defaultInt(spec.FirstSeenAtMs, 1)
 	return insert("place",
 		column{"id", id},
 		column{columnFileID, idOrLastInserted(spec.FileID)},
 		column{"node_id", integer(spec.NodeID)},
 		column{"path", text(spec.Path)},
 		column{"reported_path_raw", fmt.Sprintf("X'%x'", spec.Path)},
-		column{"modified_at", optionalInteger(spec.ModifiedAt)},
-		column{"filing", text(defaultString(spec.Filing, "read"))},
-		column{"first_seen_at", integer(firstSeenAt)},
-		column{"last_seen_at", integer(defaultInt(spec.LastSeenAt, firstSeenAt))},
-		column{columnRemovedAt, optionalInteger(spec.RemovedAt)})
+		column{"modified_at_ms", optionalInteger(spec.ModifiedAtMs)},
+		column{"read_outcome", text(defaultString(spec.ReadOutcome, "read"))},
+		column{"first_seen_at_ms", integer(firstSeenAtMs)},
+		column{"last_seen_at_ms", integer(defaultInt(spec.LastSeenAtMs, firstSeenAtMs))},
+		column{columnRemovedAt, optionalInteger(spec.RemovedAtMs)})
 }
 
 // FileSpec is a file, the place it was first found at, whose id is the file's, and its filing in a
 // kind of library.
 type FileSpec struct {
-	ID          int64  // 0: let the database choose
-	SizeBytes   int64  // 0: NULL
-	PayloadHash []byte // nil: NULL
-	NodeID      int64  // required
-	Path        string // required
-	ModifiedAt  int64  // 0: NULL
-	Filing      string // the place's: read/skipped/errored; defaults to "read"
-	FirstSeenAt int64  // defaults to 1
-	LastSeenAt  int64  // defaults to FirstSeenAt
-	RemovedAt   int64  // 0: none
-	LibraryKind string // the kind of library it is filed in: movie/series/other; "": no filing
-	FiledAs     string // listed/extra/unidentified; defaults to "listed"
-	VersionID   int64  // the version it is filed as; 0: none
+	ID            int64  // 0: let the database choose
+	SizeBytes     int64  // 0: NULL
+	PayloadHash   []byte // nil: NULL
+	NodeID        int64  // required
+	Path          string // required
+	ModifiedAtMs  int64  // 0: NULL
+	ReadOutcome   string // the place's: read/skipped/errored; defaults to "read"
+	FirstSeenAtMs int64  // defaults to 1
+	LastSeenAtMs  int64  // defaults to FirstSeenAtMs
+	RemovedAtMs   int64  // 0: none
+	LibraryKind   string // the kind of library it is filed in: movie/series/other; "": no filing
+	FiledAs       string // listed/extra/unidentified; defaults to "listed"
+	VersionID     int64  // the version it is filed as; 0: none
 }
 
 // File inserts a file, its place, and its filing when its spec names a kind of library.
@@ -314,8 +314,9 @@ func File(spec FileSpec) string {
 			column{"size_bytes", optionalInteger(spec.SizeBytes)},
 			column{"payload_hash", optionalBlob(spec.PayloadHash)}),
 		place(PlaceSpec{
-			FileID: spec.ID, NodeID: spec.NodeID, Path: spec.Path, ModifiedAt: spec.ModifiedAt,
-			Filing: spec.Filing, FirstSeenAt: spec.FirstSeenAt, LastSeenAt: spec.LastSeenAt, RemovedAt: spec.RemovedAt,
+			FileID: spec.ID, NodeID: spec.NodeID, Path: spec.Path, ModifiedAtMs: spec.ModifiedAtMs,
+			ReadOutcome: spec.ReadOutcome, FirstSeenAtMs: spec.FirstSeenAtMs, LastSeenAtMs: spec.LastSeenAtMs,
+			RemovedAtMs: spec.RemovedAtMs,
 		}, idOrLastInserted(spec.ID)),
 	}
 	if spec.LibraryKind != "" {

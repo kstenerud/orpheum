@@ -17,7 +17,7 @@ func TestForgetMeasurements_ThrowsOutEveryVersionOfOneVideosMeasurement(t *testi
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
 	storetest.ExecRaw(t, database.Path(),
-		`INSERT INTO repeat_measurement (payload_hash, version, outcome, measured_at) VALUES
+		`INSERT INTO repeat_measurement (payload_hash, version, outcome, measured_at_ms) VALUES
 		 (X'aa', 1, 'none', 1), (X'aa', 2, 'found', 2), (X'bb', 2, 'found', 2)`)
 	video := library.DerivedOf{FileID: 1, PayloadHash: []byte{0xaa}}
 	var isForgotten, isForgottenAgain bool
@@ -46,7 +46,7 @@ func TestForgetMeasurements_ThrowsOutTheSegmentsItsRepeatsWereKeptAs(t *testing.
 	database := storetest.OpenMigrated(t)
 	storetest.ExecRaw(t, database.Path(),
 		`INSERT INTO file (id, payload_hash) VALUES (1, X'aa'), (2, X'bb')`,
-		`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES
+		`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES
 		 (1, 'intro', 0, 1000, 'fingerprint', 0.9), (1, 'credits', 5000, 6000, 'person', 1),
 		 (1, 'recap', 0, 500, 'chapters', 1), (2, 'intro', 0, 1000, 'fingerprint', 0.9)`)
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {

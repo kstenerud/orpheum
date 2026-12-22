@@ -25,7 +25,7 @@ func TestTextWrites_LeaveAnUnchangedTextAlone(t *testing.T) {
 	database := openMigrated(t)
 	ctx := t.Context()
 	execRaw(t, database,
-		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (7, 'movie', 1, 'identified')")
+		"INSERT INTO item (id, kind, added_at_ms, identification_state) VALUES (7, 'movie', 1, 'identified')")
 	text := sqlcgen.UpsertOriginalTextParams{
 		ItemID: 7, Language: "und", Name: "The General", Overview: new("A locomotive."),
 		SearchAlternates: new("the general"),

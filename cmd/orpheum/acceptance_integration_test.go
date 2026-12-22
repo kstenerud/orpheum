@@ -159,7 +159,7 @@ func TestM2_EveryFileHasAFilingAndAReasonAndTheCoreNeverOpensAMediaPath(t *testi
 	})
 	checkFilings(t, tree, first)
 	failed := storetest.QueryRaw(t, openDatabase(t, config).Path(),
-		`SELECT hex(reported_path_raw) FROM place WHERE read_failure IS NOT NULL AND removed_at IS NULL`)
+		`SELECT hex(reported_path_raw) FROM place WHERE read_failure IS NOT NULL AND removed_at_ms IS NULL`)
 	wantFailed := strings.ToUpper(hex.EncodeToString([]byte(filepath.Join(root, tree.UnreadablePath))))
 	if !slices.Contains(failed, wantFailed) {
 		t.Errorf("%d places carry a failed read, the mode-000 file's not among them", len(failed))

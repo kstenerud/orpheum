@@ -12,8 +12,8 @@ import (
 const getLiveSessionOfLocator = `-- name: GetLiveSessionOfLocator :one
 SELECT locator.session_secret_sha256 FROM locator
 CROSS JOIN "grant" ON "grant".secret_sha256 = locator.session_secret_sha256
-WHERE locator.hash = ?1 AND "grant".kind = 'session' AND "grant".revoked_at IS NULL
-  AND "grant".last_used_at >= ?2
+WHERE locator.hash = ?1 AND "grant".kind = 'session' AND "grant".revoked_at_ms IS NULL
+  AND "grant".last_used_at_ms >= ?2
 `
 
 type GetLiveSessionOfLocatorParams struct {
@@ -33,7 +33,7 @@ func (q *Queries) GetLiveSessionOfLocator(ctx context.Context, arg GetLiveSessio
 const listLiveLocators = `-- name: ListLiveLocators :many
 SELECT locator.hash FROM locator
 CROSS JOIN "grant" ON "grant".secret_sha256 = locator.session_secret_sha256
-WHERE "grant".kind = 'session' AND "grant".revoked_at IS NULL AND "grant".last_used_at >= ?1
+WHERE "grant".kind = 'session' AND "grant".revoked_at_ms IS NULL AND "grant".last_used_at_ms >= ?1
 ORDER BY locator.hash
 `
 
@@ -65,16 +65,16 @@ func (q *Queries) ListLiveLocators(ctx context.Context, idleSince *int64) ([][]b
 
 const setLocator = `-- name: SetLocator :exec
 
-INSERT INTO locator (session_secret_sha256, hash, issued_at)
+INSERT INTO locator (session_secret_sha256, hash, issued_at_ms)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (session_secret_sha256) DO UPDATE SET hash = excluded.hash, issued_at = excluded.issued_at
-WHERE (locator.hash, locator.issued_at) IS NOT (excluded.hash, excluded.issued_at)
+ON CONFLICT (session_secret_sha256) DO UPDATE SET hash = excluded.hash, issued_at_ms = excluded.issued_at_ms
+WHERE (locator.hash, locator.issued_at_ms) IS NOT (excluded.hash, excluded.issued_at_ms)
 `
 
 type SetLocatorParams struct {
 	SessionSecretSha256 []byte
 	Hash                []byte
-	IssuedAt            int64
+	IssuedAtMs          int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -83,6 +83,6 @@ type SetLocatorParams struct {
 // The session's locator, replacing the one it had: each visit gets a fresh one.
 // Only when it changes something (D303, DL9).
 func (q *Queries) SetLocator(ctx context.Context, arg SetLocatorParams) error {
-	_, err := q.db.ExecContext(ctx, setLocator, arg.SessionSecretSha256, arg.Hash, arg.IssuedAt)
+	_, err := q.db.ExecContext(ctx, setLocator, arg.SessionSecretSha256, arg.Hash, arg.IssuedAtMs)
 	return err
 }

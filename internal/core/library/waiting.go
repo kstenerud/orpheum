@@ -64,17 +64,17 @@ func (admin *Admin) Waiting(ctx context.Context) ([]WaitingRemovals, error) {
 	}
 	waiting := make([]WaitingRemovals, 0, len(roots))
 	for _, root := range roots {
-		after, before := PathRange(root.RootPath)
+		after, before := PathRange(root.NodePath)
 		paths, err := queries.ListFilesAHeldBackScanDidNotSee(ctx, sqlcgen.ListFilesAHeldBackScanDidNotSeeParams{
-			NodeID: root.NodeID, After: after, Before: before, ScanStartedAt: root.WithheldScanStartedAt,
+			NodeID: root.NodeID, After: after, Before: before, ScanStartedAtMs: root.WithheldScanStartedAtMs,
 		})
 		if err != nil {
-			return nil, fmt.Errorf("list what %s's scan would remove: %w", root.RootPath, err)
+			return nil, fmt.Errorf("list what %s's scan would remove: %w", root.NodePath, err)
 		}
 		waiting = append(waiting, WaitingRemovals{
 			LibraryID: root.LibraryID, LibraryName: root.LibraryName, NodeName: root.NodeName,
-			RootPath: root.RootPath, Reason: ptr.ValueOrZero(root.WithheldReason),
-			Since: time.UnixMilli(root.WithheldScanStartedAt), FileCount: len(paths),
+			RootPath: root.NodePath, Reason: ptr.ValueOrZero(root.WithheldReason),
+			Since: time.UnixMilli(root.WithheldScanStartedAtMs), FileCount: len(paths),
 			FirstPaths: paths[:min(len(paths), named)],
 		})
 	}
@@ -105,7 +105,7 @@ func (admin *Admin) UnreadPaths(ctx context.Context) ([]UnreadPath, error) {
 	for _, row := range rows {
 		path := UnreadPath{
 			LibraryID: row.LibraryID, LibraryName: row.LibraryName, NodeName: row.NodeName, Path: row.Path,
-			Code: ptr.ValueOrZero(row.FilingReason), Since: time.UnixMilli(row.FirstSeenAt),
+			Code: ptr.ValueOrZero(row.FilingReason), Since: time.UnixMilli(row.FirstSeenAtMs),
 		}
 		if row.ErrorDetailJSON != nil {
 			if path.Detail, err = DecodeErrorDetail(*row.ErrorDetailJSON); err != nil {

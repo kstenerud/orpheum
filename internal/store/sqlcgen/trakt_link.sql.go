@@ -58,7 +58,7 @@ const getTraktLibraryMark = `-- name: GetTraktLibraryMark :one
 SELECT CAST(count(*) AS INTEGER) AS id_count, CAST(coalesce(sum(source.item_id), 0) AS INTEGER) AS title_sum,
   CAST(coalesce(sum(CAST(ltrim(source.provider_id, 't') AS INTEGER)), 0) AS INTEGER) AS id_sum
 FROM item_source_id AS source
-CROSS JOIN item ON item.id = source.item_id AND item.removed_at IS NULL
+CROSS JOIN item ON item.id = source.item_id AND item.removed_at_ms IS NULL
   AND item.kind IN ('movie', 'series', 'episode')
 WHERE source.provider IN ('tmdb', 'imdb', 'tvdb')
 `
@@ -81,7 +81,7 @@ func (q *Queries) GetTraktLibraryMark(ctx context.Context) (GetTraktLibraryMarkR
 }
 
 const getTraktLink = `-- name: GetTraktLink :one
-SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp,
+SELECT user_id, access_token, refresh_token, expires_at_ms, account_name, linked_at_ms, needs_link_again, watched_stamp,
   history_offer
 FROM trakt_link WHERE user_id = ?1
 `
@@ -90,9 +90,9 @@ type GetTraktLinkRow struct {
 	UserID         int64
 	AccessToken    []byte
 	RefreshToken   []byte
-	ExpiresAt      int64
+	ExpiresAtMs    int64
 	AccountName    string
-	LinkedAt       int64
+	LinkedAtMs     int64
 	NeedsLinkAgain int64
 	WatchedStamp   *string
 	HistoryOffer   string
@@ -105,9 +105,9 @@ func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (GetTraktLinkR
 		&i.UserID,
 		&i.AccessToken,
 		&i.RefreshToken,
-		&i.ExpiresAt,
+		&i.ExpiresAtMs,
 		&i.AccountName,
-		&i.LinkedAt,
+		&i.LinkedAtMs,
 		&i.NeedsLinkAgain,
 		&i.WatchedStamp,
 		&i.HistoryOffer,
@@ -118,7 +118,7 @@ func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (GetTraktLinkR
 const listTraktFileTitles = `-- name: ListTraktFileTitles :many
 SELECT DISTINCT work.id AS work_id, work.kind, CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms
 FROM file_filing
-CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at_ms IS NULL
 CROSS JOIN work ON work.id = version.work_id
 LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
 WHERE file_filing.file_id = ?1
@@ -158,8 +158,8 @@ func (q *Queries) ListTraktFileTitles(ctx context.Context, fileID int64) ([]List
 
 const listTraktLinksDueForRefresh = `-- name: ListTraktLinksDueForRefresh :many
 SELECT user_id FROM trakt_link
-WHERE expires_at < ?1 AND needs_link_again = 0
-ORDER BY expires_at, user_id
+WHERE expires_at_ms < ?1 AND needs_link_again = 0
+ORDER BY expires_at_ms, user_id
 `
 
 // The links whose access token expires before a time and that still work: those a refresh keeps.
@@ -187,14 +187,14 @@ func (q *Queries) ListTraktLinksDueForRefresh(ctx context.Context, expiresBefore
 }
 
 const listTraktLinksToRead = `-- name: ListTraktLinksToRead :many
-SELECT user_id, linked_at, watched_stamp, read_mark FROM trakt_link
-WHERE needs_link_again = 0 AND expires_at > ?1
+SELECT user_id, linked_at_ms, watched_stamp, read_mark FROM trakt_link
+WHERE needs_link_again = 0 AND expires_at_ms > ?1
 ORDER BY user_id
 `
 
 type ListTraktLinksToReadRow struct {
 	UserID       int64
-	LinkedAt     int64
+	LinkedAtMs   int64
 	WatchedStamp *string
 	ReadMark     *string
 }
@@ -211,7 +211,7 @@ func (q *Queries) ListTraktLinksToRead(ctx context.Context, now int64) ([]ListTr
 		var i ListTraktLinksToReadRow
 		if err := rows.Scan(
 			&i.UserID,
-			&i.LinkedAt,
+			&i.LinkedAtMs,
 			&i.WatchedStamp,
 			&i.ReadMark,
 		); err != nil {
@@ -230,7 +230,7 @@ func (q *Queries) ListTraktLinksToRead(ctx context.Context, now int64) ([]ListTr
 
 const listTraktPlayEvents = `-- name: ListTraktPlayEvents :many
 SELECT play_event.id, play_event.user_id, play_event.file_id, play_event.kind, play_event.position_ms,
-  play_event.happened_at
+  play_event.happened_at_ms
 FROM play_event
 CROSS JOIN trakt_link ON trakt_link.user_id = play_event.user_id AND trakt_link.needs_link_again = 0
 WHERE play_event.id > ?1 AND play_event.id <= ?2
@@ -246,12 +246,12 @@ type ListTraktPlayEventsParams struct {
 }
 
 type ListTraktPlayEventsRow struct {
-	ID         int64
-	UserID     int64
-	FileID     int64
-	Kind       string
-	PositionMs int64
-	HappenedAt int64
+	ID           int64
+	UserID       int64
+	FileID       int64
+	Kind         string
+	PositionMs   int64
+	HappenedAtMs int64
 }
 
 // The play log's changes of state after one event and up to another, of people whose link works:
@@ -272,7 +272,7 @@ func (q *Queries) ListTraktPlayEvents(ctx context.Context, arg ListTraktPlayEven
 			&i.FileID,
 			&i.Kind,
 			&i.PositionMs,
-			&i.HappenedAt,
+			&i.HappenedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -293,13 +293,13 @@ SELECT version.work_id, file_filing.file_id,
   CAST((SELECT count(DISTINCT other.version_id) FROM file_filing AS other
     WHERE other.file_id = file_filing.file_id) AS INTEGER) AS title_count,
   CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
-  CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
-  CAST(max(coalesce(trakt_work.sent_trakt_at, 0), coalesce((SELECT max(sent.trakt_watched_at) FROM work_play AS sent
+  CAST(coalesce(play_position.position_read_at_ms, 0) AS INTEGER) AS position_read_at_ms,
+  CAST(max(coalesce(trakt_work.sent_trakt_at_ms, 0), coalesce((SELECT max(sent.trakt_watched_at_ms) FROM work_play AS sent
     WHERE sent.user_id = ?1 AND sent.work_id = version.work_id AND sent.how != 'trakt'
       AND sent.trakt_history_id IS NOT NULL), 0))
-    AS INTEGER) AS sent_trakt_at
+    AS INTEGER) AS sent_trakt_at_ms
 FROM json_each(CAST(?2 AS TEXT)) AS listed
-CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
+CROSS JOIN version ON version.work_id = listed.value AND version.removed_at_ms IS NULL
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
@@ -314,13 +314,13 @@ type ListTraktResumeFilesParams struct {
 }
 
 type ListTraktResumeFilesRow struct {
-	WorkID         int64
-	FileID         int64
-	DurationMs     int64
-	TitleCount     int64
-	PartCount      int64
-	PositionReadAt int64
-	SentTraktAt    int64
+	WorkID           int64
+	FileID           int64
+	DurationMs       int64
+	TitleCount       int64
+	PartCount        int64
+	PositionReadAtMs int64
+	SentTraktAtMs    int64
 }
 
 // The files of some titles a resume point from the person's Trakt may be taken into: each live file
@@ -344,8 +344,8 @@ func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeF
 			&i.DurationMs,
 			&i.TitleCount,
 			&i.PartCount,
-			&i.PositionReadAt,
-			&i.SentTraktAt,
+			&i.PositionReadAtMs,
+			&i.SentTraktAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -422,7 +422,7 @@ WITH named AS (
 ), matched AS (
   SELECT DISTINCT sought.named_key, item.id AS series_id
   FROM sought
-  CROSS JOIN item ON +item.kind = 'series' AND +item.removed_at IS NULL AND item.id IN (
+  CROSS JOIN item ON +item.kind = 'series' AND +item.removed_at_ms IS NULL AND item.id IN (
     SELECT source.item_id FROM item_source_id AS source
     WHERE source.provider = sought.provider AND source.provider_id = sought.provider_id)
   WHERE sought.provider_id IS NOT NULL
@@ -433,7 +433,7 @@ WITH named AS (
   FROM matched
   CROSS JOIN ordering ON ordering.sequence_id = matched.series_id AND ordering.name = 'aired'
   CROSS JOIN position ON position.ordering_id = ordering.id
-  CROSS JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
+  CROSS JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
   CROSS JOIN item_source_id AS source ON source.item_id = episode.id AND source.provider IN ('tmdb', 'imdb', 'tvdb')
 )
 SELECT named_key, CAST(count(item_id) AS INTEGER) AS id_count,
@@ -557,27 +557,27 @@ func (q *Queries) SetTraktHistoryOffer(ctx context.Context, arg SetTraktHistoryO
 
 const setTraktLink = `-- name: SetTraktLink :exec
 
-INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again)
+INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at_ms, account_name, linked_at_ms, needs_link_again)
 VALUES (?1, ?2, ?3, ?4,
   ?5, ?6, 0)
 ON CONFLICT (user_id) DO UPDATE SET access_token = excluded.access_token,
-  refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
-  account_name = excluded.account_name, linked_at = excluded.linked_at, needs_link_again = 0,
+  refresh_token = excluded.refresh_token, expires_at_ms = excluded.expires_at_ms,
+  account_name = excluded.account_name, linked_at_ms = excluded.linked_at_ms, needs_link_again = 0,
   -- A new link reads its history afresh; a refresh, which keeps when it was linked, does not.
-  watched_stamp = CASE WHEN trakt_link.linked_at = excluded.linked_at THEN trakt_link.watched_stamp END
-WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at, trakt_link.account_name,
-  trakt_link.linked_at, trakt_link.needs_link_again)
-  IS NOT (excluded.access_token, excluded.refresh_token, excluded.expires_at, excluded.account_name,
-  excluded.linked_at, 0)
+  watched_stamp = CASE WHEN trakt_link.linked_at_ms = excluded.linked_at_ms THEN trakt_link.watched_stamp END
+WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at_ms, trakt_link.account_name,
+  trakt_link.linked_at_ms, trakt_link.needs_link_again)
+  IS NOT (excluded.access_token, excluded.refresh_token, excluded.expires_at_ms, excluded.account_name,
+  excluded.linked_at_ms, 0)
 `
 
 type SetTraktLinkParams struct {
 	UserID       int64
 	AccessToken  []byte
 	RefreshToken []byte
-	ExpiresAt    int64
+	ExpiresAtMs  int64
 	AccountName  string
-	LinkedAt     int64
+	LinkedAtMs   int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -591,9 +591,9 @@ func (q *Queries) SetTraktLink(ctx context.Context, arg SetTraktLinkParams) erro
 		arg.UserID,
 		arg.AccessToken,
 		arg.RefreshToken,
-		arg.ExpiresAt,
+		arg.ExpiresAtMs,
 		arg.AccountName,
-		arg.LinkedAt,
+		arg.LinkedAtMs,
 	)
 	return err
 }

@@ -21,8 +21,8 @@ func TestArch_TheSystemLibraryIsInNoListing(t *testing.T) {
 	database := openMigrated(t)
 	execRaw(t, database,
 		rowstest.Node(rowstest.NodeSpec{ID: 1}),
-		rowstest.Library(rowstest.LibrarySpec{ID: 1, Name: "Clips", Kind: "other", NodeID: 1, RootPath: "/media"}),
-		rowstest.Library(rowstest.LibrarySpec{ID: 2, Name: "System", Kind: "other", NodeID: 1, RootPath: "/own"}),
+		rowstest.Library(rowstest.LibrarySpec{ID: 1, Name: "Clips", Kind: "other", NodeID: 1, NodePath: "/media"}),
+		rowstest.Library(rowstest.LibrarySpec{ID: 2, Name: "System", Kind: "other", NodeID: 1, NodePath: "/own"}),
 		"INSERT INTO system_library (kind, library_id) VALUES ('system', 2)",
 		rowstest.Title(rowstest.ItemSpec{ID: 20, Kind: "other"}),
 		rowstest.Title(rowstest.ItemSpec{ID: 21, Kind: "other"}),
@@ -71,7 +71,7 @@ func checkFoundByKind(t *testing.T, database *Database) {
 	t.Helper()
 	queries := database.Read()
 	system, err := queries.GetSystemLibrary(t.Context())
-	if err != nil || system.ID != 2 || system.NodeID == nil || *system.NodeID != 1 || *system.RootPath != "/own" {
+	if err != nil || system.ID != 2 || system.NodeID == nil || *system.NodeID != 1 || *system.NodePath != "/own" {
 		t.Fatalf("the system library found by its kind is %+v, %v; want library 2 on node 1 at /own", system, err)
 	}
 	videos, err := queries.ListSystemVideos(t.Context())

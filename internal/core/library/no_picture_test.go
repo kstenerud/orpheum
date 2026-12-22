@@ -32,11 +32,11 @@ func soundOnly(path, content string, hasCover bool) nodeproto.ScanRecord {
 func (world *harness) filingOf(path string) string {
 	world.t.Helper()
 	got := storetest.QueryRaw(world.t, world.database.Path(),
-		"SELECT place.filing, coalesce(place.filing_reason, ''), "+
+		"SELECT place.read_outcome, coalesce(place.filing_reason, ''), "+
 			"(SELECT count(*) FROM file_probe WHERE file_probe.file_id = place.file_id), "+
 			"(SELECT count(*) FROM stream WHERE stream.video_file = place.file_id), "+
 			"(SELECT count(*) FROM file_filing WHERE file_filing.file_id = place.file_id) "+
-			"FROM place WHERE place.removed_at IS NULL AND place.path = '"+root+"/"+path+"'")
+			"FROM place WHERE place.removed_at_ms IS NULL AND place.path = '"+root+"/"+path+"'")
 	if len(got) != 1 {
 		world.t.Fatalf("the live places at %s = %v, want one", path, got)
 	}

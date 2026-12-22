@@ -74,7 +74,8 @@ const person = int64(1)
 func newLinksFixture(t *testing.T) linksFixture {
 	t.Helper()
 	database := storetest.OpenMigrated(t)
-	storetest.ExecRaw(t, database.Path(), `INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 1, 1)`)
+	storetest.ExecRaw(t, database.Path(), `INSERT INTO user (id, name, role_id, created_at_ms) VALUES (1, 'owner',
+		1, 1)`)
 	key, err := secrets.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)

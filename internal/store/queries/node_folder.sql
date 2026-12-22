@@ -5,25 +5,25 @@
 -- name: GetNodeFolderID :one
 SELECT id
 FROM node_folder
-WHERE node_id = ? AND path = ?;
+WHERE node_id = ? AND node_path = ?;
 
 -- name: InsertNodeFolder :exec
 -- The first time the core meets the pair; met again, it changes nothing.
-INSERT INTO node_folder (node_id, path)
-VALUES (sqlc.arg(node_id), sqlc.arg(path))
-ON CONFLICT (node_id, path) DO NOTHING;
+INSERT INTO node_folder (node_id, node_path)
+VALUES (sqlc.arg(node_id), sqlc.arg(node_path))
+ON CONFLICT (node_id, node_path) DO NOTHING;
 
 -- name: ListNodeFolders :many
 -- Every folder of the live nodes, for a problem report's Folders section.
-SELECT node_folder.id, node_folder.node_id, node.name AS node_name, node_folder.path
+SELECT node_folder.id, node_folder.node_id, node.name AS node_name, node_folder.node_path
 FROM node_folder
 JOIN node ON node.id = node_folder.node_id
-WHERE node.removed_at IS NULL
+WHERE node.removed_at_ms IS NULL
 ORDER BY node_folder.id;
 
 -- name: ListNodeFoldersOf :many
 -- A node's folders, for the folders' ids the core hands it.
-SELECT id, path
+SELECT id, node_path
 FROM node_folder
 WHERE node_id = ?
 ORDER BY id;

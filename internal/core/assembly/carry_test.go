@@ -32,7 +32,7 @@ func TestMetadataJobs_ThePassCarriesWhatWasWatchedToAVideoFiledAsAnotherKind(t *
 		UserID: personID, FileID: fileID, PositionMs: 5_000, ReadAt: 1_700_000_000_000,
 	})
 	storetest.ExecRaw(t, world.database.Path(),
-		fmt.Sprintf("UPDATE library_root SET retired_at = 1 WHERE library_id = %d", world.libraryID))
+		fmt.Sprintf("UPDATE library_root SET retired_at_ms = 1 WHERE library_id = %d", world.libraryID))
 	other := librarytest.LibraryOn(t, world.database, world.nodeID,
 		librarytest.Library{Name: "Everything else", Kind: "other", MetadataSource: "nfo", Root: "/media"})
 	if _, err := world.pass.IdentifyLibrary(t.Context(), other); err != nil {

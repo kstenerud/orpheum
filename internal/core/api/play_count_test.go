@@ -90,7 +90,7 @@ func TestPlayCount_ATitleSaysAWriteToTraktWaits(t *testing.T) {
 		t.Errorf("with nothing queued, film 11 says a write to Trakt waits; want not")
 	}
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO trakt_write (user_id, work_id, action, at, via) VALUES (1, 11, 'remove', 1, 'history')`)
+		`INSERT INTO trakt_write (user_id, work_id, action, made_at_ms, via) VALUES (1, 11, 'remove', 1, 'history')`)
 	if !isWaiting() {
 		t.Errorf("with its removal queued, film 11 says no write to Trakt waits; want one")
 	}

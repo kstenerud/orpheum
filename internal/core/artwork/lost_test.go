@@ -384,15 +384,15 @@ func TestSweepLost_AnImageTheCeilingEvictedOfAnItemNoLibraryListsIsLeftAndOwesNo
 		t.Fatal(err)
 	}
 	storetest.ExecRaw(t, world.bench.database.Path(),
-		fmt.Sprintf("UPDATE version SET removed_at = 5 WHERE work_id = %d", goneID),
-		fmt.Sprintf("UPDATE item SET removed_at = 5 WHERE id = %d", goneID))
+		fmt.Sprintf("UPDATE version SET removed_at_ms = 5 WHERE work_id = %d", goneID),
+		fmt.Sprintf("UPDATE item SET removed_at_ms = 5 WHERE id = %d", goneID))
 	// The ceiling evicts the image whole: its item is no longer shown by any library.
 	delete(world.bench.art, gone+"/portrait-s.webp")
 	if _, err := world.bench.service.SweepLost(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	live := storetest.QueryRaw(t, world.bench.database.Path(), fmt.Sprintf(
-		"SELECT count(*) FROM artwork WHERE item_id = %d AND removed_at IS NULL", goneID))
+		"SELECT count(*) FROM artwork WHERE item_id = %d AND removed_at_ms IS NULL", goneID))
 	if !slices.Equal(live, []string{"1"}) {
 		t.Errorf("records of the evicted image left %v; want its one record left as it was", live)
 	}

@@ -54,9 +54,9 @@ func TestStep0110_CarriesEachMarkAsItsPlays(t *testing.T) {
 	}
 
 	var got []string
-	for _, row := range queryRows(t, database, "SELECT work_id, played_at, how, "+
-		"coalesce(trakt_history_id, '-') || '/' || coalesce(trakt_watched_at, '-') "+
-		"FROM work_play ORDER BY work_id, played_at", 4) {
+	for _, row := range queryRows(t, database, "SELECT work_id, played_at_ms, how, "+
+		"coalesce(trakt_history_id, '-') || '/' || coalesce(trakt_watched_at_ms, '-') "+
+		"FROM work_play ORDER BY work_id, played_at_ms", 4) {
 		got = append(got, row[0]+" "+row[1]+" "+row[2]+" "+row[3])
 	}
 	want := []string{
@@ -81,8 +81,8 @@ func openWithTwoPeopleAndATitle(t *testing.T) *Database {
 	database := openMigrated(t)
 	execRaw(t, database,
 		"INSERT INTO role (id, name, capabilities) VALUES (9, 'watchers', '')",
-		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'one', 9, 1), (2, 'two', 9, 1)",
-		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (1, 'movie', 1, 'identified')",
+		"INSERT INTO user (id, name, role_id, created_at_ms) VALUES (1, 'one', 9, 1), (2, 'two', 9, 1)",
+		"INSERT INTO item (id, kind, added_at_ms, identification_state) VALUES (1, 'movie', 1, 'identified')",
 		"INSERT INTO work (id, kind, runtime_ms) VALUES (1, 'movie', 1)")
 	return database
 }
@@ -95,7 +95,7 @@ func insertPlay(t *testing.T, database *Database, userID int64, historyID *int64
 	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		var err error
 		id, err = queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
-			UserID: userID, WorkID: 1, PlayedAt: 1, How: "play", TraktHistoryID: historyID,
+			UserID: userID, WorkID: 1, PlayedAtMs: 1, How: "play", TraktHistoryID: historyID,
 		})
 		if err != nil {
 			return fmt.Errorf("insert a play: %w", err)
@@ -147,7 +147,7 @@ func queuePlay(t *testing.T, database *Database, userID int64) int64 {
 	}
 	err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if _, queueErr := queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
-			UserID: userID, WorkID: 1, Action: "add", PlayID: &play, At: 1, Via: "history",
+			UserID: userID, WorkID: 1, Action: "add", PlayID: &play, MadeAtMs: 1, Via: "history",
 		}); queueErr != nil {
 			return fmt.Errorf("queue a write: %w", queueErr)
 		}
@@ -246,14 +246,14 @@ func TestStep0111_CarriesTheQueueAndCascadesFromItsPlay(t *testing.T) {
 	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
-	got := queryRows(t, database, "SELECT id, play_id, at, progress, via, is_uncertain, is_backfill,"+
+	got := queryRows(t, database, "SELECT id, play_id, made_at_ms, progress_percent, via, is_uncertain, is_backfill,"+
 		" coalesce(trakt_history_id, '-'), coalesce(entries_before, '-') FROM trakt_write", 9)
 	want := [][]string{{"40", "7", "100", "91.5", "scrobble", "1", "0", "-", "-"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("after step 0111 the queue is %v; want %v", got, want)
 	}
 	execRaw(t, database,
-		"INSERT INTO trakt_write (user_id, work_id, action, at, via) VALUES (1, 1, 'remove', 300, 'history')")
+		"INSERT INTO trakt_write (user_id, work_id, action, made_at_ms, via) VALUES (1, 1, 'remove', 300, 'history')")
 	if next := queryRows(t, database, "SELECT max(id) FROM trakt_write", 1); next[0][0] != "42" {
 		t.Errorf("the next write after step 0111 is %v; want 42, the sequence carried", next)
 	}
@@ -295,14 +295,14 @@ func TestStep0112_CarriesThePlaysAndHoldsAnEntryOnceAmongTheLive(t *testing.T) {
 	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
-	got := queryRows(t, database, "SELECT id, played_at, how, coalesce(trakt_history_id, '-'),"+
-		" coalesce(trakt_watched_at, '-'), coalesce(removed_at, '-'), coalesce(removed_why, '-')"+
+	got := queryRows(t, database, "SELECT id, played_at_ms, how, coalesce(trakt_history_id, '-'),"+
+		" coalesce(trakt_watched_at_ms, '-'), coalesce(removed_at_ms, '-'), coalesce(removed_why, '-')"+
 		" FROM work_play ORDER BY id", 7)
 	want := [][]string{{"7", "100", "play", "5", "110", "-", "-"}, {"8", "200", "hand", "-", "-", "-", "-"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("after step 0112 the plays are %v; want %v, live", got, want)
 	}
-	execRaw(t, database, "INSERT INTO work_play (user_id, work_id, played_at, how) VALUES (1, 1, 400, 'hand')")
+	execRaw(t, database, "INSERT INTO work_play (user_id, work_id, played_at_ms, how) VALUES (1, 1, 400, 'hand')")
 	if next := queryRows(t, database, "SELECT max(id) FROM work_play", 1); next[0][0] != "10" {
 		t.Errorf("the next play after step 0112 is %v; want 10, the sequence carried", next)
 	}
@@ -310,14 +310,14 @@ func TestStep0112_CarriesThePlaysAndHoldsAnEntryOnceAmongTheLive(t *testing.T) {
 		t.Errorf("after step 0112 the queue names plays %v; want play 8's write kept", queue)
 	}
 	if _, err := database.writer.ExecContext(t.Context(),
-		"INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id) VALUES (1, 1, 500, 'trakt', 5)",
+		"INSERT INTO work_play (user_id, work_id, played_at_ms, how, trakt_history_id) VALUES (1, 1, 500, 'trakt', 5)",
 	); err == nil {
 		t.Error("a second live play took entry 5 at Trakt; want it refused")
 	}
 	execRaw(t, database,
-		"UPDATE work_play SET removed_at = 600, removed_why = 'superseded' WHERE id = 7",
-		"INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id) VALUES (1, 1, 500, 'trakt', 5)",
-		"UPDATE work_play SET removed_at = 600, removed_why = 'unwatched' WHERE id = 8")
+		"UPDATE work_play SET removed_at_ms = 600, removed_why = 'superseded' WHERE id = 7",
+		"INSERT INTO work_play (user_id, work_id, played_at_ms, how, trakt_history_id) VALUES (1, 1, 500, 'trakt', 5)",
+		"UPDATE work_play SET removed_at_ms = 600, removed_why = 'unwatched' WHERE id = 8")
 	if live := queryRows(t, database, "SELECT id FROM live_work_play ORDER BY id", 1); !reflect.DeepEqual(live,
 		[][]string{{"10"}, {"11"}}) {
 		t.Errorf("the live plays are %v; want 10 and 11, retired 7 sharing its entry with 11", live)
@@ -349,12 +349,12 @@ func queueAddThenRemove(t *testing.T, database *Database) (add, remove int64) {
 	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
 		var err error
 		if add, err = queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
-			UserID: 1, WorkID: 1, Action: "add", At: 5, Progress: &progress, Via: "scrobble",
+			UserID: 1, WorkID: 1, Action: "add", MadeAtMs: 5, ProgressPercent: &progress, Via: "scrobble",
 		}); err != nil {
 			return fmt.Errorf("queue an add: %w", err)
 		}
 		if remove, err = queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
-			UserID: 1, WorkID: 1, Action: "remove", At: 1, Via: "history", IsBackfill: 1,
+			UserID: 1, WorkID: 1, Action: "remove", MadeAtMs: 1, Via: "history", IsBackfill: 1,
 		}); err != nil {
 			return fmt.Errorf("queue a remove: %w", err)
 		}
@@ -384,7 +384,7 @@ func TestTraktWrite_APersonsWritesComeInTheOrderMade(t *testing.T) {
 		return queries.UpdateTraktWriteUncertain(ctx, add)
 	})
 	next, err := database.Read().GetNextTraktWrite(ctx, 1)
-	if err != nil || next.ID != add || next.IsUncertain != 1 || next.Progress == nil {
+	if err != nil || next.ID != add || next.IsUncertain != 1 || next.ProgressPercent == nil {
 		t.Errorf("person 1's next write: %+v, %v; want write %d, the add, uncertain", next, err, add)
 	}
 	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
@@ -403,7 +403,7 @@ func TestTraktWork_IsReadBackAsLastWritten(t *testing.T) {
 	item, line, sent := int64(11), `{"plays":2}`, int64(1790000000000)
 	for _, keep := range []sqlcgen.UpsertTraktWorkParams{
 		{UserID: 1, WorkID: 1},
-		{UserID: 1, WorkID: 1, TraktItemID: &item, Line: &line, SentTraktAt: &sent, IsRefused: 1},
+		{UserID: 1, WorkID: 1, TraktItemID: &item, Line: &line, SentTraktAtMs: &sent, IsRefused: 1},
 	} {
 		writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
 			return queries.UpsertTraktWork(ctx, keep)
@@ -411,7 +411,7 @@ func TestTraktWork_IsReadBackAsLastWritten(t *testing.T) {
 	}
 	got, err := database.Read().GetTraktWork(t.Context(), sqlcgen.GetTraktWorkParams{UserID: 1, WorkID: 1})
 	want := sqlcgen.GetTraktWorkRow{
-		TraktItemID: &item, Line: &line, SentTraktAt: &sent, IsRefused: 1,
+		TraktItemID: &item, Line: &line, SentTraktAtMs: &sent, IsRefused: 1,
 	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("the title at person 1's Trakt: %+v, %v; want the second write", got, err)
@@ -435,7 +435,7 @@ func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
 	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
 		return queries.UpdateWorkPlayTraktEntry(ctx,
 			sqlcgen.UpdateWorkPlayTraktEntryParams{
-				TraktHistoryID: &entry, TraktWatchedAt: &traktAt, ID: play, UserID: 1,
+				TraktHistoryID: &entry, TraktWatchedAtMs: &traktAt, ID: play, UserID: 1,
 			})
 	})
 	plays, err := database.Read().ListWorkPlays(ctx, sqlcgen.ListWorkPlaysParams{UserID: 1, WorkID: 1})
@@ -445,7 +445,7 @@ func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
 	}
 	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
 		_, retireErr := queries.RetireGoneWorkPlays(ctx, sqlcgen.RetireGoneWorkPlaysParams{
-			RemovedAt: traktAt, UserID: 1, WorkID: 1, IsWholeTitle: 1, HistoryIdsJSON: "[]",
+			RemovedAtMs: traktAt, UserID: 1, WorkID: 1, IsWholeTitle: 1, HistoryIdsJSON: "[]",
 		})
 		if retireErr != nil {
 			return fmt.Errorf("retire the title's plays as gone: %w", retireErr)
@@ -491,15 +491,15 @@ func TestStep0114_DropsTheOldColumnsAndKeepsTheMarks(t *testing.T) {
 	}
 
 	var marks []string
-	for _, row := range queryRows(t, database, "SELECT user_id, work_id, coalesce(watched_at, '-'),"+
-		" coalesce(marked_at, '-') FROM work_watched ORDER BY work_id", 4) {
+	for _, row := range queryRows(t, database, "SELECT user_id, work_id, coalesce(watched_at_ms, '-'),"+
+		" coalesce(marked_at_ms, '-') FROM work_watched ORDER BY work_id", 4) {
 		marks = append(marks, row[0]+" "+row[1]+" "+row[2]+" "+row[3])
 	}
 	if want := []string{"1 1 1000 -", "1 2 2000 2000", "1 3 - 3000"}; !slices.Equal(marks, want) {
 		t.Errorf("after step %04d the marks are %v; want %v", dropStep, marks, want)
 	}
 	columns := queryRows(t, database, "SELECT name FROM pragma_table_info('work_watched') ORDER BY cid", 1)
-	want := [][]string{{"user_id"}, {"work_id"}, {"watched_at"}, {"marked_at"}}
+	want := [][]string{{"user_id"}, {"work_id"}, {"watched_at_ms"}, {"marked_at_ms"}}
 	if !reflect.DeepEqual(columns, want) {
 		t.Errorf("after step %04d work_watched's columns are %v; want %v", dropStep, columns, want)
 	}

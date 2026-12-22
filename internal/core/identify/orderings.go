@@ -474,7 +474,7 @@ func (matcher *Matcher) storePartBody(
 	err = matcher.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertProviderResponse(ctx, sqlcgen.UpsertProviderResponseParams{
 			ItemID: seriesID, Provider: provider.Name(), Part: part,
-			FetchedAt: matcher.clock.Now().UnixMilli(), BodyGzip: bodyGzip,
+			FetchedAtMs: matcher.clock.Now().UnixMilli(), BodyGzip: bodyGzip,
 		})
 	})
 	if err != nil {

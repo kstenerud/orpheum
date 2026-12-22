@@ -3,17 +3,17 @@
 -- A value set equal to the starting one is still a choice, so it is stored, never deleted.
 
 -- name: SetPreference :exec
-INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
-VALUES (sqlc.arg(user_id), sqlc.arg(scope), sqlc.arg(scope_id), sqlc.arg(axis), sqlc.arg(value_json), sqlc.arg(set_at))
-ON CONFLICT (user_id, scope, scope_id, axis) DO UPDATE SET value_json = excluded.value_json, set_at = excluded.set_at
+INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
+VALUES (sqlc.arg(user_id), sqlc.arg(scope), sqlc.arg(scope_id), sqlc.arg(axis), sqlc.arg(value_json), sqlc.arg(set_at_ms))
+ON CONFLICT (user_id, scope, scope_id, axis) DO UPDATE SET value_json = excluded.value_json, set_at_ms = excluded.set_at_ms
 -- Only when it changes something (D303, DL9).
-WHERE (preference.value_json, preference.set_at) IS NOT (excluded.value_json, excluded.set_at);
+WHERE (preference.value_json, preference.set_at_ms) IS NOT (excluded.value_json, excluded.set_at_ms);
 
 -- name: KeepPreferenceUnlessSet :exec
 -- A value kept only where the axis has none at the scope: what a started file used, which a choice
 -- made in the file has already set (D230).
-INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at)
-VALUES (sqlc.arg(user_id), sqlc.arg(scope), sqlc.arg(scope_id), sqlc.arg(axis), sqlc.arg(value_json), sqlc.arg(set_at))
+INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms)
+VALUES (sqlc.arg(user_id), sqlc.arg(scope), sqlc.arg(scope_id), sqlc.arg(axis), sqlc.arg(value_json), sqlc.arg(set_at_ms))
 ON CONFLICT (user_id, scope, scope_id, axis) DO NOTHING;
 
 -- name: ListPreferencesAtScope :many
@@ -35,7 +35,7 @@ SELECT CAST(coalesce((
 FROM file_place AS own
 JOIN version ON version.id = (
   SELECT file_filing.version_id FROM file_filing WHERE file_filing.file_id = own.file_id AND file_filing.version_id IS NOT NULL
-  ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1) AND version.removed_at IS NULL
+  ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1) AND version.removed_at_ms IS NULL
 WHERE own.file_id = CAST(sqlc.arg(file_id) AS INTEGER);
 
 -- name: DeletePreferencesOfUser :exec

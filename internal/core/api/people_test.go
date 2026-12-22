@@ -20,7 +20,7 @@ func (harness testHarness) shelvePeople(t *testing.T) {
 	t.Helper()
 	harness.shelve(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO item (id, kind, added_at) VALUES (40, 'person', 1), (41, 'person', 1), (42, 'person', 1)`,
+		`INSERT INTO item (id, kind, added_at_ms) VALUES (40, 'person', 1), (41, 'person', 1), (42, 'person', 1)`,
 		`INSERT INTO person (id, kind, tmdb_id, name_key, picture_ref) VALUES
 		 (40, 'person', '5101', 'ansel vardo', '/vardo.jpg'), (41, 'person', '5102', 'oren talisk', NULL),
 		 (42, 'person', '5103', 'bela ostrander', NULL)`,

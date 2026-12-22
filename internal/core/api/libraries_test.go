@@ -707,7 +707,7 @@ func TestLibraries_AnAdminApprovesWithheldRemovalsAndForgetsAGoneDisk(t *testing
 	librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, withheld_scan_started_at,
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms,
 		 withheld_reason)
 		 VALUES (1, '/m', 'withheld', 5, 4, 'the scan would remove 21 of the root''s 40 files')`,
 		`INSERT INTO root_mount (node_id, root_path, mount_path, filesystem_device, is_present)
@@ -770,7 +770,8 @@ func TestLibraries_AFolderItsNodeWasNotGivenSaysSo(t *testing.T) {
 		t.Fatalf("GET /libraries = %d %s; want the folder its node holds to say nothing of it", listed.status,
 			listed.body)
 	}
-	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO unavailable_place (node_id, path, root_path,
+		unavailable_since_at_ms, cause)
 		VALUES (1, '/m', '/m', 1, 'not_named')`)
 	listed = harness.do(t, http.MethodGet, "/libraries", admin, nil)
 	if !strings.Contains(listed.body, `"rootPath":"/m",`) || !strings.Contains(listed.body, `"isNotGivenToNode":true`) {

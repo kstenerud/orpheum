@@ -279,7 +279,7 @@ func TestIngest_AFileInAnotherRootIsNeverTakenForAMove(t *testing.T) {
 	err := world.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		libraryID, err := queries.InsertLibrary(t.Context(), sqlcgen.InsertLibraryParams{
 			Name: "Shows", Kind: "series", MetadataSource: "nfo", ChangeDetection: "manual",
-			CheckEveryHours: 6, CreatedAt: 1,
+			CheckEveryHours: 6, CreatedAtMs: 1,
 		})
 		if err != nil {
 			return err
@@ -499,7 +499,7 @@ func TestIngest_KeepsAVideosOpenSubtitlesHashOnlyInItsOwnShape(t *testing.T) {
 func TestReadRules_ReadTheOlderContainersByDefault(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
-	storetest.ExecRaw(t, database.Path(), `INSERT INTO setting (key, value_json, set_at, is_modified) VALUES `+
+	storetest.ExecRaw(t, database.Path(), `INSERT INTO setting (key, value_json, set_at_ms, is_modified) VALUES `+
 		`('scanVideoExtensions', '"mkv"', 0, 1), ('scanSubtitleExtensions', '"srt"', 0, 1)`)
 	scans := &Scans{settings: settingstest.Seeded(t, database)}
 	rules, _, err := scans.readRules(t.Context())
@@ -537,7 +537,7 @@ func TestReadRules_ReadNoExtensionOfWhatIsNoFilmOrIsUnproven(t *testing.T) {
 func (world *harness) folderID(t *testing.T, path string) int64 {
 	t.Helper()
 	id, err := world.database.Read().GetNodeFolderID(t.Context(),
-		sqlcgen.GetNodeFolderIDParams{NodeID: world.nodeID, Path: path})
+		sqlcgen.GetNodeFolderIDParams{NodeID: world.nodeID, NodePath: path})
 	if err != nil {
 		t.Fatalf("the folder %s has no id: %v", path, err)
 	}

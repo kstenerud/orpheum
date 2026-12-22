@@ -75,7 +75,7 @@ func (service *Service) keepRealmKey(
 	}
 	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if err := queries.SetPersonKey(ctx, sqlcgen.SetPersonKeyParams{
-			UserID: userID, Key: key, MadeAt: service.clock.Now().UnixMilli(),
+			UserID: userID, Key: key, MadeAtMs: service.clock.Now().UnixMilli(),
 		}); err != nil {
 			return fmt.Errorf("keep person %d's key: %w", userID, err)
 		}

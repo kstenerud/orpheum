@@ -144,7 +144,7 @@ func (reports *FilingReports) workOf(
 		return reportedWork{}, fmt.Errorf("list library %d's roots: %w", libraryID, err)
 	}
 	for _, root := range roots {
-		work.roots = append(work.roots, root.RootPath)
+		work.roots = append(work.roots, root.NodePath)
 	}
 	return work, nil
 }

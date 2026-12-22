@@ -44,7 +44,7 @@ func (service *Service) KeepEveryonesSoundOffset(
 		err = queries.DeleteFileSoundOffset(ctx, fileID)
 	} else {
 		err = queries.SetFileSoundOffset(ctx, sqlcgen.SetFileSoundOffsetParams{
-			FileID: fileID, OffsetMs: offsetMs, SetAt: service.clock.Now().UnixMilli(),
+			FileID: fileID, OffsetMs: offsetMs, SetAtMs: service.clock.Now().UnixMilli(),
 		})
 	}
 	if err != nil {

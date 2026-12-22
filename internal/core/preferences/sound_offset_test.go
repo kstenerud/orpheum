@@ -24,7 +24,7 @@ func TestSoundOffset_EveryonesHoldsForEveryPersonAndAnOldOwnIsReadByNothing(t *t
 	const fileID = 6
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO file (id) VALUES (6)`)
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO preference (user_id, scope, scope_id, axis, value_json,
-		set_at) VALUES (2, 'file', 6, 'sound_offset_ms', '-900', 0)`)
+		set_at_ms) VALUES (2, 'file', 6, 'sound_offset_ms', '-900', 0)`)
 	write := func(change func(queries *sqlcgen.Queries) error) {
 		t.Helper()
 		if err := database.Write(t.Context(), change); err != nil {

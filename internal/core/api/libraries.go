@@ -464,7 +464,7 @@ func (server *Server) librariesBody(
 			ChangeDetection: summary.ChangeDetection,
 			CheckEveryHours: library.HoursBetweenChecks(summary.CheckEveryHours),
 			IsWritable:      summary.IsWritable == 1,
-			CreatedAt:       summary.CreatedAt,
+			CreatedAt:       summary.CreatedAtMs,
 		}
 		if hasTitleCounts {
 			count, countErr := dependencies.Browser.CountTitles(ctx, auth.LibrariesOnly(summary.ID))
@@ -479,9 +479,9 @@ func (server *Server) librariesBody(
 			body.Rescan = rescanBodyOf(rescans, summary.ID)
 			for _, root := range summary.Roots {
 				body.Roots = append(body.Roots, RootBody{
-					NodeName: root.NodeName, RootPath: root.RootPath,
+					NodeName: root.NodeName, RootPath: root.NodePath,
 					LastScanOutcome: root.Outcome(),
-					LastScanAt:      ptr.ValueOrZero(root.LastScanAt),
+					LastScanAt:      ptr.ValueOrZero(root.LastScanAtMs),
 					WithheldReason:  ptr.ValueOrZero(root.WithheldReason), MissingMountPaths: root.MissingMountPaths,
 					Scan: scanBodyOf(root.Scan), Watch: watchBodyOf(root.Watch, root.WatchFolderAbove),
 					IsNotGivenToNode: root.IsNotGivenToNode,
@@ -643,7 +643,7 @@ func (server *Server) listFiles(ctx context.Context, input *FilesInput) (*FilesO
 		file := FileBody{
 			ID: row.ID, LibraryID: row.LibraryID, Path: row.Path, Filing: row.Filing,
 			FilingReason: row.FilingReason, SizeBytes: row.SizeBytes,
-			FirstSeenAt: row.FirstSeenAt, LastSeenAt: row.LastSeenAt,
+			FirstSeenAt: row.FirstSeenAtMs, LastSeenAt: row.LastSeenAtMs,
 		}
 		if row.ErrorDetailJSON != nil {
 			detail, err := library.DecodeErrorDetail(*row.ErrorDetailJSON)

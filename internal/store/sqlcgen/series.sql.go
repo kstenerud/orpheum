@@ -24,7 +24,7 @@ func (q *Queries) ConfirmSeriesMatch(ctx context.Context, id int64) error {
 
 const getItemKind = `-- name: GetItemKind :one
 
-SELECT kind FROM item WHERE id = ?1 AND removed_at IS NULL
+SELECT kind FROM item WHERE id = ?1 AND removed_at_ms IS NULL
 `
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -38,7 +38,7 @@ func (q *Queries) GetItemKind(ctx context.Context, id int64) (string, error) {
 }
 
 const getProviderResponseFetchedAt = `-- name: GetProviderResponseFetchedAt :one
-SELECT fetched_at
+SELECT fetched_at_ms
 FROM provider_response
 WHERE item_id = ?1 AND provider = ?2 AND part = ?3
 `
@@ -51,9 +51,9 @@ type GetProviderResponseFetchedAtParams struct {
 
 func (q *Queries) GetProviderResponseFetchedAt(ctx context.Context, arg GetProviderResponseFetchedAtParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, getProviderResponseFetchedAt, arg.ItemID, arg.Provider, arg.Part)
-	var fetched_at int64
-	err := row.Scan(&fetched_at)
-	return fetched_at, err
+	var fetched_at_ms int64
+	err := row.Scan(&fetched_at_ms)
+	return fetched_at_ms, err
 }
 
 const getSeriesForMatch = `-- name: GetSeriesForMatch :one
@@ -63,7 +63,7 @@ FROM sequence
 JOIN item ON item.id = sequence.id
 JOIN library ON library.id = item.filing_library_id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
-WHERE sequence.id = ?1 AND sequence.kind = 'series' AND item.removed_at IS NULL
+WHERE sequence.id = ?1 AND sequence.kind = 'series' AND item.removed_at_ms IS NULL
 `
 
 type GetSeriesForMatchRow struct {
@@ -94,13 +94,13 @@ func (q *Queries) GetSeriesForMatch(ctx context.Context, id int64) (GetSeriesFor
 }
 
 const listLiveSeriesEpisodeSources = `-- name: ListLiveSeriesEpisodeSources :many
-SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.followed_source, item.added_at
+SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.followed_source, item.added_at_ms
 FROM position
 JOIN ordering ON ordering.id = position.ordering_id
 JOIN work ON work.id = position.work_id
 JOIN item ON item.id = work.id
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE ordering.sequence_id = ?1 AND ordering.name = 'aired' AND item.removed_at IS NULL
+WHERE ordering.sequence_id = ?1 AND ordering.name = 'aired' AND item.removed_at_ms IS NULL
 ORDER BY position.sort_order
 `
 
@@ -109,7 +109,7 @@ type ListLiveSeriesEpisodeSourcesRow struct {
 	GroupNumber    *int64
 	NumberInGroup  *int64
 	FollowedSource *string
-	AddedAt        int64
+	AddedAtMs      int64
 }
 
 // A series' episodes in its aired order, with where each takes its values from and when it
@@ -129,7 +129,7 @@ func (q *Queries) ListLiveSeriesEpisodeSources(ctx context.Context, sequenceID i
 			&i.GroupNumber,
 			&i.NumberInGroup,
 			&i.FollowedSource,
-			&i.AddedAt,
+			&i.AddedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -149,7 +149,7 @@ SELECT sequence.id
 FROM sequence
 JOIN item ON item.id = sequence.id
 JOIN library ON library.id = item.filing_library_id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND sequence.kind = 'series'
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL AND sequence.kind = 'series'
   AND library.metadata_source != 'nfo' AND item.identification_state = 'unidentified'
   AND item.followed_source IS NOT 'none'
   AND NOT EXISTS (SELECT 1 FROM fetch_failure WHERE fetch_failure.item_id = sequence.id)
@@ -164,7 +164,7 @@ WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL AND sequence.kind 
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
   )
 ORDER BY sequence.id
 `
@@ -197,21 +197,21 @@ func (q *Queries) ListSeriesAwaitingMatch(ctx context.Context, libraryID *int64)
 
 const listSeriesByIdentification = `-- name: ListSeriesByIdentification :many
 SELECT sequence.id, item.year, item.identification_state, item.followed_source, item.followed_source_id,
-  item.filing_library_id, item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at AS fetch_failed_at,
-  refresh_request.requested_at AS refresh_requested_at
+  item.filing_library_id, item_text.name, fetch_failure.failure AS fetch_failure, fetch_failure.failed_at_ms AS fetch_failed_at_ms,
+  refresh_request.requested_at_ms AS refresh_requested_at_ms
 FROM sequence
 JOIN item ON item.id = sequence.id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
 LEFT JOIN fetch_failure ON fetch_failure.item_id = sequence.id
 LEFT JOIN refresh_request ON refresh_request.item_id = sequence.id
-WHERE sequence.kind = 'series' AND item.identification_state = ?1 AND item.removed_at IS NULL
+WHERE sequence.kind = 'series' AND item.identification_state = ?1 AND item.removed_at_ms IS NULL
   AND (item.identification_state != 'unidentified' OR item.followed_source = 'none'
     OR fetch_failure.item_id IS NOT NULL OR refresh_request.item_id IS NOT NULL)
   AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
       AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
   )
@@ -232,16 +232,16 @@ type ListSeriesByIdentificationParams struct {
 }
 
 type ListSeriesByIdentificationRow struct {
-	ID                  int64
-	Year                *int64
-	IdentificationState *string
-	FollowedSource      *string
-	FollowedSourceID    *string
-	FilingLibraryID     *int64
-	Name                *string
-	FetchFailure        *string
-	FetchFailedAt       *int64
-	RefreshRequestedAt  *int64
+	ID                   int64
+	Year                 *int64
+	IdentificationState  *string
+	FollowedSource       *string
+	FollowedSourceID     *string
+	FilingLibraryID      *int64
+	Name                 *string
+	FetchFailure         *string
+	FetchFailedAtMs      *int64
+	RefreshRequestedAtMs *int64
 }
 
 // The series in one state of identification, for the chooser's list, with a failure of their own
@@ -275,8 +275,8 @@ func (q *Queries) ListSeriesByIdentification(ctx context.Context, arg ListSeries
 			&i.FilingLibraryID,
 			&i.Name,
 			&i.FetchFailure,
-			&i.FetchFailedAt,
-			&i.RefreshRequestedAt,
+			&i.FetchFailedAtMs,
+			&i.RefreshRequestedAtMs,
 		); err != nil {
 			return nil, err
 		}

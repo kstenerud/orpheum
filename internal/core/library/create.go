@@ -82,8 +82,8 @@ func create(
 	id, err := queries.InsertLibrary(ctx, sqlcgen.InsertLibraryParams{
 		Name: newLibrary.Name, Kind: newLibrary.Kind, MetadataSource: newLibrary.MetadataSource,
 		ChangeDetection: newLibrary.ChangeDetection, CheckEveryHours: ptr.ValueOrZero(newLibrary.CheckEveryHours),
-		IsWritable: writable,
-		CreatedAt:  clockSource.Now().UnixMilli(),
+		IsWritable:  writable,
+		CreatedAtMs: clockSource.Now().UnixMilli(),
 	})
 	if err != nil {
 		return 0, fmt.Errorf("create library %q: %w", newLibrary.Name, err)

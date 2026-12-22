@@ -348,7 +348,7 @@ func TestSubtitleChoice_IsReadFromTheWorksLanguageAndTheFilesUsedTrack(t *testin
 	harness.shelveEpisodes(t)
 	storetest.ExecRaw(t, harness.databasePath,
 		"UPDATE stream SET container_title = 'Signs' WHERE id = 53",
-		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at) VALUES
+		`INSERT INTO preference (user_id, scope, scope_id, axis, value_json, set_at_ms) VALUES
 		 (1, 'item', 20, 'subtitle_language', '{"language":"fr","kind":"plain","containerTitle":"Signs"}', 1),
 		 (1, 'file', 2, 'subtitle_used', '{"streamId":99,"track":{"language":"es","kind":"plain"}}', 1)`)
 	if got := harness.subtitlesIn(t, user, 2, 5); got[5] != "53" || got[2] != "51" {

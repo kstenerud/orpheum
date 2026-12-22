@@ -143,7 +143,7 @@ func (service *Service) queueFrameStill(
 		now := service.parts.Clock.Now().UnixMilli()
 		err := service.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 			return queries.RetireArtworkRow(ctx, sqlcgen.RetireArtworkRowParams{
-				RemovedAt: &now, ID: candidate.StaleRefusalID,
+				RemovedAtMs: &now, ID: candidate.StaleRefusalID,
 			})
 		})
 		if err != nil {
@@ -152,7 +152,7 @@ func (service *Service) queueFrameStill(
 	}
 	ref := frameStillRef(LocalImage{
 		FileID: candidate.FileID, SizeBytes: ptr.ValueOrZero(candidate.SizeBytes),
-		ModifiedAtMs: ptr.ValueOrZero(candidate.ModifiedAt),
+		ModifiedAtMs: ptr.ValueOrZero(candidate.ModifiedAtMs),
 	}, recipe)
 	args, err := json.Marshal(artworkJobArgs{
 		ArtworkSource: SourceFrame, Refs: []Ref{{Kind: library.ArtStill, SourceRef: ref}},
@@ -363,7 +363,7 @@ func (service *Service) RetireFrameStills(
 	ctx context.Context, queries *sqlcgen.Queries, of library.DerivedOf,
 ) (bool, error) {
 	retired, err := queries.RetireFrameStillsOfFile(ctx, sqlcgen.RetireFrameStillsOfFileParams{
-		RemovedAt: new(service.parts.Clock.Now().UnixMilli()), FileID: of.FileID,
+		RemovedAtMs: new(service.parts.Clock.Now().UnixMilli()), FileID: of.FileID,
 	})
 	if err != nil {
 		return false, fmt.Errorf("retire the frame stills of file %d: %w", of.FileID, err)

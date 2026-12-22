@@ -159,7 +159,7 @@ func (filer *libraryFiler) knowEpisodesOf(ctx context.Context, seriesID int64) e
 	for _, episode := range episodes {
 		filer.titleIDByKey[episodeKey(seriesID, int(ptr.ValueOrZero(episode.GroupNumber)),
 			int(ptr.ValueOrZero(episode.NumberInGroup)))] = episode.WorkID
-		if episode.RemovedAt != nil {
+		if episode.RemovedAtMs != nil {
 			filer.returningEpisodes[episode.WorkID] = true
 		}
 	}

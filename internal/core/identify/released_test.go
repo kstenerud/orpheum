@@ -43,7 +43,7 @@ func TestPass_AFilmAndASeriesAreDatedByTheirSourcesDayElseTheirYear(t *testing.T
 	}
 	metropolisID := lib.titlesByPath()["Metropolis (1927)/Metropolis (1927).mkv"].WorkID
 	storetest.ExecRaw(t, lib.database.Path(), fmt.Sprintf(`INSERT INTO field_override (item_id, field, language,
-		override_value, origin, set_at) VALUES (%d, 'year', '', '1928', 'typed', 1)`, metropolisID))
+		override_value, origin, set_at_ms) VALUES (%d, 'year', '', '1928', 'typed', 1)`, metropolisID))
 	lib.scan(
 		nfoRecord("Metropolis (1927)/Metropolis (1927).nfo",
 			`<movie><title>Metropolis</title><year>1927</year><premiered>1927-01-10</premiered></movie>`),

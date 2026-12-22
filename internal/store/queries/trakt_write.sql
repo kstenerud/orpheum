@@ -6,17 +6,17 @@
 
 -- name: InsertTraktWrite :one
 -- A change made here that Trakt is to be told: a play to add, a title's plays to remove, or one entry.
-INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_backfill, trakt_history_id)
-VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.arg(action), sqlc.narg(play_id), sqlc.arg(at),
-  sqlc.narg(progress), sqlc.arg(via), sqlc.arg(is_backfill), sqlc.narg(trakt_history_id))
+INSERT INTO trakt_write (user_id, work_id, action, play_id, made_at_ms, progress_percent, via, is_backfill, trakt_history_id)
+VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.arg(action), sqlc.narg(play_id), sqlc.arg(made_at_ms),
+  sqlc.narg(progress_percent), sqlc.arg(via), sqlc.arg(is_backfill), sqlc.narg(trakt_history_id))
 RETURNING id;
 
 -- name: InsertTraktTitleRemove :exec
 -- A mark unwatched removes every play of the title at Trakt (D622 section 3): one removal of the
 -- title waits, none more while one does, the adds it follows having gone with their plays.
-INSERT INTO trakt_write (user_id, work_id, action, at, via)
+INSERT INTO trakt_write (user_id, work_id, action, made_at_ms, via)
 SELECT CAST(sqlc.arg(user_id) AS INTEGER), CAST(sqlc.arg(work_id) AS INTEGER), 'remove',
-  CAST(sqlc.arg(at) AS INTEGER), 'history'
+  CAST(sqlc.arg(made_at_ms) AS INTEGER), 'history'
 WHERE NOT EXISTS (
   SELECT 1 FROM trakt_write AS waiting
   WHERE waiting.user_id = sqlc.arg(user_id) AND waiting.work_id = sqlc.arg(work_id)
@@ -27,8 +27,8 @@ WHERE NOT EXISTS (
 -- The Undo of a mark watched whose add was tried with no answer (D622, stage 3): Trakt may hold
 -- the entry, so a removal waits carrying the entries read before the add's first try, and removes
 -- the entry not among them that no play references.
-INSERT INTO trakt_write (user_id, work_id, action, at, via, entries_before)
-SELECT added.user_id, added.work_id, 'remove', CAST(sqlc.arg(at) AS INTEGER), 'history', added.entries_before
+INSERT INTO trakt_write (user_id, work_id, action, made_at_ms, via, entries_before)
+SELECT added.user_id, added.work_id, 'remove', CAST(sqlc.arg(made_at_ms) AS INTEGER), 'history', added.entries_before
 FROM trakt_write AS added
 WHERE added.play_id = CAST(sqlc.arg(play_id) AS INTEGER) AND added.action = 'add' AND added.is_uncertain = 1
   AND added.entries_before IS NOT NULL;
@@ -58,8 +58,8 @@ SELECT CAST(EXISTS (
 -- A person's next write to send: the oldest made, with its title's kind and, for an add, when its
 -- play was played here, the time a history add carries (D622 settled list).
 SELECT trakt_write.id, trakt_write.work_id, work.kind, trakt_write.action, trakt_write.play_id,
-  CAST(coalesce(live_work_play.played_at, trakt_write.at) AS INTEGER) AS played_at,
-  trakt_write.progress, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
+  CAST(coalesce(live_work_play.played_at_ms, trakt_write.made_at_ms) AS INTEGER) AS played_at_ms,
+  trakt_write.progress_percent, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
   trakt_write.trakt_history_id, trakt_write.entries_before
 FROM trakt_write
 CROSS JOIN work ON work.id = trakt_write.work_id
@@ -133,7 +133,7 @@ ORDER BY work_id;
 -- person held a play before this one was made, live or retired by anything but a mark unwatched (its
 -- viewing went to Trakt or was taken from there); 0 for none, as for every play not carried and for
 -- migration 0110's, which are a title's own. Retired plays are read, the history this is about.
-SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at,
+SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at_ms,
   CAST(CASE WHEN live_work_play.how = 'carried' THEN coalesce((
     SELECT min(viewed_before.work_id)
     FROM version AS own_version
@@ -150,9 +150,9 @@ SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at,
 FROM live_work_play
 CROSS JOIN trakt_link ON trakt_link.user_id = live_work_play.user_id
 WHERE live_work_play.user_id = sqlc.arg(user_id) AND live_work_play.trakt_history_id IS NULL
-  AND live_work_play.how <> 'trakt' AND live_work_play.played_at < trakt_link.linked_at
+  AND live_work_play.how <> 'trakt' AND live_work_play.played_at_ms < trakt_link.linked_at_ms
   AND NOT EXISTS (SELECT 1 FROM trakt_write WHERE trakt_write.play_id = live_work_play.id)
-ORDER BY live_work_play.played_at, live_work_play.id;
+ORDER BY live_work_play.played_at_ms, live_work_play.id;
 
 -- name: DeleteTraktBackfillsBeforeTheLast :exec
 -- Once Trakt is seen to hold one entry for a title however often it is played, the offer at linking
@@ -173,28 +173,28 @@ DELETE FROM trakt_write WHERE user_id = sqlc.arg(user_id);
 
 -- name: UpsertTraktWork :exec
 -- What Orpheum keeps of a title at a person's Trakt, as last learned.
-INSERT INTO trakt_work (user_id, work_id, trakt_item_id, line, sent_trakt_at, is_refused)
+INSERT INTO trakt_work (user_id, work_id, trakt_item_id, line, sent_trakt_at_ms, is_refused)
 VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.narg(trakt_item_id), sqlc.narg(line),
-  sqlc.narg(sent_trakt_at), sqlc.arg(is_refused))
+  sqlc.narg(sent_trakt_at_ms), sqlc.arg(is_refused))
 ON CONFLICT (user_id, work_id) DO UPDATE SET trakt_item_id = excluded.trakt_item_id, line = excluded.line,
-  sent_trakt_at = excluded.sent_trakt_at, is_refused = excluded.is_refused
+  sent_trakt_at_ms = excluded.sent_trakt_at_ms, is_refused = excluded.is_refused
 -- Only when it changes something (D303, DL9).
-WHERE (trakt_work.trakt_item_id, trakt_work.line, trakt_work.sent_trakt_at, trakt_work.is_refused)
-  IS NOT (excluded.trakt_item_id, excluded.line, excluded.sent_trakt_at, excluded.is_refused);
+WHERE (trakt_work.trakt_item_id, trakt_work.line, trakt_work.sent_trakt_at_ms, trakt_work.is_refused)
+  IS NOT (excluded.trakt_item_id, excluded.line, excluded.sent_trakt_at_ms, excluded.is_refused);
 
 -- name: KeepTraktPauseSettled :exec
 -- Trakt's time of the latest pause of a title Orpheum has settled, the rest of what is kept
 -- unchanged: one it sent, as Trakt's saved pauses said it when read back once after sending, or one
 -- it took as a resume point, which is not taken again (D622 section 11 and its settled list).
-INSERT INTO trakt_work (user_id, work_id, sent_trakt_at)
-VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.arg(sent_trakt_at))
-ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at = excluded.sent_trakt_at
+INSERT INTO trakt_work (user_id, work_id, sent_trakt_at_ms)
+VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.arg(sent_trakt_at_ms))
+ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at_ms = excluded.sent_trakt_at_ms
 -- Only when it changes something (D303, DL9).
-WHERE trakt_work.sent_trakt_at IS NOT excluded.sent_trakt_at;
+WHERE trakt_work.sent_trakt_at_ms IS NOT excluded.sent_trakt_at_ms;
 
 -- name: GetTraktWork :one
 -- What Orpheum keeps of a title at a person's Trakt.
-SELECT trakt_item_id, line, sent_trakt_at, is_refused
+SELECT trakt_item_id, line, sent_trakt_at_ms, is_refused
 FROM trakt_work
 WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id);
 

@@ -11,8 +11,8 @@ func TestSchema_ARetiredChoiceDoesNotRefuseANewChoiceOfItsKind(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	execRaw(t, database,
-		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (7, 'movie', 1, 'identified')",
-		"INSERT INTO artwork (id, item_id, kind, source, source_ref, is_chosen, removed_at) "+
+		"INSERT INTO item (id, kind, added_at_ms, identification_state) VALUES (7, 'movie', 1, 'identified')",
+		"INSERT INTO artwork (id, item_id, kind, source, source_ref, is_chosen, removed_at_ms) "+
 			"VALUES (1, 7, 'poster', 'tmdb', '/lost.jpg', 1, 5)",
 		"INSERT INTO artwork (id, item_id, kind, source, source_ref, is_chosen) "+
 			"VALUES (2, 7, 'poster', 'tmdb', '/new.jpg', 1)")

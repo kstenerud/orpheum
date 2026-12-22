@@ -16,9 +16,9 @@ WHERE media_segment.file_id = sqlc.arg(file_id) AND media_segment.provider = sql
 -- name: InsertDetectedSegmentsMissing :exec
 -- What a detector finds of a file that it has not kept already, so a file read again unchanged
 -- writes nothing (D303, DL9): found as DeleteDetectedSegmentsNotIn's.
-INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence)
+INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share)
 SELECT sqlc.arg(file_id), json_extract(found.value, '$.type'), json_extract(found.value, '$.startMs'),
-  json_extract(found.value, '$.endMs'), sqlc.arg(provider), sqlc.arg(confidence)
+  json_extract(found.value, '$.endMs'), sqlc.arg(provider), sqlc.arg(confidence_share)
 FROM json_each(CAST(sqlc.arg(found) AS TEXT)) AS found
 WHERE NOT EXISTS (
   SELECT 1 FROM media_segment AS kept
@@ -61,6 +61,6 @@ DELETE FROM media_segment WHERE media_segment.file_id = sqlc.arg(file_id) AND me
 
 -- name: InsertSegment :exec
 -- One segment of a file, as a detector found it, with how sure it is.
-INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence)
+INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share)
 VALUES (sqlc.arg(file_id), sqlc.arg(type), sqlc.arg(start_ms), sqlc.arg(end_ms), sqlc.arg(provider),
-  sqlc.arg(confidence));
+  sqlc.arg(confidence_share));

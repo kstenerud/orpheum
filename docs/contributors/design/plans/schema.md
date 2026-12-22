@@ -123,13 +123,13 @@ CREATE TABLE node (                                        -- class I
 CREATE UNIQUE INDEX node_live_name ON node(name) WHERE removed_at IS NULL;  -- 0082 (D432 §6)
 
 -- How many may read one of a node's devices at once, as an admin set it for that device, over the
--- setting for its kind (D240 section 5); a device with no row takes its kind's. Migration 0030.
-CREATE TABLE device_reader_limit (                          -- class A
+-- setting for its kind (D240 section 5); a device with no row takes its kind's. Migration 0030; renamed by 0124 (D783).
+CREATE TABLE disk_reader_limit (                            -- class A
   node_id      INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE,
-  device_key   TEXT NOT NULL,             -- the node's name for it: 'zfs:tank', 'disk:sdc'
+  disk_key     TEXT NOT NULL,             -- the node's name for it: 'zfs:tank', 'disk:sdc'
   reader_limit INTEGER NOT NULL CHECK (reader_limit BETWEEN 1 AND 64),
-  set_at       INTEGER NOT NULL,
-  PRIMARY KEY (node_id, device_key)
+  set_at_ms    INTEGER NOT NULL,
+  PRIMARY KEY (node_id, disk_key)
 ) WITHOUT ROWID;
 
 CREATE TABLE library (                                     -- class A
@@ -1705,7 +1705,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `grp` | persistent.db | `internal/core/identify` | a season or a disc of an ordering (step 0079, D426 §5): one for each group a position or a name is in, and each season a series' provider lists; artwork only looks a season's up for its poster |
 | `credit` | persistent.db | `internal/core/identify` | the pass, from each title's and series' source (step 0067) |
 | `device` | persistent.db | `internal/core/auth` | |
-| `device_reader_limit` | persistent.db | `internal/core/nodes` | an admin's limit on one of a node's devices (D240 §5) |
+| `disk_reader_limit` | persistent.db | `internal/core/nodes` | an admin's limit on one of a node's devices (D240 §5) |
 | `extra_relation` | persistent.db | `internal/core/identify` | |
 | `fetched_subtitle` | persistent.db | `internal/core/subtitles` | |
 | `fetch_failure` | persistent.db | `internal/core/identify` | the fetch_metadata runner's failure recorder, and a person's refresh, which clears it |

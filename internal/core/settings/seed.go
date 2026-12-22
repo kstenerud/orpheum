@@ -59,7 +59,7 @@ func seedOne(
 	start := compactJSON(definition.StartJSON)
 	if !isPresent {
 		err := queries.InsertSettingIfMissing(ctx, sqlcgen.InsertSettingIfMissingParams{
-			Key: string(definition.Key), ValueJSON: start, SetAt: setAt,
+			Key: string(definition.Key), ValueJSON: start, SetAtMs: setAt,
 		})
 		if err != nil {
 			return fmt.Errorf("seed %s: %w", definition.Key, err)
@@ -68,7 +68,7 @@ func seedOne(
 		return nil
 	}
 	updatedCount, err := queries.UpdateUnmodifiedSetting(ctx, sqlcgen.UpdateUnmodifiedSettingParams{
-		Key: string(definition.Key), ValueJSON: start, SetAt: setAt,
+		Key: string(definition.Key), ValueJSON: start, SetAtMs: setAt,
 	})
 	if err != nil {
 		return fmt.Errorf("update %s to its starting value: %w", definition.Key, err)

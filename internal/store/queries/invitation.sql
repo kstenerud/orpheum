@@ -4,8 +4,8 @@
 -- the others (D318); the invitation then keeps the account it made, and the list drops it (D403).
 
 -- name: InsertInvitation :one
-INSERT INTO invitation (role_id, admin_note, issued_at)
-VALUES (sqlc.arg(role_id), sqlc.arg(admin_note), sqlc.arg(issued_at))
+INSERT INTO invitation (role_id, admin_note, issued_at_ms)
+VALUES (sqlc.arg(role_id), sqlc.arg(admin_note), sqlc.arg(issued_at_ms))
 RETURNING id;
 
 -- name: InsertInvitationLink :exec
@@ -18,21 +18,21 @@ VALUES (sqlc.arg(secret_sha256), sqlc.arg(invitation_id));
 -- A page: at most max_rows issued before before_issued_at and before_id (the largest integer for
 -- the first). CROSS JOIN keeps SQLite's order: an invitation's links by
 -- their index, then each one's grant by its key, never every grant for each invitation.
-SELECT invitation.id, invitation.admin_note, role.name AS role_name, invitation.issued_at,
+SELECT invitation.id, invitation.admin_note, role.name AS role_name, invitation.issued_at_ms,
   CAST((SELECT count(*) FROM invitation_link
         CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
         WHERE invitation_link.invitation_id = invitation.id AND "grant".kind = 'issued_secret'
-          AND "grant".revoked_at IS NULL AND "grant".expires_at > sqlc.arg(now)) AS INTEGER) AS live_links,
-  CAST((SELECT coalesce(max("grant".expires_at), 0) FROM invitation_link
+          AND "grant".revoked_at_ms IS NULL AND "grant".expires_at_ms > sqlc.arg(now)) AS INTEGER) AS live_links,
+  CAST((SELECT coalesce(max("grant".expires_at_ms), 0) FROM invitation_link
         CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
         WHERE invitation_link.invitation_id = invitation.id AND "grant".kind = 'issued_secret'
-          AND "grant".revoked_at IS NULL) AS INTEGER) AS last_expires_at
+          AND "grant".revoked_at_ms IS NULL) AS INTEGER) AS last_expires_at_ms
 FROM invitation
 JOIN role ON role.id = invitation.role_id
 WHERE invitation.made_user_id IS NULL
-  AND (invitation.issued_at, invitation.id)
-    < (CAST(sqlc.arg(before_issued_at) AS INTEGER), CAST(sqlc.arg(before_id) AS INTEGER))
-ORDER BY invitation.issued_at DESC, invitation.id DESC
+  AND (invitation.issued_at_ms, invitation.id)
+    < (CAST(sqlc.arg(before_issued_at_ms) AS INTEGER), CAST(sqlc.arg(before_id) AS INTEGER))
+ORDER BY invitation.issued_at_ms DESC, invitation.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListLiveInvitationLinks :many
@@ -40,13 +40,13 @@ LIMIT sqlc.arg(max_rows);
 -- admin to pass on again until it is used, withdrawn or ends (D267 section 5, which the owner chose
 -- for invitations, 2026-10-28). Invitations are few; each one's links by their index, then each
 -- link's grant by its key.
-SELECT invitation_link.invitation_id, "grant".secret_sha256, "grant".expires_at, "grant".link_sealed
+SELECT invitation_link.invitation_id, "grant".secret_sha256, "grant".expires_at_ms, "grant".link_sealed
 FROM invitation
 CROSS JOIN invitation_link ON invitation_link.invitation_id = invitation.id
 CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
-WHERE invitation.made_user_id IS NULL AND "grant".kind = 'issued_secret' AND "grant".revoked_at IS NULL
-  AND "grant".expires_at > sqlc.arg(now)
-ORDER BY invitation_link.invitation_id, "grant".issued_at, "grant".secret_sha256;
+WHERE invitation.made_user_id IS NULL AND "grant".kind = 'issued_secret' AND "grant".revoked_at_ms IS NULL
+  AND "grant".expires_at_ms > sqlc.arg(now)
+ORDER BY invitation_link.invitation_id, "grant".issued_at_ms, "grant".secret_sha256;
 
 -- name: GetInvitationBySecret :one
 -- The invitation one of whose links secret is.
@@ -74,12 +74,12 @@ SELECT invitation.id, invitation.made_user_id FROM invitation WHERE invitation.i
 -- Every link of the invitation not yet used (D318 sections 2, 3), its sealed secret forgotten with
 -- it; a used one is its person's own link by now, kind 'link', and stays, sealed (discovery-core.md
 -- K7).
-UPDATE "grant" SET revoked_at = sqlc.arg(revoked_at), link_sealed = NULL
-WHERE revoked_at IS NULL AND kind = 'issued_secret'
+UPDATE "grant" SET revoked_at_ms = sqlc.arg(revoked_at_ms), link_sealed = NULL
+WHERE revoked_at_ms IS NULL AND kind = 'issued_secret'
   AND secret_sha256 IN (SELECT secret_sha256 FROM invitation_link WHERE invitation_id = sqlc.arg(invitation_id));
 
 -- name: MarkInvitationMade :exec
-UPDATE invitation SET made_user_id = sqlc.arg(made_user_id), made_at = sqlc.arg(made_at)
+UPDATE invitation SET made_user_id = sqlc.arg(made_user_id), made_at_ms = sqlc.arg(made_at_ms)
 WHERE id = sqlc.arg(id) AND made_user_id IS NULL;
 
 -- name: DeleteInvitationLinks :exec
@@ -90,8 +90,8 @@ DELETE FROM invitation WHERE id = sqlc.arg(id);
 
 -- name: RevokeInvitationGrantsOfRole :exec
 -- A role deleted withdraws the invitations into it, their sealed secrets forgotten.
-UPDATE "grant" SET revoked_at = sqlc.arg(revoked_at), link_sealed = NULL
-WHERE revoked_at IS NULL AND kind = 'issued_secret'
+UPDATE "grant" SET revoked_at_ms = sqlc.arg(revoked_at_ms), link_sealed = NULL
+WHERE revoked_at_ms IS NULL AND kind = 'issued_secret'
   AND secret_sha256 IN (SELECT invitation_link.secret_sha256 FROM invitation_link
                         JOIN invitation ON invitation.id = invitation_link.invitation_id
                         WHERE invitation.role_id = sqlc.arg(role_id));

@@ -242,8 +242,8 @@ func (videos *Service) read(ctx context.Context) (systemLibrary, error) {
 		return systemLibrary{}, fmt.Errorf("read the system library: %w", err)
 	}
 	system := systemLibrary{id: row.ID}
-	if row.NodeID != nil && row.RootPath != nil && row.NodeName != nil {
-		system.nodeID, system.folder, system.nodeName = *row.NodeID, *row.RootPath, *row.NodeName
+	if row.NodeID != nil && row.NodePath != nil && row.NodeName != nil {
+		system.nodeID, system.folder, system.nodeName = *row.NodeID, *row.NodePath, *row.NodeName
 	}
 	return system, nil
 }

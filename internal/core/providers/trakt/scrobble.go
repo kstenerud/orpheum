@@ -229,7 +229,7 @@ func (links *Links) titleOf(
 // failure leaves their Trakt for a while that doubles, and drops their starts and pauses.
 func (links *Links) sendNext(ctx context.Context, userID int64) bool {
 	link, err := store.OrNotFound(links.database.Read().GetTraktLink(ctx, userID))
-	if err != nil || link.NeedsLinkAgain != 0 || link.ExpiresAt <= links.clock.Now().UnixMilli() {
+	if err != nil || link.NeedsLinkAgain != 0 || link.ExpiresAtMs <= links.clock.Now().UnixMilli() {
 		// Unlinked, broken, or expired until refreshDue renews it: nothing goes, no start or pause
 		// is held for it, and the queue waits.
 		delete(links.sending.queued, userID)

@@ -180,7 +180,7 @@ func retireAllBut(ctx context.Context, queries *sqlcgen.Queries, kept ItemImages
 		return fmt.Errorf("encode item %d's %s artwork: %w", kept.ItemID, kept.Source, err)
 	}
 	err = queries.RetireArtworkNotFound(ctx, sqlcgen.RetireArtworkNotFoundParams{
-		RemovedAt: &now, ItemID: kept.ItemID, Source: kept.Source, FoundRefs: string(encoded),
+		RemovedAtMs: &now, ItemID: kept.ItemID, Source: kept.Source, FoundRefs: string(encoded),
 	})
 	if err != nil {
 		return fmt.Errorf("retire item %d's %s artwork no longer named: %w", kept.ItemID, kept.Source, err)
@@ -243,12 +243,12 @@ func (service *Service) isOwed(
 		return hasGroup, err
 	}
 	refused := rows[index]
-	if source != SourceLocal || refused.SourceSha256 != nil || refused.RefusedAt == nil {
+	if source != SourceLocal || refused.SourceSha256 != nil || refused.RefusedAtMs == nil {
 		return false, nil
 	}
 	fileID, _ := localRefFileID(ref.SourceRef)
 	lastSeenAt, err := store.OrNotFound(service.parts.Database.Read().GetFileLastSeenAt(ctx, fileID))
-	if errors.Is(err, store.ErrNotFound) || (err == nil && lastSeenAt <= *refused.RefusedAt) {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && lastSeenAt <= *refused.RefusedAtMs) {
 		return false, nil
 	}
 	if err != nil {
@@ -256,7 +256,7 @@ func (service *Service) isOwed(
 	}
 	now := service.parts.Clock.Now().UnixMilli()
 	err = service.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.RetireArtworkRow(ctx, sqlcgen.RetireArtworkRowParams{RemovedAt: &now, ID: refused.ID})
+		return queries.RetireArtworkRow(ctx, sqlcgen.RetireArtworkRowParams{RemovedAtMs: &now, ID: refused.ID})
 	})
 	if err != nil {
 		return false, fmt.Errorf("ask again for item's %s beside the media: %w", ref.Kind, err)
@@ -372,7 +372,7 @@ func (service *Service) record(ctx context.Context, want wantedImage, sourceSha2
 		SourceRef: &want.ref.SourceRef, SourceSha256: sourceSha256,
 	}
 	if refused != nil {
-		insert.RefusedAt, insert.Refusal = &now, &refused.why
+		insert.RefusedAtMs, insert.Refusal = &now, &refused.why
 		if refused.isMissingAtSource {
 			insert.IsMissingAtSource = 1
 		}
@@ -413,7 +413,7 @@ func replaceWithStored(
 		return err
 	}
 	err := queries.RetireReplacedArtwork(ctx, sqlcgen.RetireReplacedArtworkParams{
-		RemovedAt: &now, ItemID: stored.ItemID, Kind: stored.Kind, GrpID: stored.GrpID,
+		RemovedAtMs: &now, ItemID: stored.ItemID, Kind: stored.Kind, GrpID: stored.GrpID,
 		Source: stored.Source, KeepID: id,
 	})
 	if err != nil {
@@ -450,7 +450,7 @@ func (service *Service) MarkImagesOwedAgain(ctx context.Context, itemIDs ...int6
 	now := service.parts.Clock.Now().UnixMilli()
 	err := service.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, itemID := range itemIDs {
-			err := queries.RetryItemArtwork(ctx, sqlcgen.RetryItemArtworkParams{RemovedAt: &now, ItemID: itemID})
+			err := queries.RetryItemArtwork(ctx, sqlcgen.RetryItemArtworkParams{RemovedAtMs: &now, ItemID: itemID})
 			if err != nil {
 				return err
 			}
@@ -471,7 +471,7 @@ func (service *Service) DiscardImages(ctx context.Context, itemIDs ...int64) err
 	now := service.parts.Clock.Now().UnixMilli()
 	err := service.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, itemID := range itemIDs {
-			_, err := queries.RetireMadeArtwork(ctx, sqlcgen.RetireMadeArtworkParams{RemovedAt: &now, ItemID: itemID})
+			_, err := queries.RetireMadeArtwork(ctx, sqlcgen.RetireMadeArtworkParams{RemovedAtMs: &now, ItemID: itemID})
 			if err != nil {
 				return err
 			}

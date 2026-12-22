@@ -101,7 +101,7 @@ func (service *Service) setReaderLimits(ctx context.Context, nodeID int64) (map[
 	}
 	set := make(map[string]int, len(rows))
 	for _, row := range rows {
-		set[row.DeviceKey] = int(row.ReaderLimit)
+		set[row.DiskKey] = int(row.ReaderLimit)
 	}
 	return set, nil
 }
@@ -123,11 +123,11 @@ func (service *Service) SetReaderLimit(ctx context.Context, nodeName, deviceKey 
 		nodeID := node.ID
 		if limit == nil {
 			return queries.ClearDeviceReaderLimit(ctx, sqlcgen.ClearDeviceReaderLimitParams{
-				NodeID: nodeID, DeviceKey: deviceKey,
+				NodeID: nodeID, DiskKey: deviceKey,
 			})
 		}
 		return queries.SetDeviceReaderLimit(ctx, sqlcgen.SetDeviceReaderLimitParams{
-			NodeID: nodeID, DeviceKey: deviceKey, ReaderLimit: int64(*limit), SetAt: service.clock.Now().UnixMilli(),
+			NodeID: nodeID, DiskKey: deviceKey, ReaderLimit: int64(*limit), SetAtMs: service.clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {

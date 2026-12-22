@@ -95,8 +95,8 @@ func TestServe_WritesASessionsUseByTheTimeItStops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.LastUsedAt == nil || *state.LastUsedAt <= state.IssuedAt {
+	if state.LastUsedAtMs == nil || *state.LastUsedAtMs <= state.IssuedAtMs {
 		t.Errorf("after the server stopped the session was last used at %v, issued at %d; want its use written",
-			state.LastUsedAt, state.IssuedAt)
+			state.LastUsedAtMs, state.IssuedAtMs)
 	}
 }

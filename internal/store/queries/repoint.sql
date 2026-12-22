@@ -7,15 +7,15 @@
 -- found, and library.PathRange's range of bytes; D211): what a repoint of the folder moves, or what is
 -- already known at its target. The live ones are read through place_live_path and the removed ones
 -- through place_removed_at: one query over both read the whole table (sql.md section 11).
-SELECT live.id, live.file_id, live.path, live.reported_path_raw, live.removed_at
+SELECT live.id, live.file_id, live.path, live.reported_path_raw, live.removed_at_ms
 FROM place AS live
-WHERE live.node_id = sqlc.arg(node_id) AND live.removed_at IS NULL
+WHERE live.node_id = sqlc.arg(node_id) AND live.removed_at_ms IS NULL
   AND (live.reported_path_raw = CAST(sqlc.arg(folder) AS BLOB)
     OR (live.reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND live.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)))
 UNION ALL
-SELECT gone.id, gone.file_id, gone.path, gone.reported_path_raw, gone.removed_at
+SELECT gone.id, gone.file_id, gone.path, gone.reported_path_raw, gone.removed_at_ms
 FROM place AS gone
-WHERE gone.removed_at IS NOT NULL AND gone.node_id = sqlc.arg(node_id)
+WHERE gone.removed_at_ms IS NOT NULL AND gone.node_id = sqlc.arg(node_id)
   AND (gone.reported_path_raw = CAST(sqlc.arg(folder) AS BLOB)
     OR (gone.reported_path_raw > CAST(sqlc.arg(after) AS BLOB) AND gone.reported_path_raw < CAST(sqlc.arg(before) AS BLOB)))
 ORDER BY 4;
@@ -32,12 +32,12 @@ WHERE node_id = sqlc.arg(node_id)
 -- name: ListRootsOfNodeWithRetired :many
 -- Every folder on a node of every library, live and retired, with its library's name and whether the
 -- library and the folder are live: what a repoint moves and what it checks for conflicts.
-SELECT library_root.library_id, library.name AS library_name, library_root.root_path,
-  CAST(library_root.retired_at IS NULL AND library.removed_at IS NULL AS INTEGER) AS is_live
+SELECT library_root.library_id, library.name AS library_name, library_root.node_path,
+  CAST(library_root.retired_at_ms IS NULL AND library.removed_at_ms IS NULL AS INTEGER) AS is_live
 FROM library_root
 JOIN library ON library.id = library_root.library_id
 WHERE library_root.node_id = sqlc.arg(node_id)
-ORDER BY library_root.library_id, library_root.root_path;
+ORDER BY library_root.library_id, library_root.node_path;
 
 -- name: MovePlace :exec
 -- A place a repoint moves, first aside to a path no real one has and then to its new place: its node,
@@ -45,15 +45,15 @@ ORDER BY library_root.library_id, library_root.root_path;
 -- reads it again and confirms it (D432 section 6), and moved to another node it forgets its device
 -- and inode, which name nothing there.
 UPDATE place SET node_id = sqlc.arg(node_id), path = sqlc.arg(path), reported_path_raw = sqlc.arg(reported_path_raw),
-  is_unconfirmed = CASE WHEN CAST(sqlc.arg(is_final) AS INTEGER) = 1 AND removed_at IS NULL THEN 1 ELSE is_unconfirmed END,
+  is_unconfirmed = CASE WHEN CAST(sqlc.arg(is_final) AS INTEGER) = 1 AND removed_at_ms IS NULL THEN 1 ELSE is_unconfirmed END,
   filesystem_device = CASE WHEN CAST(sqlc.arg(forget_disk) AS INTEGER) = 1 THEN NULL ELSE filesystem_device END,
   inode = CASE WHEN CAST(sqlc.arg(forget_disk) AS INTEGER) = 1 THEN NULL ELSE inode END
 WHERE id = sqlc.arg(id);
 
 -- name: MoveLibraryRoot :execrows
 -- A library's folder, live or retired, that a repoint moves: first aside, then to its new place.
-UPDATE library_root SET node_id = sqlc.arg(new_node_id), root_path = sqlc.arg(new_root_path)
-WHERE library_id = sqlc.arg(library_id) AND node_id = sqlc.arg(node_id) AND root_path = sqlc.arg(root_path);
+UPDATE library_root SET node_id = sqlc.arg(new_node_id), node_path = sqlc.arg(new_root_path)
+WHERE library_id = sqlc.arg(library_id) AND node_id = sqlc.arg(node_id) AND node_path = sqlc.arg(root_path);
 
 -- name: ForgetRootStatesAtOrUnder :exec
 -- The scan state of every folder at or under a repointed folder: its facts, rebuilt by the scan of

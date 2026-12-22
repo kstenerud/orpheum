@@ -110,7 +110,7 @@ func TestPlayState_ChangesAndSpansAreLoggedAtTheServersTimeOfTheWatching(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(spans) != 1 || spans[0].StartedAt != now-90_000 || spans[0].EndedAt != now ||
+	if len(spans) != 1 || spans[0].StartedAtMs != now-90_000 || spans[0].EndedAtMs != now ||
 		spans[0].ToPositionMs != 90_000 || spans[0].DeviceID == nil {
 		t.Errorf("spans = %+v, want 0:00 to 1:30 watched in the ninety seconds before now, on the device", spans)
 	}
@@ -118,7 +118,7 @@ func TestPlayState_ChangesAndSpansAreLoggedAtTheServersTimeOfTheWatching(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(events) != 2 || events[0].Kind != "started" || events[0].HappenedAt != now-90_000 ||
+	if len(events) != 2 || events[0].Kind != "started" || events[0].HappenedAtMs != now-90_000 ||
 		events[1].Kind != "paused" {
 		t.Errorf("events = %+v, want started then paused, at the server's time of each", events)
 	}

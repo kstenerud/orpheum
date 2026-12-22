@@ -129,10 +129,10 @@ func (recorder *Recorder) Report(ctx context.Context) (Report, error) {
 	}
 	for _, row := range rows {
 		kind := kindOf(row.Kind)
-		lastAt := time.UnixMilli(row.LastFailedAt).UTC()
+		lastAt := time.UnixMilli(row.LastFailedAtMs).UTC()
 		kind.Failures = append(kind.Failures, KeptFailure{
 			Failure: Failure{Kind: row.Kind, Subject: row.Subject, Error: row.ErrorText, Output: row.Output},
-			Version: row.Version, FirstAt: time.UnixMilli(row.FirstFailedAt).UTC(), LastAt: lastAt,
+			Version: row.Version, FirstAt: time.UnixMilli(row.FirstFailedAtMs).UTC(), LastAt: lastAt,
 			Count: row.FailureCount, IsThisStart: row.StartID == recorder.startID,
 		})
 		if lastAt.After(kind.LastAt) {

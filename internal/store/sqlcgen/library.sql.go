@@ -10,7 +10,7 @@ import (
 )
 
 const countLibraryFilings = `-- name: CountLibraryFilings :many
-SELECT CAST(CASE WHEN library_place.filing <> 'read' THEN library_place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+SELECT CAST(CASE WHEN library_place.read_outcome <> 'read' THEN library_place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN library_place.place_id IS NOT library_place.file_id THEN 'copy' ELSE coalesce(file_filing.filing, 'unidentified') END AS TEXT) AS filing, count(*) AS files
 FROM library_place
 LEFT JOIN file ON file.id = library_place.file_id
@@ -52,9 +52,9 @@ func (q *Queries) CountLibraryFilings(ctx context.Context, libraryID int64) ([]C
 }
 
 const getLibrary = `-- name: GetLibrary :one
-SELECT id, name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at
+SELECT id, name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at_ms
 FROM library
-WHERE id = ?1 AND removed_at IS NULL AND id NOT IN (SELECT library_id FROM system_library)
+WHERE id = ?1 AND removed_at_ms IS NULL AND id NOT IN (SELECT library_id FROM system_library)
 `
 
 type GetLibraryRow struct {
@@ -65,7 +65,7 @@ type GetLibraryRow struct {
 	ChangeDetection string
 	CheckEveryHours int64
 	IsWritable      int64
-	CreatedAt       int64
+	CreatedAtMs     int64
 }
 
 // A live library a person may see, change or give: the system library is no page's (D435 section 1).
@@ -80,7 +80,7 @@ func (q *Queries) GetLibrary(ctx context.Context, id int64) (GetLibraryRow, erro
 		&i.ChangeDetection,
 		&i.CheckEveryHours,
 		&i.IsWritable,
-		&i.CreatedAt,
+		&i.CreatedAtMs,
 	)
 	return i, err
 }
@@ -88,9 +88,9 @@ func (q *Queries) GetLibrary(ctx context.Context, id int64) (GetLibraryRow, erro
 const getLiveFolderLibraryName = `-- name: GetLiveFolderLibraryName :one
 SELECT library.name
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = ?1 AND library_root.root_path = ?2
-  AND library_root.retired_at IS NULL
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = ?1 AND library_root.node_path = ?2
+  AND library_root.retired_at_ms IS NULL
 `
 
 type GetLiveFolderLibraryNameParams struct {
@@ -109,7 +109,7 @@ func (q *Queries) GetLiveFolderLibraryName(ctx context.Context, arg GetLiveFolde
 const getLiveLibraryByName = `-- name: GetLiveLibraryByName :one
 SELECT id, name, kind
 FROM library
-WHERE name = ? AND removed_at IS NULL AND id NOT IN (SELECT library_id FROM system_library)
+WHERE name = ? AND removed_at_ms IS NULL AND id NOT IN (SELECT library_id FROM system_library)
 ORDER BY id
 LIMIT 1
 `
@@ -129,20 +129,20 @@ func (q *Queries) GetLiveLibraryByName(ctx context.Context, name string) (GetLiv
 }
 
 const getSystemLibrary = `-- name: GetSystemLibrary :one
-SELECT library.id, library_root.node_id, library_root.root_path, node.name AS node_name
+SELECT library.id, library_root.node_id, library_root.node_path, node.name AS node_name
 FROM system_library
 JOIN library ON library.id = system_library.library_id
-LEFT JOIN library_root ON library_root.library_id = library.id AND library_root.retired_at IS NULL
+LEFT JOIN library_root ON library_root.library_id = library.id AND library_root.retired_at_ms IS NULL
 LEFT JOIN node ON node.id = library_root.node_id
 WHERE system_library.kind = 'system'
-ORDER BY library_root.root_path
+ORDER BY library_root.node_path
 LIMIT 1
 `
 
 type GetSystemLibraryRow struct {
 	ID       int64
 	NodeID   *int64
-	RootPath *string
+	NodePath *string
 	NodeName *string
 }
 
@@ -154,7 +154,7 @@ func (q *Queries) GetSystemLibrary(ctx context.Context) (GetSystemLibraryRow, er
 	err := row.Scan(
 		&i.ID,
 		&i.NodeID,
-		&i.RootPath,
+		&i.NodePath,
 		&i.NodeName,
 	)
 	return i, err
@@ -162,7 +162,7 @@ func (q *Queries) GetSystemLibrary(ctx context.Context) (GetSystemLibraryRow, er
 
 const insertLibrary = `-- name: InsertLibrary :one
 
-INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at)
+INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at_ms)
 VALUES (
   ?1, ?2, ?3, ?4,
   ?5, ?6, ?7
@@ -177,7 +177,7 @@ type InsertLibraryParams struct {
 	ChangeDetection string
 	CheckEveryHours int64
 	IsWritable      int64
-	CreatedAt       int64
+	CreatedAtMs     int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -190,7 +190,7 @@ func (q *Queries) InsertLibrary(ctx context.Context, arg InsertLibraryParams) (i
 		arg.ChangeDetection,
 		arg.CheckEveryHours,
 		arg.IsWritable,
-		arg.CreatedAt,
+		arg.CreatedAtMs,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -198,10 +198,10 @@ func (q *Queries) InsertLibrary(ctx context.Context, arg InsertLibraryParams) (i
 }
 
 const insertLibraryRoot = `-- name: InsertLibraryRoot :exec
-INSERT INTO library_root (library_id, node_id, root_path)
+INSERT INTO library_root (library_id, node_id, node_path)
 VALUES (?1, ?2, ?3)
-ON CONFLICT (library_id, node_id, root_path) DO UPDATE SET retired_at = NULL
-WHERE library_root.retired_at IS NOT NULL
+ON CONFLICT (library_id, node_id, node_path) DO UPDATE SET retired_at_ms = NULL
+WHERE library_root.retired_at_ms IS NOT NULL
 `
 
 type InsertLibraryRootParams struct {
@@ -246,21 +246,21 @@ func (q *Queries) IsFileInSystemLibrary(ctx context.Context, fileID int64) (int6
 }
 
 const listCheckedRoots = `-- name: ListCheckedRoots :many
-SELECT DISTINCT library_root.node_id, library_root.root_path, library.change_detection,
-  library.check_every_hours, root_state.last_scan_at
+SELECT DISTINCT library_root.node_id, library_root.node_path, library.change_detection,
+  library.check_every_hours, root_state.last_scan_at_ms
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = library_root.root_path
-WHERE library_root.retired_at IS NULL AND library.change_detection IN ('watch', 'interval')
-ORDER BY library_root.node_id, library_root.root_path
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = library_root.node_path
+WHERE library_root.retired_at_ms IS NULL AND library.change_detection IN ('watch', 'interval')
+ORDER BY library_root.node_id, library_root.node_path
 `
 
 type ListCheckedRootsRow struct {
 	NodeID          int64
-	RootPath        string
+	NodePath        string
 	ChangeDetection string
 	CheckEveryHours int64
-	LastScanAt      *int64
+	LastScanAtMs    *int64
 }
 
 // Every live root of a library that notices changes by itself, watching or checking every so many
@@ -276,10 +276,10 @@ func (q *Queries) ListCheckedRoots(ctx context.Context) ([]ListCheckedRootsRow, 
 		var i ListCheckedRootsRow
 		if err := rows.Scan(
 			&i.NodeID,
-			&i.RootPath,
+			&i.NodePath,
 			&i.ChangeDetection,
 			&i.CheckEveryHours,
-			&i.LastScanAt,
+			&i.LastScanAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -296,10 +296,10 @@ func (q *Queries) ListCheckedRoots(ctx context.Context) ([]ListCheckedRootsRow, 
 
 const listFilesPage = `-- name: ListFilesPage :many
 SELECT place.id, CAST(coalesce(covering.id, 0) AS INTEGER) AS library_id, place.path,
-  CAST(CASE WHEN place.filing <> 'read' THEN place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+  CAST(CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN place.id IS NOT place.file_id THEN 'copy' ELSE coalesce(file_filing.filing, 'unidentified') END AS TEXT) AS filing,
   coalesce(file_filing.filing_reason, place.filing_reason) AS filing_reason,
-  place.error_detail_json, file.size_bytes, place.first_seen_at, place.last_seen_at
+  place.error_detail_json, file.size_bytes, place.first_seen_at_ms, place.last_seen_at_ms
 FROM place
 LEFT JOIN file ON file.id = place.file_id
 LEFT JOIN library AS covering ON covering.id = (
@@ -307,9 +307,9 @@ LEFT JOIN library AS covering ON covering.id = (
   WHERE first.place_id = place.id AND (first.library_id = ?1 OR ?1 IS NULL)
   ORDER BY first.library_id LIMIT 1)
 LEFT JOIN file_filing ON file_filing.file_id = place.file_id AND file_filing.library_kind = covering.kind
-WHERE place.removed_at IS NULL AND place.id > ?2
+WHERE place.removed_at_ms IS NULL AND place.id > ?2
   AND (covering.id IS NOT NULL OR ?1 IS NULL)
-  AND (CAST(CASE WHEN place.filing <> 'read' THEN place.filing WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
+  AND (CAST(CASE WHEN place.read_outcome <> 'read' THEN place.read_outcome WHEN file.sidecar_kind IS NOT NULL THEN 'attached'
     WHEN place.id IS NOT place.file_id THEN 'copy' ELSE coalesce(file_filing.filing, 'unidentified') END AS TEXT)
     = ?3 OR ?3 IS NULL)
 ORDER BY place.id
@@ -331,8 +331,8 @@ type ListFilesPageRow struct {
 	FilingReason    *string
 	ErrorDetailJSON *string
 	SizeBytes       *int64
-	FirstSeenAt     int64
-	LastSeenAt      int64
+	FirstSeenAtMs   int64
+	LastSeenAtMs    int64
 }
 
 // What the scanner saw (D163): live places by id after a cursor, each with the first live library that
@@ -360,8 +360,8 @@ func (q *Queries) ListFilesPage(ctx context.Context, arg ListFilesPageParams) ([
 			&i.FilingReason,
 			&i.ErrorDetailJSON,
 			&i.SizeBytes,
-			&i.FirstSeenAt,
-			&i.LastSeenAt,
+			&i.FirstSeenAtMs,
+			&i.LastSeenAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -377,9 +377,9 @@ func (q *Queries) ListFilesPage(ctx context.Context, arg ListFilesPageParams) ([
 }
 
 const listLibraries = `-- name: ListLibraries :many
-SELECT id, name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at
+SELECT id, name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at_ms
 FROM library
-WHERE removed_at IS NULL AND id NOT IN (SELECT library_id FROM system_library)
+WHERE removed_at_ms IS NULL AND id NOT IN (SELECT library_id FROM system_library)
 ORDER BY name, id
 `
 
@@ -391,7 +391,7 @@ type ListLibrariesRow struct {
 	ChangeDetection string
 	CheckEveryHours int64
 	IsWritable      int64
-	CreatedAt       int64
+	CreatedAtMs     int64
 }
 
 // Every live library a person may see: never the system library (D435 section 2).
@@ -412,7 +412,7 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]ListLibrariesRow, error)
 			&i.ChangeDetection,
 			&i.CheckEveryHours,
 			&i.IsWritable,
-			&i.CreatedAt,
+			&i.CreatedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -428,36 +428,36 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]ListLibrariesRow, error)
 }
 
 const listLibraryRootStates = `-- name: ListLibraryRootStates :many
-SELECT library_root.root_path, library_root.node_id, node.name AS node_name,
+SELECT library_root.node_path, library_root.node_id, node.name AS node_name,
   CAST(coalesce((
-    SELECT outer_root.root_path FROM library_root AS outer_root
-    JOIN library ON library.id = outer_root.library_id AND library.removed_at IS NULL
-    WHERE outer_root.node_id = library_root.node_id AND outer_root.retired_at IS NULL
-      AND (outer_root.root_path = library_root.root_path OR outer_root.root_path = '/'
-        OR substr(library_root.root_path, 1, length(outer_root.root_path) + 1) = outer_root.root_path || '/')
-    ORDER BY length(outer_root.root_path) LIMIT 1), library_root.root_path) AS TEXT) AS scan_root_path,
-  root_state.last_scan_outcome, root_state.is_last_scan_partial, root_state.last_scan_at, root_state.withheld_reason
+    SELECT outer_root.node_path FROM library_root AS outer_root
+    JOIN library ON library.id = outer_root.library_id AND library.removed_at_ms IS NULL
+    WHERE outer_root.node_id = library_root.node_id AND outer_root.retired_at_ms IS NULL
+      AND (outer_root.node_path = library_root.node_path OR outer_root.node_path = '/'
+        OR substr(library_root.node_path, 1, length(outer_root.node_path) + 1) = outer_root.node_path || '/')
+    ORDER BY length(outer_root.node_path) LIMIT 1), library_root.node_path) AS TEXT) AS scan_root_path,
+  root_state.last_scan_outcome, root_state.is_last_scan_partial, root_state.last_scan_at_ms, root_state.withheld_reason
 FROM library_root
 JOIN node ON node.id = library_root.node_id
 LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state.root_path = (
-  SELECT outer_root.root_path FROM library_root AS outer_root
-  JOIN library ON library.id = outer_root.library_id AND library.removed_at IS NULL
-  WHERE outer_root.node_id = library_root.node_id AND outer_root.retired_at IS NULL
-    AND (outer_root.root_path = library_root.root_path OR outer_root.root_path = '/'
-      OR substr(library_root.root_path, 1, length(outer_root.root_path) + 1) = outer_root.root_path || '/')
-  ORDER BY length(outer_root.root_path) LIMIT 1)
-WHERE library_root.library_id = ?1 AND library_root.retired_at IS NULL
-ORDER BY library_root.root_path
+  SELECT outer_root.node_path FROM library_root AS outer_root
+  JOIN library ON library.id = outer_root.library_id AND library.removed_at_ms IS NULL
+  WHERE outer_root.node_id = library_root.node_id AND outer_root.retired_at_ms IS NULL
+    AND (outer_root.node_path = library_root.node_path OR outer_root.node_path = '/'
+      OR substr(library_root.node_path, 1, length(outer_root.node_path) + 1) = outer_root.node_path || '/')
+  ORDER BY length(outer_root.node_path) LIMIT 1)
+WHERE library_root.library_id = ?1 AND library_root.retired_at_ms IS NULL
+ORDER BY library_root.node_path
 `
 
 type ListLibraryRootStatesRow struct {
-	RootPath          string
+	NodePath          string
 	NodeID            int64
 	NodeName          string
 	ScanRootPath      string
 	LastScanOutcome   *string
 	IsLastScanPartial *int64
-	LastScanAt        *int64
+	LastScanAtMs      *int64
 	WithheldReason    *string
 }
 
@@ -474,13 +474,13 @@ func (q *Queries) ListLibraryRootStates(ctx context.Context, libraryID int64) ([
 	for rows.Next() {
 		var i ListLibraryRootStatesRow
 		if err := rows.Scan(
-			&i.RootPath,
+			&i.NodePath,
 			&i.NodeID,
 			&i.NodeName,
 			&i.ScanRootPath,
 			&i.LastScanOutcome,
 			&i.IsLastScanPartial,
-			&i.LastScanAt,
+			&i.LastScanAtMs,
 			&i.WithheldReason,
 		); err != nil {
 			return nil, err
@@ -497,16 +497,16 @@ func (q *Queries) ListLibraryRootStates(ctx context.Context, libraryID int64) ([
 }
 
 const listLiveLibraryFolders = `-- name: ListLiveLibraryFolders :many
-SELECT DISTINCT library_root.node_id, library_root.root_path
+SELECT DISTINCT library_root.node_id, library_root.node_path
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.retired_at IS NULL
-ORDER BY library_root.node_id, library_root.root_path
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.retired_at_ms IS NULL
+ORDER BY library_root.node_id, library_root.node_path
 `
 
 type ListLiveLibraryFoldersRow struct {
 	NodeID   int64
-	RootPath string
+	NodePath string
 }
 
 // Every live library folder on every node, whatever the library's change detection: the folders an
@@ -520,7 +520,7 @@ func (q *Queries) ListLiveLibraryFolders(ctx context.Context) ([]ListLiveLibrary
 	items := []ListLiveLibraryFoldersRow{}
 	for rows.Next() {
 		var i ListLiveLibraryFoldersRow
-		if err := rows.Scan(&i.NodeID, &i.RootPath); err != nil {
+		if err := rows.Scan(&i.NodeID, &i.NodePath); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -584,7 +584,7 @@ func (q *Queries) ListSystemVideos(ctx context.Context) ([]ListSystemVideosRow, 
 const setLibraryChangeDetection = `-- name: SetLibraryChangeDetection :execrows
 UPDATE library SET revision = revision + 1, change_detection = ?1,
   check_every_hours = coalesce(?2, check_every_hours)
-WHERE id = ?3 AND removed_at IS NULL
+WHERE id = ?3 AND removed_at_ms IS NULL
 `
 
 type SetLibraryChangeDetectionParams struct {

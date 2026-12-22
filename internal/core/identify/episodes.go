@@ -104,7 +104,7 @@ func (filer *libraryFiler) markPlacedByGuess(ctx context.Context, titleID int64,
 			return nil
 		}
 	}
-	guess := sqlcgen.MarkGuessedMatchParams{ItemID: titleID, GuessedAt: filer.nowMs}
+	guess := sqlcgen.MarkGuessedMatchParams{ItemID: titleID, GuessedAtMs: filer.nowMs}
 	if err := filer.queries.MarkGuessedMatch(ctx, guess); err != nil {
 		return fmt.Errorf("mark episode %d placed by a guess: %w", titleID, err)
 	}
@@ -379,7 +379,7 @@ func (filer *libraryFiler) findOrAddSeries(ctx context.Context, evidence seriesS
 	}
 	libraryID := filer.library.ID
 	id, err := filer.queries.InsertItem(ctx, sqlcgen.InsertItemParams{
-		Kind: KindSeries, LibraryID: &libraryID, AddedAt: filer.nowMs,
+		Kind: KindSeries, LibraryID: &libraryID, AddedAtMs: filer.nowMs,
 		IdentificationState: ptr.NilIfZero(identificationUnidentified),
 	})
 	if err != nil {

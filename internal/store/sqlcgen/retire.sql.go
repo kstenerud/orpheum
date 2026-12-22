@@ -83,16 +83,16 @@ func (q *Queries) ListFetchedSubtitleIDsOfFiles(ctx context.Context, fileIDListJ
 }
 
 const listLiveRootsOfNode = `-- name: ListLiveRootsOfNode :many
-SELECT library_root.library_id, library_root.root_path
+SELECT library_root.library_id, library_root.node_path
 FROM library_root
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-WHERE library_root.node_id = ?1 AND library_root.retired_at IS NULL
-ORDER BY library_root.library_id, library_root.root_path
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+WHERE library_root.node_id = ?1 AND library_root.retired_at_ms IS NULL
+ORDER BY library_root.library_id, library_root.node_path
 `
 
 type ListLiveRootsOfNodeRow struct {
 	LibraryID int64
-	RootPath  string
+	NodePath  string
 }
 
 // A node's roots in every live library, which retiring the node retires.
@@ -105,7 +105,7 @@ func (q *Queries) ListLiveRootsOfNode(ctx context.Context, nodeID int64) ([]List
 	items := []ListLiveRootsOfNodeRow{}
 	for rows.Next() {
 		var i ListLiveRootsOfNodeRow
-		if err := rows.Scan(&i.LibraryID, &i.RootPath); err != nil {
+		if err := rows.Scan(&i.LibraryID, &i.NodePath); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -187,7 +187,7 @@ func (q *Queries) ListStreamIDsOfFiles(ctx context.Context, fileIDListJson strin
 const listUncoveredFilesUnder = `-- name: ListUncoveredFilesUnder :many
 SELECT place.id
 FROM place
-WHERE place.node_id = ?1 AND place.removed_at IS NULL
+WHERE place.node_id = ?1 AND place.removed_at_ms IS NULL
   AND place.reported_path_raw > CAST(?2 AS BLOB) AND place.reported_path_raw < CAST(?3 AS BLOB)
   AND NOT EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = place.id)
 ORDER BY place.id
@@ -229,10 +229,10 @@ const listWorksNoLibraryLists = `-- name: ListWorksNoLibraryLists :many
 SELECT work.id
 FROM work
 JOIN item ON item.id = work.id
-WHERE item.filing_library_id = ?1 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND item.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
   )
 ORDER BY work.id
 `
@@ -269,7 +269,7 @@ CROSS JOIN version ON version.id = file_filing.version_id
 WHERE file_filing.file_id = ?1
   AND NOT EXISTS (
     SELECT 1 FROM version AS listed CROSS JOIN version_library ON version_library.version_id = listed.id
-    WHERE listed.work_id = version.work_id AND listed.removed_at IS NULL
+    WHERE listed.work_id = version.work_id AND listed.removed_at_ms IS NULL
   )
 ORDER BY version.work_id
 `
@@ -300,18 +300,18 @@ func (q *Queries) ListWorksOfFileNoLibraryLists(ctx context.Context, fileID int6
 }
 
 const removeLibrary = `-- name: RemoveLibrary :execrows
-UPDATE library SET revision = revision + 1, removed_at = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE library SET revision = revision + 1, removed_at_ms = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
   AND id NOT IN (SELECT library_id FROM system_library)
 `
 
 type RemoveLibraryParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A library deleted by an admin (D231 section 7).
 func (q *Queries) RemoveLibrary(ctx context.Context, arg RemoveLibraryParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, removeLibrary, arg.RemovedAt, arg.ID)
+	result, err := q.db.ExecContext(ctx, removeLibrary, arg.RemovedAtMs, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -319,18 +319,18 @@ func (q *Queries) RemoveLibrary(ctx context.Context, arg RemoveLibraryParams) (i
 }
 
 const removeNode = `-- name: RemoveNode :execrows
-UPDATE node SET removed_at = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE node SET removed_at_ms = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type RemoveNodeParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // A node an admin retired (D231 section 7): it is gone, and its name, should it say hello again,
 // enrols a new node.
 func (q *Queries) RemoveNode(ctx context.Context, arg RemoveNodeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, removeNode, arg.RemovedAt, arg.ID)
+	result, err := q.db.ExecContext(ctx, removeNode, arg.RemovedAtMs, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -358,16 +358,16 @@ func (q *Queries) RepointFileFilings(ctx context.Context, arg RepointFileFilings
 
 const retireLibraryRoot = `-- name: RetireLibraryRoot :execrows
 
-UPDATE library_root SET retired_at = ?1
-WHERE library_id = ?2 AND node_id = ?3 AND root_path = ?4
-  AND retired_at IS NULL
+UPDATE library_root SET retired_at_ms = ?1
+WHERE library_id = ?2 AND node_id = ?3 AND node_path = ?4
+  AND retired_at_ms IS NULL
 `
 
 type RetireLibraryRootParams struct {
-	RetiredAt *int64
-	LibraryID int64
-	NodeID    int64
-	RootPath  string
+	RetiredAtMs *int64
+	LibraryID   int64
+	NodeID      int64
+	RootPath    string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -377,7 +377,7 @@ type RetireLibraryRootParams struct {
 // One root of a library, retired: it is scanned no more.
 func (q *Queries) RetireLibraryRoot(ctx context.Context, arg RetireLibraryRootParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, retireLibraryRoot,
-		arg.RetiredAt,
+		arg.RetiredAtMs,
 		arg.LibraryID,
 		arg.NodeID,
 		arg.RootPath,
@@ -389,24 +389,24 @@ func (q *Queries) RetireLibraryRoot(ctx context.Context, arg RetireLibraryRootPa
 }
 
 const retireRootsOfLibrary = `-- name: RetireRootsOfLibrary :many
-UPDATE library_root SET retired_at = ?1
-WHERE library_id = ?2 AND retired_at IS NULL
-RETURNING node_id, root_path
+UPDATE library_root SET retired_at_ms = ?1
+WHERE library_id = ?2 AND retired_at_ms IS NULL
+RETURNING node_id, node_path
 `
 
 type RetireRootsOfLibraryParams struct {
-	RetiredAt *int64
-	LibraryID int64
+	RetiredAtMs *int64
+	LibraryID   int64
 }
 
 type RetireRootsOfLibraryRow struct {
 	NodeID   int64
-	RootPath string
+	NodePath string
 }
 
 // A deleted library's roots, retired with it.
 func (q *Queries) RetireRootsOfLibrary(ctx context.Context, arg RetireRootsOfLibraryParams) ([]RetireRootsOfLibraryRow, error) {
-	rows, err := q.db.QueryContext(ctx, retireRootsOfLibrary, arg.RetiredAt, arg.LibraryID)
+	rows, err := q.db.QueryContext(ctx, retireRootsOfLibrary, arg.RetiredAtMs, arg.LibraryID)
 	if err != nil {
 		return nil, err
 	}
@@ -414,7 +414,7 @@ func (q *Queries) RetireRootsOfLibrary(ctx context.Context, arg RetireRootsOfLib
 	items := []RetireRootsOfLibraryRow{}
 	for rows.Next() {
 		var i RetireRootsOfLibraryRow
-		if err := rows.Scan(&i.NodeID, &i.RootPath); err != nil {
+		if err := rows.Scan(&i.NodeID, &i.NodePath); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

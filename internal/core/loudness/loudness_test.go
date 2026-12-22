@@ -35,7 +35,7 @@ func TestLevels_AMeasurementOfAnOlderRecipeLevelsUntilTheNewIsMade(t *testing.T)
 	database := storetest.OpenMigrated(t)
 	this, next := strconv.Itoa(nodeproto.LoudnessRecipe), strconv.Itoa(nodeproto.LoudnessRecipe+1)
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
-		integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+		integrated_lufs, range_lu, true_peak_dbtp, measured_at_ms)
 		VALUES (X'04', 1, 'stereo', `+this+`, -30, 5, -10, 1), (X'04', 2, 'stereo', `+this+`, -30, 5, -10, 1),
 		(X'04', 2, 'stereo', `+next+`, -20, 5, -10, 1)`)
 	shipped := NewService(Parts{Database: database, Settings: aimAt{}})
@@ -77,7 +77,7 @@ func TestLevels_AMeasurementOfANewerRecipeLevelsNothing(t *testing.T) {
 	database := storetest.OpenMigrated(t)
 	this, next := strconv.Itoa(nodeproto.LoudnessRecipe), strconv.Itoa(nodeproto.LoudnessRecipe+1)
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
-		integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+		integrated_lufs, range_lu, true_peak_dbtp, measured_at_ms)
 		VALUES (X'04', 1, 'stereo', `+this+`, -30, 5, -10, 1), (X'04', 2, 'stereo', `+next+`, -30, 5, -10, 1)`)
 	service := NewService(Parts{Database: database, Settings: aimAt{}})
 	levels, err := service.Levels(t.Context(), []byte{0x04})
@@ -98,10 +98,10 @@ func TestLevels_AFailedMeasurementOfTheNewRecipeLeavesTheOlderLevelling(t *testi
 	database := storetest.OpenMigrated(t)
 	this, next := strconv.Itoa(nodeproto.LoudnessRecipe), strconv.Itoa(nodeproto.LoudnessRecipe+1)
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
-		integrated_lufs, range_lu, true_peak_dbtp, measured_at)
+		integrated_lufs, range_lu, true_peak_dbtp, measured_at_ms)
 		VALUES (X'04', 1, 'stereo', `+this+`, -30, 5, -10, 1)`)
 	storetest.ExecRaw(t, database.Path(), `INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe,
-		failure, failed_on_version, measured_at)
+		failure, failed_on_version, measured_at_ms)
 		VALUES (X'04', 1, 'stereo', `+next+`, 'the measure failed', 'v1', 2)`)
 	raisedSet, err := raises.Set{}.Raised(raises.LoudnessRecipe, raises.Raise{
 		Version: nodeproto.LoudnessRecipe + 1, Why: "a test's raise of every file",

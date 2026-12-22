@@ -27,7 +27,7 @@ func (harness testHarness) segmentsSeen(t *testing.T, token string, fileID int64
 func (harness testHarness) shelveSegments(t *testing.T) {
 	t.Helper()
 	storetest.ExecRaw(t, harness.databasePath,
-		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES "+
+		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence_share) VALUES "+
 			"(1, 'credits', 1100000, 1200000, 'chapters', 1), (1, 'intro', 0, 90000, 'chapters', 1), "+
 			"(1, 'unknown', 300000, 310000, 'chapters', 1), "+
 			"(1, 'episode_boundary', 600000, 600001, 'chapters', 1), (2, 'recap', 0, 30000, 'chapters', 1)")

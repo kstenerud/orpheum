@@ -2,14 +2,14 @@
 -- The identification pass (identification.md): it reads stored observations and writes titles.
 
 -- name: ListLibraryRoots :many
-SELECT node_id, root_path FROM library_root WHERE library_id = sqlc.arg(library_id) AND retired_at IS NULL ORDER BY root_path;
+SELECT node_id, node_path FROM library_root WHERE library_id = sqlc.arg(library_id) AND retired_at_ms IS NULL ORDER BY node_path;
 
 -- name: ListLiveLibraryIDs :many
 -- Every live library, which the identification sweep passes over (D231 section 3).
-SELECT id FROM library WHERE removed_at IS NULL ORDER BY id;
+SELECT id FROM library WHERE removed_at_ms IS NULL ORDER BY id;
 
 -- name: GetLibraryForIdentify :one
-SELECT id, kind, metadata_source FROM library WHERE id = ? AND removed_at IS NULL;
+SELECT id, kind, metadata_source FROM library WHERE id = ? AND removed_at_ms IS NULL;
 
 -- name: ListIdentifyFiles :many
 -- What a library's pass files and reads (D363 sections 3, 5; D664): each video at a place of it the
@@ -19,7 +19,7 @@ SELECT id, kind, metadata_source FROM library WHERE id = ? AND removed_at IS NUL
 -- place (has_copies), the pass files only the place that speaks for it (ListPlacesOfFilesForKind).
 SELECT file.id, library_place.place_id, library_place.node_id, library_place.path,
   library_place.reported_path_raw,
-  CAST(CASE WHEN library_place.filing <> 'read' THEN library_place.filing
+  CAST(CASE WHEN library_place.read_outcome <> 'read' THEN library_place.read_outcome
     WHEN file.sidecar_kind IS NOT NULL THEN 'attached' ELSE coalesce(file_filing.filing, 'unidentified') END AS TEXT)
     AS filing,
   file_filing.filing_reason,
@@ -30,7 +30,7 @@ SELECT file.id, library_place.place_id, library_place.node_id, library_place.pat
     WHERE other.file_id = file.id AND other.library_kind = library_place.library_kind
       AND other.place_id <> library_place.place_id) AS INTEGER) AS has_copies,
   CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
-  file_filing.identified_from_path, file.size_bytes, place.modified_at
+  file_filing.identified_from_path, file.size_bytes, place.modified_at_ms
 FROM library_place
 CROSS JOIN place ON place.id = library_place.place_id
 CROSS JOIN file ON file.id = library_place.file_id
@@ -47,14 +47,14 @@ ORDER BY library_place.path;
 -- for its file, and its library files it (D664 sections 1, 4).
 SELECT CAST(place.file_id AS INTEGER) AS file_id, place.id AS place_id, place.node_id, place.path,
   place.reported_path_raw,
-  owning.library_id AS owning_library_id, owning.root_path AS owning_root_path,
+  owning.library_id AS owning_library_id, owning.node_path AS owning_node_path,
   library.metadata_source AS owning_metadata_source
 FROM place
 CROSS JOIN library_place AS owning ON owning.place_id = place.id
   AND owning.library_kind = sqlc.arg(library_kind)
 CROSS JOIN library ON library.id = owning.library_id
 WHERE place.file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
-  AND place.removed_at IS NULL AND place.filing = 'read'
+  AND place.removed_at_ms IS NULL AND place.read_outcome = 'read'
 ORDER BY place.file_id, place.id;
 
 -- name: ListSidecarsBesidePlaces :many
@@ -62,11 +62,11 @@ ORDER BY place.file_id, place.id;
 -- folder: what each place of a copied file says on disk, which scores it and fills in what the place
 -- that speaks for the file lacks (D664 sections 1, 3).
 SELECT CAST(beside.file_id AS INTEGER) AS id, CAST(beside.attached_to_place AS INTEGER) AS place_id, beside.path,
-  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at
+  CAST(file.sidecar_kind AS TEXT) AS sidecar_kind, file.size_bytes, beside.modified_at_ms
 FROM place AS beside
 CROSS JOIN file ON file.id = beside.file_id AND file.sidecar_kind IN ('nfo', 'image')
 WHERE beside.attached_to_place IN (SELECT value FROM json_each(CAST(sqlc.arg(place_ids_json) AS TEXT)))
-  AND beside.removed_at IS NULL
+  AND beside.removed_at_ms IS NULL
 ORDER BY beside.path;
 
 -- name: ListWorksToAdopt :many
@@ -83,7 +83,7 @@ CROSS JOIN item ON item.id = version.work_id
 CROSS JOIN version AS held ON held.work_id = item.id
 CROSS JOIN file_filing AS filed ON filed.version_id = held.id AND filed.library_kind = file_filing.library_kind
 WHERE library_place.library_id = sqlc.arg(library_id)
-  AND item.removed_at IS NULL AND item.filing_library_id IS NOT library_place.library_id
+  AND item.removed_at_ms IS NULL AND item.filing_library_id IS NOT library_place.library_id
 ORDER BY version.work_id, filed.file_id;
 
 -- name: ListSeriesToAdopt :many
@@ -93,12 +93,12 @@ SELECT DISTINCT series_member.sequence_id
 FROM item AS episode
 CROSS JOIN series_member ON series_member.member_work = episode.id
 CROSS JOIN item AS series ON series.id = series_member.sequence_id
-WHERE episode.filing_library_id = sqlc.arg(library_id) AND episode.removed_at IS NULL AND episode.kind IN ('movie', 'episode', 'extra', 'other')
-  AND series.removed_at IS NULL AND series.kind = 'series' AND series.filing_library_id IS NOT sqlc.arg(library_id)
+WHERE episode.filing_library_id = sqlc.arg(library_id) AND episode.removed_at_ms IS NULL AND episode.kind IN ('movie', 'episode', 'extra', 'other')
+  AND series.removed_at_ms IS NULL AND series.kind = 'series' AND series.filing_library_id IS NOT sqlc.arg(library_id)
   AND NOT EXISTS (
     SELECT 1 FROM series_member AS held
     CROSS JOIN item AS sibling ON sibling.id = held.member_work
-    WHERE held.sequence_id = series.id AND sibling.removed_at IS NULL
+    WHERE held.sequence_id = series.id AND sibling.removed_at_ms IS NULL
       AND sibling.filing_library_id = series.filing_library_id)
 ORDER BY series_member.sequence_id;
 
@@ -113,7 +113,7 @@ SELECT work.id, work.kind, item.year, item.identification_state, item.filing_lib
 FROM work
 JOIN item ON item.id = work.id
 LEFT JOIN item_text ON item_text.item_id = work.id AND item_text.is_original = 1
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL
 ORDER BY work.id;
 
 -- name: ListWorksByProviderID :many
@@ -122,17 +122,17 @@ ORDER BY work.id;
 -- section 7). Each says whether the library whose pass files it lists none of its files any more:
 -- hidden, or its library deleted or no longer covering them, it follows its files where they are
 -- found again (D363 section 10).
-SELECT work.id, item.filing_library_id, item.identification_state, work.kind, item.removed_at,
-  CAST(item.removed_at IS NOT NULL OR NOT EXISTS (
+SELECT work.id, item.filing_library_id, item.identification_state, work.kind, item.removed_at_ms,
+  CAST(item.removed_at_ms IS NOT NULL OR NOT EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
       AND version_library.library_id = item.filing_library_id) AS INTEGER) AS is_filed_by_none
 FROM item_provider_id
 JOIN work ON work.id = item_provider_id.item_id
 JOIN item ON item.id = work.id
 WHERE item_provider_id.provider = ? AND item_provider_id.provider_id = ?
-  AND (item.removed_at IS NULL OR item.merged_into IS NULL)
-ORDER BY item.removed_at IS NOT NULL, work.id;
+  AND (item.removed_at_ms IS NULL OR item.merged_into IS NULL)
+ORDER BY item.removed_at_ms IS NOT NULL, work.id;
 
 -- name: CountLiveFilesOfWork :one
 -- A title's live files: live files of its live versions, as ListWorkFiles and
@@ -141,26 +141,26 @@ SELECT count(*)
 FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place ON file_place.file_id = file_filing.file_id
-WHERE version.work_id = ? AND version.removed_at IS NULL;
+WHERE version.work_id = ? AND version.removed_at_ms IS NULL;
 
 -- name: ListSeriesByProviderID :many
 -- The series a provider's id names: the live ones, and those hidden with a deleted library before
 -- D363, tombstoned with no merged_into, which a series whose episodes reappear brings back (D208
 -- section 2, D231 section 7). Each says whether the library whose pass files it lists none of its
 -- episodes' files any more (D363 section 10).
-SELECT sequence.id, item.filing_library_id, item.removed_at,
-  CAST(item.removed_at IS NOT NULL OR NOT EXISTS (
+SELECT sequence.id, item.filing_library_id, item.removed_at_ms,
+  CAST(item.removed_at_ms IS NOT NULL OR NOT EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
       AND version_library.library_id = item.filing_library_id) AS INTEGER) AS is_filed_by_none
 FROM item_provider_id
 JOIN sequence ON sequence.id = item_provider_id.item_id AND sequence.kind = 'series'
 JOIN item ON item.id = sequence.id
 WHERE item_provider_id.provider = ? AND item_provider_id.provider_id = ?
-  AND (item.removed_at IS NULL OR item.merged_into IS NULL)
-ORDER BY item.removed_at IS NOT NULL, sequence.id;
+  AND (item.removed_at_ms IS NULL OR item.merged_into IS NULL)
+ORDER BY item.removed_at_ms IS NOT NULL, sequence.id;
 
 -- name: MovePositionToOrdering :exec
 -- A position into another ordering, in its group of the same number there, which must be made first:
@@ -181,16 +181,16 @@ WHERE version.id = ?;
 -- name: InsertItem :one
 -- An item of its kind, the library whose pass files it (D363 section 5), and what every kind shares
 -- (D426 section 2): its year, the source it follows and how far it is identified, NULL for a person
--- alone. Its found_at starts at 0, as a new item has no file; the triggers move it (step 0058).
-INSERT INTO item (kind, filing_library_id, added_at, year, followed_source, followed_source_id, identification_state)
-VALUES (sqlc.arg(kind), sqlc.arg(library_id), sqlc.arg(added_at), sqlc.arg(year), sqlc.arg(followed_source),
+-- alone. Its found_at_ms starts at 0, as a new item has no file; the triggers move it (step 0058).
+INSERT INTO item (kind, filing_library_id, added_at_ms, year, followed_source, followed_source_id, identification_state)
+VALUES (sqlc.arg(kind), sqlc.arg(library_id), sqlc.arg(added_at_ms), sqlc.arg(year), sqlc.arg(followed_source),
   sqlc.arg(followed_source_id), sqlc.arg(identification_state))
 RETURNING id;
 
 -- name: MoveItemToLibrary :exec
 -- A title follows its files to the library whose pass files them, one hidden before brought back with
 -- them.
-UPDATE item SET filing_library_id = sqlc.arg(library_id), removed_at = NULL WHERE id = sqlc.arg(id);
+UPDATE item SET filing_library_id = sqlc.arg(library_id), removed_at_ms = NULL WHERE id = sqlc.arg(id);
 
 -- name: InsertWork :exec
 -- A title on its item, of the item's kind, which the pair (id, kind) holds to (D426 section 2).
@@ -246,7 +246,7 @@ VALUES (sqlc.arg(item_id), sqlc.arg(provider), sqlc.arg(provider_id))
 ON CONFLICT DO NOTHING;
 
 -- name: InsertVersion :one
-INSERT INTO version (work_id, created_at) VALUES (sqlc.arg(work_id), sqlc.arg(created_at))
+INSERT INTO version (work_id, created_at_ms) VALUES (sqlc.arg(work_id), sqlc.arg(created_at_ms))
 RETURNING id;
 
 -- name: MoveVersionToWork :exec
@@ -256,8 +256,8 @@ UPDATE version SET work_id = sqlc.arg(work_id) WHERE id = sqlc.arg(id);
 -- A title a pass moved its last version out of, tombstoned pointing at the title the version went
 -- to, as a match's join leaves one (D173): left live, it stayed in its series and its library with
 -- no file, one more each time it happened. Merged, it is no deleted library's to bring back.
-UPDATE item SET merged_into = sqlc.arg(merged_into), removed_at = sqlc.arg(removed_at)
-WHERE item.id = sqlc.arg(work_id) AND item.removed_at IS NULL
+UPDATE item SET merged_into = sqlc.arg(merged_into), removed_at_ms = sqlc.arg(removed_at_ms)
+WHERE item.id = sqlc.arg(work_id) AND item.removed_at_ms IS NULL
   AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = sqlc.arg(work_id));
 
 -- name: ListOverrides :many
@@ -265,8 +265,8 @@ SELECT field, override_value FROM field_override WHERE item_id = ? AND language 
 
 -- name: InsertOverrideIfAbsent :exec
 -- A locked NFO field is an override (D182); one a person already set here stays.
-INSERT INTO field_override (item_id, field, language, override_value, origin, set_at)
-VALUES (sqlc.arg(item_id), sqlc.arg(field), '', sqlc.arg(override_value), sqlc.arg(origin), sqlc.arg(set_at))
+INSERT INTO field_override (item_id, field, language, override_value, origin, set_at_ms)
+VALUES (sqlc.arg(item_id), sqlc.arg(field), '', sqlc.arg(override_value), sqlc.arg(origin), sqlc.arg(set_at_ms))
 ON CONFLICT (item_id, field, language) DO NOTHING;
 
 -- name: ListLibrarySeries :many
@@ -274,7 +274,7 @@ SELECT sequence.id, item_text.name
 FROM sequence
 JOIN item ON item.id = sequence.id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND sequence.kind = 'series'
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND sequence.kind = 'series'
 ORDER BY sequence.id;
 
 -- name: InsertSequence :exec
@@ -309,13 +309,13 @@ WHERE (position.grp_id, position.number_in_group, position.sort_order)
 -- name: ListSeriesEpisodePlaces :many
 -- A series' episodes in its aired order: the live ones, and those hidden with a deleted library,
 -- which come back with their files (D231 section 7).
-SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.removed_at
+SELECT position.work_id, grp.number AS group_number, position.number_in_group, item.removed_at_ms
 FROM position
 JOIN ordering ON ordering.id = position.ordering_id
 JOIN item ON item.id = position.work_id
 LEFT JOIN grp ON grp.id = position.grp_id
 WHERE ordering.sequence_id = ? AND ordering.name = 'aired'
-  AND (item.removed_at IS NULL OR item.merged_into IS NULL)
+  AND (item.removed_at_ms IS NULL OR item.merged_into IS NULL)
 ORDER BY position.sort_order;
 
 -- name: UpsertScannerExtraRelation :exec
@@ -353,7 +353,7 @@ ORDER BY library_place.path;
 SELECT count(*)
 FROM item_text
 JOIN item ON item.id = item_text.item_id
-WHERE item_text.is_original = 1 AND item.removed_at IS NULL
+WHERE item_text.is_original = 1 AND item.removed_at_ms IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM sort_key WHERE sort_key.item_id = item_text.item_id AND sort_key.locale = sqlc.arg(locale)
   );
@@ -369,7 +369,7 @@ JOIN item ON item.id = item_text.item_id
 LEFT JOIN work ON work.id = item_text.item_id
 LEFT JOIN sequence ON sequence.id = item_text.item_id
 LEFT JOIN sort_key ON sort_key.item_id = item_text.item_id AND sort_key.locale = sqlc.arg(locale)
-WHERE item_text.is_original = 1 AND item.removed_at IS NULL
+WHERE item_text.is_original = 1 AND item.removed_at_ms IS NULL
 ORDER BY item_text.item_id;
 
 -- name: SetSearchAlternates :exec
@@ -418,14 +418,14 @@ SELECT work.id, work.kind, item.year, item.released_on, work.runtime_ms, item.id
   item.followed_source, item.followed_source_id
 FROM item
 JOIN work ON work.id = item.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
 
 -- name: ListLibraryOverrides :many
 -- The overrides of the library's live items.
 SELECT field_override.item_id, field_override.field, field_override.override_value
 FROM item
 JOIN field_override ON field_override.item_id = item.id AND field_override.language = ''
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL
 ORDER BY field_override.item_id, field_override.field;
 
 -- name: ListLibraryProviderIDs :many
@@ -433,7 +433,7 @@ ORDER BY field_override.item_id, field_override.field;
 SELECT item_provider_id.item_id, item_provider_id.provider, item_provider_id.provider_id
 FROM item
 CROSS JOIN item_provider_id ON item_provider_id.item_id = item.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL;
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL;
 
 -- name: ListLibraryOriginalTexts :many
 -- The text a pass writes of the library's live items, with each one's sort key in a locale.
@@ -442,7 +442,7 @@ SELECT item_text.item_id, item_text.language, item_text.name, item_text.overview
 FROM item
 CROSS JOIN item_text ON item_text.item_id = item.id AND item_text.is_original = 1
 LEFT JOIN sort_key ON sort_key.item_id = item.id AND sort_key.locale = sqlc.arg(locale)
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL;
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL;
 
 -- name: ListLibraryAiredPositions :many
 -- Each live title's place in a series' aired order, with the series' ordering.
@@ -452,7 +452,7 @@ FROM item
 CROSS JOIN position ON position.work_id = item.id
 CROSS JOIN ordering ON ordering.id = position.ordering_id AND ordering.name = 'aired'
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
 
 -- name: ListLibrarySeriesForPass :many
 -- The library's live series, with their aired ordering when they have one and their match.
@@ -464,39 +464,39 @@ CROSS JOIN sequence ON sequence.id = item.id AND sequence.kind = 'series'
 CROSS JOIN library ON library.id = item.filing_library_id
 LEFT JOIN item_text ON item_text.item_id = sequence.id AND item_text.is_original = 1
 LEFT JOIN ordering ON ordering.sequence_id = sequence.id AND ordering.name = 'aired'
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind = 'series';
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind = 'series';
 
 -- name: ListLibrarySeriesEpisodePlaces :many
 -- ListSeriesEpisodePlaces for every live series of the library.
-SELECT ordering.sequence_id, position.work_id, grp.number AS group_number, position.number_in_group, episode.removed_at
+SELECT ordering.sequence_id, position.work_id, grp.number AS group_number, position.number_in_group, episode.removed_at_ms
 FROM item
 CROSS JOIN ordering ON ordering.sequence_id = item.id AND ordering.name = 'aired'
 CROSS JOIN position ON position.ordering_id = ordering.id
 CROSS JOIN item AS episode ON episode.id = position.work_id
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind = 'series'
-  AND (episode.removed_at IS NULL OR episode.merged_into IS NULL)
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind = 'series'
+  AND (episode.removed_at_ms IS NULL OR episode.merged_into IS NULL)
 ORDER BY ordering.sequence_id, position.sort_order;
 
 -- name: ListLibraryProviderResponses :many
 -- The stored responses of the library's live items, which a pass parses and never fetches (D170).
 SELECT provider_response.item_id, provider_response.provider, provider_response.part,
-  provider_response.fetched_at, provider_response.body_gzip
+  provider_response.fetched_at_ms, provider_response.body_gzip
 FROM item
 CROSS JOIN provider_response ON provider_response.item_id = item.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL;
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL;
 
 -- name: ListLibraryLiveEpisodeSources :many
 -- ListLiveSeriesEpisodeSources for every live series of the library.
 SELECT ordering.sequence_id, position.work_id, grp.number AS group_number, position.number_in_group,
-  episode.followed_source, episode.added_at
+  episode.followed_source, episode.added_at_ms
 FROM item
 CROSS JOIN ordering ON ordering.sequence_id = item.id AND ordering.name = 'aired'
 CROSS JOIN position ON position.ordering_id = ordering.id
 CROSS JOIN work ON work.id = position.work_id
 CROSS JOIN item AS episode ON episode.id = work.id
 LEFT JOIN grp ON grp.id = position.grp_id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind = 'series' AND episode.removed_at IS NULL
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind = 'series' AND episode.removed_at_ms IS NULL
 ORDER BY ordering.sequence_id, position.sort_order;
 
 -- name: ListLibraryExtraRelations :many
@@ -504,7 +504,7 @@ ORDER BY ordering.sequence_id, position.sort_order;
 SELECT extra_relation.owner_work, extra_relation.extra_work, extra_relation.extra_type, extra_relation.asserted_by
 FROM item
 JOIN extra_relation ON extra_relation.owner_work = item.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
 
 -- name: CountRowsChangedByTheWriter :one
 -- How many rows the writer has changed since it opened: a pass writing in batches reads it as it
@@ -527,14 +527,14 @@ DELETE FROM file_filing WHERE file_id = sqlc.arg(file_id);
 
 -- name: RemoveVersion :exec
 -- A version whose file was retired: the row a listing stored unread for a file stored before.
-UPDATE version SET removed_at = sqlc.arg(removed_at) WHERE id = sqlc.arg(id) AND removed_at IS NULL;
+UPDATE version SET removed_at_ms = sqlc.arg(removed_at_ms) WHERE id = sqlc.arg(id) AND removed_at_ms IS NULL;
 
 -- name: MergeWorkWithNoLiveVersion :exec
 -- A title the pass filed an unread file in, merged into the title of the file its read found it
 -- was, once it has no live version left (D304 section 5).
-UPDATE item SET merged_into = sqlc.arg(merged_into), removed_at = sqlc.arg(removed_at)
-WHERE item.id = sqlc.arg(work_id) AND item.removed_at IS NULL
-  AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at IS NULL);
+UPDATE item SET merged_into = sqlc.arg(merged_into), removed_at_ms = sqlc.arg(removed_at_ms)
+WHERE item.id = sqlc.arg(work_id) AND item.removed_at_ms IS NULL
+  AND NOT EXISTS (SELECT 1 FROM version WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at_ms IS NULL);
 
 -- name: ListUnnumberedEpisodeFiles :many
 -- The live files of each series' live episodes that have no number in its aired order, with the
@@ -543,10 +543,10 @@ WHERE item.id = sqlc.arg(work_id) AND item.removed_at IS NULL
 SELECT ordering.sequence_id AS series_id, CAST(coalesce(series_text.name, '') AS TEXT) AS series_name, place.path
 FROM position
 JOIN ordering ON ordering.id = position.ordering_id AND ordering.name = 'aired'
-JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
-JOIN item AS series ON series.id = ordering.sequence_id AND series.removed_at IS NULL
+JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
+JOIN item AS series ON series.id = ordering.sequence_id AND series.removed_at_ms IS NULL
 LEFT JOIN item_text AS series_text ON series_text.item_id = ordering.sequence_id AND series_text.is_original = 1
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -560,9 +560,9 @@ LIMIT sqlc.arg(max_rows);
 -- attention lists among the problem films (the owner, 2026-11-02).
 SELECT work.id AS work_id, CAST(coalesce(work_text.name, '') AS TEXT) AS work_name, place.path
 FROM work
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
 LEFT JOIN item_text AS work_text ON work_text.item_id = work.id AND work_text.is_original = 1
-JOIN version ON version.work_id = work.id AND version.removed_at IS NULL
+JOIN version ON version.work_id = work.id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -578,8 +578,8 @@ LIMIT sqlc.arg(max_rows);
 -- files lack sound: Needs attention's true total, which its listed films stop short of (D432 section 4).
 SELECT COUNT(DISTINCT work.id)
 FROM work
-JOIN item ON item.id = work.id AND item.removed_at IS NULL
-JOIN version ON version.work_id = work.id AND version.removed_at IS NULL
+JOIN item ON item.id = work.id AND item.removed_at_ms IS NULL
+JOIN version ON version.work_id = work.id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -597,7 +597,7 @@ SELECT file.id, place.path, file_filing.filing, file_filing.filing_reason, file.
   grp.number AS group_number, position.number_in_group
 FROM work
 JOIN item ON item.id = work.id
-JOIN version ON version.work_id = work.id AND version.removed_at IS NULL
+JOIN version ON version.work_id = work.id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -619,8 +619,8 @@ LIMIT sqlc.arg(max_rows);
 SELECT place.path
 FROM ordering
 JOIN position ON position.ordering_id = ordering.id AND position.number_in_group IS NULL
-JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
@@ -634,36 +634,36 @@ SELECT ordering.sequence_id AS series_id, place.path
 FROM item AS series
 JOIN ordering ON ordering.sequence_id = series.id AND ordering.name = 'aired'
 JOIN position ON position.ordering_id = ordering.id AND position.number_in_group IS NULL
-JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at IS NULL
-JOIN version ON version.work_id = position.work_id AND version.removed_at IS NULL
+JOIN item AS episode ON episode.id = position.work_id AND episode.removed_at_ms IS NULL
+JOIN version ON version.work_id = position.work_id AND version.removed_at_ms IS NULL
 JOIN file_filing ON file_filing.version_id = version.id
 JOIN file_place ON file_place.file_id = file_filing.file_id
 JOIN place ON place.id = file_place.place_id
-WHERE series.filing_library_id = sqlc.arg(library_id) AND series.removed_at IS NULL
+WHERE series.filing_library_id = sqlc.arg(library_id) AND series.removed_at_ms IS NULL
 ORDER BY ordering.sequence_id, place.path;
 
 -- name: ListLibraryOtherVideos :many
 -- The other videos of a library's live titles, as the pass last derived them (D349 section 4).
-SELECT other_video.work_id, other_video.recorded_at, other_video.recorded_from, other_video.file_name,
+SELECT other_video.work_id, other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name,
   other_video.file_name_key
 FROM item
 JOIN other_video ON other_video.work_id = item.id
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind IN ('movie', 'episode', 'extra', 'other');
 
 -- name: GetOtherVideo :one
-SELECT work_id, recorded_at, recorded_from, file_name, file_name_key
+SELECT work_id, recorded_at_ms, recorded_from, file_name, file_name_key
 FROM other_video
 WHERE work_id = ?;
 
 -- name: UpsertOtherVideo :exec
 -- An other video's date, where it came from, and its file's name and that name's sort key.
-INSERT INTO other_video (work_id, recorded_at, recorded_from, file_name, file_name_key)
-VALUES (sqlc.arg(work_id), sqlc.arg(recorded_at), sqlc.arg(recorded_from), sqlc.arg(file_name), sqlc.arg(file_name_key))
-ON CONFLICT (work_id) DO UPDATE SET recorded_at = excluded.recorded_at, recorded_from = excluded.recorded_from,
+INSERT INTO other_video (work_id, recorded_at_ms, recorded_from, file_name, file_name_key)
+VALUES (sqlc.arg(work_id), sqlc.arg(recorded_at_ms), sqlc.arg(recorded_from), sqlc.arg(file_name), sqlc.arg(file_name_key))
+ON CONFLICT (work_id) DO UPDATE SET recorded_at_ms = excluded.recorded_at_ms, recorded_from = excluded.recorded_from,
   file_name = excluded.file_name, file_name_key = excluded.file_name_key
 -- Only when it changes something (D303, DL9).
-WHERE (other_video.recorded_at, other_video.recorded_from, other_video.file_name, other_video.file_name_key)
-  IS NOT (excluded.recorded_at, excluded.recorded_from, excluded.file_name, excluded.file_name_key);
+WHERE (other_video.recorded_at_ms, other_video.recorded_from, other_video.file_name, other_video.file_name_key)
+  IS NOT (excluded.recorded_at_ms, excluded.recorded_from, excluded.file_name, excluded.file_name_key);
 
 -- name: ListLibraryRecordedTimes :many
 -- When each live file at a place a library covers says it was recorded, as its node's probe read it,
@@ -704,7 +704,7 @@ ORDER BY file_id;
 -- library forgets the attempts given up on of (D535 section 8).
 SELECT item.id
 FROM item
-WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at IS NULL AND item.kind <> 'person'
+WHERE item.filing_library_id = sqlc.arg(library_id) AND item.removed_at_ms IS NULL AND item.kind <> 'person'
 ORDER BY item.id;
 
 -- name: ListAiredGroupIDsOfWorks :many

@@ -21,14 +21,14 @@ func TestList_AFileWithNoPictureIsListedOnceAndAFileSkippedOtherwiseNever(t *tes
 	fixture := newFixture(t)
 	storetest.ExecRaw(t, fixture.database.Path(),
 		rowstest.File(rowstest.FileSpec{
-			ID: 9, NodeID: 1, Path: "/m/c.mp4", Filing: "skipped", PayloadHash: []byte{0x0c},
+			ID: 9, NodeID: 1, Path: "/m/c.mp4", ReadOutcome: "skipped", PayloadHash: []byte{0x0c},
 		}),
-		rowstest.File(rowstest.FileSpec{ID: 10, NodeID: 1, Path: "/m/a/t.mp3", Filing: "skipped"}),
-		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: 1, Path: "/m/e.mp4", Filing: "skipped", RemovedAt: 5}),
+		rowstest.File(rowstest.FileSpec{ID: 10, NodeID: 1, Path: "/m/a/t.mp3", ReadOutcome: "skipped"}),
+		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: 1, Path: "/m/e.mp4", ReadOutcome: "skipped", RemovedAtMs: 5}),
 		`UPDATE place SET filing_reason = 'noPicture' WHERE file_id IN (9, 11)`,
 		`UPDATE place SET filing_reason = 'extension' WHERE file_id = 10`,
 		// Read as a film before its read found no picture, its timeline failed.
-		`INSERT INTO video_timeline (payload_hash, video_stream_index, read_failure, made_at)
+		`INSERT INTO video_timeline (payload_hash, video_stream_index, read_failure, made_at_ms)
 			VALUES (X'0c', 0, 'no video stream', 4000)`)
 
 	want := []failedfiles.Row{{
@@ -43,7 +43,7 @@ func TestList_AFileWithNoPictureIsListedOnceAndAFileSkippedOtherwiseNever(t *tes
 	}
 	looked := failedfiles.UndatedKeys(rows)
 	// The next scan finds the same file again: its place is seen later, and it is not new again.
-	storetest.ExecRaw(t, fixture.database.Path(), `UPDATE place SET last_seen_at = 9000 WHERE file_id = 9`)
+	storetest.ExecRaw(t, fixture.database.Path(), `UPDATE place SET last_seen_at_ms = 9000 WHERE file_id = 9`)
 	if unseen := failedfiles.Unseen(fixture.list(t), started, looked); unseen != 0 {
 		t.Errorf("unseen after a look and a later scan = %d, want 0", unseen)
 	}

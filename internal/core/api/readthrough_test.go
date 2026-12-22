@@ -162,7 +162,7 @@ func TestReadThrough_APlayRetriesAPictureThatFailedBeforeItAndNotOneThatFailedAf
 		t.Helper()
 		storetest.ExecRaw(t, harness.databasePath, fmt.Sprintf(
 			`INSERT OR REPLACE INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json,
-			 bytes_in_each_second_json, failure, made_at) VALUES (X'0a0b', 0, '[]', '[]', 'Invalid data', %d)`,
+			 bytes_in_each_second_json, failure, made_at_ms) VALUES (X'0a0b', 0, '[]', '[]', 'Invalid data', %d)`,
 			madeAtMs))
 	}
 	pressedPlay := time.UnixMilli(10_000)
@@ -191,9 +191,9 @@ func TestReadThrough_AFileUnderAMissingRootIsNotSweptAndItsReadThroughWaitsForTh
 	harness.shelveFilms(t)
 	harness.shelveAudioStreams(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'unreadable', 5000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'unread')`)
 	if ids := harness.filesToReadThrough(t); len(ids) != 0 {
 		t.Errorf("with its root unreadable, a sweep finds %v to measure; want none (G6)", ids)
@@ -222,7 +222,7 @@ func TestReadThrough_AFileUnderAMissingRootIsNotSweptAndItsReadThroughWaitsForTh
 		`UPDATE root_state SET last_scan_outcome = 'complete'`, `DELETE FROM unavailable_place`,
 		`INSERT INTO root_mount (node_id, root_path, mount_path, filesystem_device, is_present)
 		 VALUES (1, '/media', '/media', 9, 0)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 5000, 'missing')`)
 	if ids := harness.filesToReadThrough(t); len(ids) != 0 {
 		t.Errorf("with the disk under its root missing, a sweep finds %v to measure; want none (G6)", ids)
@@ -258,9 +258,9 @@ func TestReadThrough_AFileUnderARootWhoseDiskStalledIsNotSwept(t *testing.T) {
 	harness.shelveFilms(t)
 	harness.shelveAudioStreams(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
 		 VALUES (1, '/media', 'complete', 5000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 		 VALUES (1, '/media', '/media', 6000, 'not_answering')`)
 	if ids := harness.filesToReadThrough(t); len(ids) != 0 {
 		t.Errorf("with its root's disk stalled, a sweep finds %v to measure; want none", ids)
@@ -310,7 +310,7 @@ func (harness testHarness) shelveFilmsToReadThrough(t *testing.T) {
 	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
 			PayloadHash: []byte{0x0a, 0x0b}, StreamIndex: 0, MeasuredMix: "stereo", Recipe: nodeproto.LoudnessRecipe,
-			IntegratedLUFS: new(-20.0), MeasuredAt: 1,
+			IntegratedLUFS: new(-20.0), MeasuredAtMs: 1,
 		})
 	})
 	if err != nil {
@@ -497,7 +497,7 @@ func TestFileWaits_SayTheLevellingOnceTheFileIsMeasured(t *testing.T) {
 	if err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		return queries.UpsertLoudness(t.Context(), sqlcgen.UpsertLoudnessParams{
 			PayloadHash: []byte{0x0a, 0x0b}, StreamIndex: 0, MeasuredMix: "stereo", Recipe: nodeproto.LoudnessRecipe,
-			IntegratedLUFS: &lufs, TruePeakDBTP: &peak, MeasuredAt: 1,
+			IntegratedLUFS: &lufs, TruePeakDBTP: &peak, MeasuredAtMs: 1,
 		})
 	}); err != nil {
 		t.Fatal(err)

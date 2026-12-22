@@ -120,7 +120,8 @@ func TestPlaceToRead_IsAReachedPlaceAndFallsBackOnlyAmongThem(t *testing.T) {
 		t.Errorf("for no library of the file's: %v; want ErrNoFile", err)
 	}
 	storetest.ExecRaw(t, world.database.Path(),
-		"INSERT INTO unavailable_place (node_id, path, root_path, since, cause) VALUES (1, '"+root+"', '"+root+
+		"INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause) VALUES (1, "+
+			"'"+root+"', '"+root+
 			"', 5000, 'unread')")
 	if got := placeOf(auth.EveryLibrary()); got != backupPlace {
 		t.Errorf("with the first place's disk gone, for every library the place read is %s; want the copy", got)

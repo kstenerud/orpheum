@@ -79,7 +79,7 @@ func (q *Queries) ForgetRootPlaces(ctx context.Context, arg ForgetRootPlacesPara
 }
 
 const getUnavailablePlaceSince = `-- name: GetUnavailablePlaceSince :one
-SELECT since FROM unavailable_place WHERE node_id = ?1 AND path = ?2
+SELECT unavailable_since_at_ms FROM unavailable_place WHERE node_id = ?1 AND path = ?2
 `
 
 type GetUnavailablePlaceSinceParams struct {
@@ -89,29 +89,29 @@ type GetUnavailablePlaceSinceParams struct {
 
 func (q *Queries) GetUnavailablePlaceSince(ctx context.Context, arg GetUnavailablePlaceSinceParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, getUnavailablePlaceSince, arg.NodeID, arg.Path)
-	var since int64
-	err := row.Scan(&since)
-	return since, err
+	var unavailable_since_at_ms int64
+	err := row.Scan(&unavailable_since_at_ms)
+	return unavailable_since_at_ms, err
 }
 
 const listOfflinePlaces = `-- name: ListOfflinePlaces :many
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name,
-  unavailable_place.root_path, unavailable_place.path, unavailable_place.since
+  unavailable_place.root_path, unavailable_place.path, unavailable_place.unavailable_since_at_ms
 FROM unavailable_place
 JOIN library_root ON library_root.node_id = unavailable_place.node_id
-  AND library_root.root_path = unavailable_place.root_path AND library_root.retired_at IS NULL
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-JOIN node ON node.id = unavailable_place.node_id AND node.removed_at IS NULL
-ORDER BY unavailable_place.since, library.id, unavailable_place.path
+  AND library_root.node_path = unavailable_place.root_path AND library_root.retired_at_ms IS NULL
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+JOIN node ON node.id = unavailable_place.node_id AND node.removed_at_ms IS NULL
+ORDER BY unavailable_place.unavailable_since_at_ms, library.id, unavailable_place.path
 `
 
 type ListOfflinePlacesRow struct {
-	LibraryID   int64
-	LibraryName string
-	NodeName    string
-	RootPath    string
-	Path        string
-	Since       int64
+	LibraryID            int64
+	LibraryName          string
+	NodeName             string
+	RootPath             string
+	Path                 string
+	UnavailableSinceAtMs int64
 }
 
 // The places of live libraries' roots, on live nodes and not retired, that cannot be read now, and
@@ -132,7 +132,7 @@ func (q *Queries) ListOfflinePlaces(ctx context.Context) ([]ListOfflinePlacesRow
 			&i.NodeName,
 			&i.RootPath,
 			&i.Path,
-			&i.Since,
+			&i.UnavailableSinceAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -149,22 +149,22 @@ func (q *Queries) ListOfflinePlaces(ctx context.Context) ([]ListOfflinePlacesRow
 
 const listUnavailablePlaces = `-- name: ListUnavailablePlaces :many
 SELECT DISTINCT unavailable_place.node_id, unavailable_place.path, unavailable_place.root_path, unavailable_place.cause,
-  CAST(coalesce(root_state.last_scan_at, 0) AS INTEGER) AS last_scan_at
+  CAST(coalesce(root_state.last_scan_at_ms, 0) AS INTEGER) AS last_scan_at_ms
 FROM unavailable_place
 JOIN library_root ON library_root.node_id = unavailable_place.node_id
-  AND library_root.root_path = unavailable_place.root_path AND library_root.retired_at IS NULL
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
+  AND library_root.node_path = unavailable_place.root_path AND library_root.retired_at_ms IS NULL
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
 LEFT JOIN root_state ON root_state.node_id = unavailable_place.node_id
   AND root_state.root_path = unavailable_place.root_path
 ORDER BY unavailable_place.node_id, unavailable_place.path
 `
 
 type ListUnavailablePlacesRow struct {
-	NodeID     int64
-	Path       string
-	RootPath   string
-	Cause      string
-	LastScanAt int64
+	NodeID       int64
+	Path         string
+	RootPath     string
+	Cause        string
+	LastScanAtMs int64
 }
 
 // Every place of a live library's root that cannot be read now, with why and its root's last scan:
@@ -184,7 +184,7 @@ func (q *Queries) ListUnavailablePlaces(ctx context.Context) ([]ListUnavailableP
 			&i.Path,
 			&i.RootPath,
 			&i.Cause,
-			&i.LastScanAt,
+			&i.LastScanAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -200,13 +200,13 @@ func (q *Queries) ListUnavailablePlaces(ctx context.Context) ([]ListUnavailableP
 }
 
 const listUnavailablePlacesOfNode = `-- name: ListUnavailablePlacesOfNode :many
-SELECT path, root_path, since FROM unavailable_place WHERE node_id = ?1 ORDER BY path
+SELECT path, root_path, unavailable_since_at_ms FROM unavailable_place WHERE node_id = ?1 ORDER BY path
 `
 
 type ListUnavailablePlacesOfNodeRow struct {
-	Path     string
-	RootPath string
-	Since    int64
+	Path                 string
+	RootPath             string
+	UnavailableSinceAtMs int64
 }
 
 // A node's places that cannot be read now, and since when: what a file under one is not there to read
@@ -220,7 +220,7 @@ func (q *Queries) ListUnavailablePlacesOfNode(ctx context.Context, nodeID int64)
 	items := []ListUnavailablePlacesOfNodeRow{}
 	for rows.Next() {
 		var i ListUnavailablePlacesOfNodeRow
-		if err := rows.Scan(&i.Path, &i.RootPath, &i.Since); err != nil {
+		if err := rows.Scan(&i.Path, &i.RootPath, &i.UnavailableSinceAtMs); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -236,7 +236,7 @@ func (q *Queries) ListUnavailablePlacesOfNode(ctx context.Context, nodeID int64)
 
 const markPlaceUnavailable = `-- name: MarkPlaceUnavailable :exec
 
-INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 VALUES (?1, ?2, ?3, ?4, ?5)
 ON CONFLICT (node_id, path) DO UPDATE SET cause = excluded.cause
 WHERE unavailable_place.cause IS NOT excluded.cause
@@ -253,7 +253,7 @@ type MarkPlaceUnavailableParams struct {
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The places that cannot be read now: a root, or a disk mounted inside one, with since when and why
 // (D328). Only internal/core/library's availability.go writes them.
-// A place found unavailable for cause: from now, unless it already was, when it keeps its since and
+// A place found unavailable for cause: from now, unless it already was, when it keeps its unavailable_since_at_ms and
 // takes the latest cause.
 // Only when it changes something (D303, DL9).
 func (q *Queries) MarkPlaceUnavailable(ctx context.Context, arg MarkPlaceUnavailableParams) error {

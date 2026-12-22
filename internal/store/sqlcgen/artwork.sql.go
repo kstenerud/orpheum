@@ -12,7 +12,7 @@ import (
 const getArtworkSource = `-- name: GetArtworkSource :one
 SELECT item_id, kind, source, source_ref
 FROM artwork
-WHERE source_sha256 = ?1 AND removed_at IS NULL AND source_ref IS NOT NULL
+WHERE source_sha256 = ?1 AND removed_at_ms IS NULL AND source_ref IS NOT NULL
 ORDER BY id DESC
 LIMIT 1
 `
@@ -40,7 +40,7 @@ func (q *Queries) GetArtworkSource(ctx context.Context, sourceSha256 []byte) (Ge
 const getFileForArtwork = `-- name: GetFileForArtwork :one
 SELECT node_id, path, reported_path_raw
 FROM place
-WHERE id = ?1 AND removed_at IS NULL
+WHERE id = ?1 AND removed_at_ms IS NULL
 `
 
 type GetFileForArtworkRow struct {
@@ -58,15 +58,15 @@ func (q *Queries) GetFileForArtwork(ctx context.Context, id int64) (GetFileForAr
 }
 
 const getFileLastSeenAt = `-- name: GetFileLastSeenAt :one
-SELECT last_seen_at FROM place WHERE id = ?1 AND removed_at IS NULL
+SELECT last_seen_at_ms FROM place WHERE id = ?1 AND removed_at_ms IS NULL
 `
 
 // When a scan last saw a file: an image beside the media refused before then is owed again.
 func (q *Queries) GetFileLastSeenAt(ctx context.Context, id int64) (int64, error) {
 	row := q.db.QueryRowContext(ctx, getFileLastSeenAt, id)
-	var last_seen_at int64
-	err := row.Scan(&last_seen_at)
-	return last_seen_at, err
+	var last_seen_at_ms int64
+	err := row.Scan(&last_seen_at_ms)
+	return last_seen_at_ms, err
 }
 
 const getItemLibraryMetadataSource = `-- name: GetItemLibraryMetadataSource :one
@@ -98,7 +98,7 @@ func (q *Queries) GetWorkKind(ctx context.Context, id int64) (string, error) {
 }
 
 const insertArtwork = `-- name: InsertArtwork :one
-INSERT INTO artwork (item_id, kind, grp_id, source, source_ref, source_sha256, refused_at, refusal,
+INSERT INTO artwork (item_id, kind, grp_id, source, source_ref, source_sha256, refused_at_ms, refusal,
   is_missing_at_source)
 VALUES (?1, ?2, ?3, ?4, ?5,
   ?6, ?7, ?8, ?9)
@@ -112,7 +112,7 @@ type InsertArtworkParams struct {
 	Source            string
 	SourceRef         *string
 	SourceSha256      []byte
-	RefusedAt         *int64
+	RefusedAtMs       *int64
 	Refusal           *string
 	IsMissingAtSource int64
 }
@@ -128,7 +128,7 @@ func (q *Queries) InsertArtwork(ctx context.Context, arg InsertArtworkParams) (i
 		arg.Source,
 		arg.SourceRef,
 		arg.SourceSha256,
-		arg.RefusedAt,
+		arg.RefusedAtMs,
 		arg.Refusal,
 		arg.IsMissingAtSource,
 	)
@@ -140,18 +140,18 @@ func (q *Queries) InsertArtwork(ctx context.Context, arg InsertArtworkParams) (i
 const isArtworkReached = `-- name: IsArtworkReached :one
 SELECT CAST(EXISTS (
   SELECT 1 FROM artwork
-  JOIN item ON item.id = artwork.item_id AND item.removed_at IS NULL
+  JOIN item ON item.id = artwork.item_id AND item.removed_at_ms IS NULL
   WHERE artwork.source_sha256 = ?1
     AND (EXISTS (
       SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-      WHERE version.work_id = item.id AND version.removed_at IS NULL
+      WHERE version.work_id = item.id AND version.removed_at_ms IS NULL
         AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
     ) OR EXISTS (
       SELECT 1 FROM series_member
       CROSS JOIN version ON version.work_id = series_member.member_work
       CROSS JOIN version_library ON version_library.version_id = version.id
-      WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL
+      WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL
         AND (CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))
     ))
@@ -176,19 +176,19 @@ func (q *Queries) IsArtworkReached(ctx context.Context, arg IsArtworkReachedPara
 
 const listArtworkSourceSha256s = `-- name: ListArtworkSourceSha256s :many
 SELECT artwork.source_sha256,
-  CAST(MAX(CASE WHEN artwork.removed_at IS NULL AND item.removed_at IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS is_live,
-  CAST(MAX(CASE WHEN artwork.removed_at IS NULL AND item.removed_at IS NULL AND (
+  CAST(MAX(CASE WHEN artwork.removed_at_ms IS NULL AND item.removed_at_ms IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS is_live,
+  CAST(MAX(CASE WHEN artwork.removed_at_ms IS NULL AND item.removed_at_ms IS NULL AND (
     item.kind NOT IN ('movie', 'series', 'episode', 'extra', 'other')
     OR EXISTS (
       SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-      WHERE version.work_id = item.id AND version.removed_at IS NULL)
+      WHERE version.work_id = item.id AND version.removed_at_ms IS NULL)
     OR EXISTS (
       SELECT 1 FROM series_member
       CROSS JOIN version ON version.work_id = series_member.member_work
       CROSS JOIN version_library ON version_library.version_id = version.id
-      WHERE series_member.sequence_id = item.id AND version.removed_at IS NULL)
+      WHERE series_member.sequence_id = item.id AND version.removed_at_ms IS NULL)
   ) THEN 1 ELSE 0 END) AS INTEGER) AS is_listed,
-  CAST(MAX(COALESCE(artwork.removed_at, item.removed_at, 0)) AS INTEGER) AS gone_at
+  CAST(MAX(COALESCE(artwork.removed_at_ms, item.removed_at_ms, 0)) AS INTEGER) AS gone_at_ms
 FROM artwork
 JOIN item ON item.id = artwork.item_id
 WHERE artwork.source_sha256 IS NOT NULL
@@ -199,7 +199,7 @@ type ListArtworkSourceSha256sRow struct {
 	SourceSha256 []byte
 	IsLive       int64
 	IsListed     int64
-	GoneAt       int64
+	GoneAtMs     int64
 }
 
 // Every stored image, whether a live item shows it, whether one a library lists does, and when it last
@@ -221,7 +221,7 @@ func (q *Queries) ListArtworkSourceSha256s(ctx context.Context) ([]ListArtworkSo
 			&i.SourceSha256,
 			&i.IsLive,
 			&i.IsListed,
-			&i.GoneAt,
+			&i.GoneAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -243,7 +243,7 @@ SELECT ordering.sequence_id AS series_id, CAST((
   LEFT JOIN grp ON grp.id = position.grp_id
   WHERE position.ordering_id = ordering.id AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL
   )
   ORDER BY grp.number IS NULL, grp.number = 0, grp.number, position.sort_order
   LIMIT 1
@@ -291,25 +291,25 @@ SELECT work.id AS work_id, work.kind AS work_kind,
     JOIN sequence ON sequence.id = member.sequence_id AND sequence.kind = 'series'
     WHERE member.member_work = work.id LIMIT 1
   ), 0) AS INTEGER) AS series_id,
-  file.id AS file_id, file.size_bytes, own.modified_at,
+  file.id AS file_id, file.size_bytes, own.modified_at_ms,
   CAST(COALESCE((
     SELECT stale.id FROM artwork stale
-    WHERE stale.item_id = work.id AND stale.source = 'frame' AND stale.removed_at IS NULL
-      AND stale.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) || CAST(?1 AS TEXT)
-      AND stale.source_sha256 IS NULL AND stale.is_missing_at_source = 0 AND stale.refused_at < own.last_seen_at
+    WHERE stale.item_id = work.id AND stale.source = 'frame' AND stale.removed_at_ms IS NULL
+      AND stale.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at_ms) || CAST(?1 AS TEXT)
+      AND stale.source_sha256 IS NULL AND stale.is_missing_at_source = 0 AND stale.refused_at_ms < own.last_seen_at_ms
     LIMIT 1
   ), 0) AS INTEGER) AS stale_refusal_id,
   CAST(COALESCE((SELECT kept.probe_json FROM file_probe kept WHERE kept.file_id = file.id), '') AS TEXT)
     AS probe_json,
   CAST(COALESCE((
     SELECT 1 FROM artwork taken
-    WHERE taken.item_id = work.id AND taken.source = 'frame' AND taken.removed_at IS NULL
+    WHERE taken.item_id = work.id AND taken.source = 'frame' AND taken.removed_at_ms IS NULL
       AND taken.source_sha256 IS NOT NULL
-      AND (taken.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at)
-        OR taken.source_ref LIKE printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) || ';recipe=%')
-      AND CASE WHEN taken.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) THEN 1
+      AND (taken.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at_ms)
+        OR taken.source_ref LIKE printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at_ms) || ';recipe=%')
+      AND CASE WHEN taken.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at_ms) THEN 1
         ELSE CAST(substr(taken.source_ref,
-          length(printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at)) + 9) AS INTEGER)
+          length(printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at_ms)) + 9) AS INTEGER)
         END < CAST(?2 AS INTEGER)
     LIMIT 1
   ), 0) AS INTEGER) AS has_older_recipes_still
@@ -321,16 +321,16 @@ JOIN place AS own ON own.id = (
   CROSS JOIN file_place AS live_place ON live_place.file_id = file_filing.file_id
   CROSS JOIN place AS live ON live.id = live_place.place_id
   CROSS JOIN file AS live_file ON live_file.id = live.file_id
-  WHERE version.work_id = work.id AND version.removed_at IS NULL AND live.removed_at IS NULL
+  WHERE version.work_id = work.id AND version.removed_at_ms IS NULL AND live.removed_at_ms IS NULL
     AND live_file.payload_hash IS NOT NULL
   ORDER BY live.path LIMIT 1
 )
 CROSS JOIN file ON file.id = own.file_id
-WHERE item.filing_library_id = ?3 AND item.removed_at IS NULL
+WHERE item.filing_library_id = ?3 AND item.removed_at_ms IS NULL
   AND work.kind IN ('movie', 'episode', 'other')
   AND NOT EXISTS (
     SELECT 1 FROM artwork shown
-    WHERE shown.item_id = work.id AND shown.removed_at IS NULL AND shown.source_sha256 IS NOT NULL
+    WHERE shown.item_id = work.id AND shown.removed_at_ms IS NULL AND shown.source_sha256 IS NOT NULL
       AND shown.source != 'frame'
       AND ((work.kind = 'movie' AND shown.kind IN ('poster', 'backdrop'))
         OR (work.kind = 'episode' AND shown.kind = 'still')
@@ -338,9 +338,9 @@ WHERE item.filing_library_id = ?3 AND item.removed_at IS NULL
   )
   AND NOT EXISTS (
     SELECT 1 FROM artwork held
-    WHERE held.item_id = work.id AND held.source = 'frame' AND held.removed_at IS NULL
-      AND held.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) || CAST(?1 AS TEXT)
-      AND (held.source_sha256 IS NOT NULL OR held.is_missing_at_source = 1 OR held.refused_at >= own.last_seen_at)
+    WHERE held.item_id = work.id AND held.source = 'frame' AND held.removed_at_ms IS NULL
+      AND held.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at_ms) || CAST(?1 AS TEXT)
+      AND (held.source_sha256 IS NOT NULL OR held.is_missing_at_source = 1 OR held.refused_at_ms >= own.last_seen_at_ms)
   )
   AND (
     work.kind = 'other'
@@ -380,7 +380,7 @@ type ListFrameStillCandidatesRow struct {
 	SeriesID             int64
 	FileID               int64
 	SizeBytes            *int64
-	ModifiedAt           *int64
+	ModifiedAtMs         *int64
 	StaleRefusalID       int64
 	ProbeJSON            string
 	HasOlderRecipesStill int64
@@ -416,7 +416,7 @@ func (q *Queries) ListFrameStillCandidates(ctx context.Context, arg ListFrameSti
 			&i.SeriesID,
 			&i.FileID,
 			&i.SizeBytes,
-			&i.ModifiedAt,
+			&i.ModifiedAtMs,
 			&i.StaleRefusalID,
 			&i.ProbeJSON,
 			&i.HasOlderRecipesStill,
@@ -437,14 +437,14 @@ func (q *Queries) ListFrameStillCandidates(ctx context.Context, arg ListFrameSti
 const listItemsDueRecheck = `-- name: ListItemsDueRecheck :many
 SELECT DISTINCT artwork.item_id
 FROM artwork
-JOIN item ON item.id = artwork.item_id AND item.removed_at IS NULL
-WHERE artwork.source = ?1 AND artwork.removed_at IS NULL AND artwork.source_sha256 IS NULL
-  AND artwork.is_missing_at_source = 1 AND artwork.refused_at <= ?2
+JOIN item ON item.id = artwork.item_id AND item.removed_at_ms IS NULL
+WHERE artwork.source = ?1 AND artwork.removed_at_ms IS NULL AND artwork.source_sha256 IS NULL
+  AND artwork.is_missing_at_source = 1 AND artwork.refused_at_ms <= ?2
   AND NOT EXISTS (
     SELECT 1 FROM artwork earlier
     WHERE earlier.item_id = artwork.item_id AND earlier.kind = artwork.kind
       AND earlier.grp_id IS artwork.grp_id AND earlier.source = artwork.source
-      AND earlier.source_ref = artwork.source_ref AND earlier.source_sha256 IS NULL AND earlier.removed_at IS NOT NULL
+      AND earlier.source_ref = artwork.source_ref AND earlier.source_sha256 IS NULL AND earlier.removed_at_ms IS NOT NULL
   )
 ORDER BY artwork.item_id
 `
@@ -485,7 +485,7 @@ const listItemsWithLiveUnchosenLocalArtwork = `-- name: ListItemsWithLiveUnchose
 SELECT DISTINCT artwork.item_id
 FROM item
 JOIN artwork ON artwork.item_id = item.id
-WHERE item.filing_library_id = ?1 AND artwork.source = 'local' AND artwork.removed_at IS NULL
+WHERE item.filing_library_id = ?1 AND artwork.source = 'local' AND artwork.removed_at_ms IS NULL
   AND artwork.is_chosen = 0
 ORDER BY artwork.item_id
 `
@@ -518,16 +518,16 @@ func (q *Queries) ListItemsWithLiveUnchosenLocalArtwork(ctx context.Context, lib
 const listLiveArtwork = `-- name: ListLiveArtwork :many
 
 SELECT artwork.id, artwork.kind, grp.number AS group_number, artwork.source, artwork.source_ref, artwork.source_sha256,
-  artwork.is_chosen, artwork.refused_at, artwork.is_missing_at_source,
+  artwork.is_chosen, artwork.refused_at_ms, artwork.is_missing_at_source,
   CAST(artwork.is_missing_at_source = 1 AND artwork.source_sha256 IS NULL AND NOT EXISTS (
     SELECT 1 FROM artwork earlier
     WHERE earlier.item_id = artwork.item_id AND earlier.kind = artwork.kind
       AND earlier.grp_id IS artwork.grp_id AND earlier.source = artwork.source
-      AND earlier.source_ref = artwork.source_ref AND earlier.source_sha256 IS NULL AND earlier.removed_at IS NOT NULL
+      AND earlier.source_ref = artwork.source_ref AND earlier.source_sha256 IS NULL AND earlier.removed_at_ms IS NOT NULL
   ) AS INTEGER) AS is_recheck_owed
 FROM artwork
 LEFT JOIN grp ON grp.id = artwork.grp_id
-WHERE artwork.item_id = ?1 AND artwork.removed_at IS NULL
+WHERE artwork.item_id = ?1 AND artwork.removed_at_ms IS NULL
 ORDER BY artwork.kind, artwork.is_chosen DESC, artwork.id DESC
 `
 
@@ -539,7 +539,7 @@ type ListLiveArtworkRow struct {
 	SourceRef         *string
 	SourceSha256      []byte
 	IsChosen          int64
-	RefusedAt         *int64
+	RefusedAtMs       *int64
 	IsMissingAtSource int64
 	IsRecheckOwed     int64
 }
@@ -567,7 +567,7 @@ func (q *Queries) ListLiveArtwork(ctx context.Context, itemID int64) ([]ListLive
 			&i.SourceRef,
 			&i.SourceSha256,
 			&i.IsChosen,
-			&i.RefusedAt,
+			&i.RefusedAtMs,
 			&i.IsMissingAtSource,
 			&i.IsRecheckOwed,
 		); err != nil {
@@ -591,7 +591,7 @@ JOIN grp ON grp.id = artwork.grp_id
 JOIN item ON item.id = artwork.item_id
 LEFT JOIN library ON library.id = item.filing_library_id
 WHERE artwork.item_id = ?1 AND artwork.kind = 'poster'
-  AND artwork.removed_at IS NULL AND artwork.source_sha256 IS NOT NULL
+  AND artwork.removed_at_ms IS NULL AND artwork.source_sha256 IS NOT NULL
 ORDER BY grp.number, artwork.is_chosen DESC,
   (artwork.source = 'local') = (COALESCE(library.metadata_source, '') != 'tmdb') DESC, artwork.id DESC
 `
@@ -633,7 +633,7 @@ FROM artwork
 JOIN item ON item.id = artwork.item_id
 LEFT JOIN library ON library.id = item.filing_library_id
 WHERE artwork.item_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
-  AND artwork.kind = ?2 AND artwork.grp_id IS NULL AND artwork.removed_at IS NULL
+  AND artwork.kind = ?2 AND artwork.grp_id IS NULL AND artwork.removed_at_ms IS NULL
   AND artwork.source_sha256 IS NOT NULL
 ORDER BY artwork.item_id, artwork.source = 'frame', artwork.is_chosen DESC,
   (artwork.source = 'local') = (COALESCE(library.metadata_source, '') != 'tmdb') DESC, artwork.id DESC
@@ -690,16 +690,16 @@ func (q *Queries) MarkArtworkChosen(ctx context.Context, id int64) error {
 }
 
 const retireArtworkNotFound = `-- name: RetireArtworkNotFound :exec
-UPDATE artwork SET removed_at = ?1
-WHERE item_id = ?2 AND source = ?3 AND is_chosen = 0 AND removed_at IS NULL
+UPDATE artwork SET removed_at_ms = ?1
+WHERE item_id = ?2 AND source = ?3 AND is_chosen = 0 AND removed_at_ms IS NULL
   AND (source_ref IS NULL OR source_ref NOT IN (SELECT value FROM json_each(CAST(?4 AS TEXT))))
 `
 
 type RetireArtworkNotFoundParams struct {
-	RemovedAt *int64
-	ItemID    int64
-	Source    string
-	FoundRefs string
+	RemovedAtMs *int64
+	ItemID      int64
+	Source      string
+	FoundRefs   string
 }
 
 // An item's images from one source that the source no longer offers: an image beside the media
@@ -707,7 +707,7 @@ type RetireArtworkNotFoundParams struct {
 // lacks after a rematch, D223 section 9. A person's choice stays. The refs kept are a JSON array.
 func (q *Queries) RetireArtworkNotFound(ctx context.Context, arg RetireArtworkNotFoundParams) error {
 	_, err := q.db.ExecContext(ctx, retireArtworkNotFound,
-		arg.RemovedAt,
+		arg.RemovedAtMs,
 		arg.ItemID,
 		arg.Source,
 		arg.FoundRefs,
@@ -716,13 +716,13 @@ func (q *Queries) RetireArtworkNotFound(ctx context.Context, arg RetireArtworkNo
 }
 
 const retireArtworkOfLostImage = `-- name: RetireArtworkOfLostImage :many
-UPDATE artwork SET removed_at = ?1
-WHERE removed_at IS NULL AND source_sha256 = ?2
+UPDATE artwork SET removed_at_ms = ?1
+WHERE removed_at_ms IS NULL AND source_sha256 = ?2
 RETURNING item_id
 `
 
 type RetireArtworkOfLostImageParams struct {
-	RemovedAt    *int64
+	RemovedAtMs  *int64
 	SourceSha256 []byte
 }
 
@@ -731,7 +731,7 @@ type RetireArtworkOfLostImageParams struct {
 // (D510 section 1). A person's choice is retired too, and kept on its record for the image stored
 // again to take over (TakeOverLostChoice).
 func (q *Queries) RetireArtworkOfLostImage(ctx context.Context, arg RetireArtworkOfLostImageParams) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, retireArtworkOfLostImage, arg.RemovedAt, arg.SourceSha256)
+	rows, err := q.db.QueryContext(ctx, retireArtworkOfLostImage, arg.RemovedAtMs, arg.SourceSha256)
 	if err != nil {
 		return nil, err
 	}
@@ -754,41 +754,41 @@ func (q *Queries) RetireArtworkOfLostImage(ctx context.Context, arg RetireArtwor
 }
 
 const retireArtworkRow = `-- name: RetireArtworkRow :exec
-UPDATE artwork SET removed_at = ?1 WHERE id = ?2 AND removed_at IS NULL
+UPDATE artwork SET removed_at_ms = ?1 WHERE id = ?2 AND removed_at_ms IS NULL
 `
 
 type RetireArtworkRowParams struct {
-	RemovedAt *int64
-	ID        int64
+	RemovedAtMs *int64
+	ID          int64
 }
 
 // An image beside the media that was refused, owed again once a scan has seen its file since
 // (a disk that was away and came back, G9).
 func (q *Queries) RetireArtworkRow(ctx context.Context, arg RetireArtworkRowParams) error {
-	_, err := q.db.ExecContext(ctx, retireArtworkRow, arg.RemovedAt, arg.ID)
+	_, err := q.db.ExecContext(ctx, retireArtworkRow, arg.RemovedAtMs, arg.ID)
 	return err
 }
 
 const retireFrameStillsOfFile = `-- name: RetireFrameStillsOfFile :execrows
-UPDATE artwork SET removed_at = ?1
+UPDATE artwork SET removed_at_ms = ?1
 WHERE item_id IN (
     SELECT version.work_id FROM file_filing JOIN version ON version.id = file_filing.version_id
     WHERE file_filing.file_id = ?2
   )
-  AND source = 'frame' AND removed_at IS NULL AND is_chosen = 0
+  AND source = 'frame' AND removed_at_ms IS NULL AND is_chosen = 0
   AND source_ref GLOB 'file:' || CAST(?2 AS INTEGER) || ':*'
 `
 
 type RetireFrameStillsOfFileParams struct {
-	RemovedAt *int64
-	FileID    int64
+	RemovedAtMs *int64
+	FileID      int64
 }
 
 // The frame stills taken from a file, retired once the facts of its probe they were taken by changed:
 // the next pass takes one again where it is still wanted (D362, D392 section 3). A person's choice
 // stays.
 func (q *Queries) RetireFrameStillsOfFile(ctx context.Context, arg RetireFrameStillsOfFileParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, retireFrameStillsOfFile, arg.RemovedAt, arg.FileID)
+	result, err := q.db.ExecContext(ctx, retireFrameStillsOfFile, arg.RemovedAtMs, arg.FileID)
 	if err != nil {
 		return 0, err
 	}
@@ -796,20 +796,20 @@ func (q *Queries) RetireFrameStillsOfFile(ctx context.Context, arg RetireFrameSt
 }
 
 const retireMadeArtwork = `-- name: RetireMadeArtwork :execrows
-UPDATE artwork SET removed_at = ?1
-WHERE item_id = ?2 AND is_chosen = 0 AND removed_at IS NULL
+UPDATE artwork SET removed_at_ms = ?1
+WHERE item_id = ?2 AND is_chosen = 0 AND removed_at_ms IS NULL
 `
 
 type RetireMadeArtworkParams struct {
-	RemovedAt *int64
-	ItemID    int64
+	RemovedAtMs *int64
+	ItemID      int64
 }
 
 // An item's images, every source's, retired as never stored, so the pass that names each, or the
 // frame-still planning, fetches or makes it again: a rescan's that discards what was made (D535
 // section 6). A person's choice stays.
 func (q *Queries) RetireMadeArtwork(ctx context.Context, arg RetireMadeArtworkParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, retireMadeArtwork, arg.RemovedAt, arg.ItemID)
+	result, err := q.db.ExecContext(ctx, retireMadeArtwork, arg.RemovedAtMs, arg.ItemID)
 	if err != nil {
 		return 0, err
 	}
@@ -817,26 +817,26 @@ func (q *Queries) RetireMadeArtwork(ctx context.Context, arg RetireMadeArtworkPa
 }
 
 const retireReplacedArtwork = `-- name: RetireReplacedArtwork :exec
-UPDATE artwork SET removed_at = ?1
+UPDATE artwork SET removed_at_ms = ?1
 WHERE item_id = ?2 AND kind = ?3 AND grp_id IS ?4
   AND source = ?5
-  AND is_chosen = 0 AND removed_at IS NULL AND id != ?6
+  AND is_chosen = 0 AND removed_at_ms IS NULL AND id != ?6
 `
 
 type RetireReplacedArtworkParams struct {
-	RemovedAt *int64
-	ItemID    int64
-	Kind      string
-	GrpID     *int64
-	Source    string
-	KeepID    int64
+	RemovedAtMs *int64
+	ItemID      int64
+	Kind        string
+	GrpID       *int64
+	Source      string
+	KeepID      int64
 }
 
 // A provider's image replaced by a newer one of the same season, or of none; a person's choice is
 // never replaced this way.
 func (q *Queries) RetireReplacedArtwork(ctx context.Context, arg RetireReplacedArtworkParams) error {
 	_, err := q.db.ExecContext(ctx, retireReplacedArtwork,
-		arg.RemovedAt,
+		arg.RemovedAtMs,
 		arg.ItemID,
 		arg.Kind,
 		arg.GrpID,
@@ -847,19 +847,19 @@ func (q *Queries) RetireReplacedArtwork(ctx context.Context, arg RetireReplacedA
 }
 
 const retryItemArtwork = `-- name: RetryItemArtwork :exec
-UPDATE artwork SET removed_at = ?1
-WHERE item_id = ?2 AND source_sha256 IS NULL AND is_chosen = 0 AND removed_at IS NULL
+UPDATE artwork SET removed_at_ms = ?1
+WHERE item_id = ?2 AND source_sha256 IS NULL AND is_chosen = 0 AND removed_at_ms IS NULL
 `
 
 type RetryItemArtworkParams struct {
-	RemovedAt *int64
-	ItemID    int64
+	RemovedAtMs *int64
+	ItemID      int64
 }
 
 // A refresh that looks again: the item's images that were missing or refused are asked for once
 // more at its next pass, D213 sections 1 and 2.
 func (q *Queries) RetryItemArtwork(ctx context.Context, arg RetryItemArtworkParams) error {
-	_, err := q.db.ExecContext(ctx, retryItemArtwork, arg.RemovedAt, arg.ItemID)
+	_, err := q.db.ExecContext(ctx, retryItemArtwork, arg.RemovedAtMs, arg.ItemID)
 	return err
 }
 
@@ -867,11 +867,11 @@ const takeOverLostChoice = `-- name: TakeOverLostChoice :execrows
 UPDATE artwork SET is_chosen = 0
 WHERE artwork.item_id = ?1 AND artwork.kind = ?2 AND artwork.grp_id IS ?3
   AND artwork.source = ?4 AND artwork.source_ref = ?5
-  AND artwork.removed_at IS NOT NULL AND artwork.is_chosen = 1
+  AND artwork.removed_at_ms IS NOT NULL AND artwork.is_chosen = 1
   AND NOT EXISTS (
     SELECT 1 FROM artwork live
     WHERE live.item_id = artwork.item_id AND live.kind = artwork.kind AND live.is_chosen = 1
-      AND live.removed_at IS NULL
+      AND live.removed_at_ms IS NULL
   )
 `
 

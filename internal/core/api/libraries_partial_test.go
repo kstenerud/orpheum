@@ -21,7 +21,7 @@ func TestLibraries_ARootWhoseLastScanWasPartialIsListedAsPartial(t *testing.T) {
 	librarytest.LibraryOn(t, harness.database, 1,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
 	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at, is_last_scan_partial)
+		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, is_last_scan_partial)
 		 VALUES (1, '/m', 'complete', 5, 1)`)
 	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
 	if !strings.Contains(listed.body, `"rootPath":"/m","lastScanOutcome":"partial","lastScanAt":5`) {

@@ -103,7 +103,7 @@ func (browser *Browser) filmsReleased(ctx context.Context, isReversed bool) rele
 	entryOf := func(row sqlcgen.ListFilmsByReleasedRow) keyedEntry {
 		return keyedEntry{key: releasedKey(row.ReleasedOn), entry: Entry{
 			ID: row.ItemID, Kind: ListFilms, Name: ptr.ValueOrZero(row.Name), Year: ptr.ValueOrZero(row.Year),
-			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAt,
+			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAtMs,
 			IsGuessed: row.IsGuessed,
 		}}
 	}
@@ -135,7 +135,7 @@ func (browser *Browser) seriesReleased(ctx context.Context, isReversed bool) rel
 	entryOf := func(row sqlcgen.ListSeriesByReleasedRow) keyedEntry {
 		return keyedEntry{key: releasedKey(row.ReleasedOn), entry: Entry{
 			ID: row.ItemID, Kind: ListSeries, Name: ptr.ValueOrZero(row.Name), Year: ptr.ValueOrZero(row.Year),
-			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAt,
+			IdentificationState: ptr.ValueOrZero(row.IdentificationState), AddedAt: row.AddedAtMs,
 			IsGuessed: row.IsGuessed,
 		}}
 	}

@@ -168,7 +168,7 @@ func TestBackupInto_RefusesACopyThatFailsItsIntegrityCheck(t *testing.T) {
 	database := openMigrated(t)
 	for _, statement := range []string{
 		"PRAGMA ignore_check_constraints = 1",
-		"INSERT INTO user (name, role_id, created_at, admin_away) VALUES ('mallory', 1, 1, 'sometimes')",
+		"INSERT INTO user (name, role_id, created_at_ms, admin_away) VALUES ('mallory', 1, 1, 'sometimes')",
 		"PRAGMA ignore_check_constraints = 0",
 	} {
 		if _, err := database.writer.ExecContext(t.Context(), statement); err != nil {

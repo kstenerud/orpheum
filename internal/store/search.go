@@ -50,15 +50,15 @@ LEFT JOIN sequence ON sequence.id = item.id`
 	// their arguments: the index's query ?1, the reach ?2 and ?3, the limit ?4.
 	searchReached = `(CAST(?2 AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(?3 AS TEXT))))`
-	searchListedCondition = `item.removed_at IS NULL AND (
+	searchListedCondition = `item.removed_at_ms IS NULL AND (
   (work.id IS NOT NULL AND EXISTS (
     SELECT 1 FROM version CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE version.work_id = work.id AND version.removed_at IS NULL AND ` + searchReached + `))
+    WHERE version.work_id = work.id AND version.removed_at_ms IS NULL AND ` + searchReached + `))
   OR (sequence.id IS NOT NULL AND EXISTS (
     SELECT 1 FROM series_member
     CROSS JOIN version ON version.work_id = series_member.member_work
     CROSS JOIN version_library ON version_library.version_id = version.id
-    WHERE series_member.sequence_id = sequence.id AND version.removed_at IS NULL
+    WHERE series_member.sequence_id = sequence.id AND version.removed_at_ms IS NULL
       AND ` + searchReached + `)))`
 
 	searchWordsSQL = `SELECT ` + searchColumns + `
@@ -150,7 +150,7 @@ WHERE instr(item_text.search_alternates, ?1) > 0` + findTitlesListed + findPage
 	findPeopleJoins   = `
 JOIN person ON person.id = item_text.item_id
 JOIN item AS person_item ON person_item.id = person.id`
-	findPeopleCredited = ` AND person_item.removed_at IS NULL AND EXISTS (
+	findPeopleCredited = ` AND person_item.removed_at_ms IS NULL AND EXISTS (
   SELECT 1 FROM credit
   CROSS JOIN item ON item.id = credit.item_id
   LEFT JOIN work ON work.id = item.id

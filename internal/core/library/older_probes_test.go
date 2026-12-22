@@ -179,9 +179,9 @@ func TestReadAgainOlderProbes_TheLatestWatchedAreReadFirst(t *testing.T) {
 	}
 	last := unplayed[1]
 	storetest.ExecRaw(t, bench.database.Path(),
-		`INSERT INTO user (id, name, role_id, created_at) VALUES (901, 'watcher', 1, 1)`,
-		fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at,
-		position_read_at) VALUES (901, %d, 10, 1, 5, 5)`, last))
+		`INSERT INTO user (id, name, role_id, created_at_ms) VALUES (901, 'watcher', 1, 1)`,
+		fmt.Sprintf(`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at_ms,
+		position_read_at_ms) VALUES (901, %d, 10, 1, 5, 5)`, last))
 	if got := owing(); !slices.Equal(got, []int64{last, unplayed[0]}) {
 		t.Errorf("the files owing a probe after file %d was played are %v; want it first", last, got)
 	}

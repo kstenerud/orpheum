@@ -140,15 +140,15 @@ func (q *Queries) ForgetUnavailablePlacesAtOrUnder(ctx context.Context, arg Forg
 
 const listPlacesUnder = `-- name: ListPlacesUnder :many
 
-SELECT live.id, live.file_id, live.path, live.reported_path_raw, live.removed_at
+SELECT live.id, live.file_id, live.path, live.reported_path_raw, live.removed_at_ms
 FROM place AS live
-WHERE live.node_id = ?1 AND live.removed_at IS NULL
+WHERE live.node_id = ?1 AND live.removed_at_ms IS NULL
   AND (live.reported_path_raw = CAST(?2 AS BLOB)
     OR (live.reported_path_raw > CAST(?3 AS BLOB) AND live.reported_path_raw < CAST(?4 AS BLOB)))
 UNION ALL
-SELECT gone.id, gone.file_id, gone.path, gone.reported_path_raw, gone.removed_at
+SELECT gone.id, gone.file_id, gone.path, gone.reported_path_raw, gone.removed_at_ms
 FROM place AS gone
-WHERE gone.removed_at IS NOT NULL AND gone.node_id = ?1
+WHERE gone.removed_at_ms IS NOT NULL AND gone.node_id = ?1
   AND (gone.reported_path_raw = CAST(?2 AS BLOB)
     OR (gone.reported_path_raw > CAST(?3 AS BLOB) AND gone.reported_path_raw < CAST(?4 AS BLOB)))
 ORDER BY 4
@@ -166,7 +166,7 @@ type ListPlacesUnderRow struct {
 	FileID          *int64
 	Path            string
 	ReportedPathRaw []byte
-	RemovedAt       *int64
+	RemovedAtMs     *int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -195,7 +195,7 @@ func (q *Queries) ListPlacesUnder(ctx context.Context, arg ListPlacesUnderParams
 			&i.FileID,
 			&i.Path,
 			&i.ReportedPathRaw,
-			&i.RemovedAt,
+			&i.RemovedAtMs,
 		); err != nil {
 			return nil, err
 		}
@@ -256,18 +256,18 @@ func (q *Queries) ListRootMountsAtOrUnder(ctx context.Context, arg ListRootMount
 }
 
 const listRootsOfNodeWithRetired = `-- name: ListRootsOfNodeWithRetired :many
-SELECT library_root.library_id, library.name AS library_name, library_root.root_path,
-  CAST(library_root.retired_at IS NULL AND library.removed_at IS NULL AS INTEGER) AS is_live
+SELECT library_root.library_id, library.name AS library_name, library_root.node_path,
+  CAST(library_root.retired_at_ms IS NULL AND library.removed_at_ms IS NULL AS INTEGER) AS is_live
 FROM library_root
 JOIN library ON library.id = library_root.library_id
 WHERE library_root.node_id = ?1
-ORDER BY library_root.library_id, library_root.root_path
+ORDER BY library_root.library_id, library_root.node_path
 `
 
 type ListRootsOfNodeWithRetiredRow struct {
 	LibraryID   int64
 	LibraryName string
-	RootPath    string
+	NodePath    string
 	IsLive      int64
 }
 
@@ -285,7 +285,7 @@ func (q *Queries) ListRootsOfNodeWithRetired(ctx context.Context, nodeID int64) 
 		if err := rows.Scan(
 			&i.LibraryID,
 			&i.LibraryName,
-			&i.RootPath,
+			&i.NodePath,
 			&i.IsLive,
 		); err != nil {
 			return nil, err
@@ -302,8 +302,8 @@ func (q *Queries) ListRootsOfNodeWithRetired(ctx context.Context, nodeID int64) 
 }
 
 const moveLibraryRoot = `-- name: MoveLibraryRoot :execrows
-UPDATE library_root SET node_id = ?1, root_path = ?2
-WHERE library_id = ?3 AND node_id = ?4 AND root_path = ?5
+UPDATE library_root SET node_id = ?1, node_path = ?2
+WHERE library_id = ?3 AND node_id = ?4 AND node_path = ?5
 `
 
 type MoveLibraryRootParams struct {
@@ -331,7 +331,7 @@ func (q *Queries) MoveLibraryRoot(ctx context.Context, arg MoveLibraryRootParams
 
 const movePlace = `-- name: MovePlace :exec
 UPDATE place SET node_id = ?1, path = ?2, reported_path_raw = ?3,
-  is_unconfirmed = CASE WHEN CAST(?4 AS INTEGER) = 1 AND removed_at IS NULL THEN 1 ELSE is_unconfirmed END,
+  is_unconfirmed = CASE WHEN CAST(?4 AS INTEGER) = 1 AND removed_at_ms IS NULL THEN 1 ELSE is_unconfirmed END,
   filesystem_device = CASE WHEN CAST(?5 AS INTEGER) = 1 THEN NULL ELSE filesystem_device END,
   inode = CASE WHEN CAST(?5 AS INTEGER) = 1 THEN NULL ELSE inode END
 WHERE id = ?6

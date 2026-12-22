@@ -204,7 +204,7 @@ func tablesRewrittenByTheRescan() map[string]TableInADiscard {
 func tablesOutsideADiscard() map[string]TableInADiscard {
 	return map[string]TableInADiscard{
 		"device":                {OutsideADiscard, "", "an account's device", ""},
-		"device_reader_limit":   {OutsideADiscard, "", "an admin's limit (D240 §5)", ""},
+		"disk_reader_limit":     {OutsideADiscard, "", "an admin's limit (D240 §5)", ""},
 		"grant":                 {OutsideADiscard, "", "an account's grant (D154)", ""},
 		"invitation":            {OutsideADiscard, "", "an account's (D246 §2)", ""},
 		"invitation_link":       {OutsideADiscard, "", "an account's (D318)", ""},

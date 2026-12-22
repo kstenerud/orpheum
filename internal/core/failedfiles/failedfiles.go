@@ -234,7 +234,7 @@ func (lister *Lister) facts(ctx context.Context) ([]Row, error) {
 		if fact.FileID == nil {
 			continue
 		}
-		failedAt := time.UnixMilli(fact.FailedAt)
+		failedAt := time.UnixMilli(fact.FailedAtMs)
 		if last := len(rows) - 1; last >= 0 && rows[last].FileID == *fact.FileID && rows[last].What == What(fact.What) {
 			rows[last].Error, rows[last].LastAt = fact.Failure, failedAt
 			rows[last].Version = ptr.ValueOrZero(fact.FailedOnVersion)

@@ -55,19 +55,19 @@ func sayHello(t *testing.T, channel *httptest.Server, name, ffmpegSha256 string)
 // "<kind> failed" or "<kind> made".
 func givenUpAndMade(payload string) []string {
 	return []string{
-		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure, measured_at)
+		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure, measured_at_ms)
 			VALUES (` + payload + `, 1, 'stereo', 1, 'ffmpeg exited 1', 1)`,
 		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu,
-			true_peak_dbtp, measured_at) VALUES (` + payload + `, 2, 'stereo', 1, -23, 7, -1, 1)`,
-		`INSERT INTO video_timeline (payload_hash, video_stream_index, failure, made_at)
+			true_peak_dbtp, measured_at_ms) VALUES (` + payload + `, 2, 'stereo', 1, -23, 7, -1, 1)`,
+		`INSERT INTO video_timeline (payload_hash, video_stream_index, failure, made_at_ms)
 			VALUES (` + payload + `, 0, 'ffmpeg exited 1', 1)`,
-		`INSERT INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json, made_at, read_failure)
+		`INSERT INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json, made_at_ms, read_failure)
 			VALUES (` + payload + `, 1, '[0,2000]', 1, 'the read stopped')`,
-		`INSERT INTO repeat_measurement (payload_hash, version, outcome, failure, measured_at)
+		`INSERT INTO repeat_measurement (payload_hash, version, outcome, failure, measured_at_ms)
 			VALUES (` + payload + `, 1, 'failed', 'ffmpeg exited 1', 1)`,
-		`INSERT INTO repeat_measurement (payload_hash, version, outcome, measured_at)
+		`INSERT INTO repeat_measurement (payload_hash, version, outcome, measured_at_ms)
 			VALUES (` + payload + `, 2, 'none', 1)`,
-		`INSERT INTO subtitle_text (source_hash, stream_index, failure, made_at)
+		`INSERT INTO subtitle_text (source_hash, stream_index, failure, made_at_ms)
 			VALUES (` + payload + `, 3, 'ffmpeg exited 1', 1)`,
 	}
 }
@@ -116,8 +116,8 @@ func TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles(t *testing.T) 
 	storetest.ExecRaw(t, path,
 		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: nas, Path: "/m/a.mkv", PayloadHash: []byte{1}}),
 		rowstest.File(rowstest.FileSpec{ID: 21, NodeID: attic, Path: "/m/b.mkv", PayloadHash: []byte{2}}),
-		`INSERT INTO whole_file_hash (file_id, failure, hashed_at) VALUES (11, 'the read stopped', 1)`,
-		`INSERT INTO whole_file_hash (file_id, failure, hashed_at) VALUES (21, 'the read stopped', 1)`)
+		`INSERT INTO whole_file_hash (file_id, failure, hashed_at_ms) VALUES (11, 'the read stopped', 1)`,
+		`INSERT INTO whole_file_hash (file_id, failure, hashed_at_ms) VALUES (21, 'the read stopped', 1)`)
 	storetest.ExecRaw(t, path, givenUpAndMade("X'01'")...)
 	storetest.ExecRaw(t, path, givenUpAndMade("X'02'")...)
 	everything := keptOf(t, path, 21)

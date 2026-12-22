@@ -15,7 +15,7 @@ func TestSchema_ASortKeyIsOnePerItemInEachLocaleAndReadByIt(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	execRaw(t, database,
-		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (7, 'movie', 1, 'identified')",
+		"INSERT INTO item (id, kind, added_at_ms, identification_state) VALUES (7, 'movie', 1, 'identified')",
 		"INSERT INTO sort_key (item_id, locale, listing, collation_key) VALUES (7, 'en', 'movie', x'01')")
 	const second = "INSERT INTO sort_key (item_id, locale, listing, collation_key) VALUES (7, 'en', 'series', x'02')"
 	if _, err := database.writer.ExecContext(t.Context(), second); err == nil {
@@ -46,7 +46,7 @@ func TestSchema_TheTextIndexesAreRewrittenOnlyOnChange(t *testing.T) {
 	database := openMigrated(t)
 	ctx := t.Context()
 	execRaw(t, database,
-		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (7, 'movie', 1, 'identified')",
+		"INSERT INTO item (id, kind, added_at_ms, identification_state) VALUES (7, 'movie', 1, 'identified')",
 		"INSERT INTO item_text (item_id, language, is_original, name, search_alternates) "+
 			"VALUES (7, 'und', 1, 'The General', 'the general')")
 	found := fmt.Sprint(queryRows(t, database,
@@ -77,9 +77,9 @@ func TestSchema_EachPathsIndexServesIt(t *testing.T) {
 	database := openMigrated(t)
 	for query, index := range map[string]string{
 		"SELECT id FROM file WHERE payload_hash = x'00'": "file_payload",
-		"SELECT id FROM place WHERE node_id = 1 AND removed_at IS NULL " +
+		"SELECT id FROM place WHERE node_id = 1 AND removed_at_ms IS NULL " +
 			"AND reported_path_raw > x'2f6d2f' AND reported_path_raw < x'2f6d30'": "place_live_path",
-		"SELECT id FROM place WHERE filing = 'errored' AND removed_at IS NULL " +
+		"SELECT id FROM place WHERE read_outcome = 'errored' AND removed_at_ms IS NULL " +
 			"ORDER BY node_id, path": "place_errored",
 		"SELECT file_id FROM file_filing WHERE version_id = 1":        "file_filing_version",
 		"SELECT id FROM place WHERE file_id = 1":                      "place_file",
@@ -88,9 +88,9 @@ func TestSchema_EachPathsIndexServesIt(t *testing.T) {
 		"UPDATE version SET work_id = 2 WHERE work_id = 1":            "version_work",
 		"SELECT id FROM item WHERE identification_state = 'unidentified' AND followed_source = 'none' " +
 			"AND kind != 'episode' AND kind IN ('movie', 'extra', 'other')": "item_waiting",
-		"SELECT id FROM item WHERE identification_state = 'ambiguous' AND kind = 'series'":    "item_ambiguous",
-		"SELECT id FROM item WHERE identification_state = 'confirmed' AND removed_at IS NULL": "item_identification",
-		"SELECT id FROM item WHERE kind = 'movie' ORDER BY found_at DESC, found_file_modified_at DESC, id DESC " +
+		"SELECT id FROM item WHERE identification_state = 'ambiguous' AND kind = 'series'":       "item_ambiguous",
+		"SELECT id FROM item WHERE identification_state = 'confirmed' AND removed_at_ms IS NULL": "item_identification",
+		"SELECT id FROM item WHERE kind = 'movie' ORDER BY found_at_ms DESC, found_file_modified_at_ms DESC, id DESC " +
 			"LIMIT 10": "item_kind_found",
 		"SELECT id FROM item WHERE kind = 'series' ORDER BY released_on LIMIT 10": "item_kind_released",
 	} {
@@ -109,25 +109,25 @@ func TestSchema_RefusesRowsThatBreakTheirRules(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	execRaw(t, database,
-		"INSERT INTO item (id, kind, added_at, identification_state) "+
+		"INSERT INTO item (id, kind, added_at_ms, identification_state) "+
 			"VALUES (7, 'series', 1, 'unidentified'), (8, 'movie', 1, 'identified')")
 	for what, statement := range map[string]string{
 		"a title row on a collection item":  "INSERT INTO work (id, kind) VALUES (7, 'movie')",
 		"a title of a kind its item is not": "INSERT INTO work (id, kind) VALUES (8, 'episode')",
 		"a collection row on a title item": "INSERT INTO sequence (id, kind, created_by) " +
 			"VALUES (8, 'series', 'scanner')",
-		"an id with no source": "INSERT INTO item (kind, added_at, identification_state, followed_source_id) " +
+		"an id with no source": "INSERT INTO item (kind, added_at_ms, identification_state, followed_source_id) " +
 			"VALUES ('movie', 1, 'identified', '962')",
-		"a release date outside its year": "INSERT INTO item (kind, added_at, identification_state, year, " +
+		"a release date outside its year": "INSERT INTO item (kind, added_at_ms, identification_state, year, " +
 			"released_on) VALUES ('movie', 1, 'identified', 1999, 20000101)",
-		"a person with an identification": "INSERT INTO item (kind, added_at, identification_state) " +
+		"a person with an identification": "INSERT INTO item (kind, added_at_ms, identification_state) " +
 			"VALUES ('person', 1, 'identified')",
-		"a film with none": "INSERT INTO item (kind, added_at) VALUES ('movie', 1)",
+		"a film with none": "INSERT INTO item (kind, added_at_ms) VALUES ('movie', 1)",
 		"a library with no hours": "INSERT INTO library (name, kind, metadata_source, change_detection, " +
-			"is_writable, created_at) VALUES ('Films', 'movie', 'nfo', 'manual', 0, 1)",
+			"is_writable, created_at_ms) VALUES ('Films', 'movie', 'nfo', 'manual', 0, 1)",
 		"a library checked every 0 hours": "INSERT INTO library (name, kind, metadata_source, change_detection, " +
-			"check_every_hours, is_writable, created_at) VALUES ('Films', 'movie', 'nfo', 'interval', 0, 0, 1)",
-		"text in an integer column": "INSERT INTO item (kind, added_at, identification_state) " +
+			"check_every_hours, is_writable, created_at_ms) VALUES ('Films', 'movie', 'nfo', 'interval', 0, 0, 1)",
+		"text in an integer column": "INSERT INTO item (kind, added_at_ms, identification_state) " +
 			"VALUES ('movie', 'yesterday', 'identified')",
 	} {
 		if _, err := database.writer.ExecContext(t.Context(), statement); err == nil {
@@ -162,17 +162,18 @@ func TestSchema_TheSystemLibraryIsLeftOutOfVersionLibrary(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	execRaw(t, database,
-		"INSERT INTO node (id, name, enrolled_at) VALUES (1, 'nas', 1)",
+		"INSERT INTO node (id, name, enrolled_at_ms) VALUES (1, 'nas', 1)",
 		`INSERT INTO library (id, name, kind, metadata_source, change_detection, check_every_hours, is_writable,
-		  created_at) VALUES
+		  created_at_ms) VALUES
 		 (1, 'Clips', 'other', 'nfo', 'manual', 6, 0, 1), (2, 'System', 'other', 'nfo', 'manual', 6, 0, 1)`,
-		`INSERT INTO library_root (library_id, node_id, root_path) VALUES (1, 1, '/media'), (2, 1, '/own')`,
-		"INSERT INTO item (id, kind, identification_state, added_at) VALUES (20, 'other', 'identified', 1)",
-		"INSERT INTO item (id, kind, identification_state, added_at) VALUES (21, 'other', 'identified', 1)",
+		`INSERT INTO library_root (library_id, node_id, node_path) VALUES (1, 1, '/media'), (2, 1, '/own')`,
+		"INSERT INTO item (id, kind, identification_state, added_at_ms) VALUES (20, 'other', 'identified', 1)",
+		"INSERT INTO item (id, kind, identification_state, added_at_ms) VALUES (21, 'other', 'identified', 1)",
 		"INSERT INTO work (id, kind) VALUES (20, 'other'), (21, 'other')",
-		"INSERT INTO version (id, work_id, created_at) VALUES (30, 20, 1), (31, 21, 1)",
+		"INSERT INTO version (id, work_id, created_at_ms) VALUES (30, 20, 1), (31, 21, 1)",
 		"INSERT INTO file (id) VALUES (10), (11)",
-		`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, filing, first_seen_at, last_seen_at) VALUES
+		`INSERT INTO place (id, file_id, node_id, path, reported_path_raw, read_outcome, first_seen_at_ms,
+			last_seen_at_ms) VALUES
 		 (10, 10, 1, '/media/a.mkv', CAST('/media/a.mkv' AS BLOB), 'read', 1, 1),
 		 (11, 11, 1, '/own/b.mp4', CAST('/own/b.mp4' AS BLOB), 'read', 1, 1)`,
 		`INSERT INTO file_filing (file_id, library_kind, filing, version_id) VALUES

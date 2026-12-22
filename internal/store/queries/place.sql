@@ -3,16 +3,16 @@
 -- (D328). Only internal/core/library's availability.go writes them.
 
 -- name: MarkPlaceUnavailable :exec
--- A place found unavailable for cause: from now, unless it already was, when it keeps its since and
+-- A place found unavailable for cause: from now, unless it already was, when it keeps its unavailable_since_at_ms and
 -- takes the latest cause.
-INSERT INTO unavailable_place (node_id, path, root_path, since, cause)
+INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
 VALUES (sqlc.arg(node_id), sqlc.arg(path), sqlc.arg(root_path), sqlc.arg(now), sqlc.arg(cause))
 ON CONFLICT (node_id, path) DO UPDATE SET cause = excluded.cause
 -- Only when it changes something (D303, DL9).
 WHERE unavailable_place.cause IS NOT excluded.cause;
 
 -- name: GetUnavailablePlaceSince :one
-SELECT since FROM unavailable_place WHERE node_id = sqlc.arg(node_id) AND path = sqlc.arg(path);
+SELECT unavailable_since_at_ms FROM unavailable_place WHERE node_id = sqlc.arg(node_id) AND path = sqlc.arg(path);
 
 -- name: ClearUnavailablePlace :execrows
 -- A place a scan read, or found its disk where it was: it is available again.
@@ -40,18 +40,18 @@ DELETE FROM unavailable_place WHERE node_id = sqlc.arg(node_id) AND root_path = 
 -- name: ListUnavailablePlacesOfNode :many
 -- A node's places that cannot be read now, and since when: what a file under one is not there to read
 -- for (D328 section 1).
-SELECT path, root_path, since FROM unavailable_place WHERE node_id = sqlc.arg(node_id) ORDER BY path;
+SELECT path, root_path, unavailable_since_at_ms FROM unavailable_place WHERE node_id = sqlc.arg(node_id) ORDER BY path;
 
 -- name: ListUnavailablePlaces :many
 -- Every place of a live library's root that cannot be read now, with why and its root's last scan:
 -- what the sweep asks its node of, and scans again until one reads it (D233 section 10, D327
 -- section 3).
 SELECT DISTINCT unavailable_place.node_id, unavailable_place.path, unavailable_place.root_path, unavailable_place.cause,
-  CAST(coalesce(root_state.last_scan_at, 0) AS INTEGER) AS last_scan_at
+  CAST(coalesce(root_state.last_scan_at_ms, 0) AS INTEGER) AS last_scan_at_ms
 FROM unavailable_place
 JOIN library_root ON library_root.node_id = unavailable_place.node_id
-  AND library_root.root_path = unavailable_place.root_path AND library_root.retired_at IS NULL
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
+  AND library_root.node_path = unavailable_place.root_path AND library_root.retired_at_ms IS NULL
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
 LEFT JOIN root_state ON root_state.node_id = unavailable_place.node_id
   AND root_state.root_path = unavailable_place.root_path
 ORDER BY unavailable_place.node_id, unavailable_place.path;
@@ -61,10 +61,10 @@ ORDER BY unavailable_place.node_id, unavailable_place.path;
 -- since when: what the System page says is offline until an admin retires it or it comes back (D41,
 -- D231 section 7). A place whose path is its root's is the root; any other, a disk inside it.
 SELECT library.id AS library_id, library.name AS library_name, node.name AS node_name,
-  unavailable_place.root_path, unavailable_place.path, unavailable_place.since
+  unavailable_place.root_path, unavailable_place.path, unavailable_place.unavailable_since_at_ms
 FROM unavailable_place
 JOIN library_root ON library_root.node_id = unavailable_place.node_id
-  AND library_root.root_path = unavailable_place.root_path AND library_root.retired_at IS NULL
-JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
-JOIN node ON node.id = unavailable_place.node_id AND node.removed_at IS NULL
-ORDER BY unavailable_place.since, library.id, unavailable_place.path;
+  AND library_root.node_path = unavailable_place.root_path AND library_root.retired_at_ms IS NULL
+JOIN library ON library.id = library_root.library_id AND library.removed_at_ms IS NULL
+JOIN node ON node.id = unavailable_place.node_id AND node.removed_at_ms IS NULL
+ORDER BY unavailable_place.unavailable_since_at_ms, library.id, unavailable_place.path;

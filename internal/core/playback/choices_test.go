@@ -33,7 +33,7 @@ func TestKeepSubtitleOffset_RefusesAFileItsTransactionRemoved(t *testing.T) {
 	const fileID, offsetMs = 2, 500
 	removedAt := int64(2)
 	err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
-		removal := sqlcgen.TombstoneFileParams{RemovedAt: &removedAt, ID: fileID}
+		removal := sqlcgen.TombstoneFileParams{RemovedAtMs: &removedAt, ID: fileID}
 		if err := queries.TombstoneFile(t.Context(), removal); err != nil {
 			return err
 		}

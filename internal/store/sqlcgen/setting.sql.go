@@ -31,7 +31,7 @@ func (q *Queries) DeleteSetting(ctx context.Context, key string) error {
 }
 
 const getSetting = `-- name: GetSetting :one
-SELECT key, value_json, set_by_user_id, set_at, is_modified, revision
+SELECT key, value_json, set_by_user_id, set_at_ms, is_modified, revision
 FROM setting
 WHERE key = ?
 `
@@ -43,7 +43,7 @@ func (q *Queries) GetSetting(ctx context.Context, key string) (Setting, error) {
 		&i.Key,
 		&i.ValueJSON,
 		&i.SetByUserID,
-		&i.SetAt,
+		&i.SetAtMs,
 		&i.IsModified,
 		&i.Revision,
 	)
@@ -51,7 +51,7 @@ func (q *Queries) GetSetting(ctx context.Context, key string) (Setting, error) {
 }
 
 const insertSettingIfMissing = `-- name: InsertSettingIfMissing :exec
-INSERT INTO setting (key, value_json, set_by_user_id, set_at)
+INSERT INTO setting (key, value_json, set_by_user_id, set_at_ms)
 VALUES (?1, ?2, NULL, ?3)
 ON CONFLICT (key) DO NOTHING
 `
@@ -59,17 +59,17 @@ ON CONFLICT (key) DO NOTHING
 type InsertSettingIfMissingParams struct {
 	Key       string
 	ValueJSON string
-	SetAt     int64
+	SetAtMs   int64
 }
 
 func (q *Queries) InsertSettingIfMissing(ctx context.Context, arg InsertSettingIfMissingParams) error {
-	_, err := q.db.ExecContext(ctx, insertSettingIfMissing, arg.Key, arg.ValueJSON, arg.SetAt)
+	_, err := q.db.ExecContext(ctx, insertSettingIfMissing, arg.Key, arg.ValueJSON, arg.SetAtMs)
 	return err
 }
 
 const listSettings = `-- name: ListSettings :many
 
-SELECT key, value_json, set_by_user_id, set_at, is_modified, revision
+SELECT key, value_json, set_by_user_id, set_at_ms, is_modified, revision
 FROM setting
 ORDER BY key
 `
@@ -90,7 +90,7 @@ func (q *Queries) ListSettings(ctx context.Context) ([]Setting, error) {
 			&i.Key,
 			&i.ValueJSON,
 			&i.SetByUserID,
-			&i.SetAt,
+			&i.SetAtMs,
 			&i.IsModified,
 			&i.Revision,
 		); err != nil {
@@ -108,19 +108,19 @@ func (q *Queries) ListSettings(ctx context.Context) ([]Setting, error) {
 }
 
 const updateUnmodifiedSetting = `-- name: UpdateUnmodifiedSetting :execrows
-UPDATE setting SET revision = revision + 1, value_json = ?1, set_at = ?2
+UPDATE setting SET revision = revision + 1, value_json = ?1, set_at_ms = ?2
 WHERE key = ?3 AND is_modified = 0 AND value_json != ?1
 `
 
 type UpdateUnmodifiedSettingParams struct {
 	ValueJSON string
-	SetAt     int64
+	SetAtMs   int64
 	Key       string
 }
 
 // Moves a setting nobody changed to a release's new starting value; a changed one is left alone.
 func (q *Queries) UpdateUnmodifiedSetting(ctx context.Context, arg UpdateUnmodifiedSettingParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, updateUnmodifiedSetting, arg.ValueJSON, arg.SetAt, arg.Key)
+	result, err := q.db.ExecContext(ctx, updateUnmodifiedSetting, arg.ValueJSON, arg.SetAtMs, arg.Key)
 	if err != nil {
 		return 0, err
 	}
@@ -128,20 +128,20 @@ func (q *Queries) UpdateUnmodifiedSetting(ctx context.Context, arg UpdateUnmodif
 }
 
 const upsertSetting = `-- name: UpsertSetting :exec
-INSERT INTO setting (key, value_json, set_by_user_id, set_at, is_modified)
+INSERT INTO setting (key, value_json, set_by_user_id, set_at_ms, is_modified)
 VALUES (?1, ?2, ?3, ?4, ?5)
 ON CONFLICT (key)
-DO UPDATE SET revision = setting.revision + 1, value_json = excluded.value_json, set_by_user_id = excluded.set_by_user_id, set_at = excluded.set_at,
+DO UPDATE SET revision = setting.revision + 1, value_json = excluded.value_json, set_by_user_id = excluded.set_by_user_id, set_at_ms = excluded.set_at_ms,
               is_modified = excluded.is_modified
-WHERE (setting.value_json, setting.set_by_user_id, setting.set_at, setting.is_modified)
-  IS NOT (excluded.value_json, excluded.set_by_user_id, excluded.set_at, excluded.is_modified)
+WHERE (setting.value_json, setting.set_by_user_id, setting.set_at_ms, setting.is_modified)
+  IS NOT (excluded.value_json, excluded.set_by_user_id, excluded.set_at_ms, excluded.is_modified)
 `
 
 type UpsertSettingParams struct {
 	Key         string
 	ValueJSON   string
 	SetByUserID *int64
-	SetAt       int64
+	SetAtMs     int64
 	IsModified  int64
 }
 
@@ -151,7 +151,7 @@ func (q *Queries) UpsertSetting(ctx context.Context, arg UpsertSettingParams) er
 		arg.Key,
 		arg.ValueJSON,
 		arg.SetByUserID,
-		arg.SetAt,
+		arg.SetAtMs,
 		arg.IsModified,
 	)
 	return err

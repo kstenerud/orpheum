@@ -91,7 +91,7 @@ func (service *Service) SetNetworkLimited(ctx context.Context, userID int64, net
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if isLimited {
 			return queries.MarkNetworkLimited(ctx, sqlcgen.MarkNetworkLimitedParams{
-				UserID: userID, Network: network, MarkedAt: service.clock.Now().UnixMilli(),
+				UserID: userID, Network: network, MarkedAtMs: service.clock.Now().UnixMilli(),
 			})
 		}
 		return queries.ForgetLimitedNetwork(ctx, sqlcgen.ForgetLimitedNetworkParams{UserID: userID, Network: network})

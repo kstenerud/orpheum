@@ -278,7 +278,7 @@ func (world *systemVideosWorld) scanSystemFolder(nodeID int64) {
 func (world *systemVideosWorld) requireMadeOnLocal() {
 	t := world.t
 	t.Helper()
-	systemLibrary := storetest.QueryRaw(t, world.database.Path(), "SELECT library.kind, library_root.root_path "+
+	systemLibrary := storetest.QueryRaw(t, world.database.Path(), "SELECT library.kind, library_root.node_path "+
 		"FROM system_library JOIN library ON library.id = system_library.library_id "+
 		"JOIN library_root ON library_root.library_id = library.id")
 	if !slices.Equal(systemLibrary, []string{"other|" + systemFolder}) {
@@ -403,7 +403,7 @@ func TestSystemVideos_ANodeGoneMovesTheLibraryToAnother(t *testing.T) {
 		t.Fatalf("the use after local went = %+v, %v; want it made again on other", state, err)
 	}
 	world.makeVideos(otherID, otherFolder)
-	roots := storetest.QueryRaw(t, world.database.Path(), "SELECT node_id, root_path FROM library_root "+
+	roots := storetest.QueryRaw(t, world.database.Path(), "SELECT node_id, node_path FROM library_root "+
 		"WHERE library_id = (SELECT library_id FROM system_library)")
 	if !slices.Equal(roots, []string{itoa(otherID) + "|" + otherFolder}) {
 		t.Errorf("the system library's folders = %v; want other's system folder alone", roots)

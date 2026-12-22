@@ -121,7 +121,7 @@ func (service *Service) IssueRegistrationInvitation(
 		// counts (D466 §2); a first registration's links stay live, each for its own life (D318 §1).
 		if isReset {
 			if revokeErr := queries.RevokeLiveGrantsOfUser(ctx, sqlcgen.RevokeLiveGrantsOfUserParams{
-				RevokedAt: new(now.UnixMilli()), UserID: &userID, Kind: grantKindIssuedSecret,
+				RevokedAtMs: new(now.UnixMilli()), UserID: &userID, Kind: grantKindIssuedSecret,
 				Scope: grantScopeRegister,
 			}); revokeErr != nil {
 				return revokeErr
@@ -129,7 +129,7 @@ func (service *Service) IssueRegistrationInvitation(
 		}
 		return queries.InsertGrant(ctx, sqlcgen.InsertGrantParams{
 			SecretSha256: tokenHash(made.Secret), Kind: grantKindIssuedSecret, UserID: &userID,
-			Scope: grantScopeRegister, IssuedAt: now.UnixMilli(), ExpiresAt: new(expires.UnixMilli()),
+			Scope: grantScopeRegister, IssuedAtMs: now.UnixMilli(), ExpiresAtMs: new(expires.UnixMilli()),
 			LocateHash: kept.locateHash, LinkSealed: kept.sealed,
 		})
 	})
@@ -170,7 +170,7 @@ func (service *Service) CancelRegistrationLinks(ctx context.Context, userID int6
 			return err
 		}
 		return queries.RevokeLiveGrantsOfUser(ctx, sqlcgen.RevokeLiveGrantsOfUserParams{
-			RevokedAt: &now, UserID: &userID, Kind: grantKindIssuedSecret, Scope: grantScopeRegister,
+			RevokedAtMs: &now, UserID: &userID, Kind: grantKindIssuedSecret, Scope: grantScopeRegister,
 		})
 	})
 	if err != nil {
@@ -217,7 +217,7 @@ func (service *Service) Register(
 		var revokeErr error
 		ended, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
 			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-				RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
+				RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID,
 			})
 		return revokeErr
 	})
@@ -287,7 +287,7 @@ func (service *Service) ChangePassword(
 		var revokeErr error
 		ended, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
 			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-				RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
+				RevokedAtMs: new(service.clock.Now().UnixMilli()), UserID: &userID,
 				KeepSecretSha256: tokenHash(keepToken),
 			})
 		return revokeErr
@@ -324,7 +324,7 @@ func (service *Service) spend(ctx context.Context, secret, scope string) (sqlcge
 		}
 		// Every other registration link of theirs ends with it, in the same write (D318 §2).
 		return queries.RevokeLiveGrantsOfUser(ctx, sqlcgen.RevokeLiveGrantsOfUserParams{
-			RevokedAt: &now, UserID: found.UserID, Kind: grantKindIssuedSecret, Scope: grantScopeRegister,
+			RevokedAtMs: &now, UserID: found.UserID, Kind: grantKindIssuedSecret, Scope: grantScopeRegister,
 		})
 	})
 	if errors.Is(err, store.ErrNotFound) {
@@ -430,7 +430,7 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 	now := service.clock.Now().UnixMilli()
 	var ended [][]byte
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		removed, err := queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAt: &now, ID: userID})
+		removed, err := queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAtMs: &now, ID: userID})
 		if err != nil {
 			return fmt.Errorf("remove user %d: %w", userID, err)
 		}
@@ -492,7 +492,7 @@ func deleteGrantsNotingSessionsEnded(
 	return func(ctx context.Context, userID *int64) error {
 		deleted, err := queries.DeleteGrantsOfRemovedUser(ctx, userID)
 		for _, each := range deleted {
-			if each.Kind == grantKindSession && each.RevokedAt == nil {
+			if each.Kind == grantKindSession && each.RevokedAtMs == nil {
 				*ended = append(*ended, each.SecretSha256)
 			}
 		}

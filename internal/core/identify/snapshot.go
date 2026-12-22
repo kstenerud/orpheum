@@ -124,7 +124,7 @@ func (filer *libraryFiler) loadSnapshot(ctx context.Context, libraryID int64) er
 	}
 	for _, response := range responses {
 		key := responseKey{response.ItemID, response.Provider, response.Part}
-		snap.responses[key], snap.fetchedAt[key] = response.BodyGzip, response.FetchedAt
+		snap.responses[key], snap.fetchedAt[key] = response.BodyGzip, response.FetchedAtMs
 	}
 	extras, err := filer.queries.ListLibraryExtraRelations(ctx, &libraryID)
 	if err != nil {
@@ -193,7 +193,7 @@ func (snap *snapshot) loadSeriesPlaces(ctx context.Context, queries *sqlcgen.Que
 		snap.seriesPlaces[place.SequenceID] = append(snap.seriesPlaces[place.SequenceID],
 			sqlcgen.ListSeriesEpisodePlacesRow{
 				WorkID: place.WorkID, GroupNumber: place.GroupNumber, NumberInGroup: place.NumberInGroup,
-				RemovedAt: place.RemovedAt,
+				RemovedAtMs: place.RemovedAtMs,
 			})
 	}
 	return nil
@@ -350,7 +350,7 @@ func (filer *libraryFiler) overrideIfAbsent(ctx context.Context, itemID int64, f
 		filer.snap.noteOverride(itemID, field, value)
 	}
 	override := sqlcgen.InsertOverrideIfAbsentParams{
-		ItemID: itemID, Field: field, OverrideValue: value, Origin: origin, SetAt: filer.nowMs,
+		ItemID: itemID, Field: field, OverrideValue: value, Origin: origin, SetAtMs: filer.nowMs,
 	}
 	return filer.queries.InsertOverrideIfAbsent(ctx, override) //nolint:wrapcheck // its callers say which field
 }
@@ -585,7 +585,7 @@ func (filer *libraryFiler) liveEpisodeSources(
 			filer.snap.episodeSources[row.SequenceID] = append(filer.snap.episodeSources[row.SequenceID],
 				sqlcgen.ListLiveSeriesEpisodeSourcesRow{
 					WorkID: row.WorkID, GroupNumber: row.GroupNumber, NumberInGroup: row.NumberInGroup,
-					FollowedSource: row.FollowedSource, AddedAt: row.AddedAt,
+					FollowedSource: row.FollowedSource, AddedAtMs: row.AddedAtMs,
 				})
 		}
 	}

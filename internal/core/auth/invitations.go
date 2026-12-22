@@ -76,7 +76,7 @@ func (service *Service) Invite(ctx context.Context, invitation NewInvitation) (i
 		}
 		var insertErr error
 		id, insertErr = queries.InsertInvitation(ctx, sqlcgen.InsertInvitationParams{
-			RoleID: role.ID, AdminNote: note, IssuedAt: now.UnixMilli(),
+			RoleID: role.ID, AdminNote: note, IssuedAtMs: now.UnixMilli(),
 		})
 		if insertErr != nil {
 			return 0, fmt.Errorf("record the invitation: %w", insertErr)
@@ -112,7 +112,7 @@ func (service *Service) issueInvitationLink(
 		}
 		if insertErr := queries.InsertGrant(ctx, sqlcgen.InsertGrantParams{
 			SecretSha256: tokenHash(made.Secret), Kind: grantKindIssuedSecret, Scope: grantScopeInvitation,
-			IssuedAt: now.UnixMilli(), ExpiresAt: new(expires.UnixMilli()),
+			IssuedAtMs: now.UnixMilli(), ExpiresAtMs: new(expires.UnixMilli()),
 			LocateHash: kept.locateHash, LinkSealed: kept.sealed,
 		}); insertErr != nil {
 			return fmt.Errorf("record the invitation's link: %w", insertErr)
@@ -153,7 +153,7 @@ func (service *Service) InvitationsBefore(
 ) ([]Invitation, error) {
 	now := new(service.clock.Now().UnixMilli())
 	rows, err := service.database.Read().ListInvitations(ctx, sqlcgen.ListInvitationsParams{
-		Now: now, BeforeIssuedAt: before.IssuedAt, BeforeID: before.ID, MaxRows: limit,
+		Now: now, BeforeIssuedAtMs: before.IssuedAt, BeforeID: before.ID, MaxRows: limit,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list invitations: %w", err)
@@ -165,11 +165,11 @@ func (service *Service) InvitationsBefore(
 	invitations := make([]Invitation, 0, len(rows))
 	for _, row := range rows {
 		invitation := Invitation{
-			ID: row.ID, Role: Role(row.RoleName), AdminNote: row.AdminNote, IssuedAt: time.UnixMilli(row.IssuedAt),
+			ID: row.ID, Role: Role(row.RoleName), AdminNote: row.AdminNote, IssuedAt: time.UnixMilli(row.IssuedAtMs),
 			LiveLinks: int(row.LiveLinks), Links: links[row.ID],
 		}
 		if row.LiveLinks > 0 {
-			invitation.ExpiresAt = time.UnixMilli(row.LastExpiresAt)
+			invitation.ExpiresAt = time.UnixMilli(row.LastExpiresAtMs)
 		}
 		invitations = append(invitations, invitation)
 	}
@@ -187,10 +187,11 @@ func (service *Service) liveInvitationLinks(ctx context.Context, now *int64) (ma
 	links := map[int64][]IssuedSecret{}
 	for _, row := range rows {
 		made, isOpen := service.openLink(row.SecretSha256, row.LinkSealed)
-		if !isOpen || row.ExpiresAt == nil {
+		if !isOpen || row.ExpiresAtMs == nil {
 			continue
 		}
-		links[row.InvitationID] = append(links[row.InvitationID], issuedSecretOf(made, time.UnixMilli(*row.ExpiresAt)))
+		links[row.InvitationID] = append(links[row.InvitationID], issuedSecretOf(made,
+			time.UnixMilli(*row.ExpiresAtMs)))
 	}
 	return links, nil
 }
@@ -210,7 +211,7 @@ func (service *Service) WithdrawInvitation(ctx context.Context, id int64) error 
 			return ErrInvitationUsed
 		}
 		if err = queries.RevokeInvitationLinks(ctx, sqlcgen.RevokeInvitationLinksParams{
-			RevokedAt: &now, InvitationID: id,
+			RevokedAtMs: &now, InvitationID: id,
 		}); err != nil {
 			return fmt.Errorf("withdraw invitation %d's links: %w", id, err)
 		}
@@ -316,7 +317,7 @@ func (service *Service) acceptInvitation(
 		var insertErr error
 		userID, insertErr = queries.InsertUser(ctx, sqlcgen.InsertUserParams{
 			Name: name, RoleID: invitation.RoleID, PasswordHash: hash, AdminNote: &invitation.AdminNote,
-			CreatedAt: now,
+			CreatedAtMs: now,
 		})
 		if insertErr != nil {
 			return fmt.Errorf("insert user %q: %w", name, insertErr)
@@ -375,12 +376,12 @@ func spendInvitation(ctx context.Context, queries *sqlcgen.Queries, spent spentL
 		return fmt.Errorf("spend the invitation: %w", err)
 	}
 	if err := queries.RevokeInvitationLinks(ctx, sqlcgen.RevokeInvitationLinksParams{
-		RevokedAt: &now, InvitationID: spent.invitationID,
+		RevokedAtMs: &now, InvitationID: spent.invitationID,
 	}); err != nil {
 		return fmt.Errorf("end the invitation's other links: %w", err)
 	}
 	return queries.MarkInvitationMade(ctx, sqlcgen.MarkInvitationMadeParams{
-		MadeUserID: &userID, MadeAt: &now, ID: spent.invitationID,
+		MadeUserID: &userID, MadeAtMs: &now, ID: spent.invitationID,
 	})
 }
 

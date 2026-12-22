@@ -718,7 +718,7 @@ func TestConfig_ListsAndDeletesOnlyUnusedRows(t *testing.T) {
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	storetest.ExecRaw(t, harness.databasePath,
-		"INSERT INTO setting (key, value_json, set_at) VALUES ('signin_falure_limit', '3', 1)")
+		"INSERT INTO setting (key, value_json, set_at_ms) VALUES ('signin_falure_limit', '3', 1)")
 	unused := harness.do(t, http.MethodGet, "/config/unused", admin, nil)
 	if unused.status != http.StatusOK ||
 		!strings.Contains(unused.body, `"unusedSettings":[{"key":"signin_falure_limit","value":3}]`) {

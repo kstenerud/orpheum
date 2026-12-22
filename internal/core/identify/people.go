@@ -292,7 +292,7 @@ func (filer *libraryFiler) personFor(ctx context.Context, source creditSource, c
 			return 0, fmt.Errorf("find the person %q: %w", credit.name, err)
 		}
 	}
-	personID, err := filer.queries.InsertItem(ctx, sqlcgen.InsertItemParams{Kind: "person", AddedAt: filer.nowMs})
+	personID, err := filer.queries.InsertItem(ctx, sqlcgen.InsertItemParams{Kind: "person", AddedAtMs: filer.nowMs})
 	if err != nil {
 		return 0, fmt.Errorf("add the person %q: %w", credit.name, err)
 	}

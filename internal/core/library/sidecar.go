@@ -50,7 +50,7 @@ func (batch *ingestBatch) recordSidecar(ctx context.Context, scan *scanState, si
 		}))
 	if err == nil {
 		err = batch.queries.UpdateSidecarPlace(ctx, sqlcgen.UpdateSidecarPlaceParams{
-			ModifiedAt: &sidecar.ModifiedAt, FilingReason: &reason, SeenAt: batch.nowMs, ID: existing.ID,
+			ModifiedAtMs: &sidecar.ModifiedAt, FilingReason: &reason, SeenAtMs: batch.nowMs, ID: existing.ID,
 		})
 		if err == nil {
 			err = batch.queries.UpdateSidecarFile(ctx, sqlcgen.UpdateSidecarFileParams{
@@ -72,7 +72,7 @@ func (batch *ingestBatch) recordSidecar(ctx context.Context, scan *scanState, si
 	if err == nil {
 		err = batch.queries.InsertPlace(ctx, sqlcgen.InsertPlaceParams{
 			FileID: id, NodeID: batch.nodeID, Path: located.text, ReportedPathRaw: located.reportedBytes,
-			ModifiedAt: &sidecar.ModifiedAt, Filing: FilingRead, FilingReason: &reason, SeenAt: batch.nowMs,
+			ModifiedAtMs: &sidecar.ModifiedAt, ReadOutcome: FilingRead, FilingReason: &reason, SeenAtMs: batch.nowMs,
 		})
 	}
 	if err != nil {
