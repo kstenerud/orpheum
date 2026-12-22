@@ -42142,5 +42142,12 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
    stays; `libraryOrder`, a person's libraries in order with how many at the top are favourites,
    stays. Names inside Go follow the same principle by [go.md](../standards/go.md) §3: the
    preferences package's `Used` is `TrackUsed`.
+6. **The names the wire instants slice left** (the owner, 2026-12-22): the address at home's time
+   is `learnedOrSetAtMs`; a recent log line's `time`, an RFC 3339 string, is `loggedAtMs`; a stall
+   report's `startAtBps`, the HLS playlist's bandwidth in bits per second, is `startBitRateKbps`,
+   divided by 1000; a probed file's `BitRateBps` is `bitRateKbps`. Each kept copy (gathered
+   diagnostics, stored reports, `probe_json`) is read once under its old name (D783 §7), so no
+   library is scanned again. The web client manifest's `size` stays: hosted loaders of every
+   version read it.
 
 **Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands; §3's axes land with it and its wire names with the wire words slice.
