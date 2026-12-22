@@ -276,9 +276,14 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   release): "I'd like a way to control the margin size on a TV. Right now the fire tv interface
   looks a little wonky with the big margins because the TV doesn't do any overscan shenanegans."
   The television's safe margins (D788) assume a set that overscans; the owner's Fire TV does not,
-  so the frame stands well in from the screen's edges. **To propose**: where the setting lives
-  (by device, as the dynamic range is), its steps (none up to today's margin), and how a person
-  sees the edge while choosing.
+  so the frame stands well in from the screen's edges. **The owner's direction** (2026-12-22): "We
+  could do something similar to what the Amazon fire tv does, and put it in the device submenu".
+  Fire TV's own display calibration draws arrows at the screen's four edges and corners over a
+  dark screen, says to press Up and Down until the arrows are wholly visible, and offers Cancel,
+  Reset and Accept. Ours would do the same for the app's margin, opened from the device's menu,
+  kept by device. **To propose with the build**: the steps (none up to today's margin, which
+  Reset restores), which menu is "the device submenu" today, and whether a cast receiver offers
+  it.
 
 ## After the closed beta
 
