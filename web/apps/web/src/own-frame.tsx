@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAccountRowsDrawn, type AccountRowDrawn } from "./account-menu.tsx";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
-import { ListedPageRow } from "./listed-page.tsx";
+import { AttentionPlace, ListedPageRow } from "./listed-page.tsx";
 import type { NavigationProps } from "./navigation-parts.tsx";
 import { accountRows, isListedByManage, type NavigationForm } from "./navigation-places.ts";
 import type { Route } from "./router.ts";
@@ -49,7 +49,11 @@ export function OwnFrame(props: {
   );
 }
 
-/** A row of the person's own in the list: a page, marked where it is shown, or what it does. */
+/**
+ * A row of the person's own in the list: a page, marked where it is shown, or what it does. Server, a
+ * phone's admin's, carries how many things need them, as Needs attention does in its list: You's
+ * badge on the tabs is Server's, and the list it opens said nothing of where (the owner, 2026-12-22).
+ */
 function OwnRow(props: {
   readonly drawn: AccountRowDrawn;
   readonly currentScreen: Route["screen"];
@@ -57,6 +61,9 @@ function OwnRow(props: {
   const { does, name } = props.drawn;
   if ("onChoose" in does) {
     return <ListedPageRow does={does} name={name} />;
+  }
+  if (props.drawn.row === "server") {
+    return <AttentionPlace route={does.to} name={name} isCurrent={false} />;
   }
   // The timing of sound is a page beneath This device.
   const shown = props.currentScreen === "sound-timing" ? "this-device" : props.currentScreen;

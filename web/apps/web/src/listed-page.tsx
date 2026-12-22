@@ -156,11 +156,11 @@ function MarkedPlace(
 }
 
 /**
- * Needs attention in Server's list, its first row: while things need the admin it carries how many
- * in a pill, and says so to a screen reader as Server's item on the rail does (the owner,
- * 2026-12-16). The count is the shell's (useAttentionCount).
+ * Needs attention in Server's list, its first row, and Server in a phone's You (own-frame.tsx): while
+ * things need the admin it carries how many in a pill, and says so to a screen reader as Server's
+ * item on the rail does (the owner, 2026-12-16). The count is the shell's (useAttentionCount).
  */
-function AttentionPlace(props: Omit<ListedPageTold, "isAdmins">): JSX.Element {
+export function AttentionPlace(props: Omit<ListedPageTold, "isAdmins">): JSX.Element {
   const { t } = useTranslation();
   const count = useAttentionCount(true);
   const said = count === 1 ? t("nav.attentionCountOne") : t("nav.attentionCount", { count });

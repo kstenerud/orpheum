@@ -165,6 +165,19 @@ describe("a phone's Attention (D722 §8)", () => {
     mounted.unmount();
   });
 
+  it("marks Server in You's list with how much needs the admin, where the tab's mark leads (staging, 2026-12-22)", async () => {
+    const mounted = await mount(
+      shellAt("/manage", three, {
+        isAdmin: true,
+        currentScreen: "manage",
+        attentionCount: twoThings,
+      }).tree,
+    );
+    const server = mounted.container.querySelector(".listed-pages__list a[href='/admin']");
+    expect(server?.querySelector(".listed-pages__pill--attention")?.textContent).toBe("2");
+    mounted.unmount();
+  });
+
   it("leaves You unmarked while nothing needs the admin, and for anyone else", async () => {
     const quiet = await mount(shellAt("/browse?library=1", three, { isAdmin: true }).tree);
     expect(tab(quiet, "You").querySelector(".navigation__badge")).toBeNull();
