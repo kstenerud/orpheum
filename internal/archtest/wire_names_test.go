@@ -24,8 +24,6 @@ const olderNameReason = "Older name:"
 // wireNamesLeftOut are the module's trees the naming gates leave out, each with why: a tree whose
 // JSON is another program's format keeps that program's names (naming.md §1).
 var wireNamesLeftOut = map[string]string{
-	publicPath: "the discovery's protocol, which the separately deployed Connect service shares; " +
-		"its names move with Connect's (D783 §4)",
 	modulePath + "/internal/core/providers": "the catalogues' and services' own formats " +
 		"(TMDB, Trakt, OpenSubtitles, …)",
 	modulePath + "/internal/node/probe": "ffprobe's output",
