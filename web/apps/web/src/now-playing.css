@@ -239,6 +239,12 @@
   border-radius: var(--radius-control);
 }
 
+/* A blank poster's mark alone: its "No poster" is wider than the bar's square, and was drawn clipped
+   (the owner, 2026-12-22). */
+.now-playing__thumb .poster__caption {
+  display: none;
+}
+
 .now-playing__words {
   display: grid;
   min-width: 0;
