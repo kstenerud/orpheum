@@ -42129,12 +42129,17 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
    S12's one unit per family stands: a family's siblings share the unit the family is worked in.
 3. **The sound range is `soundRangeMode`** (the owner, 2026-12-22: "soundRange sounds like it would be
    a number, not an enumeration"): the stored preference axes are `soundRangeMode` and
-   `castSoundRangeModes` from step 0125, and the wire, Go and TypeScript names follow in the wire
+   `castSoundRangeModes` from step 0125 (`castSoundRangeModeByDevice` from 0126, §5), and the wire, Go and TypeScript names follow in the wire
    words slice, the browser's kept Watch Together sound read once under its old key (D783 §5).
 4. **A name is understood without its context, above every rule of naming.md** (the owner,
    2026-12-22: "At the end of the day, this still needs to adhere to the oldest principle I'd set
    out: that names need to be understandable without having to dig out their context"). naming.md
    §0 states it; a name the mechanical rules produce that fails it is wrong, and each slice's names
    are read against it before they land.
+5. **The names read against §0 after step 0125** (the owner, 2026-12-22): `subtitleLanguage` stays,
+   an enumeration whose values are, but for off, the language codes; `castSoundRangeModes`, a mode
+   for each Cast device by its name, is `castSoundRangeModeByDevice` (step 0126); `subtitleStyle`
+   stays. Names inside Go follow the same principle by [go.md](../standards/go.md) §3: the
+   preferences package's `Used` is `TrackUsed`.
 
 **Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands; §3's axes land with it and its wire names with the wire words slice.

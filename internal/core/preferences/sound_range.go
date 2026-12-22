@@ -104,9 +104,9 @@ func (service *Service) setOnDevice(ctx context.Context, onDevice place, value a
 // device the core makes for one cast and removes as the cast ends (D465 §1), so a range kept as that
 // device's alone was gone at the next cast. Two Cast devices of one name share their range.
 
-// axisCastSoundRangeModes is a person's axis at the user scope: the range each Google Cast device they
+// axisCastSoundRangeModeByDevice is a person's axis at the user scope: the range each Google Cast device they
 // cast to was last left at, by the device's name as their sender's Cast menu showed it.
-const axisCastSoundRangeModes = "castSoundRangeModes"
+const axisCastSoundRangeModeByDevice = "castSoundRangeModeByDevice"
 
 // SetCastSoundRange keeps the range a person's guest receiver deviceID, the Google Cast device named
 // name, makes its sound at (SetSoundRange), and keeps it for their next cast to a Cast device of that
@@ -131,7 +131,7 @@ func (service *Service) SetCastSoundRange(
 		}
 		byName[name] = soundRange
 		return service.set(ctx, queries, replacing,
-			place{userID: userID, scope: scopeUser, axis: axisCastSoundRangeModes}, byName)
+			place{userID: userID, scope: scopeUser, axis: axisCastSoundRangeModeByDevice}, byName)
 	})
 	if err != nil {
 		return fmt.Errorf("keep the sound range of user %d's Cast device %d: %w", userID, deviceID, err)
@@ -171,7 +171,7 @@ func castSoundRanges(ctx context.Context, queries *sqlcgen.Queries, userID int64
 		return nil, fmt.Errorf("read user %d's preferences: %w", userID, err)
 	}
 	for _, preference := range personal {
-		if preference.Axis != axisCastSoundRangeModes {
+		if preference.Axis != axisCastSoundRangeModeByDevice {
 			continue
 		}
 		byName := map[string]SoundRange{}

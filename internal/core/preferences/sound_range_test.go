@@ -4,6 +4,7 @@ package preferences
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -114,5 +115,24 @@ func TestCastSoundRange_IsKeptByThePersonAndTheCastDevicesName(t *testing.T) {
 	err := service.SetCastSoundRange(t.Context(), alice, 16, "Kitchen TV", "loud")
 	if !errors.Is(err, ErrNoSoundRange) {
 		t.Errorf("an unknown range: %v; want ErrNoSoundRange", err)
+	}
+}
+
+// A range per Cast device is read from the axis migrations keep it under, so a range a person chose
+// before step 0126 renamed the axis starts their next cast to that device (D784 §5).
+func TestCastSoundRange_IsReadFromTheAxisStep0126Names(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	service := NewService(database, clocktest.NewFake(time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)))
+	alice := storetest.InsertUser(t, database, "alice", "admin")
+	storetest.ExecRaw(t, database.Path(), fmt.Sprintf(`INSERT INTO preference (user_id, scope, scope_id, axis,
+		value_json, set_at_ms) VALUES (%d, 'user', 0, 'castSoundRangeModeByDevice', '{"Living room TV":"night"}', 1)`,
+		alice))
+	if err := service.StartCastAtItsSoundRange(t.Context(), alice, 11, "Living room TV"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := service.SoundRangeOf(t.Context(), database.Read(), alice, 11)
+	if err != nil || got != SoundRangeNight {
+		t.Errorf("stored as castSoundRangeModeByDevice: the cast starts at %q, %v; want night", got, err)
 	}
 }

@@ -53,7 +53,13 @@ func TestMigrate_AnOldNamedPreferenceOrSettingReadsUnderItsNewNameByStep0125(t *
 		('togetherSnapSeeksBeyondSeconds', '45', 1, 1, 1),
 		('playLadderWaitMs', '1500', 1, 1, 1)`,
 	)
-	if err = database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+	var through []Step
+	for _, step := range steps {
+		if step.Version <= 125 {
+			through = append(through, step)
+		}
+	}
+	if err = database.migrate(t.Context(), through, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
 	preferences := queryRows(t, database, "SELECT axis, value_json FROM preference ORDER BY axis", 2)
