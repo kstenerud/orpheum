@@ -14,7 +14,6 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { isPhoneWidth } from "./phone-width.ts";
 import { resumes, routeHref } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
@@ -185,25 +184,32 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
     });
 
     /**
-     * The Play page's one ← (R41), once the film plays and a press has shown its controls: the
-     * page's own above the picture where they lie under it (a phone, R42, R44), else the overlay's
-     * over it (R51, R58). Each label of the ←s drawn, which is one.
+     * The Play page's one ← (R41), once the film plays and a press has shown its controls: in a
+     * window never the overlay's, which has its own in full screen alone (P4, D787), but the page's
+     * under the picture, the bar's (D766 §B9, D789). Each label of the ←s drawn, which is one: a way
+     * back parted from its film's poster and lines (D789, D793) is its ‹ link.
      */
     async function theOneBack(): Promise<HTMLAnchorElement | undefined> {
       await expect.poll(() => isDrawn("video")).toBe(true);
       await userEvent.keyboard("{ArrowUp}");
+      const backs = (): HTMLAnchorElement[] =>
+        drawnAll(".player-back").map(
+          (each) =>
+            (each.querySelector<HTMLAnchorElement>(".player-back__back") ??
+              each) as HTMLAnchorElement,
+        );
       await expect
-        .poll(() => drawnAll(".player-back").map((each) => each.getAttribute("aria-label")))
+        .poll(() => backs().map((each) => each.getAttribute("aria-label")))
         .toEqual(["Back to S2E3 Low Water"]);
-      const back = drawnAll<HTMLAnchorElement>(".player-back")[0];
-      expect(back?.closest(".player-overlay") === null).toBe(isPhoneWidth());
+      const back = backs()[0];
+      expect(back?.closest(".player-overlay")).toBeNull();
       return back;
     }
 
     // The owner, 2026-10-28: "When I play a video, there's no way to go directly back to the info
     // page", then: "it always leaves a trail that goes back to the info page before going any
     // further back". The Play page's way there is now its one ← alone, no trail (R41, D753 §2):
-    // the overlay's over the film where the overlay is drawn (R51), the page's on a phone (R42).
+    // in a window, the page's under the film (P4, D789).
     it("draws no trail, its one ← naming what plays' page, and goes there in its place", async () => {
       await page.viewport(width, height);
       walking = await mountApp(walkServices(episodeToPlay, "/play/230"));

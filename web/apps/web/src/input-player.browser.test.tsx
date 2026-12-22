@@ -403,22 +403,22 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     expect(document.activeElement).toBe(video);
   }
 
-  // D407 §3: Up and Down walk the rows, Up from the scrub bar to "‹ Film 3", which goes up. Focus
-  // starts on the scrub bar (D410).
+  // D407 §3, D792: Up from the scrub bar to the way back over it, which goes up; focus starts on it (D410).
   it("walks its rows by Up and Down, from the buttons to the scrub bar and up to the film's page", async () => {
     await onAFireTv(true);
     const backTen = document.querySelector<HTMLElement>('.player-overlay [aria-label="Back 10 s"]');
     const scrub = document.querySelector<HTMLElement>(".player-overlay .timeline__range");
     const upLink = document.querySelector<HTMLElement>(".player-overlay .player-overlay__up");
     expect(document.querySelector(".player-overlay .back-button")).toBeNull();
-    expect(upLink?.textContent).toBe("Film 3");
+    expect(upLink?.querySelector(".player-back__title")?.textContent).toBe("Film 3");
+    const isOnTheWayBack = (): boolean => upLink?.contains(document.activeElement) === true;
     await expect.poll(() => document.activeElement).toBe(scrub);
     await press("{ArrowDown}");
     expect(document.activeElement).toBe(backTen);
     await press("{ArrowUp}");
     expect(document.activeElement).toBe(scrub);
     await press("{ArrowUp}");
-    expect(document.activeElement).toBe(upLink);
+    expect(isOnTheWayBack()).toBe(true);
     await press("{ArrowDown}{ArrowDown}");
     expect(document.activeElement).toBe(backTen);
     await press("{ArrowUp}{ArrowUp}{Enter}");
@@ -444,15 +444,14 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
       await press("{ArrowRight}");
       walked.push(document.activeElement?.getAttribute("aria-label"));
     }
-    // The menus end at Full screen, which Right stays on: a television's chips are the top row's
-    // (D752 §14), and Cast's and Watch Together's signs are struck (D753).
+    // The menus end at the pill, then Full screen, which Right stays on (D792).
     expect(walked).toEqual([
       "Play",
       "Forward 10 s",
       "Sound",
       "Audio & subtitles",
       "Settings",
-      "Full screen",
+      "Playing and watching: On This device · Alone",
       "Full screen",
     ]);
     expect(document.activeElement).toBe(fullScreen);
@@ -466,7 +465,8 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
   it("walks up from the buttons row's end, Full screen, to the top row and back down to it, by the arrows alone", async () => {
     await onAFireTv(true);
     const named = (): string | null | undefined =>
-      document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+      document.activeElement?.getAttribute("aria-label") ??
+      document.activeElement?.querySelector(".player-back__title")?.textContent;
     await expect.poll(named).toBe("Where the film stands");
     await press("{ArrowDown}");
     for (let step = 0; step < 8; step += 1) {
@@ -478,11 +478,10 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
       await press(key);
       walked.push(named());
     }
-    // The straight run up keeps Full screen's place across (D775 §2), so it reaches the top row's
-    // control over it, the session chip at its end (D752 §14), not the row's first, its ← (R51).
+    // Up keeps Full screen's place (D775 §2) to the scrub bar, then the way back over it (D792).
     expect(walked).toEqual([
       "Where the film stands",
-      "Playing and watching: On This device · Alone",
+      "Film 3",
       "Where the film stands",
       "Full screen",
     ]);
@@ -647,12 +646,14 @@ describe("the Play page's trail, in a computer's browser (D367 §6–§8)", () =
     expect(drawnAll(".back-button")).toEqual([]);
     await press("{ArrowUp}");
     await expect.poll(() => isDrawn(".player-overlay .player-overlay__up")).toBe(true);
-    const upLink = document.querySelector<HTMLAnchorElement>(".player-overlay .player-overlay__up");
-    expect(drawnAll(".player-back")).toEqual([upLink]);
-    expect(upLink?.getAttribute("aria-label")).toBe("Back to Film 3");
-    expect(upLink?.getAttribute("href")).toBe("/titles/103");
+    const upLink = document.querySelector<HTMLElement>(".player-overlay .player-overlay__up");
+    // The bar's way back stays on the page under the stage (D637, D789); its ‹ goes back (D793).
+    expect(drawnAll(".film-player__stage .player-back")).toEqual([upLink]);
+    const back = upLink?.querySelector<HTMLAnchorElement>(".player-back__back");
+    expect(back?.getAttribute("aria-label")).toBe("Back to Film 3");
+    expect(back?.getAttribute("href")).toBe("/titles/103");
     await press("{ArrowDown}"); // By presses: script focus restarts no hide timer (D407 §6).
-    expect(await pressUntil("{ArrowLeft}", () => document.activeElement === upLink, 8)).toBe(true);
+    expect(await pressUntil("{ArrowLeft}", () => document.activeElement === back, 8)).toBe(true);
     await press("{Enter}");
     await expect
       .poll(() => routeHref(navigation.route()))
