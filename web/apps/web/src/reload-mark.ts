@@ -26,7 +26,7 @@ export type ReloadReason =
   "refusedHello" | "refusedCompat" | "screenCode" | `clientServed ${string}`;
 
 /** The tab's key for the one mark. */
-const reloadMarkKey = "orpheum.reloadedFrom";
+const reloadedFromKey = "orpheum.main.reloadedFrom";
 
 /** The mark: the build the page reloaded from, and why, each time. */
 interface ReloadMark {
@@ -36,7 +36,7 @@ interface ReloadMark {
 
 /** The mark storage keeps, if it keeps one it can read. */
 function markIn(storage: StringStorage): ReloadMark | undefined {
-  const text = storage.getItem(reloadMarkKey);
+  const text = storage.getItem(reloadedFromKey);
   if (text === null) {
     return undefined;
   }
@@ -57,12 +57,12 @@ function markIn(storage: StringStorage): ReloadMark | undefined {
 
 /** Whether storage keeps what is set in it: a private window's may not. */
 function keeps(storage: StringStorage): boolean {
-  if (storage.getItem(reloadMarkKey) !== null) {
+  if (storage.getItem(reloadedFromKey) !== null) {
     return true;
   }
-  storage.setItem(reloadMarkKey, "{}");
-  const isKept = storage.getItem(reloadMarkKey) !== null;
-  storage.removeItem(reloadMarkKey);
+  storage.setItem(reloadedFromKey, "{}");
+  const isKept = storage.getItem(reloadedFromKey) !== null;
+  storage.removeItem(reloadedFromKey);
   return isKept;
 }
 
@@ -96,7 +96,7 @@ export function markReload(
   const mark = markIn(storage);
   const earlier = mark?.from === reload.build ? mark.reasons : [];
   const marked: ReloadMark = { from: reload.build, reasons: [...earlier, reload.reason] };
-  storage.setItem(reloadMarkKey, JSON.stringify(marked));
+  storage.setItem(reloadedFromKey, JSON.stringify(marked));
   leaveReloadNote(storage, reload.note);
 }
 
@@ -115,8 +115,8 @@ export function forgetReloadFor(
   }
   const reasons = mark.reasons.filter((each) => each !== reason);
   if (reasons.length === 0) {
-    storage.removeItem(reloadMarkKey);
+    storage.removeItem(reloadedFromKey);
     return;
   }
-  storage.setItem(reloadMarkKey, JSON.stringify({ from: mark.from, reasons }));
+  storage.setItem(reloadedFromKey, JSON.stringify({ from: mark.from, reasons }));
 }

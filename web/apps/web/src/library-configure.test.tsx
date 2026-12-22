@@ -7,7 +7,7 @@ import type { components } from "@orpheum/sdk/gen/api";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LibraryConfigure } from "./library-configure.tsx";
-import { automaticMagnification, magnificationKey } from "./magnification.ts";
+import { automaticMagnification, postersARowKey } from "./magnification.ts";
 import { MeContext } from "./signed-in-me.ts";
 import {
   click,
@@ -151,7 +151,7 @@ describe("a library's Configure (the owner, 2026-10-27; D366 §5)", () => {
         'dialog :is(button, [role=button])[aria-label="Smaller posters"]',
       ),
     );
-    expect(localStorage.getItem(magnificationKey)).toBe(String(automaticMagnification() + 1));
+    expect(localStorage.getItem(postersARowKey)).toBe(String(automaticMagnification() + 1));
     expect(document.documentElement.style.getPropertyValue("--poster-width")).not.toBe(before);
     localStorage.clear();
     document.documentElement.removeAttribute("style");

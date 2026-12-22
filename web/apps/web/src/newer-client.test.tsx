@@ -221,8 +221,8 @@ describe("a screen's code no longer served, as a newer client is", () => {
     expect(
       await reloadsForNewerClient({ screen: "title", reason: goneChunk.message }, page, client),
     ).toBe(true);
-    expect(storage.getItem("orpheum.reloadedFrom")).toContain("screenCode");
-    expect(storage.getItem("orpheum.reloadedFrom")).toContain("clientServed index-NEW.js");
+    expect(storage.getItem("orpheum.main.reloadedFrom")).toContain("screenCode");
+    expect(storage.getItem("orpheum.main.reloadedFrom")).toContain("clientServed index-NEW.js");
     const again = clientOf(storage, { isServed: true });
     expect(
       await reloadsForNewerClient({ screen: "title", reason: goneChunk.message }, page, again),

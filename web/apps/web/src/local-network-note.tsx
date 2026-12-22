@@ -10,7 +10,7 @@ import { useIsLocalNetworkAsking } from "./local-network.ts";
 import type { BannerNotice } from "./banner-notice.ts";
 
 /** The storage key that says this browser's person dismissed the note (client-keys.ts). */
-export const localNetworkNoteDismissedKey = "orpheum.localNetwork.noteDismissed";
+export const isNoteDismissedKey = "orpheum.localNetwork.isNoteDismissed";
 
 /**
  * Why the browser asks to reach devices on the person's network, while it waits on their answer
@@ -28,7 +28,7 @@ export function useLocalNetworkNotice(): BannerNotice | undefined {
   const { onLocalNetworkAsking } = useServices();
   const isAsking = useIsLocalNetworkAsking(onLocalNetworkAsking);
   const [isDismissed, setIsDismissed] = useState(
-    () => browserStorage().getItem(localNetworkNoteDismissedKey) === "1",
+    () => browserStorage().getItem(isNoteDismissedKey) === "1",
   );
   if (!isAsking || isDismissed || isFireTv(globalThis.navigator.userAgent)) {
     return undefined;
@@ -40,7 +40,7 @@ export function useLocalNetworkNotice(): BannerNotice | undefined {
     putAway: {
       kind: "dismiss",
       onDismiss: () => {
-        browserStorage().setItem(localNetworkNoteDismissedKey, "1");
+        browserStorage().setItem(isNoteDismissedKey, "1");
         setIsDismissed(true);
       },
     },

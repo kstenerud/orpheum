@@ -141,9 +141,9 @@ const preloadAheadS = 10;
 /**
  * The browser's key that, set to "1", starts each film on its own picture with no film page preload
  * (see startsOnFilmsPicture). Set in the console:
- * localStorage.setItem("orpheum.debug.startOnFilmsPicture", "1").
+ * localStorage.setItem("orpheum.debug.shouldStartOnFilmsPicture", "1").
  */
-export const startOnFilmsPictureKey = "orpheum.debug.startOnFilmsPicture";
+export const shouldStartOnFilmsPictureKey = "orpheum.debug.shouldStartOnFilmsPicture";
 
 /**
  * Whether this browser is set to start each film on its own picture, the ladder's top, from the Play
@@ -152,7 +152,7 @@ export const startOnFilmsPictureKey = "orpheum.debug.startOnFilmsPicture";
  * test of Firefox on macOS, 2026-10-18).
  */
 function startsOnFilmsPicture(): boolean {
-  return browserStorage().getItem(startOnFilmsPictureKey) === "1";
+  return browserStorage().getItem(shouldStartOnFilmsPictureKey) === "1";
 }
 
 /** The start rate that puts a player on a ladder's top quality. */

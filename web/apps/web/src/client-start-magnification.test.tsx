@@ -4,7 +4,7 @@
 import { afterAll, expect, it, vi } from "vitest";
 
 import { startTheClient } from "./client-start.ts";
-import { magnificationKey } from "./magnification.ts";
+import { postersARowKey } from "./magnification.ts";
 
 afterAll(() => {
   vi.unstubAllGlobals();
@@ -22,7 +22,7 @@ it("draws the client at the posters a row chosen on this device from its start, 
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
-  localStorage.setItem(magnificationKey, "12");
+  localStorage.setItem(postersARowKey, "12");
   const root = document.createElement("div");
   root.id = "root";
   document.body.append(root);
@@ -30,5 +30,5 @@ it("draws the client at the posters a row chosen on this device from its start, 
   // Twelve across 1920 less a 2rem margin, a 4rem gutter and eleven 0.75rem gaps.
   expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("134px");
   // The start removes every key no part of this release keeps, before it draws.
-  expect(localStorage.getItem(magnificationKey)).toBe("12");
+  expect(localStorage.getItem(postersARowKey)).toBe("12");
 });

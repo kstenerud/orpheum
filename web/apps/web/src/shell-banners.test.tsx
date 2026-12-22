@@ -5,8 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
-import { plainHttpNoteDismissedKey } from "./plain-http-note.tsx";
+import { isNoteDismissedKey as isLocalNetworkNoteDismissedKey } from "./local-network-note.tsx";
+import { isNoteDismissedKey as isPlainHttpNoteDismissedKey } from "./plain-http-note.tsx";
 import { ShellBanners } from "./shell-banners.tsx";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { securityUpdateSnoozeKey } from "./update.tsx";
@@ -29,7 +29,7 @@ describe("the shell's banners (D538 §1)", () => {
     mounted?.unmount();
     mounted = undefined;
     Reflect.deleteProperty(globalThis, "isSecureContext");
-    for (const key of [plainHttpNoteDismissedKey, localNetworkNoteDismissedKey]) {
+    for (const key of [isPlainHttpNoteDismissedKey, isLocalNetworkNoteDismissedKey]) {
       localStorage.removeItem(key);
     }
     localStorage.removeItem(securityUpdateSnoozeKey);

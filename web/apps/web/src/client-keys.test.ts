@@ -6,6 +6,7 @@ import path from "node:path";
 import { expect, it } from "vitest";
 
 import { isClientKey } from "./client-keys.ts";
+import { renamedKeys } from "./renamed-keys.ts";
 import { createSession, ownOriginPrefix } from "./session.ts";
 
 /** The web's source folders: every app's and every package's, which all run on the client's origin. */
@@ -38,7 +39,9 @@ it("keeps every key the client's source names, so a new one is never cleared at 
   expect(named.size).toBeGreaterThan(5);
   // The player's, outside the app's folder, which the scan of the app alone missed (D494).
   expect(named).toContain("orpheum.pictureBufferEvidence");
-  expect([...named].filter((key) => !isClientKey(key))).toEqual([]);
+  // A key's old name, which the mover alone names, is moved and cleared (renamed-keys.test.ts).
+  const oldNames = new Set(renamedKeys.map(({ from }) => from));
+  expect([...named].filter((key) => !isClientKey(key) && !oldNames.has(key))).toEqual([]);
 });
 
 it("keeps what a device has shown of its picture buffer, which it shows only by playing (D494, D651)", () => {

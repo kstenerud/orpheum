@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { tabStorage } from "./browser-storage.ts";
 import { cardHoldOpensAfterMs } from "./card-hold.ts";
-import { cardMenuHintCountedKey, cardMenuHintTimes } from "./card-menu-hint.ts";
+import { isHintCountedKey, cardMenuHintTimes } from "./card-menu-hint.ts";
 import { PosterCard } from "./poster-card.tsx";
 import type { Services } from "./services.ts";
 import { mount, type Mounted, keyEvent, type KeyEventInit } from "./test-dom.tsx";
@@ -218,7 +218,7 @@ describe("Hold OK for more", () => {
 
   /** A new tab of the device: what the tab remembers is gone, what the device keeps stays. */
   function newTab(): void {
-    tabStorage().removeItem(cardMenuHintCountedKey);
+    tabStorage().removeItem(isHintCountedKey);
   }
 
   it(`shows on a focused card in the first ${String(cardMenuHintTimes)} tabs where a remote presses, then never (D597 §4)`, async () => {

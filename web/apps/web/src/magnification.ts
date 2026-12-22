@@ -45,7 +45,7 @@ export type Magnification = number;
 export type MagnificationChoice = Magnification | "automatic";
 
 /** The storage key the choice is kept under (client-keys.ts); none kept is automatic. */
-export const magnificationKey = "orpheum.postersARow";
+export const postersARowKey = "orpheum.magnification.postersARow";
 
 /** The short side under which a device pressed by finger is a phone, in CSS px. */
 const tabletShortSide = 600;
@@ -83,7 +83,7 @@ function choiceOf(kept: string | null): MagnificationChoice {
 export function magnificationChoice(
   storage: () => StringStorage = browserStorage,
 ): MagnificationChoice {
-  return choiceOf(storage().getItem(magnificationKey));
+  return choiceOf(storage().getItem(postersARowKey));
 }
 
 /** The posters a row in effect on this browser: the count chosen, else the device's own. */
@@ -210,9 +210,9 @@ export function chooseMagnification(
   storage: () => StringStorage = browserStorage,
 ): void {
   if (choice === "automatic") {
-    storage().removeItem(magnificationKey);
+    storage().removeItem(postersARowKey);
   } else {
-    storage().setItem(magnificationKey, String(choice));
+    storage().setItem(postersARowKey, String(choice));
   }
   applyMagnificationHere(document.documentElement, storage);
   for (const listener of listeners) {

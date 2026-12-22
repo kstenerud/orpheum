@@ -91,7 +91,7 @@ describe("a page whose Watch Together hello the core refuses for a key (D675 §1
     });
     expect(reloads()).toBe(0);
     expect(asked).toBe(0);
-    expect(window.sessionStorage.getItem("orpheum.reloadedFrom")).toBeNull();
+    expect(window.sessionStorage.getItem("orpheum.main.reloadedFrom")).toBeNull();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBe(membership);
     mounted.unmount();
   });

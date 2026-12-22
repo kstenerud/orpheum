@@ -19,7 +19,7 @@ export const transportParameter = "transport";
 export const pathName = "WebRTC";
 
 /** Where the choice is kept for the rest of the tab's life, as the address loses it on navigating. */
-const transportStorageKey = "orpheum.transport";
+const wantedKey = "orpheum.transport.wanted";
 
 /**
  * Whether this tab sends its requests over WebRTC data channels (D273 §8). Until the discovery
@@ -30,7 +30,7 @@ export function wantsWebrtc(search: string, tabStorage: StringStorage | undefine
   const storage = storageThatNeverThrows(tabStorage);
   const asked = new URLSearchParams(search).get(transportParameter);
   if (asked !== null) {
-    storage.setItem(transportStorageKey, asked);
+    storage.setItem(wantedKey, asked);
   }
-  return storage.getItem(transportStorageKey) === "webrtc";
+  return storage.getItem(wantedKey) === "webrtc";
 }

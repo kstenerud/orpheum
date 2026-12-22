@@ -15,7 +15,7 @@ const loadedTo30: HeldSpan = { start: 12, end: 30 };
 
 const silk = "Mozilla/5.0 (Linux; Android 9; AFTSSS Build/PS7633) Silk/138";
 
-const evidenceKey = "orpheum.pictureBufferEvidence";
+const pictureBufferEvidenceKey = "orpheum.pictureBufferEvidence";
 
 /** A storage of its own, which may refuse every use. */
 function storageOf(isRefused = false): EvidenceStorage & { readonly kept: Map<string, string> } {
@@ -57,7 +57,7 @@ function keep(
   evidence: PictureEvidence,
   userAgent = silk,
 ): void {
-  storage.kept.set(evidenceKey, JSON.stringify({ userAgent, ...evidence }));
+  storage.kept.set(pictureBufferEvidenceKey, JSON.stringify({ userAgent, ...evidence }));
 }
 
 /**
@@ -282,7 +282,7 @@ describe("the evidence kept (D651 §2)", () => {
       JSON.stringify({ userAgent: silk, mostHeldBytes: 1 }),
       JSON.stringify({ userAgent: silk, mostHeldBytes: 1, refusals: [{ boundBytes: 2e6 }] }),
     ]) {
-      storage.kept.set(evidenceKey, bad);
+      storage.kept.set(pictureBufferEvidenceKey, bad);
       const odd = playback(storage, [0.2, 0.1, 0.1]);
       expect([odd.room.limitBytes(), odd.notes.length]).toEqual([30_000_000, 1]);
     }

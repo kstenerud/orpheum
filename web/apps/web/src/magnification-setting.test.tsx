@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MagnificationButton } from "./magnification-setting.tsx";
-import { chooseMagnification, magnificationKey } from "./magnification.ts";
+import { chooseMagnification, postersARowKey } from "./magnification.ts";
 import {
   buttonNamed,
   buttonWithText,
@@ -60,13 +60,13 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
     const { container } = mounted;
     expect(dialogOf(container)).toBeNull();
     await opened(container);
-    expect(localStorage.getItem(magnificationKey)).toBeNull();
+    expect(localStorage.getItem(postersARowKey)).toBeNull();
     await click(buttonNamed(container, "Smaller posters"));
-    expect(localStorage.getItem(magnificationKey)).toBe("4");
+    expect(localStorage.getItem(postersARowKey)).toBe("4");
     expect(posterWidth()).toBe("73px");
     await click(buttonNamed(container, "Larger posters"));
     await click(buttonNamed(container, "Larger posters"));
-    expect(localStorage.getItem(magnificationKey)).toBe("2");
+    expect(localStorage.getItem(postersARowKey)).toBe("2");
     expect(posterWidth()).toBe("155px");
   });
 
@@ -88,18 +88,18 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
       null,
     ]);
     await click(smaller());
-    expect(localStorage.getItem(magnificationKey)).toBe("5");
+    expect(localStorage.getItem(postersARowKey)).toBe("5");
     expect(smaller()?.getAttribute("aria-disabled")).toBe("true");
     await click(smaller());
-    expect(localStorage.getItem(magnificationKey)).toBe("5");
+    expect(localStorage.getItem(postersARowKey)).toBe("5");
     for (const count of ["4", "3", "2"]) {
       await click(larger());
-      expect(localStorage.getItem(magnificationKey)).toBe(count);
+      expect(localStorage.getItem(postersARowKey)).toBe(count);
     }
-    expect(localStorage.getItem(magnificationKey)).toBe("2");
+    expect(localStorage.getItem(postersARowKey)).toBe("2");
     expect(larger()?.getAttribute("aria-disabled")).toBe("true");
     await click(larger());
-    expect(localStorage.getItem(magnificationKey)).toBe("2");
+    expect(localStorage.getItem(postersARowKey)).toBe("2");
   });
 
   it("says Poster size, with − + and Default beside it and no number, Default the way back to the device's own", async () => {
@@ -117,7 +117,7 @@ describe("a page of posters' gear (the owner, 2026-12-13)", () => {
     await click(buttonNamed(container, "Larger posters"));
     expect(toDefault()?.getAttribute("aria-disabled")).toBeNull();
     await click(toDefault());
-    expect(localStorage.getItem(magnificationKey)).toBeNull();
+    expect(localStorage.getItem(postersARowKey)).toBeNull();
     expect(posterWidth()).toBe("100px");
     expect(toDefault()?.getAttribute("aria-disabled")).toBe("true");
   });

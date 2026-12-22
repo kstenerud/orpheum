@@ -9,16 +9,17 @@
  */
 
 import { removeUnownedKeys } from "./browser-storage.ts";
+import { moveRenamedKeys } from "./renamed-keys.ts";
 
 /** The keys the client keeps by name. */
 const clientKeys = new Set([
-  // The session on the core's own origin (session.ts, its prefix "orpheum.").
-  "orpheum.session",
-  "orpheum.deviceId",
-  "orpheum.deviceProof",
-  "orpheum.locator",
+  // The session on the core's own origin (session.ts, its prefix "orpheum.session.").
+  "orpheum.session.session",
+  "orpheum.session.deviceId",
+  "orpheum.session.deviceProof",
+  "orpheum.session.locator",
   // Whose the session is, and whether its person is an admin, for a reload's first frame (D476).
-  "orpheum.kind",
+  "orpheum.session.kind",
   // Watch Together (together-storage.ts): a tab's hosting and a viewer's membership.
   "orpheum.together.host",
   "orpheum.together.viewer",
@@ -32,39 +33,37 @@ const clientKeys = new Set([
   // A device being activated by a code (pairing.ts).
   "orpheum.pairing",
   // The tab's path choice (transport-wanted.ts).
-  "orpheum.transport",
+  "orpheum.transport.wanted",
   // The tab's one mark of a reload for a version, the build it reloaded from and why
   // (reload-mark.ts, D675 §9), and why the page before reloaded, for the page that follows to tell
   // the core's log (reload-note.ts).
-  "orpheum.reloadedFrom",
+  "orpheum.main.reloadedFrom",
   "orpheum.screenCode.reloadNote",
   // That the tab reloaded once for its part's code that did not load (part-load.ts).
-  "orpheum.main.reloadedForPart",
+  "orpheum.main.wasReloadedForPart",
   // That the tab reloaded once for its loader's role's code that did not load (part-load.ts).
-  "orpheum.main.reloadedForRole",
+  "orpheum.main.wasReloadedForRole",
   // A debugging aid that starts each film on its own picture, with no preload (watching.ts).
-  "orpheum.debug.startOnFilmsPicture",
+  "orpheum.debug.shouldStartOnFilmsPicture",
   // The tab's debug cap on its download rate (link-debug.ts, D380).
   "orpheum.debug.linkCapKbps",
   // Whether a Chromecast cast to shows its log on the TV, a debug tool (debug-tools.tsx).
-  "orpheum.debug.castLogTicked",
-  // Whether an admin shows debug tools on this device, in the Debug drawer (debug-tools.tsx, R72).
-  "orpheum.debug.toolsShown",
+  "orpheum.debug.isCastLogTicked",
+  // Whether an admin shows debug tools in this browser, in the Debug drawer (debug-tools.tsx, R72).
+  "orpheum.debug.isToolsShown",
   // The realm a person asked the page to remember (discovery-start.ts).
   "orpheum.discovery.realm",
   // Which face button of a game controller is OK on this browser (controller-choice.ts).
-  "orpheum.controller.ok",
-  // Whether Settings' section pages show the advanced settings too (settings.tsx advancedShownKey).
-  "orpheum.settings.advancedShown",
+  "orpheum.controller.okButton",
+  // Whether Settings' section pages show the advanced settings too (settings.tsx isAdvancedShownKey).
+  "orpheum.settings.isAdvancedShown",
   // How many posters cross this device's screen in a row (magnification.ts, the owner, 2026-12-13).
-  "orpheum.postersARow",
+  "orpheum.magnification.postersARow",
   // This browser's copy of the person's quality for limited networks (data-cap.ts, D769).
-  "orpheum.limitedKbps",
+  "orpheum.dataCap.limitedNetworkCapKbps",
   // The person's word on whether this device's network is limited, where the core cannot remember
   // it by its address (data-cap.ts, D769 §4).
-  "orpheum.networkLimited",
-  // Whether the tab sends a cast, so a film it plays goes on to its receiver (cast.ts).
-  "orpheum.cast.sending",
+  "orpheum.dataCap.isNetworkLimited",
   // That the tab receives a cast, for its page loaded again (cast-receiving-mark.ts).
   "orpheum.cast.receiving",
   // What this device has shown of its picture buffer, its most held and its refusals, from which
@@ -86,14 +85,16 @@ const clientKeys = new Set([
   // How many tabs showed a card's "Hold OK for more", or that a long press was used, and that this
   // tab's showing was counted (card-menu-hint.ts, D597 §4).
   "orpheum.cardMenu.hint",
-  "orpheum.cardMenu.hintCounted",
+  "orpheum.cardMenu.isHintCounted",
   // That the note on the browser's local-network prompt was dismissed (local-network-note.tsx).
-  "orpheum.localNetwork.noteDismissed",
+  "orpheum.localNetwork.isNoteDismissed",
   // That the note on what a page over plain http cannot do was dismissed (plain-http-note.tsx).
-  "orpheum.plainHttp.noteDismissed",
+  "orpheum.plainHttp.isNoteDismissed",
   // Until when, and for which fix, the admin snoozed the security update's banner (update.tsx
   // securityUpdateSnoozeKey).
   "orpheum.securityUpdate.snoozed",
+  // The steps the tab took from finding its core to running its client (the SDK's steps.ts).
+  "orpheum.sdk.steps",
 ]);
 
 /**
@@ -107,8 +108,12 @@ export function isClientKey(key: string): boolean {
   return clientKeys.has(key) || kept.some((prefix) => key.startsWith(prefix));
 }
 
-/** Removes every key under Orpheum's prefix that no part of this release keeps, from each storage. */
+/**
+ * Removes every key under Orpheum's prefix that no part of this release keeps, from each storage,
+ * once each key D783 renamed is moved to its new name (renamed-keys.ts), so none is lost.
+ */
 export function removeLeftOverKeys(storages: readonly (Storage | undefined)[]): void {
+  moveRenamedKeys(storages);
   for (const storage of storages) {
     removeUnownedKeys(storage, isClientKey);
   }

@@ -54,7 +54,7 @@ describe("the choice of a controller's OK", () => {
     // As useOkChoice listens, so a page showing the choice is drawn again.
     const stop = choice.listenToOkChoice(changed);
     globalThis.dispatchEvent(
-      new StorageEvent("storage", { key: choice.okChoiceKey, newValue: "bottom" }),
+      new StorageEvent("storage", { key: choice.okButtonKey, newValue: "bottom" }),
     );
     expect(choice.okChoice(counted.storage)).toBe("bottom");
     expect(choice.chosenOkButton()).toBe("bottom");

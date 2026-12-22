@@ -10,7 +10,7 @@ import {
   deviceKindHere,
   magnificationChoice,
   magnificationInEffect,
-  magnificationKey,
+  postersARowKey,
   postersARowHere,
   postersARowOf,
   posterWidth,
@@ -111,11 +111,11 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
   it("takes a kept count outside this device's range, or no whole number, as automatic", () => {
     device({ screen: [390, 844], isCoarse: true });
     for (const kept of ["1", "6", "14", "2.5", "small", ""]) {
-      localStorage.setItem(magnificationKey, kept);
+      localStorage.setItem(postersARowKey, kept);
       expect(magnificationChoice()).toBe("automatic");
     }
     for (const count of [2, 5]) {
-      localStorage.setItem(magnificationKey, String(count));
+      localStorage.setItem(postersARowKey, String(count));
       expect(magnificationChoice()).toBe(count);
     }
     device({ screen: [1920, 1080] });
@@ -125,7 +125,7 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
       ["14", 14],
       ["15", "automatic"],
     ] as const) {
-      localStorage.setItem(magnificationKey, kept);
+      localStorage.setItem(postersARowKey, kept);
       expect(magnificationChoice()).toBe(choice);
     }
   });
@@ -197,8 +197,8 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
   it("keeps a choice in the browser, which the page's start draws at", () => {
     device({ screen: [1920, 1080] });
     chooseMagnification(14);
-    expect(localStorage.getItem(magnificationKey)).toBe("14");
-    expect(localStorage.getItem("orpheum.postersARow")).toBe("14");
+    expect(localStorage.getItem(postersARowKey)).toBe("14");
+    expect(localStorage.getItem("orpheum.magnification.postersARow")).toBe("14");
     // A new page, its root as yet undrawn, reads the choice at its start.
     document.documentElement.style.removeProperty("--poster-width");
     applyMagnificationHere();
@@ -210,7 +210,7 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     chooseMagnification(5);
     expect(rootPosterWidth()).toBe("340px");
     chooseMagnification("automatic");
-    expect(localStorage.getItem(magnificationKey)).toBeNull();
+    expect(localStorage.getItem(postersARowKey)).toBeNull();
     expect(magnificationChoice()).toBe("automatic");
     expect(rootPosterWidth()).toBe("183px");
   });

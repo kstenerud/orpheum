@@ -23,7 +23,7 @@ import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { latestWrite, type LatestWrite } from "./latest-write.ts";
 
 /** Where this browser keeps its copy of the person's quality for limited networks, kbit/s. */
-export const limitedKbpsKey = "orpheum.limitedKbps";
+export const limitedNetworkCapKbpsKey = "orpheum.dataCap.limitedNetworkCapKbps";
 
 /** The copy's value for a quality of no limit, which the core keeps as 0. */
 const noLimit = "none";
@@ -32,7 +32,7 @@ const noLimit = "none";
  * Where this browser keeps the person's word on whether its network is limited, where the core
  * cannot remember it: "1" limited, "0" not, absent unsaid.
  */
-export const networkLimitedKey = "orpheum.networkLimited";
+export const isNetworkLimitedKey = "orpheum.dataCap.isNetworkLimited";
 
 /**
  * The quality for limited networks a person has until they choose one, kbit/s: Data saver's, 480p
@@ -112,7 +112,7 @@ export type KeepOnCore = (change: {
  * dropped, so said once.
  */
 function limitedKbpsIn(storage: StringStorage): number | undefined {
-  const kept = storage.getItem(limitedKbpsKey);
+  const kept = storage.getItem(limitedNetworkCapKbpsKey);
   if (kept === null) {
     return defaultLimitedKbps;
   }
@@ -127,7 +127,7 @@ function limitedKbpsIn(storage: StringStorage): number | undefined {
     `the device's kept quality for limited networks is no rate, read as the default: ${JSON.stringify(kept)}`,
     "Orpheum:",
   );
-  storage.removeItem(limitedKbpsKey);
+  storage.removeItem(limitedNetworkCapKbpsKey);
   return defaultLimitedKbps;
 }
 
@@ -159,7 +159,7 @@ export class DataCaps {
    * device's is not; else what the core remembers of the person's word for it; else this device's.
    */
   isLimited(): boolean {
-    const said = this.#storage().getItem(networkLimitedKey);
+    const said = this.#storage().getItem(isNetworkLimitedKey);
     if (this.kind() === "mobile") {
       return said !== "0";
     }
@@ -251,16 +251,16 @@ export class DataCaps {
 
   /** Keeps kbps as this browser's copy of the quality, and tells each listener. */
   #keepQualityHere(kbps: number | undefined): void {
-    this.#storage().setItem(limitedKbpsKey, kbps === undefined ? noLimit : String(kbps));
+    this.#storage().setItem(limitedNetworkCapKbpsKey, kbps === undefined ? noLimit : String(kbps));
     this.#tell();
   }
 
   /** Keeps said as this device's word on its network, absent for unsaid. */
   #keepSaidHere(said: "0" | "1" | undefined): void {
     if (said === undefined) {
-      this.#storage().removeItem(networkLimitedKey);
+      this.#storage().removeItem(isNetworkLimitedKey);
     } else {
-      this.#storage().setItem(networkLimitedKey, said);
+      this.#storage().setItem(isNetworkLimitedKey, said);
     }
   }
 

@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
-import { debugSwitchKey, DebugToolsContext, InDebugDrawer } from "./debug-tools.tsx";
+import { isToolsShownKey, DebugToolsContext, InDebugDrawer } from "./debug-tools.tsx";
 import { click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { createNavigation } from "./navigation.ts";
 import { fakePlace, testServices, withServices } from "./test-services.tsx";
@@ -91,14 +91,14 @@ describe("debug tools (R72: an admin's, per device, in one Debug drawer)", () =>
     expect(drawerOpener()).toBeUndefined();
     await click(debugToolsBox());
     await settleUntil(() => drawerOpener() !== undefined);
-    expect(localStorage.getItem(debugSwitchKey)).toBe("1");
+    expect(localStorage.getItem(isToolsShownKey)).toBe("1");
     await click(drawerOpener());
     await settleUntil(() => document.querySelector('dialog[aria-label="Debug"]') !== null);
     expect(document.body.textContent).toContain("Show cast log");
   });
 
   it("are not offered to a viewer, nor shown to one on a device whose switch is on", async () => {
-    localStorage.setItem(debugSwitchKey, "1");
+    localStorage.setItem(isToolsShownKey, "1");
     for (const path of ["/developer", "/account"]) {
       mounted = await appAt(path, false);
       await settleUntil(() => mounted?.container.textContent !== "");
@@ -110,7 +110,7 @@ describe("debug tools (R72: an admin's, per device, in one Debug drawer)", () =>
   });
 
   it("are shown to an admin on a device whose switch was left on", async () => {
-    localStorage.setItem(debugSwitchKey, "1");
+    localStorage.setItem(isToolsShownKey, "1");
     mounted = await appAt("/", true);
     await settleUntil(() => drawerOpener() !== undefined);
   });

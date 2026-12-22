@@ -30,8 +30,8 @@ import { Switch } from "./switch.tsx";
 import type { Upward } from "./upward.ts";
 import { isFound, settingDescription, settingLabel, type Setting } from "./setting-values.ts";
 
-/** Where this browser keeps whether "Show advanced settings" is on, for every section's page. */
-export const advancedShownKey = "orpheum.settings.advancedShown";
+/** Where this browser keeps whether "Show advanced settings" is on, for every section's page: "1" or absent. */
+export const isAdvancedShownKey = "orpheum.settings.isAdvancedShown";
 
 /** A section's name in the person's words. */
 function sectionName(t: TFunction, section: SettingsSection): string {
@@ -296,15 +296,15 @@ function SettingsIndex(): JSX.Element {
 /** Whether this browser shows every setting on a section's page, not only the important ones. */
 function useAdvancedShown(): readonly [boolean, (isShown: boolean) => void] {
   const [isShown, setIsShown] = useState(
-    () => browserStorage().getItem(advancedShownKey) === "true",
+    () => browserStorage().getItem(isAdvancedShownKey) === "1",
   );
   return [
     isShown,
     (shouldShow: boolean): void => {
       if (shouldShow) {
-        browserStorage().setItem(advancedShownKey, "true");
+        browserStorage().setItem(isAdvancedShownKey, "1");
       } else {
-        browserStorage().removeItem(advancedShownKey);
+        browserStorage().removeItem(isAdvancedShownKey);
       }
       setIsShown(shouldShow);
     },

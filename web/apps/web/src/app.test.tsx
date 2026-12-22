@@ -12,7 +12,7 @@ import { act } from "react";
 import { resumes } from "./router.ts";
 import { App, Screen } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
-import { defaultLimitedKbps, deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
+import { defaultLimitedKbps, deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
 import { unlimitedHere } from "./test-data-cap.ts";
 import {
   bodyField,
@@ -423,8 +423,8 @@ describe("App", () => {
       "token",
     );
     const mounted = await mount(withServices(<App />, served));
-    await settleUntil(() => window.localStorage.getItem(limitedKbpsKey) !== null);
-    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("496");
+    await settleUntil(() => window.localStorage.getItem(limitedNetworkCapKbpsKey) !== null);
+    expect(window.localStorage.getItem(limitedNetworkCapKbpsKey)).toBe("496");
     // This network, marked limited on another of the person's devices, plays under their quality.
     expect(deviceDataCaps().capKbps()).toBe(496);
     deviceDataCaps().choose(796);

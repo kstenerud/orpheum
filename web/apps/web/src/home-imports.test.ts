@@ -634,9 +634,12 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // modules (together-voice.tsx, use-voice.ts, volume-range.tsx and their SDK half, 12.5 kB gzipped)
 // in a chunk of their own beside the entry, which the entry still loads first, and the two compress
 // apart worse than as one. No module and no dependency came with it. Meant: the dialog's copies go.
+// Then, 2026-12-22, the loader 135 to 136 kB: the mover of the storage keys D783 renamed
+// (renamed-keys.ts, their old and new names), run at the loader's start before the magnification is
+// read, and removed after one release (D783 §5). No dependency came with it.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
-  "apps/web/src/loader-main.tsx": 135,
+  "apps/web/src/loader-main.tsx": 136,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 322,
   /** Every other page that plays nothing. */

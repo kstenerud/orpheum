@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JSX } from "react";
 
 import { Home } from "./home.tsx";
-import { magnificationKey } from "./magnification.ts";
+import { postersARowKey } from "./magnification.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -61,7 +61,7 @@ describe("the gear of a page of posters (D694 §3)", () => {
   // Ten a row across the screen: 1920 less a 2rem margin, a 4rem gutter and nine 0.75rem gaps.
   it("is on Home, and sets this device's posters a row", async () => {
     expect(await steppedDownOn(<Home />)).toBe("164px");
-    expect(localStorage.getItem(magnificationKey)).toBe("10");
+    expect(localStorage.getItem(postersARowKey)).toBe("10");
   });
 
   // The owner, 2026-12-13: "The gear is placed too close to the sort and filter gadget, and the

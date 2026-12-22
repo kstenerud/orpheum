@@ -111,6 +111,6 @@ describe("createSession", () => {
     expect(b.token()).toBeUndefined();
     expect(b.locator()).toBeUndefined();
     expect(createSession(storage, corePrefix("core-a")).token()).toBe("a-token");
-    expect(storage.items.get("orpheum.session")).toBe("own-origin-token");
+    expect(storage.items.get("orpheum.session.session")).toBe("own-origin-token");
   });
 });

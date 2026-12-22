@@ -7,7 +7,7 @@ import { browserStorage } from "./browser-storage.ts";
 import type { BannerNotice } from "./banner-notice.ts";
 
 /** The storage key that says this browser's person dismissed the note (client-keys.ts). */
-export const plainHttpNoteDismissedKey = "orpheum.plainHttp.noteDismissed";
+export const isNoteDismissedKey = "orpheum.plainHttp.isNoteDismissed";
 
 /**
  * What a page opened over plain HTTP cannot do, said once above every screen until dismissed: a
@@ -21,7 +21,7 @@ export const plainHttpNoteDismissedKey = "orpheum.plainHttp.noteDismissed";
 export function usePlainHttpNotice(isSecure?: boolean): BannerNotice | undefined {
   const { t } = useTranslation();
   const [isDismissed, setIsDismissed] = useState(
-    () => browserStorage().getItem(plainHttpNoteDismissedKey) === "1",
+    () => browserStorage().getItem(isNoteDismissedKey) === "1",
   );
   // Only a browser that says the page is not secure: one that says nothing is not doubted.
   const said: unknown = Reflect.get(globalThis, "isSecureContext");
@@ -35,7 +35,7 @@ export function usePlainHttpNotice(isSecure?: boolean): BannerNotice | undefined
     putAway: {
       kind: "dismiss",
       onDismiss: () => {
-        browserStorage().setItem(plainHttpNoteDismissedKey, "1");
+        browserStorage().setItem(isNoteDismissedKey, "1");
         setIsDismissed(true);
       },
     },

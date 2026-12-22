@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { SectionSettingsView } from "./server-settings.tsx";
 import { KeysView } from "./settings-keys.tsx";
-import { advancedShownKey, foundBySearch, Settings } from "./settings.tsx";
+import { isAdvancedShownKey, foundBySearch, Settings } from "./settings.tsx";
 import {
   buttonNamed,
   buttonWithText,
@@ -398,7 +398,7 @@ describe("a section's page (pages-spec-3)", () => {
     expect(first.container.querySelector("#setting-logLevel")).toBeNull();
     await click(switchNamed(first.container, "Show advanced settings"));
     expect(first.container.querySelector("#setting-shouldScanOnNodeHello")).not.toBeNull();
-    expect(localStorage.getItem(advancedShownKey)).toBe("true");
+    expect(localStorage.getItem(isAdvancedShownKey)).toBe("1");
     first.unmount();
     mounted = await mount(withInputLayer(<Settings page="diagnostics" />, services));
     expect(isSwitchOn(switchNamed(mounted.container, "Show advanced settings"))).toBe(true);

@@ -18,7 +18,7 @@ const { asked } = vi.hoisted(() => {
   meta("orpheum-loader-origin", "https://loader.example");
   // The posters a row this device's person chose (magnification.ts, the owner, 2026-12-13), on a
   // computer's 1920-pixel screen.
-  localStorage.setItem("orpheum.postersARow", "12");
+  localStorage.setItem("orpheum.magnification.postersARow", "12");
   vi.stubGlobal("screen", { width: 1920, height: 1080 });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,
@@ -64,5 +64,5 @@ it("draws its pages at the posters a row chosen on this device, and keeps the ch
   // 0.75rem gaps.
   expect(document.documentElement.style.getPropertyValue("--poster-width")).toBe("134px");
   // The page at the loader's own origin has removed every key it does not own by now.
-  expect(localStorage.getItem("orpheum.postersARow")).toBe("12");
+  expect(localStorage.getItem("orpheum.magnification.postersARow")).toBe("12");
 });

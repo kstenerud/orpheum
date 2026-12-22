@@ -21,43 +21,43 @@ import { useKeepsThePanelAtHome, useShowsThePanelHere } from "./for-testers-pane
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 
 /** Where this browser keeps whether an admin's debug switch is on (Server › Developer, R72). */
-export const debugSwitchKey = "orpheum.debug.toolsShown";
+export const isToolsShownKey = "orpheum.debug.isToolsShown";
 
-/** Whether the debug switch is on in this browser: off until turned on, kept per device (D755 §4). */
+/** Whether the debug switch is on in this browser: off until turned on, kept by this browser (D755 §4). */
 function isDebugSwitchOn(storage: StringStorage = browserStorage()): boolean {
-  return storage.getItem(debugSwitchKey) === "1";
+  return storage.getItem(isToolsShownKey) === "1";
 }
 
 /** Keeps whether the debug switch is on in this browser. */
 function keepDebugSwitch(isOn: boolean, storage: StringStorage = browserStorage()): void {
   if (isOn) {
-    storage.setItem(debugSwitchKey, "1");
+    storage.setItem(isToolsShownKey, "1");
   } else {
-    storage.removeItem(debugSwitchKey);
+    storage.removeItem(isToolsShownKey);
   }
 }
 
 /** Where this browser keeps whether the Debug drawer's Show cast log is ticked. */
-export const castLogTickedKey = "orpheum.debug.castLogTicked";
+export const isCastLogTickedKey = "orpheum.debug.isCastLogTicked";
 
 /**
  * Whether Show cast log is ticked in this browser: off until ticked, kept per browser
  * (the owner, 2026-11-12), and of effect only while debug tools are shown (ChromecastEntry).
  */
 export function isCastLogTicked(storage: StringStorage = browserStorage()): boolean {
-  return storage.getItem(castLogTickedKey) === "1";
+  return storage.getItem(isCastLogTickedKey) === "1";
 }
 
 /** Keeps whether Show cast log is ticked in this browser. */
 function keepCastLogTicked(isTicked: boolean, storage: StringStorage = browserStorage()): void {
   if (isTicked) {
-    storage.setItem(castLogTickedKey, "1");
+    storage.setItem(isCastLogTickedKey, "1");
   } else {
-    storage.removeItem(castLogTickedKey);
+    storage.removeItem(isCastLogTickedKey);
   }
 }
 
-/** The debug switch of this device, as Server › Developer shows and turns it. */
+/** The debug switch of this browser, as Server › Developer shows and turns it. */
 export interface DebugSwitch {
   readonly isOn: boolean;
   readonly turn: (isOn: boolean) => void;

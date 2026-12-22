@@ -20,7 +20,7 @@ export type OkChoice = OkButton | "automatic";
 export const okChoices: readonly OkChoice[] = ["automatic", "bottom", "right"];
 
 /** The storage key the choice is kept under (client-keys.ts); none kept is automatic. */
-export const okChoiceKey = "orpheum.controller.ok";
+export const okButtonKey = "orpheum.controller.okButton";
 
 /** The choice a kept value says: automatic for none, or for one this release does not know. */
 function choiceOf(kept: string | null): OkChoice {
@@ -43,7 +43,7 @@ let isHearingOtherTabs = false;
 export function okChoice(storage: () => StringStorage = browserStorage): OkChoice {
   if (known === undefined) {
     hearOtherTabs();
-    known = choiceOf(storage().getItem(okChoiceKey));
+    known = choiceOf(storage().getItem(okButtonKey));
   }
   return known;
 }
@@ -59,7 +59,7 @@ function hearOtherTabs(): void {
   isHearingOtherTabs = true;
   globalThis.addEventListener("storage", (event: StorageEvent) => {
     // A key of null is the whole storage cleared.
-    if (event.key === okChoiceKey || event.key === null) {
+    if (event.key === okButtonKey || event.key === null) {
       known = choiceOf(event.key === null ? null : event.newValue);
       tellListeners();
     }
@@ -82,9 +82,9 @@ export function chosenOkButton(): OkButton | undefined {
 /** Keeps the person's choice of OK on this browser, and tells whoever listens. */
 export function chooseOk(choice: OkChoice, storage: () => StringStorage = browserStorage): void {
   if (choice === "automatic") {
-    storage().removeItem(okChoiceKey);
+    storage().removeItem(okButtonKey);
   } else {
-    storage().setItem(okChoiceKey, choice);
+    storage().setItem(okButtonKey, choice);
   }
   known = choice;
   tellListeners();

@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import { localNetworkNoteDismissedKey } from "./local-network-note.tsx";
+import { isNoteDismissedKey } from "./local-network-note.tsx";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
@@ -315,7 +315,7 @@ describe("AppShell", () => {
   // back after each reload, and stays persistent on all pages until I dismiss it".
   it("remembers on this browser that its person dismissed the local network's note, past a reload", async () => {
     const asking = "Your browser is asking to reach devices on your network.";
-    localStorage.removeItem(localNetworkNoteDismissedKey);
+    localStorage.removeItem(isNoteDismissedKey);
     const services = {
       ...testServices(),
       onLocalNetworkAsking: (listener: (isAsking: boolean) => void) => {
@@ -341,7 +341,7 @@ describe("AppShell", () => {
       expect(again.container.textContent).not.toContain(asking);
       again.unmount();
     } finally {
-      localStorage.removeItem(localNetworkNoteDismissedKey);
+      localStorage.removeItem(isNoteDismissedKey);
     }
   });
 
@@ -349,7 +349,7 @@ describe("AppShell", () => {
   // your network', but the browser doesn't surface anything asking for permissions."
   it("says nothing of the local network's prompt on a Fire TV, whose Silk never shows one", async () => {
     const asking = "Your browser is asking to reach devices on your network.";
-    localStorage.removeItem(localNetworkNoteDismissedKey);
+    localStorage.removeItem(isNoteDismissedKey);
     const userAgent = vi
       .spyOn(Navigator.prototype, "userAgent", "get")
       .mockReturnValue(

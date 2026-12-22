@@ -81,9 +81,10 @@ every other key under Orpheum's prefix is removed, as an older release's (the ow
 next load: the player's learnt picture limit was, and so was the session's own `orpheum.kind`. A key
 listed for the session is removed at sign-out, and no tab-lived key goes to `localStorage`.
 
-Each entry is to carry its lifetime and its storage, and `orpheum-steps` (`packages/sdk`) to join
-the prefix and the registry (the research's §5 item 4); until then the comment beside each entry
-says what it keeps.
+A key is named `orpheum.<area>.<stem>` (naming.md §6); a renamed one is moved from its old name at
+the start, before the clearing, by `renamed-keys.ts` (D783 §5), and the SDK's steps are
+`orpheum.sdk.steps`. Each entry is to carry its lifetime and its storage (the research's §5 item 4);
+until then the comment beside each entry says what it keeps.
 
 **Enforced by:** `client-keys.test.ts`: every `orpheum.` key named in any app's or package's
 source is listed, and every key a session on the core's own origin writes, its prefix joined in

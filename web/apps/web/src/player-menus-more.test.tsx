@@ -7,7 +7,7 @@ import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { DataSaverDialog, DataSaverOption } from "./data-cap-choices.tsx";
-import { DataCaps, deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
+import { DataCaps, deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
 
 import { ListBox } from "./list-box.tsx";
@@ -168,7 +168,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
     // The person's quality for limited networks is Data saver's 480p until chosen (D769).
     expect(chosenNow()).toEqual(["0.6 GB per hour"]);
     await choosingInDataSaver("0.4 GB per hour");
-    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("796");
+    expect(window.localStorage.getItem(limitedNetworkCapKbpsKey)).toBe("796");
     expect(chosenNow()).toEqual(["0.4 GB per hour"]);
     await fire(buttonWithText(dataSaver()!, "Done"), new MouseEvent("click", { bubbles: true }));
     expect(dataSaver()).toBeNull();
@@ -263,7 +263,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
     );
     expect(chosen).toEqual(["original"]);
     // Chosen for one playback: no quality is kept by it.
-    expect(window.localStorage.getItem(limitedKbpsKey)).toBeNull();
+    expect(window.localStorage.getItem(limitedNetworkCapKbpsKey)).toBeNull();
   });
 
   it("orders ⚙ as the spec does: Data saver, then Report a problem, no Start over, the subtitles' timing gone to Subtitles and How it plays to the Debug drawer (R72, D754 §7)", async () => {
@@ -387,7 +387,7 @@ describe("⚙'s Data saver (D488, D769; the owner, 2026-12-21)", () => {
     // The own picture's 8000 kb/s, its sound's with it, is 3.6 GB an hour.
     expect(choices().slice(0, 3)).toEqual(["Automatic", "3.6 GB per hour", "2.7 GB per hour"]);
     await choosingInDataSaver("3.6 GB per hour");
-    expect(window.localStorage.getItem(limitedKbpsKey)).toBe("8000");
+    expect(window.localStorage.getItem(limitedNetworkCapKbpsKey)).toBe("8000");
     expect(chosenNow()).toEqual(["3.6 GB per hour"]);
     expect(limitedSwitch()?.getAttribute("aria-checked")).toBe("true");
     // The file's own 9096 kb/s, every track of it, is over the cap.

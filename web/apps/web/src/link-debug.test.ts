@@ -4,7 +4,7 @@ import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Reaches } from "./client-reaches.ts";
-import { LinkDebug, linkCapKey } from "./link-debug.ts";
+import { LinkDebug, linkCapKbpsKey } from "./link-debug.ts";
 
 /** What a socket's owner hears from it. */
 type TogetherSocketListeners = Parameters<OpenTogetherSocket>[0];
@@ -148,10 +148,10 @@ describe("the tab's debug link (D380)", () => {
     linkDebug.subscribe(changes);
     expect(linkDebug.capKbps()).toBeUndefined();
     linkDebug.setCap(1000);
-    expect(storage.kept.get(linkCapKey)).toBe("1000");
+    expect(storage.kept.get(linkCapKbpsKey)).toBe("1000");
     expect(linkDebugOf(storage).linkDebug.capKbps()).toBe(1000);
     linkDebug.setCap(undefined);
-    expect(storage.kept.has(linkCapKey)).toBe(false);
+    expect(storage.kept.has(linkCapKbpsKey)).toBe(false);
     expect(changes).toHaveBeenCalledTimes(2);
   });
 });

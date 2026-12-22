@@ -10,9 +10,9 @@ import {
   gbPerHourOf,
   isWithinCap,
   type KeepOnCore,
-  limitedKbpsKey,
+  limitedNetworkCapKbpsKey,
   networkKindOf,
-  networkLimitedKey,
+  isNetworkLimitedKey,
   rungUnderCap,
 } from "./data-cap.ts";
 import { FakeConnection, heldStorage } from "./test-data-cap.ts";
@@ -95,10 +95,10 @@ describe("the cap a film plays under (D769)", () => {
     expect(caps.isRemembered()).toBe(false);
     caps.markLimited(false);
     expect(caps.isLimited()).toBe(false);
-    expect(held.get(networkLimitedKey)).toBe("0");
+    expect(held.get(isNetworkLimitedKey)).toBe("0");
     caps.markLimited(true);
     expect(caps.capKbps()).toBe(796);
-    expect(held.has(networkLimitedKey)).toBe(false);
+    expect(held.has(isNetworkLimitedKey)).toBe(false);
   });
 
   // A copy gone bad was read as none without a word to the core's log (D494).
@@ -109,12 +109,12 @@ describe("the cap a film plays under (D769)", () => {
     const caps = new DataCaps(storage, new FakeConnection("cellular"));
     const bad = ["", "-5", "12.5", "fast", "0"];
     for (const kept of bad) {
-      held.set(limitedKbpsKey, kept);
+      held.set(limitedNetworkCapKbpsKey, kept);
       expect(caps.capKbps()).toBe(defaultLimitedKbps);
       expect(caps.capKbps()).toBe(defaultLimitedKbps);
-      expect(held.has(limitedKbpsKey)).toBe(false);
+      expect(held.has(limitedNetworkCapKbpsKey)).toBe(false);
     }
-    held.set(limitedKbpsKey, "2096");
+    held.set(limitedNetworkCapKbpsKey, "2096");
     expect(caps.capKbps()).toBe(2096);
     sendFailuresTo(() => undefined);
     expect(
@@ -135,7 +135,7 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
     const { keep, sent } = keptOnCore();
     caps.settleWithCore({ limitedNetworkCapKbps: 2096 }, keep);
     expect(caps.capKbps()).toBe(2096);
-    expect(held.get(limitedKbpsKey)).toBe("2096");
+    expect(held.get(limitedNetworkCapKbpsKey)).toBe("2096");
     expect(told).toBe(1);
     caps.settleWithCore({ limitedNetworkCapKbps: 2096 }, keep);
     expect(told).toBe(1); // the same read again changes nothing
@@ -172,7 +172,7 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
     caps.markLimited(true);
     await caps.written();
     expect(sent).toEqual([{ isNetworkLimited: false }, { isNetworkLimited: true }]);
-    expect(held.has(networkLimitedKey)).toBe(false); // the core's, not this device's
+    expect(held.has(isNetworkLimitedKey)).toBe(false); // the core's, not this device's
   });
 
   it("keep the person's word on this device alone where the core names no network", async () => {
@@ -184,7 +184,7 @@ describe("the person's limits, the core's with a copy in the browser (D769)", ()
     caps.markLimited(true);
     expect(caps.capKbps()).toBe(796);
     expect(caps.isRemembered()).toBe(false);
-    expect(held.get(networkLimitedKey)).toBe("1");
+    expect(held.get(isNetworkLimitedKey)).toBe("1");
     await caps.written();
     expect(sent).toEqual([]);
   });

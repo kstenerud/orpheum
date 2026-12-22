@@ -66,17 +66,17 @@ export interface Session {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-/** The keys a session is kept under, after its prefix: "orpheum." on a core's own origin. */
-const tokenStorageKey = "session";
-const deviceIdStorageKey = "deviceId";
-const deviceProofStorageKey = "deviceProof";
-const locatorStorageKey = "locator";
-const kindStorageKey = "kind";
+/** The keys a session is kept under, after its prefix: "orpheum.session." on a core's own origin. */
+const sessionKey = "session";
+const deviceIdKey = "deviceId";
+const deviceProofKey = "deviceProof";
+const locatorKey = "locator";
+const kindKey = "kind";
 /** What the kind key holds for a person who is an admin (keptKind). */
 const adminKindWord = "admin";
 
 /** The prefix of a session's keys on a core's own origin, which holds that core's alone. */
-export const ownOriginPrefix = "orpheum.";
+export const ownOriginPrefix = "orpheum.session.";
 
 /**
  * The prefix of a session's keys on a discovery's origin, which holds a session for each core it
@@ -125,7 +125,7 @@ function prefixed(storage: StringStorage, prefix: string): StringStorage {
 
 /** The device this browser was last signed in as, as storage keeps it; undefined for none. */
 function keptDeviceId(storage: StringStorage): number | undefined {
-  const kept = Number(storage.getItem(deviceIdStorageKey) ?? "");
+  const kept = Number(storage.getItem(deviceIdKey) ?? "");
   return Number.isSafeInteger(kept) && kept > 0 ? kept : undefined;
 }
 
@@ -148,7 +148,7 @@ interface KeptKind {
 
 /** Whose the session kept in storage is, as it was last noted there. */
 function keptKind(storage: StringStorage): KeptKind {
-  const stored = storage.getItem(kindStorageKey);
+  const stored = storage.getItem(kindKey);
   // An admin is kept as its own word, a person's kind: one key says both.
   let isAdmin = stored === adminKindWord;
   const storedKind = stored === "person" || stored === "guestReceiver" ? stored : undefined;
@@ -160,9 +160,9 @@ function keptKind(storage: StringStorage): KeptKind {
       kind = next;
       isAdmin = next === "person" && isAdminNow;
       if (next === undefined) {
-        storage.removeItem(kindStorageKey);
+        storage.removeItem(kindKey);
       } else {
-        storage.setItem(kindStorageKey, isAdmin ? adminKindWord : next);
+        storage.setItem(kindKey, isAdmin ? adminKindWord : next);
       }
     },
   };
@@ -177,11 +177,11 @@ export function createSession(
   prefix: string = ownOriginPrefix,
 ): Session {
   const storage = prefixed(storageThatNeverThrows(refusableStorage), prefix);
-  let token = storage.getItem(tokenStorageKey) ?? undefined;
+  let token = storage.getItem(sessionKey) ?? undefined;
   let endedReason: string | undefined;
   let storedDeviceId = keptDeviceId(storage);
-  let deviceProof = storage.getItem(deviceProofStorageKey) ?? undefined;
-  let locator = storage.getItem(locatorStorageKey) ?? undefined;
+  let deviceProof = storage.getItem(deviceProofKey) ?? undefined;
+  let locator = storage.getItem(locatorKey) ?? undefined;
   const kind = keptKind(storage);
   let handedUser: UserBody | undefined;
   const listeners = new Set<() => void>();
@@ -191,10 +191,10 @@ export function createSession(
       locator = undefined;
       handedUser = undefined;
       kind.note(undefined);
-      storage.removeItem(locatorStorageKey);
-      storage.removeItem(tokenStorageKey);
+      storage.removeItem(locatorKey);
+      storage.removeItem(sessionKey);
     } else {
-      storage.setItem(tokenStorageKey, next);
+      storage.setItem(sessionKey, next);
     }
     for (const listener of listeners) {
       listener();
@@ -204,12 +204,12 @@ export function createSession(
     token: () => token,
     signIn: (next, kept = {}) => {
       endedReason = undefined;
-      storedDeviceId = keepIfGiven(storage, deviceIdStorageKey, kept.deviceId) ?? storedDeviceId;
-      deviceProof = keepIfGiven(storage, deviceProofStorageKey, kept.deviceSecret) ?? deviceProof;
+      storedDeviceId = keepIfGiven(storage, deviceIdKey, kept.deviceId) ?? storedDeviceId;
+      deviceProof = keepIfGiven(storage, deviceProofKey, kept.deviceSecret) ?? deviceProof;
       handedUser = kept.user;
       kind.note(kindOf(kept.user), kept.user?.isAdmin === true);
       setToken(next);
-      locator = keepIfGiven(storage, locatorStorageKey, kept.locator) ?? locator;
+      locator = keepIfGiven(storage, locatorKey, kept.locator) ?? locator;
     },
     signOut: () => {
       setToken(undefined);

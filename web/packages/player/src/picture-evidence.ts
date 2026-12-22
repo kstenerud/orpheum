@@ -41,10 +41,10 @@ export interface EvidenceMemory {
 export type EvidenceStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** The storage key the evidence is kept under. */
-const evidenceKey = "orpheum.pictureBufferEvidence";
+const pictureBufferEvidenceKey = "orpheum.pictureBufferEvidence";
 
 /** The key a learnt limit was kept under before D651; never read again, removed where found. */
-const formerLimitKey = "orpheum.pictureBufferLimit";
+const pictureBufferLimitKey = "orpheum.pictureBufferLimit";
 
 /**
  * The most refusals kept, the most recent: enough for the few playbacks a limit is worked out from,
@@ -124,7 +124,7 @@ function keptIn(
 ): PictureEvidence {
   let text: string | null | undefined;
   try {
-    text = storage?.getItem(evidenceKey);
+    text = storage?.getItem(pictureBufferEvidenceKey);
   } catch {
     return noEvidence;
   }
@@ -187,7 +187,7 @@ export function evidenceMemoryIn(
   return {
     read: () => {
       try {
-        storage?.removeItem(formerLimitKey);
+        storage?.removeItem(pictureBufferLimitKey);
       } catch {
         // Left: nothing reads it.
       }
@@ -197,7 +197,7 @@ export function evidenceMemoryIn(
       try {
         const kept = keptIn(storage, userAgent, () => undefined);
         storage?.setItem(
-          evidenceKey,
+          pictureBufferEvidenceKey,
           JSON.stringify({ userAgent, ...joinedEvidence(kept, evidence) }),
         );
       } catch {

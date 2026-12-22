@@ -13,7 +13,8 @@ import { guardFormsOk } from "./form-ok.ts";
 import { sendFailuresToConnect } from "./failure-reports.ts";
 import { loaderConfigOf, type AtLoaderOrigin, type LoaderConfig } from "./loader-config.ts";
 import { boundCoreIdAt, locatedByLinkAt } from "./loader-one-origin.ts";
-import { applyMagnificationHere, magnificationKey } from "./magnification.ts";
+import { applyMagnificationHere, postersARowKey } from "./magnification.ts";
+import { moveRenamedKeys } from "./renamed-keys.ts";
 import { clearCookies } from "./loader-sweep.ts";
 import { importModuleAt, type PartLoadParts } from "./part-load.ts";
 import { secureAddressOf } from "./secure-address.ts";
@@ -53,7 +54,7 @@ interface LoaderPage {
 const ownedAtLoaderOrigin = new Set([
   "orpheum.loader.households",
   "orpheum.discovery.realm",
-  magnificationKey,
+  postersARowKey,
 ]);
 
 /** Tells the service worker controlling the page the client's files, once it has kept them. */
@@ -223,11 +224,13 @@ export function startTheLoader(views: LoaderViews): void {
   if (rootElement === null) {
     throw new Error("index.html has no #root element; the loader cannot mount");
   }
+  const localStore = storageIfAllowed(() => window.localStorage);
+  // A key D783 renamed is read under its new name, the magnification's first (renamed-keys.ts).
+  moveRenamedKeys([localStore]);
   // The loader's pages, the sign-in's among them, are drawn at this device's magnification
   // (magnification.ts, the owner, 2026-12-12), as the client's are.
   applyMagnificationHere();
   const root = createRoot(rootElement);
-  const localStore = storageIfAllowed(() => window.localStorage);
   const roleLoadParts = roleLoadPartsOver(root, views.loading);
   // The loader's pages run no input layer: OK on its sign-in's "remember my realm" submitted the form
   // on the owner's Fire TV (2026-10-30). The client it runs later keeps its own guard as well.

@@ -20,7 +20,7 @@ import { noteStartEntered, noteStartMounted } from "./start-marks.ts";
 import { testServices } from "./test-services.tsx";
 import {
   isStartThePages,
-  startOnFilmsPictureKey,
+  shouldStartOnFilmsPictureKey,
   Watching,
   warmUpKeptMs,
   type Preload,
@@ -544,13 +544,13 @@ describe("the film being watched (D258)", () => {
   });
 
   it("starts on the film's own picture with no preload, where this browser is set to (a debugging aid)", async () => {
-    window.localStorage.setItem(startOnFilmsPictureKey, "1");
+    window.localStorage.setItem(shouldStartOnFilmsPictureKey, "1");
     const preloads = standInPreloads();
     const { watching } = watchingServed([], preloads);
     watching.warmUp(7, playableFormats);
     await settled([]);
     const decision = await watching.decide(7, playableFormats);
-    window.localStorage.removeItem(startOnFilmsPictureKey);
+    window.localStorage.removeItem(shouldStartOnFilmsPictureKey);
     expect(preloads.started).toEqual([]);
     expect(decision.onLadder?.startAtBps).toBe(Number.MAX_SAFE_INTEGER);
   });

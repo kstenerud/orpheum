@@ -49,10 +49,10 @@ export const partAskCapMs = 30_000;
 export const partNoteAfterMs: number = 2 * partRetryMs;
 
 /** The tab's key for the reload a page made because its part's code did not load. */
-const reloadedForPartKey = "orpheum.main.reloadedForPart";
+const wasReloadedForPartKey = "orpheum.main.wasReloadedForPart";
 
 /** The tab's key for the reload a loader's page made because its role's code did not load. */
-const reloadedForRoleKey = "orpheum.main.reloadedForRole";
+const wasReloadedForRoleKey = "orpheum.main.wasReloadedForRole";
 
 /** What loadPart needs of the page. */
 export interface PartLoadParts {
@@ -125,7 +125,7 @@ export async function loadPart(
   load: () => Promise<unknown>,
   parts: PartLoadParts,
 ): Promise<unknown> {
-  return await loadMarked({ mark: reloadedForPartKey, part, isLoaded: isAnyPart }, load, parts);
+  return await loadMarked({ mark: wasReloadedForPartKey, part, isLoaded: isAnyPart }, load, parts);
 }
 
 /** A loader's role's code: its import, and how a module asked for again is told for it. */
@@ -147,7 +147,7 @@ export async function loadRole<Loaded>(
   parts: PartLoadParts,
 ): Promise<Loaded> {
   return await loadMarked(
-    { mark: reloadedForRoleKey, part: role, isLoaded: code.isRole },
+    { mark: wasReloadedForRoleKey, part: role, isLoaded: code.isRole },
     code.load,
     parts,
   );

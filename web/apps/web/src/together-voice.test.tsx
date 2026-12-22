@@ -672,7 +672,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
       expect(services.navigation.route()).toEqual({ screen: "home" });
     } finally {
       watchForNewerClient(undefined);
-      window.sessionStorage.removeItem("orpheum.reloadedFrom");
+      window.sessionStorage.removeItem("orpheum.main.reloadedFrom");
     }
   });
 
@@ -703,7 +703,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     } finally {
       watchForNewerClient(undefined);
       reload.mockRestore();
-      window.sessionStorage.removeItem("orpheum.reloadedFrom");
+      window.sessionStorage.removeItem("orpheum.main.reloadedFrom");
     }
   });
 });

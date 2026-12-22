@@ -315,7 +315,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   refuses is shown it to select. `src/failed-files.test.tsx`, `src/failed-files.browser.test.tsx`.
 - **A debug tool shows only to an admin who turned them on for this device, and only in the Debug
   drawer** (R72; D755 §4): Show debug tools is on Server › Developer (`src/developer.tsx`), an admin's
-  alone, kept in this browser (`debugSwitchKey`, `src/debug-tools.tsx`), never on the account; a
+  alone, kept in this browser (`isToolsShownKey`, `src/debug-tools.tsx`), never on the account; a
   viewer, or a guest by link, never sees one, whatever the device keeps. A control or readout for
   testing is drawn through `InDebugDrawer`, which portals it into the drawer's panel, opened from the
   Debug button in the corner (`DebugDrawer`); nothing of it is drawn inline on a page. Report a
@@ -1373,7 +1373,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   amended). The text under a poster follows the
   width between a floor and a ceiling (`--font-size-poster-caption`, `src/tokens.css`), a
   television's larger. Nothing else is sized by it. The count is kept in this browser
-  (`orpheum.postersARow`), not on the server, and applied at the start of the client and of the
+  (`orpheum.magnification.postersARow`), not on the server, and applied at the start of the client and of the
   loader, before either draws. Set on This device or from the gear of a page of posters (Home,
   a library; `src/magnification-setting.tsx`), it takes effect at once. A poster's
   img tells the browser the width drawn (`posterTileSizes`, `src/art-shown.ts`). A television's

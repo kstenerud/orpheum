@@ -16,7 +16,7 @@ import type { OpenTogetherSocket } from "@orpheum/sdk/together";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 /** Where the tab keeps its cap, kbit/s, in its session storage. */
-export const linkCapKey = "orpheum.debug.linkCapKbps";
+export const linkCapKbpsKey = "orpheum.debug.linkCapKbps";
 
 /** The caps a person may choose, kbit/s (D380 §1). */
 export const linkCapChoicesKbps: readonly number[] = [500, 1000, 2000, 5000];
@@ -66,7 +66,7 @@ export class LinkDebug {
     this.#storage = storage;
     this.#clock = clock;
     this.#page = page;
-    const kept = Number(storage?.getItem(linkCapKey) ?? "");
+    const kept = Number(storage?.getItem(linkCapKbpsKey) ?? "");
     this.#capKbps = Number.isFinite(kept) && kept > 0 ? kept : undefined;
   }
 
@@ -77,9 +77,9 @@ export class LinkDebug {
   readonly setCap = (kbps: number | undefined): void => {
     this.#capKbps = kbps !== undefined && kbps > 0 ? kbps : undefined;
     if (this.#capKbps === undefined) {
-      this.#storage?.removeItem(linkCapKey);
+      this.#storage?.removeItem(linkCapKbpsKey);
     } else {
-      this.#storage?.setItem(linkCapKey, String(this.#capKbps));
+      this.#storage?.setItem(linkCapKbpsKey, String(this.#capKbps));
     }
     this.#changed();
   };

@@ -18,7 +18,7 @@ import { isCastSessionLost } from "./cast-session-lost.ts";
 import { currentNotice } from "./notice.ts";
 import { CastTargets } from "./cast-to.tsx";
 import {
-  castLogTickedKey,
+  isCastLogTickedKey,
   DebugDrawer,
   DebugToolsContext,
   isCastLogTicked,
@@ -649,7 +649,7 @@ describe("the Debug drawer's Show cast log (the owner, 2026-11-12; R72)", () => 
   }
 
   it("is in the drawer, never the Cast menu, only while the person shows debug tools, and without them has no effect, ticked or not", async () => {
-    localStorage.setItem(castLogTickedKey, "1"); // ticked while debug tools were on
+    localStorage.setItem(isCastLogTickedKey, "1"); // ticked while debug tools were on
     const hidden = await castWithLogChoice(false);
     expect(hidden.box).toBeNull();
     expect(hidden.handed).toMatchObject({ type: "guest", grant });
@@ -674,7 +674,7 @@ describe("the Debug drawer's Show cast log (the owner, 2026-11-12; R72)", () => 
       await click(box);
     });
     expect(untickedAgain.handed).not.toHaveProperty("showsLog");
-    expect(localStorage.getItem(castLogTickedKey)).toBeNull();
+    expect(localStorage.getItem(isCastLogTickedKey)).toBeNull();
   });
 });
 

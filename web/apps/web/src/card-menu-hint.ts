@@ -18,10 +18,10 @@ import { useInputMode } from "./input-mode.ts";
  * The browser's key: how many tabs showed the hint, or "used" once a long press opened a card's "…".
  * Named in client-keys.ts.
  */
-const cardMenuHintKey = "orpheum.cardMenu.hint";
+const hintKey = "orpheum.cardMenu.hint";
 
 /** The tab's key: that this tab's showing was counted. Named in client-keys.ts. */
-export const cardMenuHintCountedKey = "orpheum.cardMenu.hintCounted";
+export const isHintCountedKey = "orpheum.cardMenu.isHintCounted";
 
 /**
  * How many tabs show the hint: "the first few times" (D597 §4), three, the lead's reading until the
@@ -31,7 +31,7 @@ export const cardMenuHintTimes = 3;
 
 /** What the browser's key says: used, or how many tabs showed the hint. */
 function timesShown(browser: StringStorage): number | "used" {
-  const kept = browser.getItem(cardMenuHintKey);
+  const kept = browser.getItem(hintKey);
   if (kept === "used") {
     return "used";
   }
@@ -45,7 +45,7 @@ function isCardMenuHintDue(browser: StringStorage, tab: StringStorage): boolean 
   if (times === "used") {
     return false;
   }
-  return tab.getItem(cardMenuHintCountedKey) === null
+  return tab.getItem(isHintCountedKey) === null
     ? times < cardMenuHintTimes
     : times <= cardMenuHintTimes;
 }
@@ -53,16 +53,16 @@ function isCardMenuHintDue(browser: StringStorage, tab: StringStorage): boolean 
 /** Notes that a card showed the hint: the tab's first counts one time. */
 function noteCardMenuHintShown(browser: StringStorage, tab: StringStorage): void {
   const times = timesShown(browser);
-  if (times === "used" || tab.getItem(cardMenuHintCountedKey) !== null) {
+  if (times === "used" || tab.getItem(isHintCountedKey) !== null) {
     return;
   }
-  tab.setItem(cardMenuHintCountedKey, "1");
-  browser.setItem(cardMenuHintKey, String(times + 1));
+  tab.setItem(isHintCountedKey, "1");
+  browser.setItem(hintKey, String(times + 1));
 }
 
 /** Notes that a long press opened a card's "…": the hint is never shown again on this device. */
 function noteCardMenuHeld(browser: StringStorage): void {
-  browser.setItem(cardMenuHintKey, "used");
+  browser.setItem(hintKey, "used");
 }
 
 /** What a card's "…" asks of how the card is drawn (useCardMenu). */

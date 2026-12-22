@@ -22,7 +22,7 @@ export interface StringStorage {
 export const stepsMost = 40;
 
 /** The tab's session storage key the steps are kept under. */
-export const stepsKey = "orpheum-steps";
+export const stepsKey = "orpheum.sdk.steps";
 
 /** The step that marks a page loading after the steps kept before it. */
 export const pageLoadedAgain = "the page loaded again";

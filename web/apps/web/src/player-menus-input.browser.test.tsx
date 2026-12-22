@@ -13,7 +13,7 @@ import type { RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { deviceDataCaps, limitedKbpsKey } from "./data-cap.ts";
+import { deviceDataCaps, limitedNetworkCapKbpsKey } from "./data-cap.ts";
 import { startInput } from "./input-commands.ts";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
 import { forgetSoundOffsetSetInThisTab } from "./sound-delay.tsx";
@@ -54,7 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
-  window.localStorage.removeItem(limitedKbpsKey);
+  window.localStorage.removeItem(limitedNetworkCapKbpsKey);
 });
 
 /** A film of two audio tracks and no subtitles, so 🔊 holds its Sound rows and ⚙ Quality. */
@@ -195,7 +195,7 @@ function isMenuOnScreen(): boolean {
 
 /** The person's quality for limited networks this device keeps, in kb/s, none where no limit is (D769). */
 function capsKept(): number[] {
-  const kept = window.localStorage.getItem(limitedKbpsKey);
+  const kept = window.localStorage.getItem(limitedNetworkCapKbpsKey);
   return kept === null || kept === "none" ? [] : [Number(kept)];
 }
 

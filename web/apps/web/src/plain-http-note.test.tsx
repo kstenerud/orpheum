@@ -7,7 +7,7 @@ import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Banners } from "./banner.tsx";
-import { plainHttpNoteDismissedKey, usePlainHttpNotice } from "./plain-http-note.tsx";
+import { isNoteDismissedKey, usePlainHttpNotice } from "./plain-http-note.tsx";
 import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
 
 /** The note as the shell draws it, an information Banner (D538 §1). */
@@ -38,7 +38,7 @@ describe("PlainHttpNote", () => {
   it("stays dismissed when the page is loaded again", async () => {
     mounted = await mount(<PlainHttpNote isSecure={false} />);
     await click(buttonNamed(mounted.container, "Dismiss"));
-    expect(localStorage.getItem(plainHttpNoteDismissedKey)).toBe("1");
+    expect(localStorage.getItem(isNoteDismissedKey)).toBe("1");
     mounted.unmount();
     mounted = await mount(<PlainHttpNote isSecure={false} />);
     expect(mounted.container.textContent).toBe("");

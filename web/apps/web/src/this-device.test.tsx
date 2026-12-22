@@ -5,8 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { chooseOk, chosenOkButton, okChoiceKey } from "./controller-choice.ts";
-import { chooseMagnification, magnificationKey } from "./magnification.ts";
+import { chooseOk, chosenOkButton, okButtonKey } from "./controller-choice.ts";
+import { chooseMagnification, postersARowKey } from "./magnification.ts";
 import {
   buttonNamed,
   buttonWithText,
@@ -155,10 +155,10 @@ describe("the This device page", () => {
     expect(mounted.container.textContent).toContain("The right button");
     await click(choice("right"));
     expect(choice("right")?.checked).toBe(true);
-    expect(localStorage.getItem(okChoiceKey)).toBe("right");
+    expect(localStorage.getItem(okButtonKey)).toBe("right");
     expect(chosenOkButton()).toBe("right");
     await click(choice("automatic"));
-    expect(localStorage.getItem(okChoiceKey)).toBeNull();
+    expect(localStorage.getItem(okButtonKey)).toBeNull();
     expect(chosenOkButton()).toBeUndefined();
   });
 
@@ -194,11 +194,11 @@ describe("the This device page", () => {
     // Eleven across 1920 less a 2rem margin, the navigation's 4.75rem rail, a 4rem gutter and ten
     // 0.75rem gaps.
     expect(posterWidth()).toBe("148px");
-    expect(localStorage.getItem(magnificationKey)).toBe("11");
+    expect(localStorage.getItem(postersARowKey)).toBe("11");
     expect(buttonWithText(container, "Default")?.getAttribute("aria-disabled")).not.toBe("true");
     await click(buttonWithText(container, "Default"));
     expect(posterWidth()).toBe("183px");
-    expect(localStorage.getItem(magnificationKey)).toBeNull();
+    expect(localStorage.getItem(postersARowKey)).toBeNull();
     vi.unstubAllGlobals();
     document.documentElement.removeAttribute("style");
   });
