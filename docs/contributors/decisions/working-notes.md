@@ -42139,6 +42139,7 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
 5. **The names read against §0 after step 0125** (the owner, 2026-12-22): `subtitleLanguage` stays,
    an enumeration whose values are, but for off, the language codes; `castSoundRangeModes`, a mode
    for each Cast device by its name, is `castSoundRangeModeByDevice` (step 0126); `subtitleStyle`
+   stays; `libraryOrder`, a person's libraries in order with how many at the top are favourites,
    stays. Names inside Go follow the same principle by [go.md](../standards/go.md) §3: the
    preferences package's `Used` is `TrackUsed`.
 
