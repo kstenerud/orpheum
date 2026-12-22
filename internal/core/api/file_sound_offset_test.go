@@ -20,7 +20,7 @@ func TestFileSoundOffset_AnAdminsIsEveryPersonsAndAPersonKeepsNoneOfTheirOwn(t *
 	harness.shelveFilms(t)
 	expectOffset := func(token string, want int64, why string) {
 		t.Helper()
-		if got := harness.play(t, token, chrome(2)).FileSoundOffset.SoundOffsetMs; got != want {
+		if got := harness.play(t, token, chrome(2)).FileSoundOffsetMs; got != want {
 			t.Errorf("%s: plays %d, want %d", why, got, want)
 		}
 	}

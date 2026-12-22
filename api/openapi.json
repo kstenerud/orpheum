@@ -2813,21 +2813,6 @@
         ],
         "type": "object"
       },
-      "FileSoundOffsetBody": {
-        "properties": {
-          "soundOffsetMs": {
-            "description": "The offset the file plays with, every person's, an admin's; 0 for in step",
-            "format": "int64",
-            "maximum": 2000,
-            "minimum": -2000,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "soundOffsetMs"
-        ],
-        "type": "object"
-      },
       "FileWaitsOutputBody": {
         "properties": {
           "levellings": {
@@ -9810,8 +9795,11 @@
             "format": "int64",
             "type": "integer"
           },
-          "fileSoundOffset": {
-            "$ref": "#/components/schemas/FileSoundOffsetBody"
+          "fileSoundOffsetMs": {
+            "format": "int64",
+            "maximum": 2000,
+            "minimum": -2000,
+            "type": "integer"
           },
           "isOriginalWaitingForTheLink": {
             "description": "Whether the original file, chosen, starts on the ladder because the link remembered is short of its rate, to move to it once the link carries it",
@@ -9919,7 +9907,7 @@
           "mediaToken",
           "playbackId",
           "soundOffsetMs",
-          "fileSoundOffset",
+          "fileSoundOffsetMs",
           "levelling",
           "fileBitRateKbps",
           "durationMs",

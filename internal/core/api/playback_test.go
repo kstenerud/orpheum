@@ -182,14 +182,14 @@ type decision struct {
 	Preferences      struct {
 		SubtitleOffsetMs int `json:"subtitleOffsetMs"`
 	} `json:"preferences"`
-	ResumePositionMs int64                   `json:"resumePositionMs"`
-	MediaToken       string                  `json:"mediaToken"`
-	PlaybackID       int64                   `json:"playbackId"`
-	Levelling        api.LevellingBody       `json:"levelling"`
-	FileSoundOffset  api.FileSoundOffsetBody `json:"fileSoundOffset"`
-	TitleName        string                  `json:"titleName"`
-	DurationMs       int64                   `json:"durationMs"`
-	OnLadder         *api.LadderBody         `json:"onLadder"`
+	ResumePositionMs  int64             `json:"resumePositionMs"`
+	MediaToken        string            `json:"mediaToken"`
+	PlaybackID        int64             `json:"playbackId"`
+	Levelling         api.LevellingBody `json:"levelling"`
+	FileSoundOffsetMs int64             `json:"fileSoundOffsetMs"`
+	TitleName         string            `json:"titleName"`
+	DurationMs        int64             `json:"durationMs"`
+	OnLadder          *api.LadderBody   `json:"onLadder"`
 	// IsOriginalWaitingForTheLink is the original chosen on a link remembered short of it.
 	IsOriginalWaitingForTheLink bool              `json:"isOriginalWaitingForTheLink"`
 	Tracks                      api.TracksBody    `json:"tracks"`

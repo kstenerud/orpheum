@@ -55,7 +55,7 @@ function waysOfFile3(): PlayerMenusWays {
   return {
     fileId: 3,
     soundOffsetMs: 0,
-    fileSoundOffset: { soundOffsetMs: 0 },
+    fileSoundOffsetMs: 0,
     onSubtitleFetched: () => undefined,
   };
 }

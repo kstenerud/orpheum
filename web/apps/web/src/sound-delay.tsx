@@ -2,7 +2,6 @@
 
 import "./play-words.ts";
 
-import type { components } from "@orpheum/sdk/gen/api";
 import { useState, useSyncExternalStore, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -30,13 +29,11 @@ export function forgetSoundOffsetSetInThisTab(): void {
   forgetFileSoundOffsetSetInThisTab();
 }
 
-/** A file's sound offset as a playback's start says it (D537 §4). */
-export type FileSoundOffset = components["schemas"]["FileSoundOffsetBody"];
-
 /** The file playing, and its sound offset as its playback started. */
 export interface FileOffsetOf {
   readonly fileId: number;
-  readonly initial: FileSoundOffset;
+  /** The file's offset as its playback started (D537 §4). */
+  readonly initialMs: number;
 }
 
 /** A file's sound offset as it stands (D537): every person's, an admin's (D754 §3). */
@@ -67,9 +64,7 @@ export function useFileSoundOffset(file: FileOffsetOf | undefined): FileOffsetNo
   if (file === undefined) {
     return { fileId: 0, ms: 0 };
   }
-  return set?.fileId === file.fileId
-    ? set
-    : { fileId: file.fileId, ms: file.initial.soundOffsetMs };
+  return set?.fileId === file.fileId ? set : { fileId: file.fileId, ms: file.initialMs };
 }
 
 /**
@@ -132,7 +127,7 @@ export function SoundOffsetControl(props: {
 /** What a playback's start says of the sound's timing (D537 §4): the device's and the file's own. */
 export interface PlaybackSoundOffsets {
   readonly soundOffsetMs: number;
-  readonly fileSoundOffset: FileSoundOffset;
+  readonly fileSoundOffsetMs: number;
 }
 
 /**
@@ -168,7 +163,7 @@ export function usePlayedSoundTiming(
 ): void {
   const { fileId, offsets } = played;
   const offsetMs = useDeviceSoundOffsetMs(offsets.soundOffsetMs);
-  const fileMs = useFileSoundOffset({ fileId, initial: offsets.fileSoundOffset }).ms;
+  const fileMs = useFileSoundOffset({ fileId, initialMs: offsets.fileSoundOffsetMs }).ms;
   const { setTo } = useDeviceOffsetSet(videoRef, fileMs);
   useSoundOffsetApplied(videoRef, offsetMs + fileMs);
   useMovedByTheRemote(offsetMs, setTo);

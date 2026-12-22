@@ -4209,13 +4209,6 @@ export interface components {
             channelCount: number;
             codec: string;
         };
-        FileSoundOffsetBody: {
-            /**
-             * Format: int64
-             * @description The offset the file plays with, every person's, an admin's; 0 for in step
-             */
-            soundOffsetMs: number;
-        };
         FilesOutputBody: {
             files: components["schemas"]["FileBody"][] | null;
             /** @description The next page's cursor; absent on the last */
@@ -6623,7 +6616,8 @@ export interface components {
             durationMs: number;
             /** Format: int64 */
             fileBitRateKbps: number;
-            fileSoundOffset: components["schemas"]["FileSoundOffsetBody"];
+            /** Format: int64 */
+            fileSoundOffsetMs: number;
             /** @description Whether the original file, chosen, starts on the ladder because the link remembered is short of its rate, to move to it once the link carries it */
             isOriginalWaitingForTheLink?: boolean;
             levelling: components["schemas"]["LevellingBody"];

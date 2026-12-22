@@ -515,13 +515,6 @@ func (server *Server) setSeriesFilesOrdering(
 	return &struct{}{}, nil
 }
 
-// FileSoundOffsetBody is a file's sound offset (D537), every person's, an admin's (D754 §3), in
-// milliseconds, later when positive and earlier when negative, as the device's is: the player moves
-// the sound by the device's and SoundOffsetMs added.
-type FileSoundOffsetBody struct {
-	SoundOffsetMs int64 `doc:"The offset the file plays with, every person's, an admin's; 0 for in step" json:"soundOffsetMs" maximum:"2000" minimum:"-2000"` //nolint:lll // one struct tag
-}
-
 // SetFileSoundOffsetInput sets a file's sound offset for every person, an admin's (D537, D754 §3):
 // from ⚙ › Sound or from a problem report that suggests it ("Apply to everyone") alike.
 type SetFileSoundOffsetInput struct {

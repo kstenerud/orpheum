@@ -110,7 +110,7 @@ function FileTiming(props: {
 
 /** The sound's timings a playback started with, as the overlay's menus are given them. */
 export function soundOffsetsOf(decision: PlaybackSoundOffsets): PlaybackSoundOffsets {
-  return { soundOffsetMs: decision.soundOffsetMs, fileSoundOffset: decision.fileSoundOffset };
+  return { soundOffsetMs: decision.soundOffsetMs, fileSoundOffsetMs: decision.fileSoundOffsetMs };
 }
 
 /**

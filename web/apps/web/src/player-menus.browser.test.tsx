@@ -494,7 +494,7 @@ async function openSound(): Promise<void> {
     withInputLayer(
       <IsAdminContext value>
         <PlayerTracksContext value={{ ...subtitledTracks, boost: boostOff }}>
-          <PlayerMenusContext value={{ ...ways, fileSoundOffset: { soundOffsetMs: 0 } }}>
+          <PlayerMenusContext value={{ ...ways, fileSoundOffsetMs: 0 }}>
             <PlayerMenus
               videoRef={createRef()}
               shown={["more", "sound"]}

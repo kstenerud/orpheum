@@ -142,7 +142,7 @@ describe("the film's track choices, held around the stage (player-tracks.tsx)", 
             fileId={4}
             decision={directDecision({
               soundOffsetMs: -300,
-              fileSoundOffset: { soundOffsetMs: 100 },
+              fileSoundOffsetMs: 100,
             })}
             videoRef={videoRef}
             level={unlevelled}

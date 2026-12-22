@@ -130,8 +130,10 @@ type StartPlaybackOutputBody struct {
 	// SoundOffsetMs is how far the device asking moves its sound from its picture, later when
 	// positive and earlier when negative: its person sets it there (changeMyDevice); 0 for none.
 	SoundOffsetMs int64 `json:"soundOffsetMs" maximum:"2000" minimum:"-2000"`
-	// FileSoundOffset is the file's own sound offset, which the player adds to the device's (D537).
-	FileSoundOffset FileSoundOffsetBody `json:"fileSoundOffset"`
+	// FileSoundOffsetMs is the file's own sound offset (D537), every person's, an admin's (D754 §3),
+	// later when positive and earlier when negative, as the device's is: the player moves the sound
+	// by it and SoundOffsetMs added; 0 for in step.
+	FileSoundOffsetMs int64 `json:"fileSoundOffsetMs" maximum:"2000" minimum:"-2000"`
 	// Levelling brings the starting track's sound, played as it is, to the level; each sound in
 	// Tracks says its own, which a player levels the sound it hears by (D226).
 	Levelling LevellingBody `json:"levelling"`
@@ -564,10 +566,7 @@ func startedOutput(started playback.Started) *StartPlaybackOutput {
 	output.Body.MediaToken = started.Token
 	output.Body.PlaybackID = started.PlaybackID
 	output.Body.SoundOffsetMs = started.SoundOffsetMs
-	fileOffset := started.Preferences.SoundOffset
-	output.Body.FileSoundOffset = FileSoundOffsetBody{
-		SoundOffsetMs: fileOffset.EveryonesMs,
-	}
+	output.Body.FileSoundOffsetMs = started.Preferences.SoundOffset.EveryonesMs
 	output.Body.Levelling = levellingBody(started.Levelling)
 	output.Body.Tracks = tracksBody(started.Tracks)
 	return output

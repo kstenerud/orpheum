@@ -23,7 +23,6 @@ import type { Control } from "./control-set.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import type { ReportedPlayback } from "./reported-playback.ts";
 import { useReportOpeners } from "./player-menu-actions.ts";
-import type { FileSoundOffset } from "./sound-delay.tsx";
 import {
   SoundRows,
   soundRowsOf,
@@ -50,7 +49,7 @@ export interface PlayerMenusWays {
   readonly playbackId?: number | undefined;
   readonly soundOffsetMs: number;
   /** The file's own sound offset as the playback started (D537 §4); undefined where not given. */
-  readonly fileSoundOffset?: FileSoundOffset | undefined;
+  readonly fileSoundOffsetMs?: number | undefined;
   /** The film's own file's rate, kbit/s, which a data cap offers its original under (D491); 0 or absent where not known. */
   readonly fileBitRateKbps?: number | undefined;
   readonly playback?: PlaybackReport | undefined;
@@ -248,12 +247,12 @@ function TrackMenus(props: {
  * none for a Watch Together guest or on a cast's receiver.
  */
 function soundMenuTiming(ways: PlayerMenusWays | undefined): SoundMenuTiming | undefined {
-  if (ways?.fileSoundOffset === undefined) {
+  if (ways?.fileSoundOffsetMs === undefined) {
     return undefined;
   }
   return {
     deviceInitialMs: ways.soundOffsetMs,
-    file: { fileId: ways.fileId, initial: ways.fileSoundOffset },
+    file: { fileId: ways.fileId, initialMs: ways.fileSoundOffsetMs },
   };
 }
 
