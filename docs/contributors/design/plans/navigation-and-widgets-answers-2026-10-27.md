@@ -9084,3 +9084,25 @@ The same walk found that Playwright's Firefox 155 has Document picture-in-pictur
 The bar's ▶ there opened the film's window, as in Chromium, and not the Play page. D766 §2 keys on
 the capability, not the browser, so this is correct. The plan's "Firefox opens the Play page" holds
 only for a Firefox without it.
+
+### Next batch: a change to the probe re-reads only what it must (the owner, 2026-12-22)
+
+A raise of the probe's version that concerns every file (D649) reads every file again, which spins
+the library's disks for a change that may not need them. In the D784 §6 wire slice, `bitRateBps`
+became `bitRateKbps` in the kept probe, and `probeShapeByVersion[5]` was re-recorded rather than
+raised, because a raise would have re-probed the whole library. `library.DecodeProbe` reads the
+older shape. The owner agreed a later batch builds both of the following, recorded as a decision
+amending D535 and D649:
+
+1. **The kept probe's shape has its own version.** A change in how the probe is spelled (a rename, a
+   unit, a moved field) adds an upgrade step from the older shape, with a golden per shape, and never
+   reads the file. A change in what is read still raises `ProbeVersion`.
+   `TestProbeVersion_IsRaisedWithAnyChangeToTheProbe` splits into one test for each. The first step
+   is this slice's bit rates.
+2. **The node keeps ffprobe's raw output, compressed, beside the parsed probe.** A change to the
+   parse re-reads the stored output. Only a change to how ffprobe runs (its flags, frame counting, a
+   new FFmpeg) reads the media, scoped by its concerns. Files probed before this have no raw output
+   until they are next read. Whether to fill them in by a slow pass at idle is the owner's call.
+
+Not in the next release (the lead's proposal, 2026-12-22). That release already carries the D783
+renames, compat v2 and migrations 0124–0126, and nothing in it needs this.
