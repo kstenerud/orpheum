@@ -206,14 +206,14 @@ function PlayerView(
     }),
     [fileId, decision, onDecideAgain, session, refusal, onBare, setVideo],
   );
-  const { titleName, resumePositionMs } = props.decision;
+  const { titleName, resumePositionMs, plays } = props.decision;
   // A cast's receiver shows the film and nothing else (D337 §3).
   const isOwn = receiving === undefined;
   useNotesWhereItPlays(isOwn, { fileId, video, startPositionMs: resumePositionMs }, isStartPaused);
-  usePlayedMediaMetadata(isOwn ? decision.plays?.itemId : undefined, isOwn ? titleName : undefined);
+  usePlayedMediaMetadata(isOwn ? plays?.itemId : undefined, isOwn ? titleName : undefined);
   // The bar's film is the one this device plays, each episode as it comes (D787 §1).
-  useDeviceFilmPlayed(fileId, decision.plays?.itemId, isOwn);
-  useWayBackForTheBar(fileId, usePlayUpward(decision.plays, titleName), video ?? undefined);
+  useDeviceFilmPlayed(fileId, plays?.itemId, isOwn);
+  useWayBackForTheBar({ fileId, itemId: plays?.itemId }, usePlayUpward(plays, titleName), video);
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
       <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>
@@ -642,7 +642,11 @@ function FailedStartInTheBar(props: { readonly fileId: number }): null {
   const title = useTitleOpenedFrom();
   const plays = useMemo(() => (title === undefined ? undefined : playsOf(title)), [title]);
   useDeviceFilmPlayed(props.fileId, useOpenedAs(), true);
-  useWayBackForTheBar(props.fileId, usePlayUpward(plays, title?.name), undefined);
+  useWayBackForTheBar(
+    { fileId: props.fileId, itemId: plays?.itemId },
+    usePlayUpward(plays, title?.name),
+    undefined,
+  );
   return null;
 }
 

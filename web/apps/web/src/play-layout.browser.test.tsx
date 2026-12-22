@@ -235,7 +235,7 @@ describe("the Play page upright and on its side (D555 §8)", () => {
       const back = document.querySelector(".player-back")!;
       expect(back.closest(".now-playing")).not.toBeNull();
       expect(back.closest(".player-overlay")).toBeNull();
-      expect(back.getAttribute("href")).toMatch(/\/103$/u);
+      expect(back.querySelector(".player-back__back")?.getAttribute("href")).toMatch(/\/103$/u);
       const headings = [...document.querySelectorAll("h1")];
       expect(headings.map((heading) => [heading.textContent, heading.className])).toEqual([
         ["Film 3", "play__title play__title--unseen"],

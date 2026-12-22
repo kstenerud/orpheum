@@ -184,8 +184,8 @@ function Bar(props: {
 }
 
 /**
- * On its film's Play page, the way back where × stands elsewhere (P1–P3): ‹, poster, title and
- * where it stands, one press up to the page's parent (usePlayWayBack), as ← did.
+ * On its film's Play page, the way back where × stands elsewhere (P1–P3): ‹ up to the page's parent
+ * (usePlayWayBack), as ← did; poster, title and where it stands, the title's page (D789).
  */
 function WayBack(props: {
   readonly playing: Playing;
@@ -197,6 +197,7 @@ function WayBack(props: {
   return (
     <BackArrow
       parent={wayBack?.parent}
+      info={wayBack?.info}
       leaving={props.leaving}
       film={{
         posterSha256: playing.posterSha256,

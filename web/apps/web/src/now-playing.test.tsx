@@ -276,21 +276,26 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(readDeviceFilm()).toBeUndefined();
   });
 
-  /** The Play page of file 3, its parent the film's page, as PlayerView hands the bar its way back. */
+  /** The Play page of file 3 of title 10, opened from Home, as PlayerView hands the bar its way back. */
   function PlayPageOfFile3(): null {
-    const to = { screen: "title", itemId: 10 } as const;
-    const crumbs = [{ label: "Metropolis", to, isIt: () => false }];
-    useWayBackForTheBar(3, { crumbs, here: "Metropolis" }, undefined);
+    const crumbs = [{ label: "Home", to: { screen: "home" } as const, isIt: () => false }];
+    useWayBackForTheBar({ fileId: 3, itemId: 10 }, { crumbs, here: "Metropolis" }, undefined);
     return null;
   }
 
-  it("draws the device's film as its way back on its own Play page: ‹, poster and title one press up to its parent, no × and no ▶ (P1–P3)", async () => {
+  it("draws the device's film as its way back on its own Play page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)", async () => {
     playedHere();
     await place(titleServed(), "rail", { hasFilm: true, page: <PlayPageOfFile3 /> });
     await settleUntil(() => within().querySelector(".player-back--film") !== null);
     const wayBack = within().querySelector(".now-playing__film-row > .player-back--film");
-    expect(wayBack?.getAttribute("href")).toBe("/titles/10");
-    expect(wordsOf(wayBack ?? document.body, ".player-back__title")).toBe("Metropolis");
+    const back = wayBack?.querySelector(".player-back__back");
+    expect(back?.getAttribute("href")).toBe("/");
+    expect(back?.querySelector(".player-back__poster")).toBeNull();
+    // The owner, 2026-12-22: a press on the poster and name went back, to Home, not to the film.
+    const info = wayBack?.querySelector(".player-back__info");
+    expect(info?.getAttribute("href")).toBe("/titles/10");
+    expect(info?.querySelector(".player-back__poster")).not.toBeNull();
+    expect(wordsOf(info ?? document.body, ".player-back__title")).toBe("Metropolis");
     expect(playOfIdle()).toBeNull();
     expect(buttonNamed(within(), "Close")).toBeUndefined();
   });

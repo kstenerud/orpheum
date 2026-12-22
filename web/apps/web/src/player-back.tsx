@@ -7,7 +7,8 @@
  * picture-in-picture until that is redesigned (D773 §1). With company a session's film goes on. In
  * full screen the same ←, over the film (R51): Esc and the exit icon leave full screen, ← the player.
  * Given the film, it is the way back of the bar and of full screen's bottom (P1–P3, P9; D787): ‹,
- * the poster and two lines, one press; a guest's asks to leave instead (P17, P18).
+ * the poster and two lines, one press; a guest's asks to leave instead (P17, P18). In the bar, given the
+ * title's page, two: ‹ goes back, the poster and lines open the title's page (D789).
  */
 
 import "./now-playing-words.ts";
@@ -21,8 +22,9 @@ import { beforeArrivalMark } from "./focus-navigation.ts";
 import { overlayUpClass } from "./overlay-up.ts";
 import { useBackPress } from "./player-back-press.ts";
 import { BackIcon } from "./player-icons.tsx";
+import { Link } from "./link.tsx";
 import { Poster } from "./poster.tsx";
-import { routeHref } from "./router.ts";
+import { routeHref, type Route } from "./router.ts";
 import { useLeaveQuestion, type GuestLeaving } from "./together-leave.tsx";
 import type { Crumb } from "./upward.ts";
 
@@ -44,6 +46,8 @@ export interface BackArrowProps {
   readonly isOverTheFilm?: boolean | undefined;
   readonly heading?: string | undefined;
   readonly film?: WayBackFilm | undefined;
+  /** The title's page, which the film's poster and lines open apart from ‹ (D789). */
+  readonly info?: Route | undefined;
   readonly leaving?: GuestLeaving | undefined;
 }
 
@@ -58,7 +62,9 @@ export interface BackArrowProps {
  * Given film, the way back (P2, P9): ‹, poster and two lines, one press, the ‹ where the bar's × stands
  * elsewhere (P3), with the overlay's mark too where isOverTheFilm. Given leaving, a guest's: a button
  * that asks P18's question, the membership ended only by its Leave (P17), the page told by onLeft as
- * the pop-up's Leave tells it.
+ * the pop-up's Leave tells it. Given film and info, the bar's (D789): ‹ alone goes back, and the
+ * poster and lines are a link of their own to the title's page, a press on them no way back (the
+ * owner, 2026-12-22: "it's confusing if pressing it acts like a back button").
  */
 export function BackArrow(props: BackArrowProps): JSX.Element {
   const { t } = useTranslation();
@@ -66,6 +72,24 @@ export function BackArrow(props: BackArrowProps): JSX.Element {
   const isOver = props.isOverTheFilm === true;
   if (props.leaving !== undefined) {
     return <GuestsWayBack {...props} leaving={props.leaving} />;
+  }
+  const { film, info } = props;
+  if (film !== undefined && info !== undefined) {
+    return (
+      <span className={`${classOf(props)} player-back--parted`} {...beforeArrivalMark}>
+        <a
+          href={routeHref(to)}
+          className="player-back__back"
+          aria-label={t("trail.back", { name: props.parent?.label ?? t("trail.home") })}
+          onClick={press}
+        >
+          <WayBackArrow />
+        </a>
+        <Link to={info} className="player-back__info">
+          <WayBackFilmShown film={film} />
+        </Link>
+      </span>
+    );
   }
   return (
     <a
@@ -139,12 +163,28 @@ function Inside(props: BackArrowProps): JSX.Element {
 
 /** The way back's film: ‹ in a 44 px box, the poster, the title and under it its line. */
 function WayBackInside(props: { readonly film: WayBackFilm }): JSX.Element {
+  return (
+    <>
+      <WayBackArrow />
+      <WayBackFilmShown film={props.film} />
+    </>
+  );
+}
+
+/** The way back's ‹, in a 44 px box. */
+function WayBackArrow(): JSX.Element {
+  return (
+    <span className="player-back__arrow">
+      <BackIcon />
+    </span>
+  );
+}
+
+/** The way back's film after its ‹: the poster, the title and under it its line. */
+function WayBackFilmShown(props: { readonly film: WayBackFilm }): JSX.Element {
   const { film } = props;
   return (
     <>
-      <span className="player-back__arrow">
-        <BackIcon />
-      </span>
       <span className="player-back__poster">
         <Poster sourceSha256={film.posterSha256} isTile />
       </span>

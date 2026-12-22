@@ -42369,3 +42369,25 @@ computer's beside the rail out to the screen's edges, what it holds inside the s
 …").
 
 **Status:** decided; not built.
+
+## D789 — The bar's way back is two presses: ‹ goes back, the poster and its lines open the title's page, amending D787 P1–P3 and P9
+
+**Decided by the owner** (2026-12-22), on staging: "For the poster + info part of the bottom bar,
+it's confusing if pressing it acts like a back button (in my case bringing me back to the home
+screen). Instead, the "<" should behave like it does now, but tapping the poster + info part should
+bring you to the info page." The bar on a film's Play page drew ‹, the poster and two lines as one
+press up to the page's parent (D787 P1–P3, P9), so a tap on the film's name went to Home where the
+film was played from Home.
+
+1. **In the bar, ‹ alone is the way back,** up to the Play page's parent as before. **Amends D787
+   P1–P3 and P9**, whose way back was ‹, poster and lines in one press.
+2. **The poster and its lines are a link of their own to the title's page** (a film's, an
+   episode's or an extra's), the Play page handing the bar its title with its parent
+   (play-way-back.ts). Where the title is unknown, the way back stays one press.
+3. **Unchanged:** full screen's way back at the film's foot (P9) and a guest's, which asks to leave
+   (P17, P18); the owner named the bar alone.
+
+**Proven by:** `now-playing.test.tsx` ("draws the device's film as its way back on its own Play
+page: ‹ up to its parent, poster and title the title's page, no × and no ▶ (P1–P3, D789)").
+
+**Status:** decided; not built.

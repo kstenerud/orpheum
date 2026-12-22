@@ -198,8 +198,8 @@ function DeviceFilmOpener(props: { readonly shown: ShownDeviceFilm }): JSX.Eleme
 }
 
 /**
- * On the film's own Play page, the way back (P1–P3): ‹, poster, title and the player's own times,
- * live (P5), one press up to the page's parent, as ← did (P2).
+ * On the film's own Play page, the way back (P1–P3): ‹ up to the page's parent, as ← did (P2); poster,
+ * title and the player's own times, live (P5), the title's page (D789).
  */
 function DeviceFilmWayBack(props: {
   readonly shown: ShownDeviceFilm;
@@ -211,6 +211,7 @@ function DeviceFilmWayBack(props: {
   return (
     <BackArrow
       parent={props.wayBack.parent}
+      info={props.wayBack.info}
       film={{
         posterSha256: posterOf(title),
         title: nameOf(title),
