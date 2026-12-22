@@ -2,8 +2,11 @@
 # ABOUTME: Tests for impact.py: check-pr's integration tier, full web lint and browser tier run only
 # ABOUTME: what a change can reach, and everything when a change may reach anything.
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -12,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import browser_map  # noqa: E402
 import impact  # noqa: E402
-from gitrepo import Repo  # noqa: E402
+from gitrepo import GIT_ENV, Repo  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 PACKAGES = ["./internal/node/media", "./internal/core/scan"]
@@ -216,6 +219,23 @@ class Browser(unittest.TestCase):
                 mock.patch("sys.stdout"):
             impact.main(["browser"])
         self.assertEqual(said, [("browser", "no complete browser map")])
+
+    def test_a_worktree_with_no_map_reads_the_main_checkout_s_under_the_same_ancestor_check(self):
+        # The owner, 2026-12-22: an agent's worktree ran every end-to-end test for want of a map.
+        tree = Path(tempfile.mkdtemp(prefix="impact-worktree-")) / "agent"
+        self.repo.git("worktree", "add", "-q", "-b", "agent", str(tree))
+        (tree / CLIENT).write_text("2\n")
+        subprocess.run(["git", "-C", str(tree), "commit", "-qam", "fix: a in the worktree"], check=True,
+                       env={**os.environ, **GIT_ENV})
+        own = tree / ".dev" / "browser-map"
+        cwd = os.getcwd()
+        try:
+            os.chdir(tree)
+            self.assertEqual(impact.browser_scope(own)[0], ["chromium a", "firefox unvouched"])
+            (self.map / browser_map.COMPLETE).write_text("0" * 40 + "\n")
+            self.assertEqual(impact.browser_scope(own), (None, f"the browser map's commit {'0' * 12} is not behind HEAD"))
+        finally:
+            os.chdir(cwd)
 
     def test_a_client_source_runs_the_tests_that_loaded_it(self):
         self.assertEqual(self.scope({CLIENT: "2\n", "docs/a.md": "x\n"}), ["chromium a", "firefox unvouched"])

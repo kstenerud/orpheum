@@ -82,6 +82,8 @@ leaves none and does not spend the day's mark.
   it already makes. Saves ~170 s of each agent's make check whose change the map narrows, 8 runs in
   the day.
 - **Agreed** (the owner, 2026-12-22: "proposal: Agreed").
+- **Built:** a worktree with no complete map reads the main checkout's (`impact._main_checkouts_map`,
+  through `git rev-parse --git-common-dir`), whose commit is still checked to be behind HEAD.
 
 ### 2026-12-22: make check-turn
 

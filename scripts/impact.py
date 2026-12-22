@@ -210,11 +210,26 @@ def _emits_as_at(commit: str, path: str) -> bool:
     return emits_the_same(path, before.stdout, Path(path).read_text(encoding="utf-8"))
 
 
+def _main_checkouts_map(map_dir: Path) -> Path:
+    """map_dir, or where a worktree has no complete map there, the main checkout's own: an agent's
+    worktree records none. Its commit is still checked to be behind HEAD, as the worktree's would be
+    (the owner, 2026-12-22, gate-audit-log.md's check and check-browser entry)."""
+    if (map_dir / browser_map.COMPLETE).is_file():
+        return map_dir
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True, check=False).stdout.strip()
+    if not common:
+        return map_dir
+    main = Path(common).parent / ".dev" / "browser-map"
+    return main if (main / browser_map.COMPLETE).is_file() else map_dir
+
+
 def browser_scope(map_dir: Path = browser_map.BROWSER_MAP, paths: list[str] | None = None,
                   since: str | None = None) -> tuple[list[str] | None, str]:
     """The tests to run, by name or by spec file, None for every one, and why: for paths, changed since
     `since` (a commit or tree), or by default for every change since the map's own commit. The map
     places them as it found them at its commit."""
+    map_dir = _main_checkouts_map(map_dir)
     stamp = map_dir / browser_map.COMPLETE
     if not stamp.is_file():
         return None, "no complete browser map"
