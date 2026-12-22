@@ -71,7 +71,7 @@ export function startAtLoaderOrigin(at: AtLoaderOrigin): JSX.Element | undefined
     clientAddressOf(config, coreId),
   );
   if (from !== undefined) {
-    rememberHousehold(storage, { ...from, lastUsedAt: at.now() });
+    rememberHousehold(storage, { ...from, lastUsedAtMs: at.now() });
   }
   const gone = goneFrom(location.search, at.referrer, (coreId) => clientAddressOf(config, coreId));
   if (gone !== undefined) {
@@ -280,7 +280,7 @@ export function codeParts(at: AtLoaderOrigin): DeviceCodeParts {
     client: { clientApi: at.config.clientApi },
     originOf: (coreId) => clientAddressOf(at.config, coreId),
     remember: (core) => {
-      rememberHousehold(at.storage, { ...core, name: "", lastUsedAt: at.now() });
+      rememberHousehold(at.storage, { ...core, name: "", lastUsedAtMs: at.now() });
     },
     go: (address) => {
       at.location.assign(address);
@@ -321,7 +321,7 @@ export function joinParts(at: AtLoaderOrigin, then = "/"): GateParts {
         fingerprint: core.fingerprint,
         realm: core.realm ?? "",
         name: "",
-        lastUsedAt: at.now(),
+        lastUsedAtMs: at.now(),
       });
       at.location.assign(
         `${origin}${then}${handOffFragment({

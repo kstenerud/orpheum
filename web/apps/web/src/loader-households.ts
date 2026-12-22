@@ -16,7 +16,7 @@ export interface Household {
   /** What the household calls itself, as its client said, or "" until one did. */
   readonly name: string;
   /** When the browser was last handed on to it, in milliseconds since the epoch. */
-  readonly lastUsedAt: number;
+  readonly lastUsedAtMs: number;
   /**
    * Whether its client origin said the discovery finds its core no more: kept, not gone to, so a
    * realm sign-in that finds another core for its realm warns first (D312 §2).
@@ -48,8 +48,8 @@ function householdOf(kept: unknown): Household | undefined {
   }
   const coreId = stringField(kept, "coreId");
   const fingerprint = stringField(kept, "fingerprint");
-  const lastUsedAt: unknown = Reflect.get(kept, "lastUsedAt");
-  if (coreId === undefined || fingerprint === undefined || typeof lastUsedAt !== "number") {
+  const lastUsedAtMs: unknown = Reflect.get(kept, "lastUsedAtMs");
+  if (coreId === undefined || fingerprint === undefined || typeof lastUsedAtMs !== "number") {
     return undefined;
   }
   return {
@@ -57,7 +57,7 @@ function householdOf(kept: unknown): Household | undefined {
     fingerprint,
     realm: stringField(kept, "realm") ?? "",
     name: stringField(kept, "name") ?? "",
-    lastUsedAt,
+    lastUsedAtMs,
     isGone: Reflect.get(kept, "isGone") === true,
     isSignedOut: Reflect.get(kept, "isSignedOut") === true,
   };
@@ -77,7 +77,7 @@ export function households(refusable: StringStorage | undefined): readonly House
     return kept
       .map((entry: unknown) => householdOf(entry))
       .filter((entry) => entry !== undefined)
-      .toSorted((first, second) => second.lastUsedAt - first.lastUsedAt);
+      .toSorted((first, second) => second.lastUsedAtMs - first.lastUsedAtMs);
   } catch {
     return [];
   }

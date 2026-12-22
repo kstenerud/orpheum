@@ -109,7 +109,9 @@ describe("the realm's pages, laid out by a real browser", () => {
   it("lists each household with a small Forget at its row's end, level with its name (the owner, 2026-10-17)", async () => {
     const mounted = await mount(
       <HouseholdList
-        listed={[{ coreId: "core1", fingerprint: "f", realm: "karlnas", name: "", lastUsedAt: 0 }]}
+        listed={[
+          { coreId: "core1", fingerprint: "f", realm: "karlnas", name: "", lastUsedAtMs: 0 },
+        ]}
         originOf={() => "https://core1.example"}
         onForget={ignore}
         onJoin={ignore}

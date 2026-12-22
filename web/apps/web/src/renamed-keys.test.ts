@@ -4,7 +4,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { isClientKey, removeLeftOverKeys } from "./client-keys.ts";
-import { renamedKeys } from "./renamed-keys.ts";
+import { households } from "./loader-households.ts";
+import { moveRenamedKeys, renamedKeys } from "./renamed-keys.ts";
 import { createSession } from "./session.ts";
 import { exportingFunction, loadPart, loadRole, type PartLoadParts } from "./part-load.ts";
 import { wantsWebrtc } from "./transport-wanted.ts";
@@ -68,6 +69,30 @@ it("names each new key in the registry and no old one, so the old is cleared and
     expect(isClientKey(to), to).toBe(true);
     expect(isClientKey(from), from).toBe(false);
   }
+});
+
+it("keeps the households a loader kept before the rename, each last used when it was (naming.md §3)", () => {
+  const kept = [
+    { coreId: "k7xq2", fingerprint: "f1", realm: "nas", name: "Home", lastUsedAt: 2_000 },
+    { coreId: "m3dz9", fingerprint: "f2", realm: "", name: "", lastUsedAt: 5_000 },
+  ];
+  localStorage.setItem("orpheum.loader.households", JSON.stringify(kept));
+  moveRenamedKeys([localStorage]);
+  expect(households(localStorage).map((each) => [each.coreId, each.lastUsedAtMs])).toEqual([
+    ["m3dz9", 5_000],
+    ["k7xq2", 2_000],
+  ]);
+  expect(localStorage.getItem("orpheum.loader.households")).not.toContain('"lastUsedAt"');
+});
+
+it("leaves households kept under the new field's name, and a list it cannot read, as they are", () => {
+  const kept = JSON.stringify([{ coreId: "k7xq2", fingerprint: "f1", lastUsedAtMs: 3 }]);
+  localStorage.setItem("orpheum.loader.households", kept);
+  moveRenamedKeys([localStorage]);
+  expect(localStorage.getItem("orpheum.loader.households")).toBe(kept);
+  localStorage.setItem("orpheum.loader.households", "not a list");
+  moveRenamedKeys([localStorage]);
+  expect(localStorage.getItem("orpheum.loader.households")).toBe("not a list");
 });
 
 it("keeps a tab that asked for WebRTC before the rename on it", () => {

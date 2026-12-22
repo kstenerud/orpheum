@@ -188,7 +188,7 @@ export async function targetOfLink(
 export async function targetOfRealm(
   client: DiscoveryClient,
   typed: RealmTyped,
-): Promise<{ readonly core: KeptCore; readonly target: Target; readonly claimedAt: number }> {
+): Promise<{ readonly core: KeptCore; readonly target: Target; readonly claimedAtMs: number }> {
   const found = await realmSignIn(client, typed);
   const { located } = found;
   if (located.bootstrapToken === undefined) {
@@ -211,7 +211,7 @@ export async function targetOfRealm(
       families: located.families,
       ipv6Probe: located.ipv6Probe,
     },
-    claimedAt: found.claimedAt,
+    claimedAtMs: found.claimedAtMs,
   };
 }
 

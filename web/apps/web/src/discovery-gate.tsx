@@ -196,7 +196,7 @@ function RealmGate(props: RealmGateProps): JSX.Element {
   if (changed !== undefined) {
     return (
       <ServerChanged
-        claimedAt={changed.claimedAt}
+        claimedAtMs={changed.claimedAtMs}
         isSending={isSending}
         onContinue={() => {
           send(changed.typed, true);
@@ -230,7 +230,7 @@ function RealmGate(props: RealmGateProps): JSX.Element {
  * changed it; going on reaches the new one.
  */
 function ServerChanged(props: {
-  readonly claimedAt: number;
+  readonly claimedAtMs: number;
   readonly isSending: boolean;
   readonly onContinue: () => void;
   readonly onCancel: () => void;
@@ -242,8 +242,8 @@ function ServerChanged(props: {
         told={{
           kind: "problem",
           text:
-            props.claimedAt > 0
-              ? t("discovery.changed.since", { at: dateTimeText(props.claimedAt, i18n.language) })
+            props.claimedAtMs > 0
+              ? t("discovery.changed.since", { at: dateTimeText(props.claimedAtMs, i18n.language) })
               : t("discovery.changed.text"),
         }}
       />

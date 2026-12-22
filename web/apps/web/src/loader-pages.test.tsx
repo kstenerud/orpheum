@@ -89,7 +89,7 @@ function loaderAt(
   };
 }
 
-const household = { coreId: "k7xq2", fingerprint, realm: "nas", name: "", lastUsedAt: 1 };
+const household = { coreId: "k7xq2", fingerprint, realm: "nas", name: "", lastUsedAtMs: 1 };
 
 describe("the loader at its own origin (D308)", () => {
   // A core makes its links at its client's origin alone (D776 §1): one at the loader's own origin
@@ -325,9 +325,9 @@ describe("the loader at its own origin (D308)", () => {
     expect(parts.originOf("k7xq2")).toBe("https://k7xq2.client.example");
     parts.remember({ coreId: "k7xq2", fingerprint, realm: "nas" });
     parts.go("https://k7xq2.client.example/#handoff=x");
-    expect(households(storage).map((each) => [each.coreId, each.realm, each.lastUsedAt])).toEqual([
-      ["k7xq2", "nas", 5],
-    ]);
+    expect(households(storage).map((each) => [each.coreId, each.realm, each.lastUsedAtMs])).toEqual(
+      [["k7xq2", "nas", 5]],
+    );
     expect(went).toEqual(["https://k7xq2.client.example/#handoff=x"]);
   });
 

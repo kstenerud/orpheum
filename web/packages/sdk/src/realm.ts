@@ -132,7 +132,7 @@ export interface RealmFound {
   readonly key: Uint8Array<ArrayBuffer>;
   /** When the realm's core was claimed for its account, in milliseconds since the epoch; 0 when the
    * discovery does not say. It only dates a warning that the household's server changed (D312 §2). */
-  readonly claimedAt: number;
+  readonly claimedAtMs: number;
 }
 
 /** The core's identity key and its tag in the discovery's answer, when both are there. */
@@ -225,12 +225,14 @@ async function signInUnder(
   if (signed.tag !== (await realmTag(key, located.coreId, signed.publicKey))) {
     throw notTheServers;
   }
-  const claimedAt: unknown =
+  // "claimedAt" is the discovery's wire name (discoveryproto's ClaimedAt), which hosted discoveries of
+  // every version send: the SDK reads it as it is.
+  const claimedAtMs: unknown =
     typeof answer === "object" && answer !== null ? Reflect.get(answer, "claimedAt") : undefined;
   return {
     located,
     fingerprint: await keyFingerprint(signed.publicKey),
     key,
-    claimedAt: typeof claimedAt === "number" ? claimedAt : 0,
+    claimedAtMs: typeof claimedAtMs === "number" ? claimedAtMs : 0,
   };
 }

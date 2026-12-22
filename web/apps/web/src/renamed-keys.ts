@@ -3,7 +3,8 @@
 /**
  * The browser storage keys D783 renamed, moved once from their old names (D783 §5, naming.md §6): at
  * a start, before any key is read or an older release's are cleared (client-keys.ts), a key found
- * under its old name and not yet under its new one is kept under the new, and the old is removed.
+ * under its old name and not yet under its new one is kept under the new, and the old is removed; a
+ * field D783 renamed inside a kept value is written under its new name.
  * The steps of a tab on a loader's origin, kept before the move, are not moved there: they say only
  * what that tab did before it.
  *
@@ -57,6 +58,41 @@ export const renamedKeys: readonly RenamedKey[] = [
   { from: "orpheum-steps", to: "orpheum.sdk.steps" },
 ];
 
+/**
+ * Each key kept under its name whose stored value names a field D783 renamed: how the value is written
+ * with the field's new name, undefined to leave it as it is.
+ */
+interface RewrittenKey {
+  readonly key: string;
+  readonly rewrite: (stored: string) => string | undefined;
+}
+
+/** A household's lastUsedAt, an instant in milliseconds since the epoch, kept as lastUsedAtMs. */
+function householdsWithLastUsedAtMs(stored: string): string | undefined {
+  let kept: unknown;
+  try {
+    kept = JSON.parse(stored);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(kept)) {
+    return undefined;
+  }
+  const rewritten: unknown[] = kept.map((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null || !("lastUsedAt" in entry)) {
+      return entry;
+    }
+    const { lastUsedAt, ...rest } = entry;
+    return "lastUsedAtMs" in rest ? rest : { ...rest, lastUsedAtMs: lastUsedAt };
+  });
+  return JSON.stringify(rewritten);
+}
+
+/** The keys whose values name a field D783 renamed (naming.md §3). */
+export const rewrittenKeys: readonly RewrittenKey[] = [
+  { key: "orpheum.loader.households", rewrite: householdsWithLastUsedAtMs },
+];
+
 /** Moves each renamed key found under its old name in each storage to its new, once (D783 §5). */
 export function moveRenamedKeys(storages: readonly (Storage | undefined)[]): void {
   for (const refusable of storages) {
@@ -78,5 +114,12 @@ function moveIn(storage: StringStorage): void {
       storage.setItem(to, moved);
     }
     storage.removeItem(from);
+  }
+  for (const { key, rewrite } of rewrittenKeys) {
+    const stored = storage.getItem(key);
+    const rewritten = stored === null ? undefined : rewrite(stored);
+    if (rewritten !== undefined && rewritten !== stored) {
+      storage.setItem(key, rewritten);
+    }
   }
 }

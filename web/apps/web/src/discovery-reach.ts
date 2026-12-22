@@ -184,7 +184,7 @@ async function reachByRealm(
   }
   const before = isChangeAccepted ? undefined : parts.changedFrom?.(found.core);
   if (before !== undefined) {
-    return { kind: "changed", claimedAt: found.claimedAt };
+    return { kind: "changed", claimedAtMs: found.claimedAtMs };
   }
   const reaching = await reachFound(parts, found.core, found.target);
   if (typeof reaching === "string") {
@@ -225,7 +225,7 @@ function realmHeldBackBy(
 interface Changed {
   readonly kind: "changed";
   /** When the new core was claimed, in milliseconds since the epoch; 0 when the discovery did not say. */
-  readonly claimedAt: number;
+  readonly claimedAtMs: number;
 }
 
 /** Whether two holdings are the same: the same token at the same locator, or both none. */
@@ -605,7 +605,7 @@ function realmUnreachedOr(cause: DeadEndCause, problem: unknown): "realmUnreache
 /** A realm sign-in stopped at another server than before: what was typed, and when it was claimed. */
 export interface ChangedServer {
   readonly typed: RealmCredentials;
-  readonly claimedAt: number;
+  readonly claimedAtMs: number;
 }
 
 /** What a realm sign-in's sending is of, and what it tells as it sends and ends. */
@@ -643,7 +643,7 @@ export function useRealmSend(
       setIsSending(false);
       ways.onSending(false);
       if (typeof ended === "object") {
-        setChanged({ typed, claimedAt: ended.claimedAt });
+        setChanged({ typed, claimedAtMs: ended.claimedAtMs });
       } else if (ended !== undefined) {
         setChanged(undefined);
         ways.onEnded(ended);

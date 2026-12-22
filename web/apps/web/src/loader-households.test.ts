@@ -34,15 +34,20 @@ const household = {
   fingerprint: "a-fingerprint",
   realm: "nas",
   name: "",
-  lastUsedAt: 1,
+  lastUsedAtMs: 1,
 };
 
 describe("the households a browser reached (D308 §8)", () => {
   it("lists the last used first, one entry a core, a name kept until another is said, and forgets", () => {
     const storage = memoryStorage();
     rememberHousehold(storage, { ...household, name: "Karl's" });
-    rememberHousehold(storage, { ...household, coreId: "m3dz9", realm: "friends", lastUsedAt: 2 });
-    rememberHousehold(storage, { ...household, lastUsedAt: 3 });
+    rememberHousehold(storage, {
+      ...household,
+      coreId: "m3dz9",
+      realm: "friends",
+      lastUsedAtMs: 2,
+    });
+    rememberHousehold(storage, { ...household, lastUsedAtMs: 3 });
     expect(households(storage).map((entry) => [entry.coreId, entry.name])).toEqual([
       ["k7xq2", "Karl's"],
       ["m3dz9", ""],
@@ -91,7 +96,7 @@ describe("the households a browser reached (D308 §8)", () => {
     expect(changedFrom(storage, other)?.coreId).toBe("k7xq2");
     expect(changedFrom(storage, { ...other, fingerprint: household.fingerprint })).toBeUndefined();
     expect(changedFrom(storage, { ...other, realm: "elsewhere" })).toBeUndefined();
-    rememberHousehold(storage, { ...other, name: "", lastUsedAt: 9 });
+    rememberHousehold(storage, { ...other, name: "", lastUsedAtMs: 9 });
     expect(households(storage).map((each) => [each.coreId, each.isGone])).toEqual([
       ["m3dz9", false],
     ]);
