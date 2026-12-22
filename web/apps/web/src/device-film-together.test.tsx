@@ -26,11 +26,13 @@ import {
   servedBy,
   settleUntil,
   submit,
+  type Heard,
   type Mounted,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne, theSheetsDevices } from "./test-together.ts";
+import { GuestsWayIn } from "./play-join.tsx";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { haveBackSessionsListed, moveGuestPartHere } from "./together-mine.ts";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
@@ -194,5 +196,56 @@ describe("a signed-in guest and the bar's film (D787 §6)", () => {
     mounted = undefined;
     forgetMembership(browserStorage(), "viewer");
     expect(readDeviceFilm()?.fileId).toBe(5);
+  });
+});
+
+describe("a guest by link and the bar's film (D787 §6)", () => {
+  it("never stores the group's film as this device's, so the bar is empty after they leave", async () => {
+    keepMembership(browserStorage(), "viewer", { sessionId: 1, credential: "viewer-credential" });
+    const server = fakeTogetherServer();
+    const plays = { itemId: 20, kind: "film", libraryId: 1 } as const;
+    const heard: Heard[] = [];
+    mounted = await mount(
+      withServices(<GuestsWayIn />, {
+        ...servedBy(
+          {
+            ...iceOfSessionOne,
+            "POST /together/playback": [200, directDecision({ plays, titleName: "Metropolis" })],
+            "GET /items/20": [200, { id: 20, name: "Metropolis", playCount: 2 }],
+          },
+          heard,
+        ),
+        navigation: createNavigation(fakePlace("/together")),
+        openTogetherSocket: server.openSocket,
+      }),
+    );
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say({
+      type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
+      seq: 1,
+      sessionId: 1,
+      memberId: 2,
+      deviceId: 8,
+      group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
+      roster: [
+        { id: 1, name: "Karl", isHost: true, devices: [{ id: 3, role: "video" }] },
+        { id: 2, name: "Gran", devices: [{ id: 8, role: "video" }] },
+      ],
+    });
+    await server.say({
+      type: "group",
+      seq: 2,
+      group: { state: "paused", positionMs: 0, rate: 1, fileId: 5, event: "paused", byMemberId: 1 },
+    });
+    await settleUntil(() => mounted?.container.textContent.includes("Metropolis") === true);
+    expect(heard.some((each) => each.methodAndPath === "GET /items/20")).toBe(false);
+    expect(window.localStorage.getItem("orpheum.film.thisDevice")).toBeNull();
+    mounted.unmount();
+    mounted = undefined;
+    forgetMembership(browserStorage(), "viewer");
+    expect(readDeviceFilm()).toBeUndefined();
   });
 });

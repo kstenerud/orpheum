@@ -10,18 +10,24 @@ import { useEffect } from "react";
 
 import { putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
+import { useLinkGuest } from "./play-guest.ts";
 import { useServices } from "./services.ts";
 import { handAnswer } from "./use-resource.ts";
 
-/** Puts fileId of itemId in the bar as this device's film, where isPlayedHere; none where unknown. */
+/**
+ * Puts fileId of itemId in the bar as this device's film, where isPlayedHere; none where unknown,
+ * and never for a guest by link, whose bar the group's film may not outlive (D787 §6).
+ */
 export function useDeviceFilmPlayed(
   fileId: number,
   itemId: number | undefined,
   isPlayedHere: boolean,
 ): void {
   const { api } = useServices();
+  const isALinkGuest = useLinkGuest() !== undefined;
+  const isPut = isPlayedHere && !isALinkGuest;
   useEffect(() => {
-    if (!isPlayedHere || itemId === undefined) {
+    if (!isPut || itemId === undefined) {
       return undefined;
     }
     putDeviceFilm({ fileId, itemId });
@@ -39,5 +45,5 @@ export function useDeviceFilmPlayed(
     return () => {
       asking.abort();
     };
-  }, [api, fileId, itemId, isPlayedHere]);
+  }, [api, fileId, itemId, isPut]);
 }
