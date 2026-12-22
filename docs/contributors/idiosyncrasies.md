@@ -69,6 +69,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A dialog closed on Escape left focus on the page's start, not on the button that opened it. | [A modal dialog removed from the page while open gives focus back to nothing](#a-modal-dialog-removed-from-the-page-while-open-gives-focus-back-to-nothing) |
 | A Watch Together guest in full screen, after answering "Keep watching", could touch nothing on the screen. | [A modal dialog inside an element hidden with display none stays modal, drawn nowhere](#a-modal-dialog-inside-an-element-hidden-with-display-none-stays-modal-drawn-nowhere) |
 | A name typed in a list's Sort and filter, then Escape, left the pop-up open and the name cleared. | [Escape in a search field with text clears it, and does not close the dialog around it](#escape-in-a-search-field-with-text-clears-it-and-does-not-close-the-dialog-around-it) |
+| A film full screen in Chrome on a phone held upright stayed upright; Firefox turned it to landscape. | [Chrome on Android leaves a phone upright when a page goes full screen](#chrome-on-android-leaves-a-phone-upright-when-a-page-goes-full-screen) |
 | On a phone held upright, the player's Report a problem showed for a moment and went, with the Settings menu it came from. | [A phone's keyboard turns the page's orientation to landscape](#a-phones-keyboard-turns-the-pages-orientation-to-landscape) |
 | Opening a drop-down mid-page scrolled the page up to its top first; closing it scrolled back to the button, not to where the page was. | [A modal dialog given position relative is laid out at the page's top, not the screen's](#a-modal-dialog-given-position-relative-is-laid-out-at-the-pages-top-not-the-screens) |
 | In Firefox a click on a control drawn over the film opened no menu; the film popped out, its place saying "This video is playing in Picture-in-Picture mode". | [Firefox's picture-in-picture toggle takes a click through the page's own controls over a video](#firefoxs-picture-in-picture-toggle-takes-a-click-through-the-pages-own-controls-over-a-video) |
@@ -3084,6 +3085,28 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   respect soft keyboard on mobile devices"; Chrome's
   [viewport resize behaviour](https://developer.chrome.com/blog/viewport-resize-behavior) (Chrome 108
   stopped resizing the layout viewport unless the page asks with `resizes-content`).
+
+### Chrome on Android leaves a phone upright when a page goes full screen
+
+- **Technology:** the Fullscreen API's `requestFullscreen()` on an element, in Chrome on Android; the
+  Screen Orientation API's `screen.orientation.lock()`.
+- **Symptom:** a film put full screen on a phone held upright stayed upright in Chrome, small across
+  the screen's middle; turned by hand, Chrome offered a small button in a corner before it turned.
+  Firefox on the same phone turned to landscape by itself (the owner, 2026-12-22).
+- **Cause:** Chrome turns the screen by itself only for its own video controls' full screen; a page's
+  full screen of an element keeps the orientation it had. Chrome lets a page lock the orientation only
+  while it is full screen, and Firefox only once the full-screen request has resolved.
+- **What we do:** once the browser grants full screen, the player asks `screen.orientation.lock("landscape")`
+  unless its film is taller than wide, and calls `unlock()` as full screen ends; a browser that will not
+  turn its screen refuses, which is ignored (`turnToTheFilm`, `web/apps/web/src/film-fullscreen.ts`;
+  D801).
+- **Evidence:** **[reported]** the owner's phone, Chrome against Firefox (2026-12-22). **[doc]** the
+  Screen Orientation API's example asks full screen, then the lock
+  ([W3C](https://www.w3.org/TR/2022/WD-screen-orientation-20221007/)); Gecko refuses a lock asked
+  before full screen has resolved, Blink does not
+  ([Bugzilla 1744288](https://bugzilla.mozilla.org/show_bug.cgi?id=1744288)); Chrome once turned the
+  screen only for its own video controls ([Bugzilla 1257029](https://bugzilla.mozilla.org/show_bug.cgi?id=1257029)).
+  Not yet measured on a device: VQ541.
 
 ### Silk lays the page out each time a key focuses a button
 

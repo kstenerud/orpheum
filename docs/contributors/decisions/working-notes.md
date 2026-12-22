@@ -42639,3 +42639,25 @@ page above it") and `play-group-way-back.test.tsx` ("is a × with the poster, th
 episode and its show and place").
 
 **Status:** decided; not built.
+
+## D801 — Full screen turns a phone to landscape for a film wider than tall, amending D787 §10
+
+**Decided by the owner** (2026-12-22), asked "Also, I notice that while firefox goes landscape
+automatically when you go fullscreen, chrome stays in portrait mode, and you have to rotate and then
+hit a small gadget that appears in the corner. Is there a way to make chrome just go landscape?", and
+offered the lock below: "yes build that in this batch". D787 §10 had Orpheum lock no orientation, full
+screen's turning being the browser's; Chrome on Android does not turn (idiosyncrasies.md).
+
+1. **As the browser grants a film's stage full screen, the player asks the screen to turn to
+   landscape** (`screen.orientation.lock("landscape")`), unless the film is taller than wide; a film
+   whose size is not known yet counts as wider.
+2. **As full screen ends, the screen is let go** (`screen.orientation.unlock()`), and turns with the
+   phone again.
+3. **A browser that will not turn its screen refuses, and nothing follows:** a computer's, a
+   television's, Safari's.
+
+**Proven by:** `film-fullscreen.test.ts` ("turns the screen to landscape for a film wider than tall,
+and lets it turn again as full screen ends", "leaves the screen as it is for a film taller than
+wide"); on a phone, VQ541.
+
+**Status:** decided; not built.

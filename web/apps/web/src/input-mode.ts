@@ -88,7 +88,7 @@ export function watchQuery(media: string, changed: () => void): () => void {
 export const uprightQuery = "(orientation: portrait) and (pointer: coarse)";
 
 /** How the browser says its screen is turned (the Screen Orientation API), where it says. */
-function screenOrientationOf(): ScreenOrientation | undefined {
+export function screenOrientationOf(): ScreenOrientation | undefined {
   // Undefined in Safari before 16.4 and in a test's document, whatever its types say.
   const screen: { readonly orientation?: ScreenOrientation } = globalThis.screen;
   return screen.orientation;

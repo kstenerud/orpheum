@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   askPageFullScreen,
@@ -152,5 +152,70 @@ describe("a film full screen on an iPhone, which has no element full screen (Web
     // Its Full screen, as the Play page's, asks for the stage its video is in.
     toggleFullScreen(stage.querySelector("video")?.closest("div"), document);
     expect(entered()).toBe(1);
+  });
+});
+
+// Chrome on Android leaves a phone upright in full screen, where Firefox turns it (the owner,
+// 2026-12-22: "chrome stays in portrait mode, and you have to rotate and then hit a small gadget").
+describe("a film's screen turned as it goes full screen (D801)", () => {
+  /** A screen that records how it was asked to turn. */
+  function turnableScreen(): string[] {
+    const asked: string[] = [];
+    Object.defineProperty(screen, "orientation", {
+      configurable: true,
+      value: {
+        type: "portrait-primary",
+        lock: (to: string): Promise<void> => {
+          asked.push(`lock ${to}`);
+          return Promise.resolve();
+        },
+        unlock: (): void => {
+          asked.push("unlock");
+        },
+      },
+    });
+    return asked;
+  }
+
+  /** A stage holding a video width by height, which goes full screen when asked. */
+  function stageOf(width: number, height: number): HTMLElement {
+    const stage = document.createElement("div");
+    const video = document.createElement("video");
+    Object.defineProperty(video, "videoWidth", { value: width });
+    Object.defineProperty(video, "videoHeight", { value: height });
+    stage.append(video);
+    stage.requestFullscreen = (): Promise<void> => {
+      Object.defineProperty(document, "fullscreenElement", {
+        configurable: true,
+        get: () => stage,
+      });
+      document.dispatchEvent(new Event("fullscreenchange"));
+      return Promise.resolve();
+    };
+    return stage;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, "fullscreenElement");
+    Reflect.deleteProperty(screen, "orientation");
+  });
+
+  it("turns the screen to landscape for a film wider than tall, and lets it turn again as full screen ends", async () => {
+    const asked = turnableScreen();
+    fillTheScreen(stageOf(1920, 1080), document);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(asked).toEqual(["lock landscape"]);
+    Reflect.deleteProperty(document, "fullscreenElement");
+    document.dispatchEvent(new Event("fullscreenchange"));
+    expect(asked).toEqual(["lock landscape", "unlock"]);
+  });
+
+  it("leaves the screen as it is for a film taller than wide", async () => {
+    const asked = turnableScreen();
+    fillTheScreen(stageOf(1080, 1920), document);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(asked).toEqual([]);
   });
 });

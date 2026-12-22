@@ -6586,3 +6586,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Point it at production while production still runs a release before D785: report whether it
      shows that version too.
   (`mac/Sources/OrpheumMenuCore/ServerAddress.swift`, `mac/Sources/OrpheumMenuCore/Probe.swift`)
+- [ ] **VQ541** — A phone held upright turns to landscape as a film goes full screen in Chrome, and
+  turns freely again as full screen ends (D801). The tests fake the screen; only a phone says it
+  turns. The lead, on staging, the Pixel 3a's Chrome held upright, its rotation not locked:
+  1. Open a film wider than tall, play it, and press Full screen: report whether the screen turns to
+     landscape at once, with no button to press in a corner.
+  2. Leave full screen: report whether the page goes back upright, the phone still upright.
+  3. Do the same in Firefox on the Pixel: report whether it turns as it did before.
+  (`web/apps/web/src/film-fullscreen.ts`)

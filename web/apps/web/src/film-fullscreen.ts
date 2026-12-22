@@ -2,6 +2,8 @@
 
 import { useEffect, type RefObject } from "react";
 
+import { screenOrientationOf } from "./input-mode.ts";
+
 /** The class that has a player's stage fill the browser's window where full screen was refused. */
 export const fillsWindowClass = "film-player__stage--fills-window";
 
@@ -134,7 +136,9 @@ export function fillTheScreen(stage: HTMLElement, document: Document, isOpening 
     fillWindow();
     return;
   }
-  asked.requestFullscreen().catch(fillWindow);
+  asked.requestFullscreen().then(() => {
+    turnToTheFilm(stage, document);
+  }, fillWindow);
   // A browser that neither grants nor refuses in time is taken to have refused. The answer is read
   // without the page's globals, which a page torn down before the wait ends no longer has.
   setTimeout(() => {
@@ -142,6 +146,33 @@ export function fillTheScreen(stage: HTMLElement, document: Document, isOpening 
       fillWindow();
     }
   }, fullscreenAnswerWithinMs);
+}
+
+/**
+ * Turns the screen to landscape as a stage goes full screen, unless its film is taller than wide, and
+ * lets it turn freely again as full screen ends (D801): Chrome on Android leaves a phone upright in
+ * full screen, where Firefox turns it (idiosyncrasies.md). A browser that will not turn its screen (a
+ * computer's, a television's) refuses, and the screen stays as it is.
+ */
+function turnToTheFilm(stage: HTMLElement, page: Document): void {
+  const orientation = screenOrientationOf();
+  const video = stage.querySelector("video");
+  if (orientation === undefined || (video !== null && video.videoHeight > video.videoWidth)) {
+    return;
+  }
+  const letGoAtTheEnd = (): void => {
+    if (page.fullscreenElement instanceof Element) {
+      return;
+    }
+    page.removeEventListener("fullscreenchange", letGoAtTheEnd);
+    try {
+      orientation.unlock();
+    } catch {
+      // A browser that never turned the screen has nothing to let go.
+    }
+  };
+  page.addEventListener("fullscreenchange", letGoAtTheEnd);
+  orientation.lock("landscape").catch(() => undefined);
 }
 
 /**
