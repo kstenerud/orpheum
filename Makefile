@@ -435,8 +435,6 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	    else echo "make check-pr: passed in $${took} s"; fi; }
 
 # The loop's re-run: never a pass of check-pr, which is still required before a branch is done.
-# It and check-pr install the tree's web packages before their steps fork: the re-run starts its steps
-# at once, and two of them each ran npm ci in the tree, one failing on the other's symlink (F19).
 .PHONY: check-pr-failed
 check-pr-failed: ## Re-run only the check-pr steps that failed last time (revert-red: only its failed files), in check-pr's own tree; then run the full check-pr
 	@base="$$($(RESOLVE_BASE))"; $(CHECK_PR_IN_ITS_TREE) check-pr-failed BASE="$$base"; fi; \
@@ -772,33 +770,7 @@ fmt: ## Format Go and web sources in place
 	@golangci-lint fmt ./...
 	@npm --prefix web run --silent format
 
-# The parts in mk/ (development, CI, the turn's gate, deploying), here so their variables are set where they always were.
+# The parts in mk/ (development, CI, the turn's gate, deploying, setting up), here so their variables are set where they always were.
 include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/turn.mk \
-	$(dir $(lastword $(MAKEFILE_LIST)))mk/deploy.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/gate-reports.mk
-
-# ---------------------------------------------------------------------------------------------
-# Setting up a machine
-# ---------------------------------------------------------------------------------------------
-
-.PHONY: tools
-tools: ## Fetch the pinned golangci-lint and sqlc into .tools/ (make check does it too)
-	@$(PYTHON) scripts/fetch_tools.py
-
-.PHONY: setup go-test-lock
-setup: hooks go-test-lock web-deps browsers ## Set up a clone: git hooks, go test's lock, web dependencies, the browsers (check, spot, dev and check-pr do their parts)
-
-go-test-lock: ## Make `go test` typed anywhere take the repository's test lock (Go reads no repository setting: points your GOFLAGS' -exec at the main tree's)
-	@$(PYTHON) scripts/go_test_lock.py
-
-# The git hooks, which a clone or a rebuilt sandbox lacks until set: without them a commit ran no gate,
-# and the pre-bash hook refused every commit until `make setup` was found (2026-10-23). The gates and
-# the dev loop set them first, so nothing has to be remembered.
-.PHONY: hooks
-hooks: ## Point git at .githooks/ if it is not already
-	@[ "$$(git config core.hooksPath)" = .githooks ] || \
-	  { git config core.hooksPath .githooks && echo "hooks: git hooks now run from .githooks/"; }
-
-.PHONY: clean
-clean: ## Remove build output
-	@rm -rf bin web/apps/*/dist
-	@$(WEBCLIENT_CLEAR)
+	$(dir $(lastword $(MAKEFILE_LIST)))mk/deploy.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/gate-reports.mk \
+	$(dir $(lastword $(MAKEFILE_LIST)))mk/setup.mk

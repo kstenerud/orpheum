@@ -429,7 +429,7 @@ class ARunStartedAnyWayHoldsIt(unittest.TestCase):
         self.assertIn('"--for-pid"', (web / "e2e" / "test-lock.ts").read_text())
 
     def test_make_setup_points_go_test_at_the_lock(self):
-        makefile = (SCRIPTS.parent / "Makefile").read_text()
+        makefile = (SCRIPTS.parent / "mk" / "setup.mk").read_text()
         self.assertRegex(makefile, r"\nsetup: [^\n]*\bgo-test-lock\b")
         self.assertIn("go-test-lock: ## ", makefile)
         self.assertIn("\t@$(PYTHON) scripts/go_test_lock.py\n", makefile)
