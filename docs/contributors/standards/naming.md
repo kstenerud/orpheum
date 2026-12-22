@@ -66,6 +66,11 @@ gate reads meaning).
 The unit is in the name, from the list below, unless the type carries it (`time.Duration`, and
 `time.Time`, inside Go).
 
+**The unit is the one the value is realistically worked in** (D784): the smallest step anyone would
+set or read it by, not the finest the list holds. A sound's rate is `chunkSoundKbps` (96), an
+upload is `serverUploadMbps` (50), an artwork cache `artworkCacheCeilingGib` (20). The list says how
+each unit is spelled, not which to use.
+
 | Suffix | Means | Not |
 | --- | --- | --- |
 | `AtMs` / `_at_ms` | an instant: milliseconds since the epoch, on the server's clock (UTC by construction) | `At`, `_at`, an RFC 3339 string |
@@ -73,8 +78,8 @@ The unit is in the name, from the list below, unless the type carries it (`time.
 | `Ms` / `_ms` | milliseconds: a duration, or a place in the film (`…PositionMs`) | `Millis`, `Milliseconds` |
 | `Seconds` / `_seconds` | seconds, where milliseconds would mislead a person typing the value | `S`, `Secs` |
 | `On` / `_on` | a calendar date as `YYYYMMDD` (`released_on`) | an instant |
-| `Kbps` / `_kbps` | kilobits per second, 1000 bits | `Bps`, `Mbps`, `Kbit` |
-| `Bytes` / `_bytes`, `BytesPerSecond` | bytes; a disk's throughput | `Gib`, a bare `size` |
+| `Kbps` / `_kbps`, `Mbps` / `_mbps` | kilobits / megabits per second, 1000 bits / 1000 kilobits | `Bps`, `Kbit`, `Mb` |
+| `Bytes` / `_bytes`, `BytesPerSecond`, `Gib` / `_gib` | bytes; a disk's throughput; gibibytes, 2³⁰ bytes | `Gb` for gibibytes, a bare `size` |
 | `Share` / `Percent` | a fraction 0–1 / a number 0–100 | a bare `confidence`, `progress` |
 | `Count` / `Limit` | a count / the most allowed | |
 | `Db`, `Lufs`, `Pixels` | as written | |

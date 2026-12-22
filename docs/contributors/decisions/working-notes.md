@@ -42111,3 +42111,21 @@ anything that crosses a seam.
    new keys refused, so a rollback stays within it.
 
 **Status:** decided; not built: the standard is written (naming.md), and the renames, the mover, the gates and the readers (§2–§7) are not.
+
+## D784 — A quantity's unit is the one it is realistically worked in, not the finest on the list, amending D783 §1 and naming.md §3
+
+**Date:** 2026-12-22. **Amends:** D783 §1 (naming.md §3's unit list, which refused `Mbps` and `Gib`).
+
+Following D783, the S11 rename turned `serverUploadMbps` into `serverUploadKbps` and
+`artworkCacheCeilingGib` into `artworkCacheCeilingBytes`, so that a person setting them would type
+50000 for an upload and 21474836480 for an artwork cache. The owner ruled (2026-12-22): "I didn't
+realize kb was going to be wired in as a hard rule. The units should match the lowest unit we'd
+realistically work in. Otherwise why stop there? Why not record in bits per second?"
+
+1. **A quantity's unit is the one it is realistically worked in**: the smallest step anyone sets or
+   reads it by. naming.md §3's list says how each unit is spelled (`Kbps`, `Mbps`, `Bytes`, `Gib`,
+   `Ms`, `Seconds`), not which one a value must use.
+2. **`serverUploadMbps` and `artworkCacheCeilingGib` keep their names and units**; S11 is withdrawn.
+   S12's one unit per family stands: a family's siblings share the unit the family is worked in.
+
+**Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands.

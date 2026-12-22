@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A145 — Wrote a fixed unit list into the naming standard without showing the owner that it forced a person to type 21474836480 (2026-12-22)
+
+- **What happened:** the draft naming standard listed `Kbps` and `Bytes` as the only rate and size
+  units, refusing `Mbps` and `Gib`. The owner agreed the standard as a whole; the consequence for
+  the two settings a person types in Mbit/s and GiB was in the audit's S11 row ("or the list grows")
+  but not put to them. The S9–S12 agent followed the rule, and the System form would have taken
+  50000 for an upload and 21474836480 for an artwork cache.
+- **Caught by:** the lead, from the agent's report, before the commit landed; the owner ruled (D784):
+  "I didn't realize kb was going to be wired in as a hard rule."
+- **Gate:** none (A8). The rule: when a standard is put to the owner, each finding whose fix has a
+  cost a person sees is shown with that cost, not folded into the standard's wording.
+
 ### A144 — Told the owner WebRTC reaches a core only through a discovery outside the tests, when the direct mode is theirs (2026-12-21)
 
 - **What happened:** choosing where a link asked for over WebRTC is made (A, the public name or a
