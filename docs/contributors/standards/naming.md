@@ -40,8 +40,8 @@ A key renamed in a file a service keeps on disk is read once under its old name,
 storage key is (§6): the strict decoder refuses a key it does not know, so without that reading the
 whole file is refused (D783 §7).
 
-**Enforced by:** tagliatelle (the JSON key's case); the gate of D783 §6 (a `json` tag is its field's
-name in camelCase, or carries a reason), once built; otherwise review.
+**Enforced by:** tagliatelle (the JSON key's case); `TestArch_WireFieldsKeepTheirGoName` (a `json`
+tag is its field's name in camelCase, or carries a `Wire name:` reason); otherwise review.
 
 ## 2. A word means one thing in the whole system
 
@@ -102,9 +102,9 @@ each unit is spelled, not which to use.
   and named for the unit it holds.
 - **`BitRate` is two words** (`bitRateKbps`), as ffprobe's `bit_rate` (H13).
 
-**Enforced by:** revive `time-naming` (no unit on a `time.Duration`); the gates of D783 §6 (a unit
-word in a field's `doc:` tag with no unit in its name; an integer instant on the wire not ending
-`AtMs`; a `time.Time` with a `json` tag), once built; otherwise review.
+**Enforced by:** revive `time-naming` (no unit on a `time.Duration`); `TestArch_WireUnitsAreInTheirNames`
+(a unit word in a field's `doc:` tag with no unit in its name); `TestArch_WireInstantsAreAtMs` (an
+integer instant on the wire not ending `AtMs`; a `time.Time` with a `json` tag); otherwise review.
 
 ## 4. A boolean is a predicate
 
@@ -134,7 +134,7 @@ says *this browser* where the scope matters. The registry of keys is `client-key
 A renamed key is read once under its old name: the new code moves an old key's value to the new
 key and removes the old, and the mover is removed after one release (D783 §5).
 
-**Enforced by:** the gate of D783 §6 (constant and key; dots only), once built.
+**Enforced by:** `make check-storage-keys` (constant and key; dots only).
 
 ## 7. A log key
 

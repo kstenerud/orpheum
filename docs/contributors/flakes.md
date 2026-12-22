@@ -197,6 +197,19 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F18 — `scripts/tests/test_quiet_gate.py`, "fail fast lets the static steps running finish…"
+
+**Seen as:** `AssertionError: 'docs: a broken link' not found in 'lint: broken…'` at
+`test_quiet_gate.py:248`: the static step running at the failure was stopped, not let finish.
+
+**Occurrences:**
+- 2026-12-22 ~11:20 UTC, the Stop hook's `make check-turn` on main, while `make generate` and
+  `make record-protocol` ran beside it for a cherry-pick's conflict. The turn changed no script;
+  the test already met a load of 24 on 2026-12-21, when check-docs was stopped as not yet started.
+
+**Next step:** read whether, under load, check-docs's start mark (`docs-running`) is touched before
+step_clock.sh has noted the step as started; if so, let `fast` wait on the clock's own note.
+
 ### F17 — `together-dialogs.browser.test.tsx`, "is slice 5's invite whole on 960×540…", in Firefox
 
 **Seen as:** `AssertionError: the link: expected false to be true` at `together-dialogs.browser.test.tsx:209`

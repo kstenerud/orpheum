@@ -42110,7 +42110,16 @@ anything that crosses a seam.
    read from disk, is renamed plainly. A rollback past the release that reads both names finds the
    new keys refused, so a rollback stays within it.
 
-**Status:** decided; not built: the standard is written (naming.md), and the renames, the mover, the gates and the readers (§2–§7) are not.
+**Proven by:**
+- 1: `TestArch_WireFieldsKeepTheirGoName`; `TestArch_JSONNamesAreCamelCase`
+- 2: `TestArch_WireInstantsAreAtMs`; `TestMigrate_FreshSchemaEqualsTheGolden` (schema-v0126.sql, its instants `_at_ms`)
+- 3: `TestMigrate_AnOldNamedPreferenceOrSettingReadsUnderItsNewNameByStep0125`
+- 4: `TestArch_WireUnitsAreInTheirNames`; `TestMigrate_FreshSchemaEqualsTheGolden`
+- 5: web/apps/web/src/renamed-keys.test.ts ("keeps every renamed key's value under its new name through a start's clearing, and removes the old (D783 §5)")
+- 6: `TestArch_WireFieldsKeepTheirGoName`; `TestArch_WireUnitsAreInTheirNames`; `TestArch_WireInstantsAreAtMs`; scripts/tests/test_check_storage_keys.py
+- 7: `TestHousehold_AnOlderStateFilesTimesStillRead`; `TestRecord_AnOlderStateFilesPairedAtStillReads`; `TestPlace_NamedAtMsIsWrittenAndAnOlderFilesTimeStillReads`; `TestKeptHouseNetwork_IsWrittenWithWitnessedAtMsAndAnOlderOneStillReads`; `TestRunRecord_AnOlderRecordsTimesStillRead`; `TestFieldSampleArgs_AnOlderJobsPlaceStillReads`; `TestFailedFilesLastLook_ReadsALookKeptUnderItsOlderName`; `TestGathered_AReportAnOlderCoreKeptReadsItsTimesUnderTheirOlderNames`; `TestLogLine_ALineWrittenUnderItsOlderTimeStillReads`
+
+**Status:** decided; built. The discovery's protocol (discovery/), which Connect shares and deploys apart, keeps its names until its own renames.
 
 ## D784 — A quantity's unit is the one it is realistically worked in, not the finest on the list, amending D783 §1 and naming.md §3
 
@@ -42150,7 +42159,15 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
    library is scanned again. The web client manifest's `size` stays: hosted loaders of every
    version read it.
 
-**Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands; §3's axes land with it and its wire names with the wire words slice.
+**Proven by:**
+
+- 1: TestArch_WireUnitsAreInTheirNames
+- 2: TestUpload_IsEachPlaybacksRatesOrWhatItWasSent; TestLimitedNetworkCapKbps_IsTheDefaultUntilChosenAndRefusesBelowNothing
+- 3: TestCastSoundRange_IsReadFromTheAxisStep0126Names; TestSoundRange_IsKeptForTheDeviceItWasChosenOn; device-range.test.ts
+- 5: TestCastSoundRange_IsReadFromTheAxisStep0126Names; TestKeepUsed_LeavesAChoiceMadeInTheFile
+- 6: TestDecodeProbe_AProbeKeptUnderItsOlderBitRatesStillReads; TestGathered_AReportAnOlderCoreKeptReadsItsProbesOlderBitRates; TestLogLine_ALineWrittenUnderItsOlderTimeStillReads
+
+**Status:** decided; built. §4 is a principle no gate can check (agent-failures A8): review holds it, so §4 is not built as a test.
 
 ## D785 — The compatibility answer is versioned: answered in the version asked, read in every version up to the reader's, and no version dropped but on the owner's word, amending D586 §6–7
 
