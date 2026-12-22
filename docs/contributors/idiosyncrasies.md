@@ -6290,6 +6290,17 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   [happy-dom#2184](https://github.com/capricorn86/happy-dom/issues/2184) (FormData keeps disabled controls) is
   open too (checked 2026-10-08). Re-check when #2386 merges.
 
+### `vi.restoreAllMocks` leaves a spy on happy-dom's `localStorage` in place
+
+- **What we do:** a test that spies on `window.localStorage.setItem` restores its own spy
+  (`mockRestore()`) before it ends. `web/apps/web/src/start-needed.test.ts` ("keeps nothing where
+  the browser refuses its storage…").
+- **Evidence:** the lead, 2026-12-22 (D802): with only the file's `afterEach(vi.restoreAllMocks)`,
+  the next test's `setItem` still threw, and it read `null` for what it had just kept. Run alone, or
+  after an explicit `mockRestore()`, it passed (happy-dom 21.0.4, Vitest 5.0.5).
+  **[web]** No report found of this case (searched 2026-12-22); Vitest's docs say `restoreAllMocks`
+  restores every `vi.spyOn` spy. Re-check on the next Vitest or happy-dom upgrade.
+
 
 ### An iPhone pauses a video as its own full-screen player closes
 
