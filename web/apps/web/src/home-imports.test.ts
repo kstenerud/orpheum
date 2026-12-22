@@ -649,6 +649,11 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // §7), whose Back asks P18's question, so the question (together-leave.tsx, confirm-button.tsx) and
 // the leaving (together-leaving.ts) now load with the entry, where the bar's chunk had carried them.
 // No dependency came with it. Meant: a guest leaves only by saying so.
+// Then, 2026-12-22, a page that plays 733 to 734 kB, by under 1 kB at its edge (the page that joins a
+// session the one over): the session sheet's Watching with holds Show who's talking
+// (talking-face-switch.tsx, talking-face-choice.ts, D798), the first switch that page draws, so the
+// switch (switch.tsx) comes with it. No dependency came with it. Meant: each browser may hide the
+// face of who talks.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 136,
@@ -657,7 +662,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 395,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 733,
+  playing: 734,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

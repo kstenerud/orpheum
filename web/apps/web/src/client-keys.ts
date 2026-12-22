@@ -30,6 +30,8 @@ const clientKeys = new Set([
   // That the session a guest by link alone was in ended in this tab, for its page loaded again, and
   // the site its join named, where the guest goes on (D781).
   "orpheum.together.endedHere",
+  // That this browser shows no talking face over the film (talking-face-choice.ts, D798).
+  "orpheum.together.isTalkingFaceHidden",
   // A guest by link's sound range and dialogue boost (together-sound.ts, D598 §2).
   "orpheum.together.sound",
   // A device being activated by a code (pairing.ts).

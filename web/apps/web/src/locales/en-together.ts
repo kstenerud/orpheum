@@ -14,6 +14,8 @@ export const enTogether = {
       // on, "Chrome on Android" (D742 §3).
       onDevice: "{{name}} ({{device}})",
     },
+    // The session sheet's switch for the face over the film of whoever talks (D798).
+    showWhoIsTalking: "Show who's talking",
     joinHeading: "Watch together",
     joinExplain:
       "You were invited to watch together. Choose the name the others will see you by, then join.",

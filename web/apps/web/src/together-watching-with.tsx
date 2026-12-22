@@ -22,6 +22,7 @@ import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
 import { WatchTogetherControls } from "./watch-together.tsx";
 import { StatusNote } from "./status-note.tsx";
+import { TalkingFaceSwitch } from "./talking-face-switch.tsx";
 
 /**
  * Who watches with this person, the session sheet's Watching with (session-sheet.tsx), the one place
@@ -29,7 +30,8 @@ import { StatusNote } from "./status-note.tsx";
  * whose session is on another of their devices, where it is, and Host from here (D442 §2, D740 §4),
  * which a device receiving its cast never offers (D446 §4); for one who may host, starting a session
  * and running it, voice and the volumes, the people and Invite, and ending it (watch-together.tsx),
- * which onClose is told (D385's Also). What plays, and the way back to its film, is the sheet's
+ * which onClose is told (D385's Also); in a session, the switch for who talks over the film (D798).
+ * What plays, and the way back to its film, is the sheet's
  * Playing on.
  */
 export function WatchingWith(props: {
@@ -48,6 +50,7 @@ export function WatchingWith(props: {
       {isGuest || isElsewhere ? null : (
         <WatchTogetherControls onEnded={props.onClose} onInvite={props.onInvite} />
       )}
+      <TalkingFaceSwitch />
     </section>
   );
 }
