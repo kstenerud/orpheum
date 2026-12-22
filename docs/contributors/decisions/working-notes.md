@@ -42499,3 +42499,30 @@ and a finger's tap"), `up-next-place.browser.test.tsx` ("sits at the film's top 
 a seek's scrub bar and the whole overlay, and OK still plays it").
 
 **Status:** decided; not built.
+
+## D795 — A title's page names it above its picture, its year beside its genres, and its timing always, amending D790 and plans/info-page-revamp.md §3
+
+**Decided by the owner** (2026-12-22): "I want the title above the poster, and the year on left of
+the genre line (so for example: 2025 Horror, Thriller, Science Fiction). Take out the duration (e.g.
+115 min). Then for all movies, show the timing row. If the film is at position 0, don't show the
+start. So for example: "1:55:00" when the play button will start from the beginning, "21:05 /
+1:55:00" when it will resume."
+
+1. **The name stands above the picture** and the words beside it (title-head.tsx), in the one
+   template, so a series' page has it so too.
+2. **The facts' line is the year, then a film's genres** ("2025 Horror, Thriller"); the genres
+   leave their own line under the extras. A series' line was already its year then its genres. An
+   episode has no genres of its own.
+3. **No length in minutes.** **Amends plans/info-page-revamp.md §3**, the year and the length.
+4. **The timing line is drawn for every title that plays**, above the actions row: the length alone
+   where Play starts at the beginning, "1:55:00"; the point out of the length where it resumes,
+   "21:05 / 1:55:00"; the point alone where the length is unknown; nothing where neither is known.
+   **Amends D790**, whose line was drawn only partway.
+
+**Proven by:** `title-starts.test.tsx` ("says the point out of the length, as the bar does"; "says
+the point alone where the length is unknown, the length alone where it was not started, and nothing
+where neither is known"), `title-layout.test.tsx` ("says its facts on one line: its year, no length,
+and to a viewer not the sound its Play plays (R70, D795)"), `title-genres.test.tsx` ("shows a film's
+genres in the server's order, and one opens its library filtered by it"), `title.test.tsx`.
+
+**Status:** decided; not built.

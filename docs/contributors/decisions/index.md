@@ -795,11 +795,12 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D787](working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67) The player's way back is in the bar, the bar shows the film this device played, a guest stays on the playback page, amending D763, D766, D782 §2, D753 §2, D548, D555 §8, D407 §9, D364 §14, D372 §9 and D722 §6–§7 — *revisited by D789, D793*
 - [D788](working-notes.md#d788--a-televisions-bar-reaches-the-screens-foot-what-it-holds-inside-the-safe-margins-amending-d777-2) A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
 - [D789](working-notes.md#d789--the-bars-way-back-is-two-presses--goes-back-the-poster-and-its-lines-open-the-titles-page-amending-d787-p1p3-and-p9) The bar's way back is two presses: ‹ goes back, the poster and its lines open the title's page, amending D787 P1–P3 and P9
-- [D790](working-notes.md#d790--a-titles-resume-is-plays-triangle-alone-where-its-person-stopped-on-a-line-above-the-actions-row-amending-d774-6) A title's Resume is Play's triangle alone, where its person stopped on a line above the actions row, amending D774 §6
+- [D790](working-notes.md#d790--a-titles-resume-is-plays-triangle-alone-where-its-person-stopped-on-a-line-above-the-actions-row-amending-d774-6) A title's Resume is Play's triangle alone, where its person stopped on a line above the actions row, amending D774 §6 — *revisited by D795*
 - [D791](working-notes.md#d791--a-title-pages-cast-is-folded-under-cast-until-opened-amending-r70) A title page's cast is folded under "Cast" until opened, amending R70
 - [D792](working-notes.md#d792--a-televisions-player-is-drawn-as-full-screen-is-amending-d752-14-and-the-way-backs-spec) A television's player is drawn as full screen is, amending D752 §14 and the way back's spec
 - [D793](working-notes.md#d793--full-screens-way-back-is-in-two-as-the-bars-is-amending-d787s-one-press) Full screen's way back is in two, as the bar's is, amending D787's one press
 - [D794](working-notes.md#d794--an-offer-sits-at-the-films-top-right-amending-r56) An offer sits at the film's top right, amending R56
+- [D795](working-notes.md#d795--a-titles-page-names-it-above-its-picture-its-year-beside-its-genres-and-its-timing-always-amending-d790-and-plansinfo-page-revampmd-3) A title's page names it above its picture, its year beside its genres, and its timing always, amending D790 and plans/info-page-revamp.md §3
 
 ## Archived
 

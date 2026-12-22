@@ -23,9 +23,9 @@ It flows on smaller devices.
    name > S1 > E2".
 2. **Under it, the picture on the left.** It carries a checkmark when the film or episode has been
    watched. "Watched" is not a separate item.
-3. **To the picture's right**, from the top:
-   - the title;
-   - the quick details: the year and the duration only;
+3. **To the picture's right**, from the top (the title stands above the picture, by D795):
+   - the quick details: the year, then a film's genres; no duration (D795);
+   - the timing line, "1:55:00", or "21:05 / 1:55:00" where Play resumes (D795);
    - the action buttons.
 4. **Under the picture, above an item's parts, the full synopsis.** No "More" button.
 5. **Under that, a fold** a person expands for the rest: the cast, the file's details and so on.
