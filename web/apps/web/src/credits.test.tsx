@@ -143,6 +143,18 @@ describe("a title's people", () => {
     few.unmount();
   });
 
+  it("folds a title's cast under Cast until its summary is pressed, so the d-pad passes it in one step (D791)", async () => {
+    const shown = await mount(withServices(<TitleView title={metropolis} />));
+    const fold = shown.container.querySelector("details.credits");
+    expect(fold?.hasAttribute("open")).toBe(false);
+    const summary = fold?.querySelector(":scope > summary");
+    expect(summary?.textContent).toBe("Cast");
+    expect(fold?.querySelectorAll("a.credit")).toHaveLength(3);
+    await click(summary);
+    expect(fold?.hasAttribute("open")).toBe(true);
+    shown.unmount();
+  });
+
   it("shows nothing of people for a title that credits no one", () => {
     const page = parsed(renderToStaticMarkup(withServices(<TitleView title={uncredited} />)));
     expect(page.querySelector(".credits")).toBeNull();

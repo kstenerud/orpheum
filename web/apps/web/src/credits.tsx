@@ -83,23 +83,30 @@ function CreditGroup(props: {
   return (
     <section className="credits__group" aria-labelledby={props.id}>
       <h2 id={props.id}>{props.heading}</h2>
-      <GridList
-        rows={credits}
-        // A person may be credited twice in one group (two parts); their place keeps each apart.
-        rowKey={(credit, index) => `${String(credit.personId)}/${String(index)}`}
-        columns={creditColumns}
-        target={(credit, drawn) => (
-          <Link
-            to={{ screen: "person", personId: credit.personId }}
-            className={`${drawn.className} credit`}
-          >
-            {drawn.children}
-          </Link>
-        )}
-        isAcross
-        isFocusContainer
-      />
+      <CreditGrid credits={credits} />
     </section>
+  );
+}
+
+/** A group's people, several to a line, each one press from their page. */
+function CreditGrid(props: { readonly credits: readonly Credit[] }): JSX.Element {
+  return (
+    <GridList
+      rows={props.credits}
+      // A person may be credited twice in one group (two parts); their place keeps each apart.
+      rowKey={(credit, index) => `${String(credit.personId)}/${String(index)}`}
+      columns={creditColumns}
+      target={(credit, drawn) => (
+        <Link
+          to={{ screen: "person", personId: credit.personId }}
+          className={`${drawn.className} credit`}
+        >
+          {drawn.children}
+        </Link>
+      )}
+      isAcross
+      isFocusContainer
+    />
   );
 }
 
@@ -131,9 +138,11 @@ export function TitlePeople(props: { readonly credits: Credits | undefined }): J
 export const castShownFirst = 8;
 
 /**
- * A title's people on its page (R70): its cast's first eight in billing order, and, where it credits
- * more, "All cast and crew", which opens them all, the cast whole and its directors and writers
- * (TitlePeople), in a dialog. Nothing when the title credits no one.
+ * A title's people on its page (R70), folded under "Cast" until opened (D791), so that the d-pad's
+ * way down from the page's first screen to the bar passes one row, not the cast's: its cast's first
+ * eight in billing order, and, where it credits more, "All cast and crew", which opens them all, the
+ * cast whole and its directors and writers (TitlePeople), in a dialog. Nothing when the title credits
+ * no one.
  */
 export function TitleCast(props: { readonly credits: Credits | undefined }): JSX.Element | null {
   const { t } = useTranslation();
@@ -151,24 +160,25 @@ export function TitleCast(props: { readonly credits: Credits | undefined }): JSX
     setIsAllShown(false);
   };
   return (
-    <div className="credits">
-      <CreditGroup
-        id="credits-cast-first"
-        heading={t("credits.cast")}
-        credits={cast.slice(0, castShownFirst)}
-      />
-      {isMore ? (
-        <button
-          type="button"
-          className="credits__all"
-          aria-haspopup="dialog"
-          onClick={() => {
-            setIsAllShown(true);
-          }}
-        >
-          {t("credits.all")}
-        </button>
-      ) : null}
+    <>
+      <details className="credits credits__fold">
+        <summary>
+          <h2>{t("credits.cast")}</h2>
+        </summary>
+        {cast.length === 0 ? null : <CreditGrid credits={cast.slice(0, castShownFirst)} />}
+        {isMore ? (
+          <button
+            type="button"
+            className="credits__all"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setIsAllShown(true);
+            }}
+          >
+            {t("credits.all")}
+          </button>
+        ) : null}
+      </details>
       {isAllShown ? (
         <ModalDialog
           label={t("credits.all")}
@@ -180,7 +190,7 @@ export function TitleCast(props: { readonly credits: Credits | undefined }): JSX
           <TitlePeople credits={credits} />
         </ModalDialog>
       ) : null}
-    </div>
+    </>
   );
 }
 

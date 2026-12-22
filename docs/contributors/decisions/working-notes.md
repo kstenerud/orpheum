@@ -42413,3 +42413,24 @@ stopped partway, named Resume from the point"; "says the point out of the length
 person stopped on its own line above the actions row").
 
 **Status:** decided; not built.
+
+## D791 — A title page's cast is folded under "Cast" until opened, amending R70
+
+**Decided by the owner** (2026-12-22), on staging: "Now that there are things to reach on the bottom
+via d-pad, showing the cast in the info page makes it harder to get to it. Let's keep it folded by
+default." The title page showed its cast's first eight and "All cast and crew" open (R70 of the UI
+revamp's rulings), so the d-pad's way down from the actions row to the bar (D788) passed every row of
+the cast.
+
+1. **A title page's cast is folded under its "Cast" heading,** a details whose summary is the
+   heading, closed each time the page is drawn; opened, it shows the first eight and "All cast and
+   crew" as before. **Amends R70**, whose cast stood open. A closed fold's contents take no focus
+   (focus-engine.ts), so Down passes the cast in one step.
+2. **A series' page is not changed:** it draws its people whole (series.tsx), and the owner named
+   the title page.
+
+**Proven by:** `credits.test.tsx` ("folds a title's cast under Cast until its summary is pressed, so
+the d-pad passes it in one step (D791)"), `credits.browser.test.tsx` ("draws only its summary, a press
+of the page's size, until the summary is pressed").
+
+**Status:** decided; not built.

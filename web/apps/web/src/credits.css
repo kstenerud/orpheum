@@ -20,6 +20,20 @@
   margin-block: var(--space-4) var(--space-2);
 }
 
+/* A title page's cast, folded under "Cast" until opened (D791): the heading beside the summary's
+   marker, the summary a press of the page's size. */
+.credits__fold > summary {
+  margin-block: var(--space-4) var(--space-2);
+  min-block-size: var(--size-control);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.credits__fold > summary > h2 {
+  display: inline;
+  margin: 0;
+}
+
 /* A title page's "All cast and crew", under its cast's first eight (R70). */
 .credits__all {
   margin-block-start: var(--space-3);

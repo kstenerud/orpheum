@@ -796,6 +796,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D788](working-notes.md#d788--a-televisions-bar-reaches-the-screens-foot-what-it-holds-inside-the-safe-margins-amending-d777-2) A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
 - [D789](working-notes.md#d789--the-bars-way-back-is-two-presses--goes-back-the-poster-and-its-lines-open-the-titles-page-amending-d787-p1p3-and-p9) The bar's way back is two presses: ‹ goes back, the poster and its lines open the title's page, amending D787 P1–P3 and P9
 - [D790](working-notes.md#d790--a-titles-resume-is-plays-triangle-alone-where-its-person-stopped-on-a-line-above-the-actions-row-amending-d774-6) A title's Resume is Play's triangle alone, where its person stopped on a line above the actions row, amending D774 §6
+- [D791](working-notes.md#d791--a-title-pages-cast-is-folded-under-cast-until-opened-amending-r70) A title page's cast is folded under "Cast" until opened, amending R70
 
 ## Archived
 
