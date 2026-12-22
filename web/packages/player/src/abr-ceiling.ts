@@ -27,7 +27,6 @@ import {
   type ChoosingLink,
   type ChoosingOptions,
   type FollowedChunk,
-  type QualityCeilingInit,
 } from "./abr-options.ts";
 import {
   estimateText,
@@ -42,6 +41,7 @@ import type { StandingStill } from "./abr-video.ts";
 import type { Steadiness } from "./steadiness.ts";
 import { holdsQualityAheadSeconds, nextCap, type StepUpShown } from "./step-up.ts";
 import type { BusyPage } from "./abr-busy.ts";
+import type { QualityCeilingInit } from "./abr-ceiling-init.ts";
 import { StartJump } from "./start-jump.ts";
 
 /**

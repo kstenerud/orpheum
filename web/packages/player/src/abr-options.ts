@@ -3,14 +3,9 @@
 import type { ForeseenStepDown } from "@orpheum/sdk/step-down-foresight";
 import type { HlsProgressivePerformanceTiming, LoaderStats } from "hls.js";
 
-import type { BusyPage } from "./abr-busy.ts";
 import type { ChoiceLevel, FirstPiece } from "./abr-choice.ts";
-import type { ChunkOnItsWay } from "./abr-on-its-way.ts";
-import type { StandingStill } from "./abr-video.ts";
-import type { LinkEstimate, RememberedLink } from "./link-estimate.ts";
+import type { RememberedLink } from "./link-estimate.ts";
 import type { LongTasks } from "./main-thread.ts";
-import type { Steadiness } from "./steadiness.ts";
-import type { StepUpShown } from "./step-up.ts";
 
 /**
  * What the chunked player's bitrate controller (abr.ts) is given: the chunks it follows, what it reads
@@ -190,22 +185,4 @@ export interface ChoiceWhy {
   readonly why: string;
   /** The link's samples in a line (samplesText); "" before any. */
   readonly linkSamples: string;
-}
-
-/**
- * What a QualityCeiling (abr-ceiling.ts) needs: the playback and link it chooses for, and the
- * collaborators it shares with the rest of Choosing (abr.ts) - the link's estimate and steadiness,
- * its step-up note, and the chunk and stall trackers a give-up or an unplayable quality is judged
- * from.
- */
-export interface QualityCeilingInit<Chunk extends FollowedChunk> {
-  readonly hls: ChoosingHls;
-  readonly options: ChoosingOptions;
-  readonly link: ChoosingLink<Chunk>;
-  readonly estimate: LinkEstimate;
-  readonly steadiness: Steadiness;
-  readonly stepUpShown: StepUpShown;
-  readonly onItsWay: ChunkOnItsWay<Chunk>;
-  readonly still: StandingStill;
-  readonly busy: BusyPage;
 }
