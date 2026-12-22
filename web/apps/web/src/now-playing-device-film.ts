@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { emptyDeviceFilm, useDeviceFilm, type DeviceFilm } from "./device-film.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
+import "./now-playing-words.ts";
 import { usePlayWayBack, type PlayWayBack } from "./play-way-back.ts";
 import { ApiProblem } from "./problem.ts";
 import type { Resource } from "./resource.ts";
