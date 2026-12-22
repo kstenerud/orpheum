@@ -159,6 +159,9 @@ export function useOverlayMeasured(
     return () => {
       observer.disconnect();
     };
-  }, [overlayRef, shown]);
+    // Measured again as the way back leaves the row or comes into it, which resizes nothing observed:
+    // a row with it first overflows to its left, unseen by scrollWidth, and only the row without it
+    // shows that it runs past the end (a computer 440 wide).
+  }, [overlayRef, shown, isRowShort]);
   return { isPhone, isBackAbove: isPhone || isRowShort };
 }
