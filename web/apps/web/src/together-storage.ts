@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { StringStorage } from "./browser-storage.ts";
+import { emptyDeviceFilm } from "./device-film.ts";
 
 /**
  * A Watch Together membership as it is kept: its session, the credential it acts by, and, for a
@@ -87,12 +88,19 @@ function tellMembershipChanged(): void {
   }
 }
 
-/** Keeps a membership for role in this tab, across a reload. */
+/**
+ * Keeps a membership for role in this tab, across a reload. A guest's arriving here, however it
+ * comes (a join, their part moved to this device, or had back from the server), removes the bar's
+ * film, the guest's own, for good: the group's takes its place as it plays (D787 §6).
+ */
 export function keepMembership(
   storage: StringStorage,
   role: MembershipRole,
   membership: Membership,
 ): void {
+  if (role === "viewer" && readMembership(storage, role)?.sessionId !== membership.sessionId) {
+    emptyDeviceFilm(undefined, storage);
+  }
   storage.setItem(
     membershipKeys[role],
     JSON.stringify({

@@ -15,7 +15,6 @@
 import { useSyncExternalStore } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
-import { forgottenWithTheSession } from "./session-forgetting.ts";
 
 /** The key the film is kept under, in every tab's shared storage (client-keys.ts). */
 export const deviceFilmKey = "orpheum.film.thisDevice";
@@ -95,10 +94,6 @@ export function deviceFilmReported(): void {
   reportsLanded += 1;
   told();
 }
-
-forgottenWithTheSession(() => {
-  emptyDeviceFilm();
-});
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);

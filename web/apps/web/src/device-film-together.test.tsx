@@ -3,16 +3,19 @@
 
 /**
  * Watch Together and the bar's film, for privacy (D787 §6): a host starting with nothing playing
- * removes it, one starting while a film plays keeps it, and a film removed never comes back.
+ * removes it, one starting while a film plays keeps it; a signed-in guest's own goes as they arrive,
+ * the group's in its place; and a film removed never comes back.
  */
 
+import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { tabStorage } from "./browser-storage.ts";
+import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { putDeviceFilm, readDeviceFilm } from "./device-film.ts";
+import { createNavigation } from "./navigation.ts";
 import { useNotesPlaybackHere } from "./playing-here.ts";
 import { SessionSheet } from "./session-sheet.tsx";
 import {
@@ -21,12 +24,16 @@ import {
   enter,
   mount,
   servedBy,
+  settleUntil,
   submit,
   type Mounted,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
-import { theSheetsDevices } from "./test-together.ts";
-import { forgetMembership } from "./together-storage.ts";
+import { directDecision } from "./test-fixtures.ts";
+import { fakePlace, withServices } from "./test-services.tsx";
+import { fakeTogetherServer, iceOfSessionOne, theSheetsDevices } from "./test-together.ts";
+import { WhoseFilm } from "./together-guest-play.tsx";
+import { haveBackSessionsListed, moveGuestPartHere } from "./together-mine.ts";
+import { forgetMembership, keepMembership } from "./together-storage.ts";
 
 let mounted: Mounted | undefined;
 
@@ -92,5 +99,100 @@ describe("a host starting a session and the bar's film (D787 §6)", () => {
       forgetMembership(tabStorage(), "host");
     });
     expect(readDeviceFilm()?.fileId).toBe(3);
+  });
+});
+
+/** The guest's own film, in the bar before they arrive. */
+const guestsOwn = { fileId: 3, itemId: 10, playCountAtStart: 1 };
+
+describe("a signed-in guest and the bar's film (D787 §6)", () => {
+  it("removes the guest's own film as they join, for good: the session's end brings it not back", () => {
+    putDeviceFilm(guestsOwn);
+    keepMembership(browserStorage(), "viewer", { sessionId: 1, credential: "viewer-credential" });
+    expect(readDeviceFilm()).toBeUndefined();
+    forgetMembership(browserStorage(), "viewer");
+    expect(readDeviceFilm()).toBeUndefined();
+  });
+
+  it("removes the guest's own film as their part moves to this device", async () => {
+    putDeviceFilm(guestsOwn);
+    const { api } = servedBy(
+      {
+        "POST /together/7/part-here": [
+          200,
+          { sessionId: 7, memberId: 9, membershipCredential: "moved-here", locator: "here" },
+        ],
+      },
+      [],
+      "token",
+    );
+    expect(await moveGuestPartHere(api, 7, "key")).toBe(true);
+    expect(readDeviceFilm()).toBeUndefined();
+  });
+
+  it("removes the guest's own film as the server's list has their membership back on this device", () => {
+    putDeviceFilm(guestsOwn);
+    haveBackSessionsListed([
+      { sessionId: 7, memberId: 9, isHost: false, membershipCredential: "had-back" },
+    ]);
+    expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("had-back");
+    expect(readDeviceFilm()).toBeUndefined();
+  });
+
+  it("keeps the group's film where the membership already kept is kept again", () => {
+    keepMembership(browserStorage(), "viewer", { sessionId: 1, credential: "viewer-credential" });
+    putDeviceFilm({ fileId: 5, itemId: 20 });
+    keepMembership(browserStorage(), "viewer", { sessionId: 1, credential: "viewer-credential" });
+    expect(readDeviceFilm()?.fileId).toBe(5);
+  });
+
+  it("puts the group's film, the host's, in the bar as it plays, where it stays after the guest leaves", async () => {
+    putDeviceFilm(guestsOwn);
+    keepMembership(browserStorage(), "viewer", { sessionId: 1, credential: "viewer-credential" });
+    const server = fakeTogetherServer();
+    const plays = { itemId: 20, kind: "film", libraryId: 1 } as const;
+    mounted = await mount(
+      withServices(<WhoseFilm fileId={5} own={<p>own film</p>} />, {
+        ...servedBy(
+          {
+            ...iceOfSessionOne,
+            "POST /together/playback": [200, directDecision({ plays })],
+            "GET /items/20": [200, { id: 20, name: "Metropolis", playCount: 2 }],
+            "GET /me/preferences": [200, { isDialogueBoostOn: false, isAutoplayOn: true }],
+          },
+          [],
+          "token",
+        ),
+        navigation: createNavigation(fakePlace("/play/5")),
+        openTogetherSocket: server.openSocket,
+      }),
+    );
+    await server.accept();
+    await server.say({
+      type: "welcome",
+      rights: noRight,
+      tuning: startingTuning,
+      seq: 1,
+      sessionId: 1,
+      memberId: 2,
+      deviceId: 8,
+      group: { state: "paused", positionMs: 0, rate: 1, fileId: 5 },
+      roster: [
+        { id: 1, name: "Karl", isHost: true, devices: [{ id: 3, role: "video" }] },
+        { id: 2, name: "Gran", devices: [{ id: 8, role: "video" }] },
+      ],
+    });
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.say({
+      type: "group",
+      seq: 2,
+      group: { state: "paused", positionMs: 0, rate: 1, fileId: 5, event: "paused", byMemberId: 1 },
+    });
+    await settleUntil(() => readDeviceFilm()?.playCountAtStart !== undefined);
+    expect(readDeviceFilm()).toEqual({ fileId: 5, itemId: 20, playCountAtStart: 2 });
+    mounted.unmount();
+    mounted = undefined;
+    forgetMembership(browserStorage(), "viewer");
+    expect(readDeviceFilm()?.fileId).toBe(5);
   });
 });

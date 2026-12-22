@@ -8,12 +8,13 @@
  * page-state research, 2026-12-07, defect 2).
  *
  * What the tab keeps beyond a module's load (the worker's kept images, the credentials of its
- * casts) is named here, as nothing may have loaded the module that wrote it. What a module keeps in
+ * casts, the film this device played) is named here, as nothing may have loaded the module that wrote it. What a module keeps in
  * memory it gives here as it loads (forgottenWithTheSession): a module not loaded holds nothing to
  * forget. remembered.ts's rememberedInTheSession gives every tab's memory of a kind of page so.
  */
 
 import { tabStorage } from "./browser-storage.ts";
+import { emptyDeviceFilm } from "./device-film.ts";
 import { forgetKeptImages } from "./kept-images.ts";
 import { forgetCastMemberships } from "./together-storage.ts";
 
@@ -27,8 +28,8 @@ export function forgottenWithTheSession(forget: () => void): void {
 
 /**
  * Forgets everything the tab holds of the session: what every loaded module gave, the images its
- * worker kept (D485) and the credentials it keeps for its casts, which go with the sign-in (the
- * owner, 2026-12-03).
+ * worker kept (D485), the credentials it keeps for its casts, which go with the sign-in (the
+ * owner, 2026-12-03), and the bar's film, another account's bar starting empty (D787 §2).
  */
 export function forgetTheSession(): void {
   for (const forget of forgetters) {
@@ -36,4 +37,5 @@ export function forgetTheSession(): void {
   }
   void forgetKeptImages();
   forgetCastMemberships(tabStorage());
+  emptyDeviceFilm();
 }

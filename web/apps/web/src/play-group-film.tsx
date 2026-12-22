@@ -15,6 +15,7 @@ import type { PlayerSeen } from "@orpheum/player";
 import { createContext, use, useMemo, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import type { FilmParts } from "./film-parts.ts";
 import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { ForTestersContext, ForTestersHome } from "./for-testers.tsx";
@@ -158,7 +159,7 @@ function GroupFilmPlays(
   );
   return (
     <GuestFilmContext value={film}>
-      <GuestsPage decision={decision} isOnAReceiver={isOnAReceiver === true}>
+      <GuestsPage decision={decision} fileId={fileId} isOnAReceiver={isOnAReceiver === true}>
         <GuestsCommands
           connection={connection}
           fileId={props.fileId}
@@ -210,10 +211,13 @@ function guestsComposition(
 function GuestsPage(props: {
   /** The playback's, by which the page names its film. */
   readonly decision: PlaybackDecision;
+  /** The group's file: the guest's bar holds it as it plays, staying after they leave (D787 §6). */
+  readonly fileId: number;
   readonly isOnAReceiver: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
   const { isOnAReceiver } = props;
+  useDeviceFilmPlayed(props.fileId, props.decision.plays?.itemId, true);
   const { titleName } = props.decision;
   const upward = useMemo(
     () => (isOnAReceiver ? undefined : { crumbs: [], here: titleName ?? "" }),
