@@ -226,6 +226,12 @@
   height: calc(var(--now-playing-height) - var(--space-2));
 }
 
+/* The way back's poster (player-back.css) on its film's Play page, the thumb's own height, so poster
+   and title stand where they do off it (P3). */
+.now-playing__film-row {
+  --player-back-poster-height: calc(var(--now-playing-height) - var(--space-2));
+}
+
 .now-playing__thumb > * {
   width: 100%;
   height: 100%;
