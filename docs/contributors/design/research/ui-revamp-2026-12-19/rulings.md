@@ -115,9 +115,9 @@ on that row's right-hand side.
   device goes into picture-in-picture where the platform has it (native apps; desktop browsers
   with the PiP API) and the bar shows it playing; pressing the PiP window or the bar returns to the
   player. Where there is no PiP, the film stops with its place kept for Resume. Never audio-only.
-  Casting, Watch Together and music keep playing in the bar.
+  Casting, Watch Together and music keep playing in the bar. *Its ← moves into the bar, or the bottom row in full screen, by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67) (P2, P4, P6–P8).*
 - **R42. The phone player has one fixed layout**, the same with mouse or touch: picture, title,
-  timeline, the pad, then the chip row. No flip between layouts, no horizontal overflow.
+  timeline, the pad, then the chip row. No flip between layouts, no horizontal overflow. *Changed by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67): no title above the timeline, and the controls are a panel at the bottom (P4, P12, P13).*
 - **R43. The pad (the remote).** It holds every control: previous and next (episode or track), the
   10 s skips, pause, and volume. A button shows only where it can act: for a film the top row is
   empty; on the last episode next is gone. The volume row is the cast screen's and shows only when
@@ -136,7 +136,7 @@ on that row's right-hand side.
   was.
 - **R51. Two exits, one meaning each.** Esc or the exit icon returns to the full-window player. ←
   leaves the player, as everywhere (R41).
-- **R52. One time.** "Ends at" is no longer its own line; hovering the time shows it.
+- **R52. One time.** "Ends at" is no longer its own line; hovering the time shows it. *Changed by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67): Ends is always shown, once (P10).*
 - **R53. Volume on a computer without touch** is a speaker button whose slider opens on hover; in
   full screen nothing else sets it.
 - **R54. Hiding.** The controls hide 3 s after the last move while playing. **Paused, they stay.**
@@ -144,12 +144,12 @@ on that row's right-hand side.
   shows no overlay" (see INTEGRATE.md).*
 - **R55. No full screen while casting.** The button is hidden; this screen is the remote.
 - **R56. Offers** (Skip intro, Up next, Still watching?) sit bottom-right, above where the control
-  row would be, and show while everything else is hidden. Today they sit top-right.
+  row would be, and show while everything else is hidden. Today they sit top-right. *Upright, they stand in the picture's corner by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67) (P21).*
 - **R57. Who is talking.** In Watch Together a small face shows top-right while someone speaks,
   even with the controls hidden, then fades. Nothing else of the session shows over the film.
 - **R58. Phone full screen.** Landscape is full screen. The pad moves onto the picture: ← and
   title top-left; previous, skips, play and next in the middle; timeline and chip row at the
-  bottom. Double-tapping a side still seeks 10 s. Turning the phone upright leaves full screen.
+  bottom. Double-tapping a side still seeks 10 s. Turning the phone upright leaves full screen. *Changed by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67): ← and the title stand above the timeline, level with the times (P8).*
 - **R59. Readable over any picture.** While the controls show, the picture dims (40% on a phone,
   25% on a computer) under taller top and bottom shades; bare icons and text carry a soft shadow;
   the timeline's unplayed track is solid grey. Offers and the talking face bring their own dark

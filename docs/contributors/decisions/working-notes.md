@@ -42285,3 +42285,65 @@ accepting both names while each writer sends both for one release: "Agreed with 
 **Status:** decided; §1–§4 and §6 built, §5 not built: its older names are sent and read until §5's change. The web client's
 dead-end report still writes a try's `ended` alone (web/apps/web/src/dead-end-reason.ts), which
 every discovery reads; it changes to `ending` before §5's change removes `ended`.
+
+## D787 — The player's way back is in the bar, the bar shows the film this device played, a guest stays on the playback page, amending D763, D766, D782 §2, D753 §2, D548, D555 §8, D407 §9, D364 §14, D372 §9 and D722 §6–§7
+
+**Date:** 2026-12-22. **Amends:** D763 and D766 §4–§5 (the bar's last thing played, the server's);
+D782 §2 (a guest by link has no bar); D753 §2 and the revamp's R41, R42, R52, R58 (the player's ← at
+its top, the upright order, Ends on hover); D548 §1, §7–§8 and D555 §8 (the remote's own layouts);
+D407 §9 and R56 as built upright (where the offers stand); D364 §14, D372 §9 and D722 §6–§7 (a
+signed-in guest browses and comes back by the bar); D766 §1 as built and its "Unchanged" (× at a
+phone's right; the bar on its film's Play page the pill alone).
+
+The owner's package of 2026-12-22, "the player's way back", is its rulings P1–P21
+([spec.md](../design/research/player-back-2026-12-22/spec.md)), with the conflicts its INTEGRATE.md
+settled, and the build is [its brief](../design/plans/player-back-2026-12-22.md). The fit report
+found that the bar has no film to show while one plays here alone, and asked nine questions; the
+owner's answers (2026-12-22) are §1–§11. On the bar's film: "I think that the film in the bar should
+reflect what is happening on the device, not your progress on the last film the core recorded";
+on the fourteen points that made it whole: "OK, I agree with all of those."
+
+1. **The film in the bar is the one this device played, not the server's last played.** A device
+   first opened has none. Starting a film, in the player or on the remote, puts it in the bar;
+   stopping short of the end keeps it; leaving the player once it counts as finished removes it.
+   "Finished" is the server's verdict (`playback/watched.go`, its thresholds and credits), asked as
+   the player closes; a film finished on another device leaves this one's bar when it is next drawn,
+   and one that can no longer play leaves when the server says so. The bar picks the film, not the
+   place: opening it resumes at the server's position. An episode's player moving to the next moves
+   the bar with it.
+2. **One device is the browser,** for the account signed in: its tabs share the film, the latest start
+   wins, and every tab follows. Signing out empties it; another account starts empty.
+3. **Home's `lastPlayed` and the hiding of it go** (D763, D766 §4–§5's `user` preference), on the
+   server and the client, not left unused. × empties the bar of this device's film.
+4. **No × while the film is open** in the player or on the remote: ‹ stands there (P3). A cast the TV
+   ended keeps its film unless it is finished.
+5. **A film that failed to play goes in the bar, and × clears it.** So the failed page and the bare
+   player, which have no way back today, have the bar's.
+6. **Watch Together and the bar's film, for privacy.** A host starting a session with nothing playing
+   removes the film from the bar; one starting while a film plays keeps it, and after the session
+   keeps it if unfinished. A film removed never comes back. A signed-in guest's own film is removed
+   as they join; the bar shows the host's, which stays after they leave if unfinished. **A guest by
+   link has the bar** (amends D782 §2): the host's film with ‹, and an empty bar after.
+7. **P16's guard is one, in the routing,** and holds a guest on the group's page while their
+   membership is live. It lets go when the guest confirms leaving (by ‹, by the pop-up's Leave, or
+   by the browser's or phone's Back, each asking P18's question), when the host ends the session or
+   removes them, when their sign-in ends elsewhere (a 401 goes to sign in), and when the membership is
+   stale; nothing else. The playback pop-ups (Data saver, subtitles, sound) save on the page, and a
+   guest's page has no menu of the shell's (D782 §3), so nothing else needs letting through.
+8. **Talk stands in the bar wherever the bar is drawn, the remote included**, and over the film only
+   in full screen: `RemoteMenus` draws no Talk of its own, as D782 §2 made the player's. The remote
+   and the player in the window share behaviour wherever it makes sense (the owner: "the difference
+   on the remote's mock-up is an oversight"). So P13's rows are 🔊 💬 ⚙ and ⤢ on the player and
+   🔊 💬 ⚙ on the remote; a menu with nothing in it is not drawn, and the rest keep the alignment.
+9. **P9's second line reaches a guest by link:** the session names it beside `filmName` (D762), on
+   the server, the wire and the SDK: the show and the episode for an episode, the year and genres for
+   a film. The owner: "The year and genre are just decorative fluff, but not seeing the episode info
+   would be a lesser experience."
+10. **P8 needs nothing built.** Full screen turns a phone to landscape, which is the browser's doing
+    (Orpheum locks no orientation). A film whose picture is upright is a design for later, filed in
+    the plan file's "Next batch".
+11. **P10's one wording is "Ends 21:40"**, without the colon of `playerControls.endsAt` (the brief).
+    **P14's room is the bar's alone:** no Play page and no guest's page draws the phone's tabs
+    (`hasNavigationAround`).
+
+**Status:** decided; not built. The brief is the build, as one slice under the design cycle.

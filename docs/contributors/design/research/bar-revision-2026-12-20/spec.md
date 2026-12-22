@@ -73,7 +73,7 @@ On main the bar (D752, D763) has three problems the owner named:
 ## Closing: ×
 
 - **B11. × closes what is playing and empties the bar.** The place is saved for Continue watching.
-  What it does depends on the state:
+  What it does depends on the state: *A guest never meets it, and on a phone it stands at the left, by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67) (P11, P16).*
 
   | State | × does |
   | --- | --- |
@@ -98,7 +98,7 @@ On main the bar (D752, D763) has three problems the owner named:
 ## Unchanged
 
 - On the play page of the film the bar plays, the bar is its pill (and Talk) alone, as main does
-  (`useIsOnThePlayerOf`): the player's controls are the bar expanded.
+  (`useIsOnThePlayerOf`): the player's controls are the bar expanded. *Changed by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67): the bar keeps what plays there, with ‹ for × (P1–P3).*
 - R13's rule that lit means blue, never salmon. R24's rights on every surface (R90), Media Session
   included.
 - D764's Document picture-in-picture window, its bare look, and how its back-to-tab and close are
