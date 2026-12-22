@@ -11,7 +11,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -84,7 +84,15 @@ let pagePresses = 0;
 function shell(
   props: Partial<AppShellProps> = {},
   reached: readonly unknown[] = libraries,
-  { read = "read", home }: { readonly read?: "waiting" | "read"; readonly home?: object } = {},
+  {
+    read = "read",
+    home,
+    content = null,
+  }: {
+    readonly read?: "waiting" | "read";
+    readonly home?: object;
+    readonly content?: ReactNode;
+  } = {},
 ): JSX.Element {
   return withInputLayer(
     <ShellReadContext
@@ -111,6 +119,7 @@ function shell(
         >
           On the page
         </button>
+        {content}
       </AppShell>
     </ShellReadContext>,
     testServices("token", "/", answering(reached, home)),
@@ -290,6 +299,40 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
     expect(document.activeElement).toBe(entered);
     await userEvent.keyboard("{ArrowUp}");
     expect(document.activeElement).toBe(onThePage);
+  });
+
+  // The owner, 2026-12-22: "When it's on the bottom bar, left/right shouldn't be considering the
+  // controls behind the bar in calculating the target."
+  it("moves Right and Left along the bar by its own controls, never to the page's behind it", async () => {
+    await page.viewport(1920, 1080);
+    putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
+    // A row of the page's, run on under the bar, a poster of it just right of the bar's film.
+    const behind = (
+      <div style={{ display: "flex", gap: "8px", paddingTop: "880px", paddingLeft: "400px" }}>
+        {["Behind 1", "Behind 2", "Behind 3"].map((name) => (
+          <button key={name} type="button" style={{ width: "160px", height: "240px" }}>
+            {name}
+          </button>
+        ))}
+      </div>
+    );
+    mounted = await mount(shell({}, libraries, { home: homeWithFilmPlayedHere, content: behind }));
+    await expect.poll(() => document.querySelector(".now-playing__play")).not.toBeNull();
+    const film = document.querySelector<HTMLElement>(".now-playing__open");
+    film?.focus();
+    expect(document.activeElement).toBe(film);
+    const under = [...document.querySelectorAll("main button")].find(
+      (each) => each.textContent === "Behind 1",
+    );
+    // The row stands behind the bar, its first poster level with the film, right of it and nearer
+    // than the bar's ▶.
+    expect(boxOf(under).top).toBeLessThan(boxOf(film).bottom);
+    expect(boxOf(under).left).toBeGreaterThan(boxOf(film).right);
+    expect(boxOf(under).left).toBeLessThan(boxOf(".now-playing__play").left);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(document.querySelector(".now-playing__play"));
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(film);
   });
 
   // The owner, 2026-12-21: "It goes into the bar. We already decided this a few turns ago, that we

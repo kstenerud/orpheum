@@ -381,8 +381,9 @@ function searchBoxIn(element: Element, isCoveringTop: boolean): Box {
 export const geometricFocus: FocusEngine = {
   name: "geometric",
   next: (from, direction, { region, searched, measuredBy }) => {
+    const behind = behindItsCover(from, direction);
     const candidates = candidatesFor(from, region, searched).filter(
-      ({ item }) => !isAcrossASide(item, from, direction),
+      ({ item, box }) => !isAcrossASide(item, from, direction) && !behind(item, box),
     );
     const box = inLineBox(searchBoxOf(from), measuredBy, direction);
     const inLine = nearestThatCanTakeFocus(candidates, (pool) =>
@@ -572,6 +573,33 @@ export const growsAttribute = "data-focus-grows";
  * a row's control otherwise keeps to its line (nearestInDirection).
  */
 export const sideAttribute = "data-focus-side";
+
+/**
+ * Whether a candidate lies behind what from stands in fixed over the page's foot (coversBottomAttribute),
+ * for Left and Right from it: the page's controls under the bar of what plays are no neighbours of
+ * its own. Right from the bar's film went up to a poster of the row behind the bar, scrolling it up,
+ * not to the bar's ▶ (the owner, 2026-12-22). Up and Down, and an arrow from anywhere else, see
+ * every candidate.
+ */
+function behindItsCover(
+  from: Element,
+  direction: Direction,
+): (candidate: Element, box: Box) => boolean {
+  const cover =
+    direction === "left" || direction === "right"
+      ? from.closest(`[${coversBottomAttribute}]`)
+      : null;
+  if (cover === null) {
+    return () => false;
+  }
+  const covered = cover.getBoundingClientRect();
+  return (candidate, box) =>
+    !cover.contains(candidate) &&
+    box.bottom > covered.top &&
+    box.top < covered.bottom &&
+    box.right > covered.left &&
+    box.left < covered.right;
+}
 
 /** The direction that leads away from each side of the screen, into the page. */
 export const awayFrom: Readonly<Record<string, Direction>> = {
