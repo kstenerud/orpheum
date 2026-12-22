@@ -164,9 +164,8 @@
 
 /* The top row: at the film's top-left ← and the title (R51, R58), in a window alone; full screen,
    which a television's player always is, keeps its way back and the pill at the bottom (D792). The
-   offer area, where Skip intro, Up next and Still watching go, is the row's in
-   the page's order but laid at the film's bottom-right, over the overlay above where the buttons row
-   is (R56), its height measured as --player-overlay-lift (overlay-measure.ts), so an offer is in the
+   offer area, where Skip intro, Up next and Still watching go, is the row's, at the film's top-right
+   within the overlay's padding (D794, amending R56), laid over the rest so that an offer is in the
    same place whether the rest of the overlay shows or not; its card brings its own backing
    (offer-card.css), nothing dimming the picture while the controls are hidden (R59). */
 .player-overlay__top {
@@ -201,11 +200,12 @@
 .player-overlay__top > .convenience-area {
   position: absolute;
   z-index: var(--layer-raised);
-  inset-block-end: calc(var(--player-overlay-lift, 0px) + var(--space-3));
+  inset-block-start: var(--space-5);
   inset-inline-end: var(--space-6);
 }
 
 .player-overlay[data-layout="phone"] .player-overlay__top > .convenience-area {
+  inset-block-start: var(--space-2);
   inset-inline-end: var(--space-3);
 }
 
