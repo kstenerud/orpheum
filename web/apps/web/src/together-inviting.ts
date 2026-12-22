@@ -9,6 +9,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
+import { emptyDeviceFilm } from "./device-film.ts";
+import { playbackPlayingHere } from "./playing-here.ts";
 import { fieldProblemText } from "./problem.ts";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { useMembership } from "./together-membership.ts";
@@ -61,6 +63,11 @@ async function started(requests: HostRequests, idempotencyKey: string): Promise<
     sessionId: opened.sessionId,
     credential: opened.membershipCredential,
   });
+  // A host starting with nothing playing here shows the group no film of their own: the bar's goes,
+  // for good; one playing stays (D787 §6).
+  if (playbackPlayingHere() === undefined) {
+    emptyDeviceFilm();
+  }
   return opened.sessionId;
 }
 
