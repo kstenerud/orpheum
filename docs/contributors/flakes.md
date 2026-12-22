@@ -211,8 +211,11 @@ failing in 7 s before any test ran.
 which runs `web-deps`); `check-pr-failed` has no such prerequisite, so its parallel steps that
 need the web (test-browser, web-lint-full) each ran `npm ci` in a fresh tree at once.
 
-**Next step:** give `check-pr-failed` the same `browsers` prerequisite under the lock. A gate
-change, proposed to the owner (2026-12-22), not built.
+**Fixed (the owner's go, 2026-12-22):** `check-pr-failed` and `check-pr-verbose` each run
+`web-deps` in the tree once, before any step forks, so no step installs beside another; check-pr's
+tiers had only kept the two web steps apart by their order. The browsers themselves are shared and
+installed by check-pr's `browsers` under the lock. Pinned by
+`test_the_branch_gate_installs_its_trees_web_packages_once_before_its_steps_fork`.
 
 ### F18 — `scripts/tests/test_quiet_gate.py`, "fail fast lets the static steps running finish…"
 

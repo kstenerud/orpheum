@@ -410,6 +410,19 @@ class Wiring(unittest.TestCase):
         self.assertRegex(ci, r'(?m)^on:\n  push:\n    branches: \["\*\*"\]\n  pull_request:$')
         self.assertNotIn("run: ./dev make check VERBOSE=1", ci)
 
+    def test_the_branch_gate_installs_its_trees_web_packages_once_before_its_steps_fork(self):
+        # check-pr-failed's re-run started test-browser and web-lint-full at once in a fresh tree,
+        # each running npm ci there, and one failed on the other's symlink (F19; the owner,
+        # 2026-12-22): the tree's install is in the recipe, before any step, in both.
+        for target, first_step in (("check-pr-verbose", "check_pr_steps.py start"),
+                                   ("check-pr-failed", "check_pr_steps.py rerun")):
+            recipe = re.search(rf"(?ms)^{target}:.*?\n\n", self.MAKEFILE)
+            self.assertIsNotNone(recipe, target)
+            body = recipe.group(0)
+            install = body.find("$(MAKE) --no-print-directory web-deps")
+            self.assertGreater(install, body.index("$(CHECK_PR_IN_ITS_TREE)"), f"{target} installs outside its tree")
+            self.assertLess(install, body.index(first_step), f"{target} forks its steps before it installs")
+
     def test_a_branch_of_documentation_alone_takes_the_documentation_gate_instead(self):
         # check-pr and its re-run hand a branch of documentation alone to check-pr-documentation,
         # before any tier starts (the owner, 2026-10-17); it runs what reads the documents and the

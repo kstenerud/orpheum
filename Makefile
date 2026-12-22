@@ -405,6 +405,7 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	  $(PR_OPENING) check-pr-opening-vulns -c '$(PYTHON) scripts/check_vulns.py'; \
 	  $(PR_OPENING) check-pr-opening-base-packages-age -c '$(PYTHON) scripts/check_base_packages_age.py'; \
 	  state="$$(git rev-parse --git-common-dir)/check-pr/tree-state"; mkdir -p "$$(dirname "$$state")"; $(PR_OPENING) check-pr-opening-tree-state -c '$(PYTHON) scripts/tree_state.py --save "$$1"' - "$$state"; \
+	  $(PR_OPENING) check-pr-opening-web-deps -c '$(MAKE) --no-print-directory web-deps' || exit 1; \
 	  $(PYTHON) scripts/check_pr_steps.py start --base "$$base"; \
 	  { failed=0; \
 	    $(MAKE) --no-print-directory -j$(CHECK_JOBS) -k --output-sync=target BASE="$$base" \
@@ -434,11 +435,14 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	    else echo "make check-pr: passed in $${took} s"; fi; }
 
 # The loop's re-run: never a pass of check-pr, which is still required before a branch is done.
+# It and check-pr install the tree's web packages before their steps fork: the re-run starts its steps
+# at once, and two of them each ran npm ci in the tree, one failing on the other's symlink (F19).
 .PHONY: check-pr-failed
 check-pr-failed: ## Re-run only the check-pr steps that failed last time (revert-red: only its failed files), in check-pr's own tree; then run the full check-pr
 	@base="$$($(RESOLVE_BASE))"; $(CHECK_PR_IN_ITS_TREE) check-pr-failed BASE="$$base"; fi; \
 	  if $(PYTHON) scripts/documentation_only.py --base "$$base"; then \
 	    exec $(MAKE) --no-print-directory check-pr-documentation BASE="$$base"; fi; \
+	  $(MAKE) --no-print-directory web-deps && \
 	  $(PYTHON) scripts/check_pr_steps.py rerun --base "$$base" --jobs $(CHECK_JOBS) \
 	    $(PR_FAST_STEPS:%=--always %) $(PR_MEDIUM_STEPS:%=--always %) \
 	    --last $(PR_CODE_RED_STEP) --last $(PR_LAST_STEP) $(PR_STEPS) && \
