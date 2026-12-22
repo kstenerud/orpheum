@@ -2,11 +2,13 @@
 
 import type { components } from "@orpheum/sdk/gen/api";
 import { use, useMemo, type JSX, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useTitleOpenedFrom } from "./around-file.ts";
 import { useBackTarget } from "./input-told.ts";
-import { PlayUpwardContext } from "./play-upward.ts";
-import { BackArrow } from "./player-back.tsx";
+import { PlayItemContext, PlayUpwardContext } from "./play-upward.ts";
+import { BackArrow, wayBackLine, type WayBackFilm } from "./player-back.tsx";
+import { posterOf, useTitleReadIfAny } from "./title-read.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLibraryContext } from "./up-trail.tsx";
@@ -171,8 +173,27 @@ export function PlayTop(props: {
       ) : (
         top
       )}
-      <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
+      {isOwn ? (
+        <PlayContexts upward={upward} itemId={plays?.itemId}>
+          {props.children}
+        </PlayContexts>
+      ) : (
+        props.children
+      )}
     </>
+  );
+}
+
+/** The player's way up and the title it plays, for its overlay (PlayUpwardContext, PlayItemContext). */
+function PlayContexts(props: {
+  readonly upward: Upward;
+  readonly itemId: number | undefined;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <PlayUpwardContext value={props.upward}>
+      <PlayItemContext value={props.itemId}>{props.children}</PlayItemContext>
+    </PlayUpwardContext>
   );
 }
 
@@ -210,16 +231,37 @@ function UpByTheRemote(props: { readonly up: Route }): null {
 }
 
 /**
- * The full-screen overlay's way out and what plays (R51; D367 §6, §8; D407 §1): the player's one ←
- * (BackArrow), "← S1E1 Pilot", the page above a Play page being what plays; a remote's Back hides
- * the overlay first (D407 §5, Q5), and while Up next shows, a press on it puts that away instead (the
- * owner, 2026-11-23). Nothing on a cast's receiver.
+ * The overlay's way out and what plays (R51; D367 §6, §8; D407 §1): the player's one ← (BackArrow),
+ * up to the page above what plays; a remote's Back hides the overlay first (D407 §5, Q5), and while
+ * Up next shows, a press on it puts that away instead (the owner, 2026-11-23). Given isFilmNamed,
+ * full screen's (P9): ‹, the title's poster and its two lines, its name and wayBackLine's, once the
+ * title is read; the bare ← until then, and on a television's top row. Nothing on a cast's receiver.
  */
-export function OverlayBack(): JSX.Element | null {
+export function OverlayBack(props: { readonly isFilmNamed?: boolean }): JSX.Element | null {
   const upward = use(PlayUpwardContext);
+  const itemId = use(PlayItemContext);
+  const film = useWayBackFilm(props.isFilmNamed === true ? itemId : undefined);
   const parent = upward === undefined ? undefined : parentOf(upward);
   if (parent === undefined) {
     return null;
   }
-  return <BackArrow parent={parent} isOverTheFilm />;
+  return <BackArrow parent={parent} isOverTheFilm film={film} />;
+}
+
+/** The way back's film of the title itemId (P9), undefined while unread or where none is named. */
+function useWayBackFilm(itemId: number | undefined): WayBackFilm | undefined {
+  const { t } = useTranslation();
+  const read = useTitleReadIfAny(itemId);
+  const title = read.state === "loaded" ? read.value : undefined;
+  if (title === undefined) {
+    return undefined;
+  }
+  const line = wayBackLine(t, {
+    showName: title.episode?.seriesName,
+    seasonNumber: title.episode?.seasonNumber,
+    episodeNumber: title.episode?.episodeNumber,
+    year: title.year,
+    genres: (title.genres ?? []).map((genre) => genre.name),
+  });
+  return { posterSha256: posterOf(title), title: title.name, line };
 }

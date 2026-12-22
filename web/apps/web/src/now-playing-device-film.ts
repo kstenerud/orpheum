@@ -141,7 +141,4 @@ export function useTitleName(): (title: TitleDetail) => string {
         });
 }
 
-/** The poster the bar draws of the title: its own, else an episode's still. */
-export function posterOf(title: TitleDetail): string | undefined {
-  return title.art.posterSha256 ?? title.art.stillSha256 ?? title.art.noPosterStillSha256;
-}
+export { posterOf } from "./title-read.ts";

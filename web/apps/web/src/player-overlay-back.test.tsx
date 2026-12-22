@@ -8,10 +8,11 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { fillsWindowClass } from "./film-fullscreen.ts";
 import { overlayUpClass } from "./overlay-up.ts";
-import { PlayUpwardContext } from "./play-upward.ts";
+import { PlayItemContext, PlayUpwardContext } from "./play-upward.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 import { playingVideo } from "./test-overlay.ts";
 
 let mounted: Mounted | undefined;
@@ -21,10 +22,41 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** The overlay over a playing video, on a stage filling the window (isFullScreen) or not. */
-async function overlayOn(isFullScreen: boolean): Promise<Mounted> {
+/** The title 7 as the server answers it: a film, or an episode of a show. */
+function titleAnswer(isEpisode: boolean): Record<string, unknown> {
+  return {
+    id: 7,
+    kind: isEpisode ? "episode" : "film",
+    name: "Film 3",
+    identificationState: "identified",
+    art: { posterSha256: "p".repeat(64) },
+    extras: [],
+    versions: [],
+    year: 2019,
+    genres: [
+      { id: 1, name: "Drama" },
+      { id: 2, name: "Mystery" },
+      { id: 3, name: "Crime" },
+    ],
+    ...(isEpisode
+      ? { episode: { seriesId: 5, seriesName: "Show 1", seasonNumber: 1, episodeNumber: 4 } }
+      : {}),
+  };
+}
+
+/**
+ * The overlay over a playing video, on a stage filling the window (isFullScreen) or not, its Play
+ * page playing the title 7 (title, as the server answers it; none read where undefined).
+ */
+async function overlayOn(isFullScreen: boolean, title?: Record<string, unknown>): Promise<Mounted> {
   const videoRef = createRef<HTMLVideoElement>();
   Reflect.set(videoRef, "current", playingVideo());
+  const send = (request: Request): Promise<Response> =>
+    Promise.resolve(
+      title !== undefined && new URL(request.url).pathname.endsWith("/items/7")
+        ? Response.json(title)
+        : new Response(null, { status: 404 }),
+    );
   return await mount(
     withInputLayer(
       <PlayUpwardContext
@@ -33,15 +65,40 @@ async function overlayOn(isFullScreen: boolean): Promise<Mounted> {
           here: "Playing",
         }}
       >
-        <div
-          className={isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"}
-        >
-          <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
-        </div>
+        <PlayItemContext value={title === undefined ? undefined : 7}>
+          <div
+            className={
+              isFullScreen ? `film-player__stage ${fillsWindowClass}` : "film-player__stage"
+            }
+          >
+            <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
+          </div>
+        </PlayItemContext>
       </PlayUpwardContext>,
+      testServices("token", "/play/4", send),
     ),
   );
 }
+
+// P9: full screen's way back names the film, its poster and two lines, the second the show and the
+// episode's place, or a film's year and first two genres.
+describe("full screen's way back names its film (D787, P9)", () => {
+  for (const [kind, isEpisode, line] of [
+    ["an episode", true, "Show 1 · S1 E4"],
+    ["a film", false, "2019 · Drama, Mystery"],
+  ] as const) {
+    it(`draws ‹, the poster, the name and its second line, for ${kind}, marked for Up next`, async () => {
+      mounted = await overlayOn(true, titleAnswer(isEpisode));
+      await settleUntil(() => mounted?.container.querySelector(".player-back--film") !== null);
+      const back = mounted.container.querySelector(".player-back--film")!;
+      expect(back.classList.contains(overlayUpClass)).toBe(true);
+      expect(back.querySelector(".player-back__poster")).not.toBeNull();
+      expect(back.querySelector(".player-back__title")?.textContent).toBe("Film 3");
+      expect(back.querySelector(".player-back__line")?.textContent).toBe(line);
+      expect(mounted.container.querySelectorAll(".player-back")).toHaveLength(1);
+    });
+  }
+});
 
 // D787, P4, P6–P8: off a television the overlay's ← is full screen's alone, at its bottom, with the
 // mark by which Up next hears a press on it to put itself away (up-next-offer.ts).

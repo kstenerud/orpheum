@@ -242,8 +242,9 @@ export function OverlayRows({
   // bar, so the overlay does, the way back at its bottom (P6–P8). A television keeps its top row.
   const isFullScreen = useIsFullScreen();
   const pill = <NowPlayingPill isCompact />;
-  // LEAD: swap in the one way-back component (player-back.tsx) here; it keeps overlayUpClass, by which Up next puts itself away (step 6).
-  const back = !isTv && isFullScreen ? <OverlayBack /> : undefined;
+  // The one way back (player-back.tsx), its film named (P9), marked by overlayUpClass, by which Up
+  // next puts itself away (step 6).
+  const back = !isTv && isFullScreen ? <OverlayBack isFilmNamed /> : undefined;
   return (
     <OverlayRowsOf
       top={
