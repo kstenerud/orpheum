@@ -32,7 +32,6 @@ import { VolumeEntries } from "./volume-row.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-offset-input.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
-import { SessionTalk } from "./together-voice.tsx";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
 import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
@@ -49,7 +48,7 @@ export function noOverlay(): void {
  * The cast's remote's menus, the full-screen overlay's (player-menus.tsx) over the receiver (D444,
  * amending D440 §5), drawn as the player's are wherever the receiver can do what they do (the owner,
  * 2026-11-23: "I want the interfaces to look as similar as possible, aside from things that can't be
- * done due to a device or circumstances"): Talk in a Watch Together session; 🔊, the receiver's
+ * done due to a device or circumstances"): no Talk, which stands in the bar (D787 §8); 🔊, the receiver's
  * Sound rows (the dialogue boost, Dynamic range and, under Sound timing, That device's timing, the
  * receiver having no settings page of its own; D774 §12), under the Voices ↔ Film slider while this
  * page's session has others' voices to mix (ReceiverSoundMenu); 💬 Audio & subtitles, the receiver's
@@ -86,7 +85,6 @@ export function RemoteMenus(props: {
   return (
     <>
       {reporting.dialog}
-      <SessionTalk isOverVideo />
       <ReceiverSoundMenu
         sound={playback?.sound}
         connection={connection}

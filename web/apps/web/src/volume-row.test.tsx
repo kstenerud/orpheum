@@ -13,6 +13,7 @@ import { commandEventName } from "./input-commands.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { PlayerMenus } from "./player-menus.tsx";
+import { RemoteMenus } from "./cast-remote-choices.tsx";
 import { fire, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { feedSession } from "./session-store.ts";
@@ -266,6 +267,27 @@ describe("Talk among the overlay's buttons (D440 §3)", () => {
               <PlayerMenus videoRef={createRef()} shown={[]} onOpenChange={() => undefined} />
             </SessionVoiceContext>
           </NowPlayingBarDrawnContext>,
+        ),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mounted.container.querySelector(".together-voice__talk")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  // D787 §8: Talk stands in the bar wherever the bar is drawn, the remote included; the remote's
+  // menus draw none of their own.
+  it("leaves Talk to the bar on the cast's remote too", async () => {
+    const restore = withMicrophone(true);
+    try {
+      mounted = await mount(
+        withServices(
+          <SessionVoiceContext value={voiceNoting([])}>
+            <RemoteMenus playback={undefined} connection={undefined} />
+          </SessionVoiceContext>,
         ),
       );
       await act(async () => {
