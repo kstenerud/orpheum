@@ -42260,5 +42260,12 @@ accepting both names while each writer sends both for one release: "Agreed with 
 6. **One mechanism reads an older name**: the helper both D783 §7 readers copied
    (`writtenOrOlder`, in the relay and the problem report) is one, which every reader of this
    decision uses.
+7. **A correction to D783 §7 and naming.md §1:** they said the strict decoder refuses a key it
+   does not know, so a rename with no reader for the old name refuses the whole file. It does not:
+   `strictjson.Unmarshal` passes over an unknown key (D456 §6), and only the two live sockets decode
+   known keys alone. A missed reader is worse than they said: the file reads, and the renamed value
+   reads as its zero with no error, as a v0.8.44 core read a relay's log lines, every one at the
+   zero time, before they carried `time` again. So each rename of a kept or sent key carries a test reading the old name,
+   which §3–§4's readers have.
 
 **Status:** decided; not built.

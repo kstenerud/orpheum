@@ -37,8 +37,9 @@ The map is mechanical: split the stem at its case boundaries, lower-case, join. 
 kept for an old reader.
 
 A key renamed in a file a service keeps on disk is read once under its old name, as a browser
-storage key is (§6): the strict decoder refuses a key it does not know, so without that reading the
-whole file is refused (D783 §7).
+storage key is (§6): the strict decoder passes over a key it does not know (D456 §6), so without
+that reading the value silently reads as absent, its zero, with no error to show it (D783 §7, as
+D786 §7 corrects it).
 
 **Enforced by:** tagliatelle (the JSON key's case); `TestArch_WireFieldsKeepTheirGoName` (a `json`
 tag is its field's name in camelCase, or carries a `Wire name:` reason); otherwise review.
