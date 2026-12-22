@@ -42268,4 +42268,13 @@ accepting both names while each writer sends both for one release: "Agreed with 
    zero time, before they carried `time` again. So each rename of a kept or sent key carries a test reading the old name,
    which §3–§4's readers have.
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: TestOlderNames_EachRenamedKeyIsSentUnderBothNamesAndReadUnderEither (the instants' new names)
+- 2: TestOlderNames_EachRenamedKeyIsSentUnderBothNamesAndReadUnderEither (usesAllowed, realmTag, ending, turnServers)
+- 3: TestOlderNames_EachRenamedKeyIsSentUnderBothNamesAndReadUnderEither, TestReadAnnouncement_ReadsOneSignedUnderEitherName, TestClientRealmResponse_SaysWhenItsCoreWasClaimedUnderTheKeyThePageReads, web/packages/sdk/src/realm.test.ts ("reads the tag and the claim's time under their new names, else under their older ones")
+- 4: TestFileStore_ARecordWrittenBeforeTheRenameReadsAndIsWrittenUnderTheNewNames, TestTaker_AReportKeptBeforeTheRenameReadsBack
+- 6: TestWrittenOrOlder_IsTheNewNameElseTheOlderElseNothing (`strictjson.WrittenOrOlder`)
+
+**Status:** decided; §1–§4 and §6 built, §5 not built: its older names are sent and read until §5's change. The web client's
+dead-end report still writes a try's `ended` alone (web/apps/web/src/dead-end-reason.ts), which
+every discovery reads; it changes to `ending` before §5's change removes `ended`.
