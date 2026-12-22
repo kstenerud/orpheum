@@ -37,9 +37,9 @@ const tapMaxMs = 500;
  */
 const tapClickWithinMs = 700;
 
-/** Whether a click came within a tap's click time (tapClickWithinMs) of a touch at touchAtMs. */
-function isWithinATapsClick(click: MouseEvent, touchAtMs: number): boolean {
-  return click.timeStamp - touchAtMs <= tapClickWithinMs;
+/** Whether a click came within a tap's click time (tapClickWithinMs) of a touch at touchMonoMs. */
+function isWithinATapsClick(click: MouseEvent, touchMonoMs: number): boolean {
+  return click.timeStamp - touchMonoMs <= tapClickWithinMs;
 }
 
 /** The events a TouchClock hears. */
@@ -191,7 +191,7 @@ export function useOpensAtThePointer(
 /** What the page's pointer events say to the overlay (useOpensAtThePointer): its listeners. */
 class PointerReader {
   private lastPlace: string | undefined;
-  private lastTapAtMs = -Infinity;
+  private lastTapMonoMs = -Infinity;
   private readonly taps = new TapReader();
 
   constructor(
@@ -229,7 +229,7 @@ class PointerReader {
     if (tap === undefined) {
       return;
     }
-    this.lastTapAtMs = event.timeStamp;
+    this.lastTapMonoMs = event.timeStamp;
     const target = event.target instanceof Element ? event.target : null;
     if (isOnTheShield(target) || !this.isOverTheArea(target)) {
       return;
@@ -248,7 +248,7 @@ class PointerReader {
   };
 
   readonly clicked = (event: MouseEvent): void => {
-    const isTapsClick = isWithinATapsClick(event, this.lastTapAtMs);
+    const isTapsClick = isWithinATapsClick(event, this.lastTapMonoMs);
     const target = event.target instanceof Element ? event.target : null;
     if (event.detail > 0 && !isTapsClick && !isOnTheShield(target) && this.isOverTheArea(target)) {
       this.open();

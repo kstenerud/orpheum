@@ -222,9 +222,9 @@ export class GroupFollower {
       : bufferingCauseOf(this.#media, this.#hasCaughtUp, this.#refill);
     const why = isBuffering ? cause : undefined;
     if (this.#holding.isToNote(why, this.#connection.snapshot()) && why !== undefined) {
-      const changedAtMs = this.#corrector.rateChangedAtMs();
+      const changedMonoMs = this.#corrector.rateChangedMonoMs();
       const sinceMs =
-        changedAtMs === undefined ? undefined : this.#options.monotonicMs() - changedAtMs;
+        changedMonoMs === undefined ? undefined : this.#options.monotonicMs() - changedMonoMs;
       this.#connection.note(bufferingNote(this.#media, why, sinceMs));
     }
   }

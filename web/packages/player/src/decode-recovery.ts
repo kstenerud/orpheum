@@ -99,7 +99,7 @@ const mediaErrorDecode = 3;
 class DecodingRecovery {
   readonly #hls: RecoveringFromDecoding;
   readonly #by: RecoveringBy;
-  #recoveredAtMs: number | undefined;
+  #recoveredMonoMs: number | undefined;
   /** The video's error the last fault taken was, so the other source's telling of it counts once. */
   #taken: MediaError | null = null;
 
@@ -163,7 +163,7 @@ class DecodingRecovery {
   /** Recovers a decoding error, or gives its quality up at a second in the window; mark when taken. */
   #take(what: string, mark: () => void): void {
     const now = (this.#by.nowMs ?? (() => performance.now()))();
-    const lastMs = this.#recoveredAtMs;
+    const lastMs = this.#recoveredMonoMs;
     if (lastMs !== undefined && now - lastMs < decodingRecoveryWindowMs) {
       const quality = this.#by.quality?.();
       if (quality?.canGiveUpLoading() !== true) {
@@ -174,7 +174,7 @@ class DecodingRecovery {
         return; // fails as today: left unrecovered for failOnFatal
       }
       mark();
-      this.#recoveredAtMs = undefined;
+      this.#recoveredMonoMs = undefined;
       const positionSeconds = resumePositionOf(this.#hls);
       this.#by.note(
         `a decoding error ${String(now - lastMs)} ms after the last recovered gives` +
@@ -185,7 +185,7 @@ class DecodingRecovery {
       return;
     }
     mark();
-    this.#recoveredAtMs = now;
+    this.#recoveredMonoMs = now;
     const positionSeconds = resumePositionOf(this.#hls);
     this.#by.note(
       `a decoding error is recovered, loading again from ${positionSeconds.toFixed(1)} s: ${what}`,

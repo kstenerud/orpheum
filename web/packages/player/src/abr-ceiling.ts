@@ -64,7 +64,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
   readonly #busy: BusyPage;
   /** The highest quality it may choose: the start, lowered by each step down, raised by the step-up. */
   #ceiling: number | undefined;
-  #changedAtMs: number;
+  #changedMonoMs: number;
   /** A quality hls.js forced, after a load error, until a chunk of it loads (D265 §8). */
   #forced: number | undefined;
   #lastChosen = -1;
@@ -99,7 +99,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     this.#onItsWay = init.onItsWay;
     this.#still = init.still;
     this.#busy = init.busy;
-    this.#changedAtMs = init.options.monotonicMs();
+    this.#changedMonoMs = init.options.monotonicMs();
     this.#jump = new StartJump(init.options.isStartHeldByNodeSpeed === true);
   }
 
@@ -237,8 +237,8 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
 
   /** The quality playing changed: the step-up holds from now, and a step up shown is noted (StepUpShown). */
   switched(): void {
-    this.#changedAtMs = this.#options.monotonicMs();
-    this.#stepUpShown.switched(this.#changedAtMs, this.#hls.currentLevel);
+    this.#changedMonoMs = this.#options.monotonicMs();
+    this.#stepUpShown.switched(this.#changedMonoMs, this.#hls.currentLevel);
   }
 
   /** Whether the playback is still starting (D352 §1). */
@@ -490,7 +490,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       playing: this.#hls.currentLevel,
       estimateBitsPerSecond: confidentBitsPerSecond,
       bufferedAheadMs: bufferAheadSeconds(this.#hls) * 1000,
-      sinceChangeMs: nowMs - this.#changedAtMs,
+      sinceChangeMs: nowMs - this.#changedMonoMs,
       holdMs: this.#steadiness.holdMs(),
       headroom: this.#steadiness.headroom(),
       isOneAtATime:
@@ -542,10 +542,10 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     this.#ceilingWhy = `${why}; ${this.#stateText()}`;
     this.#options.noteStep?.(`ceiling ${String(ceiling)} to ${String(level)}: ${this.#ceilingWhy}`);
     this.#ceiling = level;
-    this.#changedAtMs = this.#options.monotonicMs();
-    this.#steadiness.steppedUp(this.#changedAtMs);
+    this.#changedMonoMs = this.#options.monotonicMs();
+    this.#steadiness.steppedUp(this.#changedMonoMs);
     this.#stepUpShown.steppedUp(
-      this.#changedAtMs,
+      this.#changedMonoMs,
       this.#hls.currentLevel,
       bufferAheadSeconds(this.#hls),
     );
@@ -604,7 +604,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     if (lowered < ceiling) {
       this.#ceiling = lowered;
       this.#ceilingWhy = `started; ${this.#stateText()}`;
-      this.#changedAtMs = this.#options.monotonicMs();
+      this.#changedMonoMs = this.#options.monotonicMs();
     }
   }
 
@@ -732,7 +732,7 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
       `ceiling ${String(this.#ceilingNow())} to ${String(level)}: ${this.#ceilingWhy}`,
     );
     this.#ceiling = level;
-    this.#changedAtMs = this.#options.monotonicMs();
+    this.#changedMonoMs = this.#options.monotonicMs();
     this.#stepUpShown.lowered(level);
     return true;
   }

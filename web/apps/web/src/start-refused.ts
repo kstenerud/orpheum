@@ -35,7 +35,7 @@ export function startRefusedNote(cause: unknown, page: PageAtRefusal): string {
 }
 
 /** The page's last press, by performance.now(); undefined until the first. */
-let lastPressAtMs: number | undefined = undefined;
+let lastPressMonoMs: number | undefined = undefined;
 
 let isFollowingPresses = false;
 
@@ -46,7 +46,7 @@ export function followPressesForRefusals(): void {
   }
   isFollowingPresses = true;
   const pressed = (): void => {
-    lastPressAtMs = performance.now();
+    lastPressMonoMs = performance.now();
   };
   for (const kind of ["keydown", "pointerup", "click"]) {
     document.addEventListener(kind, pressed, { capture: true, passive: true });
@@ -61,7 +61,7 @@ export function followPressesForRefusals(): void {
  */
 export function hasPageBeenPressed(): boolean {
   const activation = "userActivation" in navigator ? navigator.userActivation : undefined;
-  return activation?.hasBeenActive ?? lastPressAtMs !== undefined;
+  return activation?.hasBeenActive ?? lastPressMonoMs !== undefined;
 }
 
 /** The page as it stands now, for startRefusedNote. */
@@ -73,7 +73,7 @@ export function pageAtRefusal(): PageAtRefusal {
     hasBeenPressed: activation?.hasBeenActive,
     isFullScreen: document.fullscreenElement !== null,
     sincePressMs:
-      lastPressAtMs === undefined ? undefined : Math.round(performance.now() - lastPressAtMs),
+      lastPressMonoMs === undefined ? undefined : Math.round(performance.now() - lastPressMonoMs),
   };
 }
 

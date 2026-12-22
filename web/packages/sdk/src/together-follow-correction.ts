@@ -67,11 +67,11 @@ export class DriftCorrector {
   /** Where its seeks land short of where they aim, as learned (seekOnlyCorrection). */
   #seekLoss: LearnedLoss = { costMs: 0, moves: 0 };
   /** When (monotonic) it last changed its rate itself; undefined before it has. */
-  #rateChangedAtMs: number | undefined = undefined;
+  #rateChangedMonoMs: number | undefined = undefined;
   /** Until when (monotonic) it is not nudged: Safari's position stands still after a change. */
-  #settlesAtMs = 0;
+  #settlesMonoMs = 0;
   /** When its own last seek started, on the monotonic clock, until it has loaded; else undefined. */
-  #seekStartedAtMs: number | undefined = undefined;
+  #seekStartedMonoMs: number | undefined = undefined;
   /** How long its own last seek took to load. */
   #lastLoadMs = 0;
 
@@ -90,13 +90,13 @@ export class DriftCorrector {
   }
 
   /** When it last changed its rate itself; undefined before it has (for a buffering note). */
-  rateChangedAtMs(): number | undefined {
-    return this.#rateChangedAtMs;
+  rateChangedMonoMs(): number | undefined {
+    return this.#rateChangedMonoMs;
   }
 
   /** Where its own last seek went, and whether it is still loading (for holdAt's own seek). */
   #ownSeek(): { readonly isLoading: boolean; readonly toMs: number | undefined } {
-    return { isLoading: this.#seekStartedAtMs !== undefined, toMs: this.#soughtToMs };
+    return { isLoading: this.#seekStartedMonoMs !== undefined, toMs: this.#soughtToMs };
   }
 
   /**
@@ -177,7 +177,7 @@ export class DriftCorrector {
     this.#move({ kind: "rateChanged", returnedBehindMs: isNudgeEnding ? behindMs : undefined });
     media.preservesPitch = where.tuning.shouldNudgeKeepPitch;
     media.playbackRate = rate;
-    this.#rateChangedAtMs = this.#monotonicMs();
+    this.#rateChangedMonoMs = this.#monotonicMs();
     this.settle();
   }
 
@@ -189,12 +189,12 @@ export class DriftCorrector {
   notedProgress(): void {
     const media = this.#media;
     if (
-      this.#seekStartedAtMs !== undefined &&
+      this.#seekStartedMonoMs !== undefined &&
       media.readyState >= haveFutureData &&
       !media.seeking
     ) {
-      this.#lastLoadMs = this.#monotonicMs() - this.#seekStartedAtMs;
-      this.#seekStartedAtMs = undefined;
+      this.#lastLoadMs = this.#monotonicMs() - this.#seekStartedMonoMs;
+      this.#seekStartedMonoMs = undefined;
     }
   }
 
@@ -209,7 +209,7 @@ export class DriftCorrector {
     this.#loadSpeed.forget();
     this.#move({ kind: "sought" });
     this.#ownMoves.mark("seek", this.#monotonicMs());
-    this.#seekStartedAtMs = this.#monotonicMs();
+    this.#seekStartedMonoMs = this.#monotonicMs();
     this.#refill.sought(why);
     this.#soughtToMs = toMs;
     this.#media.currentTime = Math.max(0, toMs) / 1000;
@@ -223,7 +223,7 @@ export class DriftCorrector {
   /** Reads no drift from the player's position for the tuning's settleAfterChangeMs from now. */
   settle(): void {
     const { tuning } = this.#connection.snapshot();
-    this.#settlesAtMs = this.#monotonicMs() + tuning.settleAfterChangeMs;
+    this.#settlesMonoMs = this.#monotonicMs() + tuning.settleAfterChangeMs;
   }
 
   /**
@@ -263,7 +263,7 @@ export class DriftCorrector {
     );
     // Safari's position stands still up to 250 ms after a change (D250 §7): no nudge on that, but a
     // drift to seek across is far beyond what a still position makes, and is sought across at once.
-    if (where.nowMs < this.#settlesAtMs && correction.kind !== "seek") {
+    if (where.nowMs < this.#settlesMonoMs && correction.kind !== "seek") {
       return;
     }
     this.#learnReturnCost(behindMs, where.tuning);
@@ -304,7 +304,7 @@ export class DriftCorrector {
       where.tuning,
       this.#seekLoss.costMs,
     );
-    if (where.nowMs < this.#settlesAtMs && correction.kind !== "seek") {
+    if (where.nowMs < this.#settlesMonoMs && correction.kind !== "seek") {
       return;
     }
     if (this.#phase.kind === "skipping") {

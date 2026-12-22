@@ -51,7 +51,7 @@ function startupListeners(
   if (startup === undefined || times === undefined) {
     return {};
   }
-  let firstDataAtMs: number | undefined;
+  let firstDataMonoMs: number | undefined;
   let metadataMonoMs: number | undefined;
   let isTold = false;
   const sinceAsked = (ms: number): number => Math.max(0, Math.round(ms - times.askedMs));
@@ -67,7 +67,7 @@ function startupListeners(
       metadataMonoMs ??= performance.now();
     },
     loadeddata: () => {
-      firstDataAtMs ??= performance.now();
+      firstDataMonoMs ??= performance.now();
     },
     canplay: canPlay,
     playing: () => {
@@ -77,7 +77,7 @@ function startupListeners(
       }
       isTold = true;
       startup.forget(mediaToken);
-      const playingAtMs = performance.now();
+      const playingMonoMs = performance.now();
       // Typed, as a spread's fields are not checked against the body they are spread into.
       const preload: Pick<components["schemas"]["StartupBody"], "preloadSteps"> =
         times.preloadSteps === undefined || times.preloadSteps === ""
@@ -85,8 +85,8 @@ function startupListeners(
           : { preloadSteps: times.preloadSteps };
       reporter.recordStartup({
         decidedAfterMs: sinceAsked(times.decidedMs),
-        firstDataAfterMs: sinceAsked(firstDataAtMs ?? playingAtMs),
-        playingAfterMs: sinceAsked(playingAtMs),
+        firstDataAfterMs: sinceAsked(firstDataMonoMs ?? playingMonoMs),
+        playingAfterMs: sinceAsked(playingMonoMs),
         ...preload,
         ...startStepFields(times, startStepsOf(video), metadataMonoMs),
         ...startup.fieldsOf(video),

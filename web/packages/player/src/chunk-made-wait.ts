@@ -61,7 +61,7 @@ interface Waiting {
   readonly frag: Fragment;
   readonly ending: AbortController;
   /** When, on hls.js's clock, it is given up and the chunk asked for every quarter second. */
-  readonly outlastsAtMs: number;
+  readonly outlastsMonoMs: number;
 }
 
 /** Whether hls.js's error is the core's 425 for a chunk's load: being made. */
@@ -123,10 +123,10 @@ class MadeWaits {
     const waiting = {
       frag,
       ending: new AbortController(),
-      outlastsAtMs: performance.now() + chunkMadeWaitAtMostMs,
+      outlastsMonoMs: performance.now() + chunkMadeWaitAtMostMs,
     };
     this.#waiting = waiting;
-    this.#controller.askAgainAt(waiting.outlastsAtMs);
+    this.#controller.askAgainAt(waiting.outlastsMonoMs);
     this.#waitForMade(url, waiting.ending.signal).then(
       () => {
         this.#answered(waiting, 0); // made, or still not after the core's hold: asked again now
@@ -162,7 +162,7 @@ class MadeWaits {
       !this.#controller.isWaitingToAskAgain()
     ) {
       this.end();
-    } else if (performance.now() >= waiting.outlastsAtMs) {
+    } else if (performance.now() >= waiting.outlastsMonoMs) {
       this.#fellBack = waiting.frag;
       this.end(); // hls.js asks again on this tick, at the time the wait set
     }

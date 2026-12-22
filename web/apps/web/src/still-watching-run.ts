@@ -29,7 +29,7 @@ export const stillWatchingOnATvAfterMs: number = 90 * 60_000;
 let autoplayedInARow = 0;
 
 /** When the last press came (performance.now's clock); the tab's start until one does. */
-let lastPressAtMs = 0;
+let lastPressMonoMs = 0;
 
 /** Notes that autoplay played the next episode, with no one pressing anything. */
 export function noteAutoplayed(): void {
@@ -39,7 +39,7 @@ export function noteAutoplayed(): void {
 /** Starts the run of autoplays again: someone pressed something, so someone is watching. */
 export function forgetAutoplays(): void {
   autoplayedInARow = 0;
-  lastPressAtMs = performance.now();
+  lastPressMonoMs = performance.now();
 }
 
 /**
@@ -51,7 +51,7 @@ export function isStillWatchingDue(): boolean {
   if (autoplayedInARow < stillWatchingAfterAutoplays) {
     return false;
   }
-  return !isOnTelevision() || performance.now() - lastPressAtMs >= stillWatchingOnATvAfterMs;
+  return !isOnTelevision() || performance.now() - lastPressMonoMs >= stillWatchingOnATvAfterMs;
 }
 
 /** The presses that say someone is watching: a remote's or a key's command, a key, a tap or a click. */

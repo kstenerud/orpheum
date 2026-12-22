@@ -197,7 +197,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   #ownDeviceId: number | undefined;
   #iceServers: Promise<readonly IceServer[]> = Promise.resolve([]);
   /** When the ICE servers were last asked for, on the monotonic clock. */
-  #iceServersAskedAtMs = 0;
+  #iceServersAskedMonoMs = 0;
   #lastIceServers: readonly IceServer[] = [];
   #measuring: ReturnType<typeof setInterval> | undefined;
   /** Stops this connection's looks at voice's link (watchCallsLink). */
@@ -469,7 +469,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
 
   /** The relay's ICE servers, or the last ones given when asking fails. */
   #askForIceServers(): void {
-    this.#iceServersAskedAtMs = this.#options.monotonicMs();
+    this.#iceServersAskedMonoMs = this.#options.monotonicMs();
     this.#iceServers = this.#fetchIceServers();
   }
 
@@ -521,7 +521,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       }
     }, afterMs + callConnectsWithinMs);
     // A call made long after the last ask asks again: the relay's credentials last a day (D243 §8).
-    if (this.#options.monotonicMs() - this.#iceServersAskedAtMs > iceServersFreshForMs) {
+    if (this.#options.monotonicMs() - this.#iceServersAskedMonoMs > iceServersFreshForMs) {
       this.#askForIceServers();
     }
     const iceServers = this.#iceServers;
