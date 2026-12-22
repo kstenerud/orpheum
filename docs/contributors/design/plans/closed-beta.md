@@ -272,6 +272,14 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   (D602 §1). **Built** (VQ452), with no migration step: the ranges are one preference of the
   person's, by the Chromecast's name.
 
+- **A television's margin is the person's to set** (the owner, 2026-12-22, for a batch after the
+  release): "I'd like a way to control the margin size on a TV. Right now the fire tv interface
+  looks a little wonky with the big margins because the TV doesn't do any overscan shenanegans."
+  The television's safe margins (D788) assume a set that overscans; the owner's Fire TV does not,
+  so the frame stands well in from the screen's edges. **To propose**: where the setting lives
+  (by device, as the dynamic range is), its steps (none up to today's margin), and how a person
+  sees the edge while choosing.
+
 ## After the closed beta
 
 - **Before the open beta:** the discovery a household runs on its own VPS (D310 §7; possibly during
