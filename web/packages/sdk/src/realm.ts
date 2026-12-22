@@ -135,14 +135,26 @@ export interface RealmFound {
   readonly claimedAtMs: number;
 }
 
+/** The answer's field named name; undefined when the answer is no object or has none. */
+function fieldOf(answer: unknown, name: string): unknown {
+  return typeof answer === "object" && answer !== null ? Reflect.get(answer, name) : undefined;
+}
+
+/**
+ * The answer's field under its new name, else under the older name a discovery before D786 sends:
+ * for one release a discovery sends both, and the new is read first (D786 §3). The older reading
+ * goes with the older names (D786 §5).
+ */
+function renamedFieldOf(answer: unknown, name: string, olderName: string): unknown {
+  return fieldOf(answer, name) ?? fieldOf(answer, olderName);
+}
+
 /** The core's identity key and its tag in the discovery's answer, when both are there. */
 function signedBy(
   answer: unknown,
 ): { publicKey: Uint8Array<ArrayBuffer>; tag: string } | undefined {
-  const field = (name: string): unknown =>
-    typeof answer === "object" && answer !== null ? Reflect.get(answer, name) : undefined;
-  const publicKey = field("publicKey");
-  const tag = field("tag");
+  const publicKey = fieldOf(answer, "publicKey");
+  const tag = renamedFieldOf(answer, "realmTag", "tag");
   return typeof publicKey === "string" && typeof tag === "string"
     ? { publicKey: fromBase64(publicKey), tag }
     : undefined;
@@ -225,10 +237,9 @@ async function signInUnder(
   if (signed.tag !== (await realmTag(key, located.coreId, signed.publicKey))) {
     throw notTheServers;
   }
-  // "claimedAt" is the discovery's wire name (discoveryproto's ClaimedAt), which hosted discoveries of
-  // every version send: the SDK reads it as it is.
-  const claimedAtMs: unknown =
-    typeof answer === "object" && answer !== null ? Reflect.get(answer, "claimedAt") : undefined;
+  // "claimedAtMs" is the discovery's wire name (discoveryproto's ClaimedAtMs); a discovery before
+  // D786 sends "claimedAt" alone, and one of D786's release both (D786 §3).
+  const claimedAtMs = renamedFieldOf(answer, "claimedAtMs", "claimedAt");
   return {
     located,
     fingerprint: await keyFingerprint(signed.publicKey),

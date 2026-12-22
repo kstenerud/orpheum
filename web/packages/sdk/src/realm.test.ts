@@ -204,4 +204,32 @@ describe("a realm sign-in through a discovery", () => {
     ).rejects.toBeInstanceOf(NotFound);
     expect(refusingBoth).toHaveLength(3);
   });
+
+  // D786 §3: a discovery before D786 names the tag and the claim's time "tag" and "claimedAt"; one
+  // of D786's release sends "realmTag" and "claimedAtMs" beside them, and a later one those alone.
+  it("reads the tag and the claim's time under their new names, else under their older ones", async () => {
+    const key = await realmKey("nas", "karl", "a password");
+    const tag = await realmTag(key, "k7xq2", fromBase64(vectors.publicKey));
+    const located = {
+      coreId: "k7xq2",
+      bootstrapToken: "a-token",
+      iceServers: [],
+      paths: [],
+      publicKey: vectors.publicKey,
+    };
+    for (const named of [
+      { realmTag: tag, claimedAtMs: 1760000000000 },
+      { tag, claimedAt: 1760000000000 },
+      { realmTag: tag, claimedAtMs: 1760000000000, tag: "made up", claimedAt: 1 },
+    ]) {
+      const found = await realmSignIn(
+        {
+          clientApi: "https://discovery.example/client/v1",
+          fetch: discoveryAnswering(() => [200, { ...located, ...named }]),
+        },
+        { realm: "nas", name: "karl", password: "a password" },
+      );
+      expect(found.claimedAtMs).toBe(1760000000000);
+    }
+  });
 });
