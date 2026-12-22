@@ -61,6 +61,15 @@ describe("a title page's cast, folded (D791)", () => {
     expect(isFirstPersonShown()).toBe(false);
     const control = Number.parseFloat(computedAs("min-height", "var(--size-control)"));
     expect(summary.getBoundingClientRect().height).toBeGreaterThanOrEqual(control - 0.5);
+    // Its heading beside the marker, on the summary's one line, not under it on a second.
+    const heading = summary.querySelector("h2");
+    if (heading === null) {
+      throw new Error("the summary has no Cast heading");
+    }
+    const line = heading.getBoundingClientRect();
+    expect(summary.getBoundingClientRect().height).toBeLessThan(
+      Math.max(control, line.height) * 1.5,
+    );
     await click(summary);
     expect(isFirstPersonShown()).toBe(true);
   });
