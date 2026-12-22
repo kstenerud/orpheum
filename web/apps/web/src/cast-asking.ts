@@ -33,7 +33,7 @@ export function useSettlesTheAsking(
   const { t } = useTranslation();
   const { endRetrying } = useCastRequests();
   const token = useToken();
-  const { cast, name, atMs } = asking;
+  const { cast, name, sentFromPositionMs } = asking;
   const { castId } = cast;
   const { snapshot } = useTogether({
     credential: cast.membershipCredential,
@@ -44,11 +44,11 @@ export function useSettlesTheAsking(
   const settle = useSettlesOnce(onNotTaken);
   const output = useSessionOutput();
   useEffect(() => {
-    startHandOver(castId, { name, atMs }, () => {
+    startHandOver(castId, { name, sentFromPositionMs }, () => {
       // Failing twice, the core ends it itself once it is unanswered past live.UnansweredAfter.
       endRetrying(castId, "unanswered").catch(() => undefined);
     });
-  }, [castId, name, atMs, endRetrying]);
+  }, [castId, name, sentFromPositionMs, endRetrying]);
   useEffect(() => {
     if (endReason !== undefined) {
       endHandOver(castId, handOverEndOf(endReason));

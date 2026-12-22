@@ -21,7 +21,7 @@ export type HandOverPhase =
       readonly phase: "waiting";
       readonly screen: string;
       readonly leftMs: number;
-      readonly atMs: number | undefined;
+      readonly sentFromPositionMs: number | undefined;
     }
   | { readonly phase: "noAnswer"; readonly screen: string }
   | { readonly phase: "declined"; readonly screen: string };
@@ -41,10 +41,15 @@ function handOverPhaseOf(
   const { where, ended } = output;
   if (where.kind === "handingOver") {
     // a clock read before the asking reads as its start
-    const leftMs = castTakenWithinMs - Math.max(0, nowMs - where.startedAt);
+    const leftMs = castTakenWithinMs - Math.max(0, nowMs - where.startedMonoMs);
     return {
       castId: where.castId,
-      phase: { phase: "waiting", screen: where.name, leftMs, atMs: where.atMs },
+      phase: {
+        phase: "waiting",
+        screen: where.name,
+        leftMs,
+        sentFromPositionMs: where.sentFromPositionMs,
+      },
     };
   }
   if (where.kind !== "here" || ended === undefined) {

@@ -204,14 +204,15 @@ export function holdSeekMs(
   ownSeek: { readonly isLoading: boolean; readonly toMs: number | undefined },
 ): number | undefined {
   const { expectedMs, tuning } = held;
-  const holdAtMs = playableAt(media, expectedMs, tuning);
-  const awayMs = Math.abs(positionMsOf(media) - holdAtMs);
-  const isBeforeWhatItLoaded = !ownSeek.isLoading && holdAtMs > expectedMs && !isOnLoaded(media);
+  const holdPositionMs = playableAt(media, expectedMs, tuning);
+  const awayMs = Math.abs(positionMsOf(media) - holdPositionMs);
+  const isBeforeWhatItLoaded =
+    !ownSeek.isLoading && holdPositionMs > expectedMs && !isOnLoaded(media);
   const { leaveDriftUpToMs, seekDriftBeyondMs } = tuning;
   const isAway = awayMs > (ownSeek.isLoading ? seekDriftBeyondMs : leaveDriftUpToMs);
   return (isAway || isBeforeWhatItLoaded) &&
-    maySeekTo(media, holdAtMs, { soughtToMs: ownSeek.toMs, farMs: seekDriftBeyondMs })
-    ? holdAtMs
+    maySeekTo(media, holdPositionMs, { soughtToMs: ownSeek.toMs, farMs: seekDriftBeyondMs })
+    ? holdPositionMs
     : undefined;
 }
 

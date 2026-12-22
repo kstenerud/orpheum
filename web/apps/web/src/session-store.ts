@@ -645,18 +645,24 @@ function isStillHandingOver(castId: number): boolean {
 /**
  * Hands the film over to the screen named, asked to take the cast castId: it plays on here until the
  * screen takes it, and for no longer than castTakenWithinMs, when it gives up (giveUp), the film still
- * here (D752 §12). The film was sent to it from atMs (undefined: to resume at its place), for its card.
+ * here (D752 §12). The film was sent to it from sentFromPositionMs (undefined: to resume at its place), for its card.
  */
 export function startHandOver(
   castId: number,
-  to: { readonly name: string; readonly atMs: number | undefined },
+  to: { readonly name: string; readonly sentFromPositionMs: number | undefined },
   giveUp: () => void,
 ): void {
-  const { name, atMs } = to;
+  const { name, sentFromPositionMs } = to;
   if (isStillHandingOver(castId) && handOverClock?.castId === castId) {
     return; // started already: its clock runs on
   }
-  moveOutput({ kind: "handOverStarted", castId, name, startedAt: monotonicMs(), atMs });
+  moveOutput({
+    kind: "handOverStarted",
+    castId,
+    name,
+    startedMonoMs: monotonicMs(),
+    sentFromPositionMs,
+  });
   if (!isStillHandingOver(castId)) {
     return; // taken already
   }

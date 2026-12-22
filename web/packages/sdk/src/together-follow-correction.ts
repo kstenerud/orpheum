@@ -35,7 +35,7 @@ export interface DriftCorrectorInit {
   readonly loadSpeed: LoadSpeed;
   readonly shownAgain: ShownAgain;
   /** Where its start began ahead of its playing group, to wait there for it (D628 §4); else undefined. */
-  readonly startsAheadAtMs?: number | undefined;
+  readonly aheadStartPositionMs?: number | undefined;
 }
 
 /**
@@ -84,8 +84,8 @@ export class DriftCorrector {
     this.#loadSpeed = init.loadSpeed;
     this.#shownAgain = init.shownAgain;
     // A start ahead of its group waits there for it, as a catch-up seek's jump does (D628 §4).
-    if (init.startsAheadAtMs !== undefined) {
-      this.#phase = { kind: "waitingAhead", atMs: init.startsAheadAtMs };
+    if (init.aheadStartPositionMs !== undefined) {
+      this.#phase = { kind: "waitingAhead", positionMs: init.aheadStartPositionMs };
     }
   }
 
@@ -108,7 +108,7 @@ export class DriftCorrector {
     if (this.#phase.kind !== "waitingAhead") {
       return false;
     }
-    const aheadMs = this.#phase.atMs - where.expectedMs;
+    const aheadMs = this.#phase.positionMs - where.expectedMs;
     const { leaveDriftUpToMs, seekDriftBeyondMs } = where.tuning;
     if (aheadMs > leaveDriftUpToMs && aheadMs <= waitAheadAtMostMs + seekDriftBeyondMs) {
       return true;
@@ -341,6 +341,6 @@ export class DriftCorrector {
       lastLoadMs: Math.round(this.#lastLoadMs),
       ...(ratio === undefined ? {} : { loadsFaster: Math.round(ratio * 10) / 10 }),
     });
-    this.#move({ kind: "jumpedAhead", atMs: targetMs });
+    this.#move({ kind: "jumpedAhead", positionMs: targetMs });
   }
 }

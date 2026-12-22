@@ -51,7 +51,7 @@ describe("a busy page measures nothing of the link (D382 §3)", () => {
   it("does not give up a chunk whose arrival a long task overlapped, and notes it with the task's length", () => {
     const chosen = fireTvPlaying();
     scene.longTask(scene.nowMs + 600, 812); // the page busy as the chunk's bytes came
-    topChunkOnItsWay(chosen, { pieceAtMs: 1500, afterBytes: 0 });
+    topChunkOnItsWay(chosen, { firstPieceAfterMs: 1500, afterBytes: 0 });
     expect(chosen.givenUp).toEqual([]);
     expect(scene.linkNotes.at(-1)).toBe(
       "excused a chunk of 4 on its way (131072 B in 2000 ms), the page busy: a long task of 812 ms",
@@ -65,7 +65,7 @@ describe("a busy page measures nothing of the link (D382 §3)", () => {
   it("gives up a chunk as before where no long task overlapped its arrival", () => {
     const chosen = fireTvPlaying();
     scene.longTask(scene.nowMs - 5000, 812); // before the chunk was asked for
-    const chunk = topChunkOnItsWay(chosen, { pieceAtMs: 500, afterBytes: 375_000 });
+    const chunk = topChunkOnItsWay(chosen, { firstPieceAfterMs: 500, afterBytes: 375_000 });
     expect(chosen.givenUp).toEqual([chunk]);
     expect(scene.linkNotes.filter((note) => note.startsWith("excused"))).toEqual([]);
   });

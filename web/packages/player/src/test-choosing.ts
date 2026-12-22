@@ -342,20 +342,20 @@ export function fireTvPlaying(): Chosen {
 
 /**
  * A chunk of the top quality, four seconds long, on its way until it is given up at 2 s: its head at
- * 487 ms, its first piece of 128 KiB at pieceAtMs, then afterBytes more by the give-up.
+ * 487 ms, its first piece of 128 KiB firstPieceAfterMs after its start, then afterBytes more by the give-up.
  */
 export function topChunkOnItsWay(
   chosen: Chosen,
-  arrived: { readonly pieceAtMs: number; readonly afterBytes: number },
+  arrived: { readonly firstPieceAfterMs: number; readonly afterBytes: number },
 ): ReturnType<typeof chunkAt> {
   const chunk = { ...chunkAt(4), duration: 4 };
   const startMs = scene.nowMs;
   chosen.choosing.loading(chunk);
   chunk.stats.loading = { start: startMs, first: startMs + 487, end: 0 };
-  waitMs(arrived.pieceAtMs);
+  waitMs(arrived.firstPieceAfterMs);
   chunk.stats.loaded = 131_072;
   scene.firstPieces.set(chunk.url, { atMs: scene.nowMs, bytes: 131_072 });
-  waitMs(2000 - arrived.pieceAtMs - 1);
+  waitMs(2000 - arrived.firstPieceAfterMs - 1);
   chunk.stats.loaded += arrived.afterBytes;
   waitMs(1); // the look that gives it up
   return chunk;

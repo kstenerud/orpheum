@@ -30,9 +30,9 @@ export interface LeadingPlayer {
   /** Where the film is put on from while the video cannot yet say where it stands. */
   readonly startPositionMs: number;
   /** Where the film is put on from whatever the video says: where a cast's sender stood. */
-  readonly putOnAtMs?: number | undefined;
+  readonly putOnPositionMs?: number | undefined;
   /**
-   * Whether the first session is told the film waits paused at putOnAtMs: a cast's sender had it so.
+   * Whether the first session is told the film waits paused at putOnPositionMs: a cast's sender had it so.
    * "asAsked" is whether the video is paused because it was asked to be (isPausedAsAsked), read as
    * the film is put on and not as the page is drawn: a video's pause is not the drawing's to keep,
    * and one read at the video's arrival, before its start played it, put every session's first film
@@ -57,7 +57,8 @@ export interface LeadingPlayer {
  * the film plays at the device's volume as every film on the Play page does (play.tsx; D281 §5).
  */
 export function useLeadingPlayer(leading: LeadingPlayer): void {
-  const { connection, isWelcomed, fileId, video, startPositionMs, putOnAtMs, delivery } = leading;
+  const { connection, isWelcomed, fileId, video, startPositionMs, putOnPositionMs, delivery } =
+    leading;
   const { readSound, readPicture, isPutOnPaused, playbackId } = leading;
   // The title the film plays as, which the session is told it plays as too (B0 question 20).
   const itemId = use(OpenedAsContext);
@@ -73,11 +74,20 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
     if (connection.snapshot().group?.fileId !== fileId) {
       putOn(
         connection,
-        { fileId, itemId, video, startPositionMs, putOnAtMs, isPutOnPaused },
+        { fileId, itemId, video, startPositionMs, putOnPositionMs, isPutOnPaused },
         isFirst,
       );
     }
-  }, [connection, isWelcomed, fileId, itemId, video, startPositionMs, putOnAtMs, isPutOnPaused]);
+  }, [
+    connection,
+    isWelcomed,
+    fileId,
+    itemId,
+    video,
+    startPositionMs,
+    putOnPositionMs,
+    isPutOnPaused,
+  ]);
   useEffect(
     () =>
       video === null || connection === undefined
@@ -106,7 +116,7 @@ function isPutOnPausedOf(film: Pick<LeadingPlayer, "video" | "isPutOnPaused">): 
 
 /**
  * Puts the leading player's film on for the session connection: the first session it leads from
- * putOnAtMs, else where the video stands, else where the film starts, paused there where
+ * putOnPositionMs, else where the video stands, else where the film starts, paused there where
  * isPutOnPaused (a cast started from a film paused, the owner, 2026-11-08: "It should maintain the
  * paused status of the caster"); a session it is led on into later, the same film playing on, from
  * where the video stands, and paused if it is.
@@ -115,17 +125,17 @@ function putOn(
   connection: TogetherConnection,
   film: Pick<
     LeadingPlayer,
-    "fileId" | "video" | "startPositionMs" | "putOnAtMs" | "isPutOnPaused"
+    "fileId" | "video" | "startPositionMs" | "putOnPositionMs" | "isPutOnPaused"
   > & {
     readonly itemId: number | undefined;
   },
   isFirst: boolean,
 ): void {
-  const { fileId, itemId, video, startPositionMs, putOnAtMs } = film;
-  const standsAtMs = whereItStandsMs(video);
+  const { fileId, itemId, video, startPositionMs, putOnPositionMs } = film;
+  const standingPositionMs = whereItStandsMs(video);
   const positionMs = isFirst
-    ? (putOnAtMs ?? standsAtMs ?? startPositionMs)
-    : (standsAtMs ?? putOnAtMs ?? startPositionMs);
+    ? (putOnPositionMs ?? standingPositionMs ?? startPositionMs)
+    : (standingPositionMs ?? putOnPositionMs ?? startPositionMs);
   const isPaused = isFirst ? isPutOnPausedOf(film) : video?.paused === true;
   for (const each of putOnCommands({ fileId, itemId }, positionMs, isPaused)) {
     connection.command(each);

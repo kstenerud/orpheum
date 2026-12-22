@@ -100,7 +100,7 @@ function sessionOf(
     nowMs: () => 0,
     // As its page starts it: a guest's where the core says; a cast's receiver's own ask again where
     // it was asked from, else where the core says.
-    startAtMs: (decision, asked) =>
+    startPositionMs: (decision, asked) =>
       ask.kind === "group"
         ? decision.resumePositionMs
         : (asked.again?.atMs ?? decision.resumePositionMs),
@@ -301,7 +301,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
   });
 
   it("warms the next episode, which a later session of it plays on", async () => {
-    const warmUps = new NextWarmUp<Parameters<PlaybackSessionOptions["startAtMs"]>[0]>({
+    const warmUps = new NextWarmUp<Parameters<PlaybackSessionOptions["startPositionMs"]>[0]>({
       leave: () => undefined,
       nowMs: () => 0,
     });

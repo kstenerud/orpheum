@@ -86,7 +86,7 @@ function Notes(props: { readonly pressed: string[] }): JSX.Element {
     props.pressed.push(what);
   };
   const phases: readonly HandOverPhase[] = [
-    { phase: "waiting", screen: "Den TV", leftMs: 24_000, atMs: 2_712_000 },
+    { phase: "waiting", screen: "Den TV", leftMs: 24_000, sentFromPositionMs: 2_712_000 },
     { phase: "noAnswer", screen: "Den TV" },
   ];
   return (

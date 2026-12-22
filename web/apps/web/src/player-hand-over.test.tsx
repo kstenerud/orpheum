@@ -58,11 +58,11 @@ async function waitMs(ms: number): Promise<void> {
 describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
   it("counts down the 30 s from when it was asked, the film playing here meanwhile", async () => {
     const card = await cardOf();
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     const before = readSessionOutput();
     expect(titleOf(card)).toBeUndefined();
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
     });
     await waitMs(0); // the card is drawn
     expect(titleOf(card)).toBe("Waiting for Den TV · 30 s");
@@ -76,10 +76,10 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
 
   it("says the screen did not answer at 30 s, the film still here where it played", async () => {
     const card = await cardOf();
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     const before = readSessionOutput();
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
     });
     await waitMs(castTakenWithinMs);
     expect(titleOf(card)).toBe("Den TV didn't answer");
@@ -93,10 +93,10 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
 
   it("says the screen said no, the film still here", async () => {
     const card = await cardOf();
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     const before = readSessionOutput();
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
       endHandOver(7, "declined");
     });
     await waitMs(0);
@@ -112,10 +112,10 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
   it("on Cancel, stops the cast and puts the card away, the film still here", async () => {
     const heard: Heard[] = [];
     const card = await cardOf(heard);
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     const before = readSessionOutput();
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
     });
     await waitMs(0);
     vi.useRealTimers(); // the end asked of the server settles on the real clock
@@ -138,9 +138,9 @@ describe("the hand-over's card in the player (R33, R34, D752 §12)", () => {
           <SheetSeen />
         </>,
       );
-      playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+      playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
       act(() => {
-        startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+        startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
         endHandOver(7, "declined");
       });
       await waitMs(0);
@@ -167,10 +167,10 @@ describe("the hand-over's card split between the phone's pad and the film (R44)"
 
   it("in the pad's place, the asking's card alone, the pad before and after it", async () => {
     const card = await cardOf([], <PlayerHandOver shows="waiting" otherwise="the pad" />);
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     expect(drawnIn(card)).toBe("the pad");
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
     });
     await waitMs(0);
     expect(drawnIn(card)).toBe("Waiting for Den TV · 30 s");
@@ -183,9 +183,9 @@ describe("the hand-over's card split between the phone's pad and the film (R44)"
 
   it("over the film beside the phone's pad, the outcome's card alone, not a second asking's", async () => {
     const card = await cardOf([], <PlayerHandOver shows="outcomes" />);
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
     });
     await waitMs(0);
     expect(drawnIn(card)).toBe("");

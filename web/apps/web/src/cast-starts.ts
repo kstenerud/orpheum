@@ -32,11 +32,11 @@ import { useRequest, type RequestState } from "./use-request.ts";
 export interface Asking {
   readonly cast: Cast;
   readonly name: string;
-  readonly atMs: number | undefined;
+  readonly sentFromPositionMs: number | undefined;
 }
 
 /** Where film is sent from, undefined where it resumes at its place or there is none. */
-function sentFromMs(film: CastFilm | undefined): number | undefined {
+function sentFromPositionMsOf(film: CastFilm | undefined): number | undefined {
   return film === undefined ? undefined : startPositionMsOf(film.start);
 }
 
@@ -80,7 +80,7 @@ export function useStartsCasts(
     runRequest(async () => {
       const sent = film();
       const cast = await startCast(api, device.id, sent);
-      told.onAsking({ cast, name: device.name, atMs: sentFromMs(sent) });
+      told.onAsking({ cast, name: device.name, sentFromPositionMs: sentFromPositionMsOf(sent) });
     });
   };
   const castToChromecast = (ways: GuestCastWays, showsLog: boolean): void => {
@@ -150,7 +150,7 @@ function startsCastsToChromecast(
         }
         madeCastId = made.cast.castId;
         connecting?.made(made.cast.castId);
-        told.onAsking({ ...made, atMs: sentFromMs(starts.film()) });
+        told.onAsking({ ...made, sentFromPositionMs: sentFromPositionMsOf(starts.film()) });
       } catch (cause) {
         connecting?.end();
         if (connecting !== undefined && told.onChromecastPicked !== undefined) {

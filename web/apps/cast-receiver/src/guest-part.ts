@@ -223,7 +223,7 @@ export class GuestPart {
       media: { authorization: `Bearer ${credential}`, fetch: reached.fetch },
       rules: guestRules,
       nowMs: () => performance.now(),
-      startAtMs: () => groupPositionMs(together),
+      startPositionMs: () => groupPositionMs(together),
       starting: (_decision, positionMs) => {
         note(`playing the group's file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s`);
         return {};

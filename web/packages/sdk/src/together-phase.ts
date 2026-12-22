@@ -23,8 +23,8 @@ export type CorrectionPhase =
    * once it settles, where the skip really landed is learned (D268 §2).
    */
   | { readonly kind: "skipping"; readonly behindMs: number }
-  /** It jumped ahead to atMs to catch up, and waits there, paused and loading, for the group. */
-  | { readonly kind: "waitingAhead"; readonly atMs: number };
+  /** It jumped ahead to positionMs to catch up, and waits there, paused and loading, for the group. */
+  | { readonly kind: "waitingAhead"; readonly positionMs: number };
 
 /** The phase a following player starts in. */
 export const startingPhase: CorrectionPhase = { kind: "following" };
@@ -42,8 +42,8 @@ export type PhaseEvent =
   | { readonly kind: "sought" }
   /** It skipped, correcting by seeks alone, to be behindMs behind. */
   | { readonly kind: "skipped"; readonly behindMs: number }
-  /** It jumped ahead to atMs to wait for the group there. */
-  | { readonly kind: "jumpedAhead"; readonly atMs: number }
+  /** It jumped ahead to positionMs to wait for the group there. */
+  | { readonly kind: "jumpedAhead"; readonly positionMs: number }
   /** Settled, what its last return or skip cost it was learned. */
   | { readonly kind: "learned" }
   /** It stopped waiting ahead: the group arrived, passed it, sought away, or stopped. */
@@ -62,7 +62,7 @@ export function nextPhase(phase: CorrectionPhase, event: PhaseEvent): Correction
     case "skipped":
       return { kind: "skipping", behindMs: event.behindMs };
     case "jumpedAhead":
-      return { kind: "waitingAhead", atMs: event.atMs };
+      return { kind: "waitingAhead", positionMs: event.positionMs };
     case "sought":
     case "learned":
       return ending(phase, ["returning", "skipping"]);

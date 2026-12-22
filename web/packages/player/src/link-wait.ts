@@ -115,7 +115,7 @@ interface Arrival {
 
 /** A chunk's first head: when it came, and the length it said. */
 interface Head {
-  readonly atMs: number;
+  readonly cameAtMs: number;
   readonly length: number;
 }
 
@@ -124,10 +124,10 @@ interface Head {
  * Retry-After: hls.js times its head as any other's, an instant before it fails the load.
  */
 function headOf(load: FollowedLoad): Head | undefined {
-  const atMs = load.loader.stats.loading.first;
+  const cameAtMs = load.loader.stats.loading.first;
   const length = lengthOf(load.loader);
   const isMaking = (load.loader.getResponseHeader?.("Retry-After") ?? null) !== null;
-  return atMs <= 0 || length === undefined || isMaking ? undefined : { atMs, length };
+  return cameAtMs <= 0 || length === undefined || isMaking ? undefined : { cameAtMs, length };
 }
 
 /**
@@ -264,9 +264,10 @@ export class LinkWaits {
       this.#making.set(load.url, this.#nowMs());
     } else {
       this.#firstHeadOf(load);
-      const headAtMs = headOf(load)?.atMs ?? (end === "arrived" ? this.#nowMs() : undefined);
-      if (headAtMs !== undefined) {
-        this.#made(load.url, headAtMs);
+      const headCameAtMs =
+        headOf(load)?.cameAtMs ?? (end === "arrived" ? this.#nowMs() : undefined);
+      if (headCameAtMs !== undefined) {
+        this.#made(load.url, headCameAtMs);
       }
     }
     if (end === "arrived") {
@@ -290,9 +291,9 @@ export class LinkWaits {
     }
     for (const load of this.#onTheirWay) {
       const answeredAtMs = this.#making.get(load.url);
-      const headAtMs = headOf(load)?.atMs;
-      if (answeredAtMs !== undefined && headAtMs !== undefined && headAtMs > answeredAtMs) {
-        this.#made(load.url, headAtMs);
+      const headCameAtMs = headOf(load)?.cameAtMs;
+      if (answeredAtMs !== undefined && headCameAtMs !== undefined && headCameAtMs > answeredAtMs) {
+        this.#made(load.url, headCameAtMs);
       }
     }
     return this.#making.size > 0;
@@ -312,7 +313,7 @@ export class LinkWaits {
   #firstHeadOf(load: FollowedLoad): Head | undefined {
     const kept = this.#heads.get(load.url);
     if (kept !== undefined) {
-      return kept.atMs < load.loader.stats.loading.first || headOf(load) === undefined
+      return kept.cameAtMs < load.loader.stats.loading.first || headOf(load) === undefined
         ? kept
         : undefined;
     }

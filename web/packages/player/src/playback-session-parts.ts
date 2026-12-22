@@ -80,7 +80,7 @@ export interface PlaybackSessionOptions {
   readonly rules: PlaybackRules;
   readonly nowMs: () => number;
   /** Where in the film the decided playback starts, in milliseconds, by why it was asked: the view's. */
-  readonly startAtMs: (decision: PlaybackDecision, asked: SessionAsk) => number;
+  readonly startPositionMs: (decision: PlaybackDecision, asked: SessionAsk) => number;
   /**
    * How the view asks for its playback where it asks itself, each ask and its waits: the web's page,
    * through its Watching, whose warm-ups and preload outlive a session (risk 2 of phase 3c) and which

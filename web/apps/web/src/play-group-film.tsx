@@ -124,7 +124,7 @@ function GroupFilmPlays(
   const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
   const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
   const place = viewersStartPlace(start, decision.resumePositionMs);
-  const { startsAheadAtMs } = place;
+  const { aheadStartPositionMs } = place;
   const { keptVideo, fileId, following, isVoiceWaiting, player, sound, isOnAReceiver } = props;
   const film = useMemo<GuestFilm>(
     () => ({
@@ -134,7 +134,7 @@ function GroupFilmPlays(
       following,
       isVoiceWaiting,
       decision,
-      startsAheadAtMs,
+      aheadStartPositionMs,
       headers,
       player,
       sound,
@@ -146,7 +146,7 @@ function GroupFilmPlays(
       following,
       isVoiceWaiting,
       decision,
-      startsAheadAtMs,
+      aheadStartPositionMs,
       headers,
       player,
       sound,
@@ -246,7 +246,7 @@ interface GuestFilm {
   readonly isVoiceWaiting: boolean;
   readonly decision: PlaybackDecision;
   /** Where its start began ahead of the playing group, to wait there for it (D628 §4). */
-  readonly startsAheadAtMs: number | undefined;
+  readonly aheadStartPositionMs: number | undefined;
   /** The membership's authorization, by which the guest's menus tell the playback its sound. */
   readonly headers: Readonly<Record<string, string>>;
   /** What the player tells its playback session: its link and its failure (PlayerSeen). */

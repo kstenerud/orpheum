@@ -49,7 +49,7 @@ function WaitingNote(props: {
   readonly onCancel: () => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { screen, leftMs, atMs } = props.state;
+  const { screen, leftMs, sentFromPositionMs } = props.state;
   return (
     <section className="cast-hand-over-note">
       <div className="cast-hand-over-note__head">
@@ -58,9 +58,12 @@ function WaitingNote(props: {
           {t("nowPlaying.handOver.waiting", { screen, seconds: secondsLeft(leftMs) })}
         </strong>
       </div>
-      {atMs === undefined ? null : (
+      {sentFromPositionMs === undefined ? null : (
         <p className="cast-hand-over-note__detail">
-          {t("nowPlaying.handOver.hint", { screen, at: clockText(atMs, i18n.language) })}
+          {t("nowPlaying.handOver.hint", {
+            screen,
+            at: clockText(sentFromPositionMs, i18n.language),
+          })}
         </p>
       )}
       <ActionRow

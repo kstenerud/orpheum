@@ -119,7 +119,7 @@ export function CastReceiver(props: {
     fileId,
     video,
     startPositionMs: props.startPositionMs,
-    putOnAtMs: cast.positionMs,
+    putOnPositionMs: cast.positionMs,
     isPutOnPaused: cast.isPaused === true,
     delivery: props.delivery,
     playbackId: props.playbackId,

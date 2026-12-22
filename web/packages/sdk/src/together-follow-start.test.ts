@@ -38,7 +38,7 @@ describe("a viewer's start ahead of its group", () => {
       fileId: 5,
       leads: noRight,
       monotonicMs,
-      startsAheadAtMs: 62_000,
+      aheadStartPositionMs: 62_000,
     });
     vi.advanceTimersByTime(checkDriftEveryMs);
     expect(media.paused).toBe(true); // not nudged slower nor sought back to the group

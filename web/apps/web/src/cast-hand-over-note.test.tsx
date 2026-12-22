@@ -46,7 +46,7 @@ describe("the hand-over's note (R33, R34)", () => {
       phase: "waiting",
       screen: "Den TV",
       leftMs: 24_200,
-      atMs: 2_712_000,
+      sentFromPositionMs: 2_712_000,
     });
     expect(note.querySelector(".cast-hand-over-note__title")?.textContent).toBe(
       "Waiting for Den TV · 25 s",
@@ -62,7 +62,7 @@ describe("the hand-over's note (R33, R34)", () => {
       phase: "waiting",
       screen: "Den TV",
       leftMs: 24_200,
-      atMs: undefined,
+      sentFromPositionMs: undefined,
     });
     expect(note.querySelector(".cast-hand-over-note__detail")).toBeNull();
   });
@@ -72,7 +72,7 @@ describe("the hand-over's note (R33, R34)", () => {
       phase: "waiting",
       screen: "Den TV",
       leftMs: 9_000,
-      atMs: 0,
+      sentFromPositionMs: 0,
     });
     await click(buttonNamed(note, "Cancel"));
     expect(onCancel).toHaveBeenCalledOnce();

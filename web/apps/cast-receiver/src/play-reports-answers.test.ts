@@ -126,7 +126,7 @@ function reportingAnswered(answers: readonly (() => Response)[]): {
     media: {},
     rules: castRules,
     nowMs: () => 0,
-    startAtMs: () => 60_000,
+    startPositionMs: () => 60_000,
     startsFilm: () =>
       ({ destroy: () => undefined, estimateKbps: () => undefined }) as unknown as ChunkedPlayback,
     waitMs: () => Promise.resolve(),

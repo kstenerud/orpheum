@@ -24,7 +24,7 @@ export const castTakenWithinMs = 30_000;
  * from the screen as they watched it (D633).
  */
 export interface PlayedBack {
-  readonly atMs: number | undefined;
+  readonly positionMs: number | undefined;
   readonly isPaused: boolean;
   readonly isTakenBack: boolean;
 }
@@ -37,17 +37,18 @@ type OutputWhere =
   | { readonly kind: "here" }
   /**
    * Still here, as the screen named is asked to take the cast castId (D752 §12): isSeen once the server
-   * has said this device sends it, so its saying no more is a loss. Asked at startedAt, on the
+   * has said this device sends it, so its saying no more is a loss. Asked at startedMonoMs, on the
    * device's monotonic clock (monotonicMs), so its card counts down what is left of
-   * castTakenWithinMs; the film sent from atMs, undefined where it was sent to resume at its place.
+   * castTakenWithinMs; the film sent from sentFromPositionMs, undefined where it was sent to resume
+   * at its place.
    */
   | {
       readonly kind: "handingOver";
       readonly castId: number;
       readonly name: string;
       readonly isSeen: boolean;
-      readonly startedAt: number;
-      readonly atMs: number | undefined;
+      readonly startedMonoMs: number;
+      readonly sentFromPositionMs: number | undefined;
     }
   /**
    * On another screen, the cast as the server last said it; isOver once the server no longer says it,
@@ -90,8 +91,8 @@ export type OutputChange =
       readonly kind: "handOverStarted";
       readonly castId: number;
       readonly name: string;
-      readonly startedAt: number;
-      readonly atMs: number | undefined;
+      readonly startedMonoMs: number;
+      readonly sentFromPositionMs: number | undefined;
     }
   /** The hand-over of castId ended without the screen taking it. */
   | { readonly kind: "handOverEnded"; readonly castId: number; readonly reason: HandOverEnd }
@@ -115,8 +116,8 @@ export function outputAfter(output: SessionOutput, change: OutputChange): Sessio
           castId: change.castId,
           name: change.name,
           isSeen: false,
-          startedAt: change.startedAt,
-          atMs: change.atMs,
+          startedMonoMs: change.startedMonoMs,
+          sentFromPositionMs: change.sentFromPositionMs,
         },
         ended: undefined,
       };

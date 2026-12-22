@@ -88,12 +88,12 @@ describe("a Watch Together viewer's start (D628 §4)", () => {
     const playing = viewersStartOf(groupAt600s("playing"), 0, undefined);
     expect(viewersStartPlace(playing, 610_000)).toEqual({
       ladderStartMs: 610_000,
-      startsAheadAtMs: 610_000,
+      aheadStartPositionMs: 610_000,
     });
     const paused = viewersStartOf(groupAt600s("paused"), 0, undefined);
     expect(viewersStartPlace(paused, 590_000)).toEqual({
       ladderStartMs: 590_000,
-      startsAheadAtMs: undefined,
+      aheadStartPositionMs: undefined,
     });
   });
 });

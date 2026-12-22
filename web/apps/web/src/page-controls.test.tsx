@@ -165,9 +165,9 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
   it("puts the hand-over's card in the pad's place while a screen is asked, and the pad back after it, the timeline and the menus' row kept (R44)", async () => {
     const { video, videoRef } = stagedVideo(() => false);
     await drawn(video, videoRef);
-    playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
+    playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
     act(() => {
-      startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+      startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
     });
     await expect
       .poll(() => bar()?.querySelector(".cast-hand-over-note__title")?.textContent)

@@ -181,7 +181,7 @@ function openGroupFilmSession(
     rules: guestPageRules,
     nowMs: () => performance.now(),
     // The core started it where the viewer's start asked (D628 §4).
-    startAtMs: (decision) => decision.resumePositionMs,
+    startPositionMs: (decision) => decision.resumePositionMs,
     // Its start is timed from its ask as a person's alone is (D631 §1).
     decided: (decision, times) => {
       noteDecisionTimes(decision.mediaToken, times);

@@ -125,7 +125,7 @@ export interface FollowOptions {
    * its playing group (D628 §4): it waits there, paused and loading, for the group to arrive, as a
    * catch-up seek's jump does. Absent where its start asked no point ahead.
    */
-  readonly startsAheadAtMs?: number | undefined;
+  readonly aheadStartPositionMs?: number | undefined;
 }
 
 /** The events a following player tells the group of, and is moved by. */

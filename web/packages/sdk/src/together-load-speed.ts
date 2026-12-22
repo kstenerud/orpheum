@@ -51,12 +51,12 @@ export function catchUpTargetMs(
 ): CatchUpAim {
   const aimed = lead();
   const nearMs = loadedCatchUpLeadMs * group.rate;
-  const nearAtMs = group.toMs + nearMs;
+  const nearPositionMs = group.toMs + nearMs;
   if (
     aimed.leadMs > nearMs &&
-    isLoadedThrough(media, nearAtMs, nearAtMs + readyAheadOf(media).aheadMs)
+    isLoadedThrough(media, nearPositionMs, nearPositionMs + readyAheadOf(media).aheadMs)
   ) {
-    return { targetMs: nearAtMs, aheadForLoadMs: nearMs, aimedBy: "loaded" };
+    return { targetMs: nearPositionMs, aheadForLoadMs: nearMs, aimedBy: "loaded" };
   }
   return { targetMs: group.toMs + aimed.leadMs, aheadForLoadMs: aimed.leadMs, aimedBy: aimed.by };
 }

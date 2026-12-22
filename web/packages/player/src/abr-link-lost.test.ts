@@ -54,7 +54,7 @@ describe("a choosing tells each sign that its link was lost (D487)", () => {
 
   it("tells nothing of a chunk given up for its slowness, which is the link's speed, not its loss", () => {
     const chosen = fireTvPlaying();
-    topChunkOnItsWay(chosen, { pieceAtMs: 500, afterBytes: 375_000 });
+    topChunkOnItsWay(chosen, { firstPieceAfterMs: 500, afterBytes: 375_000 });
     expect(chosen.givenUp).toHaveLength(1);
     expect(scene.linkLost).toEqual([]);
   });

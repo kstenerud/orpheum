@@ -72,7 +72,7 @@ function Notes(props: { readonly press: (what: string) => () => void }): JSX.Ele
   const { t } = useTranslation();
   const screen = t("gallery.sessionParts.screen");
   const phases: readonly HandOverPhase[] = [
-    { phase: "waiting", screen, leftMs: 24_000, atMs: 2_712_000 },
+    { phase: "waiting", screen, leftMs: 24_000, sentFromPositionMs: 2_712_000 },
     { phase: "noAnswer", screen },
     { phase: "declined", screen },
   ];

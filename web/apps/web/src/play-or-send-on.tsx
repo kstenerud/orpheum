@@ -61,8 +61,8 @@ export function PlayOrSendOn(props: {
         key={castId}
         castId={castId}
         fileId={props.fileId}
-        onPlayHere={(atMs, isPaused = false, isTakenBack = false) => {
-          playHereFrom(castId, { atMs, isPaused, isTakenBack });
+        onPlayHere={(positionMs, isPaused = false, isTakenBack = false) => {
+          playHereFrom(castId, { positionMs, isPaused, isTakenBack });
         }}
       />
     );
@@ -150,7 +150,7 @@ function useHereFrom(
     }
     return {
       // A receiver that said nothing of where it stood: where the person left it (D549 §3).
-      start: startAtOrResume(back.atMs),
+      start: startAtOrResume(back.positionMs),
       round,
       ...(back.isPaused ? { isPaused: true } : {}),
       ...(back.isTakenBack ? { isTakenBack: true as const } : {}),

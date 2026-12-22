@@ -87,14 +87,14 @@ export function viewersStartOf(
 /**
  * Where a viewer's player begins, at the place the core answered (resumePositionMs), its ladder
  * starting there; and, where its start asked ahead of its playing group, where it waits for the group
- * (FollowOptions.startsAheadAtMs, D628 §4).
+ * (FollowOptions.aheadStartPositionMs, D628 §4).
  */
 export function viewersStartPlace(
   start: ViewersStart,
   answeredMs: number,
-): { readonly ladderStartMs: number; readonly startsAheadAtMs: number | undefined } {
+): { readonly ladderStartMs: number; readonly aheadStartPositionMs: number | undefined } {
   return {
     ladderStartMs: answeredMs,
-    startsAheadAtMs: start.isAheadOfPlayingGroup ? answeredMs : undefined,
+    aheadStartPositionMs: start.isAheadOfPlayingGroup ? answeredMs : undefined,
   };
 }

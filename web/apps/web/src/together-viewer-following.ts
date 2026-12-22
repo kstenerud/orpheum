@@ -26,7 +26,7 @@ export interface MutedFilm {
 }
 
 /**
- * Makes the video follow the group while it plays fileId, waiting at startsAheadAtMs where its start
+ * Makes the video follow the group while it plays fileId, waiting at aheadStartPositionMs where its start
  * began ahead of the playing group (D628 §4), and says when it plays
  * muted: a browser refuses a film's sound that no recent tap started, and a guest's starts
  * long after their Join (playedMutedEvent).
@@ -36,10 +36,10 @@ export function useFollowing(
   film: {
     readonly fileId: number;
     readonly following: Following;
-    readonly startsAheadAtMs: number | undefined;
+    readonly aheadStartPositionMs: number | undefined;
   },
 ): MutedFilm {
-  const { fileId, startsAheadAtMs } = film;
+  const { fileId, aheadStartPositionMs } = film;
   const { connection } = film.following;
   const [isMuted, setIsMuted] = useState(false);
   // The rights the welcome gave, known by the time a film is on: a link's never change.
@@ -66,13 +66,13 @@ export function useFollowing(
       // is its person's; on the page only a command's is (D630 §1).
       hasControlsBeyondThePage: controlsBeyondThePageOf(video),
       // A start ahead of its playing group waits where it began for the group (D628 §4).
-      startsAheadAtMs,
+      aheadStartPositionMs,
     });
     return () => {
       stopFollowing();
       video.removeEventListener(playedMutedEvent, onPlayedMuted);
     };
-  }, [videoRef, connection, fileId, canPlayPause, canSeek, startsAheadAtMs]);
+  }, [videoRef, connection, fileId, canPlayPause, canSeek, aheadStartPositionMs]);
   const turnSoundOn = useCallback(() => {
     const video = videoRef.current;
     if (video !== null) {

@@ -545,7 +545,7 @@ export class CastDevice {
       media: { authorization: `Bearer ${token}`, fetch: reached.fetch },
       rules: castRules,
       nowMs: () => this.nowMs(),
-      startAtMs: (decision, asked) => asked.again?.atMs ?? atMs ?? decision.resumePositionMs,
+      startPositionMs: (decision, asked) => asked.again?.atMs ?? atMs ?? decision.resumePositionMs,
       starting: (decision, startPositionMs) => this.starting(fileId, decision, startPositionMs),
       warmUps: this.nextWarm,
       startsFilm: this.options.startsFilm,

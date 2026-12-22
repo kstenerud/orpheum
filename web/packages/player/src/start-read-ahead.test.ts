@@ -19,8 +19,8 @@ import { StartReadAhead } from "./start-read-ahead.ts";
 /** A load the stand-in was asked: its address, and its answer or failure when the test says. */
 interface Asked {
   readonly url: string;
-  /** Its head came at headAtMs, and bytes of it have come, all of it not yet. */
-  readonly come: (headAtMs: number, bytes: number) => void;
+  /** Its head came at headCameAtMs, and bytes of it have come, all of it not yet. */
+  readonly come: (headCameAtMs: number, bytes: number) => void;
   readonly arrive: (bytes: number) => void;
   readonly fail: (code: number) => void;
   readonly isAborted: () => boolean;
@@ -50,8 +50,8 @@ class StandInLoader implements Loader<LoaderContext> {
     this.context = context;
     asked.push({
       url: context.url,
-      come: (headAtMs, bytes) => {
-        this.stats.loading.first = headAtMs;
+      come: (headCameAtMs, bytes) => {
+        this.stats.loading.first = headCameAtMs;
         this.stats.loaded = bytes;
       },
       arrive: (bytes) => {

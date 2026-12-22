@@ -119,7 +119,7 @@ async function withTries(
       shouldSeekToTheStart: false,
     },
     nowMs: () => 0,
-    startAtMs: () => decision.resumePositionMs,
+    startPositionMs: () => decision.resumePositionMs,
     asks: async () => await Promise.resolve(decision),
   });
   await settleUntil(() => session.state.phase === "playing");

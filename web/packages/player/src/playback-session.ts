@@ -300,7 +300,7 @@ export class PlaybackSession {
   /**
    * Asks for the film again, why and from where again says (a sound chosen, or a view's own cause:
    * a subtitle fetched, another track, the original), the playback it replaces let go of (replace);
-   * it starts where the view says (startAtMs).
+   * it starts where the view says (startPositionMs).
    */
   askAgainFor(again: AskedFrom): void {
     if (this.endedFor !== undefined) {
@@ -451,7 +451,7 @@ export class PlaybackSession {
   }
 
   /**
-   * Asks by ask, then plays its decision where startAtMs says, told where the video it replaces
+   * Asks by ask, then plays its decision where startPositionMs says, told where the video it replaces
    * stands by then where standsAt reads it; where it started, if it did.
    */
   private async askThenAttach(
@@ -472,7 +472,10 @@ export class PlaybackSession {
         this.overtaken(decision);
         return undefined;
       }
-      return this.play(decision, this.options.startAtMs(decision, answeredAs(asked, standsAt)));
+      return this.play(
+        decision,
+        this.options.startPositionMs(decision, answeredAs(asked, standsAt)),
+      );
     } catch (cause) {
       if (askedAs === this.asks && this.endedFor === undefined) {
         this.become({ phase: "notStarted", cause });

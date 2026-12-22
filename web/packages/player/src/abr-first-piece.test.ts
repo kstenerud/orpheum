@@ -19,7 +19,7 @@ useScene({ beforeEach, afterEach, vi });
 describe("a chunk's first arriving piece measures nothing (D382 §2)", () => {
   it("gives up a chunk that brought only its first piece as stuck, no sample, its next chunk what the link's estimate carries", () => {
     const chosen = fireTvPlaying();
-    const chunk = topChunkOnItsWay(chosen, { pieceAtMs: 1500, afterBytes: 0 });
+    const chunk = topChunkOnItsWay(chosen, { firstPieceAfterMs: 1500, afterBytes: 0 });
     expect(chosen.givenUp).toEqual([chunk]);
     expect(chosen.fedToHls).toEqual([]);
     expect(scene.linkNotes.filter((note) => note.startsWith("sample "))).toHaveLength(2);

@@ -223,8 +223,8 @@ describe("playing a file", () => {
       });
       // The page's own start here goes first; the screen is asked once the film plays here.
       act(() => {
-        playHereFrom(3, { atMs: 4_000, isPaused: false, isTakenBack: false });
-        startHandOver(7, { name: "Den TV", atMs: 4_000 }, () => undefined);
+        playHereFrom(3, { positionMs: 4_000, isPaused: false, isTakenBack: false });
+        startHandOver(7, { name: "Den TV", sentFromPositionMs: 4_000 }, () => undefined);
       });
       await vi.waitFor(
         () => {

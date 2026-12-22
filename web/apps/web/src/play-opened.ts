@@ -294,7 +294,7 @@ function openPlayPageSession(
         playableFormats: formatsOf.current(),
         asked: pageAskOf(asked, firstAsk),
       }),
-    startAtMs: (decision, asked) => {
+    startPositionMs: (decision, asked) => {
       const opened = openedOf(decision, pageAskOf(asked, firstAsk));
       isPausedAt.set(decision.mediaToken, opened.isStartPaused === true);
       return opened.decision.resumePositionMs;

@@ -7,7 +7,7 @@ import { nextPhase, startingPhase, type CorrectionPhase } from "./together-phase
 const nudging: CorrectionPhase = { kind: "nudging", untilMs: 5000 };
 const returning: CorrectionPhase = { kind: "returning", behindMs: 230 };
 const skipping: CorrectionPhase = { kind: "skipping", behindMs: -200 };
-const waitingAhead: CorrectionPhase = { kind: "waitingAhead", atMs: 90_000 };
+const waitingAhead: CorrectionPhase = { kind: "waitingAhead", positionMs: 90_000 };
 const every = [startingPhase, nudging, returning, skipping, waitingAhead];
 
 describe("a following player's correction phase", () => {
@@ -18,9 +18,9 @@ describe("a following player's correction phase", () => {
         kind: "nudging",
         untilMs: 9000,
       });
-      expect(nextPhase(phase, { kind: "jumpedAhead", atMs: 60_000 })).toEqual({
+      expect(nextPhase(phase, { kind: "jumpedAhead", positionMs: 60_000 })).toEqual({
         kind: "waitingAhead",
-        atMs: 60_000,
+        positionMs: 60_000,
       });
       expect(nextPhase(phase, { kind: "skipped", behindMs: -150 })).toEqual({
         kind: "skipping",
