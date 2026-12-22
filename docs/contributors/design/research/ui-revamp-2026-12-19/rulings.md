@@ -146,7 +146,7 @@ on that row's right-hand side.
 - **R56. Offers** (Skip intro, Up next, Still watching?) sit bottom-right, above where the control
   row would be, and show while everything else is hidden. Today they sit top-right. *Upright, they stand in the picture's corner by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67) (P21). Over the film, they sit top-right again by [D794](../../../decisions/working-notes.md#d794--an-offer-sits-at-the-films-top-right-amending-r56).*
 - **R57. Who is talking.** In Watch Together a small face shows top-right while someone speaks,
-  even with the controls hidden, then fades. Nothing else of the session shows over the film.
+  even with the controls hidden, then fades. Nothing else of the session shows over the film. *Top-left instead by [D796](../../../decisions/working-notes.md#d796--the-talking-face-sits-at-the-films-top-left-the-times-on-the-way-backs-posters-foot-and-a-series-people-folded-amending-r57-and-d791-2).*
 - **R58. Phone full screen.** Landscape is full screen. The pad moves onto the picture: ← and
   title top-left; previous, skips, play and next in the middle; timeline and chip row at the
   bottom. Double-tapping a side still seeks 10 s. Turning the phone upright leaves full screen. *Changed by [D787](../../../decisions/working-notes.md#d787--the-players-way-back-is-in-the-bar-the-bar-shows-the-film-this-device-played-a-guest-stays-on-the-playback-page-amending-d763-d766-d782-2-d753-2-d548-d555-8-d407-9-d364-14-d372-9-and-d722-67): ← and the title stand above the timeline, level with the times (P8).*

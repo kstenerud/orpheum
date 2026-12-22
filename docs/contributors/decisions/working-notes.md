@@ -42526,3 +42526,26 @@ and to a viewer not the sound its Play plays (R70, D795)"), `title-genres.test.t
 genres in the server's order, and one opens its library filtered by it"), `title.test.tsx`.
 
 **Status:** decided; not built.
+
+## D796 — The talking face sits at the film's top left, the times on the way back's poster's foot, and a series' people folded, amending R57 and D791 §2
+
+**Decided by the owner** (2026-12-22), in answer to three questions: "What about putting the talking
+faces on the top-left?"; "I think it's an optical illusion. The difference in empty space between
+the bottom of each item and the scrub bar is jarring. Let's try aligning it to the bottom of the
+poster part?"; and "yes" to folding a series' people as a title's are.
+
+1. **The talking face (Watch Together) shows at the stage's top left,** the top right being an
+   offer's (D794). **Amends R57,** and answers D794 §3.
+2. **Where the way back stands above the track, the times' foot is the poster's foot,** not their
+   middles level as the owner first asked earlier the same day: the times sit at the row's foot, less
+   the room the way back's 44 px arrow leaves under the poster it centres (player-overlay.css).
+3. **A series' people are folded under "Cast" as a title's are** (TitleCast in credits.tsx): the
+   first eight, then "All cast and crew", whose dialog holds the whole cast, the directors and the
+   writers. **Amends D791 §2,** which left a series' page drawing its people whole.
+
+**Proven by:** `talking-face-shown.browser.test.tsx` ("shows top left of the stage, outside the
+overlay whose hiding would hide it, then fades"), `player-overlay-layout.browser.test.tsx` ("stands
+the times on the way back's poster's foot, their bottoms one"), `credits.test.tsx` ("folds a series'
+people under Cast as a title's are, until its summary is pressed (D796)").
+
+**Status:** decided; not built.
