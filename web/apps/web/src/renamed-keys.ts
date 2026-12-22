@@ -67,7 +67,11 @@ interface RewrittenKey {
   readonly rewrite: (stored: string) => string | undefined;
 }
 
-/** A household's lastUsedAt, an instant in milliseconds since the epoch, kept as lastUsedAtMs. */
+/**
+ * A household's lastUsedAt, an instant in milliseconds since the epoch, kept as lastUsedAtMs as well:
+ * the older name stays for one release, so a discovery rolled back to a loader before D783 still
+ * reads the list (loader-households.ts keep).
+ */
 function householdsWithLastUsedAtMs(stored: string): string | undefined {
   let kept: unknown;
   try {
@@ -79,11 +83,15 @@ function householdsWithLastUsedAtMs(stored: string): string | undefined {
     return undefined;
   }
   const rewritten: unknown[] = kept.map((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null || !("lastUsedAt" in entry)) {
+    if (
+      typeof entry !== "object" ||
+      entry === null ||
+      !("lastUsedAt" in entry) ||
+      "lastUsedAtMs" in entry
+    ) {
       return entry;
     }
-    const { lastUsedAt, ...rest } = entry;
-    return "lastUsedAtMs" in rest ? rest : { ...rest, lastUsedAtMs: lastUsedAt };
+    return { ...entry, lastUsedAtMs: entry.lastUsedAt };
   });
   return JSON.stringify(rewritten);
 }
@@ -92,6 +100,21 @@ function householdsWithLastUsedAtMs(stored: string): string | undefined {
 const rewrittenKeys: readonly RewrittenKey[] = [
   { key: "orpheum.loader.households", rewrite: householdsWithLastUsedAtMs },
 ];
+
+/**
+ * Moves the renamed keys the loader's page finds at the loader's own origin, and none at a client's:
+ * there the client the loader runs is its core's release, which may be one before D783's renames, and
+ * such a client clears every key it does not know, the moved ones among them, at each start. The
+ * client's own start moves them there (client-keys.ts removeLeftOverKeys).
+ */
+export function moveRenamedKeysAtLoaderOrigin(
+  at: { readonly origin: string; readonly loaderOrigin: string | undefined },
+  storage: Storage | undefined,
+): void {
+  if (at.loaderOrigin !== undefined && at.origin === at.loaderOrigin) {
+    moveRenamedKeys([storage]);
+  }
+}
 
 /** Moves each renamed key found under its old name in each storage to its new, once (D783 §5). */
 export function moveRenamedKeys(storages: readonly (Storage | undefined)[]): void {

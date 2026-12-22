@@ -84,10 +84,12 @@ export function households(refusable: StringStorage | undefined): readonly House
 }
 
 function keep(refusable: StringStorage | undefined, kept: readonly Household[]): void {
-  storageThatNeverThrows(refusable).setItem(
-    householdsKey,
-    JSON.stringify(kept.slice(0, householdsAtMost)),
-  );
+  // Older name: lastUsedAt is written beside lastUsedAtMs for one release, so a discovery rolled back
+  // to a loader before D783, which keeps only an entry with lastUsedAt, still lists every household.
+  const written = kept
+    .slice(0, householdsAtMost)
+    .map((household) => ({ ...household, lastUsedAt: household.lastUsedAtMs }));
+  storageThatNeverThrows(refusable).setItem(householdsKey, JSON.stringify(written));
 }
 
 /** The households kept that the list shows and goes to: neither gone nor signed out of. */

@@ -113,3 +113,22 @@ describe("the households a browser reached (D308 §8)", () => {
     }
   });
 });
+
+it("keeps each household's lastUsedAt beside lastUsedAtMs, so a loader before D783 still lists it", () => {
+  const storage = memoryStorage();
+  rememberHousehold(storage, {
+    coreId: "k7xq2",
+    fingerprint: "f1",
+    realm: "nas",
+    name: "Home",
+    lastUsedAtMs: 2_000,
+  });
+  // A loader before D783 keeps only an entry whose lastUsedAt is a number (its householdOf).
+  const written: unknown = JSON.parse(storage.getItem("orpheum.loader.households") ?? "");
+  expect(written).toEqual([
+    expect.objectContaining({ coreId: "k7xq2", lastUsedAt: 2_000, lastUsedAtMs: 2_000 }),
+  ]);
+  expect(households(storage).map((each) => [each.coreId, each.lastUsedAtMs])).toEqual([
+    ["k7xq2", 2_000],
+  ]);
+});

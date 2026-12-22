@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
+// @vitest-environment-options { "url": "https://loader.example/" }
 // SPDX-License-Identifier: MPL-2.0
 
 import { expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
-  // The loader's entry mounts on import: its page, as a discovery serves it, comes first.
+  // The loader's entry mounts on import: its page at its own origin, as a discovery serves it,
+  // comes first.
   const meta = (name: string, content: string): void => {
     const element = document.createElement("meta");
     element.name = name;

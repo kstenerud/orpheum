@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { isClientKey, removeLeftOverKeys } from "./client-keys.ts";
 import { households } from "./loader-households.ts";
-import { moveRenamedKeys, renamedKeys } from "./renamed-keys.ts";
+import { moveRenamedKeys, moveRenamedKeysAtLoaderOrigin, renamedKeys } from "./renamed-keys.ts";
 import { createSession } from "./session.ts";
 import { exportingFunction, loadPart, loadRole, type PartLoadParts } from "./part-load.ts";
 import { wantsWebrtc } from "./transport-wanted.ts";
@@ -82,7 +82,54 @@ it("keeps the households a loader kept before the rename, each last used when it
     ["m3dz9", 5_000],
     ["k7xq2", 2_000],
   ]);
-  expect(localStorage.getItem("orpheum.loader.households")).not.toContain('"lastUsedAt"');
+  // The older name stays beside the new for one release, for a discovery rolled back to a loader
+  // before D783 (loader-households.ts keep).
+  const written: unknown = JSON.parse(localStorage.getItem("orpheum.loader.households") ?? "");
+  expect(written).toEqual([
+    {
+      coreId: "k7xq2",
+      fingerprint: "f1",
+      realm: "nas",
+      name: "Home",
+      lastUsedAt: 2_000,
+      lastUsedAtMs: 2_000,
+    },
+    {
+      coreId: "m3dz9",
+      fingerprint: "f2",
+      realm: "",
+      name: "",
+      lastUsedAt: 5_000,
+      lastUsedAtMs: 5_000,
+    },
+  ]);
+});
+
+it("moves nothing the loader's page finds at a client's origin, whose client may be a release that clears the moved keys", () => {
+  localStorage.setItem("orpheum.postersARow", "12");
+  localStorage.setItem("orpheum.controller.ok", "enter");
+  moveRenamedKeysAtLoaderOrigin(
+    { origin: "https://k7xq2.client.example", loaderOrigin: "https://app.example" },
+    localStorage,
+  );
+  expect(localStorage.getItem("orpheum.postersARow")).toBe("12");
+  expect(localStorage.getItem("orpheum.controller.ok")).toBe("enter");
+  expect(localStorage.getItem("orpheum.magnification.postersARow")).toBeNull();
+  moveRenamedKeysAtLoaderOrigin(
+    { origin: "https://app.example", loaderOrigin: undefined },
+    localStorage,
+  );
+  expect(localStorage.getItem("orpheum.postersARow")).toBe("12");
+});
+
+it("moves the renamed keys the loader's page finds at the loader's own origin", () => {
+  localStorage.setItem("orpheum.postersARow", "12");
+  moveRenamedKeysAtLoaderOrigin(
+    { origin: "https://app.example", loaderOrigin: "https://app.example" },
+    localStorage,
+  );
+  expect(localStorage.getItem("orpheum.magnification.postersARow")).toBe("12");
+  expect(localStorage.getItem("orpheum.postersARow")).toBeNull();
 });
 
 it("leaves households kept under the new field's name, and a list it cannot read, as they are", () => {
