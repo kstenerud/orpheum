@@ -14,7 +14,8 @@ public struct Reading: Equatable, Sendable {
 }
 
 /// The body of the compatibility answer, of which the menu reads only the release
-/// (discovery/compat/answer.go, AnswerV1); every other key is passed over.
+/// (discovery/compat/versions.go, AnswerV1 and AnswerV2: every version names it so); every other
+/// key is passed over.
 struct CompatAnswer: Decodable {
     let release: String?
 }

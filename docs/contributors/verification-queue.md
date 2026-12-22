@@ -6575,3 +6575,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
      falls back to byte mode in lower case, 41×41 for the production origin (§6 says 37×37;
      `qr-code.test.ts` measures 41), against mixed mode's 33×33.
   (`web/apps/web/src/qr-code.tsx`)
+- [ ] **VQ540** — The Mac app's menu reads the server's version from the compatibility answer it
+  now asks as version 2, `?answerVersion=2&role=native`, and from a server that still answers
+  version 1 (D785 §3). Swift cannot be built where the change was written, so its tests have not
+  run. The owner, on the Mac:
+  1. In `mac/`, run `swift test`: report whether `ProbeTests` pass, among them
+     `testAServerAnsweringVersion1StillHasARelease`.
+  2. Build the app, point it at staging once it runs this change: report whether the menu shows
+     the server running and its version.
+  3. Point it at production while production still runs a release before D785: report whether it
+     shows that version too.
+  (`mac/Sources/OrpheumMenuCore/ServerAddress.swift`, `mac/Sources/OrpheumMenuCore/Probe.swift`)

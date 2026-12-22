@@ -30,7 +30,7 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(ServerAddress.health(at: address).absoluteString, "http://127.0.0.1:8441/api/v1/health")
         XCTAssertEqual(
             ServerAddress.compat(at: address).absoluteString,
-            "http://127.0.0.1:8441/.well-known/orpheum/compat?compat=1&role=native")
+            "http://127.0.0.1:8441/.well-known/orpheum/compat?answerVersion=2&role=native")
         let withPath = URL(string: "http://127.0.0.1:8441/somewhere/")!
         XCTAssertEqual(ServerAddress.health(at: withPath).absoluteString, "http://127.0.0.1:8441/api/v1/health")
     }
@@ -40,11 +40,23 @@ final class ProbeTests: XCTestCase {
             if url.path == "/api/v1/health" {
                 return (status: 200, body: Data(#"{"status":"ready","reasons":[]}"#.utf8))
             }
-            let compat = #"{"compat":1,"role":"core","release":"v0.8.18","speaks":{},"verdict":"ok","words":"","recover":""}"#
+            let compat = #"{"answerVersion":2,"role":"core","release":"v0.8.18","speaks":{},"verdict":"ok","verdictMessage":"","recoveryUrl":""}"#
             return (status: 200, body: Data(compat.utf8))
         }
         let reading = await probe.look()
         XCTAssertEqual(reading, Reading(state: .running, release: "v0.8.18"))
+    }
+
+    func testAServerAnsweringVersion1StillHasARelease() async {
+        let probe = Probe(address: URL(string: "http://127.0.0.1:8441")!) { url in
+            if url.path == "/api/v1/health" {
+                return (status: 200, body: Data(#"{"status":"ready","reasons":[]}"#.utf8))
+            }
+            let compat = #"{"compat":1,"role":"core","release":"v0.8.44","speaks":{},"verdict":"ok","words":"","recover":""}"#
+            return (status: 200, body: Data(compat.utf8))
+        }
+        let reading = await probe.look()
+        XCTAssertEqual(reading, Reading(state: .running, release: "v0.8.44"))
     }
 
     func testAStoppedServerHasNoRelease() async {

@@ -35,10 +35,11 @@ public enum ServerAddress {
         URL(string: "/api/v1/health", relativeTo: address)!.absoluteURL
     }
 
-    /// The compatibility question's address, asked as version 1 of the answer by a native app
-    /// (discovery/compat: Path, QuestionOf). Its answer's release is the server's version, which it
-    /// gives to anyone with no sign-in (D586 §3, §6).
+    /// The compatibility question's address, asked as version 2 of the answer by a native app
+    /// (discovery/compat: Path, QuestionOf; D785). Its answer's release is the server's version,
+    /// which it gives to anyone with no sign-in (D586 §3, §6), and which every version of the answer
+    /// carries under that name, so a server answering version 1 is read the same.
     public static func compat(at address: URL) -> URL {
-        URL(string: "/.well-known/orpheum/compat?compat=1&role=native", relativeTo: address)!.absoluteURL
+        URL(string: "/.well-known/orpheum/compat?answerVersion=2&role=native", relativeTo: address)!.absoluteURL
     }
 }

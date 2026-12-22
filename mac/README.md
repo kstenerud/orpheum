@@ -19,7 +19,8 @@ The package has two targets and the tests of one:
 
 - **It knows the server only as any client does** (mac-app.md, The pieces): its address, its
   unauthenticated health answer at `/api/v1/health` (`internal/core/api/health.go`) and its
-  release from the compatibility answer at `/.well-known/orpheum/compat` (D586 §3, §6). It reads
+  release from the compatibility answer at `/.well-known/orpheum/compat` (D586 §3, §6), asked as
+  version 2 and read in any version, each of which names the release (D785). It reads
   no database, holds no secret and signs in to nothing. `ProbeTests`.
 - **The menu says one of four states in words**: running (the server answers ready), starting
   (starting, or updating its database, with its step), stopped (nothing listens: the connection is
