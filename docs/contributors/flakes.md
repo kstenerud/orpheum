@@ -234,6 +234,11 @@ their say.
 - 2026-12-21 16:13 UTC, the lead's `make check` (the Stop hook) on main, after the commit telling an
   answer whose key the link does not prove as not found. The page was still loading, not at a notice:
   the change refuses no answer this test gets.
+- 2026-12-22 11:15 UTC, an agent's `make check` on its worktree, after the D783 naming sweep
+  (renames only, among them the voice's `iceServersAskedMonoMs`); seen the same, `You'll join as `
+  not visible within 5000 ms at `together-pages.ts:142`, and the only failure of the run. Alone
+  on the same tree (`--project firefox --repeat-each 3`) it passed three of three in 27.5 s. The
+  next step's timing is not yet taken: it is the second occurrence in two days.
 
 **Read 2026-12-21:** alone it passed three runs of three (`--repeat-each 3`), each about 25 s, so the
 join page is slow to draw through the discovery and has 5 s under the full tier's load.
