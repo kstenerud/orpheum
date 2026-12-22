@@ -269,7 +269,7 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
       urls: ["turn:relay.test:3478"],
       username: "h",
       credential: "c",
-      expiresAtMs: Math.floor(Date.now() / 1000) + 900,
+      expiresAtMs: Date.now() + 900_000,
     };
     holdRelayCredentials(
       relayCredentialsOf(
