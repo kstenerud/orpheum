@@ -42460,3 +42460,42 @@ television, none in the top row (D792)"), `player-overlay.test.tsx` ("draws the 
 the pill and full screen, and nothing in the top row (D792)").
 
 **Status:** decided; not built.
+
+## D793 — Full screen's way back is in two, as the bar's is, amending D787's one press
+
+**Decided by the owner** (2026-12-22), on staging: "The "<" button and the rest of the poster + info
+part should be separate buttons, like we do elsewhere". Full screen's way back, named with the film
+(D787 P9), was one press that went back; the bar's, since D789, is two: ‹ goes back, its poster and
+lines open the title's page.
+
+1. **Full screen's way back, named with its film, is drawn in two as the bar's is** (player-back.tsx,
+   BackArrow's parted form): ‹ goes up to the page above, the poster and lines open the title's page.
+   **Amends D787 P9's one press.** A television's player, drawn as full screen's (D792), follows.
+2. **The overlay's mark is on the two together,** so a press on either still counts as the person's
+   reaching the overlay (up-next-offer.ts, through `.player-overlay__up`).
+
+**Proven by:** `player-overlay-back.test.tsx` ("parts ‹, up to the page above, from the poster and
+lines, which open the title's page").
+
+**Status:** decided; not built.
+
+## D794 — An offer sits at the film's top right, amending R56
+
+**Decided by the owner** (2026-12-22): "I think the offer (up next, skip intro) should be in the top
+right". R56 of the UI revamp's rulings had moved the offers (Skip intro, Up next, Still watching)
+from the top right to the bottom right, above the scrub bar; since D792 a television's bottom rows
+are taller, and the card no longer cleared them at 960×480.
+
+1. **The convenience area sits at the film's top right,** inside the overlay's padding (a phone's
+   --space-2 by --space-3, else --space-5 by --space-6), laid over the rest so that an offer is in
+   the same place whether the overlay shows or not. **Amends R56.**
+2. **An upright phone's and a castee's offers (P21) are not changed:** they sit in their own panel's
+   corner, not the overlay's.
+3. **Open:** R57's talking face (Watch Together) is also drawn at the top right. How the two share
+   the corner is the owner's to say.
+
+**Proven by:** `over-the-film.browser.test.tsx` ("draws … at the top right, taken by a mouse's press
+and a finger's tap"), `up-next-place.browser.test.tsx` ("sits at the film's top right, there through
+a seek's scrub bar and the whole overlay, and OK still plays it").
+
+**Status:** decided; not built.
