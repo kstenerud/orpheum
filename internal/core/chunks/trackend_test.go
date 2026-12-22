@@ -14,7 +14,7 @@ import (
 // trackEnds is the probe of a film of durationMs whose picture's data ends at pictureEndMs and whose
 // first sound's, its own six channels, ends at soundEndMs, as its probe measured them (D578).
 func trackEnds(durationMs, pictureEndMs, soundEndMs int64) string {
-	return fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateBps":4000000},"streams":[`+
+	return fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateKbps":4000},"streams":[`+
 		`{"kind":"video","codec":"h264","dataEndMs":%d,"video":{"width":1920,"height":1080}},`+
 		`{"streamIndex":1,"kind":"audio","codec":"ac3","language":"en","dataEndMs":%d,`+
 		`"audio":{"channelCount":6}},`+

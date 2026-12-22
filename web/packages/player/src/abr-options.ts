@@ -49,17 +49,17 @@ export function bufferAheadSeconds(hls: ChoosingHls): number {
 /** What a playback tells its choosing. */
 export interface ChoosingOptions {
   /** The highest BANDWIDTH it starts within (D247 §6, D260 §3). */
-  readonly startAtBps: number;
+  readonly startBitRateKbps: number;
   /**
    * Whether its first quality is chosen, before anything loads, from rememberedLink by the rule its
-   * every later choice plays by (steadyLevel), in place of startAtBps (D381, amending D257 §2): the
+   * every later choice plays by (steadyLevel), in place of startBitRateKbps (D381, amending D257 §2): the
    * server's lower first rung switched to the top as playback began, and the Fire TV's decoder,
-   * reset by the new init, showed black frames. startAtBps stays for a player that remembers nothing.
+   * reset by the new init, showed black frames. startBitRateKbps stays for a player that remembers nothing.
    */
   readonly shouldStartByRememberedLink?: boolean | undefined;
   /**
    * Whether its node's speed held its start below the quality its link carries, as its offer says
-   * (start-quality-by-node-speed.md §2): it starts within startAtBps, its remembered link
+   * (start-quality-by-node-speed.md §2): it starts within startBitRateKbps, its remembered link
    * notwithstanding, and jumps once to the quality its link carries (StartJump, §4); absent, not.
    */
   readonly isStartHeldByNodeSpeed?: boolean | undefined;

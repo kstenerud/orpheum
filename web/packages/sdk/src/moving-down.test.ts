@@ -6,7 +6,7 @@ import { askReadyEveryMs, MovingDown, stillCannotKeepUp, type LadderOffer } from
 
 const offer: LadderOffer = {
   url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-  startAtBps: 1_896_000,
+  startBitRateKbps: 1_896,
   qualityKbps: 1200,
   height: 480,
   isBelowTheLowest: false,

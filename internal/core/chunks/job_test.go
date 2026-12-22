@@ -315,7 +315,7 @@ func TestHandleMakeChunks_APictureWhoseBFramesCarryNoDisplayTimesIsReTimed(t *te
 	fixture := runsOnAFakeNode(t)
 	librarytest.Probe(t, fixture.service.database, librarytest.ProbeSpec{
 		FileID: 1, DurationMs: filmMinutes * 60_000,
-		ProbeJSON: `{"format":{"formatNames":["mov","mp4"],"durationMs":1200000,"bitRateBps":4000000},"streams":[` +
+		ProbeJSON: `{"format":{"formatNames":["mov","mp4"],"durationMs":1200000,"bitRateKbps":4000},"streams":[` +
 			`{"kind":"video","codec":"hevc","video":{"width":1920,"height":1080,"needsRetiming":true}},` +
 			`{"streamIndex":1,"kind":"audio","codec":"aac","audio":{"channelCount":2}}]}`,
 	})
@@ -347,7 +347,7 @@ func TestHandleMakeChunks_AQualityOfAnInterlacedPictureSaysSo(t *testing.T) {
 	fixture := runsOnAFakeNode(t)
 	librarytest.Probe(t, fixture.service.database, librarytest.ProbeSpec{
 		FileID: 1, DurationMs: filmMinutes * 60_000,
-		ProbeJSON: `{"format":{"formatNames":["mov","mp4"],"durationMs":1200000,"bitRateBps":4000000},"streams":[` +
+		ProbeJSON: `{"format":{"formatNames":["mov","mp4"],"durationMs":1200000,"bitRateKbps":4000},"streams":[` +
 			`{"kind":"video","codec":"h264","video":{"width":1920,"height":1080,"fieldOrder":"tt"}},` +
 			`{"streamIndex":1,"kind":"audio","codec":"aac","audio":{"channelCount":2}}]}`,
 	})
@@ -412,7 +412,7 @@ func TestHandleMakeChunks_ARealMediaSoundInterleavedInSuperBlocksIsSaidToBe(t *t
 	fixture := runsOnAFakeNode(t)
 	librarytest.Probe(t, fixture.service.database, librarytest.ProbeSpec{
 		FileID: 1, DurationMs: filmMinutes * 60_000,
-		ProbeJSON: `{"format":{"formatNames":["rm"],"durationMs":1200000,"bitRateBps":400000},"streams":[` +
+		ProbeJSON: `{"format":{"formatNames":["rm"],"durationMs":1200000,"bitRateKbps":400},"streams":[` +
 			`{"kind":"video","codec":"rv40","video":{"width":424,"height":240}},` +
 			`{"streamIndex":1,"kind":"audio","codec":"cook","audio":{"channelCount":2}},` +
 			`{"streamIndex":2,"kind":"audio","codec":"ra_144","audio":{"channelCount":1}}]}`,
@@ -577,7 +577,7 @@ func TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainByItsJobsRow(t *testing
 // stretchedTrackZero is chunksFixture's probe of its films, their first audio track's first packet
 // lasting 31.9 s, as file 18306's does (D534).
 func stretchedTrackZero(durationMs int64) string {
-	return fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateBps":4000000},"streams":[`+
+	return fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateKbps":4000},"streams":[`+
 		`{"kind":"video","codec":"h264","video":{"width":1920,"height":1080}},`+
 		`{"streamIndex":1,"kind":"audio","codec":"ac3","language":"en",`+
 		`"audio":{"channelCount":6,"firstPacketStretchMs":31902}},`+

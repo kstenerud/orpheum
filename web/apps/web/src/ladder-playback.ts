@@ -135,7 +135,7 @@ export function useChunkedPlayback(
   readonly cannotKeepUp: CannotKeepUp | undefined;
 } {
   const { startAudioRef, offer, play = playChunked } = starting;
-  const { url, startAtBps, linkSharePercent, steadiness, playlists } = offer;
+  const { url, startBitRateKbps, linkSharePercent, steadiness, playlists } = offer;
   const remembered = useRememberedLink(offer, starting.shouldStartByRememberedLink);
   const playbackRef = useRef<ChunkedPlayback | undefined>(undefined);
   const [playing, setPlaying] = useState<PlayedLevel | undefined>(undefined);
@@ -150,7 +150,7 @@ export function useChunkedPlayback(
     const playback = play(video, url, {
       onFailed,
       ...startAudioOf(startAudioRef),
-      ...startOn({ startAtBps, linkSharePercent, steadiness, ...remembered }, startMs),
+      ...startOn({ startBitRateKbps, linkSharePercent, steadiness, ...remembered }, startMs),
       loadedPlaylists: playlists, // the start's playlists, which hls.js need not ask for (D502 §3)
       // Every load by the page's own path where it carries its media, past the service worker,
       // which asks the page for each again and is answered only as the page's code runs (D627 §4).
@@ -164,7 +164,7 @@ export function useChunkedPlayback(
   }, [
     videoRef,
     url,
-    startAtBps,
+    startBitRateKbps,
     linkSharePercent,
     steadiness,
     playlists,

@@ -396,7 +396,7 @@ func onlyQuality(all []qualities.Quality, height int) qualities.Quality {
 // when its timeline has none, the file's as its probe said; zero when neither is known.
 func (film cutFilm) pictureAverageBps() int64 {
 	if len(film.bytesInEachSecond) == 0 {
-		return film.probe.Format.BitRateBps
+		return film.probe.Format.BitRateKbps * 1000
 	}
 	var total int64
 	for _, bytes := range film.bytesInEachSecond {
@@ -409,7 +409,7 @@ func (film cutFilm) pictureAverageBps() int64 {
 // §3): its busiest second, or, when its timeline has none, twice its average.
 func (film cutFilm) picturePeakBps() int64 {
 	if len(film.bytesInEachSecond) == 0 {
-		return 2 * film.probe.Format.BitRateBps
+		return 2 * film.probe.Format.BitRateKbps * 1000
 	}
 	return slices.Max(film.bytesInEachSecond) * 8
 }

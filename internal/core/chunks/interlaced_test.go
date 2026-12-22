@@ -19,7 +19,7 @@ func interlacedFilmOne(t *testing.T, service *Service) {
 	durationMs := int64(filmMinutes * 60_000)
 	librarytest.Probe(t, service.database, librarytest.ProbeSpec{
 		FileID: 1, DurationMs: durationMs,
-		ProbeJSON: fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateBps":4000000},"streams":[`+
+		ProbeJSON: fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateKbps":4000},"streams":[`+
 			`{"kind":"video","codec":"h264","video":{"width":1920,"height":1080,"fieldOrder":"tt"}},`+
 			`{"streamIndex":1,"kind":"audio","codec":"ac3","language":"en","audio":{"channelCount":6}},`+
 			`{"streamIndex":2,"kind":"audio","codec":"aac","audio":{"channelCount":2}}]}`, durationMs),

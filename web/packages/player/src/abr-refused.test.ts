@@ -34,7 +34,7 @@ function playingTheTop(positionSeconds = 43): {
 } {
   const unplayable: unknown[] = [];
   const abr = orpheumAbr({
-    startAtBps: 0,
+    startBitRateKbps: 0,
     monotonicMs: () => scene.nowMs,
     isVoiceLive: () => false,
     fromCache: () => undefined,

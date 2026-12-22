@@ -20,9 +20,9 @@ func EncodeKbps(probe nodeproto.Probe) int {
 		return encodeKbpsMost
 	}
 	kbps := encodeKbpsForHeight(picture.Video.Height)
-	originalKbps := int(picture.BitRateBps / 1000)
+	originalKbps := int(picture.BitRateKbps)
 	if originalKbps <= 0 {
-		originalKbps = int(probe.Format.BitRateBps / 1000)
+		originalKbps = int(probe.Format.BitRateKbps)
 	}
 	if originalKbps >= kbps/4 {
 		kbps = min(kbps, originalKbps)
@@ -42,9 +42,9 @@ func TwinKbps(probe nodeproto.Probe) int {
 		return encodeKbpsMost
 	}
 	kbps := encodeKbpsForHeight(picture.Video.Height)
-	originalKbps := int(picture.BitRateBps / 1000)
+	originalKbps := int(picture.BitRateKbps)
 	if originalKbps <= 0 {
-		originalKbps = int(probe.Format.BitRateBps / 1000)
+		originalKbps = int(probe.Format.BitRateKbps)
 	}
 	if originalKbps < kbps/4 {
 		return kbps

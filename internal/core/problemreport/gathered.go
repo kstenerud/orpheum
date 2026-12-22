@@ -3,9 +3,13 @@
 package problemreport
 
 import (
+	"encoding/json"
+	"fmt"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // gatheredReport is a report as it is kept, in problem_report.gathered_json, beside the columns that
@@ -63,6 +67,29 @@ type gatheredFile struct {
 	Path      string          `json:"path"`
 	SizeBytes int64           `json:"sizeBytes"`
 	Probe     nodeproto.Probe `json:"probe"`
+}
+
+// UnmarshalJSON reads a file played as a report's gathering writes it, its probe read as a file row's
+// is, so a probe a core before this one kept reads its bit rates under their older names (D783 §7).
+func (file *gatheredFile) UnmarshalJSON(data []byte) error {
+	type written gatheredFile
+	var read struct {
+		written
+		Probe json.RawMessage `json:"probe"`
+	}
+	if err := strictjson.Unmarshal(data, &read); err != nil {
+		return fmt.Errorf("read a report's file played: %w", err)
+	}
+	*file = gatheredFile(read.written)
+	if len(read.Probe) == 0 {
+		return nil
+	}
+	probe, err := library.DecodeProbe(string(read.Probe))
+	if err != nil {
+		return fmt.Errorf("read a report's file played: %w", err)
+	}
+	file.Probe = probe
+	return nil
 }
 
 // gatheredComponent is the core or one node, with its recent log as the node protocol writes it, each

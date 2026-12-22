@@ -256,7 +256,7 @@ func TestParse_NonsenseNumbersAreZero(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if record.Format.DurationMs != 0 || record.Format.BitRateBps != 0 || record.Streams[0].Audio.SampleRateHz != 0 ||
+	if record.Format.DurationMs != 0 || record.Format.BitRateKbps != 0 || record.Streams[0].Audio.SampleRateHz != 0 ||
 		record.Streams[0].DurationMs != 0 {
 		t.Errorf("record = %+v, want zeros", record)
 	}

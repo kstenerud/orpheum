@@ -41,7 +41,7 @@ function playingTheOwnPicture(
   let error: Pick<MediaError, "code" | "message"> | null = null;
   Object.defineProperty(video, "error", { get: () => error });
   const abr = orpheumAbr({
-    startAtBps: 0,
+    startBitRateKbps: 0,
     monotonicMs: () => scene.nowMs,
     isVoiceLive: () => false,
     fromCache: () => undefined,

@@ -189,8 +189,8 @@ func (film cutFilm) soundKbpsOf(stream Stream) int {
 		return 0
 	}
 	track := tracks[stream.AudioTrackIndex]
-	if track.BitRateBps > 0 {
-		return int((track.BitRateBps + 999) / 1000)
+	if track.BitRateKbps > 0 {
+		return int(track.BitRateKbps)
 	}
 	return unknownOwnSoundKbpsPerChannel * max(1, track.Audio.ChannelCount)
 }

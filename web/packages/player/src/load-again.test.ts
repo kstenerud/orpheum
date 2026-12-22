@@ -43,7 +43,7 @@ function playbackLoadingOn(
   readonly failures: [PlaybackFailure, string | undefined][];
 } {
   const abr = orpheumAbr({
-    startAtBps: 0,
+    startBitRateKbps: 0,
     monotonicMs: () => scene.nowMs,
     isVoiceLive: () => false,
     fromCache: () => undefined,

@@ -26,8 +26,10 @@ var probeShapeByVersion = map[int]string{
 	// 4 adds each picture's field order, whether it is coded as interlaced fields (D645).
 	4: "63aa3d25c520f42c0bdf8e4c6b2262c12161e0d7db76a4871cd786250d6ab49e",
 	// 5 reads a picture its stream says is progressive as interlaced where a picture sampled along the
-	// film is coded so (the 12-13 batch's item 3): the shape is 4's.
-	5: "63aa3d25c520f42c0bdf8e4c6b2262c12161e0d7db76a4871cd786250d6ab49e",
+	// film is coded so (the 12-13 batch's item 3): the shape was 4's. Its bit rates are since in whole
+	// kbit/s, bitRateKbps (D784 §6): re-recorded, not raised, because the core reads a probe kept under
+	// bitRateBps once (library.DecodeProbe, D783 §7), so no file is probed again for a name.
+	5: "3d0f0f7175d5e3678563e8a51a757a3206f93eadb5e61cf1f321de51981aed90",
 }
 
 // TestProbeVersion_IsRaisedWithAnyChangeToTheProbe holds that the probe's shape is the one this

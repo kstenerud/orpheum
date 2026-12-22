@@ -32,13 +32,25 @@ type RecentLog struct {
 // no longer holds (D524 §3).
 const RecentLogEarlierMost = 5000
 
-// LogLine is one line of a node's recent log: when, its level as slog numbers it (debug -4, info 0,
-// warn 4, error 8), its constant message and its fields.
+// LogLine is one line of a node's recent log: when it was logged, its level as slog numbers it (debug
+// -4, info 0, warn 4, error 8), its constant message and its fields.
 type LogLine struct {
-	Time    time.Time  `json:"time"`
-	Level   int        `json:"level"`
-	Message string     `json:"message"`
-	Fields  []LogField `json:"fields,omitempty"`
+	LoggedAtMs int64      `json:"loggedAtMs"`
+	Level      int        `json:"level"`
+	Message    string     `json:"message"`
+	Fields     []LogField `json:"fields,omitempty"`
+	// OlderTime is when it was logged as a relay, a discovery or a report kept before this protocol
+	// wrote it, under its older name; none writes it now (D783 §7, D784 §6). Read it by LoggedAt. The
+	// older reading goes after one release.
+	OlderTime *time.Time `json:"time,omitempty"`
+}
+
+// LoggedAt is when the line was logged, as written, else under its older name.
+func (line LogLine) LoggedAt() time.Time {
+	if line.LoggedAtMs == 0 && line.OlderTime != nil {
+		return line.OlderTime.UTC()
+	}
+	return time.UnixMilli(line.LoggedAtMs).UTC()
 }
 
 // LogField is one field of a LogLine: its key, dotted by its groups, its value's kind and the value
@@ -72,7 +84,7 @@ func (line LogLine) Line() slogx.Line {
 	for _, field := range line.Fields {
 		fields = append(fields, slogx.Field{Key: field.Key, Value: field.value()})
 	}
-	return slogx.Line{Time: line.Time, Level: slog.Level(line.Level), Message: line.Message, Fields: fields}
+	return slogx.Line{Time: line.LoggedAt(), Level: slog.Level(line.Level), Message: line.Message, Fields: fields}
 }
 
 // value is the field's value of its kind.
@@ -110,7 +122,7 @@ func (field LogField) value() slog.Value {
 // Add appends lines to the log, each value written out with its kind.
 func (log *RecentLog) Add(lines ...slogx.Line) {
 	for _, line := range lines {
-		sent := LogLine{Time: line.Time, Level: int(line.Level), Message: line.Message}
+		sent := LogLine{LoggedAtMs: line.Time.UnixMilli(), Level: int(line.Level), Message: line.Message}
 		for _, field := range line.Fields {
 			sent = sent.withField(field)
 		}

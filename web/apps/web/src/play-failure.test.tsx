@@ -50,7 +50,7 @@ describe("a connection too slow for the lowest quality", () => {
   it("is no note under the film nor an alert: the dialog at the lowest quality says it (D506 §5)", async () => {
     const belowTheLowest = {
       url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       qualityKbps: 1200,
       height: 480,
       isBelowTheLowest: true,
@@ -108,7 +108,7 @@ describe("a playback that fails (D241 §7)", () => {
   it("says the film could not play, not a prepared copy, for a film on its ladder (the owner's test, 2026-10-18)", async () => {
     const onLadder = {
       url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       qualityKbps: 1200,
       height: 480,
       isBelowTheLowest: false,

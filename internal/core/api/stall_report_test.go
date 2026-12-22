@@ -59,7 +59,7 @@ func TestReport_AFirstStallIsAnsweredWithTheLowerQualityItStartedAndSoIsEveryRep
 		t.Errorf("a report before any stall was answered with %+v; want nothing", offered)
 	}
 	want := api.LadderBody{
-		URL: api.Prefix + "/bytes/media/chunks/" + playing.MediaToken + "/master.m3u8", StartAtBps: 1_896_000,
+		URL: api.Prefix + "/bytes/media/chunks/" + playing.MediaToken + "/master.m3u8", StartBitRateKbps: 1_896,
 		QualityKbps: 1200, Height: 480, IsReady: false, FilmPictureKbps: 2400, LinkSharePercent: 70,
 	}
 	if offered := lowerQualityOf(t, harness.report(t, user, playing, stallReport(2, 12_000))); offered == nil ||

@@ -318,7 +318,7 @@ func chunksFixture(t *testing.T, queue fixtureQueue, node fakeNode) (*Service, *
 	nodeID, libraryID := librarytest.NodeWithLibrary(t, database,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/m"})
 	durationMs := int64(filmMinutes * 60_000)
-	probe := fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateBps":4000000},"streams":[`+
+	probe := fmt.Sprintf(`{"format":{"durationMs":%d,"bitRateKbps":4000},"streams":[`+
 		`{"kind":"video","codec":"h264","video":{"width":1920,"height":1080}},`+
 		`{"streamIndex":1,"kind":"audio","codec":"ac3","language":"en","audio":{"channelCount":6}},`+
 		`{"streamIndex":2,"kind":"audio","codec":"aac","audio":{"channelCount":2}}]}`, durationMs)

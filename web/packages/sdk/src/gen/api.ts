@@ -4728,7 +4728,7 @@ export interface components {
             /** Format: double */
             soundCarriedGainDb: number;
             /** Format: int64 */
-            startAtBps: number;
+            startBitRateKbps: number;
             /** Format: int64 */
             steadiness: number;
             /** @description The chunked master playlist */

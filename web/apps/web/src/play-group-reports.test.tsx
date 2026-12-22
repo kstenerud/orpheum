@@ -232,7 +232,7 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
     );
     const offer = {
       url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-      startAtBps: 1_242_000,
+      startBitRateKbps: 1_242,
       qualityKbps: 700,
       height: 432,
       isBelowTheLowest: false,

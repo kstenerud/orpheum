@@ -16,7 +16,7 @@ import (
 // scopeFilm is 28 Winters Later as the production NAS holds it: HEVC at 1920×696 and one E-AC-3 5.1 track.
 func scopeFilm() nodeproto.Probe {
 	return nodeproto.Probe{
-		Format: nodeproto.ProbeFormat{BitRateBps: 2_600_000},
+		Format: nodeproto.ProbeFormat{BitRateKbps: 2_600},
 		Streams: []nodeproto.ProbeStream{
 			{StreamIndex: 0, Kind: "video", Codec: "hevc", Video: nodeproto.ProbeVideo{Width: 1920, Height: 696}},
 			{StreamIndex: 1, Kind: "audio", Codec: "eac3", Audio: nodeproto.ProbeAudio{ChannelCount: 6}},

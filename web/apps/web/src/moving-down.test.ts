@@ -6,7 +6,7 @@ import { startOn, type LadderOffer } from "./moving-down.ts";
 
 const offer: LadderOffer = {
   url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-  startAtBps: 1_896_000,
+  startBitRateKbps: 1_896,
   qualityKbps: 1200,
   height: 480,
   isBelowTheLowest: false,
@@ -20,7 +20,7 @@ const offer: LadderOffer = {
 describe("where a chunked player starts on an offer", () => {
   it("is the offer's quality and share of the link, from where the film stood", () => {
     expect(startOn({ ...offer, linkSharePercent: 80 }, 95_000)).toEqual({
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       linkSharePercent: 80,
       startPositionSeconds: 95,
       startSteadiness: 0,
@@ -29,7 +29,7 @@ describe("where a chunked player starts on an offer", () => {
 
   it("knows the link the offer says its device last measured on its network, for its start rule (D257 §1)", () => {
     expect(startOn({ ...offer, rememberedLinkKbps: 9636 }, 0)).toEqual({
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       linkSharePercent: 70,
       startPositionSeconds: 0,
       startSteadiness: 0,
@@ -73,7 +73,7 @@ describe("where a chunked player starts on an offer", () => {
   it("chooses its first quality from the remembered link where the playback's own start says so (D381)", () => {
     expect(startOn({ ...offer, shouldStartByRememberedLink: true }, 0)).toMatchObject({
       shouldStartByRememberedLink: true,
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
     });
     expect(startOn({ ...offer, shouldStartByRememberedLink: false }, 0)).not.toHaveProperty(
       "shouldStartByRememberedLink",
@@ -82,7 +82,7 @@ describe("where a chunked player starts on an offer", () => {
 
   it("starts at the steadiness level the offer says its device last ended at (D352 Q2)", () => {
     expect(startOn({ ...offer, steadiness: 2 }, 0)).toEqual({
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       linkSharePercent: 70,
       startPositionSeconds: 0,
       startSteadiness: 2,

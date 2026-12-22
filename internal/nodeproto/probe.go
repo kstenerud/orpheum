@@ -48,7 +48,7 @@ type ProbeFormat struct {
 	// plays to the end of the longer, never to a length field saying more than is there (D578); the
 	// container's own length where no track's end was measured, as of a disc's title.
 	DurationMs     int64  `json:"durationMs"`
-	BitRateBps     int64  `json:"bitRateBps"`
+	BitRateKbps    int64  `json:"bitRateKbps"`
 	ContainerTitle string `json:"containerTitle"`
 	// RecordedAtMs is when the file says it was recorded, in Unix milliseconds: a QuickTime file's
 	// creationdate, else its container's creation_time tag, else its first video track's; 0 when it
@@ -91,8 +91,8 @@ type ProbeStream struct {
 	// the film's time, from the file's start: the end of its last packet, read from near the file's
 	// end (D578). Zero where it was not measured: another kind, a disc's title, or a track of which
 	// no packet was found.
-	DataEndMs  int64 `json:"dataEndMs,omitempty"`
-	BitRateBps int64 `json:"bitRateBps"`
+	DataEndMs   int64 `json:"dataEndMs,omitempty"`
+	BitRateKbps int64 `json:"bitRateKbps"`
 
 	Video ProbeVideo `json:"video"`
 	Audio ProbeAudio `json:"audio"`

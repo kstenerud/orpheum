@@ -556,7 +556,7 @@ describe("the steadiness a chunked playback starts at (D352 Q2)", () => {
   it("is the one its offer says, and the controller's level is kept for the video's reports", () => {
     const video = new EventTarget() as HTMLVideoElement;
     const options = choosingOptionsOf(video, {
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       monotonicMs: () => 0,
       startSteadiness: 2,
     });
@@ -571,7 +571,7 @@ describe("the link a chunked playback's estimate starts from (bandwidth-sampling
   it("is the one its offer says its device remembers, and the controller's spread is kept for the video's reports", () => {
     const video = new EventTarget() as HTMLVideoElement;
     const options = choosingOptionsOf(video, {
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       monotonicMs: () => 0,
       rememberedLinkKbps: 17_000,
       rememberedLinkSpread: 0.31,
@@ -579,7 +579,7 @@ describe("the link a chunked playback's estimate starts from (bandwidth-sampling
     });
     expect(options.rememberedLink).toEqual({ kbps: 17_000, logSpread: 0.31, countsAsSamples: 2 });
     expect(
-      choosingOptionsOf(video, { startAtBps: 1_992_000, monotonicMs: () => 0 }).rememberedLink,
+      choosingOptionsOf(video, { startBitRateKbps: 1_992, monotonicMs: () => 0 }).rememberedLink,
     ).toBeUndefined();
     expect(linkSpreadOf(video)).toBeUndefined();
     options.noteLinkSpread?.(0.4);
@@ -590,7 +590,7 @@ describe("the link a chunked playback's estimate starts from (bandwidth-sampling
 describe("a chunked playback's quality steps (D382 §4)", () => {
   it("reach the core's log among its link's notes, each marked a step", () => {
     const video = new EventTarget() as HTMLVideoElement;
-    const options = choosingOptionsOf(video, { startAtBps: 1_992_000, monotonicMs: () => 0 });
+    const options = choosingOptionsOf(video, { startBitRateKbps: 1_992, monotonicMs: () => 0 });
     options.noteStep?.("ceiling 4 to 3: gave up a chunk of 4");
     expect(takeLinkNotes(video)).toEqual(["step: ceiling 4 to 3: gave up a chunk of 4"]);
   });
@@ -599,7 +599,7 @@ describe("a chunked playback's quality steps (D382 §4)", () => {
 describe("a chunked playback's word that the browser is offline (D266)", () => {
   it("is the browser's navigator.onLine, and never offline where the browser says nothing", () => {
     const options = choosingOptionsOf(new EventTarget() as HTMLVideoElement, {
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       monotonicMs: () => 0,
     });
     try {
@@ -630,7 +630,7 @@ describe("a chunked playback's picture chunks, as a freeze of its picture reads 
     }) as unknown as HTMLVideoElement;
     const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
       onFailed: () => undefined,
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       startPositionSeconds: 0,
       monotonicMs: () => 0,
       fetch: () => new Promise<Response>(() => undefined),
@@ -672,7 +672,7 @@ describe("a chunked playback's chunks the core is making", () => {
     }) as unknown as HTMLVideoElement;
     const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
       onFailed: () => undefined,
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       startPositionSeconds: 0,
       monotonicMs: () => 0,
       fetch: () => new Promise<Response>(() => undefined),

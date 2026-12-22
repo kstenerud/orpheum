@@ -248,7 +248,7 @@ func TestOffered_BelowTheTwinTheQualitiesStepDownFromItsRate(t *testing.T) {
 	}
 	film := cutFilm{
 		probe: nodeproto.Probe{
-			Format:  nodeproto.ProbeFormat{BitRateBps: 2_200_000},
+			Format:  nodeproto.ProbeFormat{BitRateKbps: 2_200},
 			Streams: []nodeproto.ProbeStream{picture},
 		},
 		picture: picture, bytesInEachSecond: []int64{275_000}, kind: OnKeyframes,

@@ -382,7 +382,7 @@ describe("the bitrate controller's step-down inside hls.js (D464 §3)", () => {
     });
     const abr = orpheumAbr(
       {
-        startAtBps: 0,
+        startBitRateKbps: 0,
         monotonicMs: () => 0,
         isVoiceLive: () => false,
         fromCache: () => undefined,

@@ -32,14 +32,14 @@ useScene({ beforeEach, afterEach, vi });
 
 describe("choosing a chunked playback's quality (D265)", () => {
   it("starts at the highest quality within the speed it was offered, and stays until it measures", () => {
-    const { choosing } = choosingFrom(2_000_000);
+    const { choosing } = choosingFrom(2_000);
     expect(choosing.firstLevel()).toBe(1);
     expect(choosing.nextLevel()).toBe(1);
     expect(choosing.linkKbps()).toBeUndefined();
   });
 
   it("steps down to what the measured link carries, and stays down until the step-up", () => {
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     const { choosing } = chosen;
     pastStarting(chosen, 3, 6);
     expect(choosing.linkKbps()).toBeCloseTo(6000);
@@ -50,13 +50,13 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("steps down within the share of the link its offer says (the constants sweep, 2026-10-20)", () => {
-    const { choosing } = choosingFrom(40_000_000, 0.5);
+    const { choosing } = choosingFrom(40_000, 0.5);
     expect(loadAt(choosing, 3, { mbps: 5 })).toBe(true);
     expect(choosing.nextLevel()).toBe(1); // half of 5 Mb/s carries 480p, where 70% carries 720p
   });
 
   it("gives up a slow chunk on its way, playing or not, for the quality its speed carries", () => {
-    const { choosing, givenUp } = choosingFrom(40_000_000);
+    const { choosing, givenUp } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);
@@ -70,7 +70,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("judges a chunk the core is making from when it is made, and measures nothing by its wait", () => {
-    const { choosing, givenUp } = choosingFrom(40_000_000);
+    const { choosing, givenUp } = choosingFrom(40_000);
     choosing.firstLevel();
     // The twin's length: half of it shorter than the answers' two seconds apart.
     const chunk = { ...chunkAt(3), duration: 2.3 };
@@ -97,7 +97,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("says its chunk waits on the core while the core makes it, until any of it arrives", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);
@@ -135,7 +135,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("notes each change of its ceiling with why and what it rests on: starting's end, the link, a chunk given up, a step up (D352 §5)", () => {
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     const { hls, choosing } = chosen;
     pastStarting(chosen, 3, 6);
     const sample = "3 750000B 1000ms fb50ms";
@@ -172,7 +172,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("tells each switch of quality why it was chosen: first, then a chunk given up, its bytes, its wait and the estimate after (staging, Aegis, 2026-10-28)", () => {
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     const listeners = new Map<string, (event: unknown, data: unknown) => void>();
     const told: QualitySwitched[] = [];
     tellChunkedLoading(
@@ -213,7 +213,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("tells the page its last samples, each its quality, bytes, time to arrive and wait for its first byte (D352 §5)", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     for (let index = 1; index <= linkSamplesKept + 1; index += 1) {
       loadAt(choosing, 3, { mbps: index * 2 });
     }
@@ -226,7 +226,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
 
   it("notes its link for the server's log: its prior, each sample with its expected time and its bound's, each chunk given up or stuck and what carried it (P6)", () => {
     const remembered = { kbps: 17_000, logSpread: 0.3, countsAsSamples: 2 };
-    const { choosing, givenUp } = choosingFrom(40_000_000, undefined, {
+    const { choosing, givenUp } = choosingFrom(40_000, undefined, {
       rememberedLink: remembered,
     });
     expect(scene.linkNotes).toEqual(["prior 17000 kb/s, spread 0.30, as 2 samples"]);
@@ -266,7 +266,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   it("notes each sample against its 90% bound, whatever is loaded, so its calibration can be read (P6)", () => {
     // With 20 s or more loaded a choice reads the link at its centre, which half the samples fall
     // below: 98 of 241 noted "below" on a Fire TV's Aegis (staging, 2026-10-29).
-    const { choosing, hls } = choosingFrom(40_000_000);
+    const { choosing, hls } = choosingFrom(40_000);
     hls.mainForwardBufferInfo = { len: 30 };
     for (let index = 0; index < linkSamplesKept; index += 1) {
       loadAt(choosing, 3, { mbps: 8, seconds: 2 });
@@ -278,7 +278,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("waits for a chunk that loaded before it was looked at", () => {
-    const { choosing, givenUp } = choosingFrom(40_000_000);
+    const { choosing, givenUp } = choosingFrom(40_000);
     const chunk = chunkAt(3);
     choosing.loading(chunk);
     choosing.loaded(chunk);
@@ -288,20 +288,20 @@ describe("choosing a chunked playback's quality (D265)", () => {
   });
 
   it("does not count a chunk from the browser's cache as a measure of the link", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     expect(load(choosing, 3, { bytes: 6_400_000, loadMs: 4 })).toBe(false);
     expect(choosing.linkKbps()).toBeUndefined();
   });
 
   it("does not count a chunk the browser says came from its cache, however long it took", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     scene.cachedUrls.add("/c/3.m4s");
     expect(load(choosing, 3, { bytes: 6_400_000, loadMs: 2000 })).toBe(false);
     expect(load(choosing, 2, { bytes: 3_200_000, loadMs: 2000 })).toBe(true);
   });
 
   it("obeys a quality hls.js forces until a chunk of it loads, and its echo of a choice changes nothing", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.setLevel(choosing.firstLevel()); // the echo
     expect(choosing.forcedLevel()).toBe(-1);
     choosing.setLevel(1); // a switch down after a load error
@@ -316,7 +316,7 @@ describe("choosing a chunked playback's quality (D265)", () => {
 describe("a quality this device cannot play (D266)", () => {
   /** A video asked to play at positionSeconds, its picture loading at level 3 on a fast link. */
   function standingAt(positionSeconds: number): ReturnType<typeof choosingFrom> {
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     chosen.hls.loadLevel = 3;
     chosen.hls.media = videoAt(positionSeconds, { isPaused: false, readyState: 1 });
     chosen.choosing.firstLevel();
@@ -493,7 +493,7 @@ describe("a quality this device cannot play (D266)", () => {
 
 describe("the server's ceiling (D286 §5)", () => {
   it("keeps every choice at or under it, the step-up too, until it is lifted", () => {
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     load(choosing, 3, { bytes: 6_000_000, loadMs: 1000 });
     expect(choosing.nextLevel()).toBe(3);
     choosing.obeyServer(1400); // 480p's 1296 with its sound
@@ -512,7 +512,7 @@ describe("the server's ceiling (D286 §5)", () => {
 
 describe("choosing while voice is live (D262 §2, D265 §6, §7)", () => {
   it("paces each download a quarter above its quality, and only while voice is live", () => {
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     hls.loadLevel = 2;
     expect(choosing.paceKbps()).toBeUndefined();
     scene.isVoiceLive = true;
@@ -520,7 +520,7 @@ describe("choosing while voice is live (D262 §2, D265 §6, §7)", () => {
   });
 
   it("caps the film at half the link measured before voice, which its paced chunks do not lower", () => {
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     loadAt(choosing, 1, { mbps: 3 });
     scene.isVoiceLive = true;
     expect(choosing.nextLevel()).toBe(1); // 1.5 Mb/s carries 480p
@@ -534,7 +534,7 @@ describe("choosing while voice is live (D262 §2, D265 §6, §7)", () => {
 describe("a player in a Watch Together group keeping the film's own picture (D286 §2)", () => {
   /** choosingFrom, its top quality named as the film's own picture, as the master lists it. */
   function withOwnPicture(): ReturnType<typeof choosingFrom> {
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     const named = levels.map((level, index) =>
       index === levels.length - 1 ? { ...level, uri: "https://s/c/t/picture/stream.m3u8" } : level,
     );
@@ -573,7 +573,7 @@ describe("a player in a Watch Together group keeping the film's own picture (D28
 
 describe("a group's jump, which a device on an encoded quality starts on the common one (D286 §3)", () => {
   it("loads the common quality for its while after the jump, then chooses as it would", () => {
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     const tall = levels.map((level, index) => ({ ...level, height: [432, 540, 720, 1080][index] }));
     Object.defineProperty(hls, "levels", { value: tall });
     loadAt(choosing, 0, { mbps: 1, seconds: 4 });
@@ -600,7 +600,7 @@ describe("the bitrate controller inside hls.js (D265 §1)", () => {
 
   it("is what hls.js asks for its levels, and counts a chunk in its estimate only when it measures the link", () => {
     const abr = orpheumAbr({
-      startAtBps: 0,
+      startBitRateKbps: 0,
       monotonicMs: () => scene.nowMs,
       isVoiceLive: () => false,
       fromCache: () => undefined,
@@ -637,7 +637,7 @@ describe("the bitrate controller inside hls.js (D265 §1)", () => {
 describe("a chunk on its way while the video plays (D265 §3, D323)", () => {
   it("is given up by choosing alone, never by hls.js's own check, which took a chunk being made for a stalled one", () => {
     const abr = orpheumAbr({
-      startAtBps: 0,
+      startBitRateKbps: 0,
       monotonicMs: () => scene.nowMs,
       isVoiceLive: () => false,
       fromCache: () => undefined,
@@ -686,7 +686,7 @@ function atAHole(): {
   readonly hole: ErrorData;
 } {
   const abr = orpheumAbr({
-    startAtBps: 0,
+    startBitRateKbps: 0,
     monotonicMs: () => scene.nowMs,
     isVoiceLive: () => false,
     fromCache: () => undefined,

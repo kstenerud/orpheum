@@ -22,7 +22,7 @@ describe("a decoding error a rebuild did not mend (D266; the owner's TCL TV, 202
   } {
     const unplayable: unknown[] = [];
     const abr = orpheumAbr({
-      startAtBps: 0,
+      startBitRateKbps: 0,
       monotonicMs: () => scene.nowMs,
       isVoiceLive: () => false,
       fromCache: () => undefined,
@@ -90,7 +90,7 @@ describe("a chunk of the film's own picture the core cannot make (D500 §2)", ()
   it("gives the copy up as the device's to play no more, the page reopening at the twin", () => {
     const unplayable: unknown[] = [];
     const abr = orpheumAbr({
-      startAtBps: 0,
+      startBitRateKbps: 0,
       monotonicMs: () => scene.nowMs,
       isVoiceLive: () => false,
       fromCache: () => undefined,

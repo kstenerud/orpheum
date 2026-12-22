@@ -71,7 +71,7 @@ describe("a busy page measures nothing of the link (D382 §3)", () => {
   });
 
   it("takes no sample of a loaded chunk whose arrival a long task overlapped", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);

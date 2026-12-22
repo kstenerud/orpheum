@@ -44,12 +44,12 @@ const levels = [
 
 describe("where a playback starts (D247 §6, D260 §3)", () => {
   it("is the highest quality within the speed it was offered, by its peak", () => {
-    expect(startingLevel(levels, 2_000_000)).toBe(1);
-    expect(startingLevel(levels, 40_000_000)).toBe(3);
+    expect(startingLevel(levels, 2_000)).toBe(1);
+    expect(startingLevel(levels, 40_000)).toBe(3);
   });
 
   it("is the lowest when even it is beyond the speed", () => {
-    expect(startingLevel(levels, 500_000)).toBe(0);
+    expect(startingLevel(levels, 500)).toBe(0);
   });
 });
 

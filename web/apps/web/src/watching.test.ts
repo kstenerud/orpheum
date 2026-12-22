@@ -40,7 +40,7 @@ const playableFormats = testServices().playableFormats();
 function decided(mediaToken: string, isCut = true, fileBitRateKbps?: number): Answer {
   const onLadder = {
     url: `/api/v1/bytes/media/chunks/${mediaToken}/master.m3u8`,
-    startAtBps: 4_000_000,
+    startBitRateKbps: 4_000,
     qualityKbps: 2400,
     height: 1080,
     isBelowTheLowest: false,
@@ -436,7 +436,7 @@ describe("the film being watched (D258)", () => {
     expect(preloads.started).toEqual([]);
     const decision = await watching.decide(7, playableFormats);
     expect(decision.mediaToken).toBe("a");
-    expect(decision.onLadder?.startAtBps).toBe(4_000_000);
+    expect(decision.onLadder?.startBitRateKbps).toBe(4_000);
     expect(await settled(heard)).toEqual(["POST /playback"]);
     // On HTTP the browser keeps what the preload loaded for the Play page, so it preloads (D260 §3).
     watching.warmUp(9, playableFormats, { isOverWebrtc: () => false });
@@ -523,7 +523,7 @@ describe("the film being watched (D258)", () => {
     preloads.settledAtBitsPerSecond = 1_896_000;
     preloads.steps = "level 4; frag 4/0 loaded; level 1";
     const decision = await watching.decide(7, playableFormats);
-    expect(decision.onLadder?.startAtBps).toBe(1_896_000);
+    expect(decision.onLadder?.startBitRateKbps).toBe(1_896);
     expect(preloads.started[0]?.isStopped).toBe(true);
     // Its steps go with the playback's startup report (the owner's test, 2026-10-18).
     expect(decisionTimesOf(decision.mediaToken)?.preloadSteps).toBe(
@@ -558,7 +558,7 @@ describe("the film being watched (D258)", () => {
     const decision = await watching.decide(7, playableFormats);
     window.localStorage.removeItem(shouldStartOnFilmsPictureKey);
     expect(preloads.started).toEqual([]);
-    expect(decision.onLadder?.startAtBps).toBe(Number.MAX_SAFE_INTEGER);
+    expect(decision.onLadder?.startBitRateKbps).toBe(Number.MAX_SAFE_INTEGER);
   });
 
   it("stops the preload when another film is chosen, and starts none for a film not on its ladder", async () => {
@@ -612,7 +612,7 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
     const decision = await watching.decide(8, playableFormats);
     expect(decision.mediaToken).toBe("b");
     // Its decision alone, nothing preloaded: the start is the server's (D381).
-    expect(decision.onLadder?.startAtBps).toBe(4_000_000);
+    expect(decision.onLadder?.startBitRateKbps).toBe(4_000);
     // Only now are the film played's playbacks let go of.
     expect((await settled(heard)).slice(3)).toEqual(["DELETE /playback/a", "DELETE /playback/c"]);
   });

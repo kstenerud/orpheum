@@ -3,6 +3,7 @@
 package nodeproto
 
 import (
+	"encoding/json"
 	"log/slog"
 	"slices"
 	"strconv"
@@ -18,7 +19,7 @@ import (
 func TestLogLine_ReadsAtTheCoreWithEachValuesKind(t *testing.T) {
 	t.Parallel()
 	loggedAt := time.Date(2026, 11, 19, 12, 0, 0, 5, time.UTC)
-	sent := LogLine{Time: loggedAt, Level: int(slog.LevelWarn), Message: "a step", Fields: []LogField{
+	sent := LogLine{LoggedAtMs: loggedAt.UnixMilli(), Level: int(slog.LevelWarn), Message: "a step", Fields: []LogField{
 		{Key: "count", Kind: LogValueInt, Value: "-3"},
 		{Key: "bytes", Kind: LogValueUint, Value: "9223372036854775808"},
 		{Key: "ratio", Kind: LogValueFloat, Value: "0.25"},
@@ -34,8 +35,9 @@ func TestLogLine_ReadsAtTheCoreWithEachValuesKind(t *testing.T) {
 		slog.StringValue("x"),
 	}
 	read := sent.Line()
-	if !read.Time.Equal(loggedAt) || read.Level != slog.LevelWarn || read.Message != "a step" ||
-		len(read.Fields) != len(want) {
+	// A line's own time is to the millisecond (D784 §6); a time field keeps its nanoseconds.
+	if !read.Time.Equal(loggedAt.Truncate(time.Millisecond)) || read.Level != slog.LevelWarn ||
+		read.Message != "a step" || len(read.Fields) != len(want) {
 		t.Fatalf("read %+v; want the warning a step with %d fields", read, len(want))
 	}
 	for index, field := range read.Fields {
@@ -63,7 +65,8 @@ func TestRecentLog_AnAddedLineReadsBackAsItWasLogged(t *testing.T) {
 	var log RecentLog
 	log.Add(line)
 	read := log.SlogLines()
-	if len(read) != 1 || !read[0].Time.Equal(loggedAt) || read[0].Level != slog.LevelDebug ||
+	// A line's own time is to the millisecond (D784 §6); a time field keeps its nanoseconds.
+	if len(read) != 1 || !read[0].Time.Equal(loggedAt.Truncate(time.Millisecond)) || read[0].Level != slog.LevelDebug ||
 		read[0].Message != "a detail" || len(read[0].Fields) != len(logged) {
 		t.Fatalf("read %+v; want the one debug line with %d fields", read, len(logged))
 	}
@@ -74,5 +77,28 @@ func TestRecentLog_AnAddedLineReadsBackAsItWasLogged(t *testing.T) {
 			t.Errorf("field %s read %s %q; want %s %q", field.Key, field.Value.Kind(), field.Value.String(),
 				want[index].Kind(), want[index].String())
 		}
+	}
+}
+
+// A line a relay, a discovery or a kept report wrote before this protocol reads its time under its
+// older name, time, once, and a line written now carries only loggedAtMs (D783 §7, D784 §6).
+func TestLogLine_ALineWrittenUnderItsOlderTimeStillReads(t *testing.T) {
+	t.Parallel()
+	var older LogLine
+	if err := json.Unmarshal([]byte(`{"time":"2026-11-19T12:00:00.25Z","level":0,"message":"a step"}`),
+		&older); err != nil {
+		t.Fatalf("read an older line: %v", err)
+	}
+	if want := time.Date(2026, 11, 19, 12, 0, 0, 250_000_000, time.UTC); !older.Line().Time.Equal(want) {
+		t.Errorf("older line read logged at %v, want %v", older.Line().Time, want)
+	}
+	var log RecentLog
+	log.Add(slogx.Line{Time: time.UnixMilli(1_700_000_000_250), Message: "a step"})
+	written, err := json.Marshal(log.Lines[0])
+	if err != nil {
+		t.Fatalf("write a line: %v", err)
+	}
+	if want := `{"loggedAtMs":1700000000250,"level":0,"message":"a step"}`; string(written) != want {
+		t.Errorf("a line is written %s, want %s", written, want)
 	}
 }

@@ -107,7 +107,7 @@ func (raw rawOutput) toProbe() (nodeproto.Probe, error) {
 		Format: nodeproto.ProbeFormat{
 			FormatNames:    make([]string, 0, len(names)),
 			DurationMs:     parseSecondsAsMs(raw.Format.Duration),
-			BitRateBps:     parseNonNegativeInt(raw.Format.BitRate),
+			BitRateKbps:    parseNonNegativeInt(raw.Format.BitRate) / 1000,
 			ContainerTitle: tagValue(raw.Format.Tags, "title"),
 			RecordedAtMs:   raw.recordedAtMs(),
 		},
@@ -220,7 +220,7 @@ func (stream rawStream) toProbeStream() nodeproto.ProbeStream {
 		ContainerTitle:    tagValue(stream.Tags, "title"),
 		Disposition:       dispositionFlagsSet(stream.Disposition),
 		DurationMs:        streamDurationMs(stream),
-		BitRateBps:        parseNonNegativeInt(stream.BitRate),
+		BitRateKbps:       parseNonNegativeInt(stream.BitRate) / 1000,
 	}
 	switch stream.CodecType {
 	case videoKind:

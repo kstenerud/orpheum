@@ -31,7 +31,7 @@ function videoHolding(
 
 /** A playback at the top quality on a fast link, its video as given, standing still from 0. */
 function standingAtTheTop(video: ChosenVideo): ReturnType<typeof choosingFrom> {
-  const chosen = choosingFrom(40_000_000);
+  const chosen = choosingFrom(40_000);
   chosen.hls.loadLevel = 3;
   chosen.hls.media = video;
   chosen.choosing.firstLevel();

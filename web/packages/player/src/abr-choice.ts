@@ -111,10 +111,10 @@ export const measuresFromBytesAtLeast: number = 128 * 1024;
  */
 const pacedCountsAtMostShare = 0.9;
 
-/** The highest quality within startAtBps by its BANDWIDTH, or the lowest (D247 §6, D260 §3). */
-export function startingLevel(levels: readonly ChoiceLevel[], startAtBps: number): number {
+/** The highest quality within startBitRateKbps, in kbit/s, by its BANDWIDTH, or the lowest (D247 §6, D260 §3). */
+export function startingLevel(levels: readonly ChoiceLevel[], startBitRateKbps: number): number {
   return Math.max(
-    levels.findLastIndex((level) => level.bitrate <= startAtBps),
+    levels.findLastIndex((level) => level.bitrate <= startBitRateKbps * 1000),
     0,
   );
 }
@@ -123,19 +123,19 @@ export function startingLevel(levels: readonly ChoiceLevel[], startAtBps: number
  * Where a playback's ceiling starts, and why where it is not the start it was offered: where the link
  * its device remembers, rememberedKbps, carries it, by the rule every later choice plays by, nothing
  * loaded ahead yet, so the first chunk is of the quality it plays and no switch lands as playback
- * begins (D381); else, with none to start by, within startAtBps (D257 §2, D260 §3).
+ * begins (D381); else, with none to start by, within startBitRateKbps (D257 §2, D260 §3).
  */
 export function startingCeiling(
   levels: readonly ChoiceLevel[],
   start: {
-    readonly startAtBps: number;
+    readonly startBitRateKbps: number;
     readonly rememberedKbps: number | undefined;
     readonly shareForQuality: number | undefined;
   },
 ): { readonly level: number; readonly why: string | undefined } {
   const { rememberedKbps } = start;
   if (rememberedKbps === undefined) {
-    return { level: startingLevel(levels, start.startAtBps), why: undefined };
+    return { level: startingLevel(levels, start.startBitRateKbps), why: undefined };
   }
   const level = steadyLevel({
     levels,

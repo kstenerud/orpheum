@@ -38,27 +38,27 @@ function climb(chosen: ReturnType<typeof choosingFrom>, level: number): void {
 describe("the device's data cap (D488)", () => {
   it("starts under it: the first chunk is of the highest quality whose rate, its sound's with it, is within it", () => {
     scene.dataCapKbps = 1400; // 480p's 1296 with its sound
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     expect(choosing.firstLevel()).toBe(1);
     expect(choosing.topLevel()).toBe(1);
   });
 
   it("is the lowest quality where it is under every one", () => {
     scene.dataCapKbps = 100;
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     expect(choosing.firstLevel()).toBe(0);
   });
 
   it("never lets the step-up past it, however fast the link", () => {
     scene.dataCapKbps = 1400;
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     pastStarting(chosen, 1, 40);
     climb(chosen, 1);
     expect(chosen.choosing.nextLevel()).toBe(1);
   });
 
   it("takes the next chunk down when it is chosen mid-film, and climbs back by the step-up once lifted", () => {
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     pastStarting(chosen, 3, 40);
     expect(chosen.choosing.nextLevel()).toBe(3);
     scene.dataCapKbps = 600; // 360p's 496 with its sound, as on moving to mobile data
@@ -73,11 +73,11 @@ describe("the device's data cap (D488)", () => {
   });
 
   it("plays the film's own picture as one more rung: under a cap at or above its rate, never one below (D491)", () => {
-    const uncapped = choosingFrom(40_000_000);
+    const uncapped = choosingFrom(40_000);
     uncapped.hls.levels = withOwnPictureLow;
     expect(underDataCap(withOwnPictureLow, 1, undefined)).toBe(1);
     scene.dataCapKbps = 900; // the own picture's 900, its sound's with it, is within it
-    const capped = choosingFrom(40_000_000);
+    const capped = choosingFrom(40_000);
     capped.hls.levels = withOwnPictureLow;
     expect(capped.choosing.firstLevel()).toBe(1);
     expect(capped.choosing.topLevel()).toBe(1);

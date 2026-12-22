@@ -347,7 +347,7 @@ describe("hls.js at a chunk the core cannot make", () => {
    */
   function told(code: number, frag: Fragment = chunk(1100, 2)): ErrorData {
     const abr = orpheumAbr({
-      startAtBps: 0,
+      startBitRateKbps: 0,
       monotonicMs: () => 0,
       isVoiceLive: () => false,
       fromCache: () => undefined,

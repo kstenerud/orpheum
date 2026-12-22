@@ -56,10 +56,10 @@ func (service *Service) onDevice(
 	}
 	started := Started{
 		SoundOffsetMs: device.soundOffsetMs, DataCapKbps: capKbps,
-		FileBitRateKbps: probe.Format.BitRateBps / 1000, SoundRangeMode: soundRangeMode,
+		FileBitRateKbps: probe.Format.BitRateKbps, SoundRangeMode: soundRangeMode,
 	}
 	request.PreferredDelivery = deliveryUnderCap(request.PreferredDelivery, started.DataCapKbps,
-		probe.Format.BitRateBps/1000)
+		probe.Format.BitRateKbps)
 	isOwnPictureUnplayable, err := service.isOwnPictureUnplayable(ctx, *request, fileID)
 	if err != nil {
 		return Started{}, false, err

@@ -287,7 +287,7 @@ describe("play state", () => {
   it("starts on the ladder its decision names, and says the quality follows the connection (D260)", async () => {
     const onLadder = {
       url: "/api/v1/bytes/media/chunks/remembered/master.m3u8",
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       qualityKbps: 1200,
       height: 480,
       isBelowTheLowest: false,

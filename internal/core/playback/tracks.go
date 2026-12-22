@@ -109,7 +109,7 @@ func (service *Service) tracksOf(
 			tracks.Pictures[0].Sounds = withOwnSounds(tracks.Sounds, offered.TopSounds, probe)
 		}
 	default:
-		tracks.Pictures = []PictureTrack{originalPicture(tracks.FilePicture, probe.Format.BitRateBps/1000)}
+		tracks.Pictures = []PictureTrack{originalPicture(tracks.FilePicture, probe.Format.BitRateKbps)}
 		for _, sound := range tracks.FileSounds {
 			own := chunks.Stream{Kind: nodeproto.StreamSoundCopied, AudioTrackIndex: sound.AudioTrackIndex}
 			tracks.Sounds = append(tracks.Sounds, SoundTrack{
@@ -179,7 +179,7 @@ func withOwnSounds(sounds []SoundTrack, top []chunks.OfferedSound, probe nodepro
 			stream := streams[sound.AudioTrackIndex]
 			sound = SoundTrack{
 				AudioTrackIndex: sound.AudioTrackIndex, Codec: stream.Codec, ChannelCount: stream.Audio.ChannelCount,
-				Kbps: stream.BitRateBps / 1000, IsOriginal: true,
+				Kbps: stream.BitRateKbps, IsOriginal: true,
 			}
 		}
 		sound.Stream, sound.Levelling, sound.CarriedGainDB = played.Stream.Name(), played.Level.Levelling,

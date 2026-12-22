@@ -61,7 +61,7 @@ function onItsLadder(fileId: number): ReturnType<typeof directDecision> {
     mediaToken: `film-${String(fileId)}`,
     onLadder: {
       url: `/api/v1/bytes/media/chunks/film-${String(fileId)}/master.m3u8`,
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       qualityKbps: 1200,
       height: 480,
       isBelowTheLowest: false,
@@ -112,7 +112,7 @@ function playedAsItIsWithTwoSounds(fileId: number): ReturnType<typeof directDeci
 
 const lowerQuality = {
   url: "/api/v1/bytes/media/chunks/film-5/master.m3u8",
-  startAtBps: 1_242_000,
+  startBitRateKbps: 1_242,
   qualityKbps: 700,
   height: 432,
   isBelowTheLowest: false,

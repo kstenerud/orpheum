@@ -709,12 +709,12 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
    * lands as playback begins (D381); else the start it was given (D257 §2, D260 §3).
    */
   #startingCeiling(): number {
-    const { shouldStartByRememberedLink, rememberedLink, startAtBps, shareForQuality } =
+    const { shouldStartByRememberedLink, rememberedLink, startBitRateKbps, shareForQuality } =
       this.#options;
     // A start its node's speed held starts within it (start-quality-by-node-speed.md §2).
     const isByLink = shouldStartByRememberedLink === true && !this.#jump.isHeld();
     const started = startingCeiling(this.#hls.levels, {
-      startAtBps,
+      startBitRateKbps,
       rememberedKbps: isByLink ? rememberedLink?.kbps : undefined,
       shareForQuality,
     });

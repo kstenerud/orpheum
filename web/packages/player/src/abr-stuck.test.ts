@@ -16,7 +16,7 @@ useScene({ beforeEach, afterEach, vi });
 // 2026-10-29; VQ125).
 describe("a chunk stuck on its way", () => {
   it("asks again for a chunk stuck after some of it came, at any quality, each time in a row after twice the wait, until the link comes back", () => {
-    const { choosing, givenUp } = choosingFrom(40_000_000);
+    const { choosing, givenUp } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(0); // the lowest, which no slowness gives up
     let loading = chunk;
@@ -69,7 +69,7 @@ describe("a chunk stuck on its way", () => {
   });
 
   it("leaves a chunk not yet answered to hls.js's own wait, the core perhaps holding it as it makes it", () => {
-    const { choosing, givenUp } = choosingFrom(40_000_000);
+    const { choosing, givenUp } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(0);
     choosing.loading(chunk);
@@ -86,7 +86,7 @@ describe("a chunk stuck on its way", () => {
       true,
       false,
     ]);
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(2);
     choosing.loading(chunk);

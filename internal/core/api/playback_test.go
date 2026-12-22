@@ -120,7 +120,7 @@ func (fake *fakeNodeBytes) Do(
 // it is, and an MKV with TrueHD it does not.
 func (harness testHarness) shelveFilms(t *testing.T) {
 	t.Helper()
-	mp4 := `{"format":{"formatNames":["mov","mp4","m4a"],"bitRateBps":2400000},"streams":[` +
+	mp4 := `{"format":{"formatNames":["mov","mp4","m4a"],"bitRateKbps":2400},"streams":[` +
 		`{"kind":"video","codec":"h264","codecProfile":"High","video":{"pixelFormat":"yuv420p"}},` +
 		`{"kind":"audio","codec":"aac","codecProfile":"LC","audio":{"channelCount":2}}]}`
 	// Film 2 has a length, so a player that cannot play it as it is plays it from its ladder cut on time

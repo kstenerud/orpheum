@@ -31,7 +31,7 @@ function castHeld(isHeld: boolean): {
             resumePositionMs: 0,
             onLadder: {
               url: "/chunks/7-1/master.m3u8",
-              startAtBps: 1_896_000,
+              startBitRateKbps: 1_896,
               isStartHeldByNodeSpeed: isHeld,
             },
           }),

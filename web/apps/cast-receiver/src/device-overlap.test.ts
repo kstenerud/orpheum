@@ -15,7 +15,7 @@ const decision = {
   notDirectReasons: [],
   mediaToken: "7-1",
   resumePositionMs: 0,
-  onLadder: { url: "/chunks/7-1/master.m3u8", startAtBps: 1_896_000 },
+  onLadder: { url: "/chunks/7-1/master.m3u8", startBitRateKbps: 1_896 },
 };
 
 /** The receive message handing cast castId of file 7. */

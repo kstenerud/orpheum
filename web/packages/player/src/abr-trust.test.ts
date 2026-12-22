@@ -50,7 +50,7 @@ const fireTvSamples = [
 
 describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
   it("a low first sample does not hold the playback low once its next chunks arrive fast", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     expect(choosing.firstLevel()).toBe(3);
     loadAt(choosing, 3, { mbps: 1, seconds: 2 }); // the owner's 1008 kb/s, on a 12 Mb/s path (staging, 2026-10-26)
     expect(choosing.nextLevel()).toBe(0); // the next chunk follows the estimate as it stands
@@ -65,7 +65,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
 
   it("starts its estimate from the link its device remembers: one bad first sample does not choose the lowest (P2)", () => {
     const remembered = { kbps: 17_000, logSpread: 0.3, countsAsSamples: 2 };
-    const { choosing } = choosingFrom(40_000_000, undefined, { rememberedLink: remembered });
+    const { choosing } = choosingFrom(40_000, undefined, { rememberedLink: remembered });
     expect(choosing.firstLevel()).toBe(3);
     loadAt(choosing, 3, { mbps: 1, seconds: 2 });
     expect(choosing.nextLevel()).toBe(3); // near 12.6 Mb/s, where alone it read 1
@@ -77,7 +77,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
   });
 
   it("a chunk given up while starting lowers the ceiling", () => {
-    const { choosing, givenUp } = choosingFrom(40_000_000);
+    const { choosing, givenUp } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);
@@ -95,7 +95,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
     // A Fire TV's Aegis: picture chunks at 14–18 Mb/s, then one that delivered a few kilobytes and
     // nothing more, counted as a speed of 14 kb/s; the estimate read 69 kb/s and the TV played its
     // lowest quality for 75 s (staging, 2026-10-28; bandwidth-sampling-2026-10-29.md §1.1).
-    const { hls, choosing, givenUp } = choosingFrom(40_000_000);
+    const { hls, choosing, givenUp } = choosingFrom(40_000);
     hls.levels = aegis;
     expect(choosing.firstLevel()).toBe(3);
     for (const mbps of [14, 18, 15, 16]) {
@@ -126,7 +126,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
   it("a chunk given up stuck while the link is unmeasured lowers the ceiling a quality each time, down to the lowest (D506 §2)", () => {
     // Staging at 300 kb/s: the film's first chunk at its offered quality never came past its first
     // bytes, given up every 6 s and asked again at the same quality, the link never measured.
-    const { choosing, givenUp } = choosingFrom(4_600_000);
+    const { choosing, givenUp } = choosingFrom(4_600);
     expect(choosing.firstLevel()).toBe(2);
     /** A chunk of level asked for, 5000 bytes of it come at once, then none: given up as stuck. */
     const stuckAt = (level: number): void => {
@@ -151,7 +151,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
   });
 
   it("a stall while starting lowers the ceiling to what the estimate chooses", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     loadAt(choosing, 3, { mbps: 1, seconds: 2 });
     choosing.stalled();
@@ -166,7 +166,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
   });
 
   it("ends once its samples settle the ceiling and 20 s played, the ceiling no higher than the start (P5)", () => {
-    const { hls, choosing } = choosingFrom(4_600_000); // offered 720p
+    const { hls, choosing } = choosingFrom(4_600); // offered 720p
     expect(choosing.firstLevel()).toBe(2);
     loadAt(choosing, 2, { mbps: 20 });
     hls.media = videoAt(0, { isPaused: false, readyState: 4 });
@@ -184,7 +184,7 @@ describe("a playback's first seconds, which latch nothing (D352 §1)", () => {
   });
 
   it("reports its estimate as the link's speed, remembered for the device's next start's prior, never a bound of it", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     loadAt(choosing, 3, { mbps: 10 });
     expect(choosing.linkKbps()).toBeUndefined(); // never a lone first sample
     loadAt(choosing, 3, { mbps: 8 });
@@ -197,8 +197,8 @@ describe("the link the start gate reckons a next chunk's load over (bandwidth-sa
   const fresh17 = { kbps: 17_000, logSpread: 0.3, countsAsSamples: 2 };
 
   it("is the remembered link's bound before any chunk, and none with nothing remembered and nothing measured", () => {
-    expect(choosingFrom(40_000_000).choosing.nextChunkLink()).toBeUndefined();
-    const { choosing } = choosingFrom(40_000_000, undefined, { rememberedLink: fresh17 });
+    expect(choosingFrom(40_000).choosing.nextChunkLink()).toBeUndefined();
+    const { choosing } = choosingFrom(40_000, undefined, { rememberedLink: fresh17 });
     const link = choosing.nextChunkLink();
     expect(link?.from).toBe("remembered");
     // 17 Mb/s, 1.28 spreads of 0.3 below, the next chunk's luck with it: about 10.6 Mb/s.
@@ -209,7 +209,7 @@ describe("the link the start gate reckons a next chunk's load over (bandwidth-sa
   it("keeps a fresh remembered 17 Mb/s through one slow sample of two: the 753 kb/s start (failure 2)", () => {
     // Ten minutes after the film before measured 17 Mb/s, a start waited 10 s on a "confident"
     // 753 kb/s from its first two samples (staging, 2026-10-28; bandwidth-sampling §1.2).
-    const { choosing } = choosingFrom(40_000_000, undefined, { rememberedLink: fresh17 });
+    const { choosing } = choosingFrom(40_000, undefined, { rememberedLink: fresh17 });
     loadAt(choosing, 3, { mbps: 17 });
     loadAt(choosing, 3, { mbps: 0.3, seconds: 4 });
     const link = choosing.nextChunkLink();
@@ -219,7 +219,7 @@ describe("the link the start gate reckons a next chunk's load over (bandwidth-sa
   });
 
   it("still waits on a link that really is slow: two samples at 753 kb/s outvote the remembered link", () => {
-    const { choosing } = choosingFrom(40_000_000, undefined, { rememberedLink: fresh17 });
+    const { choosing } = choosingFrom(40_000, undefined, { rememberedLink: fresh17 });
     loadAt(choosing, 3, { mbps: 0.753, seconds: 2 });
     loadAt(choosing, 3, { mbps: 0.753, seconds: 2 });
     const link = choosing.nextChunkLink();
@@ -230,7 +230,7 @@ describe("the link the start gate reckons a next chunk's load over (bandwidth-sa
   it("reads a Fire TV's fast first chunk against its remembered link, never alone: 28.4 Mb/s on a 9.6 Mb/s link", () => {
     // Staging, 2026-10-28, device 60: its first chunk of picture at 28384 kb/s started it with 1 s
     // loaded, and its next took 2.6 s at 9.6 Mb/s.
-    const { hls, choosing } = choosingFrom(40_000_000, undefined, {
+    const { hls, choosing } = choosingFrom(40_000, undefined, {
       rememberedLink: { kbps: 9636, countsAsSamples: 2 },
     });
     hls.mainForwardBufferInfo = { len: 1.07 };
@@ -242,7 +242,7 @@ describe("the link the start gate reckons a next chunk's load over (bandwidth-sa
 describe("the step-up (D352 §2)", () => {
   /** A playback on the lowest quality, 20 s loaded ahead, past its starting at each speed. */
   function onTheLowest(...mbps: number[]): ReturnType<typeof choosingFrom> {
-    const chosen = choosingFrom(1_000_000);
+    const chosen = choosingFrom(1_000);
     chosen.hls.mainForwardBufferInfo = { len: stepUpBufferMs / 1000 };
     chosen.hls.currentLevel = 0;
     pastStarting(chosen, 0, ...mbps);
@@ -271,7 +271,7 @@ describe("the step-up (D352 §2)", () => {
   });
 
   it("takes the ladder's top for the top it may load, never a ceiling of the moment (forward-buffer-2026-10-29.md P1)", () => {
-    const { choosing } = choosingFrom(1_000_000);
+    const { choosing } = choosingFrom(1_000);
     expect(choosing.firstLevel()).toBe(0); // its ceiling, from the start offered
     expect(choosing.topLevel()).toBe(3);
   });
@@ -291,7 +291,7 @@ describe("the step-up (D352 §2)", () => {
 
 describe("a playback with plenty loaded ahead, which holds its quality (the owner, 2026-10-28)", () => {
   it("keeps its quality at starting's end with 37.3 s loaded, and decides once less is loaded", () => {
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     hls.levels = aegis;
     expect(choosing.firstLevel()).toBe(3);
     hls.mainForwardBufferInfo = { len: 37.3 };
@@ -317,7 +317,7 @@ describe("a playback with plenty loaded ahead, which holds its quality (the owne
     // The Fire TV's five samples cut its ceiling from the top to the second lowest: the divisor of
     // one plus its largest error read 1.3 Mb/s (staging, Aegis, 2026-10-28). A top of 6 Mb/s, above
     // what 70% of that divisor's reading carries over this estimate, 5.1, and within its bound's 6.6.
-    const { hls, choosing } = choosingFrom(40_000_000);
+    const { hls, choosing } = choosingFrom(40_000);
     hls.levels = [...aegis.slice(0, 3), { bitrate: 30_000_000, averageBitrate: 6_000_000 }];
     expect(choosing.firstLevel()).toBe(3);
     hls.mainForwardBufferInfo = { len: 10 };
@@ -332,7 +332,7 @@ describe("a playback with plenty loaded ahead, which holds its quality (the owne
   });
 
   it("holds the quality loading against a slow link while the hold is loaded, and says so once", () => {
-    const chosen = choosingFrom(40_000_000);
+    const chosen = choosingFrom(40_000);
     const { hls, choosing } = chosen;
     pastStarting(chosen, 3, 20);
     expect(choosing.nextLevel()).toBe(3);
@@ -357,7 +357,7 @@ describe("a playback with plenty loaded ahead, which holds its quality (the owne
 
 describe("a playback that swings (D352 §3)", () => {
   it("a climb that falls back within twice its hold raises the level, and the next climb waits twice as long, one quality", () => {
-    const chosen = choosingFrom(1_000_000);
+    const chosen = choosingFrom(1_000);
     const { hls, choosing } = chosen;
     hls.mainForwardBufferInfo = { len: stepUpBufferMs / 1000 };
     hls.currentLevel = 0;
@@ -387,7 +387,7 @@ describe("a playback that swings (D352 §3)", () => {
   });
 
   it("does not count a step down long after its climb", () => {
-    const chosen = choosingFrom(1_000_000);
+    const chosen = choosingFrom(1_000);
     const { hls, choosing } = chosen;
     hls.mainForwardBufferInfo = { len: stepUpBufferMs / 1000 };
     hls.currentLevel = 0;
@@ -406,7 +406,7 @@ describe("a playback that swings (D352 §3)", () => {
 
 describe("a link that flakes (D352 §4)", () => {
   it("a second drop within ten minutes raises the level", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     loadAt(choosing, 3, { mbps: 20 });
     choosing.stalled();
     expect(choosing.steadiness()).toBe(0);
@@ -417,7 +417,7 @@ describe("a link that flakes (D352 §4)", () => {
   });
 
   it("relaxes as its looks find ten minutes with no swing and no drop", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     loadAt(choosing, 3, { mbps: 20 });
     choosing.stalled();
     choosing.stalled();
@@ -428,7 +428,7 @@ describe("a link that flakes (D352 §4)", () => {
   });
 
   it("starts at the level its device last ended at, told as it starts and at each change (D352 Q2)", () => {
-    const { choosing } = choosingFrom(40_000_000, undefined, 2);
+    const { choosing } = choosingFrom(40_000, undefined, 2);
     expect(choosing.steadiness()).toBe(2);
     expect(scene.steadinessNoted).toEqual([2]);
     loadAt(choosing, 3, { mbps: 20 });
@@ -441,8 +441,8 @@ describe("a link that flakes (D352 §4)", () => {
 
   it("counts each Watch Together player's drops as its own, the film's own picture kept or not (Q4)", () => {
     scene.isInAGroup = true;
-    const flaky = choosingFrom(40_000_000);
-    const steady = choosingFrom(40_000_000);
+    const flaky = choosingFrom(40_000);
+    const steady = choosingFrom(40_000);
     loadAt(flaky.choosing, 3, { mbps: 20 });
     loadAt(steady.choosing, 3, { mbps: 20 });
     flaky.choosing.stalled();

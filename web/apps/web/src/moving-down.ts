@@ -15,7 +15,7 @@ export type { LadderOffer } from "@orpheum/sdk/moving-down";
  * (bandwidth-sampling-2026-10-29.md P2).
  */
 export function startOn(
-  offer: Pick<LadderOffer, "startAtBps" | "linkSharePercent" | "steadiness"> & {
+  offer: Pick<LadderOffer, "startBitRateKbps" | "linkSharePercent" | "steadiness"> & {
     readonly rememberedLinkKbps?: number | undefined;
     readonly rememberedLinkSpread?: number | undefined;
     readonly rememberedLinkSamples?: number | undefined;
@@ -29,7 +29,7 @@ export function startOn(
   },
   positionMs: number,
 ): {
-  readonly startAtBps: number;
+  readonly startBitRateKbps: number;
   readonly linkSharePercent: number;
   readonly startPositionSeconds: number;
   readonly startSteadiness: number;
@@ -46,7 +46,7 @@ export function startOn(
     ...(offer.shouldStartByRememberedLink === true && offer.isStartHeldByNodeSpeed === true
       ? { isStartHeldByNodeSpeed: true }
       : {}),
-    startAtBps: offer.startAtBps,
+    startBitRateKbps: offer.startBitRateKbps,
     linkSharePercent: offer.linkSharePercent,
     startPositionSeconds: positionMs / 1000,
     startSteadiness: offer.steadiness,

@@ -167,14 +167,14 @@ func everyFactProbe() nodeproto.Probe {
 	return nodeproto.Probe{
 		Version: nodeproto.ProbeVersion,
 		Format: nodeproto.ProbeFormat{
-			FormatNames: []string{"mov", "mp4"}, DurationMs: 5_400_000, BitRateBps: 4_000_000, ContainerTitle: "a",
+			FormatNames: []string{"mov", "mp4"}, DurationMs: 5_400_000, BitRateKbps: 4_000, ContainerTitle: "a",
 			RecordedAtMs: 1, Disc: &nodeproto.ProbeDisc{Kind: "dvd", TitleNumber: 1},
 		},
 		Streams: []nodeproto.ProbeStream{
 			{
 				StreamIndex: 0, Kind: "video", Codec: "h264", CodecProfile: "High", ContainerLanguage: "eng",
 				Language: "en", ContainerTitle: "p", Disposition: []string{"default"}, DurationMs: 1, DataEndMs: 1,
-				BitRateBps: 1, Video: nodeproto.ProbeVideo{
+				BitRateKbps: 1, Video: nodeproto.ProbeVideo{
 					Width: 1920, Height: 1080, PixelFormat: "yuv420p", FrameRate: "24000/1001", ColorTransfer: "bt709",
 					ColorPrimaries: "bt709", SampleAspectWidth: 1, SampleAspectHeight: 1, FieldOrder: "tt",
 					NeedsRetiming: true,

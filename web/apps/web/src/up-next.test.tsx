@@ -637,7 +637,7 @@ function decidedOnLadder(mediaToken: string): Answer {
       resumePositionMs: 0,
       onLadder: {
         url: `/api/v1/bytes/media/chunks/${mediaToken}/master.m3u8`,
-        startAtBps: 4_000_000,
+        startBitRateKbps: 4_000,
         qualityKbps: 2400,
         height: 1080,
         isBelowTheLowest: false,

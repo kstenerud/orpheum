@@ -17,7 +17,7 @@ const bondLevels = [
 ];
 
 /** The server's start: the highest BANDWIDTH within 70% of the remembered link (D257 §2). */
-const serversStartBitsPerSecond = 2_696_000;
+const serversStartBitRateKbps = 2_696;
 
 /** The link the Fire TV remembered on its network as A Road to a Storm began, kbit/s. */
 const rememberedKbps = 11_923;
@@ -27,7 +27,7 @@ const rememberedKbps = 11_923;
 // init, blinked (D381, amending D257 §2).
 describe("the quality a chunked playback starts on (D381)", () => {
   it("starts on the quality the remembered link carries by the rule it plays by, and stays there: no switch as it plays", () => {
-    const chosen = choosingFrom(serversStartBitsPerSecond, undefined, {
+    const chosen = choosingFrom(serversStartBitRateKbps, undefined, {
       rememberedLink: { kbps: rememberedKbps, countsAsSamples: 2 },
       shouldStartByRememberedLink: true,
     });
@@ -41,13 +41,13 @@ describe("the quality a chunked playback starts on (D381)", () => {
   });
 
   it("starts where the server chose for a player that remembers nothing, and where the page gave its own start", () => {
-    const forgetting = choosingFrom(serversStartBitsPerSecond, undefined, {
+    const forgetting = choosingFrom(serversStartBitRateKbps, undefined, {
       shouldStartByRememberedLink: true,
     });
     forgetting.hls.levels = bondLevels;
     expect(forgetting.choosing.firstLevel()).toBe(1);
     // A stalled player's lower quality, or a warm-up's settled one, is the page's own start.
-    const given = choosingFrom(serversStartBitsPerSecond, undefined, {
+    const given = choosingFrom(serversStartBitRateKbps, undefined, {
       rememberedLink: { kbps: rememberedKbps, countsAsSamples: 2 },
     });
     given.hls.levels = bondLevels;
@@ -55,7 +55,7 @@ describe("the quality a chunked playback starts on (D381)", () => {
   });
 
   it("starts low where the remembered link is slow, by the same share of it", () => {
-    const chosen = choosingFrom(serversStartBitsPerSecond, undefined, {
+    const chosen = choosingFrom(serversStartBitRateKbps, undefined, {
       rememberedLink: { kbps: 2000, countsAsSamples: 2 },
       shouldStartByRememberedLink: true,
     });

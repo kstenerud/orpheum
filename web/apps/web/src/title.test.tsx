@@ -250,7 +250,7 @@ describe("Title", () => {
   it("preloads its film in a hidden video on HTTP, and not where its media go over WebRTC (the efficiency audit, finding 1)", async () => {
     const onLadder = {
       url: "/api/v1/bytes/media/chunks/a/master.m3u8",
-      startAtBps: 4_000_000,
+      startBitRateKbps: 4_000,
       qualityKbps: 2400,
       height: 1080,
       isBelowTheLowest: false,

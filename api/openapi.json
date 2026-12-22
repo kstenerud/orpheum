@@ -4373,7 +4373,7 @@
             "format": "double",
             "type": "number"
           },
-          "startAtBps": {
+          "startBitRateKbps": {
             "format": "int64",
             "type": "integer"
           },
@@ -4390,7 +4390,7 @@
         },
         "required": [
           "url",
-          "startAtBps",
+          "startBitRateKbps",
           "qualityKbps",
           "height",
           "isBelowTheLowest",

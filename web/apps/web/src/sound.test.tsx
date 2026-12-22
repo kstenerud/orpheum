@@ -200,7 +200,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       },
       onLadder: {
         url: "/api/v1/bytes/media/chunks/u/master.m3u8",
-        startAtBps: 1_896_000,
+        startBitRateKbps: 1_896,
         qualityKbps: 1200,
         height: 480,
         isBelowTheLowest: false,
@@ -324,7 +324,7 @@ describe("the dialogue boost on a film's ladder", () => {
     return directDecision({
       onLadder: {
         url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-        startAtBps: 1_896_000,
+        startBitRateKbps: 1_896,
         qualityKbps: 1200,
         height: 480,
         isBelowTheLowest: false,
@@ -606,7 +606,7 @@ function atNight(): PlaybackDecision {
     preferences: { ...plain.preferences, soundRangeMode: "night" },
     onLadder: {
       url: "/api/v1/bytes/media/chunks/u/master.m3u8",
-      startAtBps: 1_896_000,
+      startBitRateKbps: 1_896,
       qualityKbps: 1200,
       height: 480,
       isBelowTheLowest: false,

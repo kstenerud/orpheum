@@ -209,7 +209,7 @@ func TestDecide_JudgesTheTrackAPlayerStartsWith(t *testing.T) {
 func TestDecide_AFileOfAnyBitRatePlaysAsItIs(t *testing.T) {
 	t.Parallel()
 	fast := probeOf("mp4", videoStream("h264", "High", "yuv420p", ""), audioStream("aac", "LC", 2))
-	fast.Format.BitRateBps = 40_000_000
+	fast.Format.BitRateKbps = 40_000
 	if got := decide.Decide(decide.Input{Probe: fast, PlayableFormats: browser}); got.Delivery != decide.Direct {
 		t.Errorf("a 40 Mb/s file: %+v, want direct", got)
 	}

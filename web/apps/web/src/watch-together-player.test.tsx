@@ -232,7 +232,7 @@ describe("the host's player in a session (D246 §5)", () => {
     const server = fakeTogetherServer();
     const offer = {
       url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-      startAtBps: 1_242_000,
+      startBitRateKbps: 1_242,
       qualityKbps: 700,
       height: 432,
       isBelowTheLowest: false,

@@ -31,7 +31,7 @@ describe("how the controller measures the link inside hls.js (D247 §9, D265 §7
 
   it("measures the link by how fast a chunk's bytes arrive, not by the wait for its first (the owner, on staging, 2026-10-26)", () => {
     const abr = orpheumAbr({
-      startAtBps: 0,
+      startBitRateKbps: 0,
       monotonicMs: () => 0,
       isVoiceLive: () => false,
       fromCache: () => undefined,
@@ -76,7 +76,7 @@ describe("how the controller measures the link inside hls.js (D247 §9, D265 §7
     /** The link the controller reports after eight 40 KB chunks, each asked restMs after the last ended. */
     const linkAfter = (restMs: number): number | undefined => {
       const abr = orpheumAbr({
-        startAtBps: 0,
+        startBitRateKbps: 0,
         monotonicMs: () => 0,
         isVoiceLive: () => false,
         fromCache: () => false,

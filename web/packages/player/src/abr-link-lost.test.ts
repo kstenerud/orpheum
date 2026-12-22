@@ -21,7 +21,7 @@ useScene({ beforeEach, afterEach, vi });
 // 2026-11-14).
 describe("a choosing tells each sign that its link was lost (D487)", () => {
   it("tells a chunk of picture that failed and a load hls.js stopped, as the video plays on", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     choosing.failed(chunkAt(0), "fragLoadError");
     choosing.askingAgain();
@@ -29,7 +29,7 @@ describe("a choosing tells each sign that its link was lost (D487)", () => {
   });
 
   it("tells the browser offline at each look while it says so, and nothing once it is back", () => {
-    choosingFrom(40_000_000).choosing.firstLevel();
+    choosingFrom(40_000).choosing.firstLevel();
     scene.isOffline = true;
     waitMs(lookAtChunkEveryMs);
     waitMs(lookAtChunkEveryMs);
@@ -40,7 +40,7 @@ describe("a choosing tells each sign that its link was lost (D487)", () => {
   });
 
   it("tells a chunk stuck on its way", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(0); // the lowest, which no slowness gives up
     choosing.loading(chunk);

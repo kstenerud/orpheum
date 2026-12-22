@@ -567,13 +567,13 @@ interface RememberedOffer {
   readonly rememberedLinkSamples?: number | undefined;
   /**
    * Whether its first quality is chosen from that link by the rule every later choice plays by
-   * (D381), not from startAtBps: a playback's own start on its ladder, which the page has not given
+   * (D381), not from startBitRateKbps: a playback's own start on its ladder, which the page has not given
    * a start of its own, as a stalled player's lower quality or a warm-up's settled one.
    */
   readonly shouldStartByRememberedLink?: boolean | undefined;
   /**
    * Whether its node's speed held its start below its link, as its offer says: it then starts within
-   * startAtBps and jumps once to its link's quality (start-quality-by-node-speed.md §4; StartJump).
+   * startBitRateKbps and jumps once to its link's quality (start-quality-by-node-speed.md §4; StartJump).
    */
   readonly isStartHeldByNodeSpeed?: boolean | undefined;
 }
@@ -594,7 +594,7 @@ function isBrowserOffline(): boolean {
 
 /**
  * What the bitrate controller of video's chunked playback chooses by (D265): starting within
- * startAtBps at the steadiness level its offer says (D352 Q2), giving way to live voice and to its
+ * startBitRateKbps at the steadiness level its offer says (D352 Q2), giving way to live voice and to its
  * group, telling the page of a quality unplayable here (D266), and keeping each of its choices, with
  * why, among the video's steps, and its steadiness level and its link's spread for its play reports;
  * its estimate of the link starting from what its offer says its device remembers (P2); and telling
@@ -604,7 +604,7 @@ function isBrowserOffline(): boolean {
 export function choosingOptionsOf(
   video: HTMLVideoElement,
   options: {
-    readonly startAtBps: number;
+    readonly startBitRateKbps: number;
     readonly monotonicMs: () => number;
     readonly linkSharePercent?: number | undefined;
     readonly startSteadiness?: number | undefined;
@@ -621,7 +621,7 @@ export function choosingOptionsOf(
         : (why) => {
             outages.lost(why, monotonicMs());
           },
-    startAtBps: options.startAtBps,
+    startBitRateKbps: options.startBitRateKbps,
     shouldStartByRememberedLink: options.shouldStartByRememberedLink === true,
     isStartHeldByNodeSpeed: options.isStartHeldByNodeSpeed === true,
     shareForQuality: shareForQualityOf(options.linkSharePercent),
@@ -712,7 +712,7 @@ function requestsFollowing(
 
 /**
  * Plays the chunked master playlist at url (D247 §10): with hls.js where the page has MSE, its
- * quality chosen by a bitrate controller of our own from startAtBps (D265); else with the element's
+ * quality chosen by a bitrate controller of our own from startBitRateKbps (D265); else with the element's
  * own HLS, which adapts by itself.
  */
 export function playChunked(
@@ -720,7 +720,7 @@ export function playChunked(
   url: string,
   options: {
     readonly onFailed: PlaybackFailed;
-    readonly startAtBps: number;
+    readonly startBitRateKbps: number;
     /**
      * The share of a measured link, in percent, a quality may take, as the playback's offer says
      * (linkShareForQualityPercent); the starting 70% when absent or 0.

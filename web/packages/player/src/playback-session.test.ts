@@ -80,7 +80,7 @@ function sessionOf(
           mediaToken: `media-${String(decisions)}`,
           ...(options.isOffItsLadder === true
             ? { delivery: "direct" }
-            : { delivery: "converted", onLadder: { url, startAtBps: 0 } }),
+            : { delivery: "converted", onLadder: { url, startBitRateKbps: 0 } }),
           preferences: { soundRangeMode: "full" },
           playbackId: decisions,
         });
@@ -142,7 +142,7 @@ function pageAsking(): () => Promise<PlaybackDecision> {
           resumePositionMs: 9000,
           mediaToken: `page-${String(n)}`,
           delivery: "converted",
-          onLadder: { url, startAtBps: 0 },
+          onLadder: { url, startBitRateKbps: 0 },
           preferences: { soundRangeMode: "full" },
           playbackId: n,
         }),

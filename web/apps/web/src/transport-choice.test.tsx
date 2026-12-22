@@ -74,7 +74,7 @@ function heldWebrtcWays(): WebrtcWays & {
 
 const onLadder = {
   url: "/api/v1/bytes/media/chunks/a/master.m3u8",
-  startAtBps: 4_000_000,
+  startBitRateKbps: 4_000,
   qualityKbps: 2400,
   height: 1080,
   isBelowTheLowest: false,

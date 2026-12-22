@@ -34,8 +34,9 @@ func IsWithinShare(kbps, linkKbps, sharePercent int64) bool {
 // master playlist's BANDWIDTH, which is how a player names it among the playlist's pictures.
 type Offer struct {
 	Quality qualities.Quality
-	// StartAtBps is the quality's BANDWIDTH in the master playlist: its capped peak and the sound's.
-	StartAtBps int64
+	// StartBitRateKbps is the quality's BANDWIDTH in the master playlist, its capped peak and the
+	// sound's, rounded up to whole kbit/s so the quality it names is within it.
+	StartBitRateKbps int64
 	// IsBelowTheLowest is whether even the lowest quality is beyond the link as measured: a player
 	// that stalls on it has no quality left to go to (D247 §8).
 	IsBelowTheLowest bool
@@ -214,7 +215,7 @@ func (service *Service) startAt(
 	soundKbps := film.soundKbpsWith(offered, playback, picture)
 	offer := Offer{
 		Quality:              film.qualityOf(picture),
-		StartAtBps:           film.variantOf(picture, soundKbps).bandwidthBps,
+		StartBitRateKbps:     (film.variantOf(picture, soundKbps).bandwidthBps + 999) / 1000,
 		IsBelowTheLowest:     chosen.isBelowTheLowest,
 		FilmPictureKbps:      max(0, film.pictureAverageBps()/1000),
 		StreamName:           picture.Name(),

@@ -464,13 +464,52 @@ type ErrorDetail struct {
 	OccurrenceCount int `json:"occurrenceCount"`
 }
 
-// DecodeProbe reads a file row's probe_json: the probe its node reported, as the ingest keeps it.
+// DecodeProbe reads a file row's probe_json: the probe its node reported, as the ingest keeps it, or
+// as a core before this one kept it, its bit rates then in bits per second, bitRateBps, read once in
+// whole kbit/s as a node now writes them, so no library is probed again for a name (D783 §7, D784
+// §6). The older reading goes after one release.
 func DecodeProbe(text string) (nodeproto.Probe, error) {
-	var probe nodeproto.Probe
-	if err := strictjson.Unmarshal([]byte(text), &probe); err != nil {
+	var read struct {
+		nodeproto.Probe
+		Format  olderProbeFormat   `json:"format"`
+		Streams []olderProbeStream `json:"streams"`
+	}
+	if err := strictjson.Unmarshal([]byte(text), &read); err != nil {
 		return nodeproto.Probe{}, fmt.Errorf("decode a file's probe: %w", err)
 	}
+	probe := read.Probe
+	probe.Format = read.Format.ProbeFormat
+	probe.Format.BitRateKbps = kbpsOrOlder(probe.Format.BitRateKbps, read.Format.BitRateBps)
+	if read.Streams != nil {
+		probe.Streams = make([]nodeproto.ProbeStream, 0, len(read.Streams))
+	}
+	for _, each := range read.Streams {
+		stream := each.ProbeStream
+		stream.BitRateKbps = kbpsOrOlder(stream.BitRateKbps, each.BitRateBps)
+		probe.Streams = append(probe.Streams, stream)
+	}
 	return probe, nil
+}
+
+// olderProbeFormat is a kept probe's container, with its bit rate as a core before this one kept it.
+type olderProbeFormat struct {
+	nodeproto.ProbeFormat
+	BitRateBps *int64 `json:"bitRateBps"`
+}
+
+// olderProbeStream is a kept probe's stream, with its bit rate as a core before this one kept it.
+type olderProbeStream struct {
+	nodeproto.ProbeStream
+	BitRateBps *int64 `json:"bitRateBps"`
+}
+
+// kbpsOrOlder is a kept probe's bit rate as written, else the older bitRateBps in whole kbit/s, cut
+// as a node cuts it.
+func kbpsOrOlder(writtenKbps int64, olderBps *int64) int64 {
+	if writtenKbps == 0 && olderBps != nil {
+		return *olderBps / 1000
+	}
+	return writtenKbps
 }
 
 // DecodeErrorDetail reads a file row's error_detail_json.

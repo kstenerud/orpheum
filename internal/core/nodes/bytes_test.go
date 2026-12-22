@@ -285,7 +285,7 @@ func TestRecentLog_AsksTheNodesByteSocketAndFailsWhereItKeepsNone(t *testing.T) 
 			return
 		}
 		line := nodeproto.LogLine{
-			Time: loggedAt, Level: int(slog.LevelDebug), Message: "examined a file",
+			LoggedAtMs: loggedAt.UnixMilli(), Level: int(slog.LevelDebug), Message: "examined a file",
 			Fields: []nodeproto.LogField{{Key: "fileId", Kind: nodeproto.LogValueInt, Value: "7"}},
 		}
 		answer := nodeproto.RecentLog{Lines: []nodeproto.LogLine{line}}

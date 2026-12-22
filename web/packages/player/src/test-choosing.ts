@@ -190,12 +190,12 @@ function hearSceneLongTasks(task: (startMs: number, durationMs: number) => void)
 }
 
 /**
- * A playback's choosing, offered startAtBps and, where the test names them, the share of the link a
+ * A playback's choosing, offered startBitRateKbps and, where the test names them, the share of the link a
  * quality may take and the steadiness level it starts at, or that and the link its device remembers;
  * the link estimated by the chunks it measures.
  */
 export function choosingFrom(
-  startAtBps: number,
+  startBitRateKbps: number,
   shareForQuality?: number,
   started?:
     | number
@@ -218,7 +218,7 @@ export function choosingFrom(
   const choosing = new Choosing<FollowedChunk>(
     hls,
     {
-      startAtBps,
+      startBitRateKbps,
       shouldStartByRememberedLink: start.shouldStartByRememberedLink,
       isStartHeldByNodeSpeed: start.isStartHeldByNodeSpeed,
       shareForQuality,
@@ -329,7 +329,7 @@ export const fireTvLadder: {
  * chunk of its top quality at 19 Mb/s and one at 10 Mb/s, on its top quality still.
  */
 export function fireTvPlaying(): Chosen {
-  const chosen = choosingFrom(40_000_000, undefined, {
+  const chosen = choosingFrom(40_000, undefined, {
     rememberedLink: { kbps: 19_973, logSpread: 0.3, countsAsSamples: 2 },
   });
   chosen.hls.levels = fireTvLadder;

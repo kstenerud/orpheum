@@ -156,7 +156,7 @@ function startsOnFilmsPicture(): boolean {
 }
 
 /** The start rate that puts a player on a ladder's top quality. */
-const topOfTheLadderBitsPerSecond = Number.MAX_SAFE_INTEGER;
+const topOfTheLadderKbps = Number.MAX_SAFE_INTEGER;
 
 /**
  * The ladder offers whose start the page chose itself, a warm-up's settled quality or the ladder's
@@ -165,9 +165,9 @@ const topOfTheLadderBitsPerSecond = Number.MAX_SAFE_INTEGER;
  */
 const startsThePageChose = new WeakSet<object>();
 
-/** offer with the start the page chose, startAtBps, kept as the page's (isStartThePages). */
-function withThePagesStart(offer: LadderOffer, startAtBps: number): LadderOffer {
-  const chosen = { ...offer, startAtBps };
+/** offer with the start the page chose, startBitRateKbps, kept as the page's (isStartThePages). */
+function withThePagesStart(offer: LadderOffer, startBitRateKbps: number): LadderOffer {
+  const chosen = { ...offer, startBitRateKbps };
   startsThePageChose.add(chosen);
   return chosen;
 }
@@ -180,7 +180,7 @@ export function isStartThePages(offer: object): boolean {
 /** answered, started at its ladder's top where this browser is set to (startsOnFilmsPicture). */
 function startedAsThisBrowserStarts(answered: PlaybackDecision): PlaybackDecision {
   return answered.onLadder !== undefined && startsOnFilmsPicture()
-    ? { ...answered, onLadder: withThePagesStart(answered.onLadder, topOfTheLadderBitsPerSecond) }
+    ? { ...answered, onLadder: withThePagesStart(answered.onLadder, topOfTheLadderKbps) }
     : answered;
 }
 
@@ -445,7 +445,13 @@ export class Watching {
         });
         return settledAtBitsPerSecond === undefined || decision.onLadder === undefined
           ? decision
-          : { ...decision, onLadder: withThePagesStart(decision.onLadder, settledAtBitsPerSecond) };
+          : {
+              ...decision,
+              onLadder: withThePagesStart(
+                decision.onLadder,
+                Math.ceil(settledAtBitsPerSecond / 1000),
+              ),
+            };
       },
     });
   }

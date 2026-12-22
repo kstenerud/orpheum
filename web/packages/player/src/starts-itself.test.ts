@@ -28,7 +28,7 @@ describe("a video played in chunks by hls.js", () => {
     expect(isStartedByItsPlayback(video)).toBe(false);
     const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
       onFailed: () => undefined,
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       startPositionSeconds: 538.079,
       monotonicMs: () => 0,
       fetch: () => new Promise<Response>(() => undefined),
@@ -54,7 +54,7 @@ describe("a video played in chunks by hls.js", () => {
     }) as unknown as HTMLVideoElement;
     const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
       onFailed: () => undefined,
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       startPositionSeconds: 4.4,
       monotonicMs: () => 0,
       fetch: () => new Promise<Response>(() => undefined),

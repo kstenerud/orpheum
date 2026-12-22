@@ -40,3 +40,18 @@ func TestGathered_AReportAnOlderCoreKeptReadsItsTimesUnderTheirOlderNames(t *tes
 		t.Errorf("older stranger's report read keptAtMs %d, want %d", stranger.KeptAtMs, last.UnixMilli())
 	}
 }
+
+// A report an older core kept reads the probe of the file played as a file row's is, its bit rates
+// under their older names once (D783 §7, D784 §6).
+func TestGathered_AReportAnOlderCoreKeptReadsItsProbesOlderBitRates(t *testing.T) {
+	t.Parallel()
+	var file gatheredFile
+	if err := strictjson.Unmarshal([]byte(`{"path":"/media/films/a.mkv","sizeBytes":1,"probe":{"format":`+
+		`{"bitRateBps":2400000},"streams":[{"kind":"audio","bitRateBps":192000}],"chapters":[]}}`), &file); err != nil {
+		t.Fatalf("read an older file played: %v", err)
+	}
+	streams := file.Probe.Streams
+	if file.Probe.Format.BitRateKbps != 2400 || len(streams) != 1 || streams[0].BitRateKbps != 192 {
+		t.Errorf("older file played read %+v; want 2400 kbit/s and one stream of 192", file.Probe)
+	}
+}

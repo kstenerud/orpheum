@@ -31,7 +31,7 @@ describe("a chunk's first arriving piece measures nothing (D382 §2)", () => {
   });
 
   it("measures a loaded chunk by its bytes after its first piece, over the time after it", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);
@@ -45,7 +45,7 @@ describe("a chunk's first arriving piece measures nothing (D382 §2)", () => {
   });
 
   it("measures nothing of a chunk too few of whose bytes came after its first piece", () => {
-    const { choosing } = choosingFrom(40_000_000);
+    const { choosing } = choosingFrom(40_000);
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);

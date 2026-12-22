@@ -99,12 +99,12 @@ function startOf(
   decision: PlaybackDecision,
   startPositionMs: number,
 ): {
-  readonly startAtBps: number;
+  readonly startBitRateKbps: number;
   readonly isStartHeldByNodeSpeed: boolean;
   readonly startPositionSeconds: number;
 } {
   return {
-    startAtBps: decision.onLadder?.startAtBps ?? 0,
+    startBitRateKbps: decision.onLadder?.startBitRateKbps ?? 0,
     isStartHeldByNodeSpeed: decision.onLadder?.isStartHeldByNodeSpeed === true,
     startPositionSeconds: startPositionMs / 1000,
   };

@@ -12,9 +12,9 @@ import (
 // pictureProbe is a file of fileKbps whose picture is height lines tall at pictureKbps, 0 for unknown.
 func pictureProbe(height int, pictureKbps, fileKbps int64) nodeproto.Probe {
 	return nodeproto.Probe{
-		Format: nodeproto.ProbeFormat{BitRateBps: fileKbps * 1000},
+		Format: nodeproto.ProbeFormat{BitRateKbps: fileKbps},
 		Streams: []nodeproto.ProbeStream{{
-			Kind: "video", BitRateBps: pictureKbps * 1000, Video: nodeproto.ProbeVideo{Height: height},
+			Kind: "video", BitRateKbps: pictureKbps, Video: nodeproto.ProbeVideo{Height: height},
 		}},
 	}
 }

@@ -378,10 +378,11 @@ type ReportOutput struct {
 // §10).
 type LadderBody struct {
 	URL string `doc:"The chunked master playlist" json:"url"`
-	// StartAtBps is the chosen quality's BANDWIDTH in the master playlist, which names it there.
-	StartAtBps  int64 `json:"startAtBps"`
-	QualityKbps int   `json:"qualityKbps"`
-	Height      int   `json:"height"`
+	// StartBitRateKbps is the chosen quality's BANDWIDTH in the master playlist, which names it there,
+	// rounded up to whole kbit/s.
+	StartBitRateKbps int64 `json:"startBitRateKbps"`
+	QualityKbps      int   `json:"qualityKbps"`
+	Height           int   `json:"height"`
 	// IsBelowTheLowest is whether even the lowest quality is beyond the link as measured (D247 §8).
 	IsBelowTheLowest bool `json:"isBelowTheLowest"`
 	// SoundCarriedGainDB is the levelling gain the sound's chunks carry,
@@ -445,7 +446,7 @@ func ladderBody(
 	token string, offer chunks.Offer, isReady bool, steadiness int, remembered playback.RememberedLink,
 ) *LadderBody {
 	body := &LadderBody{
-		URL: Prefix + "/bytes/media/chunks/" + token + "/master.m3u8", StartAtBps: offer.StartAtBps,
+		URL: Prefix + "/bytes/media/chunks/" + token + "/master.m3u8", StartBitRateKbps: offer.StartBitRateKbps,
 		QualityKbps: offer.Quality.Kbps, Height: offer.Quality.Height, IsBelowTheLowest: offer.IsBelowTheLowest,
 		SoundCarriedGainDB: offer.SoundCarriedGainDB, IsReady: isReady, FilmPictureKbps: offer.FilmPictureKbps,
 		LinkSharePercent: offer.LinkSharePercent, Steadiness: steadiness,

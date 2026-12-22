@@ -68,7 +68,7 @@ function castOfFilm7(
           notDirectReasons: [],
           mediaToken,
           resumePositionMs: 0,
-          onLadder: { url: `/chunks/${mediaToken}/master.m3u8`, startAtBps: 4_000_000 },
+          onLadder: { url: `/chunks/${mediaToken}/master.m3u8`, startBitRateKbps: 4_000 },
         });
       }
       if (request.method === "DELETE") {

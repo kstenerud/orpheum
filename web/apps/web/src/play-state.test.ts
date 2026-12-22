@@ -455,7 +455,7 @@ describe("play state", () => {
   it("moves to the lower quality a report's answer offers, and says which (D247 §2)", async () => {
     const offer = {
       url: "/api/v1/bytes/media/chunks/slow/master.m3u8",
-      startAtBps: 1_992_000,
+      startBitRateKbps: 1_992,
       qualityKbps: 1200,
       height: 480,
       isBelowTheLowest: false,

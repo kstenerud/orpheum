@@ -25,7 +25,7 @@ func (harness testHarness) shelveFilmOnesTwoSounds(t *testing.T) {
 		return fmt.Sprintf(`{"streamIndex":%d,"kind":"audio","codec":"aac","codecProfile":"LC",`+
 			`"language":%q,"audio":{"channelCount":2}}`, index, language)
 	}
-	probe := `{"format":{"formatNames":["mov","mp4","m4a"],"bitRateBps":2400000},"streams":[` +
+	probe := `{"format":{"formatNames":["mov","mp4","m4a"],"bitRateKbps":2400},"streams":[` +
 		`{"kind":"video","codec":"h264","codecProfile":"High","video":{"pixelFormat":"yuv420p"}},` +
 		sound(1, "en") + "," + sound(2, "ja") + "]}"
 	librarytest.Probe(t, harness.database, librarytest.ProbeSpec{FileID: 1, ProbeJSON: probe})
