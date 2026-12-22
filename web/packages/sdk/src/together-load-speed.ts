@@ -109,7 +109,7 @@ export interface CatchUpLead {
 /** How fast a player loads, from the chunks its player loaded, else from how far it has loaded. */
 export class LoadSpeed {
   /** The end of what it loaded, sampled while it loads: when, and to where, in ms. */
-  #samples: { readonly atMs: number; readonly endMs: number }[] = [];
+  #samples: { readonly sampledMonoMs: number; readonly endMs: number }[] = [];
   /** Film loaded per second of the link, as its samples last measured; undefined until they have. */
   #sampledRatio: number | undefined = undefined;
   /** Its last chunksMeasuredAtMost chunks of picture loaded over the link, as its player told them. */
@@ -154,12 +154,12 @@ export class LoadSpeed {
       return;
     }
     this.#samples = [
-      ...this.#samples.filter((sample) => nowMs - sample.atMs <= loadWindowMs),
-      { atMs: nowMs, endMs },
+      ...this.#samples.filter((sample) => nowMs - sample.sampledMonoMs <= loadWindowMs),
+      { sampledMonoMs: nowMs, endMs },
     ];
     const first = this.#samples[0];
-    if (first !== undefined && nowMs - first.atMs >= loadSpanAtLeastMs) {
-      this.#sampledRatio = (endMs - first.endMs) / (nowMs - first.atMs);
+    if (first !== undefined && nowMs - first.sampledMonoMs >= loadSpanAtLeastMs) {
+      this.#sampledRatio = (endMs - first.endMs) / (nowMs - first.sampledMonoMs);
     }
   };
 

@@ -95,12 +95,12 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     });
     expect(firstAskOf(receiving(true), nothingGiven)).toEqual({
       cause: "castOver",
-      atMs: 61_000,
+      positionMs: 61_000,
       isPaused: true,
     });
     expect(firstAskOf(receiving(), nothingGiven)).toEqual({
       cause: "castOver",
-      atMs: 61_000,
+      positionMs: 61_000,
       isPaused: false,
     });
   });
@@ -109,12 +109,12 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     const from = { start: startAt(982_680), round: 1 };
     expect(firstAskOf(undefined, { ...from, isTakenBack: true })).toEqual({
       cause: "castTakenBack",
-      atMs: 982_680,
+      positionMs: 982_680,
       isPaused: false,
     });
     expect(firstAskOf(undefined, { ...from, isPaused: true })).toEqual({
       cause: "castOver",
-      atMs: 982_680,
+      positionMs: 982_680,
       isPaused: true,
     });
   });

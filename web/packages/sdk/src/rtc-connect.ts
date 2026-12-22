@@ -354,8 +354,8 @@ export function offerWith<Channel>(peer: OfferingPeer<Channel>): Channel {
 interface Offered {
   readonly peer: RtcPeer;
   readonly verdict: Promise<void>;
-  readonly iceAt: () => number | undefined;
-  readonly channelAt: () => number | undefined;
+  readonly iceMonoMs: () => number | undefined;
+  readonly channelMonoMs: () => number | undefined;
   readonly sdp: string;
   readonly errors: readonly string[];
 }
@@ -368,12 +368,12 @@ async function offerGathered(
 ): Promise<Offered> {
   const peer = newPeer(rtcConfig);
   try {
-    let channelAt: number | undefined;
+    let channelMonoMs: number | undefined;
     const verdict = verdictOf(channelOf(offerWith(peer)), () => {
-      channelAt = performance.now();
+      channelMonoMs = performance.now();
     });
     verdict.catch(() => undefined);
-    const iceAt = whenIceThrough(peer);
+    const iceMonoMs = whenIceThrough(peer);
     const errors = gatheringErrorsOf(peer);
     await peer.setLocalDescription(await peer.createOffer());
     await gathered(peer, hasRelayServer(rtcConfig), waitMostMs);
@@ -381,7 +381,14 @@ async function offerGathered(
     if (local === null) {
       throw new Error("the connection made no offer");
     }
-    return { peer, verdict, iceAt, channelAt: () => channelAt, sdp: local.sdp, errors: errors() };
+    return {
+      peer,
+      verdict,
+      iceMonoMs,
+      channelMonoMs: () => channelMonoMs,
+      sdp: local.sdp,
+      errors: errors(),
+    };
   } catch (error: unknown) {
     peer.close();
     throw error;
@@ -432,10 +439,10 @@ async function connectAttempt(
   };
   signal.addEventListener("abort", giveUp, { once: true });
   try {
-    const startedAt = performance.now();
+    const startedMonoMs = performance.now();
     let offered = await offerGathered(newPeer, rtcConfig, connectTimeoutMs);
     peer = offered.peer;
-    const leftMs = connectTimeoutMs - (performance.now() - startedAt);
+    const leftMs = connectTimeoutMs - (performance.now() - startedMonoMs);
     if (!isPastThisDevice(offered.sdp) && !signal.aborted && leftMs > 0) {
       const errors = offered.errors.length === 0 ? "" : ` (${errorsText(offered.errors)})`;
       noteStep(`WebRTC: gathered nothing past this device${errors}; gathering again`);
@@ -445,19 +452,19 @@ async function connectAttempt(
       peer = offered.peer;
     }
     const { verdict, sdp } = offered;
-    const gatheredAt = performance.now();
+    const gatheredMonoMs = performance.now();
     noteStep(`WebRTC: offer sent with ${gatheringText(sdp, offered.errors)}`);
     const answer = await signaller({ type: "offer", sdp }, signal);
-    const answeredAt = performance.now();
+    const answeredMonoMs = performance.now();
     noteStep("WebRTC: the core answered");
     onAnswered?.();
     await peer.setRemoteDescription(answer);
     await connected(peer);
-    const connectedAt = performance.now();
+    const connectedMonoMs = performance.now();
     noteStep("WebRTC: connected");
     await withinConnectTimeout(verdict);
     noteStep("WebRTC: the core held the connection");
-    reportIfSlow(offered, { startedAt, gatheredAt, answeredAt, connectedAt });
+    reportIfSlow(offered, { startedMonoMs, gatheredMonoMs, answeredMonoMs, connectedMonoMs });
     return peerOf(peer, rtcConfig.iceServers);
   } catch (error: unknown) {
     noteFailure(error, signal);
@@ -470,26 +477,26 @@ async function connectAttempt(
 
 /** When, on performance.now's clock, an attempt began and each of its steps before the verdict ended. */
 interface AttemptMarks {
-  readonly startedAt: number;
-  readonly gatheredAt: number;
-  readonly answeredAt: number;
-  readonly connectedAt: number;
+  readonly startedMonoMs: number;
+  readonly gatheredMonoMs: number;
+  readonly answeredMonoMs: number;
+  readonly connectedMonoMs: number;
 }
 
 /** Reports a connection the core has just held, when it took over slowConnectMs, with where its time went. */
 function reportIfSlow(offered: Offered, marks: AttemptMarks): void {
-  const { startedAt, gatheredAt, answeredAt, connectedAt } = marks;
-  const heldAt = performance.now();
+  const { startedMonoMs, gatheredMonoMs, answeredMonoMs, connectedMonoMs } = marks;
+  const heldMonoMs = performance.now();
   const slow = slowConnection({
-    gathering: gatheredAt - startedAt,
-    answer: answeredAt - gatheredAt,
-    connecting: heldAt - answeredAt,
+    gathering: gatheredMonoMs - startedMonoMs,
+    answer: answeredMonoMs - gatheredMonoMs,
+    connecting: heldMonoMs - answeredMonoMs,
     steps: connectingStepsOf({
-      answeredAt,
-      iceAt: offered.iceAt(),
-      connectedAt,
-      channelAt: offered.channelAt(),
-      heldAt,
+      answeredMonoMs,
+      iceMonoMs: offered.iceMonoMs(),
+      connectedMonoMs,
+      channelMonoMs: offered.channelMonoMs(),
+      heldMonoMs,
     }),
   });
   if (slow !== undefined) {

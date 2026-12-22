@@ -246,7 +246,7 @@ export class PictureRoom {
       );
       return;
     }
-    const refusal = { boundBytes, atMs: this.#memory.nowMs(), playbackId: this.#startedMs };
+    const refusal = { boundBytes, refusedAtMs: this.#memory.nowMs(), playbackId: this.#startedMs };
     this.#evidence = joinedEvidence(this.#evidence, { mostHeldBytes, refusals: [refusal] });
     this.#memory.write(this.#evidence);
     this.#note(

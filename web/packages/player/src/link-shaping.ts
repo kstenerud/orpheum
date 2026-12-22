@@ -199,8 +199,8 @@ function holdAtCap(
     return { stop: () => undefined, abort: () => undefined };
   }
   const letThrough = (): void => {
-    const atMs = performance.now();
-    stats.loaded = Math.min(bytes, Math.max(0, Math.floor(((atMs - fromMs) * capKbps) / 8)));
+    const nowMonoMs = performance.now();
+    stats.loaded = Math.min(bytes, Math.max(0, Math.floor(((nowMonoMs - fromMs) * capKbps) / 8)));
   };
   letThrough();
   const progress = setInterval(letThrough, shapedProgressEveryMs);

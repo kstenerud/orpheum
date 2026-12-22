@@ -106,7 +106,7 @@ interface SessionPosition {
   readonly posterSha256: string | undefined;
   readonly durationMs: number | undefined;
   /** When it was said, on the device's monotonic clock. */
-  readonly receivedAtMs: number;
+  readonly receivedMonoMs: number;
 }
 
 /** A session as one membership of this tab's connections knows it. */
@@ -437,7 +437,7 @@ function isSameReading(from: TogetherSnapshot | undefined, snapshot: TogetherSna
     from.rights === snapshot.rights &&
     from.roster === snapshot.roster &&
     from.group === snapshot.group &&
-    from.groupReceivedAtMs === snapshot.groupReceivedAtMs
+    from.groupReceivedMonoMs === snapshot.groupReceivedMonoMs
   );
 }
 
@@ -516,7 +516,7 @@ function sessionStateOf(
             filmName: group.filmName,
             posterSha256: group.posterSha256,
             durationMs: group.durationMs,
-            receivedAtMs: snapshot.groupReceivedAtMs,
+            receivedMonoMs: snapshot.groupReceivedMonoMs,
           },
   };
 }

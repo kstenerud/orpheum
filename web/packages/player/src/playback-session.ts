@@ -81,7 +81,7 @@ interface AttachedBy {
 
 /** Where a video stands, as a lost playback is asked for again from it. */
 interface StandsAt {
-  readonly atMs: number;
+  readonly positionMs: number;
   readonly isPaused: boolean;
 }
 
@@ -277,7 +277,7 @@ export class PlaybackSession {
       this.asking = { ...this.asking, ask: { ...ask, soundRangeMode: range } };
     }
     if (this.decided?.decision.preferences.soundRangeMode !== range) {
-      this.askAgainFor({ cause: "soundRangeModeChosen", atMs: this.positionNowMs() });
+      this.askAgainFor({ cause: "soundRangeModeChosen", positionMs: this.positionNowMs() });
     }
   }
 
@@ -293,7 +293,7 @@ export class PlaybackSession {
       decided.decision.onLadder === undefined &&
       this.movedDownNow === undefined;
     if (isOn && isOffItsLadder) {
-      this.askAgainFor({ cause: "soundRangeModeChosen", atMs: this.positionNowMs() });
+      this.askAgainFor({ cause: "soundRangeModeChosen", positionMs: this.positionNowMs() });
     }
   }
 
@@ -321,7 +321,12 @@ export class PlaybackSession {
       return;
     }
     this.replace("replaced");
-    this.reopen({ cause, atMs: at.positionMs, isPaused: at.isPaused, durationMs: at.durationMs });
+    this.reopen({
+      cause,
+      positionMs: at.positionMs,
+      isPaused: at.isPaused,
+      durationMs: at.durationMs,
+    });
   }
 
   /**
@@ -343,7 +348,10 @@ export class PlaybackSession {
    * given, else waited out until the core answers (askUntilAnswered).
    */
   private reopen(again: AskedFrom, standsAt?: () => StandsAt): void {
-    this.become({ phase: "reopening", positionMs: again.atMs ?? standsAt?.().atMs ?? 0 });
+    this.become({
+      phase: "reopening",
+      positionMs: again.positionMs ?? standsAt?.().positionMs ?? 0,
+    });
     const asked: SessionAsk = { again, isReopen: true };
     const { waitMs } = this.options;
     void this.askThenAttach(
@@ -711,7 +719,7 @@ export class PlaybackSession {
     // Paused or playing as the person left it (the owner's test, 2026-10-18: "Press play to carry
     // on" could not be done, the video still playing).
     const standsAt = (): StandsAt => ({
-      atMs: attached.reports.lastPositionMs(),
+      positionMs: attached.reports.lastPositionMs(),
       isPaused: attached.isPaused(),
     });
     if (this.options.rules.shouldReportUntilItsVideoGoes) {

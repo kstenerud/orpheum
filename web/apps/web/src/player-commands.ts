@@ -76,9 +76,9 @@ const seekStopsBeforeEndMs = 3000;
  */
 function seekBy(video: HTMLVideoElement, direction: -1 | 1, asked: AskedCommand): void {
   const lengthMs = filmLengthMs(video);
-  const atMs = video.currentTime * 1000;
-  const mostMs = lengthMs > 0 ? Math.max(atMs, lengthMs - seekStopsBeforeEndMs) : Infinity;
-  const film = { atMs, mostMs };
+  const positionMs = video.currentTime * 1000;
+  const mostMs = lengthMs > 0 ? Math.max(positionMs, lengthMs - seekStopsBeforeEndMs) : Infinity;
+  const film = { positionMs, mostMs };
   const { command, source, hold } = asked;
   seekAheadOf(video).step(direction, film, { hold, askedBy: askedByOf(command, source) });
 }
@@ -244,7 +244,7 @@ export function stageOfTarget(target: PlaybackTarget, picture: HTMLElement): Pla
     },
     seekBy: (seekByMs) => {
       if (isReady) {
-        target.seekTo(Math.max(0, target.atMs + seekByMs));
+        target.seekTo(Math.max(0, target.positionMs + seekByMs));
       }
     },
     stepVolume: (direction) => {

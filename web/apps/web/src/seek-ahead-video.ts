@@ -26,11 +26,11 @@ export function seekAheadOf(video: HTMLVideoElement): SeekAhead {
     return known;
   }
   const ahead = new SeekAhead({
-    seek: (atMs, askedBy) => {
+    seek: (positionMs, askedBy) => {
       if (askedBy !== undefined) {
         video.dispatchEvent(new CustomEvent(seekAskedEvent, { detail: askedBy }));
       }
-      seekTo(video, atMs);
+      seekTo(video, positionMs);
     },
     changed: () => {
       video.dispatchEvent(new Event(seekAimedEvent));

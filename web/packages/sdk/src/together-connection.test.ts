@@ -105,7 +105,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
       memberId: 7,
       isHost: false,
       group: { state: "paused", positionMs: 1000, fileId: 3 },
-      groupReceivedAtMs: 1000,
+      groupReceivedMonoMs: 1000,
       roster: [{ id: 7, name: "Gran", isHost: false }],
     });
   });
@@ -141,7 +141,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     );
     expect(connection.snapshot()).toMatchObject({
       group: { positionMs: 10_000, event: "played", byMemberId: 9 },
-      groupReceivedAtMs: 2000,
+      groupReceivedMonoMs: 2000,
     });
     // A pause is a new timeline.
     monotonicNowMs = 6000;
@@ -154,7 +154,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     );
     expect(connection.snapshot()).toMatchObject({
       group: { positionMs: 14_000 },
-      groupReceivedAtMs: 6000,
+      groupReceivedMonoMs: 6000,
     });
   });
 
@@ -187,7 +187,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     );
     expect(connection.snapshot()).toMatchObject({
       group: { positionMs: 10_240 },
-      groupReceivedAtMs: 2180,
+      groupReceivedMonoMs: 2180,
       groupPlacedByRttMs: 80,
     });
     expect(sockets.sent.filter((each) => each["type"] === "note").at(-1)).toMatchObject({
@@ -264,7 +264,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     );
     expect(connection.snapshot()).toMatchObject({
       groupPlacedByRttMs: 60,
-      groupReceivedAtMs: 422_040,
+      groupReceivedMonoMs: 422_040,
     });
   });
 
@@ -309,7 +309,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     );
     expect(connection.snapshot()).toMatchObject({
       group: { positionMs: 20_235 },
-      groupReceivedAtMs: 12_040,
+      groupReceivedMonoMs: 12_040,
       groupPlacedByRttMs: 60,
     });
   });

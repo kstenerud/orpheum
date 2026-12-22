@@ -22,10 +22,10 @@ export interface ShownCheckDoes {
   /** The socket answered, roundTripMs after it was pinged. */
   readonly alive: (roundTripMs: number) => void;
   /**
-   * Nothing answered within shownAnswerWithinMs of the ping sent at atMs: the socket is dead, found so
+   * Nothing answered within shownAnswerWithinMs of the ping sent at pingedMonoMs: the socket is dead, found so
    * as its page was shown again ("shown") or the way to the core came back ("back").
    */
-  readonly dead: (atMs: number, why: "shown" | "back") => void;
+  readonly dead: (pingedMonoMs: number, why: "shown" | "back") => void;
 }
 
 /**
@@ -38,7 +38,7 @@ export class ShownCheck {
   #pending:
     | {
         readonly pingTMono: number;
-        readonly atMs: number;
+        readonly pingedMonoMs: number;
         readonly timer: ReturnType<typeof setTimeout>;
       }
     | undefined;
@@ -52,13 +52,13 @@ export class ShownCheck {
     if (this.#pending !== undefined) {
       return;
     }
-    const atMs = this.#does.nowMs();
-    const pingTMono = Math.max(1, atMs);
+    const pingedMonoMs = this.#does.nowMs();
+    const pingTMono = Math.max(1, pingedMonoMs);
     const timer = setTimeout(() => {
       this.#pending = undefined;
-      this.#does.dead(atMs, why);
+      this.#does.dead(pingedMonoMs, why);
     }, shownAnswerWithinMs);
-    this.#pending = { pingTMono, atMs, timer };
+    this.#pending = { pingTMono, pingedMonoMs, timer };
     this.#does.ping(pingTMono);
   }
 
@@ -69,7 +69,7 @@ export class ShownCheck {
       return;
     }
     this.stop();
-    this.#does.alive(this.#does.nowMs() - pending.atMs);
+    this.#does.alive(this.#does.nowMs() - pending.pingedMonoMs);
   }
 
   /** Gives up the check under way, as its socket is given up or welcomed anew. */

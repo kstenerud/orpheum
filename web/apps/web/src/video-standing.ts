@@ -4,7 +4,7 @@ import { useCallback, useRef, useSyncExternalStore, type RefObject } from "react
 
 /** Where a video stands, its length, and whether it is paused or ended, as it says them. */
 export interface VideoStanding {
-  readonly atMs: number;
+  readonly positionMs: number;
   readonly durationMs: number;
   readonly isPaused: boolean;
   readonly hasEnded: boolean;
@@ -41,7 +41,7 @@ export function filmLengthMs(video: HTMLVideoElement): number {
 /** Where video stands now. */
 function standingOf(video: HTMLVideoElement): VideoStanding {
   return {
-    atMs: video.currentTime * 1000,
+    positionMs: video.currentTime * 1000,
     durationMs: filmLengthMs(video),
     isPaused: video.paused,
     hasEnded: video.ended,

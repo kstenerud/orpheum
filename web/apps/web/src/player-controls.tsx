@@ -265,7 +265,7 @@ function StepButton(props: {
  */
 export function seekStepped(source: PlayerSource, byMs: number): void {
   const mostMs = source.durationMs > 0 ? source.durationMs : Number.POSITIVE_INFINITY;
-  source.seekTo(Math.min(Math.max(0, source.atMs + byMs), mostMs));
+  source.seekTo(Math.min(Math.max(0, source.positionMs + byMs), mostMs));
 }
 
 /**

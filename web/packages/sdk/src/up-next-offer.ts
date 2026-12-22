@@ -43,5 +43,5 @@ export function offerState(
 /** Whether the film has ended, or plays its credits where a segment says where they start. */
 function isAtItsCredits(ending: Ending): boolean {
   const creditsStartMs = believedCreditsStartMs(ending);
-  return ending.hasEnded || (creditsStartMs !== undefined && ending.atMs >= creditsStartMs);
+  return ending.hasEnded || (creditsStartMs !== undefined && ending.positionMs >= creditsStartMs);
 }

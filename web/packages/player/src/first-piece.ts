@@ -42,7 +42,7 @@ export class FirstPieces {
         return;
       }
       request.removeEventListener("progress", onProgress);
-      this.#pieces.set(url, { atMs: this.#nowMs(), bytes: loaded });
+      this.#pieces.set(url, { cameMonoMs: this.#nowMs(), bytes: loaded });
       for (const oldest of this.#pieces.keys()) {
         if (this.#pieces.size <= firstPiecesKept) {
           break;

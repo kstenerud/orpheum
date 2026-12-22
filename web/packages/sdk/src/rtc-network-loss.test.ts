@@ -259,7 +259,7 @@ describe("a transport whose network went", () => {
     const goneAtMs = Date.now();
     first.goes("it stayed disconnected for 5000 ms");
     await vi.advanceTimersByTimeAsync(10 * 60_000);
-    const waits = triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
+    const waits = triedAtMs.slice(1).map((tryAtMs, index) => tryAtMs - (triedAtMs[index] ?? 0));
     expect(triedAtMs[0]).toBe(goneAtMs); // at once, for one that had lived
     expect(waits.slice(0, 5)).toEqual([
       replaceFirstMs,
@@ -298,7 +298,7 @@ describe("a transport whose network went", () => {
     await vi.advanceTimersByTimeAsync(settledAfterMs);
     first.goes("it stayed disconnected for 5000 ms");
     await vi.advanceTimersByTimeAsync(60_000);
-    const waits = triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
+    const waits = triedAtMs.slice(1).map((tryAtMs, index) => tryAtMs - (triedAtMs[index] ?? 0));
     expect(new Set(waits)).toEqual(new Set([unreachedRetryMs])); // never grown
     isNetworkBack = true;
     const backAtMs = Date.now();
@@ -328,7 +328,7 @@ describe("a transport whose network went", () => {
     await vi.advanceTimersByTimeAsync(settledAfterMs);
     first.goes("its ICE failed");
     await vi.advanceTimersByTimeAsync(5 * 60_000);
-    const waits = triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
+    const waits = triedAtMs.slice(1).map((tryAtMs, index) => tryAtMs - (triedAtMs[index] ?? 0));
     expect(waits.slice(4, 10)).toEqual([
       replaceMostMs, // the core's fifth failure, its wait grown
       unreachedRetryMs,
@@ -429,9 +429,9 @@ describe("a transport whose network went", () => {
     opened[0]?.goes("it stayed disconnected for 5000 ms");
     await vi.advanceTimersByTimeAsync(120_000);
     expect(transport.size).toBe(0);
-    const tries = triedAtMs.filter((atMs) => atMs >= lostAgainAtMs);
+    const tries = triedAtMs.filter((tryAtMs) => tryAtMs >= lostAgainAtMs);
     expect(tries[0]).toBe(lostAgainAtMs); // at once, for one that had lived
-    const gaps = tries.slice(1).map((atMs, index) => atMs - (tries[index] ?? 0));
+    const gaps = tries.slice(1).map((tryAtMs, index) => tryAtMs - (tries[index] ?? 0));
     // Never a wait of minutes: a try's bound and the longest wait between tries at most.
     expect(Math.max(...gaps)).toBeLessThanOrEqual(openTryMostMs + replaceMostMs);
     expect(tries.length).toBeGreaterThanOrEqual(
@@ -520,7 +520,7 @@ describe("a transport whose page is hidden (D482)", () => {
 
   /** The waits between the tries begun at triedAtMs. */
   function waitsOf(triedAtMs: readonly number[]): number[] {
-    return triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
+    return triedAtMs.slice(1).map((tryAtMs, index) => tryAtMs - (triedAtMs[index] ?? 0));
   }
 
   it("tries every hiddenTryEveryMs for its first hiddenTriesForMs hidden, then none until shown, when it tries at once", async () => {
@@ -555,7 +555,7 @@ describe("a transport whose page is hidden (D482)", () => {
     shown.turn("hidden");
     const hiddenAgainAtMs = Date.now();
     await vi.advanceTimersByTimeAsync(10 * 60_000);
-    const sinceHidden = triedAtMs.filter((atMs) => atMs > hiddenAgainAtMs);
+    const sinceHidden = triedAtMs.filter((tryAtMs) => tryAtMs > hiddenAgainAtMs);
     expect(new Set(waitsOf(sinceHidden))).toEqual(new Set([hiddenTryEveryMs]));
     expect(sinceHidden.at(-1)).toBeLessThan(hiddenAgainAtMs + hiddenTriesForMs);
     expect(sinceHidden.length).toBeGreaterThanOrEqual(hiddenTriesForMs / hiddenTryEveryMs - 1);

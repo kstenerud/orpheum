@@ -175,7 +175,7 @@ export interface TogetherConnection {
  * within shownAnswerWithinMs of its page shown again, or its page was left.
  */
 interface Lost {
-  readonly atMs: number;
+  readonly lostMonoMs: number;
   readonly why: "closed" | "silent" | "shown" | "back" | "left";
 }
 
@@ -238,8 +238,8 @@ class SessionConnection
     alive: (roundTripMs) => {
       this.note({ kind: "shownAgain", why: "alive", roundTripMs });
     },
-    dead: (atMs, why) => {
-      this.#dropDeadSocket({ atMs, why });
+    dead: (lostMonoMs, why) => {
+      this.#dropDeadSocket({ lostMonoMs, why });
     },
   });
   /** Ends hearing the page hidden and shown, left and returned, and the path back; undefined while closed. */
@@ -492,7 +492,7 @@ class SessionConnection
       return;
     }
     if (message.type !== "pong") {
-      if (after.groupReceivedAtMs !== before.groupReceivedAtMs) {
+      if (after.groupReceivedMonoMs !== before.groupReceivedMonoMs) {
         this.#youngPingsLeft = youngPings;
         this.#pingYoung();
       }
@@ -503,7 +503,7 @@ class SessionConnection
     }
     const rttMs = Math.max(0, nowMs - message.tMono);
     const saysMs = expectedPositionMs(message.group, {
-      receivedAtMs: nowMs,
+      receivedMonoMs: nowMs,
       nowMs,
       transitMs: rttMs / 2,
     });
@@ -511,7 +511,7 @@ class SessionConnection
       kind: "ponged",
       roundTripMs: Math.round(rttMs),
       aheadOfExpectedMs: Math.round(saysMs - (expectedGroupPositionMs(before, nowMs) ?? saysMs)),
-      why: after.groupReceivedAtMs === before.groupReceivedAtMs ? "kept" : "placed",
+      why: after.groupReceivedMonoMs === before.groupReceivedMonoMs ? "kept" : "placed",
     });
   }
 
@@ -519,7 +519,7 @@ class SessionConnection
    * Gives up on a socket nothing is heard on, as if it closed: it connects again after a wait, lost
    * as its pings found it, or as its page shown again found it.
    */
-  #dropDeadSocket(lost: Lost = { atMs: this.#now(), why: "silent" }): void {
+  #dropDeadSocket(lost: Lost = { lostMonoMs: this.#now(), why: "silent" }): void {
     this.#generation += 1; // its close, whenever it comes, is not heard
     this.#socket?.close();
     this.#reconnectLater(lost);
@@ -560,7 +560,7 @@ class SessionConnection
     this.#stopTimers();
     this.#socket?.close();
     this.#socket = undefined;
-    this.#lost ??= { atMs: this.#now(), why: "left" };
+    this.#lost ??= { lostMonoMs: this.#now(), why: "left" };
     this.#change({ ...this.#snapshot, status: "reconnecting" });
   }
 
@@ -605,7 +605,7 @@ class SessionConnection
     const lost = this.#lost;
     this.#lost = undefined;
     if (lost !== undefined) {
-      this.note({ kind: "reconnected", offlineMs: this.#now() - lost.atMs, why: lost.why });
+      this.note({ kind: "reconnected", offlineMs: this.#now() - lost.lostMonoMs, why: lost.why });
     }
     this.#stopTimers();
     this.#stateTimer = setInterval(this.reportState, this.#stateEveryMs ?? stateEveryMs);
@@ -689,7 +689,7 @@ class SessionConnection
       this.#change({ ...this.#snapshot, status: "ended", endReason: "gone" });
       return;
     }
-    this.#reconnectLater({ atMs: this.#now(), why: "closed" }, !wasOpened);
+    this.#reconnectLater({ lostMonoMs: this.#now(), why: "closed" }, !wasOpened);
   }
 
   /**

@@ -16,10 +16,10 @@ import { usePositionNow } from "./session-position.ts";
 
 /**
  * A remote's bar's source (PlayerSource), with where the session last said its film stands, moved on
- * by the clock while it plays and no seek chosen here counted (reportedAtMs, PlaybackTarget's): 0
+ * by the clock while it plays and no seek chosen here counted (reportedPositionMs, PlaybackTarget's): 0
  * while unknown.
  */
-export type RemoteSource = PlayerSource & { readonly reportedAtMs: number };
+export type RemoteSource = PlayerSource & { readonly reportedPositionMs: number };
 
 /**
  * A session's film as a remote's bar plays it (remoteSource), from what the session says and the
@@ -40,9 +40,9 @@ export function useRemoteSource(remote: {
   const isHeard = remote.isHeard ?? true;
   const positionMs = usePositionNow(remote.snapshot, isHeard);
   const { connection, durationMs } = remote;
-  const chosen = useSeekAhead((atMs) => {
+  const chosen = useSeekAhead((positionMs) => {
     const most = durationMs > 0 ? durationMs : Number.POSITIVE_INFINITY;
-    connection?.command({ command: "seek", positionMs: Math.min(Math.max(0, atMs), most) });
+    connection?.command({ command: "seek", positionMs: Math.min(Math.max(0, positionMs), most) });
   });
   return remoteSource({ ...remote, positionMs, chosen, isHeard });
 }
@@ -70,8 +70,8 @@ function remoteSource(remote: {
     connection?.command(command);
   };
   return {
-    atMs: ahead.shownMs(positionMs ?? 0),
-    reportedAtMs: positionMs ?? 0,
+    positionMs: ahead.shownMs(positionMs ?? 0),
+    reportedPositionMs: positionMs ?? 0,
     durationMs,
     isPaused: !isPlaying,
     isReady: remote.isHeard && remote.snapshot?.status === "connected" && positionMs !== undefined,
@@ -79,8 +79,8 @@ function remoteSource(remote: {
       ahead.land();
       send({ command: isPlaying ? "pause" : "play" });
     },
-    seekTo: (atMs) => {
-      ahead.aim(atMs, scrubPauseWindowMs);
+    seekTo: (positionMs) => {
+      ahead.aim(positionMs, scrubPauseWindowMs);
     },
   };
 }

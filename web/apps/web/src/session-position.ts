@@ -38,5 +38,5 @@ export function usePositionNow(
   if (snapshot?.group === undefined || snapshot.group.state === "idle") {
     return undefined;
   }
-  return expectedGroupPositionMs(snapshot, Math.max(nowMs, snapshot.groupReceivedAtMs));
+  return expectedGroupPositionMs(snapshot, Math.max(nowMs, snapshot.groupReceivedMonoMs));
 }

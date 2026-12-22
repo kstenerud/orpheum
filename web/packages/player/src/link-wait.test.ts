@@ -22,14 +22,14 @@ import type { LoaderClass } from "./link-shaping.ts";
 /** A load a test drives: its head, its bytes and its end. */
 interface DrivenLoad {
   readonly url: string;
-  /** Its head came at atMs, saying length in Content-Length, or none where undefined. */
-  readonly head: (atMs: number, length: number | undefined) => void;
+  /** Its head came at cameMonoMs, saying length in Content-Length, or none where undefined. */
+  readonly head: (cameMonoMs: number, length: number | undefined) => void;
   readonly arrive: (bytes: number) => void;
   readonly succeed: () => void;
   /** Its load lost: a network error, no answer of the core's. */
   readonly lose: () => void;
-  /** The core answered 425 at atMs, still making it: a head saying Retry-After, then the error. */
-  readonly tooEarly: (atMs: number) => void;
+  /** The core answered 425 at answeredMonoMs, still making it: a head saying Retry-After, then the error. */
+  readonly tooEarly: (answeredMonoMs: number) => void;
   /** Its loader destroyed, its stats emptied, as hls.js's loaders do. */
   readonly destroy: () => void;
 }
@@ -48,8 +48,8 @@ function drivenCarrier(): { readonly carrier: LoaderClass; readonly loads: Drive
       const { stats } = this;
       loads.push({
         url: context.url,
-        head: (atMs, length) => {
-          stats.loading.first = atMs;
+        head: (cameMonoMs, length) => {
+          stats.loading.first = cameMonoMs;
           this.#length = length;
         },
         arrive: (bytes) => {
@@ -63,8 +63,8 @@ function drivenCarrier(): { readonly carrier: LoaderClass; readonly loads: Drive
         lose: () => {
           callbacks.onError({ code: 0, text: "network error" }, context, null, stats);
         },
-        tooEarly: (atMs) => {
-          stats.loading.first = atMs;
+        tooEarly: (answeredMonoMs) => {
+          stats.loading.first = answeredMonoMs;
           this.#length = 81;
           this.#isTooEarly = true;
           callbacks.onError({ code: 425, text: "Too Early" }, context, null, stats);

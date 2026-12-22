@@ -73,9 +73,9 @@ describe("the full-screen overlay and a pause (D701)", () => {
     });
   }
 
-  /** Lets the page's clock reach atMs, the overlay looking at its time on the way. */
-  function at(atMs: number): void {
-    pageNowMs = atMs;
+  /** Lets the page's clock reach nowMonoMs, the overlay looking at its time on the way. */
+  function at(nowMonoMs: number): void {
+    pageNowMs = nowMonoMs;
     act(() => {
       vi.advanceTimersByTime(1000);
     });

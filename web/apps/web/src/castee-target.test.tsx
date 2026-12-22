@@ -41,7 +41,7 @@ const snapshot = {
     event: undefined,
     seekedFromMs: 0,
   },
-  groupReceivedAtMs: 0,
+  groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   roster: [
     {
@@ -118,8 +118,8 @@ describe("the castee as the playback target (D555 §8)", () => {
     });
     expect(target()).toMatchObject({
       kind: "castee",
-      atMs: 61_000,
-      reportedAtMs: 61_000,
+      positionMs: 61_000,
+      reportedPositionMs: 61_000,
       durationMs: 600_000,
       isPaused: true,
       isReady: true,
@@ -170,8 +170,8 @@ describe("the castee as the playback target (D555 §8)", () => {
       target().seekTo(300_000);
       await Promise.resolve();
     });
-    expect(target().atMs).toBe(300_000);
-    expect(target().reportedAtMs).toBe(61_000);
+    expect(target().positionMs).toBe(300_000);
+    expect(target().reportedPositionMs).toBe(61_000);
   });
 
   it("takes its film's sound and its choices from the cast's session, the castee's say, and sends a choice there", async () => {

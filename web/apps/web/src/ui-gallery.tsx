@@ -440,7 +440,7 @@ function PopUpsAndLayouts(): JSX.Element {
  * and moves nowhere.
  */
 const galleryFilm: PlayerSource = {
-  atMs: 1_466_000,
+  positionMs: 1_466_000,
   durationMs: 6_125_000,
   isPaused: false,
   isReady: true,
@@ -483,7 +483,7 @@ function PlayerWidgets(): JSX.Element {
       <h3>{t("gallery.timeline")}</h3>
       <Timeline
         label={t("gallery.timeline")}
-        atMs={galleryFilm.atMs}
+        positionMs={galleryFilm.positionMs}
         durationMs={galleryFilm.durationMs}
         onSeek={() => undefined}
       />
@@ -683,7 +683,7 @@ function GalleryOverlayRows(): JSX.Element {
                   source={{
                     ...galleryFilm,
                     kind: "here",
-                    reportedAtMs: galleryFilm.atMs,
+                    reportedPositionMs: galleryFilm.positionMs,
                     choices: { kind: "here", videoRef },
                   }}
                   isTv={false}

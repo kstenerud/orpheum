@@ -69,7 +69,7 @@ describe("the direct mode's signaller", () => {
     );
     goneListener?.("it stayed disconnected");
     await vi.advanceTimersByTimeAsync(60_000);
-    const waits = triedAtMs.slice(1).map((atMs, index) => atMs - (triedAtMs[index] ?? 0));
+    const waits = triedAtMs.slice(1).map((tryAtMs, index) => tryAtMs - (triedAtMs[index] ?? 0));
     expect(waits.length).toBeGreaterThan(5);
     expect(new Set(waits)).toEqual(new Set([unreachedRetryMs]));
     transport.close();

@@ -74,17 +74,17 @@ export function useSideTapsOf(
       onMove();
       return;
     }
-    const atMs = event.timeStamp;
+    const tappedMonoMs = event.timeStamp;
     const run = runRef.current;
-    if (run !== undefined && atMs - run.lastAtMs <= doubleTapWaitMs) {
+    if (run !== undefined && tappedMonoMs - run.lastAtMs <= doubleTapWaitMs) {
       clearTimeout(waitRef.current);
       waitRef.current = undefined;
       const count = run.count + 1;
-      runRef.current = { count, lastAtMs: atMs };
+      runRef.current = { count, lastAtMs: tappedMonoMs };
       sideTaps.seekBySide(isForward ? 1 : -1, count);
       return;
     }
-    runRef.current = { count: 1, lastAtMs: atMs };
+    runRef.current = { count: 1, lastAtMs: tappedMonoMs };
     waitRef.current = setTimeout(() => {
       waitRef.current = undefined;
       onMove();

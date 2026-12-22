@@ -36,8 +36,8 @@ const sound: PlayerSound = {
 /** A target playing at a minute, its sound sound, its choices choices. */
 function targetOf(choices: TargetChoices): PlaybackTarget {
   return {
-    atMs: 60_000,
-    reportedAtMs: 60_000,
+    positionMs: 60_000,
+    reportedPositionMs: 60_000,
     durationMs: 600_000,
     isPaused: false,
     isReady: true,

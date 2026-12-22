@@ -17,16 +17,16 @@ const dragStepMs = 1000;
 
 /** Where the film stands and its length, "1:01 / 10:00"; where it alone while its length is not known. */
 export function ClockTimes(props: {
-  readonly atMs: number;
+  readonly positionMs: number;
   readonly durationMs: number;
 }): JSX.Element {
-  const { atMs, durationMs } = props;
+  const { positionMs, durationMs } = props;
   const { language } = useTranslation().i18n;
   return (
     <span className="timeline__times">
       {durationMs > 0
-        ? `${clockText(atMs, language)} / ${clockText(durationMs, language)}`
-        : clockText(atMs, language)}
+        ? `${clockText(positionMs, language)} / ${clockText(durationMs, language)}`
+        : clockText(positionMs, language)}
     </span>
   );
 }
@@ -35,7 +35,7 @@ export function ClockTimes(props: {
 function useTouchSeeks(
   inputRef: RefObject<HTMLInputElement | null>,
   mostMs: number,
-  onSeek: (atMs: number) => void,
+  onSeek: (positionMs: number) => void,
 ): void {
   useTouchAnywhere(
     inputRef,
@@ -49,9 +49,9 @@ function useTouchSeeks(
  * How far along the slider its thumb stands, 0 to 1, as the track's stylesheet reads it to draw
  * focus's ring round the thumb (timeline.css).
  */
-function thumbPlace(atMs: number, mostMs: number): CSSProperties {
+function thumbPlace(positionMs: number, mostMs: number): CSSProperties {
   const along: CSSProperties & { readonly "--timeline-along": string } = {
-    "--timeline-along": String(mostMs > 0 ? atMs / mostMs : 0),
+    "--timeline-along": String(mostMs > 0 ? positionMs / mostMs : 0),
   };
   return along;
 }
@@ -61,7 +61,7 @@ function thumbPlace(atMs: number, mostMs: number): CSSProperties {
  * start to its end, and its times beside it. Each move of a drag or a press is a seek, which its
  * player makes at once (a video on this page, which shows each place) or once the moves rest (a
  * remote's, where each seek is a command to another device, as a leading player's drag is one
- * seek); atMs is where the player shows the film, the place of a seek on its way, so the marker
+ * seek); positionMs is where the player shows the film, the place of a seek on its way, so the marker
  * moves at once and stays (seek-ahead.ts). A touch anywhere on it sets it where
  * the finger is, as a volume's does (range-touch.ts), Safari on an iPhone moving a slider only from
  * its thumb. On a television its Left and Right are commands, which its player answers by seeking a
@@ -74,10 +74,10 @@ function thumbPlace(atMs: number, mostMs: number): CSSProperties {
 export function Timeline(props: {
   /** What the slider is, in the viewer's words: its accessible name. */
   readonly label: string;
-  readonly atMs: number;
+  readonly positionMs: number;
   /** The film's length; 0 while not known. */
   readonly durationMs: number;
-  readonly onSeek: (atMs: number) => void;
+  readonly onSeek: (positionMs: number) => void;
   readonly isDisabled?: boolean | undefined;
   /** Whether Left and Right are the player's commands rather than the slider's own steps. */
   readonly hasArrowsAsCommands?: boolean | undefined;
@@ -90,12 +90,12 @@ export function Timeline(props: {
   /** Whether the knob is drawn; false where its viewer may not seek, a guest (D740's slice 8). */
   readonly hasKnob?: boolean | undefined;
 }): JSX.Element {
-  const { label, atMs, durationMs, onSeek, isDisabled, hasArrowsAsCommands } = props;
+  const { label, positionMs, durationMs, onSeek, isDisabled, hasArrowsAsCommands } = props;
   const { language } = useTranslation().i18n;
   const ownRef = useRef<HTMLInputElement | null>(null);
   const inputRef = props.inputRef ?? ownRef;
   const mostMs = Math.max(durationMs, 1);
-  const shownMs = shownAtMsOf(atMs, durationMs);
+  const shownMs = shownPositionMsOf(positionMs, durationMs);
   const { shownPlace, stepped, notePointer, setPointed } = useShownPlace(inputRef, shownMs, props);
   useSteppedElsewhere(inputRef, stepped.note);
   useTouchSeeks(inputRef, mostMs, (seekMs) => {
@@ -131,7 +131,9 @@ export function Timeline(props: {
           <TimeUnderPointer place={shownPlace} durationMs={durationMs} pictures={props.pictures} />
         )}
       </div>
-      {props.hasTimes === false ? null : <ClockTimes atMs={shownMs} durationMs={durationMs} />}
+      {props.hasTimes === false ? null : (
+        <ClockTimes positionMs={shownMs} durationMs={durationMs} />
+      )}
     </div>
   );
 }
@@ -192,8 +194,8 @@ function pictureCentrePx(place: Place, pictureWidthPx: number): number {
 }
 
 /** Where a film stands as its times show it: never past its end, once its length is known. */
-export function shownAtMsOf(atMs: number, durationMs: number): number {
-  return durationMs > 0 ? Math.min(atMs, durationMs) : atMs;
+export function shownPositionMsOf(positionMs: number, durationMs: number): number {
+  return durationMs > 0 ? Math.min(positionMs, durationMs) : positionMs;
 }
 
 /**

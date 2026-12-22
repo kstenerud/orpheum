@@ -37,11 +37,11 @@ class FakeVideo extends EventTarget {
 
 /** A clock the test moves, as performance.now would read. */
 function fakeClock(): { nowMs: () => number; advance: (ms: number) => void } {
-  let atMs = 0;
+  let happenedMonoMs = 0;
   return {
-    nowMs: () => atMs,
+    nowMs: () => happenedMonoMs,
     advance: (ms) => {
-      atMs += ms;
+      happenedMonoMs += ms;
     },
   };
 }

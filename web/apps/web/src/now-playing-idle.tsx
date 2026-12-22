@@ -166,7 +166,7 @@ function LastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Element {
       <span className="now-playing__words">
         <span className="now-playing__title">{nameOf(row)}</span>
         {row.durationMs > 0 ? (
-          <TimesLine atMs={row.positionMs} durationMs={row.durationMs} />
+          <TimesLine positionMs={row.positionMs} durationMs={row.durationMs} />
         ) : null}
       </span>
     </Link>
@@ -192,11 +192,11 @@ function PlayLastPlayed(props: { readonly row: ContinueWatchingRow }): JSX.Eleme
  * · Ends 21:40", Ends moving on with the clock while it stands still (useEndsAt).
  */
 export function TimesLine(props: {
-  readonly atMs: number;
+  readonly positionMs: number;
   readonly durationMs: number;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const at = Math.min(props.atMs, props.durationMs);
+  const at = Math.min(props.positionMs, props.durationMs);
   const ends = useEndsAt(props.durationMs - at, i18n.language);
   const place = t("nowPlaying.place", {
     at: clockText(at, i18n.language),

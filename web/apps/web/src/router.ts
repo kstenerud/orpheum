@@ -62,7 +62,7 @@ interface ListState extends ListFilters {
 export type PlayStart =
   | { readonly kind: "resume" }
   | { readonly kind: "fromStart" }
-  | { readonly kind: "at"; readonly atMs: number };
+  | { readonly kind: "at"; readonly positionMs: number };
 
 /** A start where the person left the film: the server's resume position. */
 export const resumes: PlayStart = { kind: "resume" };
@@ -70,17 +70,17 @@ export const resumes: PlayStart = { kind: "resume" };
 /** A start from the film's beginning, 0:00, wherever its person left it. */
 export const fromTheStart: PlayStart = { kind: "fromStart" };
 
-/** A start at atMs, a place given; at 0, from the start, which an address says the same way. */
-export function startAt(atMs: number): PlayStart {
-  return atMs === 0 ? fromTheStart : { kind: "at", atMs };
+/** A start at positionMs, a place given; at 0, from the start, which an address says the same way. */
+export function startAt(positionMs: number): PlayStart {
+  return positionMs === 0 ? fromTheStart : { kind: "at", positionMs };
 }
 
 /**
- * A start at atMs where a place is known, else where the person left the film: a cast's receiver
+ * A start at positionMs where a place is known, else where the person left the film: a cast's receiver
  * that said nothing of where it stood, a list that knows no resume position (D549 §3).
  */
-export function startAtOrResume(atMs: number | undefined): PlayStart {
-  return atMs === undefined ? resumes : startAt(atMs);
+export function startAtOrResume(positionMs: number | undefined): PlayStart {
+  return positionMs === undefined ? resumes : startAt(positionMs);
 }
 
 /**
@@ -94,7 +94,7 @@ export function startPositionMsOf(start: PlayStart): number | undefined {
     case "fromStart":
       return 0;
     case "at":
-      return start.atMs;
+      return start.positionMs;
   }
 }
 
@@ -452,9 +452,9 @@ function playRouteHref(route: Extract<Route, { screen: "play" }>): string {
   if (route.itemId !== undefined) {
     query.set("item", String(route.itemId));
   }
-  const atMs = startPositionMsOf(route.start);
-  if (atMs !== undefined) {
-    query.set("at", String(Math.round(atMs)));
+  const positionMs = startPositionMsOf(route.start);
+  if (positionMs !== undefined) {
+    query.set("at", String(Math.round(positionMs)));
   }
   if (route.shouldPlayHere === true) {
     query.set("here", "1");

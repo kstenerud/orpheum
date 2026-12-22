@@ -109,7 +109,9 @@ afterEach(() => {
 describe("CastFrame (D571)", () => {
   it("shows the still until the place's sheet loads, then the place's picture cut from it", () => {
     // 20:34 is picture 123: sheet 1, its 24th, the 4th across in the 3rd row.
-    render(<CastFrame pictures={made(0, 1, 2)} atMs={1_234_000} fallback={<p>the still</p>} />);
+    render(
+      <CastFrame pictures={made(0, 1, 2)} positionMs={1_234_000} fallback={<p>the still</p>} />,
+    );
     expect(asked()).toEqual([sheetUrl(1)]);
     expect(shows("the still")).toBe(true);
     expect(drawn()).toBeNull();
@@ -120,14 +122,16 @@ describe("CastFrame (D571)", () => {
 
   it("moves to the next picture as the place crosses into it, the one before staying while the next sheet loads", () => {
     const pictures = made(0, 1, 2);
-    const { rerender } = render(<CastFrame pictures={pictures} atMs={980_000} fallback={null} />);
+    const { rerender } = render(
+      <CastFrame pictures={pictures} positionMs={980_000} fallback={null} />,
+    );
     loaded(sheetUrl(0));
     expect(drawn()).toEqual({ url: sheetUrl(0), width: "1000%", left: "-800%", top: "-900%" });
-    rerender(<CastFrame pictures={pictures} atMs={989_999} fallback={null} />);
+    rerender(<CastFrame pictures={pictures} positionMs={989_999} fallback={null} />);
     expect(drawn()?.left).toBe("-800%"); // still picture 98
-    rerender(<CastFrame pictures={pictures} atMs={990_000} fallback={null} />);
+    rerender(<CastFrame pictures={pictures} positionMs={990_000} fallback={null} />);
     expect(drawn()).toEqual({ url: sheetUrl(0), width: "1000%", left: "-900%", top: "-900%" });
-    rerender(<CastFrame pictures={pictures} atMs={1_000_000} fallback={null} />);
+    rerender(<CastFrame pictures={pictures} positionMs={1_000_000} fallback={null} />);
     // Picture 100 is the first of sheet 1, not loaded yet: picture 99 stays.
     expect(drawn()).toEqual({ url: sheetUrl(0), width: "1000%", left: "-900%", top: "-900%" });
     loaded(sheetUrl(1));
@@ -138,11 +142,13 @@ describe("CastFrame (D571)", () => {
   // The owner, 2026-11-28: one picture cut to the next; now the next fades in over the one before.
   it("draws a new picture as a new element over the one before it, which stays under it for the fade", () => {
     const pictures = made(0, 1, 2);
-    const { rerender } = render(<CastFrame pictures={pictures} atMs={980_000} fallback={null} />);
+    const { rerender } = render(
+      <CastFrame pictures={pictures} positionMs={980_000} fallback={null} />,
+    );
     loaded(sheetUrl(0));
     const first = document.querySelector(".cast-frame-picture--over");
     expect(document.querySelector(".cast-frame-picture--under")).toBeNull();
-    rerender(<CastFrame pictures={pictures} atMs={990_000} fallback={null} />);
+    rerender(<CastFrame pictures={pictures} positionMs={990_000} fallback={null} />);
     const second = document.querySelector(".cast-frame-picture--over");
     expect(second).not.toBe(first);
     const under = document.querySelector<HTMLElement>(".cast-frame-picture--under img");
@@ -152,24 +158,28 @@ describe("CastFrame (D571)", () => {
 
   it("shows the still while the film has no pictures, or none made for the place, and the picture once they are", () => {
     const { rerender } = render(
-      <CastFrame pictures={undefined} atMs={1_234_000} fallback={<p>the still</p>} />,
+      <CastFrame pictures={undefined} positionMs={1_234_000} fallback={<p>the still</p>} />,
     );
     expect(asked()).toEqual([]);
     expect(shows("the still")).toBe(true);
-    rerender(<CastFrame pictures={made(0)} atMs={1_234_000} fallback={<p>the still</p>} />);
+    rerender(<CastFrame pictures={made(0)} positionMs={1_234_000} fallback={<p>the still</p>} />);
     expect(asked()).toEqual([]); // sheet 1 not made
     expect(shows("the still")).toBe(true);
-    rerender(<CastFrame pictures={made(0, 1)} atMs={1_234_000} fallback={<p>the still</p>} />);
+    rerender(
+      <CastFrame pictures={made(0, 1)} positionMs={1_234_000} fallback={<p>the still</p>} />,
+    );
     loaded(sheetUrl(1));
     expect(shows("the still")).toBe(false);
     expect(drawn()?.url).toBe(sheetUrl(1));
   });
 
   it("asks for nothing but the pictures' sheets, never the key frame the node once made", () => {
-    const { rerender } = render(<CastFrame pictures={made(0, 1)} atMs={1_000} fallback={null} />);
+    const { rerender } = render(
+      <CastFrame pictures={made(0, 1)} positionMs={1_000} fallback={null} />,
+    );
     loaded(sheetUrl(0));
     for (const at of [4_000, 70_000, 1_100_000]) {
-      rerender(<CastFrame pictures={made(0, 1)} atMs={at} fallback={null} />);
+      rerender(<CastFrame pictures={made(0, 1)} positionMs={at} fallback={null} />);
       act(() => {
         vi.advanceTimersByTime(3000);
       });

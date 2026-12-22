@@ -96,7 +96,7 @@ function galleryUpNext(name: string): UpNext {
 
 /** A film playing at 70 %, as the gallery's centre Pill says it. */
 const placesSource: PlayerSource = {
-  atMs: 0,
+  positionMs: 0,
   durationMs: 0,
   isPaused: false,
   isReady: true,

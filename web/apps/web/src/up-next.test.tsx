@@ -351,7 +351,7 @@ describe("the Up next offer over the film", () => {
     function BarAndOffer(): JSX.Element {
       const source = useVideoTarget(videoRef);
       return (
-        <div data-at-ms={source.atMs}>
+        <div data-at-ms={source.positionMs}>
           <PlayerControls source={source} controls={["play"]} />
           <UpNextOffer upNext={bag} isAutoplayOn videoRef={videoRef} onPlay={() => undefined} />
         </div>

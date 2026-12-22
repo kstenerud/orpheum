@@ -15,11 +15,11 @@ import { failOnFatal } from "./hls.ts";
 
 /** A clock the test moves, as performance.now would read. */
 function fakeClock(): { readonly nowMs: () => number; readonly advance: (ms: number) => void } {
-  let atMs = 0;
+  let nowMonoMs = 0;
   return {
-    nowMs: () => atMs,
+    nowMs: () => nowMonoMs,
     advance: (ms) => {
-      atMs += ms;
+      nowMonoMs += ms;
     },
   };
 }

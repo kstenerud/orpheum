@@ -16,7 +16,7 @@ const gallerySnapshot: TogetherSnapshot = {
   isHost: true,
   rights: noRight,
   group: undefined,
-  groupReceivedAtMs: 0,
+  groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   endReason: undefined,
   endPlace: undefined,

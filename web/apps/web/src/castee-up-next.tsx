@@ -19,11 +19,16 @@ import { useOfferChoice } from "./up-next-choice.ts";
  * as the session says it stands (useCasteeTarget).
  */
 export function isCasteeNearItsEnd(
-  target: Pick<PlaybackTarget, "atMs" | "durationMs">,
+  target: Pick<PlaybackTarget, "positionMs" | "durationMs">,
   creditsStartMs: number | undefined,
 ): boolean {
   return offerState(
-    { atMs: target.atMs, durationMs: target.durationMs, hasEnded: false, creditsStartMs },
+    {
+      positionMs: target.positionMs,
+      durationMs: target.durationMs,
+      hasEnded: false,
+      creditsStartMs,
+    },
     { isDismissed: false, isCancelled: false },
     false,
   ).isNearTheEnd;
@@ -46,7 +51,7 @@ export function CasteeUpNext(props: {
   const { t } = useTranslation();
   const { target, upNext } = props;
   const ending = {
-    atMs: target.atMs,
+    positionMs: target.positionMs,
     durationMs: target.durationMs,
     hasEnded: false,
     creditsStartMs: props.creditsStartMs,

@@ -103,7 +103,7 @@ function sessionOf(
     startPositionMs: (decision, asked) =>
       ask.kind === "group"
         ? decision.resumePositionMs
-        : (asked.again?.atMs ?? decision.resumePositionMs),
+        : (asked.again?.positionMs ?? decision.resumePositionMs),
     startsFilm: (_video, url, player) => {
       started.push(`${new URL(url).pathname} at ${String(player.startPositionSeconds)} s`);
       return {

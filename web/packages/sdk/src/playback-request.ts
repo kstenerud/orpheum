@@ -58,7 +58,7 @@ export interface OwnAsk {
  */
 export interface AskedAgain {
   readonly cause: OwnAskCause;
-  readonly atMs?: number | undefined;
+  readonly positionMs?: number | undefined;
   readonly durationMs?: number | undefined;
 }
 
@@ -74,7 +74,7 @@ export async function ownPlaybackAsked(
   again?: AskedAgain,
 ): Promise<PlaybackAsked> {
   const cause = again?.cause ?? ask.cause;
-  const startPositionMs = again?.atMs ?? ask.startPositionMs;
+  const startPositionMs = again?.positionMs ?? ask.startPositionMs;
   const added = await ask.extras?.();
   return {
     fileId: ask.fileId,

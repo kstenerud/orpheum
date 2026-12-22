@@ -40,7 +40,7 @@ export class Steadiness {
   /** Since when there has been no swing and no drop: the level relaxes from here. */
   #calmSinceMs: number;
   /** The last step up not yet judged a swing, and the hold it was taken after. */
-  #steppedUp: { readonly atMs: number; readonly holdMs: number } | undefined;
+  #steppedUp: { readonly steppedUpMonoMs: number; readonly holdMs: number } | undefined;
   /** The first drop of the drops counting toward a raise. */
   #firstDropAtMs: number | undefined;
 
@@ -71,7 +71,7 @@ export class Steadiness {
 
   /** The ceiling rose. */
   steppedUp(nowMs: number): void {
-    this.#steppedUp = { atMs: nowMs, holdMs: this.holdMs() };
+    this.#steppedUp = { steppedUpMonoMs: nowMs, holdMs: this.holdMs() };
   }
 
   /** The ceiling fell by the link: a swing if it came soon after a step up. */
@@ -122,11 +122,11 @@ export class Steadiness {
   /** Why a step down now is a swing, ending the step up it follows; undefined when it is not one. */
   #swing(nowMs: number): string | undefined {
     const up = this.#steppedUp;
-    if (up === undefined || nowMs - up.atMs > swingWithinHolds * up.holdMs) {
+    if (up === undefined || nowMs - up.steppedUpMonoMs > swingWithinHolds * up.holdMs) {
       return undefined;
     }
     this.#steppedUp = undefined;
-    return `a swing, ${String(Math.round((nowMs - up.atMs) / 1000))} s after a step up`;
+    return `a swing, ${String(Math.round((nowMs - up.steppedUpMonoMs) / 1000))} s after a step up`;
   }
 
   #raise(why: string): string | undefined {

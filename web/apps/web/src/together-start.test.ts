@@ -35,7 +35,7 @@ function groupAt600s(state: GroupView["state"]): TogetherSnapshot {
       byMemberId: undefined,
       isHeldPlaying: false,
     },
-    groupReceivedAtMs: 0,
+    groupReceivedMonoMs: 0,
     groupPlacedByRttMs: undefined,
     roster: [],
     endReason: undefined,

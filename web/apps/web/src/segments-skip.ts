@@ -21,9 +21,9 @@ export type MediaSegment = components["schemas"]["SegmentBody"];
  */
 export const skipShownAloneMs = 10_000;
 
-/** Whether atMs is inside segment: from its start, to just before its end. */
-export function isInside(segment: MediaSegment, atMs: number): boolean {
-  return atMs >= segment.startMs && atMs < segment.endMs;
+/** Whether positionMs is inside segment: from its start, to just before its end. */
+export function isInside(segment: MediaSegment, positionMs: number): boolean {
+  return positionMs >= segment.startMs && positionMs < segment.endMs;
 }
 
 /** The video's events at which a skip reads where the film stands. */
@@ -137,7 +137,7 @@ export function useSkippedCommercials(
     const skipped = skippedRef.current;
     return hearStanding(video, skipEvents, (standing) => {
       const coming = commercials.find(
-        (segment) => !skipped.has(segment.startMs) && isInside(segment, standing.atMs),
+        (segment) => !skipped.has(segment.startMs) && isInside(segment, standing.positionMs),
       );
       if (coming !== undefined) {
         skipped.add(coming.startMs);

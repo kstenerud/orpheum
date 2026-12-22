@@ -11,7 +11,7 @@ import type { GroupView, SyncTuning } from "./together.ts";
 export const nudgeForMs = 1000;
 
 /**
- * Where a group is at the monotonic time nowMs, having been told it at receivedAtMs by a message
+ * Where a group is at the monotonic time nowMs, having been told it at receivedMonoMs by a message
  * that took transitMs (none when not given) to arrive: a playing group has moved on at its rate
  * since it was sent (D66: no clock is shared; the round trip bounds how old a message is). A group
  * names no moment to start at since D371: it moves from when it was told. Without the transit, every
@@ -20,11 +20,11 @@ export const nudgeForMs = 1000;
  */
 export function expectedPositionMs(
   group: GroupView,
-  at: { readonly receivedAtMs: number; readonly nowMs: number; readonly transitMs?: number },
+  at: { readonly receivedMonoMs: number; readonly nowMs: number; readonly transitMs?: number },
 ): number {
-  const sentAtMs = at.receivedAtMs - (at.transitMs ?? 0);
+  const sentMonoMs = at.receivedMonoMs - (at.transitMs ?? 0);
   return group.state === "playing"
-    ? group.positionMs + Math.max(0, at.nowMs - sentAtMs) * group.rate
+    ? group.positionMs + Math.max(0, at.nowMs - sentMonoMs) * group.rate
     : group.positionMs;
 }
 

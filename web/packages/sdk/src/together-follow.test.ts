@@ -40,7 +40,7 @@ import {
  */
 function fallenBehindOnAHalfSpeedLink(isLeading = false): {
   media: FakeMedia;
-  setGroup: (next: GroupView, receivedAtMs: number, placedByRttMs?: number) => void;
+  setGroup: (next: GroupView, receivedMonoMs: number, placedByRttMs?: number) => void;
   commands: GroupCommand[];
 } {
   const media = new FakeMedia();
@@ -56,10 +56,10 @@ function fallenBehindOnAHalfSpeedLink(isLeading = false): {
     leads: isLeading ? everyRight : noRight,
     monotonicMs,
   });
-  for (let atMs = 1000; atMs <= 4000; atMs += 1000) {
-    monotonicNowMs = atMs;
-    media.currentTime = 100 + atMs / 1000;
-    media.loaded = [[0, 105 + (0.5 * atMs) / 1000]];
+  for (let nowMonoMs = 1000; nowMonoMs <= 4000; nowMonoMs += 1000) {
+    monotonicNowMs = nowMonoMs;
+    media.currentTime = 100 + nowMonoMs / 1000;
+    media.loaded = [[0, 105 + (0.5 * nowMonoMs) / 1000]];
     media.fire("progress");
   }
   media.currentTime = 50; // a stall the group played on through
@@ -604,10 +604,10 @@ describe("a player following its group", () => {
       leads: noRight,
       monotonicMs,
     });
-    for (let atMs = 1000; atMs <= 4000; atMs += 1000) {
-      monotonicNowMs = atMs;
-      media.currentTime = 100 + atMs / 1000;
-      media.loaded = [[0, 105 + (0.1 * atMs) / 1000]];
+    for (let nowMonoMs = 1000; nowMonoMs <= 4000; nowMonoMs += 1000) {
+      monotonicNowMs = nowMonoMs;
+      media.currentTime = 100 + nowMonoMs / 1000;
+      media.loaded = [[0, 105 + (0.1 * nowMonoMs) / 1000]];
       media.fire("progress");
     }
     media.currentTime = 50;
@@ -633,19 +633,19 @@ describe("a player following its group", () => {
       qualityKbps: 2000,
       filmMs: 4000,
     };
-    for (let atMs = 1000; atMs <= 4000; atMs += 1000) {
-      monotonicNowMs = atMs;
-      media.currentTime = 100 + atMs / 1000;
-      media.loaded = [[0, 105 + (2.5 * atMs) / 1000]];
+    for (let nowMonoMs = 1000; nowMonoMs <= 4000; nowMonoMs += 1000) {
+      monotonicNowMs = nowMonoMs;
+      media.currentTime = 100 + nowMonoMs / 1000;
+      media.loaded = [[0, 105 + (2.5 * nowMonoMs) / 1000]];
       media.dispatchEvent(new CustomEvent(playerLoadedChunkEvent, { detail: chunk }));
       media.fire("progress");
       vi.advanceTimersByTime(checkDriftEveryMs);
     }
     // Wi-Fi off for a minute: every load fails, nothing more arrives, and it plays out what it
     // loaded, standing still the last 15 s while the group plays on.
-    for (let atMs = 5000; atMs <= 64_000; atMs += 1000) {
-      monotonicNowMs = atMs;
-      media.currentTime = Math.min(104 + (atMs - 4000) / 1000, 149);
+    for (let nowMonoMs = 5000; nowMonoMs <= 64_000; nowMonoMs += 1000) {
+      monotonicNowMs = nowMonoMs;
+      media.currentTime = Math.min(104 + (nowMonoMs - 4000) / 1000, 149);
       media.loaded = [[0, 149]];
       if (media.currentTime === 149 && media.readyState === 4) {
         media.readyState = 2;

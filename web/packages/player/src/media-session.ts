@@ -30,9 +30,9 @@ export function watchMediaSession(
   media: Pick<HTMLMediaElement, "play" | "pause">,
   nowMs: () => number,
 ): { readonly lastAction: () => MediaSessionAction | undefined; readonly stop: () => void } {
-  let last: { readonly action: MediaSessionAction; readonly atMs: number } | undefined;
+  let last: { readonly action: MediaSessionAction; readonly actedMonoMs: number } | undefined;
   const answer = (action: MediaSessionAction): void => {
-    last = { action, atMs: nowMs() };
+    last = { action, actedMonoMs: nowMs() };
     if (action === "play") {
       media.play().catch(() => undefined);
     } else {
@@ -51,7 +51,7 @@ export function watchMediaSession(
   }
   return {
     lastAction: () =>
-      last === undefined || nowMs() - last.atMs > mediaSessionActionLastsMs
+      last === undefined || nowMs() - last.actedMonoMs > mediaSessionActionLastsMs
         ? undefined
         : last.action,
     stop: () => {

@@ -115,7 +115,7 @@ interface Arrival {
 
 /** A chunk's first head: when it came, and the length it said. */
 interface Head {
-  readonly cameAtMs: number;
+  readonly cameMonoMs: number;
   readonly length: number;
 }
 
@@ -124,10 +124,10 @@ interface Head {
  * Retry-After: hls.js times its head as any other's, an instant before it fails the load.
  */
 function headOf(load: FollowedLoad): Head | undefined {
-  const cameAtMs = load.loader.stats.loading.first;
+  const cameMonoMs = load.loader.stats.loading.first;
   const length = lengthOf(load.loader);
   const isMaking = (load.loader.getResponseHeader?.("Retry-After") ?? null) !== null;
-  return cameAtMs <= 0 || length === undefined || isMaking ? undefined : { cameAtMs, length };
+  return cameMonoMs <= 0 || length === undefined || isMaking ? undefined : { cameMonoMs, length };
 }
 
 /**
@@ -189,7 +189,7 @@ export class LinkWaits {
   /** The chunks a wait held by the core is on its way for, by URL: how many such waits. */
   readonly #held = new Map<string, number>();
   /** When the server last made a chunk it was making: its head came, or its 425 lapsed. */
-  #madeAtMs = Number.NEGATIVE_INFINITY;
+  #madeMonoMs = Number.NEGATIVE_INFINITY;
   readonly #nowMs: () => number;
 
   /** nowMs is the clock hls.js times its loads by, performance.now's. */
@@ -209,7 +209,7 @@ export class LinkWaits {
           return undefined;
         }
         const arrival = arrivalsOf(loads, (load) => this.#firstHeadOf(load));
-        return { ...arrival, linksForMs: nowMs - Math.max(sinceMs, this.#madeAtMs) };
+        return { ...arrival, linksForMs: nowMs - Math.max(sinceMs, this.#madeMonoMs) };
       },
       stop: () => {
         this.#watched.delete(loads);
@@ -264,10 +264,10 @@ export class LinkWaits {
       this.#making.set(load.url, this.#nowMs());
     } else {
       this.#firstHeadOf(load);
-      const headCameAtMs =
-        headOf(load)?.cameAtMs ?? (end === "arrived" ? this.#nowMs() : undefined);
-      if (headCameAtMs !== undefined) {
-        this.#made(load.url, headCameAtMs);
+      const headCameMonoMs =
+        headOf(load)?.cameMonoMs ?? (end === "arrived" ? this.#nowMs() : undefined);
+      if (headCameMonoMs !== undefined) {
+        this.#made(load.url, headCameMonoMs);
       }
     }
     if (end === "arrived") {
@@ -284,25 +284,29 @@ export class LinkWaits {
    * load asked again, and whose 425 has not lapsed (makingLapsesAfterMs) nor its wait is held.
    */
   #isMaking(nowMs: number): boolean {
-    for (const [url, atMs] of this.#making) {
-      if (nowMs - atMs >= makingLapsesAfterMs && !this.#held.has(url)) {
-        this.#made(url, atMs + makingLapsesAfterMs);
+    for (const [url, answeredMonoMs] of this.#making) {
+      if (nowMs - answeredMonoMs >= makingLapsesAfterMs && !this.#held.has(url)) {
+        this.#made(url, answeredMonoMs + makingLapsesAfterMs);
       }
     }
     for (const load of this.#onTheirWay) {
-      const answeredAtMs = this.#making.get(load.url);
-      const headCameAtMs = headOf(load)?.cameAtMs;
-      if (answeredAtMs !== undefined && headCameAtMs !== undefined && headCameAtMs > answeredAtMs) {
-        this.#made(load.url, headCameAtMs);
+      const answeredMonoMs = this.#making.get(load.url);
+      const headCameMonoMs = headOf(load)?.cameMonoMs;
+      if (
+        answeredMonoMs !== undefined &&
+        headCameMonoMs !== undefined &&
+        headCameMonoMs > answeredMonoMs
+      ) {
+        this.#made(load.url, headCameMonoMs);
       }
     }
     return this.#making.size > 0;
   }
 
-  /** The server made url's chunk, which it was making, at atMs: its wait is the link's from then. */
-  #made(url: string, atMs: number): void {
+  /** The server made url's chunk, which it was making, at madeMonoMs: its wait is the link's from then. */
+  #made(url: string, madeMonoMs: number): void {
     if (this.#making.delete(url)) {
-      this.#madeAtMs = Math.max(this.#madeAtMs, atMs);
+      this.#madeMonoMs = Math.max(this.#madeMonoMs, madeMonoMs);
     }
   }
 
@@ -313,7 +317,7 @@ export class LinkWaits {
   #firstHeadOf(load: FollowedLoad): Head | undefined {
     const kept = this.#heads.get(load.url);
     if (kept !== undefined) {
-      return kept.cameAtMs < load.loader.stats.loading.first || headOf(load) === undefined
+      return kept.cameMonoMs < load.loader.stats.loading.first || headOf(load) === undefined
         ? kept
         : undefined;
     }

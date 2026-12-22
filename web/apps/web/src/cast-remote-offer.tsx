@@ -60,7 +60,7 @@ export function RemoteOffers(props: {
   return (
     <RemoteSkipOffer
       segments={segments}
-      atMs={source.atMs}
+      positionMs={source.positionMs}
       isCreditsLeftToUpNext={isNextPlayable}
       onSkip={source.seekTo}
     />
@@ -77,7 +77,7 @@ export function RemoteOffers(props: {
  */
 export function RemotePicture(props: {
   readonly fileId: number;
-  readonly atMs: number;
+  readonly positionMs: number;
   readonly art: ArtBody | undefined;
 }): JSX.Element {
   const pictures = use(ScrubPicturesContext);
@@ -85,7 +85,7 @@ export function RemotePicture(props: {
     <CastFrame
       key={props.fileId}
       pictures={pictures}
-      atMs={props.atMs}
+      positionMs={props.positionMs}
       className="cast-remote__frame"
       fallback={<RemoteArt art={props.art} />}
     />

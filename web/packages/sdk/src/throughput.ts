@@ -34,9 +34,9 @@ export async function timeLoad(
   load: () => Promise<Response>,
   now: () => number = () => performance.now(),
 ): Promise<LoadTiming> {
-  const startedAt = now();
+  const startedMonoMs = now();
   const response = await load();
-  const firstByteMs = now() - startedAt;
+  const firstByteMs = now() - startedMonoMs;
   if (!response.ok || response.body === null) {
     throw new Error(`the core answered ${String(response.status)}`);
   }
@@ -49,7 +49,7 @@ export async function timeLoad(
     }
     bytes += value.byteLength;
   }
-  const totalMs = now() - startedAt;
+  const totalMs = now() - startedMonoMs;
   return {
     bytes,
     firstByteMs: Math.round(firstByteMs),

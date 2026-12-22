@@ -214,7 +214,7 @@ function Progress(props: { readonly playing: Playing }): JSX.Element | null {
       className="now-playing__progress"
       aria-hidden="true"
       max={source.durationMs}
-      value={Math.min(source.atMs, source.durationMs)}
+      value={Math.min(source.positionMs, source.durationMs)}
     />
   );
 }
@@ -251,7 +251,7 @@ function WhatPlays(props: { readonly playing: Playing }): JSX.Element {
       <span className="now-playing__words">
         <span className="now-playing__title">{playing.title}</span>
         {source.durationMs > 0 ? (
-          <TimesLine atMs={source.atMs} durationMs={source.durationMs} />
+          <TimesLine positionMs={source.positionMs} durationMs={source.durationMs} />
         ) : null}
       </span>
     </>
@@ -269,7 +269,7 @@ function hostsFilmOf(playing: Playing): CastFilm | undefined {
     ? undefined
     : {
         fileId: playing.fileId,
-        start: startAtOrResume(source.isReady ? source.atMs : undefined),
+        start: startAtOrResume(source.isReady ? source.positionMs : undefined),
         isPaused: source.isPaused,
       };
 }

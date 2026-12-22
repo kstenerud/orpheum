@@ -37,6 +37,14 @@ export function startGateFieldsOf(
   };
 }
 
+/** A seek on its way: from where, when it began on the page's clock, and when each track loaded. */
+interface PendingSeek {
+  readonly fromMs: number;
+  seekedMonoMs: number;
+  pictureAfterMs?: number;
+  soundAfterMs?: number;
+}
+
 /**
  * Times each of the person's seeks, from its last seeking (a drag seeks again and again) to playing,
  * or, for a paused video, to being able to play, and tells the reporter (the owner, 2026-10-12: a
@@ -52,9 +60,7 @@ export function timeSeeks(
   readonly seeking: (fromMs: number) => void;
   readonly listeners: Record<string, (event: Event) => void>;
 } {
-  let pending:
-    | { readonly fromMs: number; atMs: number; pictureAfterMs?: number; soundAfterMs?: number }
-    | undefined;
+  let pending: PendingSeek | undefined;
   const ready = (): boolean => {
     if (pending === undefined || video.seeking) {
       return false;
@@ -62,7 +68,7 @@ export function timeSeeks(
     reporter.recordSeekReady({
       fromPositionMs: Math.max(0, Math.round(pending.fromMs)),
       toPositionMs: Math.max(0, Math.round(positionMs(video))),
-      readyAfterMs: Math.max(0, Math.round(performance.now() - pending.atMs)),
+      readyAfterMs: Math.max(0, Math.round(performance.now() - pending.seekedMonoMs)),
       ...(video.paused ? { isPaused: true } : {}),
       ...(pending.pictureAfterMs === undefined ? {} : { pictureAfterMs: pending.pictureAfterMs }),
       ...(pending.soundAfterMs === undefined ? {} : { soundAfterMs: pending.soundAfterMs }),
@@ -87,7 +93,7 @@ export function timeSeeks(
         if (pending === undefined || loaded === undefined) {
           return;
         }
-        const afterMs = Math.max(0, Math.round(performance.now() - pending.atMs));
+        const afterMs = Math.max(0, Math.round(performance.now() - pending.seekedMonoMs));
         if (loaded.track === "video") {
           pending.pictureAfterMs ??= afterMs;
         } else {
@@ -96,11 +102,11 @@ export function timeSeeks(
       },
     },
     seeking: (fromMs) => {
-      const atMs = performance.now();
+      const seekedMonoMs = performance.now();
       if (pending === undefined) {
-        pending = { fromMs, atMs };
+        pending = { fromMs, seekedMonoMs };
       } else {
-        pending.atMs = atMs;
+        pending.seekedMonoMs = seekedMonoMs;
       }
     },
   };

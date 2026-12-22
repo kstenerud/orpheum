@@ -148,7 +148,7 @@ export class RtcTransport {
   /** The try to open a connection under way, to give up when the browser comes back online. */
   private trying: AbortController | undefined;
   /** When the try under way (trying) began, on nowMs's clock. */
-  private triedAtMs = 0;
+  private triedMonoMs = 0;
   /** Since when, and why, it has had no connection; undefined while it has one. */
   private without: Without | undefined;
   private readonly backListeners = new Set<() => void>();
@@ -538,7 +538,7 @@ export class RtcTransport {
   private async openOne(growth: Growth): Promise<void> {
     const trying = new AbortController();
     this.trying = trying;
-    this.triedAtMs = this.nowMs();
+    this.triedMonoMs = this.nowMs();
     try {
       const peer = await withinOpenTry(growth.open(trying.signal), trying);
       this.opening -= 1;
@@ -630,7 +630,7 @@ export class RtcTransport {
     if (this.isClosed || this.refusal !== undefined) {
       return;
     }
-    const isTryKept = why === "shown" && this.nowMs() - this.triedAtMs < openTryMostMs;
+    const isTryKept = why === "shown" && this.nowMs() - this.triedMonoMs < openTryMostMs;
     this.retryMs = replaceFirstMs;
     if (this.retryTimer !== undefined) {
       clearTimeout(this.retryTimer);

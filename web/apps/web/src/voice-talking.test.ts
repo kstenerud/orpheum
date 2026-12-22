@@ -18,7 +18,7 @@ const snapshot: TogetherSnapshot = {
   isHost: false,
   rights: noRight,
   group: undefined,
-  groupReceivedAtMs: 0,
+  groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   roster: [member(1, "Ann"), member(2, "Bo"), member(3, "Cy")],
   endReason: undefined,

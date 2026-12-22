@@ -36,7 +36,7 @@ describe("a chunk's first arriving piece measures nothing (D382 §2)", () => {
     const chunk = chunkAt(3);
     choosing.loading(chunk);
     // Its head at 50 ms, its first piece of 128 KiB at 800 ms, then a megabyte in a second.
-    scene.firstPieces.set(chunk.url, { atMs: 800, bytes: 131_072 });
+    scene.firstPieces.set(chunk.url, { cameMonoMs: 800, bytes: 131_072 });
     chunk.stats.loaded = 131_072 + 1_000_000;
     chunk.stats.loading = { start: 0, first: 50, end: 1800 };
     choosing.loaded(chunk);
@@ -49,7 +49,7 @@ describe("a chunk's first arriving piece measures nothing (D382 §2)", () => {
     choosing.firstLevel();
     const chunk = chunkAt(3);
     choosing.loading(chunk);
-    scene.firstPieces.set(chunk.url, { atMs: 400, bytes: 131_072 });
+    scene.firstPieces.set(chunk.url, { cameMonoMs: 400, bytes: 131_072 });
     chunk.stats.loaded = 131_072 + 100_000;
     chunk.stats.loading = { start: 0, first: 50, end: 1400 };
     choosing.loaded(chunk);
@@ -60,11 +60,11 @@ describe("a chunk's first arriving piece measures nothing (D382 §2)", () => {
   it("measures from the first byte where the first piece is not known, or is an earlier load's", () => {
     const arrived = { bytes: 500_000, fromMs: 1000, toMs: 2000 };
     expect(afterFirstPiece(arrived, undefined)).toEqual({ bytes: 500_000, ms: 1000 });
-    expect(afterFirstPiece(arrived, { atMs: 900, bytes: 131_072 })).toEqual({
+    expect(afterFirstPiece(arrived, { cameMonoMs: 900, bytes: 131_072 })).toEqual({
       bytes: 500_000,
       ms: 1000,
     });
-    expect(afterFirstPiece(arrived, { atMs: 1200, bytes: 131_072 })).toEqual({
+    expect(afterFirstPiece(arrived, { cameMonoMs: 1200, bytes: 131_072 })).toEqual({
       bytes: 500_000 - 131_072,
       ms: 800,
     });
@@ -90,7 +90,7 @@ describe("the first piece of each load (FirstPieces)", () => {
     request.progress(131_072);
     nowMs = 900;
     request.progress(262_144);
-    expect(pieces.of("/c/4.m4s")).toEqual({ atMs: 487, bytes: 131_072 });
+    expect(pieces.of("/c/4.m4s")).toEqual({ cameMonoMs: 487, bytes: 131_072 });
     pieces.follow(new Request(), "/c/4.m4s");
     expect(pieces.of("/c/4.m4s")).toBeUndefined();
   });
@@ -103,7 +103,7 @@ describe("the first piece of each load (FirstPieces)", () => {
       request.progress(1);
     }
     expect(pieces.of("/c/0.m4s")).toBeUndefined();
-    expect(pieces.of(`/c/${String(firstPiecesKept)}.m4s`)).toEqual({ atMs: 0, bytes: 1 });
+    expect(pieces.of(`/c/${String(firstPiecesKept)}.m4s`)).toEqual({ cameMonoMs: 0, bytes: 1 });
   });
 
   // Under the cap, a chunk's first piece came on the real link, 100–220 KB of a 1.6 MB chunk at
@@ -120,6 +120,6 @@ describe("the first piece of each load (FirstPieces)", () => {
     } finally {
       shapeChunkLoads(undefined);
     }
-    expect(pieces.of("/c/1.m4s")).toEqual({ atMs: 10, bytes: 150_000 });
+    expect(pieces.of("/c/1.m4s")).toEqual({ cameMonoMs: 10, bytes: 150_000 });
   });
 });

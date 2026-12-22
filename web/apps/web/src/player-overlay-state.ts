@@ -342,7 +342,7 @@ export function tapZoneOf(x: number, width: number): TapZone {
 export interface TapRun {
   readonly zone: "left" | "right";
   readonly count: number;
-  readonly atMs: number;
+  readonly tappedMonoMs: number;
 }
 
 /**
@@ -358,20 +358,20 @@ export interface TapAnswer {
   readonly direction?: -1 | 1;
 }
 
-/** Answers a tap at atMs in zone, after the run before it (undefined where there is none). */
+/** Answers a tap at tappedMonoMs in zone, after the run before it (undefined where there is none). */
 export function tapAnswer(
   run: TapRun | undefined,
-  tap: { readonly zone: TapZone; readonly atMs: number },
+  tap: { readonly zone: TapZone; readonly tappedMonoMs: number },
 ): TapAnswer {
-  const { zone, atMs } = tap;
+  const { zone, tappedMonoMs } = tap;
   if (zone === "middle") {
     return { action: "toggle", run: undefined };
   }
   const direction = zone === "left" ? -1 : 1;
-  if (run?.zone === zone && atMs - run.atMs <= doubleTapWaitMs) {
-    return { action: "seek", run: { zone, count: run.count + 1, atMs }, direction };
+  if (run?.zone === zone && tappedMonoMs - run.tappedMonoMs <= doubleTapWaitMs) {
+    return { action: "seek", run: { zone, count: run.count + 1, tappedMonoMs }, direction };
   }
-  return { action: "wait", run: { zone, count: 1, atMs } };
+  return { action: "wait", run: { zone, count: 1, tappedMonoMs } };
 }
 
 /**

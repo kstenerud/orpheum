@@ -33,16 +33,16 @@ const pictures: ScrubPictures = {
  */
 function RestingTimeline(props: {
   readonly restMs: number;
-  readonly onSeek: (atMs: number) => void;
+  readonly onSeek: (positionMs: number) => void;
 }): React.JSX.Element {
   const { ahead } = useSeekAhead(props.onSeek);
   return (
     <Timeline
       label="Where"
-      atMs={ahead.shownMs(0)}
+      positionMs={ahead.shownMs(0)}
       durationMs={600_000}
-      onSeek={(atMs) => {
-        ahead.aim(atMs, props.restMs);
+      onSeek={(positionMs) => {
+        ahead.aim(positionMs, props.restMs);
       }}
     />
   );
@@ -50,9 +50,15 @@ function RestingTimeline(props: {
 
 /** The timeline of the 10-minute film with pictures, whose seeks the film makes at once. */
 function SeekingTimeline(): React.JSX.Element {
-  const [atMs, setAtMs] = useState(0);
+  const [positionMs, setPositionMs] = useState(0);
   return (
-    <Timeline label="Where" atMs={atMs} durationMs={600_000} pictures={pictures} onSeek={setAtMs} />
+    <Timeline
+      label="Where"
+      positionMs={positionMs}
+      durationMs={600_000}
+      pictures={pictures}
+      onSeek={setPositionMs}
+    />
   );
 }
 
@@ -109,7 +115,7 @@ describe("a film's timeline (D369 §1)", () => {
 
   it("is a slider in milliseconds, named, saying where the film stands and its length", async () => {
     const range = await drawn(
-      <Timeline label="Where" atMs={61_000} durationMs={600_000} onSeek={() => undefined} />,
+      <Timeline label="Where" positionMs={61_000} durationMs={600_000} onSeek={() => undefined} />,
     );
     expect(range.max).toBe("600000");
     expect(range.value).toBe("61000");
@@ -120,14 +126,21 @@ describe("a film's timeline (D369 §1)", () => {
   });
 
   it("says where alone while the film's length is not known", async () => {
-    await drawn(<Timeline label="Where" atMs={5000} durationMs={0} onSeek={() => undefined} />);
+    await drawn(
+      <Timeline label="Where" positionMs={5000} durationMs={0} onSeek={() => undefined} />,
+    );
     expect(mounted?.container.textContent).toBe("0:05");
   });
 
   it("seeks at each move of a drag, unless told to wait for it to settle", async () => {
     const seeks: number[] = [];
     const range = await drawn(
-      <Timeline label="Where" atMs={0} durationMs={600_000} onSeek={(ms) => seeks.push(ms)} />,
+      <Timeline
+        label="Where"
+        positionMs={0}
+        durationMs={600_000}
+        onSeek={(ms) => seeks.push(ms)}
+      />,
     );
     await dragTo(range, 120_000);
     await dragTo(range, 180_000);
@@ -150,7 +163,12 @@ describe("a film's timeline (D369 §1)", () => {
   it("moves to a touch anywhere on it, not only on its thumb, and follows the finger", async () => {
     const seeks: number[] = [];
     const range = await drawn(
-      <Timeline label="Where" atMs={0} durationMs={600_000} onSeek={(ms) => seeks.push(ms)} />,
+      <Timeline
+        label="Where"
+        positionMs={0}
+        durationMs={600_000}
+        onSeek={(ms) => seeks.push(ms)}
+      />,
     );
     range.getBoundingClientRect = () => new DOMRect(100, 0, 400, 44);
     const start = touchAt("touchstart", 200);
@@ -163,7 +181,7 @@ describe("a film's timeline (D369 §1)", () => {
   // The UI review's "the scrub bar's time" (the UI revamp's first wave, item 10).
   it("shows the time under a mouse's pointer above it, and not a finger's", async () => {
     const range = await drawn(
-      <Timeline label="Where" atMs={0} durationMs={600_000} onSeek={() => undefined} />,
+      <Timeline label="Where" positionMs={0} durationMs={600_000} onSeek={() => undefined} />,
     );
     range.getBoundingClientRect = () => new DOMRect(100, 0, 400, 44);
     const pointed = (): HTMLElement | null =>
@@ -183,7 +201,7 @@ describe("a film's timeline (D369 §1)", () => {
     const range = await drawn(
       <Timeline
         label="Where"
-        atMs={0}
+        positionMs={0}
         durationMs={600_000}
         hasArrowsAsCommands
         onSeek={() => undefined}
@@ -204,7 +222,7 @@ describe("a film's timeline (D369 §1)", () => {
       const range = await drawn(
         <Timeline
           label="Where"
-          atMs={0}
+          positionMs={0}
           durationMs={600_000}
           pictures={pictures}
           onSeek={() => undefined}
@@ -266,7 +284,7 @@ describe("a film's timeline (D369 §1)", () => {
 
     it("shows nothing above itself as a finger or an arrow moves it, with no pictures, as before", async () => {
       const range = await drawn(
-        <Timeline label="Where" atMs={0} durationMs={600_000} onSeek={() => undefined} />,
+        <Timeline label="Where" positionMs={0} durationMs={600_000} onSeek={() => undefined} />,
       );
       range.getBoundingClientRect = () => new DOMRect(100, 0, 400, 44);
       await fire(range, touchAt("touchstart", 400));
@@ -281,7 +299,7 @@ describe("a film's timeline (D369 §1)", () => {
       const range = await drawn(
         <Timeline
           label="Where"
-          atMs={0}
+          positionMs={0}
           durationMs={600_000}
           pictures={sharp}
           onSeek={() => undefined}

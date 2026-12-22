@@ -52,7 +52,7 @@ function startupListeners(
     return {};
   }
   let firstDataAtMs: number | undefined;
-  let metadataAtMs: number | undefined;
+  let metadataMonoMs: number | undefined;
   let isTold = false;
   const sinceAsked = (ms: number): number => Math.max(0, Math.round(ms - times.askedMs));
   // The device's measure of its start, as it can play there: a viewer's start ahead of its group
@@ -64,7 +64,7 @@ function startupListeners(
   };
   return {
     loadedmetadata: () => {
-      metadataAtMs ??= performance.now();
+      metadataMonoMs ??= performance.now();
     },
     loadeddata: () => {
       firstDataAtMs ??= performance.now();
@@ -88,7 +88,7 @@ function startupListeners(
         firstDataAfterMs: sinceAsked(firstDataAtMs ?? playingAtMs),
         playingAfterMs: sinceAsked(playingAtMs),
         ...preload,
-        ...startStepFields(times, startStepsOf(video), metadataAtMs),
+        ...startStepFields(times, startStepsOf(video), metadataMonoMs),
         ...startup.fieldsOf(video),
         ...startupDeviceOf(globalThis.navigator, video),
       });
@@ -99,13 +99,13 @@ function startupListeners(
 /**
  * Where a start's time went, for its report, each in whole ms: before its ask (StartTimes'
  * beforeAsk), and after it, of a chunked player hls.js's first playlist, first media chunk and its
- * own load, and first append (steps), or of a file played as it is, its metadata (metadataAtMs). A
+ * own load, and first append (steps), or of a file played as it is, its metadata (metadataMonoMs). A
  * step not reached is absent (the owner, 2026-12-06, "measure where the time goes").
  */
 export function startStepFields(
   times: StartTimes,
   steps: ReturnType<typeof startStepsOf>,
-  metadataAtMs: number | undefined,
+  metadataMonoMs: number | undefined,
 ): StartStepFields {
   const fields: StartStepFields = { ...times.beforeAsk };
   const keep = (name: AfterAskField, ms: number | undefined, from = times.askedMs): void => {
@@ -114,7 +114,7 @@ export function startStepFields(
     }
   };
   if (steps === undefined) {
-    keep("metadataAfterMs", metadataAtMs);
+    keep("metadataAfterMs", metadataMonoMs);
   } else {
     keep("manifestAfterMs", steps.manifestMs);
     keep("firstFragmentAskedAfterMs", steps.firstFragmentAskedMs);
@@ -212,10 +212,11 @@ function eventContexts(
 ): EventContexts & { readonly stop: () => void } {
   const lastSessionAction = (): MediaSessionAction | undefined => lastMediaActionOf(video);
   const movers = seekMovers(video, seekAsked);
-  let playedOnFrom: { readonly startedAfter: StartedAfter; readonly atMs: number } | undefined;
+  let playedOnFrom:
+    { readonly startedAfter: StartedAfter; readonly playedOnMonoMs: number } | undefined;
   const heard = (startedAfter: StartedAfter) => (): void => {
     if (startedAfter !== "waiting" || playedOnFrom?.startedAfter !== "seeking") {
-      playedOnFrom = { startedAfter, atMs: performance.now() };
+      playedOnFrom = { startedAfter, playedOnMonoMs: performance.now() };
     }
   };
   const before: Record<string, () => void> = {
@@ -244,7 +245,7 @@ function eventContexts(
           ? {}
           : {
               startedAfter: from.startedAfter,
-              stoodMs: Math.max(0, Math.round(performance.now() - from.atMs)),
+              stoodMs: Math.max(0, Math.round(performance.now() - from.playedOnMonoMs)),
             }),
       };
     },

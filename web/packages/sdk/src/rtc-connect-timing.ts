@@ -47,11 +47,11 @@ export interface ConnectingSteps {
  * where it was not seen), and the core held it.
  */
 export interface ConnectingMarks {
-  readonly answeredAt: number;
-  readonly iceAt: number | undefined;
-  readonly connectedAt: number;
-  readonly channelAt: number | undefined;
-  readonly heldAt: number;
+  readonly answeredMonoMs: number;
+  readonly iceMonoMs: number | undefined;
+  readonly connectedMonoMs: number;
+  readonly channelMonoMs: number | undefined;
+  readonly heldMonoMs: number;
 }
 
 /**
@@ -60,18 +60,21 @@ export interface ConnectingMarks {
  * in the step after it.
  */
 export function connectingStepsOf(marks: ConnectingMarks): ConnectingSteps {
-  const { answeredAt, connectedAt, heldAt } = marks;
-  const iceAt =
-    marks.iceAt === undefined
+  const { answeredMonoMs, connectedMonoMs, heldMonoMs } = marks;
+  const iceMonoMs =
+    marks.iceMonoMs === undefined
       ? undefined
-      : Math.min(Math.max(marks.iceAt, answeredAt), connectedAt);
-  const secureFrom = iceAt ?? answeredAt;
-  const channelAt = Math.min(Math.max(marks.channelAt ?? connectedAt, connectedAt), heldAt);
+      : Math.min(Math.max(marks.iceMonoMs, answeredMonoMs), connectedMonoMs);
+  const secureFrom = iceMonoMs ?? answeredMonoMs;
+  const channelMonoMs = Math.min(
+    Math.max(marks.channelMonoMs ?? connectedMonoMs, connectedMonoMs),
+    heldMonoMs,
+  );
   return {
-    ice: iceAt === undefined ? undefined : iceAt - answeredAt,
-    secure: Math.max(0, connectedAt - secureFrom),
-    channel: channelAt - Math.min(connectedAt, channelAt),
-    verdict: Math.max(0, heldAt - channelAt),
+    ice: iceMonoMs === undefined ? undefined : iceMonoMs - answeredMonoMs,
+    secure: Math.max(0, connectedMonoMs - secureFrom),
+    channel: channelMonoMs - Math.min(connectedMonoMs, channelMonoMs),
+    verdict: Math.max(0, heldMonoMs - channelMonoMs),
   };
 }
 

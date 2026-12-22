@@ -58,10 +58,11 @@ export class RecentEvents {
 
   /** Keeps event, at nowMs, made by the follower itself where isOwn. */
   keep(event: string, isOwn: boolean, nowMs: number): void {
-    const atMs = Math.round(nowMs);
-    this.#events = [...this.#events, `${event}${isOwn ? "(own)" : ""}@${String(atMs)}`].slice(
-      -recentEventsKept,
-    );
+    const eventMonoMs = Math.round(nowMs);
+    this.#events = [
+      ...this.#events,
+      `${event}${isOwn ? "(own)" : ""}@${String(eventMonoMs)}`,
+    ].slice(-recentEventsKept);
   }
 
   /** The events kept, oldest first, apart by a space. */

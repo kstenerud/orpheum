@@ -123,11 +123,13 @@ export function receiverFormats(): PlayableFormats {
  * resume where the person left it (playPage). The session asks the start window by the cause, as a
  * person's start does (D633, playback-assembled-once.md B7).
  */
-function castStartOf(atMs: number | undefined): {
+function castStartOf(positionMs: number | undefined): {
   readonly cause: OwnAskCause;
   readonly startPositionMs?: number;
 } {
-  return atMs === undefined ? { cause: "playPage" } : { cause: "castOver", startPositionMs: atMs };
+  return positionMs === undefined
+    ? { cause: "playPage" }
+    : { cause: "castOver", startPositionMs: positionMs };
 }
 
 /**
@@ -532,7 +534,7 @@ export class CastDevice {
    */
   private async load(
     fileId: number,
-    atMs: number | undefined,
+    positionMs: number | undefined,
     itemId: number | undefined,
   ): Promise<number | undefined> {
     const { api, token, reached, video } = this.options;
@@ -540,12 +542,13 @@ export class CastDevice {
     this.playingFileId = fileId;
     const session = openPlaybackSession({
       api,
-      ask: { kind: "own", fileId, itemId, ...castStartOf(atMs) },
+      ask: { kind: "own", fileId, itemId, ...castStartOf(positionMs) },
       formats: receiverFormats(),
       media: { authorization: `Bearer ${token}`, fetch: reached.fetch },
       rules: castRules,
       nowMs: () => this.nowMs(),
-      startPositionMs: (decision, asked) => asked.again?.atMs ?? atMs ?? decision.resumePositionMs,
+      startPositionMs: (decision, asked) =>
+        asked.again?.positionMs ?? positionMs ?? decision.resumePositionMs,
       starting: (decision, startPositionMs) => this.starting(fileId, decision, startPositionMs),
       warmUps: this.nextWarm,
       startsFilm: this.options.startsFilm,

@@ -32,11 +32,11 @@ const bag: UpNext = {
   ordering: "aired",
 };
 
-/** A target at atMs of a 20-minute film, its choices choices. */
-function targetAt(atMs: number, choices: TargetChoices): PlaybackTarget {
+/** A target at positionMs of a 20-minute film, its choices choices. */
+function targetAt(positionMs: number, choices: TargetChoices): PlaybackTarget {
   return {
-    atMs,
-    reportedAtMs: atMs,
+    positionMs,
+    reportedPositionMs: positionMs,
     durationMs: 1_200_000,
     isPaused: false,
     isReady: true,
@@ -83,13 +83,13 @@ describe("Up next over the playback target (D555 §8)", () => {
   });
 
   it("offers a castee's next episode again once its film is moved back from its end and nears it again", async () => {
-    let moveTo: (atMs: number) => void = () => undefined;
+    let moveTo: (positionMs: number) => void = () => undefined;
     function Moving(): JSX.Element {
-      const [atMs, setAtMs] = useState(1_190_000);
-      moveTo = setAtMs;
+      const [positionMs, setPositionMs] = useState(1_190_000);
+      moveTo = setPositionMs;
       return (
         <TargetUpNext
-          target={targetAt(atMs, castee)}
+          target={targetAt(positionMs, castee)}
           upNext={bag}
           creditsStartMs={undefined}
           onPlay={() => undefined}

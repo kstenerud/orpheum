@@ -52,8 +52,8 @@ interface WaitedController {
   readonly fragCurrent: () => Fragment | null;
   /** Whether it waits to ask for its chunk again. */
   readonly isWaitingToAskAgain: () => boolean;
-  /** Has it ask for its chunk again at atMs, on hls.js's clock, performance.now's; now where 0. */
-  readonly askAgainAt: (atMs: number) => void;
+  /** Has it ask for its chunk again at askMonoMs, on hls.js's clock, performance.now's; now where 0. */
+  readonly askAgainAt: (askMonoMs: number) => void;
 }
 
 /** A wait for a chunk being made, on its way. */
@@ -185,14 +185,14 @@ class MadeWaits {
     waiting?.ending.abort();
   }
 
-  /** waiting answered: where it is still the wait and hls.js still waits for its chunk, ask at atMs. */
-  #answered(waiting: Waiting, atMs: number): void {
+  /** waiting answered: where it is still the wait and hls.js still waits for its chunk, ask at askMonoMs. */
+  #answered(waiting: Waiting, askMonoMs: number): void {
     if (this.#waiting !== waiting) {
       return; // ended before its answer
     }
     this.#waiting = undefined;
     if (waiting.frag === this.#controller.fragCurrent() && this.#controller.isWaitingToAskAgain()) {
-      this.#controller.askAgainAt(atMs);
+      this.#controller.askAgainAt(askMonoMs);
     }
   }
 }
@@ -209,8 +209,8 @@ class PictureController extends Hls.DefaultConfig.streamController {
     this.#waits = new MadeWaits(waitForMade, {
       fragCurrent: () => this.fragCurrent,
       isWaitingToAskAgain: () => this.state === waitingToAskAgain,
-      askAgainAt: (atMs) => {
-        this.retryDate = atMs;
+      askAgainAt: (askMonoMs) => {
+        this.retryDate = askMonoMs;
         this.tickImmediate();
       },
     });
@@ -255,8 +255,8 @@ class SoundController extends AudioStreamController {
     this.#waits = new MadeWaits(waitForMade, {
       fragCurrent: () => this.fragCurrent,
       isWaitingToAskAgain: () => this.state === waitingToAskAgain,
-      askAgainAt: (atMs) => {
-        this.retryDate = atMs;
+      askAgainAt: (askMonoMs) => {
+        this.retryDate = askMonoMs;
         this.tickImmediate();
       },
     });

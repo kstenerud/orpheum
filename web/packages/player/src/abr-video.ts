@@ -32,7 +32,7 @@ type Watched = Pick<HTMLMediaElement, "buffered" | "currentTime" | "paused" | "r
  */
 export class PlayedTime {
   #playedMs = 0;
-  #lastPosition: { readonly positionSeconds: number; readonly atMs: number } | undefined;
+  #lastPosition: { readonly positionSeconds: number; readonly lookedMonoMs: number } | undefined;
 
   /** Counts what media played since the last look, at nowMs; a look with no video starts afresh. */
   look(media: Watched | null, nowMs: number): void {
@@ -43,11 +43,11 @@ export class PlayedTime {
     const last = this.#lastPosition;
     if (last !== undefined && !media.paused) {
       const advanceMs = (media.currentTime - last.positionSeconds) * 1000;
-      if (advanceMs > 0 && advanceMs <= (nowMs - last.atMs) * playsAtMostTimesTheClock) {
+      if (advanceMs > 0 && advanceMs <= (nowMs - last.lookedMonoMs) * playsAtMostTimesTheClock) {
         this.#playedMs += advanceMs;
       }
     }
-    this.#lastPosition = { positionSeconds: media.currentTime, atMs: nowMs };
+    this.#lastPosition = { positionSeconds: media.currentTime, lookedMonoMs: nowMs };
   }
 
   /** How long the video has played, in ms. */

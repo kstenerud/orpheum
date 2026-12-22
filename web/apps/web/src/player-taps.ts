@@ -25,7 +25,7 @@ export interface PictureTap {
   readonly isOnControl: boolean;
   readonly x: number;
   /** When it lifted, the clock of an event's timeStamp. */
-  readonly atMs: number;
+  readonly tappedMonoMs: number;
 }
 
 /** The longest a touch may rest and be a tap, in ms: a longer one is a press, which taps nothing. */
@@ -93,7 +93,7 @@ interface TouchDown {
   readonly id: number;
   readonly x: number;
   readonly y: number;
-  readonly atMs: number;
+  readonly tappedMonoMs: number;
   readonly isHeld: boolean;
 }
 
@@ -112,7 +112,7 @@ class TapReader {
             id: event.pointerId,
             x: event.clientX,
             y: event.clientY,
-            atMs: event.timeStamp,
+            tappedMonoMs: event.timeStamp,
             isHeld,
           }
         : undefined;
@@ -124,7 +124,7 @@ class TapReader {
     const isTap =
       start?.id === event.pointerId &&
       Math.hypot(event.clientX - start.x, event.clientY - start.y) <= tapSlopPx &&
-      event.timeStamp - start.atMs <= tapMaxMs;
+      event.timeStamp - start.tappedMonoMs <= tapMaxMs;
     return isTap ? start : undefined;
   }
 
@@ -239,7 +239,7 @@ class PointerReader {
     if (answers === undefined || isOnControl) {
       this.open();
     } else if (!tap.isHeld) {
-      answers.onPictureTap({ isOnControl, x: event.clientX, atMs: event.timeStamp });
+      answers.onPictureTap({ isOnControl, x: event.clientX, tappedMonoMs: event.timeStamp });
     }
   };
 
@@ -345,7 +345,7 @@ export function useAnswersPictureTaps(
     const video = videoRef.current;
     const width = video?.getBoundingClientRect().width ?? 0;
     const zone = tapZoneOf(tap.x, width > 0 ? width : window.innerWidth);
-    const answer = tapAnswer(runRef.current, { zone, atMs: tap.atMs });
+    const answer = tapAnswer(runRef.current, { zone, tappedMonoMs: tap.tappedMonoMs });
     runRef.current = answer.run;
     const isWaiting = waitRef.current !== undefined;
     clearTimeout(waitRef.current);

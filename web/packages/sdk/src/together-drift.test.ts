@@ -24,23 +24,23 @@ describe("where the group is (D66: no clock sync)", () => {
   };
 
   it("moves on at its rate from when its message arrived while it plays", () => {
-    expect(expectedPositionMs(playing, { receivedAtMs: 500, nowMs: 1500 })).toBe(11_500);
+    expect(expectedPositionMs(playing, { receivedMonoMs: 500, nowMs: 1500 })).toBe(11_500);
   });
 
   it("stays where it was told while it does not play", () => {
     expect(
-      expectedPositionMs({ ...playing, state: "waiting" }, { receivedAtMs: 500, nowMs: 1500 }),
+      expectedPositionMs({ ...playing, state: "waiting" }, { receivedMonoMs: 500, nowMs: 1500 }),
     ).toBe(10_000);
     expect(
       expectedPositionMs(
         { ...playing, state: "waiting" },
-        { receivedAtMs: 500, nowMs: 1500, transitMs: 150 },
+        { receivedMonoMs: 500, nowMs: 1500, transitMs: 150 },
       ),
     ).toBe(10_000);
   });
 
   it("has moved on for the message's way from the server too (D66)", () => {
-    expect(expectedPositionMs(playing, { receivedAtMs: 500, nowMs: 1500, transitMs: 150 })).toBe(
+    expect(expectedPositionMs(playing, { receivedMonoMs: 500, nowMs: 1500, transitMs: 150 })).toBe(
       11_725,
     );
   });

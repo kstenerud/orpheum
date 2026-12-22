@@ -150,7 +150,7 @@ export class UpNextCard {
     const isShown =
       lines !== undefined &&
       isNearItsEnd({
-        atMs: video.currentTime * 1000,
+        positionMs: video.currentTime * 1000,
         durationMs,
         hasEnded: video.ended,
         creditsStartMs,

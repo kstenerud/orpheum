@@ -32,8 +32,8 @@ export function useHeldCast(castId: number): CastSending | undefined {
 }
 
 /**
- * Plays the film of the cast's last word here again, from atMs, paused there where isPaused, or from
- * its own start where atMs is undefined, no place being known (D549 §3): on the
+ * Plays the film of the cast's last word here again, from positionMs, paused there where isPaused, or from
+ * its own start where positionMs is undefined, no place being known (D549 §3): on the
  * page shown where it is the page's film (onPlayHere); else on that film's Play page, in this one's
  * place, its address carrying no take-back (isTakenBack): it starts as a place picked (D633).
  * Nothing played on the receiver, the page goes home (D446 §2).
@@ -45,7 +45,7 @@ export function usePlaysHere(
 ): PlaysHereFrom {
   const { navigation } = useServices();
   return (...played) => {
-    const [atMs, isPaused = false] = played;
+    const [positionMs, isPaused = false] = played;
     if (sent.fileId === 0) {
       navigation.replace({ screen: "home" }); // nothing was on: nothing to take on (D446 §2)
     } else if (sent.fileId === pageFileId) {
@@ -54,7 +54,7 @@ export function usePlaysHere(
       navigation.replace({
         screen: "play",
         fileId: sent.fileId,
-        start: startAtOrResume(atMs), // none known: the film's own start, never 0 (D549 §3)
+        start: startAtOrResume(positionMs), // none known: the film's own start, never 0 (D549 §3)
         shouldPlayHere: true,
         ...(isPaused ? { isPaused: true } : {}),
       });

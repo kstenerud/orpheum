@@ -25,12 +25,12 @@ import type { Resource } from "./use-resource.ts";
 import { monotonicMs, useTogether } from "./use-together.ts";
 
 /**
- * Plays the page's film here again, from atMs, or where the person left it where undefined, paused
+ * Plays the page's film here again, from positionMs, or where the person left it where undefined, paused
  * there where isPaused; isTakenBack where it comes back from a cast its person was watching until
  * now, a restart in the middle of play (D633).
  */
 export type PlaysHereFrom = (
-  atMs: number | undefined,
+  positionMs: number | undefined,
   isPaused?: boolean,
   isTakenBack?: boolean,
 ) => void;
@@ -72,7 +72,7 @@ export function useWhereItStood(
       stoodRef.current = { positionMs, isPaused };
     } else if (wasLedRef.current && snapshot !== undefined && snapshot.status !== "ended") {
       // The leader lost while the session goes on: the receiver gone, where it likely got to.
-      const lostAtMs = Math.max(monotonicMs() - lostBeforeGoneMs, snapshot.groupReceivedAtMs);
+      const lostAtMs = Math.max(monotonicMs() - lostBeforeGoneMs, snapshot.groupReceivedMonoMs);
       const likelyMs = expectedGroupPositionMs(snapshot, lostAtMs);
       if (likelyMs !== undefined) {
         stoodRef.current = { positionMs: likelyMs, isPaused };
@@ -169,8 +169,8 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
   if (snapshot?.group === undefined || snapshot.group.state === "idle") {
     return undefined;
   }
-  const atMs = Math.max(monotonicMs(), snapshot.groupReceivedAtMs);
-  const positionMs = expectedGroupPositionMs(snapshot, atMs);
+  const nowMonoMs = Math.max(monotonicMs(), snapshot.groupReceivedMonoMs);
+  const positionMs = expectedGroupPositionMs(snapshot, nowMonoMs);
   return positionMs === undefined
     ? undefined
     : { positionMs, isPaused: snapshot.group.state === "paused" };
@@ -280,8 +280,8 @@ function playedHereAt(
   at: ReopenAt | undefined,
   how: { readonly isPaused: boolean; readonly isTakenBack: boolean },
 ): Parameters<PlaysHereFrom> {
-  const atMs = at?.positionMs;
-  return how.isTakenBack ? [atMs, how.isPaused, true] : [atMs, how.isPaused];
+  const positionMs = at?.positionMs;
+  return how.isTakenBack ? [positionMs, how.isPaused, true] : [positionMs, how.isPaused];
 }
 
 /** Where this tab played fileId as it was cast, and whether paused there; undefined where unknown. */

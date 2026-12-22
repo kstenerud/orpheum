@@ -13,7 +13,7 @@
 interface Refusal {
   /** The buffer is smaller than this: what it held as the refusal came, and the chunk refused. */
   readonly boundBytes: number;
-  readonly atMs: number;
+  readonly refusedAtMs: number;
   /** The playback it came in, by when its room was made. */
   readonly playbackId: number;
 }
@@ -85,19 +85,24 @@ export function browserStorage(): EvidenceStorage | undefined {
   }
 }
 
-/** Of a kept refusal, the refusal; undefined where it is not one. */
+/**
+ * Of a kept refusal, the refusal; undefined where it is not one. A refusal kept before D783 named its
+ * instant atMs: it is read under that name once, and written back as refusedAtMs with the next
+ * evidence (D783 §5). Here, not in renamed-keys.ts, because a cast receiver keeps evidence too and
+ * runs no key moves of its own (client-keys.ts). The older reading goes after one release.
+ */
 function refusalOf(kept: unknown): Refusal | undefined {
   if (typeof kept !== "object" || kept === null) {
     return undefined;
   }
   const boundBytes: unknown = Reflect.get(kept, "boundBytes");
-  const atMs: unknown = Reflect.get(kept, "atMs");
+  const refusedAtMs: unknown = Reflect.get(kept, "refusedAtMs") ?? Reflect.get(kept, "atMs");
   const playbackId: unknown = Reflect.get(kept, "playbackId");
   return typeof boundBytes === "number" &&
     boundBytes > 0 &&
-    typeof atMs === "number" &&
+    typeof refusedAtMs === "number" &&
     typeof playbackId === "number"
-    ? { boundBytes, atMs, playbackId }
+    ? { boundBytes, refusedAtMs, playbackId }
     : undefined;
 }
 
@@ -164,7 +169,7 @@ export function joinedEvidence(a: PictureEvidence, b: PictureEvidence): PictureE
   }
   const refusals = [...byPlayback.values()]
     .filter((each) => each.boundBytes > mostHeldBytes)
-    .sort((x, y) => y.atMs - x.atMs)
+    .sort((x, y) => y.refusedAtMs - x.refusedAtMs)
     .slice(0, refusalsKeptAtMost);
   return { mostHeldBytes, refusals };
 }
@@ -245,7 +250,9 @@ export function isTested(
   startedMs: number,
 ): boolean {
   const newestMs = Math.max(
-    ...evidence.refusals.filter((each) => each.boundBytes <= testedBytes).map((each) => each.atMs),
+    ...evidence.refusals
+      .filter((each) => each.boundBytes <= testedBytes)
+      .map((each) => each.refusedAtMs),
   );
   return startedMs - newestMs >= refusalsTestedAfterMs;
 }

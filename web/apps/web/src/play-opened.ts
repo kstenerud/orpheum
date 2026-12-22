@@ -51,12 +51,12 @@ export type DecideAgainCause = Extract<
 export type DecideAgain = (cause: DecideAgainCause, at?: ReopenAt) => void;
 
 /**
- * Where the Play page's first playback starts, and why it is asked for: at atMs, else, a resume,
+ * Where the Play page's first playback starts, and why it is asked for: at positionMs, else, a resume,
  * where the server's answer says the person left the film.
  */
 export interface FirstAsk {
   readonly cause: StartCause;
-  readonly atMs?: number | undefined;
+  readonly positionMs?: number | undefined;
   /** Whether it waits paused there (Opened's isStartPaused). */
   readonly isPaused?: boolean;
 }
@@ -76,14 +76,14 @@ export function firstAskOf(
     const { positionMs, isPaused } = receiving.cast;
     return positionMs === undefined
       ? resumeAskedOf(isPaused === true)
-      : { cause: "castOver", atMs: positionMs, isPaused: isPaused === true };
+      : { cause: "castOver", positionMs, isPaused: isPaused === true };
   }
-  const atMs = startPositionMsOf(from.start);
+  const positionMs = startPositionMsOf(from.start);
   const isPaused = from.isPaused === true;
-  if (atMs === undefined) {
+  if (positionMs === undefined) {
     return resumeAskedOf(isPaused);
   }
-  return { cause: from.isTakenBack === true ? "castTakenBack" : "castOver", atMs, isPaused };
+  return { cause: from.isTakenBack === true ? "castTakenBack" : "castOver", positionMs, isPaused };
 }
 
 /**
@@ -126,14 +126,14 @@ function pageAskOf(asked: SessionAsk, first: FirstAsk | undefined): PageAsk {
       askedAt:
         first === undefined
           ? undefined
-          : { positionMs: first.atMs, isPaused: first.isPaused === true },
+          : { positionMs: first.positionMs, isPaused: first.isPaused === true },
       isReopen,
     };
   }
-  const { cause, atMs, durationMs } = again;
+  const { cause, positionMs, durationMs } = again;
   return {
     cause,
-    askedAt: { positionMs: atMs, isPaused: again.isPaused === true, durationMs },
+    askedAt: { positionMs, isPaused: again.isPaused === true, durationMs },
     isReopen,
   };
 }
@@ -356,7 +356,7 @@ export function usePlaySession(
     (cause, at) => {
       session?.askAgainFor({
         cause,
-        atMs: at?.positionMs,
+        positionMs: at?.positionMs,
         isPaused: at?.isPaused,
         durationMs: at?.durationMs,
       });

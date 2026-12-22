@@ -13,7 +13,7 @@ export interface CastFrameProps {
   /** The film's scrub-bar pictures (useScrubPictures); undefined while none is made or read. */
   pictures: ScrubPictures | undefined;
   /** The receiver's place in the film, in milliseconds. */
-  atMs: number;
+  positionMs: number;
   className?: string;
   /** What shows until the first picture's sheet has loaded: the film's still. */
   fallback: ReactNode;
@@ -45,8 +45,13 @@ const keyOf = (drawn: Drawn): string =>
  * film has no pictures (D571 §2). It asks for nothing else: the pictures are the page's
  * (useScrubPictures), read again as they are made, so they appear during the cast.
  */
-export function CastFrame({ pictures, atMs, className, fallback }: CastFrameProps): JSX.Element {
-  const drawable = useDrawable(pictures, atMs);
+export function CastFrame({
+  pictures,
+  positionMs,
+  className,
+  fallback,
+}: CastFrameProps): JSX.Element {
+  const drawable = useDrawable(pictures, positionMs);
   // The picture last drawn stays while the next one's sheet loads (state kept from a render before).
   const [shown, setShown] = useState<Drawn | null>(null);
   // The picture shown before it, drawn under it while it fades in (the owner, 2026-11-28).
@@ -72,9 +77,9 @@ export function CastFrame({ pictures, atMs, className, fallback }: CastFrameProp
   );
 }
 
-/** The picture at atMs (scrubCellAt, the timeline's), once its sheet has loaded; else null. */
-function useDrawable(pictures: ScrubPictures | undefined, atMs: number): Drawn | null {
-  const cell = pictures === undefined ? undefined : scrubCellAt(pictures, atMs);
+/** The picture at positionMs (scrubCellAt, the timeline's), once its sheet has loaded; else null. */
+function useDrawable(pictures: ScrubPictures | undefined, positionMs: number): Drawn | null {
+  const cell = pictures === undefined ? undefined : scrubCellAt(pictures, positionMs);
   const sheetWidth = useSheetWidth(cell?.url);
   return pictures === undefined || cell === undefined || sheetWidth === undefined
     ? null

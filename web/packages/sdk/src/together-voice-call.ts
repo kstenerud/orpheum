@@ -225,7 +225,7 @@ export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
   /** The relay rung the call asks (rungsOf's need): 0 asks none (D727 §2). */
   need = 0;
   /** When the call's attempt began, on the monotonic clock: what its account's ms count from. */
-  madeAtMs = 0;
+  madeMonoMs = 0;
   /**
    * Why a call that asks the relay asked it, and the attempt without it given up (D727 §5): the
    * account sent once this call connects or fails; undefined for a call that asks none, or answers.

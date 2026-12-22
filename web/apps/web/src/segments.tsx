@@ -66,7 +66,7 @@ function skipTakingOf(skipped: readonly SkippedSegment[]): StandingTaken<number 
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
         return undefined;
       }
-      const index = skipped.findIndex((segment) => isInside(segment, standing.atMs));
+      const index = skipped.findIndex((segment) => isInside(segment, standing.positionMs));
       return index === -1 ? undefined : index;
     },
     isSame: (one, other) => one === other,

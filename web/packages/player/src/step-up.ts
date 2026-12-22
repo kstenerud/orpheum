@@ -100,16 +100,20 @@ export function highestCarried(
 export class StepUpShown {
   readonly #note: (note: string) => void;
   #waiting:
-    | { readonly atMs: number; readonly fromLevel: number; readonly aheadSeconds: number }
+    | {
+        readonly steppedUpMonoMs: number;
+        readonly fromLevel: number;
+        readonly aheadSeconds: number;
+      }
     | undefined;
 
   constructor(note: (note: string) => void) {
     this.#note = note;
   }
 
-  /** The ceiling stepped up at atMs, fromLevel playing, aheadSeconds loaded ahead. */
-  steppedUp(atMs: number, fromLevel: number, aheadSeconds: number): void {
-    this.#waiting ??= { atMs, fromLevel, aheadSeconds };
+  /** The ceiling stepped up at steppedUpMonoMs, fromLevel playing, aheadSeconds loaded ahead. */
+  steppedUp(steppedUpMonoMs: number, fromLevel: number, aheadSeconds: number): void {
+    this.#waiting ??= { steppedUpMonoMs, fromLevel, aheadSeconds };
   }
 
   /** The ceiling was lowered to level. */
@@ -125,7 +129,7 @@ export class StepUpShown {
     this.#waiting = undefined;
     if (waiting !== undefined && playing > waiting.fromLevel) {
       this.#note(
-        `stepped up to ${String(playing)} shown after ${String(Math.round(nowMs - waiting.atMs))} ms,` +
+        `stepped up to ${String(playing)} shown after ${String(Math.round(nowMs - waiting.steppedUpMonoMs))} ms,` +
           ` from ${String(waiting.fromLevel)}, ${waiting.aheadSeconds.toFixed(1)} s loaded ahead at the step`,
       );
     }

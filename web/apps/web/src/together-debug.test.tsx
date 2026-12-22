@@ -42,7 +42,7 @@ function sessionLedBy(leaderId: number, why: string): TogetherSnapshot {
       byMemberId: undefined,
       isHeldPlaying: false,
     },
-    groupReceivedAtMs: 0,
+    groupReceivedMonoMs: 0,
     groupPlacedByRttMs: undefined,
     roster: [
       { id: 1, name: "Karl", joinOrder: 0, isHost: true, devices: [of(3)] },

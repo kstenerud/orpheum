@@ -358,7 +358,7 @@ function CasteeStage(props: {
     <div className="castee-play__offer-cell">
       <div ref={stageRef} className="castee-play__stage">
         <div className="castee-play__picture" aria-hidden="true">
-          <RemotePicture fileId={sent.fileId} atMs={target.reportedAtMs} art={art} />
+          <RemotePicture fileId={sent.fileId} positionMs={target.reportedPositionMs} art={art} />
         </div>
         <div className="castee-play__offers">
           <RemoteOffers sent={sent} source={target} upNext={upNext} />

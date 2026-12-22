@@ -354,7 +354,7 @@ export function topChunkOnItsWay(
   chunk.stats.loading = { start: startMs, first: startMs + 487, end: 0 };
   waitMs(arrived.firstPieceAfterMs);
   chunk.stats.loaded = 131_072;
-  scene.firstPieces.set(chunk.url, { atMs: scene.nowMs, bytes: 131_072 });
+  scene.firstPieces.set(chunk.url, { cameMonoMs: scene.nowMs, bytes: 131_072 });
   waitMs(2000 - arrived.firstPieceAfterMs - 1);
   chunk.stats.loaded += arrived.afterBytes;
   waitMs(1); // the look that gives it up

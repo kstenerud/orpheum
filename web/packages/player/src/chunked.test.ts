@@ -240,7 +240,7 @@ describe("a chunk's first piece (D382 §2)", () => {
     const config = chunkedHlsConfig({ startPositionSeconds: 0, firstPieces });
     void config.xhrSetup?.(xhr, "/c/4.m4s", {} as unknown as LoaderContext);
     xhr.dispatchEvent(Object.assign(new Event("progress"), { loaded: 131_072 }));
-    expect(firstPieces.of("/c/4.m4s")).toEqual({ atMs: 487, bytes: 131_072 });
+    expect(firstPieces.of("/c/4.m4s")).toEqual({ cameMonoMs: 487, bytes: 131_072 });
   });
 });
 

@@ -64,7 +64,7 @@ export interface TogetherSnapshot {
    */
   readonly groupSeq?: number;
   /** The monotonic time at which group arrived: a playing group has moved on from it since. */
-  readonly groupReceivedAtMs: number;
+  readonly groupReceivedMonoMs: number;
   /**
    * The round trip of the pong that last placed group, in ms: it arrived half of it after the
    * server said it (D264). Undefined while the group message that announced it places it, whose
@@ -165,7 +165,7 @@ export const startingSnapshot: TogetherSnapshot = {
   isHost: false,
   rights: noRight,
   group: undefined,
-  groupReceivedAtMs: 0,
+  groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   roster: [],
   endReason: undefined,
@@ -196,7 +196,7 @@ export function isSameTimeline(
 }
 
 /**
- * Where the group a snapshot follows is at the monotonic time nowMs: told at groupReceivedAtMs by a
+ * Where the group a snapshot follows is at the monotonic time nowMs: told at groupReceivedMonoMs by a
  * message on its way half the round trip of the pong that placed it, or, placed by its group
  * message, half the shortest round trip measured (D66, D264); undefined while it follows none.
  */
@@ -224,9 +224,9 @@ export function wholePlayback(playback: PlaybackReport): PlaybackReport {
 }
 
 /** When what placed a snapshot's group arrived, and how long it took to (D66, D264). */
-function placingOf(snapshot: TogetherSnapshot): { receivedAtMs: number; transitMs: number } {
+function placingOf(snapshot: TogetherSnapshot): { receivedMonoMs: number; transitMs: number } {
   return {
-    receivedAtMs: snapshot.groupReceivedAtMs,
+    receivedMonoMs: snapshot.groupReceivedMonoMs,
     transitMs: (snapshot.groupPlacedByRttMs ?? snapshot.minimumRttMs ?? 0) / 2,
   };
 }
@@ -247,7 +247,7 @@ function afterGroup(current: TogetherSnapshot, group: GroupView, nowMs: number):
   return {
     ...current,
     group,
-    groupReceivedAtMs: nowMs,
+    groupReceivedMonoMs: nowMs,
     groupPlacedByRttMs: undefined,
   };
 }
@@ -262,7 +262,7 @@ function isBetterPlacing(current: TogetherSnapshot, rttMs: number, nowMs: number
   if (placedRttMs === undefined) {
     return true;
   }
-  const ageMs = nowMs - current.groupReceivedAtMs;
+  const ageMs = nowMs - current.groupReceivedMonoMs;
   return rttMs / 2 < placedRttMs / 2 + (ageMs * assumedClockSkewPpm) / 1_000_000;
 }
 
@@ -283,8 +283,8 @@ function isMovedPlacing(
   if (placedRttMs === undefined || expectedMs === undefined) {
     return false;
   }
-  const saysMs = expectedPositionMs(group, { receivedAtMs: nowMs, nowMs, transitMs: rttMs / 2 });
-  const ageMs = nowMs - current.groupReceivedAtMs;
+  const saysMs = expectedPositionMs(group, { receivedMonoMs: nowMs, nowMs, transitMs: rttMs / 2 });
+  const ageMs = nowMs - current.groupReceivedMonoMs;
   const mayBeOffMs =
     (rttMs / 2 + placedRttMs / 2 + (ageMs * assumedClockSkewPpm) / 1_000_000) * group.rate;
   return Math.abs(saysMs - expectedMs) > mayBeOffMs;
@@ -311,7 +311,7 @@ function afterPong(
     ? {
         ...measured,
         group: { ...current.group, positionMs: message.group.positionMs },
-        groupReceivedAtMs: nowMs,
+        groupReceivedMonoMs: nowMs,
         groupPlacedByRttMs: rttMs,
       }
     : measured;
@@ -349,7 +349,7 @@ export function afterMessage(
         rights: message.rights,
         group: message.group,
         groupSeq: message.seq,
-        groupReceivedAtMs: nowMs,
+        groupReceivedMonoMs: nowMs,
         groupPlacedByRttMs: undefined,
         roster: message.roster,
         minimumRttMs: undefined,

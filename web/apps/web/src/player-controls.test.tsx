@@ -14,13 +14,13 @@ import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { buttonNamed, click, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
-/** A source standing at atMs of a ten-minute film, paused, its commands noted. */
-function noted(atMs: number): { readonly source: PlayerSource; readonly heard: string[] } {
+/** A source standing at positionMs of a ten-minute film, paused, its commands noted. */
+function noted(positionMs: number): { readonly source: PlayerSource; readonly heard: string[] } {
   const heard: string[] = [];
   return {
     heard,
     source: {
-      atMs,
+      positionMs,
       durationMs: 600_000,
       isPaused: true,
       isReady: true,

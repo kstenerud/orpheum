@@ -382,34 +382,39 @@ describe("a tap on the picture (D415)", () => {
   });
 
   it("waits on a side for a second tap, and toggles at once in the middle", () => {
-    expect(tapAnswer(undefined, { zone: "left", atMs: 0 }).action).toBe("wait");
-    expect(tapAnswer(undefined, { zone: "right", atMs: 0 }).action).toBe("wait");
-    expect(tapAnswer(undefined, { zone: "middle", atMs: 0 })).toEqual({
+    expect(tapAnswer(undefined, { zone: "left", tappedMonoMs: 0 }).action).toBe("wait");
+    expect(tapAnswer(undefined, { zone: "right", tappedMonoMs: 0 }).action).toBe("wait");
+    expect(tapAnswer(undefined, { zone: "middle", tappedMonoMs: 0 })).toEqual({
       action: "toggle",
       run: undefined,
     });
   });
 
   it("seeks on a second tap on the same side within the wait, and stacks further taps", () => {
-    const first = tapAnswer(undefined, { zone: "right", atMs: 1000 });
-    const second = tapAnswer(first.run, { zone: "right", atMs: 1000 + doubleTapWaitMs });
+    const first = tapAnswer(undefined, { zone: "right", tappedMonoMs: 1000 });
+    const second = tapAnswer(first.run, { zone: "right", tappedMonoMs: 1000 + doubleTapWaitMs });
     expect(second).toMatchObject({ action: "seek", direction: 1 });
-    const third = tapAnswer(second.run, { zone: "right", atMs: 1000 + 2 * doubleTapWaitMs });
+    const third = tapAnswer(second.run, {
+      zone: "right",
+      tappedMonoMs: 1000 + 2 * doubleTapWaitMs,
+    });
     expect(third).toMatchObject({ action: "seek", direction: 1 });
     expect(third.run?.count).toBe(3);
-    const back = tapAnswer(tapAnswer(undefined, { zone: "left", atMs: 0 }).run, {
+    const back = tapAnswer(tapAnswer(undefined, { zone: "left", tappedMonoMs: 0 }).run, {
       zone: "left",
-      atMs: 50,
+      tappedMonoMs: 50,
     });
     expect(back).toMatchObject({ action: "seek", direction: -1 });
   });
 
   it("starts a new run after the wait, or on the other side, and has no double tap in the middle", () => {
-    const first = tapAnswer(undefined, { zone: "right", atMs: 0 });
-    expect(tapAnswer(first.run, { zone: "right", atMs: doubleTapWaitMs + 1 }).action).toBe("wait");
-    expect(tapAnswer(first.run, { zone: "left", atMs: 10 }).action).toBe("wait");
-    const middle = tapAnswer(undefined, { zone: "middle", atMs: 0 });
-    expect(tapAnswer(middle.run, { zone: "middle", atMs: 10 }).action).toBe("toggle");
+    const first = tapAnswer(undefined, { zone: "right", tappedMonoMs: 0 });
+    expect(tapAnswer(first.run, { zone: "right", tappedMonoMs: doubleTapWaitMs + 1 }).action).toBe(
+      "wait",
+    );
+    expect(tapAnswer(first.run, { zone: "left", tappedMonoMs: 10 }).action).toBe("wait");
+    const middle = tapAnswer(undefined, { zone: "middle", tappedMonoMs: 0 });
+    expect(tapAnswer(middle.run, { zone: "middle", tappedMonoMs: 10 }).action).toBe("toggle");
   });
 
   it("seeks 10 s and stays inside the film", () => {

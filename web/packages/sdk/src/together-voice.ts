@@ -514,7 +514,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     );
     const asking = relay ?? (entry.isOffering ? this.#rememberedRelay(entry.deviceId) : undefined);
     entry.askRelay(asking);
-    entry.madeAtMs = this.#options.monotonicMs() + afterMs;
+    entry.madeMonoMs = this.#options.monotonicMs() + afterMs;
     entry.connectTimer = setTimeout(() => {
       if (entry.partner().state !== "connected") {
         this.#setState(entry, "failed");
@@ -534,7 +534,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       if (entry.isClosed) {
         return;
       }
-      entry.madeAtMs = this.#options.monotonicMs();
+      entry.madeMonoMs = this.#options.monotonicMs();
       const call = this.#options.devices.startCall({
         iceServers: [...servers, ...relayServers],
         // Its person talking by the time the call is made sends from the start.
@@ -595,7 +595,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       if (entry.isClosed || entry.partner().state === "connected") {
         return;
       }
-      const hadMs = this.#options.monotonicMs() - entry.madeAtMs;
+      const hadMs = this.#options.monotonicMs() - entry.madeMonoMs;
       const withoutRelay = this.#readCall(entry).then((reading) => attemptOf(reading, hadMs));
       entry.close();
       const relayed = this.#startCall(entry, 0, { need, asked: "late", withoutRelay });
@@ -619,7 +619,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     if (asked === undefined || relay === undefined) {
       return;
     }
-    const hadMs = this.#options.monotonicMs() - entry.madeAtMs;
+    const hadMs = this.#options.monotonicMs() - entry.madeMonoMs;
     void Promise.all([this.#readCall(entry), asked.withoutRelay]).then(
       ([reading, withoutRelay]) => {
         this.#connection?.note({

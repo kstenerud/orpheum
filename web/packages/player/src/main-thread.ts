@@ -46,7 +46,7 @@ export type WatchedHls = Pick<Hls, "on" | "off">;
 
 /** One of the player's events: when, on nowMs's clock, and what. */
 interface PlayerEvent {
-  readonly atMs: number;
+  readonly happenedMonoMs: number;
   readonly text: string;
 }
 
@@ -73,7 +73,7 @@ export function watchMainThread(
   const recent: PlayerEvent[] = [];
   let noted = 0;
   const remember = (text: string): void => {
-    recent.push({ atMs: nowMs(), text });
+    recent.push({ happenedMonoMs: nowMs(), text });
     recent.splice(0, recent.length - playerEventsRecalled);
   };
   const stalled = (freeze: Freeze): void => {
@@ -83,8 +83,8 @@ export function watchMainThread(
     }
     noted += 1;
     const before = recent
-      .filter((event) => event.atMs <= startMs + durationMs)
-      .map((event) => `${event.text} ${seconds(event.atMs - startMs)}`);
+      .filter((event) => event.happenedMonoMs <= startMs + durationMs)
+      .map((event) => `${event.text} ${seconds(event.happenedMonoMs - startMs)}`);
     options.note(
       `main thread stalled ${(durationMs / 1000).toFixed(1)} s (${howFrozen(freeze)})` +
         ` at ${video.currentTime.toFixed(1)} s; before: ${before.length === 0 ? "nothing" : before.join(", ")}`,

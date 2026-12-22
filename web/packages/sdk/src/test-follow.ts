@@ -192,7 +192,7 @@ function snapshotOf(group: GroupView, tuning: SyncTuning, minimumRttMs?: number)
     isHost: false,
     rights: noRight,
     group,
-    groupReceivedAtMs: 0,
+    groupReceivedMonoMs: 0,
     groupPlacedByRttMs: undefined,
     roster: [
       {
@@ -227,7 +227,7 @@ export function fakeConnection(
   minimumRttMs?: number,
 ): Given & {
   connection: TogetherConnection;
-  setGroup: (next: GroupView, receivedAtMs: number, placedByRttMs?: number) => void;
+  setGroup: (next: GroupView, receivedMonoMs: number, placedByRttMs?: number) => void;
   /** The connection changing with no answer to a command, as a pong or a roster does. */
   heardNoAnswer: () => void;
 } {
@@ -237,11 +237,11 @@ export function fakeConnection(
   const given: Given = { commands: [], reports: [], notes: [] };
   return {
     ...given,
-    setGroup: (next, receivedAtMs, placedByRttMs) => {
+    setGroup: (next, receivedMonoMs, placedByRttMs) => {
       snapshot = {
         ...snapshot,
         group: next,
-        groupReceivedAtMs: receivedAtMs,
+        groupReceivedMonoMs: receivedMonoMs,
         groupPlacedByRttMs: placedByRttMs,
         groupSeq: (snapshot.groupSeq ?? 0) + 1,
         answersHeard: snapshot.answersHeard + 1,

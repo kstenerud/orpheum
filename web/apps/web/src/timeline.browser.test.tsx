@@ -31,7 +31,7 @@ describe("the time under a mouse's pointer on the scrub bar", () => {
     await page.viewport(1280, 800);
     mounted = await mount(
       <div style={{ padding: "4rem 2rem", width: "40rem" }}>
-        <Timeline label="Where" atMs={0} durationMs={600_000} onSeek={() => undefined} />
+        <Timeline label="Where" positionMs={0} durationMs={600_000} onSeek={() => undefined} />
       </div>,
     );
     const range = mounted.container.querySelector<HTMLInputElement>(".timeline__range");
@@ -66,7 +66,12 @@ describe("the scrub bar's focus (the owner, 2026-11-28)", () => {
     await page.viewport(1280, 800);
     mounted = await mount(
       <div style={{ padding: "4rem 2rem", width: "40rem" }}>
-        <Timeline label="Where" atMs={150_000} durationMs={600_000} onSeek={() => undefined} />
+        <Timeline
+          label="Where"
+          positionMs={150_000}
+          durationMs={600_000}
+          onSeek={() => undefined}
+        />
       </div>,
     );
     const range = mounted.container.querySelector<HTMLInputElement>(".timeline__range");
@@ -138,7 +143,7 @@ describe("the scrub bar where its viewer may not seek (D740's slice 8)", () => {
         <div style={{ padding: "4rem 2rem", width: "40rem" }}>
           <Timeline
             label="Where"
-            atMs={300_000}
+            positionMs={300_000}
             durationMs={600_000}
             hasKnob={hasKnob}
             onSeek={() => undefined}
@@ -176,7 +181,7 @@ describe("when the film ends, under the overlay's times (R52)", () => {
       "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 Chrome/87.0.4280.88 Safari/537.36",
     );
     const film = {
-      atMs: 60_000,
+      positionMs: 60_000,
       durationMs: 600_000,
       isPaused: true,
       isReady: true,
@@ -197,7 +202,7 @@ describe("when the film ends, under the overlay's times (R52)", () => {
   });
   it("shows on a computer while the pointer rests on the slider, where a title on the times never showed", async () => {
     const film = {
-      atMs: 60_000,
+      positionMs: 60_000,
       durationMs: 600_000,
       isPaused: true,
       isReady: true,

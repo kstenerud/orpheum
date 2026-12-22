@@ -55,18 +55,26 @@ describe("a cast's picture whose sheet the browser already holds (the owner, 202
       stillDrawings += 1;
       return <span>still</span>;
     }
-    mounted = await mount(<CastFrame pictures={picturesOf(url)} atMs={0} fallback={<Still />} />);
+    mounted = await mount(
+      <CastFrame pictures={picturesOf(url)} positionMs={0} fallback={<Still />} />,
+    );
     expect(document.querySelector(".cast-frame-picture--over")).not.toBeNull();
     expect(stillDrawings).toBe(0);
   });
 
   it("fades the next picture in over the one before it, both in the one place", async () => {
     const url = sheetUrl();
-    let showAt: (atMs: number) => void = () => undefined;
+    let showAt: (positionMs: number) => void = () => undefined;
     function Frame(): JSX.Element {
-      const [atMs, setAtMs] = useState(0);
-      showAt = setAtMs;
-      return <CastFrame pictures={picturesOf(url)} atMs={atMs} fallback={<span>still</span>} />;
+      const [positionMs, setPositionMs] = useState(0);
+      showAt = setPositionMs;
+      return (
+        <CastFrame
+          pictures={picturesOf(url)}
+          positionMs={positionMs}
+          fallback={<span>still</span>}
+        />
+      );
     }
     mounted = await mount(
       <div style={{ width: "400px", height: "300px" }}>

@@ -49,7 +49,7 @@ export function endedSessionOf(
             // Where the group is now, as said when it was told (seeks and holds play no part).
             positionMs: expectedPositionMs(
               { ...position, seekedFromMs: 0, isHeldPlaying: false },
-              { receivedAtMs: position.receivedAtMs, nowMs },
+              { receivedMonoMs: position.receivedMonoMs, nowMs },
             ),
           },
   };

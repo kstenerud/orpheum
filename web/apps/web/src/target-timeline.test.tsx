@@ -21,10 +21,10 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-/** A film standing atMs into an hour's length. */
-function filmAt(atMs: number, durationMs = 3_600_000): PlayerSource {
+/** A film standing positionMs into an hour's length. */
+function filmAt(positionMs: number, durationMs = 3_600_000): PlayerSource {
   return {
-    atMs,
+    positionMs,
     durationMs,
     isPaused: true,
     isReady: true,

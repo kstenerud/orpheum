@@ -277,11 +277,11 @@ describe("connectingStepsOf (D484 §1)", () => {
   it("is each step's time, from when each ended", () => {
     expect(
       connectingStepsOf({
-        answeredAt: 100,
-        iceAt: 500,
-        connectedAt: 4_500,
-        channelAt: 4_548,
-        heldAt: 5_548,
+        answeredMonoMs: 100,
+        iceMonoMs: 500,
+        connectedMonoMs: 4_500,
+        channelMonoMs: 4_548,
+        heldMonoMs: 5_548,
       }),
     ).toEqual({ ice: 400, secure: 4_000, channel: 48, verdict: 1_000 });
   });
@@ -290,30 +290,30 @@ describe("connectingStepsOf (D484 §1)", () => {
     // No ICE state told: its time goes with DTLS's.
     expect(
       connectingStepsOf({
-        answeredAt: 100,
-        iceAt: undefined,
-        connectedAt: 4_500,
-        channelAt: 4_548,
-        heldAt: 5_548,
+        answeredMonoMs: 100,
+        iceMonoMs: undefined,
+        connectedMonoMs: 4_500,
+        channelMonoMs: 4_548,
+        heldMonoMs: 5_548,
       }),
     ).toEqual({ ice: undefined, secure: 4_400, channel: 48, verdict: 1_000 });
     // The channel's open told before the connection's state, and no channel seen at all.
     expect(
       connectingStepsOf({
-        answeredAt: 100,
-        iceAt: 500,
-        connectedAt: 4_500,
-        channelAt: 4_400,
-        heldAt: 5_000,
+        answeredMonoMs: 100,
+        iceMonoMs: 500,
+        connectedMonoMs: 4_500,
+        channelMonoMs: 4_400,
+        heldMonoMs: 5_000,
       }),
     ).toEqual({ ice: 400, secure: 4_000, channel: 0, verdict: 500 });
     expect(
       connectingStepsOf({
-        answeredAt: 100,
-        iceAt: 50,
-        connectedAt: 4_500,
-        channelAt: undefined,
-        heldAt: 5_000,
+        answeredMonoMs: 100,
+        iceMonoMs: 50,
+        connectedMonoMs: 4_500,
+        channelMonoMs: undefined,
+        heldMonoMs: 5_000,
       }),
     ).toEqual({ ice: 0, secure: 4_400, channel: 0, verdict: 500 });
   });
@@ -336,15 +336,15 @@ describe("whenIceThrough (D484 §1)", () => {
           listener();
         });
       };
-      const iceAt = whenIceThrough(peer);
-      const startedAt = performance.now();
+      const iceMonoMs = whenIceThrough(peer);
+      const startedMonoMs = performance.now();
       tell("checking");
-      expect(iceAt()).toBeUndefined();
+      expect(iceMonoMs()).toBeUndefined();
       vi.advanceTimersByTime(400);
       tell("connected");
       vi.advanceTimersByTime(100);
       tell("completed");
-      expect(iceAt()).toBe(startedAt + 400);
+      expect(iceMonoMs()).toBe(startedMonoMs + 400);
     } finally {
       vi.useRealTimers();
     }
@@ -654,10 +654,10 @@ describe("an offer that gathered nothing past this device (the owner's phone, 20
 
   it("is gathered again only within what is left of connectTimeoutMs", async () => {
     vi.useFakeTimers();
-    const startedAt = performance.now();
+    const startedMonoMs = performance.now();
     let sentAt: number | undefined;
     const recordSent = (): void => {
-      sentAt = performance.now() - startedAt;
+      sentAt = performance.now() - startedMonoMs;
     };
     peerOffers.push(
       { sdp: sdpWith(hostMdns), gatherMs: 4_000 },

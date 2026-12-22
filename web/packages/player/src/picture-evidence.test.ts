@@ -144,7 +144,7 @@ describe("the limit worked out from the device's evidence (D651 §2, §3)", () =
     for (let at = 1; at <= 9; at += 1) {
       playback(storage, [0.2, 0.1, 0.1], { nowMs: at * 1000 }).room.refused(at * 1e6, loadedTo30);
     }
-    const kept = keptIn(storage).refusals.map((each) => each.atMs);
+    const kept = keptIn(storage).refusals.map((each) => each.refusedAtMs);
     expect(kept).toEqual([9000, 8000, 7000, 6000, 5000, 4000, 3000, 2000]);
   });
 
@@ -179,13 +179,32 @@ describe("the limit worked out from the device's evidence (D651 §2, §3)", () =
     expect(keptIn(storage)).toEqual({ mostHeldBytes: 30_000_000, refusals: [] });
   });
 
+  it("reads a refusal kept before D783 under its old atMs, and keeps it as refusedAtMs (D783 §5)", () => {
+    const storage = storageOf();
+    storage.kept.set(
+      pictureBufferEvidenceKey,
+      JSON.stringify({
+        userAgent: silk,
+        mostHeldBytes: 1_000_000,
+        refusals: [{ boundBytes: 5_000_000, atMs: 1000, playbackId: 1000 }],
+      }),
+    );
+    expect(keptIn(storage).refusals).toEqual([
+      { boundBytes: 5_000_000, refusedAtMs: 1000, playbackId: 1000 },
+    ]);
+    playback(storage, [0.2, 0.1, 0.1], { nowMs: 2000 }).room.refused(2.6e6, loadedTo30);
+    const written = storage.kept.get(pictureBufferEvidenceKey) ?? "";
+    expect(written).not.toContain('"atMs"');
+    expect(keptIn(storage).refusals.map((each) => each.refusedAtMs)).toEqual([2000, 1000]);
+  });
+
   it("drops refusals the device later holds more than, said", () => {
     const storage = storageOf();
     keep(storage, {
       mostHeldBytes: 1_000_000,
       refusals: [
-        { boundBytes: 5_000_000, atMs: 0, playbackId: 0 },
-        { boundBytes: 6_000_000, atMs: 1000, playbackId: 1000 },
+        { boundBytes: 5_000_000, refusedAtMs: 0, playbackId: 0 },
+        { boundBytes: 6_000_000, refusedAtMs: 1000, playbackId: 1000 },
       ],
     });
     const later = playback(storage, [2, 2, 2], { nowMs: 2000 });
@@ -204,8 +223,8 @@ describe("a limit grown old, tested (D651 §5)", () => {
     keep(storage, {
       mostHeldBytes: 10_000_000,
       refusals: [
-        { boundBytes: 19_000_000, atMs: 0, playbackId: 0 },
-        { boundBytes: 20_000_000, atMs: 1000, playbackId: 1000 },
+        { boundBytes: 19_000_000, refusedAtMs: 0, playbackId: 0 },
+        { boundBytes: 20_000_000, refusedAtMs: 1000, playbackId: 1000 },
       ],
     });
     return storage;
@@ -267,8 +286,8 @@ describe("the evidence kept (D651 §2)", () => {
   it("is none for another user agent, and a kept one that is no evidence is said and read as none", () => {
     const storage = storageOf();
     const refusals = [
-      { boundBytes: 5_000_000, atMs: 0, playbackId: 0 },
-      { boundBytes: 6_000_000, atMs: 1000, playbackId: 1000 },
+      { boundBytes: 5_000_000, refusedAtMs: 0, playbackId: 0 },
+      { boundBytes: 6_000_000, refusedAtMs: 1000, playbackId: 1000 },
     ];
     keep(storage, { mostHeldBytes: 1_000_000, refusals });
     expect(playback(storage, [0.2, 0.1, 0.1]).room.limitBytes()).toBe(6_000_000);

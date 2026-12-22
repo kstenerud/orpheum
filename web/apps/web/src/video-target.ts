@@ -18,11 +18,11 @@ import { useVideoSound } from "./video-sound.ts";
 
 /**
  * Where a video stands, its length, and whether it is paused, as it says them at its own events;
- * where it stands is a seek's place while one is chosen (atMs), and the video's own (reportedAtMs).
+ * where it stands is a seek's place while one is chosen (positionMs), and the video's own (reportedPositionMs).
  */
 interface Standing {
-  readonly atMs: number;
-  readonly reportedAtMs: number;
+  readonly positionMs: number;
+  readonly reportedPositionMs: number;
   readonly durationMs: number;
   readonly isPaused: boolean;
 }
@@ -64,10 +64,10 @@ export function useVideoTarget(
         answerPlayerCommand(video, "playPause"); // waits while connecting (stageOfVideo)
       }
     },
-    seekTo: (atMs) => {
+    seekTo: (positionMs) => {
       const video = videoRef.current;
       if (video !== null && rights.canSeek && !isChromecastConnecting()) {
-        seekAheadOf(video).aim(atMs, 0, askedByOf("timeline", "bar"));
+        seekAheadOf(video).aim(positionMs, 0, askedByOf("timeline", "bar"));
       }
     },
   };
@@ -95,8 +95,8 @@ const shownStandingEvents = [...standingEvents, "timeupdate"];
 /** The bar's standing from the video's reading: where it stands is a seek's place while one is chosen. */
 function barStandingOf(standing: VideoStanding, video: HTMLVideoElement): Standing {
   return {
-    atMs: seekAheadOf(video).shownMs(standing.atMs),
-    reportedAtMs: standing.atMs,
+    positionMs: seekAheadOf(video).shownMs(standing.positionMs),
+    reportedPositionMs: standing.positionMs,
     durationMs: standing.durationMs,
     // A film meant to play that waits for enough to be loaded shows Pause (isPausedAsAsked).
     isPaused: standing.isPaused && isPausedAsAsked(video),
@@ -105,8 +105,8 @@ function barStandingOf(standing: VideoStanding, video: HTMLVideoElement): Standi
 
 function isSameStanding(one: Standing, other: Standing): boolean {
   return (
-    one.atMs === other.atMs &&
-    one.reportedAtMs === other.reportedAtMs &&
+    one.positionMs === other.positionMs &&
+    one.reportedPositionMs === other.reportedPositionMs &&
     one.durationMs === other.durationMs &&
     one.isPaused === other.isPaused
   );
@@ -116,7 +116,7 @@ function isSameStanding(one: Standing, other: Standing): boolean {
 const shownTaking: StandingTaken<Standing> = {
   take: barStandingOf,
   isSame: isSameStanding,
-  initial: { atMs: 0, reportedAtMs: 0, durationMs: 0, isPaused: true },
+  initial: { positionMs: 0, reportedPositionMs: 0, durationMs: 0, isPaused: true },
   isReadAtOnce: true,
 };
 

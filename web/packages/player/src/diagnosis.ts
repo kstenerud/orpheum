@@ -57,7 +57,7 @@ interface Kept {
    * The player's own last choices of quality, with why, kept apart so the steps never push them out,
    * each with when it was made by choicesClock, where its noter was given one.
    */
-  choices: { readonly text: string; readonly atMs: number | undefined }[];
+  choices: { readonly text: string; readonly chosenMonoMs: number | undefined }[];
   /** The clock the choices were timed by, their noter's (stepNoter); undefined for none. */
   choicesClock: (() => number) | undefined;
   /** The link's last samples in a line (samplesText), kept apart from the steps (D352 §5); "" before any. */
@@ -237,10 +237,14 @@ function chunkStepOf(
     return {};
   }
   fragmentTypesLoaded.add(chunk.type);
-  const atMs = nowMs();
+  const nowMonoMs = nowMs();
   return start.firstFragmentMs === undefined
-    ? { firstFragmentMs: atMs, lastFirstFragmentMs: atMs, ...loadOf(chunk.stats?.loading) }
-    : { lastFirstFragmentMs: atMs };
+    ? {
+        firstFragmentMs: nowMonoMs,
+        lastFirstFragmentMs: nowMonoMs,
+        ...loadOf(chunk.stats?.loading),
+      }
+    : { lastFirstFragmentMs: nowMonoMs };
 }
 
 /** A chunk's own load, from when hls.js began it to when it ended, where it tells both. */
@@ -470,7 +474,7 @@ export function stepNoter(video: object, monotonicMs?: () => number): (step: str
     const diagnosis = diagnoses.get(video);
     if (diagnosis !== undefined) {
       diagnosis.choicesClock = monotonicMs;
-      diagnosis.choices.push({ text: step, atMs: monotonicMs?.() });
+      diagnosis.choices.push({ text: step, chosenMonoMs: monotonicMs?.() });
       diagnosis.choices.splice(0, Math.max(0, diagnosis.choices.length - choicesKept));
     }
   };
@@ -495,13 +499,13 @@ export function stepAndLinkNoter(
 
 /** A kept choice as a step: "chose <text>", with how long ago where it was timed. */
 function choiceText(
-  choice: { readonly text: string; readonly atMs: number | undefined },
+  choice: { readonly text: string; readonly chosenMonoMs: number | undefined },
   nowMs: number | undefined,
 ): string {
-  if (choice.atMs === undefined || nowMs === undefined) {
+  if (choice.chosenMonoMs === undefined || nowMs === undefined) {
     return `chose ${choice.text}`;
   }
-  const agoSeconds = Math.max(0, Math.round((nowMs - choice.atMs) / 1000));
+  const agoSeconds = Math.max(0, Math.round((nowMs - choice.chosenMonoMs) / 1000));
   return `chose ${String(agoSeconds)} s ago ${choice.text}`;
 }
 

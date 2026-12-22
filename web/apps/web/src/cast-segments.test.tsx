@@ -56,7 +56,7 @@ describe("a cast's remote's segments (D546)", () => {
 
 describe("a cast's remote's skip (D546)", () => {
   /** Moves the mounted remote's position, as the cast's reports do. */
-  let moveTo: (atMs: number) => void = () => undefined;
+  let moveTo: (positionMs: number) => void = () => undefined;
 
   /** The remote's skip, whose position a test moves (moveTo) in the same root, as a press is kept. */
   function Remote(props: {
@@ -64,12 +64,12 @@ describe("a cast's remote's skip (D546)", () => {
     readonly isCreditsLeftToUpNext: boolean;
     readonly skipped: number[];
   }): JSX.Element | null {
-    const [atMs, setAtMs] = useState(props.fromMs);
-    moveTo = setAtMs;
+    const [positionMs, setPositionMs] = useState(props.fromMs);
+    moveTo = setPositionMs;
     return (
       <RemoteSkipOffer
         segments={segments}
-        atMs={atMs}
+        positionMs={positionMs}
         isCreditsLeftToUpNext={props.isCreditsLeftToUpNext}
         onSkip={(endMs) => {
           props.skipped.push(endMs);
@@ -89,9 +89,9 @@ describe("a cast's remote's skip (D546)", () => {
     return skipped;
   }
 
-  function move(atMs: number): void {
+  function move(positionMs: number): void {
     act(() => {
-      moveTo(atMs);
+      moveTo(positionMs);
     });
   }
 
@@ -101,17 +101,17 @@ describe("a cast's remote's skip (D546)", () => {
 
   it("offers the player's skip words while inside an intro, a recap, a preview or credits", async () => {
     await remoteAt(10_000);
-    for (const [atMs, words] of [
+    for (const [positionMs, words] of [
       [10_000, "Skip recap"],
       [60_000, "Skip intro"],
       [519_999, "Skip preview"],
       [1_150_000, "Skip credits"],
     ] as const) {
-      move(atMs);
+      move(positionMs);
       expect(button()?.textContent).toBe(words);
     }
-    for (const atMs of [40_000, 59_999, 90_000, 310_000, 520_000]) {
-      move(atMs);
+    for (const positionMs of [40_000, 59_999, 90_000, 310_000, 520_000]) {
+      move(positionMs);
       expect(button()).toBe(null);
     }
   });

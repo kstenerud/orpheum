@@ -208,7 +208,7 @@ function pageHeap(): ScriptHeap | undefined {
 
 /** The last frame seen, and the video's position as it was seen. */
 interface SeenFrame {
-  readonly atMs: number;
+  readonly seenMonoMs: number;
   readonly mediaSeconds: number;
   readonly presented: number | undefined;
   readonly positionSeconds: number;
@@ -230,7 +230,7 @@ function playedBetween(before: SeenFrame, seen: SeenFrame): boolean {
   if (before.shown === undefined || seen.shown === undefined || seen.shown < before.shown) {
     return false;
   }
-  const gapSeconds = (seen.atMs - before.atMs) / 1000;
+  const gapSeconds = (seen.seenMonoMs - before.seenMonoMs) / 1000;
   return seen.shown - before.shown > gapSeconds * shownPerSecondInFreezeAtMost;
 }
 
@@ -253,7 +253,7 @@ function readersOf(
       options.longestTaskWithin ?? ((fromMs, toMs) => busy?.longestTaskWithin(fromMs, toMs)),
     chunksAt:
       options.chunksAt ??
-      ((positionSeconds, atMs) => chunksAtFreezeOf(video, positionSeconds, atMs)),
+      ((positionSeconds, nowMs) => chunksAtFreezeOf(video, positionSeconds, nowMs)),
     heap: options.heap ?? pageHeap,
     nowMs: options.nowMs ?? (() => performance.now()),
   };
@@ -266,7 +266,7 @@ function readersOf(
  * risen as a playing picture's.
  */
 function foundBetween(before: SeenFrame, seen: SeenFrame, nowMs: number): Found | undefined {
-  const gapMs = seen.atMs - before.atMs;
+  const gapMs = seen.seenMonoMs - before.seenMonoMs;
   const clockRanMs = (seen.positionSeconds - before.positionSeconds) * 1000;
   const isFreeze =
     gapMs >= pictureFreezeAtLeastMs &&
@@ -325,7 +325,7 @@ function watchFramesTold(
       return;
     }
     const seen: SeenFrame = {
-      atMs: frame.presentationTime,
+      seenMonoMs: frame.presentationTime,
       mediaSeconds: frame.mediaTime,
       presented: frame.presentedFrames,
       positionSeconds: video.currentTime,
@@ -351,7 +351,7 @@ function watchFramesTold(
       isStopped = true;
       video.cancelVideoFrameCallback?.call(video, handle);
     },
-    isFresh: () => last !== undefined && given.nowMs() - last.atMs < countedFreezeAtLeastMs,
+    isFresh: () => last !== undefined && given.nowMs() - last.seenMonoMs < countedFreezeAtLeastMs,
   };
 }
 
@@ -389,7 +389,7 @@ function watchFramesCounted(
     const nowMs = given.nowMs();
     const positionSeconds = video.currentTime;
     const seen: SeenFrame = {
-      atMs: nowMs,
+      seenMonoMs: nowMs,
       mediaSeconds: positionSeconds,
       presented: undefined,
       positionSeconds,
@@ -400,7 +400,7 @@ function watchFramesCounted(
       given.onFound({
         before: rose,
         seen,
-        gapMs: nowMs - rose.atMs,
+        gapMs: nowMs - rose.seenMonoMs,
         clockRanMs,
         nowMs,
         isCounted: true,
@@ -485,7 +485,7 @@ function freezeOf(video: FreezeWatchedVideo, found: Found, readers: Readers): Pl
   const { before, seen } = found;
   const frames = framesShownOf(video);
   const held = heldAroundMs(video.buffered, seen.positionSeconds);
-  const longestTask = readers.longestTaskWithin(before.atMs, seen.atMs);
+  const longestTask = readers.longestTaskWithin(before.seenMonoMs, seen.seenMonoMs);
   const heap = readers.heap();
   return {
     positionMs: whole(before.positionSeconds * 1000),
@@ -502,7 +502,7 @@ function freezeOf(video: FreezeWatchedVideo, found: Found, readers: Readers): Pl
     ...(longestTask?.cause === undefined
       ? {}
       : { longestTaskCause: longestTask.cause.slice(0, longestTaskCauseMost) }),
-    ...(found.isCounted ? {} : { frameCallbackLateMs: whole(found.nowMs - seen.atMs) }),
+    ...(found.isCounted ? {} : { frameCallbackLateMs: whole(found.nowMs - seen.seenMonoMs) }),
     ...(heap === undefined
       ? {}
       : {

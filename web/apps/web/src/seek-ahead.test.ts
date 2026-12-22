@@ -37,7 +37,7 @@ function aheadOnClock(): {
   const seeks: number[] = [];
   const releases = new EventTarget();
   const ahead = new SeekAhead({
-    seek: (atMs) => seeks.push(atMs),
+    seek: (positionMs) => seeks.push(positionMs),
     changed: () => {
       changes += 1;
     },
@@ -72,7 +72,7 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
     for (let press = 0; press < 5; press += 1) {
       ahead.step(
         1,
-        { atMs: 30_000, mostMs: 600_000 },
+        { positionMs: 30_000, mostMs: 600_000 },
         { hold: press === 0 ? "start" : "continue" },
       );
       pass(50); // a remote's held key repeats
@@ -91,9 +91,9 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
 
   it("seeks once repeated presses nothing holds rest, as a media control's, which has no release", () => {
     const { ahead, seeks, pass } = aheadOnClock();
-    ahead.step(-1, { atMs: 300_000, mostMs: 600_000 }, {});
+    ahead.step(-1, { positionMs: 300_000, mostMs: 600_000 }, {});
     pass(seekRestMs - 100);
-    ahead.step(-1, { atMs: 300_000, mostMs: 600_000 }, {});
+    ahead.step(-1, { positionMs: 300_000, mostMs: 600_000 }, {});
     pass(seekRestMs - 1);
     expect(seeks).toEqual([]);
     pass(1);
@@ -102,9 +102,9 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
 
   it("waits three quarters of a second for the next press, as Kodi does, so a slow presser's run is one seek (§3.2)", () => {
     const { ahead, seeks, pass } = aheadOnClock();
-    ahead.step(1, { atMs: 60_000, mostMs: 600_000 }, {});
+    ahead.step(1, { positionMs: 60_000, mostMs: 600_000 }, {});
     pass(700); // a slow second press, past the half second the rest once was
-    ahead.step(1, { atMs: 60_000, mostMs: 600_000 }, {});
+    ahead.step(1, { positionMs: 60_000, mostMs: 600_000 }, {});
     pass(749);
     expect(seeks).toEqual([]);
     pass(1);
@@ -117,7 +117,7 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
     for (let action = 0; action < 12; action += 1) {
       ahead.step(
         -1,
-        { atMs: 600_000, mostMs: 6_000_000 },
+        { positionMs: 600_000, mostMs: 6_000_000 },
         { hold: action === 0 ? "start" : "continue" },
       );
       pass(50);
@@ -135,7 +135,7 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
 
   it("seeks anyway when a held key's release is never heard", () => {
     const { ahead, seeks, pass } = aheadOnClock();
-    ahead.step(1, { atMs: 0, mostMs: 600_000 }, { hold: "start" });
+    ahead.step(1, { positionMs: 0, mostMs: 600_000 }, { hold: "start" });
     pass(heldRestMs);
     expect(seeks).toEqual([seekStepMs]);
   });
@@ -143,10 +143,10 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
   it("moves a held key by the time held, not by its repeats: the same however fast the device repeats (§3.1)", () => {
     const hold = (repeatEveryMs: number): number => {
       const { ahead, release, pass, seeks } = aheadOnClock();
-      ahead.step(1, { atMs: 0, mostMs: 7_200_000 }, { hold: "start" });
+      ahead.step(1, { positionMs: 0, mostMs: 7_200_000 }, { hold: "start" });
       for (let heldMs = repeatEveryMs; heldMs <= 6000; heldMs += repeatEveryMs) {
         pass(repeatEveryMs);
-        ahead.step(1, { atMs: 0, mostMs: 7_200_000 }, { hold: "continue" });
+        ahead.step(1, { positionMs: 0, mostMs: 7_200_000 }, { hold: "continue" });
       }
       const shownMs = ahead.shownMs(0);
       expect(seeks).toEqual([]); // no seek while it is held
@@ -171,12 +171,12 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
   it("moves a press 10 s however many came before: only a held key's repeats go faster", () => {
     const { ahead, seeks, release, pass } = aheadOnClock();
     for (let press = 0; press < 30; press += 1) {
-      ahead.step(1, { atMs: 0, mostMs: 3_600_000 }, { hold: "start" });
+      ahead.step(1, { positionMs: 0, mostMs: 3_600_000 }, { hold: "start" });
       pass(100);
       release(); // pressed again and again, never held
     }
     for (let press = 0; press < 20; press += 1) {
-      ahead.step(1, { atMs: 0, mostMs: 3_600_000 }, {}); // a media control's, which nothing holds
+      ahead.step(1, { positionMs: 0, mostMs: 3_600_000 }, {}); // a media control's, which nothing holds
       pass(100);
     }
     pass(seekRestMs);
@@ -185,26 +185,26 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
 
   it("starts a held key again from a press at its release, and at a turn the other way", () => {
     const { ahead, release, pass } = aheadOnClock();
-    ahead.step(1, { atMs: 600_000, mostMs: 3_600_000 }, { hold: "start" });
+    ahead.step(1, { positionMs: 600_000, mostMs: 3_600_000 }, { hold: "start" });
     pass(1000); // its repeats' rest is under heldRestMs
-    ahead.step(1, { atMs: 600_000, mostMs: 3_600_000 }, { hold: "continue" });
+    ahead.step(1, { positionMs: 600_000, mostMs: 3_600_000 }, { hold: "continue" });
     const heldToMs = 600_000 + seekStepMs + heldTravelMs(1000, 3_600_000);
     expect(ahead.shownMs(600_000)).toBe(heldToMs);
     release();
-    ahead.step(1, { atMs: 600_000, mostMs: 3_600_000 }, { hold: "start" });
+    ahead.step(1, { positionMs: 600_000, mostMs: 3_600_000 }, { hold: "start" });
     expect(ahead.shownMs(600_000)).toBe(heldToMs + seekStepMs);
     pass(100);
-    ahead.step(-1, { atMs: 600_000, mostMs: 3_600_000 }, { hold: "start" });
+    ahead.step(-1, { positionMs: 600_000, mostMs: 3_600_000 }, { hold: "start" });
     expect(ahead.shownMs(600_000)).toBe(heldToMs);
   });
 
   it("never goes before the start nor past the end", () => {
     const { ahead, pass, seeks } = aheadOnClock();
-    ahead.step(-1, { atMs: 4000, mostMs: 20_000 }, {});
+    ahead.step(-1, { positionMs: 4000, mostMs: 20_000 }, {});
     expect(ahead.shownMs(4000)).toBe(0);
     pass(seekRestMs);
     ahead.landed();
-    ahead.step(1, { atMs: 15_000, mostMs: 20_000 }, {});
+    ahead.step(1, { positionMs: 15_000, mostMs: 20_000 }, {});
     expect(ahead.shownMs(15_000)).toBe(20_000);
     pass(seekRestMs);
     expect(seeks).toEqual([0, 20_000]);
@@ -229,7 +229,7 @@ describe("a seek chosen before it is made (D369 §1; the owner, Fire TV, 2026-10
     ahead.aim(300_000, 0);
     ahead.landed();
     expect(ahead.shownMs(290_000)).toBe(290_000);
-    ahead.step(1, { atMs: 290_000, mostMs: 600_000 }, {});
+    ahead.step(1, { positionMs: 290_000, mostMs: 600_000 }, {});
     ahead.land();
     expect(seeks).toEqual([300_000, 300_000]);
   });

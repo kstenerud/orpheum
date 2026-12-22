@@ -37,12 +37,12 @@ export interface SubtitleReach {
 const vttTime = /(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})/g;
 
 /** A WebVTT timestamp, hours and all, of at ms. */
-function vttTimeOf(atMs: number): string {
+function vttTimeOf(positionMs: number): string {
   const pad = (n: number, width: number): string => String(n).padStart(width, "0");
-  const hours = pad(Math.floor(atMs / 3_600_000), 2);
-  const minutes = pad(Math.floor(atMs / 60_000) % 60, 2);
-  const seconds = pad(Math.floor(atMs / 1000) % 60, 2);
-  return `${hours}:${minutes}:${seconds}.${pad(atMs % 1000, 3)}`;
+  const hours = pad(Math.floor(positionMs / 3_600_000), 2);
+  const minutes = pad(Math.floor(positionMs / 60_000) % 60, 2);
+  const seconds = pad(Math.floor(positionMs / 1000) % 60, 2);
+  return `${hours}:${minutes}:${seconds}.${pad(positionMs % 1000, 3)}`;
 }
 
 /** text, a WebVTT track, with every cue moved later by ms (earlier when negative), none before 0. */
@@ -53,8 +53,8 @@ export function shiftedVtt(text: string, ms: number): string {
   const moved = (...parts: (string | undefined)[]): string => {
     // The match, then its hours (none where the cue has none), minutes, seconds and thousandths.
     const [h, m, s, f] = parts.slice(1, 5).map((part) => Number(part ?? 0));
-    const atMs = (((h ?? 0) * 60 + (m ?? 0)) * 60 + (s ?? 0)) * 1000 + (f ?? 0);
-    return vttTimeOf(Math.max(0, atMs + ms));
+    const positionMs = (((h ?? 0) * 60 + (m ?? 0)) * 60 + (s ?? 0)) * 1000 + (f ?? 0);
+    return vttTimeOf(Math.max(0, positionMs + ms));
   };
   return text
     .split("\n")

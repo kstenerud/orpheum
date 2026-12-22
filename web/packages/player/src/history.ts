@@ -48,7 +48,7 @@ export const historyMomentsMost = 600;
 const historyWhyMost = 300;
 
 /** A moment as a history keeps it: when it was, by the history's clock. */
-type KeptMoment = Omit<PlayerMoment, "agoMs"> & { readonly atMs: number };
+type KeptMoment = Omit<PlayerMoment, "agoMs"> & { readonly notedMonoMs: number };
 
 /** What a history reads of its video: where it plays, and what it has loaded. */
 interface HistoryVideo extends EventTarget {
@@ -130,14 +130,14 @@ export function keepHistory(
     const since = beingMadeSince.get(frag.url);
     beingMadeSince.delete(frag.url);
     const { loading } = frag.stats;
-    const atMs = nowMs();
+    const notedMonoMs = nowMs();
     keep(history, video, {
       kind: "chunk",
       track: isPicture ? "picture" : "sound",
       ...(isPicture ? { rung: frag.level } : {}),
       bytes: frag.stats.total,
       fetchMs: Math.max(0, Math.round(loading.end - loading.start)),
-      ...(since === undefined ? {} : { madeWaitMs: Math.round(atMs - since) }),
+      ...(since === undefined ? {} : { madeWaitMs: Math.round(notedMonoMs - since) }),
     });
   });
   hls.on(Hls.Events.LEVEL_SWITCHED, (_event, { level }) => {
@@ -181,11 +181,13 @@ function historyOf(video: HistoryVideo, nowMs: () => number): History {
 function keep(
   history: History,
   video: HistoryVideo,
-  moment: Omit<KeptMoment, "atMs" | "aheadMs">,
+  moment: Omit<KeptMoment, "notedMonoMs" | "aheadMs">,
 ): void {
-  const atMs = history.nowMs();
-  history.moments.push({ ...moment, atMs, aheadMs: aheadMsOf(video) });
-  const firstKept = history.moments.findIndex((each) => atMs - each.atMs <= historyKeptMs);
+  const notedMonoMs = history.nowMs();
+  history.moments.push({ ...moment, notedMonoMs, aheadMs: aheadMsOf(video) });
+  const firstKept = history.moments.findIndex(
+    (each) => notedMonoMs - each.notedMonoMs <= historyKeptMs,
+  );
   history.moments.splice(
     0,
     Math.max(firstKept < 0 ? 0 : firstKept, history.moments.length - historyMomentsMost),
@@ -215,6 +217,9 @@ export function playerHistoryOf(video: object): readonly PlayerMoment[] {
   }
   const nowMs = history.nowMs();
   return history.moments
-    .filter((each) => nowMs - each.atMs <= historyKeptMs)
-    .map(({ atMs, ...moment }) => ({ ...moment, agoMs: Math.max(0, Math.round(nowMs - atMs)) }));
+    .filter((each) => nowMs - each.notedMonoMs <= historyKeptMs)
+    .map(({ notedMonoMs, ...moment }) => ({
+      ...moment,
+      agoMs: Math.max(0, Math.round(nowMs - notedMonoMs)),
+    }));
 }

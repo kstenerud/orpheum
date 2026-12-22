@@ -65,7 +65,7 @@ function snapshotOf(roster: readonly RosterMember[], more: Partial<TogetherSnaps
     rights: guestRights,
     group,
     groupSeq: 7,
-    groupReceivedAtMs: 400,
+    groupReceivedMonoMs: 400,
     groupPlacedByRttMs: undefined,
     roster,
     endReason: undefined,
@@ -271,7 +271,7 @@ describe("the session's film and its last action", () => {
       rate: 1,
       fileId: 9,
       itemId: 12,
-      receivedAtMs: 400,
+      receivedMonoMs: 400,
     });
     expect(session?.lastAction).toEqual({
       event: "seeked",

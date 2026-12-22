@@ -55,7 +55,11 @@ describe("a chunk stuck on its way", () => {
     expect(givenUp).toHaveLength(3);
     // The link is back: its bytes arrive, it loads, and the next chunk stuck waits the first wait again.
     askedFor();
-    for (let atMs = 0; atMs < 3 * asksAgainAfterAtMostMs; atMs += lookAtChunkEveryMs) {
+    for (
+      let nowMonoMs = 0;
+      nowMonoMs < 3 * asksAgainAfterAtMostMs;
+      nowMonoMs += lookAtChunkEveryMs
+    ) {
       chunk.stats.loaded += 50_000;
       lookFor(lookAtChunkEveryMs);
     }

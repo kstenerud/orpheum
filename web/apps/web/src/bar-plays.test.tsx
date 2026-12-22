@@ -25,7 +25,7 @@ function sourceNoting(
   how: Pick<PlayerSource, "isPaused" | "canPlayPause">,
 ): PlayerSource {
   return {
-    atMs: 0,
+    positionMs: 0,
     durationMs: 0,
     isReady: true,
     playOrPause: () => {

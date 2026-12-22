@@ -35,8 +35,8 @@ const roster = [
 /** The group's change number seq, its event done by byMemberId, the film at positionMs. */
 type Change = Pick<GroupView, "event" | "byMemberId" | "positionMs"> & { readonly seq: number };
 
-/** The session's snapshot as change is heard, at receivedAtMs (by default as it is done). */
-function snapshotOf(change: Change, receivedAtMs = change.seq): TogetherSnapshot {
+/** The session's snapshot as change is heard, at receivedMonoMs (by default as it is done). */
+function snapshotOf(change: Change, receivedMonoMs = change.seq): TogetherSnapshot {
   const { seq, event, byMemberId, positionMs } = change;
   return {
     status: "connected",
@@ -45,7 +45,7 @@ function snapshotOf(change: Change, receivedAtMs = change.seq): TogetherSnapshot
     rights: { canPlayPause: true, canSeek: true },
     roster,
     groupSeq: seq,
-    groupReceivedAtMs: receivedAtMs,
+    groupReceivedMonoMs: receivedMonoMs,
     group: {
       state: event === "paused" ? "paused" : "playing",
       positionMs,

@@ -78,7 +78,7 @@ export function meterBufferGrowth(
   const slow = new MovingAverage(slowHalfLifeSeconds);
   let loadedSeconds = 0;
   let last:
-    | { readonly atMs: number; readonly startSeconds: number; readonly endSeconds: number }
+    | { readonly sampledMonoMs: number; readonly startSeconds: number; readonly endSeconds: number }
     | undefined;
   const look = (): void => {
     const range = rangeAt(media);
@@ -90,7 +90,7 @@ export function meterBufferGrowth(
     const { startSeconds, endSeconds } = range;
     // The same stretch, grown: a seek elsewhere is a new stretch, measured from its next look.
     if (last?.startSeconds === startSeconds && endSeconds >= last.endSeconds) {
-      const weightSeconds = (nowMs - last.atMs) / 1000;
+      const weightSeconds = (nowMs - last.sampledMonoMs) / 1000;
       if (weightSeconds > 0) {
         const kbps = ((endSeconds - last.endSeconds) * options.fileBitRateKbps) / weightSeconds;
         fast.add(weightSeconds, kbps);
@@ -98,7 +98,7 @@ export function meterBufferGrowth(
         loadedSeconds += weightSeconds;
       }
     }
-    last = { atMs: nowMs, startSeconds, endSeconds };
+    last = { sampledMonoMs: nowMs, startSeconds, endSeconds };
   };
   const timer = setInterval(look, meterEveryMs);
   look();

@@ -17,20 +17,20 @@ import { isSkipOffered, skipWords, type SkippedSegment } from "./segments.tsx";
 import { isInside, useSkipShowing, type MediaSegment } from "./segments-skip.ts";
 
 /**
- * The remote's skip (D546): while the cast's position, atMs, is inside an intro, a recap, a preview
+ * The remote's skip (D546): while the cast's position, positionMs, is inside an intro, a recap, a preview
  * or credits, the same card and words as the player's (SkipOffer), whose press skips to the
  * segment's end (onSkip); pressed, it hides for that segment, as the player's does. Credits are left
  * to Up next where isCreditsLeftToUpNext. Nothing outside such a segment.
  */
 export function RemoteSkipOffer(props: {
   readonly segments: readonly MediaSegment[];
-  readonly atMs: number;
+  readonly positionMs: number;
   /** Whether Up next takes Skip credits' place: the episode has a next one. */
   readonly isCreditsLeftToUpNext: boolean;
   readonly onSkip: (endMs: number) => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { segments, atMs, isCreditsLeftToUpNext, onSkip } = props;
+  const { segments, positionMs, isCreditsLeftToUpNext, onSkip } = props;
   const skipped = useMemo(
     () =>
       segments.filter(
@@ -39,7 +39,7 @@ export function RemoteSkipOffer(props: {
       ),
     [segments, isCreditsLeftToUpNext],
   );
-  const index = skipped.findIndex((segment) => isInside(segment, atMs));
+  const index = skipped.findIndex((segment) => isInside(segment, positionMs));
   const at = index === -1 ? undefined : index;
   const { isPressed, press } = useSkipShowing(at);
   const segment = at === undefined || isPressed ? undefined : skipped[at];

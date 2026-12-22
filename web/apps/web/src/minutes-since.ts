@@ -22,7 +22,7 @@ export function useNowMs(): number {
   return nowMs;
 }
 
-/** Whole minutes from atMs to nowMs, never below none. */
-export function minutesSince(atMs: number, nowMs: number): number {
-  return Math.max(0, Math.floor((nowMs - atMs) / 60_000));
+/** Whole minutes from sinceAtMs to nowMs, never below none. */
+export function minutesSince(sinceAtMs: number, nowMs: number): number {
+  return Math.max(0, Math.floor((nowMs - sinceAtMs) / 60_000));
 }

@@ -269,7 +269,7 @@ export function giveUpFor(chunk: ChunkOnItsWay): number | undefined {
  * clock (performance.now's), and how many bytes it brought.
  */
 export interface FirstPiece {
-  readonly atMs: number;
+  readonly cameMonoMs: number;
   readonly bytes: number;
 }
 
@@ -290,12 +290,12 @@ export function afterFirstPiece(
   arrived: { readonly bytes: number; readonly fromMs: number; readonly toMs: number },
   piece: FirstPiece | undefined,
 ): AfterFirstPiece {
-  if (piece === undefined || piece.atMs < arrived.fromMs) {
+  if (piece === undefined || piece.cameMonoMs < arrived.fromMs) {
     return { bytes: arrived.bytes, ms: Math.max(1, arrived.toMs - arrived.fromMs) };
   }
   return {
     bytes: Math.max(0, arrived.bytes - piece.bytes),
-    ms: Math.max(1, arrived.toMs - piece.atMs),
+    ms: Math.max(1, arrived.toMs - piece.cameMonoMs),
   };
 }
 

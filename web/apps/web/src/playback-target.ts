@@ -18,15 +18,15 @@ export interface PlayerSource {
    * Where the film stands, in ms, or where the person sent it while that seek is chosen or on its way
    * (seek-ahead.ts): a timeline's marker moves at once and stays (the owner, 2026-10-27).
    */
-  readonly atMs: number;
+  readonly positionMs: number;
   /** The film's length, in ms; 0 while not known. */
   readonly durationMs: number;
   readonly isPaused: boolean;
   /** Whether it takes commands now: a remote's waits until it knows where the film is. */
   readonly isReady: boolean;
   readonly playOrPause: () => void;
-  /** Seeks to atMs: at once, or, a remote's, once its moves rest (seek-ahead.ts). */
-  readonly seekTo: (atMs: number) => void;
+  /** Seeks to positionMs: at once, or, a remote's, once its moves rest (seek-ahead.ts). */
+  readonly seekTo: (positionMs: number) => void;
   /**
    * Whether its seeks and its play or pause are taken: false only for a Watch Together guest whose
    * link does not give them (CommandRightsContext); undefined, they are.
@@ -66,7 +66,7 @@ export interface PlaybackTarget extends PlayerSource {
    * place here, the castee's report through the session (D555 §5: nothing is anticipated). What the
    * castee's picture shows (RemotePicture, D571; the rework plan, phase 3).
    */
-  readonly reportedAtMs: number;
+  readonly reportedPositionMs: number;
   /** What the menus choose over (TargetMenus, target-menus.tsx). */
   readonly choices: TargetChoices;
 }

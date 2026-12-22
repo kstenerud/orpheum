@@ -72,9 +72,9 @@ describe("the full-screen overlay while its scrub bar is held", () => {
     return mounted?.container.querySelector(".player-overlay")?.getAttribute("data-shown");
   }
 
-  /** Lets the page's clock reach atMs, the overlay looking at its time on the way. */
-  function at(atMs: number): void {
-    pageNowMs = atMs;
+  /** Lets the page's clock reach nowMonoMs, the overlay looking at its time on the way. */
+  function at(nowMonoMs: number): void {
+    pageNowMs = nowMonoMs;
     act(() => {
       vi.advanceTimersByTime(1000);
     });

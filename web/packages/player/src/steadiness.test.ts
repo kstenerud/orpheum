@@ -61,9 +61,9 @@ describe("a playback's steadiness (D352 §3)", () => {
 
   it("relaxes one level for each ten minutes without a swing or a drop", () => {
     const steadiness = new Steadiness(0);
-    for (const atMs of [0, 1000, 2000]) {
-      steadiness.steppedUp(atMs);
-      steadiness.steppedDown(atMs + 500);
+    for (const nowMonoMs of [0, 1000, 2000]) {
+      steadiness.steppedUp(nowMonoMs);
+      steadiness.steppedDown(nowMonoMs + 500);
     }
     expect(steadiness.level()).toBe(3);
     expect(steadiness.relax(2500 + relaxEveryMs - 1)).toBeUndefined();

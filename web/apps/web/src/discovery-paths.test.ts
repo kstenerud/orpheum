@@ -218,10 +218,10 @@ describe("WebRTC beside the first race (D414 §4; RFC 8305's Happy Eyeballs)", (
 
   /** When, after the race began, WebRTC was first tried, its name answering after answerMs or never. */
   async function webrtcTriedAfter(answerMs: number | "never"): Promise<number | undefined> {
-    let triedAtMs: number | undefined;
+    let triedMonoMs: number | undefined;
     // No browser WebRTC here: a connection attempt is heard, and fails as one through no path would.
     vi.stubGlobal("RTCPeerConnection", function noWebRTC(): never {
-      triedAtMs ??= performance.now();
+      triedMonoMs ??= performance.now();
       throw new Error("no WebRTC in this test");
     });
     const fetched: typeof fetch = () =>
@@ -244,7 +244,7 @@ describe("WebRTC beside the first race (D414 §4; RFC 8305's Happy Eyeballs)", (
     } finally {
       vi.unstubAllGlobals();
     }
-    return triedAtMs === undefined ? undefined : triedAtMs - startedMs;
+    return triedMonoMs === undefined ? undefined : triedMonoMs - startedMs;
   }
 
   it("starts WebRTC 250 ms in where no name has answered, not after the name's 3 s", async () => {

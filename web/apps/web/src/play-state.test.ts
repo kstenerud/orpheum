@@ -89,8 +89,8 @@ async function settle(): Promise<void> {
 
 /** Frames the page's videos present, as a test presents them (requestVideoFrameCallback). */
 interface PresentedFrames {
-  /** Presents a frame at atMs to every callback waiting for one. */
-  readonly present: (atMs: number, positionSeconds: number) => void;
+  /** Presents a frame at presentedMonoMs to every callback waiting for one. */
+  readonly present: (presentedMonoMs: number, positionSeconds: number) => void;
   /** How many callbacks have asked for a frame so far. */
   readonly asked: () => number;
   /** Takes the videos' frame callbacks away again. */
@@ -129,14 +129,14 @@ function presentFrames(): PresentedFrames {
     }
   };
   return {
-    present: (atMs, positionSeconds) => {
+    present: (presentedMonoMs, positionSeconds) => {
       presented += 1;
       const told = waiting;
       waiting = [];
       for (const { callback } of told) {
-        callback(atMs, {
-          presentationTime: atMs,
-          expectedDisplayTime: atMs,
+        callback(presentedMonoMs, {
+          presentationTime: presentedMonoMs,
+          expectedDisplayTime: presentedMonoMs,
           mediaTime: positionSeconds,
           presentedFrames: presented,
           width: 1920,

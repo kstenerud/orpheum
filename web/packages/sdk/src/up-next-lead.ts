@@ -10,11 +10,11 @@ import type { components } from "./gen/api.ts";
 export const upNextLeadMs = 30_000;
 
 /**
- * Where a film stands, for where Up next shows: at atMs of durationMs, or ended; and where its
+ * Where a film stands, for where Up next shows: at positionMs of durationMs, or ended; and where its
  * credits start, where a segment of its file says so (plans/media-segments.md).
  */
 export interface Ending {
-  readonly atMs: number;
+  readonly positionMs: number;
   readonly durationMs: number;
   readonly hasEnded: boolean;
   readonly creditsStartMs?: number | undefined;
@@ -32,9 +32,9 @@ export function isNearItsEnd(ending: Ending): boolean {
   }
   const creditsStartMs = believedCreditsStartMs(ending);
   if (creditsStartMs !== undefined) {
-    return ending.atMs >= creditsStartMs;
+    return ending.positionMs >= creditsStartMs;
   }
-  return ending.durationMs > 0 && ending.durationMs - ending.atMs <= upNextLeadMs;
+  return ending.durationMs > 0 && ending.durationMs - ending.positionMs <= upNextLeadMs;
 }
 
 /**

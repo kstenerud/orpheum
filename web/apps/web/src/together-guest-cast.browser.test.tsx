@@ -31,7 +31,7 @@ const connected: TogetherSnapshot = {
   isHost: false,
   rights: everyRight,
   group: undefined,
-  groupReceivedAtMs: 0,
+  groupReceivedMonoMs: 0,
   groupPlacedByRttMs: undefined,
   roster: [],
   endReason: undefined,

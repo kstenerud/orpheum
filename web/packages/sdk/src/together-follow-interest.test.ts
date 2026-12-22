@@ -43,7 +43,7 @@ function followingWithItsInterest(
 ): {
   media: FakeMedia;
   said: SaidInterest[];
-  setGroup: (next: GroupView, receivedAtMs: number) => void;
+  setGroup: (next: GroupView, receivedMonoMs: number) => void;
 } {
   const media = new FakeMedia();
   media.currentTime = 100;

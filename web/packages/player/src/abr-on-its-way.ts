@@ -54,7 +54,7 @@ export class ChunkOnItsWay<Chunk extends FollowedChunk> {
         readonly sinceMs: number;
         readonly answeredBytes: number;
         readonly isBeingMade: boolean;
-        readonly arrived: { loadedBytes: number; atMs: number };
+        readonly arrived: { loadedBytes: number; arrivedMonoMs: number };
         isStuckNoted: boolean;
       }
     | undefined;
@@ -72,7 +72,7 @@ export class ChunkOnItsWay<Chunk extends FollowedChunk> {
       sinceMs: nowMs,
       answeredBytes: 0,
       isBeingMade: false,
-      arrived: { loadedBytes: 0, atMs: nowMs },
+      arrived: { loadedBytes: 0, arrivedMonoMs: nowMs },
       isStuckNoted: false,
     };
   }
@@ -89,7 +89,7 @@ export class ChunkOnItsWay<Chunk extends FollowedChunk> {
         sinceMs: nowMs,
         answeredBytes: loaded,
         isBeingMade: true,
-        arrived: { loadedBytes: loaded, atMs: nowMs },
+        arrived: { loadedBytes: loaded, arrivedMonoMs: nowMs },
         isStuckNoted: false,
       };
     }
@@ -202,7 +202,7 @@ export class ChunkOnItsWay<Chunk extends FollowedChunk> {
     const { loading, loaded } = chunk.stats;
     if (loaded > arrived.loadedBytes) {
       arrived.loadedBytes = loaded;
-      arrived.atMs = nowMs;
+      arrived.arrivedMonoMs = nowMs;
     }
     const isArriving = hasArrived(chunk, answeredBytes);
     if (following.isBeingMade && !isArriving) {
@@ -214,7 +214,7 @@ export class ChunkOnItsWay<Chunk extends FollowedChunk> {
       firstByteMs: isArriving ? loading.first - loading.start : undefined,
       arrivedBytes: isArriving ? loaded - answeredBytes : 0,
       loadedBytes: loaded,
-      sinceArrivedMs: nowMs - arrived.atMs,
+      sinceArrivedMs: nowMs - arrived.arrivedMonoMs,
       isAnswered: loading.first > 0,
       afterFirstPiece: isArriving
         ? measuredAfterFirstPiece(chunk, { answeredBytes, nowMs }, firstPieceOf?.(chunk.url))
@@ -234,7 +234,7 @@ function measuredAfterFirstPiece(
   piece: FirstPiece | undefined,
 ): AfterFirstPiece | undefined {
   const { loading, loaded } = chunk.stats;
-  return piece === undefined || piece.atMs < loading.first
+  return piece === undefined || piece.cameMonoMs < loading.first
     ? undefined
     : afterFirstPiece(
         { bytes: loaded - at.answeredBytes, fromMs: loading.first, toMs: at.nowMs },

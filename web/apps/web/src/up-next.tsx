@@ -451,13 +451,13 @@ const endingEvents = ["loadedmetadata", "durationchange", "timeupdate", "seeked"
 function endingTakingOf(creditsStartMs: number | undefined): StandingTaken<Ending> {
   return {
     take: (standing: VideoStanding) => ({
-      atMs: standing.atMs,
+      positionMs: standing.positionMs,
       durationMs: standing.durationMs,
       hasEnded: standing.hasEnded,
       creditsStartMs,
     }),
     isSame: isSameEnding,
-    initial: { atMs: 0, durationMs: 0, hasEnded: false, creditsStartMs },
+    initial: { positionMs: 0, durationMs: 0, hasEnded: false, creditsStartMs },
     isReadAtOnce: false,
   };
 }
@@ -485,7 +485,7 @@ function isSameEnding(one: Ending, other: Ending): boolean {
     return true;
   }
   return (
-    Math.floor(one.atMs / 1000) === Math.floor(other.atMs / 1000) &&
+    Math.floor(one.positionMs / 1000) === Math.floor(other.positionMs / 1000) &&
     one.durationMs === other.durationMs &&
     one.hasEnded === other.hasEnded
   );

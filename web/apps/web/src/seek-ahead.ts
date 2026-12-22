@@ -99,7 +99,7 @@ export function heldTravelMs(heldForMs: number, lengthMs: number): number {
 /** What a SeekAhead seeks and tells. */
 export interface SeekAheadWays {
   /** Makes the seek, asked by what askedBy says where known (askedByOf). */
-  readonly seek: (atMs: number, askedBy?: string) => void;
+  readonly seek: (positionMs: number, askedBy?: string) => void;
   /** Tells the place shown changed. */
   readonly changed: () => void;
   /** Where a hold's release is heard (onCommandRelease): the page's window. */
@@ -119,7 +119,7 @@ export class SeekAhead {
   /** What asked the aim, as askedByOf says it; undefined where not told. */
   #askedBy: string | undefined;
   /** When the seek to the aim was made; undefined while it waits for the presses to rest. */
-  #madeAtMs: number | undefined;
+  #madeMonoMs: number | undefined;
   /**
    * The press held down, a key's or a controller's, while it is: when it went down, which way, the
    * film's length, and when its last press or repeat moved the place shown.
@@ -148,26 +148,26 @@ export class SeekAhead {
     if (aimMs === undefined) {
       return atNowMs;
     }
-    const madeAtMs = this.#madeAtMs;
+    const madeMonoMs = this.#madeMonoMs;
     if (
-      madeAtMs !== undefined &&
-      (Math.abs(atNowMs - aimMs) <= landedWithinMs || this.#now() - madeAtMs >= landingShownForMs)
+      madeMonoMs !== undefined &&
+      (Math.abs(atNowMs - aimMs) <= landedWithinMs || this.#now() - madeMonoMs >= landingShownForMs)
     ) {
       this.#aimMs = undefined;
-      this.#madeAtMs = undefined;
+      this.#madeMonoMs = undefined;
       return atNowMs;
     }
     return aimMs;
   }
 
   /**
-   * Shows atMs and seeks there once no other aim has come for restMs; 0 seeks at once. askedBy is
+   * Shows positionMs and seeks there once no other aim has come for restMs; 0 seeks at once. askedBy is
    * what asked it (askedByOf), told with the seek.
    */
-  aim(atMs: number, restMs: number, askedBy?: string): void {
-    this.#aimMs = atMs;
+  aim(positionMs: number, restMs: number, askedBy?: string): void {
+    this.#aimMs = positionMs;
     this.#askedBy = askedBy;
-    this.#madeAtMs = undefined;
+    this.#madeMonoMs = undefined;
     clearTimeout(this.#timer);
     if (restMs <= 0) {
       this.#make();
@@ -180,7 +180,7 @@ export class SeekAhead {
   }
 
   /**
-   * An arrow's press: moves the place shown, from where the film stands (film.atMs) where none is,
+   * An arrow's press: moves the place shown, from where the film stands (film.positionMs) where none is,
    * towards direction, never before 0 nor past film.mostMs; the seek is made once the presses rest.
    * A press moves seekStepMs; a held one's repeat (press.hold "continue", from a remote's key and a
    * controller's stick alike, CommandHold) moves by the time held since (heldTravelMs). A held press
@@ -189,10 +189,10 @@ export class SeekAhead {
    */
   step(
     direction: -1 | 1,
-    film: { readonly atMs: number; readonly mostMs: number },
+    film: { readonly positionMs: number; readonly mostMs: number },
     press: { readonly hold?: CommandHold | undefined; readonly askedBy?: string | undefined },
   ): void {
-    const { atMs: fromMs, mostMs } = film;
+    const { positionMs: fromMs, mostMs } = film;
     const { hold, askedBy } = press;
     const nowMs = this.#now();
     const held = this.#held;
@@ -216,16 +216,16 @@ export class SeekAhead {
 
   /** Makes a waiting seek now: play or pause pressed while choosing. */
   land(): void {
-    if (this.#aimMs !== undefined && this.#madeAtMs === undefined) {
+    if (this.#aimMs !== undefined && this.#madeMonoMs === undefined) {
       this.#make();
     }
   }
 
   /** The film's seek landed: its own place shows. */
   landed(): void {
-    if (this.#madeAtMs !== undefined) {
+    if (this.#madeMonoMs !== undefined) {
       this.#aimMs = undefined;
-      this.#madeAtMs = undefined;
+      this.#madeMonoMs = undefined;
       this.#ways.changed();
     }
   }
@@ -242,7 +242,7 @@ export class SeekAhead {
     this.#held = undefined;
     this.#aimMs = undefined;
     this.#askedBy = undefined;
-    this.#madeAtMs = undefined;
+    this.#madeMonoMs = undefined;
   }
 
   #make(): void {
@@ -255,7 +255,7 @@ export class SeekAhead {
     if (aimMs === undefined) {
       return;
     }
-    this.#madeAtMs = this.#now();
+    this.#madeMonoMs = this.#now();
     this.#ways.seek(aimMs, this.#askedBy);
   }
 
@@ -269,7 +269,7 @@ export class SeekAhead {
   #travelToRelease(): void {
     const held = this.#held;
     const aimMs = this.#aimMs;
-    if (held === undefined || aimMs === undefined || this.#madeAtMs !== undefined) {
+    if (held === undefined || aimMs === undefined || this.#madeMonoMs !== undefined) {
       return;
     }
     const nowMs = this.#now();
@@ -298,7 +298,7 @@ export class SeekAhead {
         this.#travelToRelease();
       }
       this.#held = undefined;
-      if (this.#aimMs !== undefined && this.#madeAtMs === undefined) {
+      if (this.#aimMs !== undefined && this.#madeMonoMs === undefined) {
         clearTimeout(this.#timer);
         // A media control's release is told mediaRepeatWithinMs after its last seek, already rested.
         const restedMs = release.source === "media" ? mediaRepeatWithinMs : 0;
@@ -344,14 +344,14 @@ export const seekAimedEvent = "orpheum-seek-aimed";
  * what is worked out from the seek names the count, and is worked out again as it moves (a drawing
  * kept from one render to the next, as the React Compiler keeps them, would else show the old place).
  */
-export function useSeekAhead(seek: (atMs: number) => void): ChosenSeek {
+export function useSeekAhead(seek: (positionMs: number) => void): ChosenSeek {
   const seekRef = useLatest(seek);
   const [changes, setChanges] = useState(0);
   const [ahead] = useState(
     () =>
       new SeekAhead({
-        seek: (atMs) => {
-          seekRef.current(atMs);
+        seek: (positionMs) => {
+          seekRef.current(positionMs);
         },
         changed: () => {
           setChanges((count) => count + 1);

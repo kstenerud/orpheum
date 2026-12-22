@@ -19,12 +19,12 @@ import {
 /** A stand-in video whose frames the test presents, as a test sets it. */
 type FakeVideo = { -readonly [Key in keyof FreezeWatchedVideo]: FreezeWatchedVideo[Key] } & {
   /**
-   * The browser presents a frame at atMs, the clock at positionSeconds, the frame's own time mediaSeconds
+   * The browser presents a frame at seenMonoMs, the clock at positionSeconds, the frame's own time mediaSeconds
    * (positionSeconds unless said) and its count of presented frames moved on by presentedSince (1 unless
    * said), and tells the waiting callbacks.
    */
   present: (
-    atMs: number,
+    seenMonoMs: number,
     positionSeconds: number,
     frame?: { readonly mediaSeconds?: number; readonly presentedSince?: number },
   ) => void;
@@ -47,7 +47,7 @@ function fakeVideo(): FakeVideo {
       return callbacks.length;
     },
     present: (
-      atMs: number,
+      seenMonoMs: number,
       positionSeconds: number,
       frame: { readonly mediaSeconds?: number; readonly presentedSince?: number } = {},
     ) => {
@@ -56,8 +56,8 @@ function fakeVideo(): FakeVideo {
       const waiting = callbacks;
       callbacks = [];
       for (const callback of waiting) {
-        callback(atMs, {
-          presentationTime: atMs,
+        callback(seenMonoMs, {
+          presentationTime: seenMonoMs,
           mediaTime: frame.mediaSeconds ?? positionSeconds,
           presentedFrames: presented,
         });
@@ -295,8 +295,8 @@ describe("watchPictureFreezes", () => {
     function counted(isToldOfFrames = false): {
       video: FakeVideo;
       freezes: PlayPictureFreeze[];
-      /** A timeupdate at atMs, the clock at positionSeconds, the count of frames shown at total. */
-      update: (atMs: number, positionSeconds: number, total: number) => void;
+      /** A timeupdate at seenMonoMs, the clock at positionSeconds, the count of frames shown at total. */
+      update: (seenMonoMs: number, positionSeconds: number, total: number) => void;
     } {
       const video = fakeVideo();
       if (!isToldOfFrames) {
@@ -318,8 +318,8 @@ describe("watchPictureFreezes", () => {
       return {
         video,
         freezes,
-        update: (atMs, positionSeconds, total) => {
-          nowMs = atMs;
+        update: (seenMonoMs, positionSeconds, total) => {
+          nowMs = seenMonoMs;
           shown = total;
           video.currentTime = positionSeconds;
           video.dispatchEvent(new Event("timeupdate"));
@@ -354,8 +354,12 @@ describe("watchPictureFreezes", () => {
       for (let second = 0; second < 40; second += 1) {
         // Read four times a second; the count's lump comes each 1.03 s.
         for (let quarter = 0; quarter < 4; quarter += 1) {
-          const atMs = 60_000 + second * 1000 + quarter * 250;
-          update(atMs, atMs / 1000, 1440 + Math.floor((atMs - 60_000) / 1030) * 25);
+          const seenMonoMs = 60_000 + second * 1000 + quarter * 250;
+          update(
+            seenMonoMs,
+            seenMonoMs / 1000,
+            1440 + Math.floor((seenMonoMs - 60_000) / 1030) * 25,
+          );
         }
       }
       expect(freezes).toEqual([]);

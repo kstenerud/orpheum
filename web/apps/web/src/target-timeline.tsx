@@ -10,7 +10,7 @@ import { ScrubPicturesContext } from "./scrub-pictures.tsx";
 import { useEndsAt } from "./ends-at.ts";
 import { isOnTelevision, useIsTouchPointer } from "./input-mode.ts";
 import { usePhoneWidth } from "./phone-width.ts";
-import { ClockTimes, shownAtMsOf, Timeline } from "./timeline.tsx";
+import { ClockTimes, shownPositionMsOf, Timeline } from "./timeline.tsx";
 
 /**
  * The one timeline over a playback target (D555 §8, §10): the film's place on its slider, a seek
@@ -41,7 +41,7 @@ export function TargetTimeline(props: {
   const isSaidByFinger = useIsTouchPointer() && !isOnTelevision();
   const isPhone = usePhoneWidth();
   const ends = useEndsAt(
-    target.durationMs === 0 ? undefined : target.durationMs - target.atMs,
+    target.durationMs === 0 ? undefined : target.durationMs - target.positionMs,
     i18n.language,
   );
   return (
@@ -49,7 +49,7 @@ export function TargetTimeline(props: {
       <Timeline
         inputRef={props.inputRef}
         label={t("playerControls.where")}
-        atMs={target.atMs}
+        positionMs={target.positionMs}
         durationMs={target.durationMs}
         isDisabled={props.isDisabled ?? !isSeekable(target)}
         hasArrowsAsCommands={props.hasArrowsAsCommands}
@@ -61,7 +61,7 @@ export function TargetTimeline(props: {
       {isApart ? (
         <span className={`timeline__times timeline__times--under ${timesClassName}`}>
           <ClockTimes
-            atMs={shownAtMsOf(target.atMs, target.durationMs)}
+            positionMs={shownPositionMsOf(target.positionMs, target.durationMs)}
             durationMs={target.durationMs}
           />
         </span>

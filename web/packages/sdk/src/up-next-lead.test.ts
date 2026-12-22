@@ -43,7 +43,7 @@ describe("the credits rule, twin of the server's", () => {
     expect(vectors.believed.length).toBeGreaterThan(0);
     for (const vector of vectors.believed) {
       const ending = {
-        atMs: 0,
+        positionMs: 0,
         durationMs: vector.durationMs,
         hasEnded: false,
         creditsStartMs: vector.creditsStartMs,

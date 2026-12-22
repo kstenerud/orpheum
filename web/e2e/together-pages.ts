@@ -28,9 +28,9 @@ export const inStepWithinMs = 200;
 /** Where a page's player is, and when it was read, on the machine's clock both pages share. */
 async function positionOf(
   page: Page,
-): Promise<{ atMs: number; positionMs: number; isPlaying: boolean }> {
+): Promise<{ sampledAtMs: number; positionMs: number; isPlaying: boolean }> {
   return await playerVideo(page).evaluate((video: HTMLVideoElement) => ({
-    atMs: Date.now(),
+    sampledAtMs: Date.now(),
     positionMs: video.currentTime * 1000,
     isPlaying: !video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
   }));
@@ -47,7 +47,7 @@ export async function offsetMs(host: Page, guest: Page): Promise<number | undefi
   if (!hostAt.isPlaying || !guestAt.isPlaying) {
     return undefined;
   }
-  return hostAt.positionMs - hostAt.atMs - (guestAt.positionMs - guestAt.atMs);
+  return hostAt.positionMs - hostAt.sampledAtMs - (guestAt.positionMs - guestAt.sampledAtMs);
 }
 
 /**

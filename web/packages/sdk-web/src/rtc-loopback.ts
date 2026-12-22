@@ -106,12 +106,12 @@ function pingerOver(channel: RTCDataChannel): Loopback["ping"] {
   return async (timeoutMs = 5000) => {
     sent += 1;
     const text = String(sent);
-    const startedAt = performance.now();
+    const startedMonoMs = performance.now();
     const back = new Promise<number>((resolve) => {
       const heard = (message: MessageEvent): void => {
         if (String(message.data) === text) {
           channel.removeEventListener("message", heard);
-          resolve(performance.now() - startedAt);
+          resolve(performance.now() - startedMonoMs);
         }
       };
       channel.addEventListener("message", heard);
@@ -204,13 +204,13 @@ export async function testLoopback(
   playOut: (received: MediaStream | undefined) => void,
   options: { readonly samples?: number; readonly sampleEveryMs?: number } = {},
 ): Promise<LoopbackResult> {
-  const startedAt = performance.now();
+  const startedMonoMs = performance.now();
   let loopback: Loopback | undefined;
   const roundTripsMs: number[] = [];
   const levels: (number | null)[] = [];
   try {
     loopback = await openLoopback(track);
-    const connectMs = Math.round(performance.now() - startedAt);
+    const connectMs = Math.round(performance.now() - startedMonoMs);
     playOut(loopback.remote);
     for (let index = 0; index < 3; index += 1) {
       roundTripsMs.push(Math.round((await loopback.ping()) * 10) / 10);

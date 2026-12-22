@@ -30,15 +30,15 @@ export interface ScrubCell {
 }
 
 /**
- * The picture of atMs: the one at or before it, n·intervalMs, the last for a place past the last
+ * The picture of positionMs: the one at or before it, n·intervalMs, the last for a place past the last
  * one, in its sheet's cell, row by row; undefined where that sheet is not made yet.
  */
-export function scrubCellAt(pictures: ScrubPictures, atMs: number): ScrubCell | undefined {
+export function scrubCellAt(pictures: ScrubPictures, positionMs: number): ScrubCell | undefined {
   const { intervalMs, pictureCount, columns, rows } = pictures;
   if (intervalMs <= 0 || pictureCount <= 0 || columns <= 0 || rows <= 0) {
     return undefined;
   }
-  const index = Math.min(Math.max(Math.floor(atMs / intervalMs), 0), pictureCount - 1);
+  const index = Math.min(Math.max(Math.floor(positionMs / intervalMs), 0), pictureCount - 1);
   const perSheet = columns * rows;
   const sheetIndex = Math.floor(index / perSheet);
   const sheet = pictures.sheets.find((made) => made.index === sheetIndex);
