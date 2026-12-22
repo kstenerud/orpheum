@@ -67,13 +67,13 @@
    the menus from the first column's middle, the first centred under back 10 s, and ⤢ under forward
    10 s; without it, the menus centred, the middle one under pause. A button's height before it has
    one: a castee says its menus a moment after its page opens, and the row growing then moved the pad
-   over it (the owner, 2026-11-28). Above and below, what the page sets, else a step and a half; on a
-   short screen a quarter step. */
+   over it (the owner, 2026-11-28); the chips hold that height, for the row's own would count its
+   padding in it. Above and below, what the page sets, else a step and a half; on a short screen a
+   quarter step. */
 .remote-pad__menus {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  min-block-size: var(--size-control);
   padding: calc(
       var(--tall) * var(--remote-pad-menus-start, var(--space-3)) + var(--short) * var(--space-1)
     )
@@ -83,6 +83,7 @@
 
 .remote-pad__chips {
   display: flex;
+  min-block-size: var(--size-control);
   grid-column: 1 / -1;
   flex-wrap: wrap;
   justify-content: center;
