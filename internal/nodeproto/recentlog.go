@@ -42,6 +42,7 @@ type LogLine struct {
 	// OlderTime is when it was logged as a relay, a discovery or a report kept before this protocol
 	// wrote it, under its older name; none writes it now (D783 §7, D784 §6). Read it by LoggedAt. The
 	// older reading goes after one release. Wire name: the older name, read alone.
+	// Older name: read once, D783 §7.
 	OlderTime *time.Time `json:"time,omitempty"`
 }
 

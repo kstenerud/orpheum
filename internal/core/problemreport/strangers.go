@@ -46,6 +46,7 @@ func (gathered *gatheredStranger) UnmarshalJSON(data []byte) error {
 	type written gatheredStranger
 	var read struct {
 		written
+		// Older name: read once from a file written before D783 §7; it goes after one release.
 		AtMs *int64 `json:"atMs"`
 	}
 	if err := strictjson.Unmarshal(data, &read); err != nil {

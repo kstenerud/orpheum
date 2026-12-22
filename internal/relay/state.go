@@ -57,6 +57,7 @@ func (record *householdRecord) UnmarshalJSON(data []byte) error {
 	type written householdRecord
 	var read struct {
 		written
+		// Older name: read once from a file written before D783 §7; it goes after one release.
 		CodeExpiresAt *int64 `json:"codeExpiresAt"`
 	}
 	if err := strictjson.Unmarshal(data, &read); err != nil {
@@ -74,6 +75,7 @@ func (core *pairedCore) UnmarshalJSON(data []byte) error {
 	type written pairedCore
 	var read struct {
 		written
+		// Older name: read once from a file written before D783 §7; it goes after one release.
 		PairedAt *int64 `json:"pairedAt"`
 	}
 	if err := strictjson.Unmarshal(data, &read); err != nil {

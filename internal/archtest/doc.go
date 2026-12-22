@@ -53,6 +53,15 @@
 //     calls to the generated queries that insert into, update or delete from it, by one package:
 //     the one schema.md's "Who writes each table" names. Calls are found by type-checking, so a
 //     service method named like a query is not taken for one.
+//   - TestArch_WireFieldsKeepTheirGoName: a field's JSON name is its Go name in another case, or a
+//     `Wire name:` comment beside it says why not (naming.md §1, D783 §6).
+//   - TestArch_WireInstantsAreAtMs: an instant in JSON is an integer `…AtMs` naming what happened,
+//     never `…At`, a bare `at` or `…since`, nor a time.Time's string; a field an older file is read
+//     by once is marked `Older name:` (naming.md §3, D783 §2, §7).
+//   - TestArch_WireUnitsAreInTheirNames: a number whose doc names its unit carries it in its JSON
+//     name (naming.md §3, D784).
+//   - The three leave out discovery/ (Connect's protocol), internal/core/providers and
+//     internal/node/probe, whose JSON is another program's format.
 //
 // # Read before changing
 //
@@ -70,6 +79,7 @@
 //   - environment_test.go: the release binary's environment rule.
 //   - json_test.go: the hand-built JSON rule; json_decoding_test.go: the strict decoding rule (D456).
 //   - handlers_test.go: the API's handler-name rule.
+//   - wire_names_test.go: the JSON naming rules (naming.md).
 //   - writers_test.go: the one-writer-per-table rule; writers_selftest_test.go: its parts against
 //     input that breaks them.
 //   - rules_selftest_test.go: each checker against a violating synthetic graph.
