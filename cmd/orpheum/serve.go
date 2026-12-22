@@ -489,7 +489,7 @@ func openAndMigrateOrStartOver(
 	}
 	logger.WarnContext(ctx, "the database could not be brought forward; it is set aside and the server starts "+
 		"with an empty one, as database.when_unmigratable says (D249 §4)", slogx.EventKey, "databaseSetAside",
-		"setAsideAt", aside, "reason", err.Error())
+		"setAsidePath", aside, "reason", err.Error())
 	return openAndMigrate(ctx, config, directories, beforeStep)
 }
 

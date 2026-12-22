@@ -98,7 +98,7 @@ func (service *Service) waitOutBusyCard(
 			"are told it has no room to make it while it makes others, until it is offered again a minute "+
 			"later or a stall asks for it",
 			append(attributes, slogx.EventKey, "chunkRunCardBusyGivenUp",
-				"offeredAgainAt", now.Add(busyCardOfferedAgainAfter))...)
+				"offeredAgainAtMs", now.Add(busyCardOfferedAgainAfter).UnixMilli())...)
 		return jobs.MarkPermanent(refused)
 	}
 	service.logger.InfoContext(ctx, "a node's card refused a run of chunks an encode session, its sessions "+

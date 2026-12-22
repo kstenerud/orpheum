@@ -167,7 +167,7 @@ func sayLastCrash(ctx context.Context, root *os.Root, crashFile string, logger *
 		return
 	}
 	logger.ErrorContext(ctx, "the last run crashed", slogx.EventKey, eventLastRunCrashed,
-		"crashedAt", info.ModTime().UTC(), "crashBytes", info.Size(), "crash", string(head[:read]))
+		"crashedAtMs", info.ModTime().UnixMilli(), "crashBytes", info.Size(), "crash", string(head[:read]))
 	if err = atomics.Replace(root, crashFile, nil, 0o600); err != nil {
 		logger.WarnContext(ctx, "could not set the last run's crash aside",
 			slogx.EventKey, "lastRunCrashSetAsideFailed", "err", err)
@@ -192,8 +192,8 @@ func sayLastRun(ctx context.Context, root *os.Root, recordFile, version string, 
 	}
 	if !last.IsStopped {
 		logger.WarnContext(ctx, "the last run did not stop cleanly", slogx.EventKey, eventLastRunNotStopped,
-			"lastVersion", last.Version, "lastStartedAt", time.UnixMilli(last.StartedAtMs).UTC(),
-			"lastAliveAt", time.UnixMilli(last.AliveAtMs).UTC())
+			"lastVersion", last.Version, "lastStartedAtMs", last.StartedAtMs,
+			"lastAliveAtMs", last.AliveAtMs)
 	}
 	if last.Version != version {
 		logger.InfoContext(ctx, "the version changed since the last run", slogx.EventKey, eventVersionChanged,

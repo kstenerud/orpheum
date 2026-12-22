@@ -125,8 +125,9 @@ func TestHandleMakeChunks_ARunTheCardRefusedPastTheBoundIsGivenUpAsTooBusyNotAsF
 		t.Errorf("an ask after the card stayed busy was %v; want ErrNoRoomToMake", err)
 	}
 	logged := stage.logs.String()
-	if strings.Count(logged, "level=WARN") != 1 || !strings.Contains(logged, "logEvent=chunkRunCardBusyGivenUp") {
-		t.Errorf("the log says %q; want the giving up warned of once", logged)
+	if strings.Count(logged, "level=WARN") != 1 || !strings.Contains(logged, "logEvent=chunkRunCardBusyGivenUp") ||
+		!strings.Contains(logged, "offeredAgainAtMs=") {
+		t.Errorf("the log says %q; want the giving up warned of once, with when it is offered again", logged)
 	}
 	stage.service.runs.unevict(testStoreDir(t, stage.service, picture, mustGrid(t, stage.service).ID())) // a stall
 	ensured(t, stage.service, picture, 0)

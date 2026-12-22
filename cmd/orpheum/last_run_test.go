@@ -54,8 +54,8 @@ func TestBeginRun_SaysALastRunThatDidNotStopCleanlyAndAChangedVersion(t *testing
 	mark := beginRun(t.Context(), folder, "v0.9.2", "core", fake, captured.logger)
 	notStopped := testutil.LineWith(t, captured.String(), eventLastRunNotStopped)
 	for _, want := range []string{
-		`"level":"WARN"`, `"lastVersion":"v0.9.1"`, `"lastStartedAt":"2026-12-01T07:00:00Z"`,
-		`"lastAliveAt":"2026-12-01T07:00:00Z"`,
+		`"level":"WARN"`, `"lastVersion":"v0.9.1"`, `"lastStartedAtMs":1796108400000`,
+		`"lastAliveAtMs":1796108400000`,
 	} {
 		if !strings.Contains(notStopped, want) {
 			t.Errorf("the line for a run that did not stop does not hold %s: %s", want, notStopped)
@@ -152,8 +152,8 @@ func TestBeginRun_SaysTheLastRunsCrashOnce(t *testing.T) {
 	beginRun(t.Context(), folder, "v0.9.2", "core", fake, captured.logger)
 	line := testutil.LineWith(t, captured.String(), eventLastRunCrashed)
 	if !strings.Contains(line, `"level":"ERROR"`) || !strings.Contains(line, "panic: a test's crash") ||
-		!strings.Contains(line, "main.main()") {
-		t.Errorf("the crash's line does not say its panic and top frame at error: %s", line)
+		!strings.Contains(line, "main.main()") || !strings.Contains(line, `"crashedAtMs":`) {
+		t.Errorf("the crash's line does not say its panic, top frame and when, at error: %s", line)
 	}
 	if len(line) > crashSaidMostBytes+1024 {
 		t.Errorf("the crash's line is %d bytes; want its head, at most about %d", len(line), crashSaidMostBytes)

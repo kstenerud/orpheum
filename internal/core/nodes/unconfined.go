@@ -113,7 +113,7 @@ func (service *Service) AcceptUnconfined(ctx context.Context, nodeName string, u
 	}
 	service.logger.WarnContext(ctx, "an admin let a node run FFmpeg without the confinement its kernel lacks",
 		slogx.EventKey, "unconfinedLeaveGiven", "nodeName", nodeName, "nodeId", nodeID, "userId", userID,
-		"at", now)
+		"givenAtMs", now.UnixMilli())
 	return nil
 }
 

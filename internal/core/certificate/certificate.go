@@ -535,7 +535,7 @@ func (service *Service) keep(chain [][]byte, key *ecdsa.PrivateKey) error {
 	service.made.Store(madeAt(keyPEM).UnixNano())
 	service.parts.Logger.Info("obtained the server's certificate",
 		slogx.EventKey, "certificateObtained", "domain", service.parts.Domain,
-		"expiresAt", pair.Leaf.NotAfter)
+		"expiresAtMs", pair.Leaf.NotAfter.UnixMilli())
 	return nil
 }
 
