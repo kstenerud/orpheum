@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Who talks, over the film (talking-face-shown.tsx, R57): top right of the stage, over the overlay's rows
+/* Who talks, over the film (talking-face-shown.tsx, R57): top left of the stage (D796), the top right
+   being an offer's (D794), over the overlay's rows
    whether they show or not, on its own dark backing (R59). It shows at once as they talk and fades
    as their talk ends. */
 .talking-face {
   position: absolute;
   z-index: var(--layer-video-note);
   inset-block-start: var(--space-4);
-  inset-inline-end: var(--space-4);
+  inset-inline-start: var(--space-4);
   display: grid;
   place-items: center;
   padding: var(--space-1);

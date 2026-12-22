@@ -2,7 +2,7 @@
 
 /**
  * The talking face over the film as a real browser lays it out over the player's overlay (R57): top
- * right of the stage, outside the overlay, so its hiding never hides the face, and fading as the
+ * left of the stage (D796), outside the overlay, so its hiding never hides the face, and fading as the
  * talk ends.
  */
 
@@ -92,7 +92,7 @@ function face(): HTMLElement {
 }
 
 describe("the talking face over the film (R57)", () => {
-  it("shows top right of the stage, outside the overlay whose hiding would hide it, then fades", async () => {
+  it("shows top left of the stage, outside the overlay whose hiding would hide it, then fades", async () => {
     const stage = await overlayInASession();
     expect(document.querySelector(".talking-face")).toBeNull();
     act(() => {
@@ -102,7 +102,7 @@ describe("the talking face over the film (R57)", () => {
     expect(face().closest(".player-overlay")).toBeNull();
     expect(stage.contains(face())).toBe(true);
     const [box, stageBox] = [face().getBoundingClientRect(), stage.getBoundingClientRect()];
-    expect(box.right).toBeGreaterThan(stageBox.right - 40);
+    expect(box.left).toBeLessThan(stageBox.left + 40);
     expect(box.top).toBeLessThan(stageBox.top + 40);
     expect(getComputedStyle(face()).opacity).toBe("1");
     act(() => {

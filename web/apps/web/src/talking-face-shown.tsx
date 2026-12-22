@@ -8,7 +8,7 @@ import { chipLetter, PersonChip } from "./person-chip.tsx";
 import { useTalkingFace } from "./talking-face.ts";
 
 /**
- * Who talks, over the film in Watch Together (R57): their chip, ringed, top right on its own dark
+ * Who talks, over the film in Watch Together (R57): their chip, ringed, top left (D796) on its own dark
  * backing (R59, as nothing dims while the controls are hidden), shown whether the controls show or
  * not, fading as their talk ends (talking-face-shown.css). Nothing else of the session shows over the film.
  * Seen, not said: a voice is what a screen reader's user hears of it.
