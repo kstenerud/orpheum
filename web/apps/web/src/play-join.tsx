@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useCallback, useState, type JSX } from "react";
+import { useCallback, useState, type JSX, type ReactNode } from "react";
 
 import { secretFromHash } from "./accounts.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -34,7 +34,13 @@ import { AsksWhatPlays } from "./together-what-plays.tsx";
  * page around their Play page too (the app's RoutedApp), bare, with the app's shell nowhere (D372
  * §10): it holds their session, their kept video and their end across the films the group plays.
  */
-export function GuestsWayIn(): JSX.Element {
+export function GuestsWayIn(props: {
+  /**
+   * The bar beside the page (app.tsx), drawn with the guest by link the page holds, so its ‹ leaves
+   * as the pop-up's Leave does (P17, D787 §6).
+   */
+  readonly bar?: ReactNode;
+}): JSX.Element {
   const { navigation } = useServices();
   const token = useToken();
   const [secret, setSecret] = useState(() => secretFromHash(navigation.fragment()));
@@ -56,11 +62,14 @@ export function GuestsWayIn(): JSX.Element {
   usePastedLinks(setSecret, over.again);
   const linkGuest = useHeldLinkGuest(keptVideo, hasJoinedHere, over);
   if (endReason !== undefined) {
-    return <SessionOver reason={endReason} words={endWords} ended={ended} onAgain={over.again} />;
+    return withBar(
+      <SessionOver reason={endReason} words={endWords} ended={ended} onAgain={over.again} />,
+      props.bar,
+    );
   }
   if (membership === undefined) {
     if (secret === undefined) {
-      return <NoSessionHere isSignedIn={isSignedIn} asked={sessionsAsked} />;
+      return withBar(<NoSessionHere isSignedIn={isSignedIn} asked={sessionsAsked} />, props.bar);
     }
     return (
       <JoinForm
@@ -89,11 +98,22 @@ export function GuestsWayIn(): JSX.Element {
     return <ToTheGroupsFilm membership={membership} />;
   }
   return (
-    <GuestSessionHolder devices={devices}>
-      <LinkGuestContext value={linkGuest}>
+    <LinkGuestContext value={linkGuest}>
+      <GuestSessionHolder devices={devices}>
         <LinkGuestsPage membership={membership} />
-      </LinkGuestContext>
-    </GuestSessionHolder>
+      </GuestSessionHolder>
+      {props.bar}
+    </LinkGuestContext>
+  );
+}
+
+/** The page with the bar beside it (GuestsWayIn's bar). */
+function withBar(page: JSX.Element, bar: ReactNode): JSX.Element {
+  return (
+    <>
+      {page}
+      {bar}
+    </>
   );
 }
 

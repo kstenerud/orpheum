@@ -12,7 +12,7 @@ import "./now-playing-words.ts";
 import "./now-playing.css";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import type { JSX } from "react";
+import { useMemo, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useNotesTheBarPlays } from "./bar-plays.ts";
@@ -37,13 +37,16 @@ import {
   type Playing,
 } from "./now-playing-read.tsx";
 import { useLive } from "./page-live.ts";
+import { useLinkGuest } from "./play-guest.ts";
 import { usePlayWayBack } from "./play-way-back.ts";
 import { BackArrow } from "./player-back.tsx";
 import { PlayerControls } from "./player-controls.tsx";
 import { Poster } from "./poster.tsx";
 import { resumes, startAtOrResume, type Route } from "./router.ts";
 import { useRoute } from "./services.ts";
+import type { GuestLeaving } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
+import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { SessionTalk } from "./together-voice.tsx";
 
@@ -109,7 +112,19 @@ function GuestBar(props: {
   readonly membership: Membership;
   readonly place: BarPlace;
 }): JSX.Element {
-  return <Bar playing={useGuestPlaying(props.membership)} place={props.place} />;
+  const leaving = useGuestsLeaving(props.membership);
+  return <Bar playing={useGuestPlaying(props.membership)} place={props.place} leaving={leaving} />;
+}
+
+/**
+ * A guest's leaving by the bar's ‹ on the Play page (P17): asked first, then ended where the pop-up's
+ * Leave ends it, a guest by link's page told so (useLinkGuest), a signed-in guest's as Watching with's.
+ */
+function useGuestsLeaving(membership: Membership): GuestLeaving {
+  const linkGuest = useLinkGuest();
+  const { over } = useSessionEnd(true, undefined);
+  const onLeft = linkGuest?.onOver ?? over.end;
+  return useMemo(() => ({ membership, onLeft }), [membership, onLeft]);
 }
 
 /**
@@ -121,7 +136,12 @@ function GuestBar(props: {
  * film's Play page, Talk and the pill alone (useIsOnThePlayerOf). The idle bar while nothing plays: a receiver ready with nothing on it, or a session before its first film,
  * Talk beside its pill.
  */
-function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JSX.Element {
+function Bar(props: {
+  readonly playing: Playing;
+  readonly place: BarPlace;
+  /** A guest's: their ‹ on the Play page asks, then leaves the session (P17). */
+  readonly leaving?: GuestLeaving | undefined;
+}): JSX.Element {
   const { t } = useTranslation();
   const { playing, place } = props;
   const isOnItsPlayer = useIsOnThePlayerOf(playing.fileId);
@@ -146,7 +166,7 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
         {...barCoversThePagesFoot}
       >
         <div className="now-playing__film-row">
-          <WayBack playing={playing} />
+          <WayBack playing={playing} leaving={props.leaving} />
         </div>
         <div className="now-playing__control-row">{end}</div>
       </section>
@@ -177,13 +197,17 @@ function Bar(props: { readonly playing: Playing; readonly place: BarPlace }): JS
  * On its film's Play page, the way back where × stands elsewhere (P1–P3): ‹, poster, title and
  * where it stands, one press up to the page's parent (usePlayWayBack), as ← did.
  */
-function WayBack(props: { readonly playing: Playing }): JSX.Element {
+function WayBack(props: {
+  readonly playing: Playing;
+  readonly leaving: GuestLeaving | undefined;
+}): JSX.Element {
   const { playing } = props;
   const { source } = playing;
   const wayBack = usePlayWayBack(playing.fileId);
   return (
     <BackArrow
       parent={wayBack?.parent}
+      leaving={props.leaving}
       film={{
         posterSha256: playing.posterSha256,
         title: playing.title,

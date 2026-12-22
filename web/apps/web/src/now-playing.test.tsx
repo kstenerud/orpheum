@@ -6,10 +6,10 @@ import "./i18n.ts";
 import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { tabStorage } from "./browser-storage.ts";
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { deviceFilmKey, putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
-import { LiveProvider } from "./live.tsx";
 import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
@@ -17,40 +17,19 @@ import { resumes } from "./router.ts";
 import { useWayBackForTheBar } from "./play-way-back.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
 import { isSessionPanelOpen, openSessionPanel } from "./session-panel-open.ts";
-import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
-import { cast, filmReads, sending, welcome } from "./test-castee.tsx";
+import { sending, welcome } from "./test-castee.tsx";
 import {
   buttonNamed,
   buttonWithText,
   click,
-  mount,
   refusal,
-  servedBy,
   settleUntil,
   type Answers,
-  type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
-import { liveAndSession } from "./test-together.ts";
+import { asked, namedFilm, placeBar, withAGuest, type PlacedBar } from "./test-now-playing.tsx";
 import { forgetMembership, keepMembership } from "./together-storage.ts";
 import { heldAnswer } from "./use-resource.ts";
-
-/** The session this tab hosts, as GET /together/7 has it: film 4 on, by its name. */
-const hostedSession = {
-  sessionId: 7,
-  links: [],
-  members: [{ id: 2, name: "owner", isHost: true, devices: [] }],
-  fileId: 4,
-  titleName: "Metropolis",
-  durationMs: 600_000,
-};
-
-/** The session's roster with a guest in it, beside its host. */
-const withAGuest = [
-  { id: 2, name: "owner", isHost: true, devices: [] },
-  { id: 3, name: "Ada", isHost: false, devices: [] },
-] as const;
 
 describe("the bar of what plays, idle or playing, its four parts and its pill (D722 §6, D766)", () => {
   let mounted: Mounted | undefined;
@@ -66,38 +45,16 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     answers: Answers = {},
     form: NavigationForm = "rail",
     { page = null, hasFilm = false }: { page?: ReactNode; hasFilm?: boolean } = {},
-  ): Promise<{
-    readonly services: ReturnType<typeof servedBy>;
-    readonly sockets: ReturnType<typeof liveAndSession>;
-    readonly heard: Heard[];
-  }> {
-    const heard: Heard[] = [];
-    const services = servedBy(
-      {
-        "GET /me/casts": [200, { casts: [cast] }],
-        "GET /me/devices": [200, { devices: [] }],
-        "GET /together/7": [200, hostedSession],
-        "GET /files/4/up-next": [200, {}],
-        ...filmReads,
-        ...answers,
-      },
-      heard,
-      "token",
+  ): Promise<PlacedBar> {
+    const bar = (
+      <>
+        <CastsKeptOnEveryPage />
+        <NowPlayingPlace form={form} hasFilm={hasFilm} />
+      </>
     );
-    const sockets = liveAndSession();
-    mounted = await mount(
-      withServices(
-        <LiveProvider>
-          <CastsKeptOnEveryPage />
-          <NowPlayingPlace form={form} hasFilm={hasFilm} />
-          {page}
-        </LiveProvider>,
-        { ...services, openTogetherSocket: sockets.openSocket },
-      ),
-    );
-    await sockets.live.accept();
-    await sockets.live.say({ type: "devices", deviceIds: [1, 2] });
-    return { services, sockets, heard };
+    const placed = await placeBar(bar, answers, page);
+    mounted = placed.mounted;
+    return placed;
   }
 
   const bar = (): HTMLElement | null =>
@@ -134,9 +91,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     await placed.sockets.session.say(welcome);
     return placed;
   }
-
-  /** What the session's group plays: film 4, named by the group for every member (D762). */
-  const namedFilm = { ...welcome.group, filmName: "Metropolis", durationMs: 600_000 };
 
   /** The bar once its code has loaded, this tab hosting session 7, its panel welcomed with roster. */
   async function hosting({
@@ -459,53 +413,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     ]);
   });
 
-  it("opens the session sheet by a guest's pill, on a role that may not host: Leave, and no Invite", async () => {
-    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
-    const { sockets } = await place();
-    await sockets.session.accept();
-    const guestsWelcome = {
-      ...welcome,
-      sessionId: 8,
-      memberId: 3,
-      isHost: false,
-      roster: withAGuest,
-    };
-    await sockets.session.say(guestsWelcome);
-    await settleUntil(() => opener() !== null);
-    // A group that names no film, as a server's that cannot read it.
-    expect(within().querySelector(".now-playing__title")?.textContent).toBe("A film");
-    expect(pillSays()).toBe("On This device · Together");
-    const panel = await opened(pill());
-    expect(panel.getAttribute("aria-label")).toBe("Playing on and watching with");
-    // The panel's own hold on the session, welcomed as the bar's was.
-    await sockets.session.accept();
-    await sockets.session.say(guestsWelcome);
-    expect(buttonWithText(panel, "Invite someone")).toBeUndefined();
-    expect(buttonWithText(panel, "Leave")).toBeDefined();
-    expect(isSessionPanelOpen()).toBe(true);
-  });
-
-  // The revamp's final measurement (2026-12-20): a guest by link, who reads no title, saw "A film"
-  // and no poster.
-  it("names a guest's film and shows its poster as the group names them, reading no title (D762)", async () => {
-    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
-    const poster = "a1".repeat(32);
-    const { sockets, heard } = await place();
-    await sockets.session.accept();
-    await sockets.session.say({
-      ...welcome,
-      sessionId: 8,
-      memberId: 3,
-      isHost: false,
-      roster: withAGuest,
-      group: { ...namedFilm, itemId: 2, posterSha256: poster },
-    });
-    await settleUntil(() => opener() !== null);
-    expect(wordsOf(within(), ".now-playing__title")).toBe("Metropolis");
-    expect(within().querySelector("img")?.getAttribute("src")).toContain(poster);
-    expect(heard.map((each) => each.methodAndPath)).not.toContain("GET /items/2");
-  });
-
   it("sends the bar's Play to the receiver, over the cast's session", async () => {
     const { sockets } = await casting();
     const before = sockets.session.heard.length;
@@ -720,10 +627,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   /** The bar's ×. */
   const closer = (): HTMLElement | undefined => buttonNamed(within(), "Close");
 
-  /** Whether heard holds a request of methodAndPath. */
-  const asked = (heard: readonly Heard[], methodAndPath: string): boolean =>
-    heard.some((each) => each.methodAndPath === methodAndPath);
-
   const ended: Answers = { "DELETE /together/7": [204, undefined] };
 
   it("empties the idle bar by its ×: the device's film out of it, asking the server nothing, the pill alone after (D787 §3)", async () => {
@@ -749,24 +652,6 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       reason: "stopped",
     });
     expect(readDeviceFilm()).toBeUndefined();
-    expect(document.querySelector("dialog[open]")).toBeNull();
-  });
-
-  it("leaves a guest's session by the ×, the others watching on, the session not ended (D766 §B11)", async () => {
-    keepMembership(browserStorage(), "viewer", { sessionId: 8, credential: "guest-credential" });
-    const { sockets, heard } = await place({ "POST /together/leave": [204, null] });
-    await sockets.session.accept();
-    await sockets.session.say({
-      ...welcome,
-      sessionId: 8,
-      memberId: 3,
-      isHost: false,
-      roster: withAGuest,
-    });
-    await settleUntil(() => opener() !== null);
-    await click(closer());
-    await settleUntil(() => asked(heard, "POST /together/leave"));
-    expect(asked(heard, "DELETE /together/8")).toBe(false);
     expect(document.querySelector("dialog[open]")).toBeNull();
   });
 

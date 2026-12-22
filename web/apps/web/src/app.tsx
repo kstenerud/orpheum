@@ -133,10 +133,11 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       <LaterScreen resetKey="together">
         <LiveProvider>
           <div className="now-playing-frame">
-            <GuestsWayIn />
+            {/* The bar inside the page, with the guest by link it holds, so its ‹ leaves as the
+                pop-up's Leave does (P17). */}
+            <GuestsWayIn bar={<LinkGuestsBar />} />
             {/* What failed that should have worked is said here as in the shell (D758). */}
             <NoticeNote />
-            <LinkGuestsBar />
           </div>
         </LiveProvider>
       </LaterScreen>
