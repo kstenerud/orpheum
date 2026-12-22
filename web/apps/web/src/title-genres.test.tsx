@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * A title's genres on its page (b2.md Phase A): a film's and a series' page show them under the
- * name, among its facts, in the order the server sends, each opening the title's library filtered by
- * it as the list pop-up's own genre chip does (D722); an episode's page and a title with none show no line.
+ * A title's genres on its page (b2.md Phase A): a film's, a series' and an episode's page show them
+ * among its facts, in the order the server sends, each opening the title's library filtered by it as
+ * the list pop-up's own genre chip does (D722); an episode's are its series' (D797); a title with
+ * none shows no line.
  */
 
 import "./i18n.ts";
@@ -118,15 +119,21 @@ describe("a title's genres", () => {
     }
   });
 
-  it("shows none on an episode's page: its genres are its series', shown there", async () => {
+  it("shows an episode's genres, its series', in the server's order, as a film's (D797)", async () => {
     const episode: TitleDetail = {
       ...metropolis,
       kind: "episode",
       name: "Pilot",
       episode: { seriesId: 20, seriesName: "Glass Tide", seasonNumber: 1, episodeNumber: 1 },
     };
-    mounted = await mount(withServices(<TitleView title={episode} />));
+    const services = testServices(undefined, "/titles/10");
+    mounted = await mount(withServices(<TitleView title={episode} />, services));
     expect(mounted.container.querySelector("h1")?.textContent).toBe("Pilot");
-    expect(mounted.container.querySelector(".title-head__genres")).toBeNull();
+    expect(genresIn(mounted.container)).toEqual([
+      `Crime|${routeHref({ screen: "browse", library: 3, genre: 80 })}`,
+      `Drama|${routeHref({ screen: "browse", library: 3, genre: 18 })}`,
+    ]);
+    await click(mounted.container.querySelector(".title-head__genres a"));
+    expect(services.navigation.route()).toEqual({ screen: "browse", library: 3, genre: 80 });
   });
 });

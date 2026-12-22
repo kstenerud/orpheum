@@ -62,6 +62,11 @@
   padding-block-start: var(--space-4);
 }
 
+/* The art and, under it, its facts (D797): the year, then the genres, wrapping in the art's width. */
+.title-head__art > .title-head__facts {
+  margin-block: var(--space-2) 0;
+}
+
 .title-head__facts {
   display: flex;
   flex-wrap: wrap;

@@ -306,9 +306,10 @@ describe("a title's genres, by a remote", () => {
     walking = undefined;
   });
 
-  // b2.md Phase A: each genre is a link, on the facts' line after its year, above Play (D795); a
-  // remote moves along them by Right and follows one by OK to its library's page filtered by it.
-  it("reaches a film's genres by Up from Play, and OK opens its library's page filtered by one", async () => {
+  // b2.md Phase A: each genre is a link, on the facts' line after its year, under the poster (D795,
+  // D797); a remote moves along them by Left and Right and follows one by OK to its library's page
+  // filtered by it.
+  it("reaches a film's genres by Down from Play, and OK opens its library's page filtered by one", async () => {
     await page.viewport(1280, 800);
     const genred = {
       ...film,
@@ -325,7 +326,10 @@ describe("a title's genres, by a remote", () => {
     );
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("Play");
-    await userEvent.keyboard("{ArrowUp}");
+    // Under the poster (D797), below Play and nearer it than the words under both.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedName()).toBe("Drama");
+    await userEvent.keyboard("{ArrowLeft}");
     expect(focusedName()).toBe("Crime");
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedName()).toBe("Drama");
@@ -334,6 +338,47 @@ describe("a title's genres, by a remote", () => {
       .poll(() => walking?.services.navigation.route())
       .toEqual({ screen: "browse", library: 1, genre: 18 });
   });
+});
+
+describe("a title's facts under its poster", () => {
+  let walking: Walking | undefined;
+  afterEach(() => {
+    walking?.unmount();
+    walking = undefined;
+  });
+
+  // The owner, 2026-12-22: "The year + genres list should be under the poster rather than beside it
+  // on the info page" (D797): the line starts at the poster's start, below its foot, on a phone too.
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 800],
+  ] as const) {
+    it(`stands the year and the genres under the poster, at ${String(width)}×${String(height)}`, async () => {
+      await page.viewport(width, height);
+      const genred = {
+        ...film,
+        id: 107,
+        libraries: [{ id: 1, name: "Films" }],
+        genres: [
+          { id: 80, name: "Crime" },
+          { id: 18, name: "Drama" },
+        ],
+      };
+      walking = await mountApp(
+        walkServices({ ...signedIn, "GET /items/107": genred }, "/titles/107"),
+      );
+      await expect.poll(() => document.querySelector(".title-head__genres a")).not.toBeNull();
+      const poster = document
+        .querySelector<HTMLElement>(".title__picture")!
+        .getBoundingClientRect();
+      const facts = document
+        .querySelector<HTMLElement>(".title-head__facts")!
+        .getBoundingClientRect();
+      expect(facts.top).toBeGreaterThanOrEqual(poster.bottom);
+      expect(facts.left).toBeCloseTo(poster.left, 0);
+      expect(facts.right).toBeLessThanOrEqual(poster.right + 1);
+    });
+  }
 });
 
 describe("a title's cast list under its backdrop", () => {
@@ -559,11 +604,12 @@ describe("a title page's picture, synopsis, fold and Play", () => {
     const row = document
       .querySelector<HTMLElement>(".title-head__actions")!
       .getBoundingClientRect();
-    const facts = document
-      .querySelector<HTMLElement>(".title-head__facts")!
+    // Under the name, its facts under the poster now (D797).
+    const name = document
+      .querySelector<HTMLElement>("h1.title-head__name")!
       .getBoundingClientRect();
     const line = progress.getBoundingClientRect();
-    expect(line.top).toBeGreaterThanOrEqual(facts.bottom);
+    expect(line.top).toBeGreaterThanOrEqual(name.bottom);
     expect(line.bottom).toBeLessThanOrEqual(row.top);
     // The row no taller than Play's own box: no words in it wrapping to a second line.
     expect(play.getBoundingClientRect().height).toBeLessThanOrEqual(tokenPx("--size-control") + 1);

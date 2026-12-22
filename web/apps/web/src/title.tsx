@@ -368,8 +368,8 @@ function TitlePicture(props: { readonly title: TitleDetail }): JSX.Element {
 }
 
 /**
- * A title's quick details, one line beside its picture (plans/info-page-revamp.md §3): its year,
- * then a film's genres, "2025 Horror, Thriller" (D795); its length is said by the timing line
+ * A title's quick details, under its picture (plans/info-page-revamp.md §3, D797): its year,
+ * then its genres, "2025 Horror, Thriller" (D795), an episode's its series' (D797); its length is said by the timing line
  * (TitleProgress), its sound an admin's, in File information.
  */
 function TitleFacts(props: { readonly title: TitleDetail }): JSX.Element {
@@ -377,9 +377,7 @@ function TitleFacts(props: { readonly title: TitleDetail }): JSX.Element {
   return (
     <>
       {title.year === undefined ? null : <span>{title.year}</span>}
-      {title.kind === "film" ? (
-        <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
-      ) : null}
+      <GenreLinks genres={title.genres} libraries={title.libraries ?? undefined} />
     </>
   );
 }

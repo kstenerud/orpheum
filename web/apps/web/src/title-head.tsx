@@ -17,8 +17,9 @@ import { libraryCrumb, type LibraryName } from "./upward.ts";
 
 /**
  * The first screen of a film's, an episode's and a series' page, one template (ui-audit-2026-11-04.md
- * R8): the backdrop behind it, not a band above it; the name, above the art (D795); the art; then,
- * in reading order, one line of facts (the year, then the genres, GenreLinks), the status notes, the actions row, its
+ * R8): the backdrop behind it, not a band above it; the name, above the art (D795); the art, and
+ * under it one line of facts (the year, then the genres, GenreLinks; D797); beside it, in reading
+ * order, the status notes, the actions row, its
  * main action the page's arrival, so a remote's first OK plays (R1, R3), though a title's Previous
  * is drawn before it (before); and what it is about, clamped with More beside the art, or whole
  * under it (isOverviewWhole, plans/info-page-revamp.md). What else the page has follows it. The
@@ -75,9 +76,11 @@ export function TitleHead(props: {
       />
       <h1 className="title-head__name">{props.name}</h1>
       <div className="title-head__body">
-        {props.art}
-        <div className="title-head__words">
+        <div className="title-head__art">
+          {props.art}
           <p className="title-head__facts">{props.facts}</p>
+        </div>
+        <div className="title-head__words">
           <div ref={notesRef} className="title-head__notes">
             {props.notes}
           </div>
