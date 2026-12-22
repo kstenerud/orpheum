@@ -15,7 +15,6 @@ import {
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import { RailPlaces } from "./navigation-place-items.tsx";
-import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window at least 600 px wide that is no television's (D722 §1): a rail at the
@@ -34,7 +33,6 @@ export function NavigationRail(props: NavigationProps): JSX.Element {
   const parts = useOpenParts(navRef, props);
   return (
     <NavigationFrame ref={navRef} form="rail">
-      <CastsKeptOnEveryPage />
       <Rail
         navigation={props}
         drawn={drawn}

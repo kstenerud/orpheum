@@ -21,7 +21,6 @@ import {
 import { RailPlaces } from "./navigation-place-items.tsx";
 import { useTelevisionNavigation } from "./navigation-television-input.ts";
 import { useServices } from "./services.ts";
-import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * A television's navigation (D722 §11): a desktop's rail and panel (navigation-place-items.tsx,
@@ -123,7 +122,6 @@ function TelevisionOver({
           navigation={navigation}
           drawn={shown.drawn}
         />
-        <CastsKeptOnEveryPage />
       </div>
     </>
   );

@@ -15,7 +15,6 @@ import {
   type NavigationProps,
 } from "./navigation-parts.tsx";
 import { MainPlaces, YouPlace } from "./navigation-place-items.tsx";
-import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 
 /**
  * The navigation of a window narrower than 600 px that is no television's, a phone held upright
@@ -32,7 +31,6 @@ export function NavigationTabs(props: NavigationProps): JSX.Element {
   const parts = useOpenParts(navRef, props);
   return (
     <NavigationFrame ref={navRef} form="tabs">
-      <CastsKeptOnEveryPage />
       <NavigationLibrariesList
         navigation={props}
         shown={shown}

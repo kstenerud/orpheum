@@ -11,6 +11,7 @@ import { act } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
+import { isChromecastConnecting, startChromecastConnecting } from "./google-cast-connecting.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { resumes } from "./router.ts";
 import {
@@ -170,6 +171,19 @@ describe("a guest held while their device casts the group's film (the owner, sta
     expect(services.navigation.route()).toEqual(onFilm5);
     expect(isAMember()).toBe(true);
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /together/leave");
+    mounted.unmount();
+  });
+
+  it("ends the Google Cast connect on the Play page as the receiver takes the cast, so Stop casting shows none again", async () => {
+    const { sockets, mounted } = await onTheGroupsFilm(<App />, castServed);
+    const connect = startChromecastConnecting("Attic TV", () => undefined);
+    act(() => {
+      connect.made(9);
+    });
+    await sockets.live.say(casting);
+    const isOver = !isChromecastConnecting();
+    connect.end(); // not to leak into the next test where the fix is reverted
+    expect(isOver).toBe(true);
     mounted.unmount();
   });
 

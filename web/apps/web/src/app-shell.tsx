@@ -6,6 +6,7 @@ import "./app-shell.css";
 import { createContext, useState, type Context, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
 import { ProblemReportDialog } from "./problem-report.tsx";
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { useDeviceForm } from "./device-on-root.ts";
@@ -255,6 +256,9 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
   };
   return (
     <div className={hasNavigation ? shellClassOf[props.form] : "app-shell"}>
+      {/* On the Play page and a guest's too, which have no navigation: kept in it, a Google Cast
+          device's connect and Cast session outlived the cast there (the owner, staging, 2026-12-22). */}
+      {props.isAlone === true ? null : <CastsKeptOnEveryPage />}
       {hasNavigation ? <NavigationOf form={props.form} navigation={navigation} /> : null}
       <ShellMain
         isAdmin={props.isAdmin}
