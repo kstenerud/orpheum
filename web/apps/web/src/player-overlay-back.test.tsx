@@ -100,6 +100,23 @@ describe("full screen's way back names its film (D787, P9)", () => {
   }
 });
 
+// D793: full screen's way back in two, as the bar's (D789): a press on the poster and lines went
+// back, not to the film's page (the owner, 2026-12-22).
+describe("full screen's way back in two (D793)", () => {
+  it("parts ‹, up to the page above, from the poster and lines, which open the title's page", async () => {
+    mounted = await overlayOn(true, titleAnswer(false));
+    await settleUntil(() => mounted?.container.querySelector(".player-back__info") !== null);
+    const back = mounted.container.querySelector(".player-back__back");
+    expect(back?.getAttribute("href")).toBe("/");
+    expect(back?.querySelector(".player-back__poster")).toBeNull();
+    const info = mounted.container.querySelector(".player-back__info");
+    expect(info?.getAttribute("href")).toBe("/titles/7");
+    expect(info?.querySelector(".player-back__poster")).not.toBeNull();
+    // Up next hears a press on either and puts itself away (up-next-offer.ts).
+    expect(back?.closest(`.${overlayUpClass}`)).not.toBeNull();
+  });
+});
+
 // D787, P4, P6–P8: off a television the overlay's ← is full screen's alone, at its bottom, with the
 // mark by which Up next hears a press on it to put itself away (up-next-offer.ts).
 describe("the overlay's way back on a computer (D787, P4, P6–P8)", () => {

@@ -8,7 +8,8 @@
  * full screen the same ←, over the film (R51): Esc and the exit icon leave full screen, ← the player.
  * Given the film, it is the way back of the bar and of full screen's bottom (P1–P3, P9; D787): ‹,
  * the poster and two lines, one press; a guest's asks to leave instead (P17, P18). In the bar, given the
- * title's page, two: ‹ goes back, the poster and lines open the title's page (D789).
+ * title's page, two: ‹ goes back, the poster and lines open the title's page (D789), and so in
+ * full screen's (D793).
  */
 
 import "./now-playing-words.ts";
@@ -64,7 +65,8 @@ export interface BackArrowProps {
  * that asks P18's question, the membership ended only by its Leave (P17), the page told by onLeft as
  * the pop-up's Leave tells it. Given film and info, the bar's (D789): ‹ alone goes back, and the
  * poster and lines are a link of their own to the title's page, a press on them no way back (the
- * owner, 2026-12-22: "it's confusing if pressing it acts like a back button").
+ * owner, 2026-12-22: "it's confusing if pressing it acts like a back button"); full screen's too
+ * (D793), its overlay's mark on the two together.
  */
 export function BackArrow(props: BackArrowProps): JSX.Element {
   const { t } = useTranslation();
@@ -76,7 +78,10 @@ export function BackArrow(props: BackArrowProps): JSX.Element {
   const { film, info } = props;
   if (film !== undefined && info !== undefined) {
     return (
-      <span className={`${classOf(props)} player-back--parted`} {...beforeArrivalMark}>
+      <span
+        className={`${classOf(props)} player-back--parted`}
+        {...(isOver ? {} : beforeArrivalMark)}
+      >
         <a
           href={routeHref(to)}
           className="player-back__back"

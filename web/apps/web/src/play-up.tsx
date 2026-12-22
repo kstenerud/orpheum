@@ -250,7 +250,11 @@ export function OverlayBack(props: { readonly isFilmNamed?: boolean }): JSX.Elem
   if (parent === undefined) {
     return null;
   }
-  return <BackArrow parent={parent} isOverTheFilm film={film} />;
+  // Its film named, in two as the bar's (D789, D793): ‹ goes back, the poster and lines open the
+  // title's page.
+  const info: Route | undefined =
+    film === undefined || itemId === undefined ? undefined : { screen: "title", itemId };
+  return <BackArrow parent={parent} isOverTheFilm film={film} info={info} />;
 }
 
 /** The way back's film of the title itemId (P9), undefined while unread or where none is named. */
