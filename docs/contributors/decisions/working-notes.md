@@ -42274,6 +42274,7 @@ accepting both names while each writer sends both for one release: "Agreed with 
 - 3: TestOlderNames_EachRenamedKeyIsSentUnderBothNamesAndReadUnderEither, TestReadAnnouncement_ReadsOneSignedUnderEitherName, TestClientRealmResponse_SaysWhenItsCoreWasClaimedUnderTheKeyThePageReads, web/packages/sdk/src/realm.test.ts ("reads the tag and the claim's time under their new names, else under their older ones")
 - 4: TestFileStore_ARecordWrittenBeforeTheRenameReadsAndIsWrittenUnderTheNewNames, TestTaker_AReportKeptBeforeTheRenameReadsBack
 - 6: TestWrittenOrOlder_IsTheNewNameElseTheOlderElseNothing (`strictjson.WrittenOrOlder`)
+- 7: TestOlderNames_EachRenamedKeyIsSentUnderBothNamesAndReadUnderEither, TestRecord_AnOlderStateFilesPairedAtStillReads (a renamed key's test reads its older name)
 
 **Status:** decided; §1–§4 and §6 built, §5 not built: its older names are sent and read until §5's change. The web client's
 dead-end report still writes a try's `ended` alone (web/apps/web/src/dead-end-reason.ts), which

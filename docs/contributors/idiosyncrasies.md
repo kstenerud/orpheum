@@ -278,6 +278,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A copy of git's index takes a file edited to the same size in the same second for unchanged | [A copy of git's index with a new time hides a file changed in the second the index was written](#a-copy-of-gits-index-with-a-new-time-hides-a-file-changed-in-the-second-the-index-was-written) |
 | The default HTTP transport reads HTTP(S)_PROXY, and Go downloads another toolchain unless `GOTOOLCHAIN=local` | [The default HTTP transport reads HTTP(S)_PROXY, and Go downloads another toolchain unless `GOTOOLCHAIN=local`](#the-default-http-transport-reads-https_proxy-and-go-downloads-another-toolchain-unless-gotoolchainlocal) |
 | Go's standard library reads the process's TZ | [Go's standard library reads the process's TZ](#gos-standard-library-reads-the-processs-tz) |
+| A kept record lost a field beside an embedded wire type, with no error | [A struct embedding a type with its own `MarshalJSON` is written as that type alone](#a-struct-embedding-a-type-with-its-own-marshaljson-is-written-as-that-type-alone) |
 | `tsc -b` says `string[][]` is not assignable to `HeadersInit` in files nobody changed | [TypeScript's incremental check reports a tuple error the full check does not](#typescripts-incremental-check-reports-a-tuple-error-the-full-check-does-not) |
 | Vitest strips types without type-checking, so a types-only change can never fail a test | [Vitest strips types without type-checking, so a types-only change can never fail a test](#vitest-strips-types-without-type-checking-so-a-types-only-change-can-never-fail-a-test) |
 | Happy-dom does not carry a disabled `<fieldset>` to its controls | [happy-dom does not carry a disabled `<fieldset>` to its controls](#happy-dom-does-not-carry-a-disabled--to-its-controls) |
@@ -6191,6 +6192,19 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 - **Evidence:** D246 §7. [doc]
   **[web]** [time.Local](https://pkg.go.dev/time): "On Unix systems, Local consults the TZ environment
   variable"; no TZ means `/etc/localtime`, and `TZ=""` means UTC (checked 2026-10-08).
+
+### A struct embedding a type with its own `MarshalJSON` is written as that type alone
+
+- **What we do:** a type that gains its own `MarshalJSON`/`UnmarshalJSON` is not embedded where
+  other fields sit beside it, or the embedder writes and reads its own fields itself, as Connect's
+  kept heartbeat does beside `discoveryproto.AddressesRequest` (D786 §3). discoveryproto's own
+  embedders go through a wire type each (`discovery/discoveryproto/older_names.go`).
+- **Evidence:** **[measured]** when D786 gave `AddressesRequest` its JSON methods, Connect's
+  `store.Heartbeat`, which embeds it beside `source`, wrote and read the request alone: the source
+  was dropped with no error, and a device at home was no longer recognised as at home (Connect's
+  heartbeat test, `internal/store/heartbeat_test.go` there, 2026-12-22). **[doc]** An embedded field's methods
+  are promoted into the embedder's method set (the Go specification, "Struct types"), so
+  `encoding/json` finds a `Marshaler` on the embedder and calls it in place of walking its fields.
 
 ---
 
