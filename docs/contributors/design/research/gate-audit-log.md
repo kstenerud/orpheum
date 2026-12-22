@@ -63,6 +63,25 @@ leaves none and does not spend the day's mark.
   `tree`, its choices go through `gate_audit.decided`, and `make gate-audit` counts the runs on a tree
   an earlier run had passed. (2) waits on what that count shows.
 
+### 2026-12-22: make check and make check-browser
+
+- **Runs:** make check 43 in the day to 03:30 UTC, median 217 s, 29 failed, 5 again on a tree an
+  earlier run had failed (2085 s). The slowest, 579 s (2026-12-21 09:59), ran in an agent's worktree:
+  `test-e2e-reached` ran every end-to-end test (173 s) for want of a browser map. make check-browser
+  26, median 188 s, 8 failed; the slowest, 424 s (15:52), failed in `browser-tier` and ran every test
+  because `test-walk.tsx` is in no chunk the map can narrow to.
+- **Needed, or tossed?** Of the day's 34 recorded `test-e2e-reached` choices, 8 ran everything on
+  "no complete browser map": each in an agent's worktree. The map is `.dev/browser-map/` in the
+  checkout (`browser_map.BROWSER_MAP`); a worktree has none, though the main checkout's is complete
+  and `impact.py` already checks that its commit is an ancestor of HEAD. That is a map thrown away.
+  Another 10 ran everything on a test page or focus module "in no chunk" (`test-walk.tsx`,
+  `focus-press.ts`, `test-player-menus.tsx`, `test-peer.ts`, …): the knowledge that would narrow them
+  is which specs load those test pages, which the map does not record.
+- **Proposal, for the owner:** `impact.py` reads the main checkout's map
+  (`git rev-parse --git-common-dir`'s checkout) when the worktree has none, under the ancestor check
+  it already makes. Saves ~170 s of each agent's make check whose change the map narrows, 8 runs in
+  the day.
+
 ### 2026-12-22: make check-turn
 
 - **Runs:** 32 in the day to 03:25 UTC, median 64 s, 6 failed. The slowest, 182 s against a budget
