@@ -42434,3 +42434,29 @@ the d-pad passes it in one step (D791)"), `credits.browser.test.tsx` ("draws onl
 of the page's size, until the summary is pressed").
 
 **Status:** decided; not built.
+
+## D792 — A television's player is drawn as full screen is, amending D752 §14 and the way back's spec
+
+**Decided by the owner** (2026-12-22), on a television on staging: "The TV's play page should be
+following the new design, like on the desktop browser fullscreen, but it still has some controls on
+the top of the page". The way back's spec (design/research/player-back-2026-12-22/spec.md, "A
+television draws no bar on a Play page, so its top row stays as it is") and D752 §14 kept a
+television's ← and pill in the overlay's top row, while a computer's full screen had moved both to
+the bottom (D787).
+
+1. **A television's player is full screen's in the overlay's drawing:** the way back named with the
+   film (P9) at the bottom, in the buttons' row or above the timeline as full screen's is (P6–P8),
+   and the pill in the buttons' row before full screen. Its top row holds neither; the line a Watch
+   Together guest is given (D774 §7) and the convenience area stay there. **Amends D752 §14**, which
+   put the pill in the top row after ←, and **the spec's television exception**. A cast receiver,
+   drawn as a television's player is, follows.
+2. **One overlay draws both** (player-overlay.tsx, OverlayRows): the television is not a second
+   copy of the computer's. The difference was the exception above, written as `isTv` branches, which
+   go.
+
+**Proven by:** `player-overlay-back.test.tsx` ("draws its ← in the bottom rows, its film named, and
+none in the top row"), `player-overlay-signs.test.tsx` ("draws the pill in the buttons row on a
+television, none in the top row (D792)"), `player-overlay.test.tsx` ("draws the scrub bar, then ⏪ ▶ ⏩,
+the pill and full screen, and nothing in the top row (D792)").
+
+**Status:** decided; not built.

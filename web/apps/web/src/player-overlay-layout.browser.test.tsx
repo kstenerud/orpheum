@@ -296,8 +296,8 @@ describe("the player's overlay on a television whose browser says a finger point
       await shown();
       const up = overlay().querySelector<HTMLElement>(".player-overlay__up");
       up?.focus();
-      // Nothing is above the way back at the overlay's top-left.
-      await userEvent.keyboard("{ArrowUp}");
+      // Nothing is left of the way back at the overlay's bottom-left (D792).
+      await userEvent.keyboard("{ArrowLeft}");
       expect(document.activeElement).toBe(up);
       await expect.poll(() => left).toEqual([false]);
     } finally {

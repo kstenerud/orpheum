@@ -72,6 +72,9 @@ function offerPiece(presses: string[]): OfferPiece {
 }
 
 /** The overlay's buttons, `<button>`s and buttons by role (button-by-role.tsx). */
+/** The pill's name for a film played here, watched alone. */
+const pillAlone = "Playing and watching: On This device · Alone";
+
 const overlayButtons = '.player-overlay__buttons :is(button, [role="button"])';
 
 describe("the film's times", () => {
@@ -150,8 +153,9 @@ describe("the player's full-screen overlay on a television (D407)", () => {
   }
 
   // D407 §1 reverses the bar that had no rewind or fast-forward (the owner, 2026-10-25), and the
-  // on-screen Back goes (Q5).
-  it("draws the scrub bar, then ⏪ ▶ ⏩ and full screen, with no Back of its own", async () => {
+  // on-screen Back goes (Q5); a television's player is drawn as full screen is, the pill in the row
+  // (D792), its way back at the bottom (player-overlay-back.test.tsx).
+  it("draws the scrub bar, then ⏪ ▶ ⏩, the pill and full screen (D792)", async () => {
     await drawn(document.createElement("video"));
     const container = mounted?.container;
     expect(container?.querySelector(".player-overlay__scrub input[type='range']")).not.toBeNull();
@@ -160,6 +164,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
       "Back 10 s",
       "Play",
       "Forward 10 s",
+      pillAlone,
       "Full screen",
     ]);
     expect(container?.querySelector(".back-button")).toBeNull();
@@ -187,6 +192,7 @@ describe("the player's full-screen overlay on a television (D407)", () => {
       "Play",
       "Forward 10 s",
       "Next episode",
+      pillAlone,
       "Full screen",
     ]);
     const buttonOf = (label: string): HTMLButtonElement | null | undefined =>
@@ -205,11 +211,12 @@ describe("the player's full-screen overlay on a television (D407)", () => {
       "Play",
       "Forward 10 s",
       "Next episode",
+      pillAlone,
       "Full screen",
     ]);
     mounted?.unmount();
     await drawn(document.createElement("video"), undefined, {});
-    expect(buttonLabels()).toEqual(["Back 10 s", "Play", "Forward 10 s", "Full screen"]);
+    expect(buttonLabels()).toEqual(["Back 10 s", "Play", "Forward 10 s", pillAlone, "Full screen"]);
   });
 
   it("says a seek it makes for Left or Right was asked by that key, not by the seeking command it answers with", async () => {
@@ -753,7 +760,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     return mounted;
   }
 
-  it("draws 💬 and ⁝ before full screen, for one audio track (R61)", async () => {
+  it("draws 💬 and ⁝ before the pill and full screen, for one audio track (R61, D792)", async () => {
     const on = await drawnWithMoreOpen();
     const names = [
       ...on.container.querySelectorAll(
@@ -762,7 +769,7 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
     ]
       .filter((button) => button.closest("dialog") === null)
       .map((button) => button.getAttribute("aria-label"));
-    expect(names).toEqual(["Audio & subtitles", "Settings", "Full screen"]);
+    expect(names).toEqual(["Audio & subtitles", "Settings", pillAlone, "Full screen"]);
   });
 
   it("leaves Back to the open menu, which closes, the overlay staying", async () => {

@@ -209,7 +209,7 @@ function hasNavigationAround(props: Pick<AppShellProps, "currentScreen" | "isAlo
 /**
  * Whether the bar of what plays is left out under the screen. It is drawn on every page, the Play page's and a
  * guest's own among them (D752; the revamp's slice 2), a television's too but its Play page, whose
- * overlay draws the pill in its top row (D752 §14, D777 §2); never under a screen standing alone:
+ * overlay draws the pill in its buttons row, as full screen's does (D792, D777 §2); never under a screen standing alone:
  * the page's one connection is the session's too (D759).
  */
 function isBarHiddenUnder(

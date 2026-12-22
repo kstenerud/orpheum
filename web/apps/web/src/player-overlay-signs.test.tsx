@@ -114,16 +114,15 @@ describe("the player's overlay's pill over the film", () => {
     expect(parts.filter((part) => part === "line")).toHaveLength(1);
   });
 
-  // D752 §14: on a television the pill sits in the top row after ←, where the d-pad reaches it.
-  it("draws the pill in the top row on a television, none in the buttons row", async () => {
+  // D792, amending D752 §14: a television's player is drawn as full screen is, the pill in the
+  // buttons row, where the d-pad reaches it, and none in the top row.
+  it("draws the pill in the buttons row on a television, none in the top row (D792)", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
     await drawn();
     const top = mounted?.container.querySelector(".player-overlay__top .player-overlay__heading");
+    expect(top?.querySelector('.session-chip[aria-label^="Playing and watching: "]')).toBeNull();
     expect(
-      top?.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
-    ).not.toBeNull();
-    expect(
-      trailingLabels().some((label) => label?.startsWith("Playing and watching: ") === true),
-    ).toBe(false);
+      trailingLabels().filter((label) => label?.startsWith("Playing and watching: ") === true),
+    ).toHaveLength(1);
   });
 });

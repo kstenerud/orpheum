@@ -162,8 +162,9 @@
   visibility: visible;
 }
 
-/* The top row: at the film's top-left ← and the title (R51, R58), on a television the pill after
-   them (D752 §14). The offer area, where Skip intro, Up next and Still watching go, is the row's in
+/* The top row: at the film's top-left ← and the title (R51, R58), in a window alone; full screen,
+   which a television's player always is, keeps its way back and the pill at the bottom (D792). The
+   offer area, where Skip intro, Up next and Still watching go, is the row's in
    the page's order but laid at the film's bottom-right, over the overlay above where the buttons row
    is (R56), its height measured as --player-overlay-lift (overlay-measure.ts), so an offer is in the
    same place whether the rest of the overlay shows or not; its card brings its own backing
@@ -183,13 +184,6 @@
 /* The way up as wide as its words, the line's width the most it takes: stretched across the row, it
    covered the sound-on Pill at the film's top centre (sound-on-pill.css), which no arrow from it
    then reached, Right finding nothing beside it and Up nothing above it at the film's top. */
-/* On a television the pill stands after ← in the one top row (D752 §14), not under it. */
-.player-overlay__heading:has(> .session-chip) {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-}
-
 .player-overlay__heading > .player-overlay__up {
   justify-self: start;
   max-width: 100%;

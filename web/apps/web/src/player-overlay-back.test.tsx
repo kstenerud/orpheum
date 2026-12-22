@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import { createRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fillsWindowClass } from "./film-fullscreen.ts";
 import { overlayUpClass } from "./overlay-up.ts";
@@ -115,5 +115,30 @@ describe("the overlay's way back on a computer (D787, P4, P6–P8)", () => {
       mounted.unmount();
       mounted = undefined;
     }
+  });
+});
+
+/** A Fire TV's browser, which a television's player answers to. */
+const silk =
+  "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
+
+// D792: a television's player is drawn as full screen is, its way back the film's, at the bottom,
+// whether or not its stage fills the window; its top row holds no ← of its own.
+describe("the overlay's way back on a television (D792)", () => {
+  it("draws its ← in the bottom rows, its film named, and none in the top row", async () => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
+    mounted = await overlayOn(false, titleAnswer(false));
+    await settleUntil(
+      () => mounted?.container.querySelector(".player-back__title")?.textContent === "Film 3",
+    );
+    const ups = [...mounted.container.querySelectorAll(`.${overlayUpClass}`)];
+    expect(
+      ups.map((up) => up.closest(".player-overlay__buttons, .player-overlay__scrub") !== null),
+    ).toEqual([true]);
+    expect(mounted.container.querySelectorAll(".player-back")).toHaveLength(1);
+    expect(
+      mounted.container.querySelector(".player-overlay__top .player-overlay__heading .player-back"),
+    ).toBeNull();
+    vi.restoreAllMocks();
   });
 });
