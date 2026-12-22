@@ -10,6 +10,14 @@ Decided by D783, from the audit
 [typescript.md](typescript.md)'s Naming and [sql.md](sql.md) §1 still govern; where a name crosses
 a seam, this file wins.
 
+## 0. A name is understood without its context
+
+Above every rule below (the owner, 2026-12-22, D784 §4): a reader who sees a name alone, in a
+column, a JSON key, a setting form or a log line, knows what it holds and what kind of value it is,
+without opening its declaration ([go.md](go.md) §3). The rules below are the mechanical part of
+that test, never a way past it: a name they produce that a reader would misread (`soundRange`, which
+reads as a number, for a choice of three modes) is wrong, and is put to the owner.
+
 ## 1. One concept, one stem
 
 A concept that crosses a seam has one name, its **stem**, made of whole words. Each side spells the
