@@ -63,6 +63,34 @@ leaves none and does not spend the day's mark.
   `tree`, its choices go through `gate_audit.decided`, and `make gate-audit` counts the runs on a tree
   an earlier run had passed. (2) waits on what that count shows.
 
+### 2026-12-22: make check-pr
+
+- **Runs:** 6 in the day to 12:42 UTC, median 1171 s, 4 failed.
+  - **The slowest:** 1589 s (2026-12-21 17:04, load 11.2 to 8.3). It failed in both revert-red steps.
+    - **Code revert-red:** 144 files in 767 s: 92 kept, 33 stale, 19 unprobed.
+    - **Browser revert-red:** 514 s.
+  - **Today's batch run:** 474 s (12:34). It failed only on play-timing's "128 kb/s", a real red
+    from the batch's probe change ("fix(probe): a bit rate is read in whole kbit/s rounded up…").
+- **Needed, or tossed?** Verdicts were thrown away.
+  - **The cause:** a green or claimed web verdict is kept by the whole `web/` tree.
+    `revert_red_known.dirs_read` gives `["web"]` for any `npx`/`npm` run. The go-test run beside it
+    adds every Go package compiled.
+  - **The effect:** any web commit, anywhere in the client, makes every web green stale.
+    - focus-memory.ts was stale for discovery-gate and rtcapi changes, which none of its tests
+      load. It took 432 s.
+    - Likewise popover-open.ts (271 s) and up-next.tsx (120 s).
+  - **Reds are not affected.** A red vitest verdict is already kept by its failed tests' modules
+    alone (`web_modules_read`).
+  - **Not narrowable:** a red type check (`RED_BUILD`, page-controls.tsx, focus-containers.ts)
+    reads the whole client, so its staleness is needed.
+- **Proposal E, for the owner:** keep a green vitest run by the modules its tests read
+  (`revert_red_web.modules_read` over the tests it ran), as a red already is.
+  - **The saving:** the slowest run's three stale greens and claims named above re-probed for 823 s
+    of probe-tree time. That is a share of the run's 767 s of revert-red wall time, spread over its
+    six trees.
+  - **The cost:** a module graph read per green; the risk is a test whose module graph misses a
+    file it reads at run time.
+
 ### 2026-12-22: make spot
 
 - **Runs:** 158 in the day to 04:00 UTC, median 34 s, 38 failed. The slowest, 154 s (2026-12-21
