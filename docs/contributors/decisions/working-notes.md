@@ -42127,5 +42127,9 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
    `Ms`, `Seconds`), not which one a value must use.
 2. **`serverUploadMbps` and `artworkCacheCeilingGib` keep their names and units**; S11 is withdrawn.
    S12's one unit per family stands: a family's siblings share the unit the family is worked in.
+3. **The sound range is `soundRangeMode`** (the owner, 2026-12-22: "soundRange sounds like it would be
+   a number, not an enumeration"): the stored preference axes are `soundRangeMode` and
+   `castSoundRangeModes` from step 0125, and the wire, Go and TypeScript names follow in the wire
+   words slice, the browser's kept Watch Together sound read once under its old key (D783 §5).
 
-**Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands.
+**Status:** decided; not built: naming.md §3 is amended, and S11's renames are undone in the S9–S12 slice before it lands; §3's axes land with it and its wire names with the wire words slice.
