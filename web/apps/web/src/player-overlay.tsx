@@ -89,6 +89,50 @@ export function PlayerOverlay(
   );
 }
 
+/** Another target's stage holds no video: its presses go to the target (OverlayOver). */
+const noVideo: RefObject<HTMLVideoElement | null> = { current: null };
+
+/** Another target's film, as an offer over it reads it: no video here, no link measured. */
+const notHere: FilmParts = { videoRef: noVideo, readLinkKbps: () => undefined, failure: undefined };
+
+/**
+ * The player's overlay over another target, a castee (D555 §8, P20): the video's own rows and
+ * layout over its picture (pictureRef), commanding target, all of it shown throughout
+ * (useOverlay), the target's offer (offer) in its convenience area (P21), and its menus as
+ * menusAround holds them: a cast's start takes no press on them (D569 §2).
+ */
+export function TargetOverlay(props: {
+  readonly target: PlaybackTarget;
+  readonly pictureRef: RefObject<HTMLElement | null>;
+  readonly offer: OfferPiece;
+  readonly moves: SequenceMoves | undefined;
+  readonly menusAround: (menus: JSX.Element) => ReactNode;
+  /** Its ▶, which a cast's start focuses as the TV is ready paused (D569 §3). */
+  readonly playRef: RefObject<HTMLDivElement | null>;
+}): JSX.Element {
+  const { offer, moves, menusAround } = props;
+  return (
+    <OverlayOver
+      videoRef={noVideo}
+      pictureRef={props.pictureRef}
+      playRef={props.playRef}
+      target={props.target}
+      rows={(over) => (
+        <OverlayRows
+          source={over.source}
+          isTv={over.isTv}
+          refs={over.refs}
+          convenience={{ film: notHere, offer, ...over.convenience }}
+          moves={moves}
+          onMenuOpenChange={over.onMenuOpenChange}
+          isBackAbove={over.isBackAbove}
+          menusAround={menusAround}
+        />
+      )}
+    />
+  );
+}
+
 /** What an overlay gives the rows it draws (OverlayOver): its target, its parts, its offer's state. */
 interface OverlayGiven {
   readonly source: PlaybackTarget;
@@ -114,9 +158,11 @@ function OverlayOver(props: {
   readonly pictureRef: RefObject<HTMLElement | null>;
   /** The target it commands in place of the video's; undefined over the video. */
   readonly target?: PlaybackTarget | undefined;
+  /** Its ▶, where what it lies over focuses it; its own otherwise. */
+  readonly playRef?: RefObject<HTMLDivElement | null> | undefined;
   readonly rows: (over: OverlayGiven) => ReactNode;
 }): JSX.Element {
-  const refs = useOverlayRefs(props.videoRef, props.pictureRef);
+  const refs = useOverlayRefs(props.videoRef, props.pictureRef, props.playRef);
   const { overlayRef, convenienceRef } = refs;
   const [hasOffer, setHasOffer] = useState(false);
   // Whether one of its menus is open, which holds it shown and takes its presses (D407 §6, §8).
@@ -167,13 +213,15 @@ function OverlayOver(props: {
   );
 }
 
-/** The overlay's own refs, with the video and the picture it lies over (OverlayOver). */
+/** The overlay's own refs, with the video, the picture it lies over and its ▶ if given (OverlayOver). */
 function useOverlayRefs(
   videoRef: RefObject<HTMLVideoElement | null>,
   pictureRef: RefObject<HTMLElement | null>,
+  givenPlayRef: RefObject<HTMLDivElement | null> | undefined,
 ): OverlayRefs {
   const overlayRef = useRef<HTMLDivElement>(null);
-  const playRef = useRef<HTMLDivElement>(null);
+  const ownPlayRef = useRef<HTMLDivElement>(null);
+  const playRef = givenPlayRef ?? ownPlayRef;
   const scrubRef = useRef<HTMLInputElement>(null);
   const buttonsRef = useRef<HTMLDivElement>(null);
   const convenienceRef = useRef<HTMLDivElement>(null);
@@ -225,6 +273,7 @@ export function OverlayRows({
   note,
   onMenuOpenChange,
   isBackAbove,
+  menusAround,
 }: {
   readonly source: PlaybackTarget;
   readonly isTv: boolean;
@@ -236,6 +285,8 @@ export function OverlayRows({
   readonly onMenuOpenChange: (isOpen: boolean) => void;
   /** Whether full screen's way back stands above the timeline, not in the buttons' row (P7, P8). */
   readonly isBackAbove?: boolean | undefined;
+  /** What holds the menus, over a castee its start's wait (TargetOverlay); the menus alone if none. */
+  readonly menusAround?: ((menus: JSX.Element) => ReactNode) | undefined;
 }): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
   // In the window the bar carries the pill and the way back (D766 §B9, P1, P4); full screen hides the
@@ -263,13 +314,20 @@ export function OverlayRows({
       refs={refs}
       controls={barControlsOf(shown)}
       moves={moves}
-      menus={<TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />}
+      menus={(menusAround ?? alone)(
+        <TargetMenus target={source} shown={shown} onOpenChange={onMenuOpenChange} />,
+      )}
       places={!isTv && isFullScreen ? pill : null}
       back={back}
       isBackAbove={isBackAbove === true}
       isOverTheFilm
     />
   );
+}
+
+/** The menus held by nothing (OverlayRows' menusAround). */
+function alone(menus: JSX.Element): ReactNode {
+  return menus;
 }
 
 /** The rows' parts held by no ref, as on the cast's remote, which has no overlay to work them. */

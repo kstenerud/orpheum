@@ -7,7 +7,17 @@ import "./play-castee.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import { use, useRef, type ContextType, type JSX, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  use,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type ContextType,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -58,12 +68,15 @@ import { useStageCommands, usePlayersControls } from "./player-commands.ts";
 import { useStageNow } from "./overlay-stage.ts";
 import type { Control } from "./control-set.ts";
 import { useControlSet } from "./control-set-here.ts";
-import { PhonePlayer } from "./phone-player.tsx";
+import { OffersOverThePicture, PhonePlayer } from "./phone-player.tsx";
+import { TargetOverlay } from "./player-overlay.tsx";
+import { useHasControlsOverThePicture } from "./upright.ts";
+import type { FilmParts } from "./film-parts.ts";
 import { remoteSoundMovesOf, type RemoteSoundMoves } from "./remote-pad.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { useMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
-import type { AroundFile, UpNext } from "./around-file.ts";
+import type { AroundFile } from "./around-file.ts";
 import type { Resource } from "./use-resource.ts";
 import { useShowsACasteesVolume, useVolumeShown } from "./volume-shown.ts";
 import { useScrubPictures } from "./scrub-pictures-read.ts";
@@ -212,22 +225,18 @@ function casteeSoundMovesOf(
 }
 
 /**
- * The page while a film plays on the castee, the remote's layout (D548 §1; the owner, 2026-11-26:
- * "the remote-control looking layout (3x3 pad). That should be the layout for portrait and
- * landscape mode when casting"): the bar, the way up and under it "On: ‹TV›" with when the film ends;
- * the offer area, the castee's scrub-bar picture of its place (RemotePicture) with Up next or a skip over it (RemoteOffers)
- * and in its centre the reconnecting sign while the castee is not heard, the castee's wait for a
- * press on its own remote while it holds the cast for one (D564 §2), else the volume a moment after
- * the pad set it; the timeline, the time under it; the pad (RemotePad), its volume the castee's
- * film's level; the menus' row at the end, with no ⤢: casting is never full screen (the owner,
- * 2026-11-26: "Never offer the fullscreen mode button when casting"), and a browser's own full screen
- * shows this same page. The phone's player (PhonePlayer, R42), its pad's target the castee: one
- * column upright, two on its side or a computer's wide window
- * (play-castee.css). The castee is the target (D555 §8); its session the one it is commanded in, the
- * hosted session's while this tab hosts Watch Together (D364 §11), its sound and choices the cast's.
- * While the castee is not heard, nothing takes a press (D555 §6); through the cast's start, from the
- * choice of the TV until its first picture, only Cancel and the volume do (D569 §2, castee-start.tsx). The page is the player's own
- * controls for the castee's stage (usePlayersControls), so Space and M are the player's on it.
+ * The page while a film plays on the castee, the Play page's player with the castee its target (D555
+ * §8, P20): the castee's scrub-bar picture of its place (RemotePicture) where the video would be,
+ * with Up next or a skip where the player's offers go (CasteeOffer, P21), and in its centre the
+ * reconnecting sign while the castee is not heard, the castee's wait for a press on its own remote
+ * while it holds the cast for one (D564 §2), else the volume a moment after it was set. Held upright,
+ * the phone's panel under it, its pad's target the castee (CasteePanel, R42, P12); else the player's
+ * own overlay over it, shown throughout (TargetOverlay). Casting is never full screen (the owner,
+ * 2026-11-26: "Never offer the fullscreen mode button when casting"). The castee is the target (D555
+ * §8); its session the one it is commanded in, the hosted session's while this tab hosts Watch
+ * Together (D364 §11), its sound and choices the cast's. While the castee is not heard, nothing takes
+ * a press (D555 §6); through the cast's start, from the choice of the TV until its first picture,
+ * only Cancel and the pad's volume do (D569 §2, castee-start.tsx).
  */
 function CasteePlaying(props: {
   readonly sent: CastOn;
@@ -244,51 +253,132 @@ function CasteePlaying(props: {
   const title = useCastTitlePlayed(props.casts, sent);
   const start = useCasteeStart(target, isHeard, props.cast.snapshot); // D569 §2
   // The keys wait through the start as its buttons do (D569 §2): a TV loading may already say a place.
-  const stageRef = useCasteeCommands(start.isDisabled ? { ...target, isReady: false } : target);
-  const pageRef = useRef<HTMLDivElement>(null);
-  usePlayersControls(pageRef, stageRef);
+  const waited = start.isDisabled ? { ...target, isReady: false } : target;
+  const stageRef = useCasteeCommands(waited);
   const volume = useVolumeShown();
   useShowsACasteesVolume(target.sound, volume.show);
   const pad = useCasteePad(target, moves, volume.show);
+  const isOver = useHasControlsOverThePicture();
+  const upNext = around?.upNext;
+  const offered = useMemo(() => ({ sent, source: target, upNext }), [sent, target, upNext]);
+  const stage = {
+    stageRef,
+    sent,
+    target,
+    art: title.art,
+    centre: (
+      <CasteeCentre sent={sent} shown={start} isServerLost={isServerLostIn([props.cast, hosted])}>
+        <VolumeShown sound={target.sound} isShown={volume.isShown} />
+      </CasteeCentre>
+    ),
+  };
   return (
     <CasteeContexts fileId={sent.fileId} upward={title.upward}>
-      <PhonePlayer
-        className="castee-play__page"
-        rootRef={pageRef}
-        isFocusContainer={false}
-        above={
-          <>
-            <CasteeSaid receiverName={sent.receiverName} />
-            <CasteeStage
-              stageRef={stageRef}
-              sent={sent}
-              target={target}
-              upNext={around?.upNext}
-              art={title.art}
-              centre={
-                <CasteeCentre
-                  sent={sent}
-                  shown={start}
-                  isServerLost={isServerLostIn([props.cast, hosted])}
-                >
-                  <VolumeShown sound={target.sound} isShown={volume.isShown} />
-                </CasteeCentre>
-              }
-            />
-          </>
-        }
-        target={target}
-        isDisabled={start.isDisabled}
-        hasArrowsAsCommands={false}
-        pad={{ ...pad, ...start.pad }}
-        chips={
-          <RemoteButtons isDisabled={start.isDisabled}>
-            <TargetMenus target={target} />
-          </RemoteButtons>
-        }
-      />
+      <CasteeOfferContext value={offered}>
+        <CasteeSaid receiverName={sent.receiverName} />
+        {isOver ? (
+          <CasteeWindow stage={stage} target={waited} moves={moves} start={start} />
+        ) : (
+          <CasteePanel
+            stage={
+              <CasteeStage
+                {...stage}
+                over={<OffersOverThePicture film={notHere} offer={CasteeOffer} />}
+              />
+            }
+            stageRef={stageRef}
+            target={target}
+            isDisabled={start.isDisabled}
+            pad={{ ...pad, ...start.pad }}
+          />
+        )}
+      </CasteeOfferContext>
     </CasteeContexts>
   );
+}
+
+/**
+ * Off a phone held upright, the castee's stage in the window with the player's own overlay over it
+ * (TargetOverlay, P20), its target the castee as it waits through the start (waited), its menus
+ * taking no press until the start is done, its ▶ the start's (D569 §2, §3).
+ */
+function CasteeWindow(props: {
+  readonly stage: Omit<ComponentProps<typeof CasteeStage>, "over">;
+  readonly target: CasteeTarget;
+  readonly moves: SequenceMoves;
+  readonly start: ReturnType<typeof useCasteeStart>;
+}): JSX.Element {
+  const { stage, start } = props;
+  return (
+    <div className="castee-play__window">
+      <CasteeStage
+        {...stage}
+        over={
+          <TargetOverlay
+            target={props.target}
+            pictureRef={stage.stageRef}
+            offer={CasteeOffer}
+            moves={props.moves}
+            playRef={start.pad.playRef}
+            menusAround={(menus) => (
+              <RemoteButtons isDisabled={start.isDisabled}>{menus}</RemoteButtons>
+            )}
+          />
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * Held upright, the phone's player over the castee (PhonePlayer, R42, P12): its stage, then the
+ * panel, the timeline, the pad and the menus. It is the player's own controls for the castee's stage
+ * (usePlayersControls), so Space and M are the player's on it.
+ */
+function CasteePanel(props: {
+  readonly stage: ReactNode;
+  readonly stageRef: RefObject<HTMLDivElement | null>;
+  readonly target: CasteeTarget;
+  readonly isDisabled: boolean;
+  readonly pad: ComponentProps<typeof PhonePlayer>["pad"];
+}): JSX.Element {
+  const { target, isDisabled } = props;
+  const pageRef = useRef<HTMLDivElement>(null);
+  usePlayersControls(pageRef, props.stageRef);
+  return (
+    <PhonePlayer
+      className="castee-play__page"
+      rootRef={pageRef}
+      isFocusContainer={false}
+      above={props.stage}
+      target={target}
+      isDisabled={isDisabled}
+      hasArrowsAsCommands={false}
+      pad={props.pad}
+      chips={
+        <RemoteButtons isDisabled={isDisabled}>
+          <TargetMenus target={target} />
+        </RemoteButtons>
+      }
+    />
+  );
+}
+
+/** The castee's film, as an offer over it reads it: no video here, no link measured. */
+const notHere: FilmParts = { videoRef: noVideo, readLinkKbps: () => undefined, failure: undefined };
+
+/** What the castee's offer reads (CasteeOffer): the cast, its target and the episode after it. */
+const CasteeOfferContext = createContext<ComponentProps<typeof RemoteOffers> | undefined>(
+  undefined,
+);
+
+/**
+ * The castee's offer where the player's goes (P21), in the overlay's convenience area or over the
+ * upright picture's corner: Up next or a skip (RemoteOffers).
+ */
+function CasteeOffer(): JSX.Element | null {
+  const told = use(CasteeOfferContext);
+  return told === undefined ? null : <RemoteOffers {...told} />;
 }
 
 /**
@@ -375,30 +465,28 @@ function CasteeTop(props: {
 }
 
 /**
- * The offer area (D548 §2): where the video would be, the castee's scrub-bar picture where it says it stands
- * (RemotePicture), 16:9 and as large as its cell lets it, with Up next or a skip over it
- * (RemoteOffers) and its centre's one sign (centre).
+ * The offer area (D548 §2): where the video would be, the castee's scrub-bar picture where it says
+ * it stands (RemotePicture), 16:9 and as large as its cell lets it, what is drawn over it (over: the
+ * overlay, or the offers over an upright picture) and its centre's one sign (centre).
  */
 function CasteeStage(props: {
   /** The stage itself, the castee's picture to the player's keys and commands (PlayerStage). */
   readonly stageRef: RefObject<HTMLDivElement | null>;
   readonly sent: CastSending;
   readonly target: PlaybackTarget;
-  readonly upNext: UpNext | undefined;
   readonly art: Parameters<typeof RemotePicture>[0]["art"];
+  readonly over: ReactNode;
   readonly centre: ReactNode;
 }): JSX.Element {
-  const { sent, target, stageRef, art, upNext, centre } = props;
+  const { sent, target, stageRef, art } = props;
   return (
     <div className="castee-play__offer-cell">
       <div ref={stageRef} className="castee-play__stage">
         <div className="castee-play__picture" aria-hidden="true">
           <RemotePicture fileId={sent.fileId} positionMs={target.reportedPositionMs} art={art} />
         </div>
-        <div className="castee-play__offers">
-          <RemoteOffers sent={sent} source={target} upNext={upNext} />
-        </div>
-        {centre}
+        {props.over}
+        {props.centre}
       </div>
     </div>
   );

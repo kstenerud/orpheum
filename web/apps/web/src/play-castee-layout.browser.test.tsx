@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// The castee's Play page as a real browser lays it out: the remote's layout (D548 §1, §5, §6, §8;
-// the owner, 2026-11-26: "the remote-control looking layout (3x3 pad). That should be the layout for
-// portrait and landscape mode when casting"), drawn at a phone upright, a phone on its side and a
-// computer: one column with the pad at the bottom under the offer area, or two with the pad's column
-// at the end; the pad's buttons at their sizes; nothing past the screen; Mute pressed on the status
-// ground; no overlay and no ⤢ (the owner, 2026-11-26: "Never offer the fullscreen mode button when
-// casting").
+// The castee's Play page as a real browser lays it out (D548 §1, §5, §6, §8), drawn at a phone
+// upright, a phone on its side, a tablet and a computer: upright, one column with the pad at the
+// bottom under the offer area, the pad's buttons at their sizes, Mute pressed on the status ground;
+// else the player's own overlay over the castee's picture (P20); nothing past the screen, and no ⤢
+// (the owner, 2026-11-26: "Never offer the fullscreen mode button when casting").
 
 import "./tokens.css";
 import "./base.css";
@@ -33,6 +31,8 @@ const offer = ".castee-play__stage";
 const timeline = ".castee-play__page .phone-player__panel > .remote-pad__timeline";
 const pad = ".castee-play__page .phone-player__panel > .remote-pad";
 const buttons = ".castee-play__page .phone-player__panel > .remote-pad__menus";
+const overlay = ".castee-play__stage > .player-overlay";
+const overlayRow = `${overlay} .player-overlay__buttons`;
 
 /** The castee's Play page on film 4 in a window width × height, its receiver saying the film's level, muted. */
 async function casteeAt(width: number, height: number): Promise<HTMLElement> {
@@ -56,12 +56,18 @@ async function drawnAt(
       channels: [{ channel: "film", level: 0.5, isMuted: true }],
     },
   });
-  // The row is drawn, waiting, before the castee says its sound: Mute pressed is the sound said.
+  // The row is drawn, waiting, before the castee says its sound: upright, Mute pressed is the sound
+  // said; over the picture, whose sound is 🔊's menu, Play taking a press is.
+  const container = drawn.mounted.container;
   await expect
     .poll(() =>
-      drawn.mounted.container
-        .querySelector(`${pad} [aria-label="Mute"]`)
-        ?.getAttribute("aria-pressed"),
+      container.querySelector(overlay) === null
+        ? container.querySelector(`${pad} [aria-label="Mute"]`)?.getAttribute("aria-pressed")
+        : String(
+            container
+              .querySelector(`${overlayRow} [aria-label="Play"]`)
+              ?.getAttribute("aria-disabled") !== "true",
+          ),
     )
     .toBe("true");
   // The pointer a test before left where this window's timeline now is rests off it: when the film
@@ -128,6 +134,13 @@ function rowButtonsOf(container: HTMLElement): HTMLElement[] {
   ].filter((button) => button.getBoundingClientRect().width > 0);
 }
 
+/** The overlay's row's buttons as drawn, where they are. */
+function overlayButtonsOf(container: HTMLElement): DOMRect[] {
+  return [...container.querySelectorAll<HTMLElement>(`${overlayRow} :is([role=button], button)`)]
+    .map((button) => button.getBoundingClientRect())
+    .filter((box) => box.width > 0);
+}
+
 /** A box's middle across. */
 function middleOf(box: DOMRect): number {
   return box.left + box.width / 2;
@@ -152,7 +165,7 @@ function expectRowCentredUnderPause(container: HTMLElement): void {
 function buttonPlaces(container: HTMLElement): string {
   return [
     ...container.querySelectorAll<HTMLElement>(
-      `${pad} button, ${buttons} :is([role=button], button)`,
+      `${pad} :is([role=button], button), ${buttons} :is([role=button], button)`,
     ),
   ]
     .map((button) => {
@@ -198,10 +211,10 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expectNoEndsLine(await casteeAt(1280, 800));
   });
 
-  it("draws the time close under the timeline's track at its end, upright and on its side", async () => {
+  it("draws the time close under the timeline's track at its end, upright", async () => {
     expectTimeCloseUnderAtItsEnd(await casteeAt(390, 844));
     mounted?.unmount();
-    expectTimeCloseUnderAtItsEnd(await casteeAt(780, 360));
+    expectTimeCloseUnderAtItsEnd(await casteeAt(360, 587));
   });
 
   it("lays a phone upright out as one column, the panel at the bottom under the offer area, Play 60 px and the others 48 px (R43), Mute pressed in the status blue", async () => {
@@ -236,32 +249,36 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expectRowCentredUnderPause(upright);
   });
 
-  it("lays a phone on its side out as two columns, the pad's 15rem at the end, its short screen's Play 52 px and the others 44 px (R43, P14), all within its height", async () => {
-    const side = await casteeAt(780, 360);
-    expectAllInside(side, 780, 360);
-    expectFits(side, 360);
-    expectSixteenByNine(side);
-    const offerBox = boxOf(side, offer);
-    const padBox = boxOf(side, pad);
-    expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
-    expect(padBox.width).toBeCloseTo(240, 0);
-    expect(padSize(side, "Play")).toBeCloseTo(52, 0);
-    expect(padSize(side, "Back 10 s")).toBeCloseTo(44, 0);
-    expect(padSize(side, "Volume up")).toBeCloseTo(44, 0);
-  });
-
-  it("lays a computer out as two columns, the pad's 22rem at the end, Play 60 px (R43)", async () => {
-    const wide = await casteeAt(1280, 800);
-    expectAllInside(wide, 1280, 800);
-    expectFits(wide, 800);
-    expectSixteenByNine(wide);
-    const offerBox = boxOf(wide, offer);
-    const padBox = boxOf(wide, pad);
-    expect(padBox.left).toBeGreaterThanOrEqual(offerBox.right);
-    expect(padBox.width).toBeCloseTo(352, 0);
-    expect(padSize(wide, "Play")).toBeCloseTo(60, 0);
-    expectRowCentredUnderPause(wide);
-  });
+  for (const [width, height, what] of [
+    [780, 360, "a phone on its side"],
+    [1024, 768, "a tablet"],
+    [1280, 800, "a computer"],
+  ] as const) {
+    it(`draws the player's own overlay and its row over the castee's picture on ${what}, shown, 16:9 within the window, no panel and no ⤢ (P20)`, async () => {
+      const side = await casteeAt(width, height);
+      expect(side.querySelector(bar)).toBeNull();
+      expect(side.querySelector(".phone-player__panel")).toBeNull();
+      expect(side.querySelector(".remote-pad")).toBeNull();
+      expect(side.querySelector(`${overlay}[data-shown="full"]`)).not.toBeNull();
+      expect(side.querySelector('[aria-label="Full screen"]')).toBeNull();
+      expectSixteenByNine(side);
+      const stage = boxOf(side, offer);
+      expect(stage.left).toBeGreaterThanOrEqual(0);
+      expect(stage.top).toBeGreaterThanOrEqual(0);
+      expect(stage.right).toBeLessThanOrEqual(width + 0.5);
+      expect(stage.bottom).toBeLessThanOrEqual(height + 0.5);
+      // The row the player draws, with the castee's fewer menus: one line inside the picture.
+      const row = overlayButtonsOf(side);
+      expect(row.length).toBeGreaterThan(3);
+      const middle = row[0]!.top + row[0]!.height / 2;
+      for (const box of row) {
+        expect(Math.abs(box.top + box.height / 2 - middle)).toBeLessThan(2);
+        expect(box.left).toBeGreaterThanOrEqual(stage.left);
+        expect(box.right).toBeLessThanOrEqual(stage.right + 0.5);
+        expect(box.bottom).toBeLessThanOrEqual(stage.bottom + 0.5);
+      }
+    });
+  }
 
   // The bar of what plays is on every page (D752 §2), fixed along the window's foot: a page it
   // covered had the menus' row behind it, Settings out of reach (make check, 2026-12-19).
@@ -269,7 +286,7 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     document.documentElement.style.setProperty("--now-playing-room", "64px");
     try {
       const wide = await casteeAt(1280, 720);
-      expect(boxOf(wide, buttons).bottom).toBeLessThanOrEqual(720 - 64 + 0.5);
+      expect(boxOf(wide, overlayRow).bottom).toBeLessThanOrEqual(720 - 64 + 0.5);
     } finally {
       document.documentElement.style.removeProperty("--now-playing-room");
     }
@@ -278,8 +295,9 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
   it("keeps the card a third or more of the width on a short phone on its side, as a browser's bars leave it", async () => {
     const short = await casteeAt(740, 300);
     expectSixteenByNine(short);
-    expectFits(short, 300);
     const offerBox = boxOf(short, offer);
+    expect(offerBox.height).toBeGreaterThanOrEqual(144 - 0.5);
+    expect(boxOf(short, overlayRow).bottom).toBeLessThanOrEqual(300 + 0.5);
     expect(offerBox.width).toBeGreaterThanOrEqual(740 * 0.3);
   });
 

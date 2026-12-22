@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The Play page while its device casts (play-castee.tsx, D555 §8), laid out as the remote was before
-   the D555 rework (D548 §1, §7, §8; the owner, 2026-11-26), upright, on its side and on a computer alike,
-   full screen or not: the window, its size what the page's rows fit to, scrolling
-   where they cannot. It ends above the bar of what plays and a phone's tabs, as the frame keeps any
+/* The Play page while its device casts (play-castee.tsx, D555 §8): held upright, the remote's pad
+   under the castee's picture (D548 §1, §7, §8; the owner, 2026-11-26); else the player's own overlay
+   over it (P20). The window, its size what the page's rows fit to, scrolling where they cannot. It ends above the bar of what plays and a phone's tabs, as the frame keeps any
    page clear of them (now-playing.css), so the menus' row at its foot is never behind the bar. */
 .castee-play {
   position: fixed;
@@ -75,6 +74,20 @@ html:has(.castee-play) {
   margin: 0 var(--space-4) var(--space-3);
 }
 
+/* Off an upright phone, the player's own overlay over the castee's picture (P20): the picture in
+   the page's centre, as large as the page lets it, the overlay's rows over it (player-overlay.css). */
+.castee-play__window {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  box-sizing: border-box;
+  block-size: 100%;
+  padding-block: var(--space-4);
+}
+
+.castee-play__window > .castee-play__offer-cell {
+  place-items: center;
+}
+
 /* The offer area (D548 §2): the castee's picture 16:9, as large as its cell lets it; upright at the
    cell's top, the room to spare between it and the panel (P12). */
 .castee-play__offer-cell {
@@ -103,106 +116,15 @@ html:has(.castee-play) {
   inset: 0;
 }
 
-/* Up next or a skip at the picture's bottom-right, as over the player's (P21; phone-player.css): the
-   card itself, so the page's selector outweighs the card's own place (offer-card.css). */
-.castee-play__stage > .castee-play__offers > * {
-  position: absolute;
-  z-index: var(--layer-raised);
-  inset-block-end: var(--space-3);
-  inset-inline-end: var(--space-3);
-  max-inline-size: calc(100% - 2 * var(--space-3));
-  max-block-size: calc(100% - 2 * var(--space-3));
-}
-
-/* The card no wider than its corner leaves it, inside the picture. */
-.castee-play__offers .offer-card {
-  max-width: 100%;
-}
-
-/* A small picture shows the offer's words alone, its still too small to read. */
-@container castee-play-offer (inline-size < 30rem) {
-  .castee-play__offers .offer-card__still {
-    display: none;
-  }
-}
-
 /* Not yet reached: the page faint as its pad is (remote-pad.css). */
 .castee-play [aria-disabled="true"] {
   opacity: var(--remote-pad-faint);
   cursor: default;
 }
 
-/* Two columns on its side and short, or a wide window (D548 §7, §8): the bar across the top, the
-   offer area beside the pad, the timeline under the picture and the menus under the pad. */
-@container castee-play ((orientation: landscape) and (height < 32rem)) or (width >= 60rem) {
-  .castee-play__page {
-    --pad-column: 22rem;
-
-    grid-template-areas:
-      "bar bar"
-      "offer pad"
-      "timeline buttons";
-    grid-template-columns: minmax(0, 1fr) var(--pad-column);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    align-items: end;
-    max-inline-size: 80rem;
-  }
-
-  .castee-play__top {
-    grid-area: bar;
-  }
-
-  .castee-play__offer-cell {
-    grid-area: offer;
-    place-items: center;
-  }
-
-  /* The panel's pieces the grid's own here, the panel no box of its own. */
-  .castee-play__page > .phone-player__panel {
-    display: contents;
-  }
-
-  .phone-player__panel > .phone-player__top {
-    grid-area: bar;
-  }
-
-  .phone-player__panel > .remote-pad__timeline {
-    grid-area: timeline;
-    margin-block: 0 var(--space-2);
-  }
-
-  .phone-player__panel > .remote-pad {
-    grid-area: pad;
-    align-self: end;
-  }
-
-  .castee-play__page > .phone-player__panel > .remote-pad__menus {
-    --remote-pad-menus-start: var(--space-2);
-
-    grid-area: buttons;
-    padding-block-end: calc(var(--tall) * var(--space-2) + var(--short) * var(--space-1));
-  }
-}
-
 /* A short window: the pad closer set and smaller, so it all fits (D548 §11; remote-pad.css). */
 @container castee-play (height < 46rem) {
   .castee-play__page {
     --remote-pad-short: 1;
-  }
-}
-
-/* A phone on its side: the bar closer set; the pad's column narrower. */
-@container castee-play (orientation: landscape) and (height < 32rem) {
-  .castee-play__page {
-    --pad-column: 15rem;
-  }
-
-  .castee-play__top {
-    padding-block: var(--space-1);
-  }
-
-  .castee-play .remote-pad {
-    row-gap: var(--space-2);
-    padding-block: 0;
   }
 }

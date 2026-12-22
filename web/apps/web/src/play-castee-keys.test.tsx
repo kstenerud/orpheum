@@ -85,6 +85,8 @@ describe("the Play page's keys over the castee, as over the video (D555 §8)", (
   });
 
   it("plays at Space, and puts nothing full screen at F: casting is never full screen (the owner, 2026-11-26)", async () => {
+    // Upright, where only full screen would draw the overlay.
+    vi.stubGlobal("matchMedia", heldUpright);
     const { sockets } = await casting();
     const page = mounted!.container;
     const requestFullscreen = vi.fn(() => Promise.resolve());

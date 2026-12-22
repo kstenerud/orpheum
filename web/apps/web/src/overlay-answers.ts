@@ -51,7 +51,10 @@ export function useOverlay(
 } {
   const { hasOffer, isMenuOpen, target } = told;
   const isTv = isOnTelevision();
-  const [state, setState] = useState<OverlayState>(() => openedWith(isTv));
+  const [held, setState] = useState<OverlayState>(() => openedWith(isTv));
+  // Over another target, a castee, the remote's controls never hide (P20): nothing plays here to
+  // be seen, and they are what the page is for.
+  const state = target === undefined ? held : alwaysShown;
   const isCovered = state.shown === "hidden" || state.shown === "convenience";
   const videoTarget = useVideoTarget(refs.videoRef, isCovered);
   const source = target ?? videoTarget;
@@ -60,7 +63,7 @@ export function useOverlay(
   const notePress = useOverlayHiding({
     state,
     setState,
-    isMenuOpen,
+    isMenuOpen: isMenuOpen || target !== undefined,
     isScrubHeld: useHeldDown(refs.scrubRef),
     isPaused: source.isPaused,
     ...refs,
@@ -98,6 +101,9 @@ export function useOverlay(
   };
   return { state, source, isTv, signs, sideTaps: { seekBySide } };
 }
+
+/** The overlay over a castee: all of it, throughout (useOverlay). */
+const alwaysShown: OverlayState = { shown: "full", shownBy: "pointer" };
 
 /**
  * The overlay as the player opens: hidden on every device, the picture alone with nothing ringed

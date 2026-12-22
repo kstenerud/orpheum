@@ -680,8 +680,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   **The page cast from stays where it is** (D384 §2): a Play page whose film goes to the receiver,
   sent on or taken by a cast started over it, is the same Play page with the castee as its target
   (`CasteePlay`, `src/play-castee.tsx`, D555 §8): the castee's key frame where the video would be,
-  under Up next or a skip at its top-right (`src/cast-remote-offer.tsx`), laid out as the remote was
-  in every layout, upright, on its side, on a computer and in the browser's full screen alike (the
+  Up next or a skip where the player's offers go (`src/cast-remote-offer.tsx`, P21). Off a phone
+  held upright it is the player's own overlay over the key frame, shown throughout (`TargetOverlay`,
+  D787, P20); held upright it is laid out as the remote (the
   owner, 2026-11-26; `src/remote-pad.tsx`, `src/play-castee.css`): the way up with directly under it
   when the film ends and _On: ‹Device›_, the key frame, upright the timeline's track a step under it,
   the time close under the track at its end (the owner, 2026-11-26), the 3×3 pad (⏮ · ⏭, ⏪ ▶ ⏩,

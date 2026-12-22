@@ -5,7 +5,7 @@ import "./page-controls.css";
 import "./play-words.ts";
 
 import type { SkippedStretch } from "@orpheum/player";
-import { useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
+import { useRef, type JSX, type ReactNode, type RefObject } from "react";
 
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
 import {
@@ -15,7 +15,7 @@ import {
   usePlayFocusedAsFullScreenEnds,
   usePressesOnTheFilm,
 } from "./controls-of-the-film.ts";
-import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
+import type { OfferPiece } from "./convenience-area.tsx";
 import { OverlayBack } from "./play-up.tsx";
 import { usePlayersControls } from "./player-commands.ts";
 import { TargetMenus } from "./target-menus.tsx";
@@ -23,7 +23,7 @@ import { useVideoTarget } from "./video-target.ts";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { useControlSet } from "./control-set-here.ts";
 import { SkippedPopUp, SkippedSign } from "./skipped-parts.tsx";
-import { PhonePlayer } from "./phone-player.tsx";
+import { OffersOverThePicture, PhonePlayer } from "./phone-player.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useSkippedStretches } from "./skipped-stretches.ts";
@@ -147,31 +147,5 @@ function ControlsBar(props: {
         </>
       }
     />
-  );
-}
-
-/**
- * The offers over the picture of a device held upright out of full screen (P21, R56): Up next, Skip
- * and Still watching at the picture's bottom-right, 12 px in, their card's words without its still
- * (phone-player.css), where they move none of the controls under it (PageControls). A press on one
- * is the offer's alone: the film takes a mouse's clicks on its video only (usePressesOnTheFilm).
- */
-function OffersOverThePicture(props: {
-  readonly film: FilmParts;
-  readonly offer: OfferPiece | undefined;
-}): JSX.Element {
-  const areaRef = useRef<HTMLDivElement>(null);
-  const [hasOffer, setHasOffer] = useState(false);
-  return (
-    <div className="phone-player__offers">
-      <ConvenienceArea
-        film={props.film}
-        offer={props.offer}
-        hasOffer={hasOffer}
-        isOverlayFull
-        onOffered={setHasOffer}
-        areaRef={areaRef}
-      />
-    </div>
   );
 }

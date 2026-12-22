@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { ComponentProps, JSX, ReactNode, RefObject } from "react";
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import "./phone-player.css";
 
+import { ConvenienceArea, type OfferPiece } from "./convenience-area.tsx";
+import type { FilmParts } from "./film-parts.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerHandOver } from "./player-hand-over-code.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
@@ -64,6 +73,32 @@ export function PhonePlayer(props: {
         <PadMenus menus={chips} fullScreenOf={fullScreenOf} />
       </div>
       {children}
+    </div>
+  );
+}
+
+/**
+ * The offers over the picture of a device held upright out of full screen (P21, R56): Up next, Skip
+ * and Still watching at the picture's bottom-right, 12 px in, their card's words without its still
+ * (phone-player.css), where they move none of the controls under it (the player's PageControls, the remote's CasteePlaying). A press on one
+ * is the offer's alone: the film takes a mouse's clicks on its video only (usePressesOnTheFilm).
+ */
+export function OffersOverThePicture(props: {
+  readonly film: FilmParts;
+  readonly offer: OfferPiece | undefined;
+}): JSX.Element {
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [hasOffer, setHasOffer] = useState(false);
+  return (
+    <div className="phone-player__offers">
+      <ConvenienceArea
+        film={props.film}
+        offer={props.offer}
+        hasOffer={hasOffer}
+        isOverlayFull
+        onOffered={setHasOffer}
+        areaRef={areaRef}
+      />
     </div>
   );
 }

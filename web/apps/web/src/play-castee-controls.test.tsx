@@ -491,12 +491,18 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
   });
 
   it("leaves full screen as a film shows on the castee, drawing the remote's pad as out of it, and leaves it with nothing playing there: casting is never full screen (the owner, 2026-11-26)", async () => {
+    vi.stubGlobal("matchMedia", heldUpright);
     // The Play page's player put the whole page full screen, which outlives the player.
+    let isFull = true;
     Object.defineProperty(document, "fullscreenElement", {
       configurable: true,
-      get: () => document.documentElement,
+      get: () => (isFull ? document.documentElement : null),
     });
-    const exitFullscreen = vi.fn(() => Promise.resolve());
+    const exitFullscreen = vi.fn(() => {
+      isFull = false;
+      document.dispatchEvent(new Event("fullscreenchange"));
+      return Promise.resolve();
+    });
     Object.defineProperty(document, "exitFullscreen", {
       configurable: true,
       value: exitFullscreen,
@@ -513,6 +519,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       exitFullscreen.mockClear();
       mounted?.unmount();
       mounted = undefined;
+      isFull = true;
       // Ready on, nothing plays there: a page and no picture.
       await casting({}, [], { sent: { ...sending, fileId: 0, itemName: "" } });
       expect(exitFullscreen).toHaveBeenCalledOnce();
@@ -582,6 +589,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
   it("keeps a cast of one's own on the film sent, with its length, while its session says the next film before the server hands it (the rework plan's next batch, item 2: cast.spec.ts's second film)", async () => {
     // A cast alone: its caster hosts its session, and the server hands the cast each film it moves
     // to; the session can say the next first, and the remote waits for the cast's own word.
+    vi.stubGlobal("matchMedia", heldUpright);
     const { sockets } = await casting({
       "GET /files/4/up-next": [200, catNext],
       "GET /files/4/trickplay": [404, {}],
