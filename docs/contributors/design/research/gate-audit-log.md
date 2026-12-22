@@ -63,6 +63,20 @@ leaves none and does not spend the day's mark.
   `tree`, its choices go through `gate_audit.decided`, and `make gate-audit` counts the runs on a tree
   an earlier run had passed. (2) waits on what that count shows.
 
+### 2026-12-22: make spot
+
+- **Runs:** 158 in the day to 04:00 UTC, median 34 s, 38 failed. The slowest, 154 s (2026-12-21
+  17:40) in an agent's worktree, at a load of 26 to 30: vitest on 317 test files 99 s, go test on 7
+  packages 83 s, the web lint 31 s, go vet 27 s, the reference-scale test 19 s. The load and a wide
+  change made it slow; its steps recorded no narrowing because each ran in full on what the change reached.
+- **Needed, or tossed?** 27 runs, 928 s, ran on a tree an earlier run had already passed: the count
+  12-21's proposal (1) was built to give. Each re-ran its tests on a tree whose verdict was known,
+  mostly a commit's spot after the one run while working. Another 2 runs, 124 s, ran again on a
+  tree that had failed.
+- **Proposal, for the owner:** 12-21's (2), now that (1) shows the repeats are common (17% of runs):
+  spot keeps its pass keyed by the working tree, as `area_stamp` keeps make check's steps, and a run
+  on a tree that passed says so and ends. Saves up to ~930 s a day at today's rate.
+
 ### 2026-12-22: make check and make check-browser
 
 - **Runs:** make check 43 in the day to 03:30 UTC, median 217 s, 29 failed, 5 again on a tree an
