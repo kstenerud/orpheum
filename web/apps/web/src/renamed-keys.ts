@@ -89,7 +89,7 @@ function householdsWithLastUsedAtMs(stored: string): string | undefined {
 }
 
 /** The keys whose values name a field D783 renamed (naming.md §3). */
-export const rewrittenKeys: readonly RewrittenKey[] = [
+const rewrittenKeys: readonly RewrittenKey[] = [
   { key: "orpheum.loader.households", rewrite: householdsWithLastUsedAtMs },
 ];
 
