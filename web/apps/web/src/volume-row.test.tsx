@@ -164,7 +164,6 @@ describe("🔊's volume (D440 §2, D774 §8)", () => {
     expect(balance?.getAttribute("aria-label")).toBe("Voices ↔ Film");
     // Across, Voices at its end: the balance as it is kept, a stop of the d-pad as any slider is.
     expect(balance?.value).toBe("70");
-    expect(balance?.classList.contains("volume-range--upright")).toBe(false);
     expect(balance?.tabIndex).toBe(0);
     expect(on.container.querySelector('[aria-label="Kim\'s voice"]')).toBeNull();
     expect(on.container.querySelector(".person-chip")).toBeNull();

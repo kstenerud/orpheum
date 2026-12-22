@@ -99,9 +99,4 @@ export const enCast = {
       volumeUp: "Volume up",
     },
   },
-  remote: {
-    playing: "Playing",
-    paused: "Paused",
-    waiting: "Starting…",
-  },
 };

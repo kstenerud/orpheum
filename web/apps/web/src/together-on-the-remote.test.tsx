@@ -5,14 +5,13 @@ import { SessionVoiceContext } from "./session-voice.ts";
 import "./i18n.ts";
 
 import type { TogetherVoice, VoiceSnapshot } from "@orpheum/sdk/together-voice";
-import { act, type JSX } from "react";
+import type { JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
-import { buttonWithText, enter, mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { buttonWithText, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { TogetherOnTheRemote } from "./together-on-the-remote.tsx";
+import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
-import { setVoicesBalance, voicesBalance, voicesGainAt } from "./voices-balance.ts";
 
 let mounted: Mounted | undefined;
 
@@ -66,38 +65,11 @@ function Remote(props: { readonly voice: VoiceInUse | undefined }): JSX.Element 
   return (
     <section className="cast-remote">
       <SessionVoiceContext value={props.voice}>
-        <TogetherOnTheRemote />
+        <TogetherBehindTheRemote />
       </SessionVoiceContext>
     </section>
   );
 }
-
-it("shows the one Voices ↔ Film slider on the remote, which sets how loud every voice plays here and no one's own (D440 §5, D768 §5)", async () => {
-  const set: [number, number][] = [];
-  mounted = await mount(withServices(<Remote voice={voiceNoting(set)} />, hosting()));
-  const row = document.querySelector(".cast-remote .volume-row");
-  if (row === null) {
-    throw new Error("no slider row on the remote");
-  }
-  const [balance, ...others] = row.querySelectorAll<HTMLInputElement>("input[type=range]");
-  if (balance === undefined) {
-    throw new Error("no Voices ↔ Film slider");
-  }
-  expect(others).toEqual([]);
-  expect(balance.getAttribute("aria-label")).toBe("Voices ↔ Film");
-  expect(row.querySelector('[aria-label="Dan\'s voice"]')).toBeNull();
-  // Part of the page, not a pop-up's one control: it takes the browser's focus.
-  expect(balance.tabIndex).not.toBe(-1);
-  act(() => {
-    balance.focus();
-  });
-  expect(document.activeElement).toBe(balance);
-  // Upright, Voices at its top: up toward Voices, to the loudest.
-  await enter(balance, "100");
-  expect(voicesGainAt(voicesBalance())).toBe(4);
-  expect(set).toEqual([]);
-  setVoicesBalance(0.5);
-});
 
 it("offers the voices' tap on the remote's page where they wait for one, and in no panel (D752 §4)", async () => {
   mounted = await mount(withServices(<Remote voice={voiceNoting([], true)} />, hosting()));

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { monotonicMs } from "./use-together.ts";
 
 // Where a session's film stands now, moved on by the clock while it plays: what a session's remote
-// (session-remote.tsx) and a cast's castee page show.
+// (now-playing-read.tsx) and a cast's castee page show.
 
 /** How often a remote's position moves on while the film plays, in ms: a clock's second. */
 const tickEveryMs = 1000;

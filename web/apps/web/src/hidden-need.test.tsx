@@ -3,13 +3,10 @@
 
 import "./i18n.ts";
 
-import { everyRight, startingTuning } from "@orpheum/sdk/together";
-import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { describe, expect, it } from "vitest";
 
-import { createHiddenNeed } from "./hidden-need.ts";
+import { createHiddenNeed, useShowsARemote } from "./hidden-need.ts";
 import type { FilmsPage } from "./page-freezes.ts";
-import { SessionRemote } from "./session-remote.tsx";
 import { mount } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 
@@ -31,21 +28,11 @@ function pageWithVideo(): {
   };
 }
 
-const hosting: TogetherSnapshot = {
-  status: "connected",
-  memberId: 1,
-  isHost: true,
-  rights: everyRight,
-  group: undefined,
-  groupReceivedMonoMs: 0,
-  groupPlacedByRttMs: undefined,
-  roster: [],
-  endReason: undefined,
-  minimumRttMs: undefined,
-  lastRejectionCode: undefined,
-  answersHeard: 0,
-  tuning: startingTuning,
-};
+/** A page part that shows a remote, as a cast's page does (guest-cast-page.tsx, play-castee.tsx). */
+function ShowsARemote(): null {
+  useShowsARemote();
+  return null;
+}
 
 describe("what a page needs of its WebRTC connection while hidden (D482 §3)", () => {
   it("needs it while a film plays in the page, read as each try is weighed, not once it pauses or ends", () => {
@@ -69,10 +56,10 @@ describe("what a page needs of its WebRTC connection while hidden (D482 §3)", (
     expect(need.isNeeded()).toBe(false);
   });
 
-  it("is marked by a session's remote for as long as it is up", async () => {
+  it("is marked by a remote for as long as it is up", async () => {
     const hiddenNeed = createHiddenNeed(document);
     const mounted = await mount(
-      withServices(<SessionRemote snapshot={hosting} connection={undefined} durationMs={0} />, {
+      withServices(<ShowsARemote />, {
         ...testServices(),
         hiddenNeed,
       }),

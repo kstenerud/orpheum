@@ -495,9 +495,8 @@ function VoiceConnecting(): JSX.Element {
  * §3): the one toggle (D281 §7), blue with its ring following one's voice while on, grey and struck
  * through while off; that is the whole sign of its state. It shows only where the device has a
  * microphone (useHasMicrophone), so not on a television playing alone, and, while on, until it is
- * turned off. It is in the overlay, so it shows only while the overlay does (D440 §1). On the cast's
- * remote, the control centre while casting (D440 §5), it is the same toggle, drawn on the page
- * (isOverVideo false, together-on-the-remote.tsx).
+ * turned off. It is in the overlay, so it shows only while the overlay does (D440 §1). In the
+ * now-playing bar and its menus it is the same toggle, drawn off the film (isOverVideo false).
  */
 export function SessionTalk(props: {
   readonly isOverVideo: boolean;

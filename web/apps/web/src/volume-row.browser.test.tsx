@@ -2,8 +2,7 @@
 
 /**
  * 🔊's volume as a real browser lays it out (volume-row.css, D774 §8): the film's slider and the
- * Voices ↔ Film one lying across, the voices' in line with the film's under it; upright on a guest's
- * page while it casts (RemoteVolumeRow, D768 §5).
+ * Voices ↔ Film one lying across, the voices' in line with the film's under it.
  */
 
 import "./tokens.css";
@@ -17,7 +16,7 @@ import type { PlayerSound } from "./playback-target.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import type { VoiceInUse } from "./use-voice.ts";
-import { RemoteVolumeRow, VolumeEntries } from "./volume-row.tsx";
+import { VolumeEntries } from "./volume-row.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -66,11 +65,5 @@ describe("🔊's sliders (D774 §8)", () => {
     expect(voices.width).toBeGreaterThan(voices.height * 3);
     expect(voices.top).toBeGreaterThanOrEqual(film.bottom);
     expect(Math.abs(voices.left - film.left)).toBeLessThanOrEqual(1);
-  });
-
-  it("stand the voices' upright on a guest's page while it casts (D768 §5)", async () => {
-    mounted = await mount(withServices(<RemoteVolumeRow voice={voice} />));
-    const voices = rangeIn(".volume-row__voices");
-    expect(voices.height).toBeGreaterThan(voices.width);
   });
 });

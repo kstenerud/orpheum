@@ -352,7 +352,6 @@ describe("🔊 (D407 §10, Q11, D774 §8, §12)", () => {
     expect(on.container.querySelectorAll("[aria-haspopup]")).toHaveLength(1);
     await opened(on, "Sound");
     const range = on.container.querySelector<HTMLInputElement>("dialog input[type=range]");
-    expect(range?.classList.contains("volume-range--upright")).toBe(false);
     expect(range?.value).toBe("40");
     expect(
       on.container.querySelector("dialog :is(button, [role=button])[aria-label='Mute']"),

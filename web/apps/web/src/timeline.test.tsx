@@ -28,7 +28,7 @@ const pictures: ScrubPictures = {
 };
 
 /**
- * A timeline whose seeks wait for its moves to rest restMs, as a remote's (session-remote.tsx), its
+ * A timeline whose seeks wait for its moves to rest restMs, as a remote's (remote-source.ts), its
  * film standing at the start.
  */
 function RestingTimeline(props: {

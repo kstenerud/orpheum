@@ -10,29 +10,8 @@ import { useTranslation } from "react-i18next";
 
 import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { GuestsCastPage, type GuestsRemote, type KeepsRange } from "./guest-cast-page.tsx";
-import { Stack } from "./layout.tsx";
 import { keepCastSoundRangeMode } from "./together-sound.ts";
-import { SessionTalk } from "./together-voice.tsx";
-import { RemoteVolumeRow } from "./volume-row.tsx";
 import { useCastSent } from "./session-store.ts";
-
-/**
- * Watch Together on a guest's page while it casts the group's film, the phone showing no film
- * (D440 §5): as over the film (§2, §3), the slider row, the Voices ↔ Film slider (D768 §5), and Talk
- * under it; then what lies behind the remote (TogetherBehindTheRemote). The rest of the session, the
- * guest's Leave among it, is the session sheet's Watching with, which the bar's chip opens (D752 §4).
- * The cast's own remote draws the overlay's 🔊 and Talk instead (D444), and the part behind.
- */
-export function TogetherOnTheRemote(): JSX.Element {
-  const voice = useSessionVoice();
-  return (
-    <Stack space="2" align="start">
-      <RemoteVolumeRow voice={voice} />
-      <SessionTalk isOverVideo={false} />
-      <TogetherBehindTheRemote />
-    </Stack>
-  );
-}
 
 /** A range a device signed in as the person keeps itself, as its own press would (D469). */
 const keptByTheDevice: KeepsRange = () => Promise.resolve();

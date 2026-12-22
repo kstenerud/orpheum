@@ -29,12 +29,12 @@
 /* In 🔊's pop-up the sliders take the width the menu has at its least and add none of their own:
    Firefox's slider is wider of itself than Chromium's, and widened the menu past its least. */
 .popover .volume-row__film .player-controls__sound .volume-range,
-.popover .volume-row__voices:not(.volume-row__voices--upright) .volume-range {
+.popover .volume-row__voices .volume-range {
   width: 0;
 }
 
 /* The voices' slider starts where the film's does, past the room its mute takes in the row above. */
-.volume-row__voices:not(.volume-row__voices--upright) .volume-range {
+.volume-row__voices .volume-range {
   margin-inline-start: calc(var(--size-control) + var(--space-2));
 }
 
@@ -54,23 +54,4 @@
   width: var(--size-control);
   height: var(--size-control);
   color: var(--color-muted);
-}
-
-/* On a guest's page while it casts (RemoteVolumeRow): the voices' slider upright, its mark at its
-   foot. */
-.volume-row--on-the-page {
-  align-items: flex-end;
-}
-
-.volume-row__voices--upright {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-1);
-}
-
-.volume-row__voices--upright .volume-range {
-  flex: none;
-  width: var(--size-control);
 }

@@ -603,9 +603,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   moment the link is made (`noteLinkMade`) and moved to joined as the roster names someone in their
   place, before the details are read again. `src/session-output.test.ts`.
 - **A host's command is never held for a reconnect, and never dropped unsaid:**
-  `TogetherConnection.command` says whether it went, and the remote's buttons
-  (`src/session-remote.tsx`) wait, saying the connection reconnects, while
-  it is not up; a press held until the welcome could play long after it was made.
+  `TogetherConnection.command` says whether it went, and the session's news says the connection
+  reconnects while it is not up (`src/together-news.tsx`); a press held until the welcome could play
+  long after it was made.
   `src/watch-together.test.tsx`.
 - **Casting is a session with a device: whatever the person plays goes there while it lasts, and
   the receiver keeps a television's controls** (D364, revising D337, D338 and D358;
@@ -702,7 +702,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   shows no leader (D554 §4). With a film playing, the sign _‹film› · Playing on ‹Device›_, Up next only at
   the episode's end, with a ✕ that puts it away on this device (D548 §3), the signs over the film (Watch Together's, and Cast's, whose dialog holds Stop
   casting, the one way to bring the film back, D388: the page has no Stop of its own); the timeline
-  and the bar (`useRemoteSource`, `src/session-remote.tsx`), working the session the tab hosts while
+  and the bar (`useRemoteSource`, `src/now-playing-read.tsx`), working the session the tab hosts while
   Watch Together is on too; Talk, 🔊, 💬 Audio & subtitles and ⚙ over the receiver's, ⚙ with no
   Start over, and in the Debug drawer How it plays read-only (`src/how-it-plays.tsx`, which shows
   this device's own playback there too, R72). The Play page's keys work the castee as its

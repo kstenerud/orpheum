@@ -42,31 +42,10 @@ export function VolumeEntries(props: {
       </ListEntry>
       {hasVoices ? (
         <ListEntry isKeptOpen>
-          <VoicesSlider isUpright={false} />
+          <VoicesSlider />
         </ListEntry>
       ) : null}
     </>
-  );
-}
-
-/**
- * The slider on a Watch Together guest's page while it casts the group's film (D440 §5): the
- * Voices ↔ Film slider (D768 §5), upright, as a column of the page. The cast's own remote has the
- * overlay's 🔊 instead, the film's level on the receiver first (D444). Not a pop-up but part of the
- * page, so the slider takes the browser's focus as any control does, a finger or a mouse dragging it.
- * Nothing while no other person's voice plays.
- */
-export function RemoteVolumeRow(props: {
-  readonly voice: VoiceInUse | undefined;
-}): JSX.Element | null {
-  const { voice } = props;
-  if (voice === undefined || peopleOf(voice.snapshot).length === 0) {
-    return null;
-  }
-  return (
-    <div className="volume-row volume-row--on-the-page">
-      <VoicesSlider isUpright />
-    </div>
   );
 }
 
@@ -106,36 +85,19 @@ function FilmSlider(props: {
 
 /**
  * The Voices ↔ Film slider (D768 §5), the Watch Together mark before it, its slider in line with the
- * film's: across in 🔊, Voices at its end; upright on a guest's page (isUpright), Voices at its top,
- * the mark at its foot. It scales every other person's voice and never the film (D768 §2).
+ * film's, across in 🔊, Voices at its end. It scales every other person's voice and never the film
+ * (D768 §2).
  */
-function VoicesSlider(props: { readonly isUpright: boolean }): JSX.Element {
+function VoicesSlider(): JSX.Element {
   const { t } = useTranslation();
   const balance = useVoicesBalance();
   const label = t("together.voice.balance");
-  const mark = (
-    <span className="volume-row__mark" title={label}>
-      <TogetherIcon />
-    </span>
-  );
-  const range = (
-    <VolumeRange
-      value={balance}
-      most={1}
-      label={label}
-      isUpright={props.isUpright}
-      onChange={setVoicesBalance}
-    />
-  );
-  return props.isUpright ? (
-    <div className="volume-row__voices volume-row__voices--upright" data-volume-slider="">
-      {range}
-      {mark}
-    </div>
-  ) : (
+  return (
     <div className="volume-row volume-row__voices" data-volume-slider="" {...focusRow}>
-      {mark}
-      {range}
+      <span className="volume-row__mark" title={label}>
+        <TogetherIcon />
+      </span>
+      <VolumeRange value={balance} most={1} label={label} onChange={setVoicesBalance} />
     </div>
   );
 }
