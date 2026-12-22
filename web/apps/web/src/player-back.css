@@ -15,10 +15,13 @@
   color: inherit;
 }
 
-/* Over the film (R51, R58), the same ← with the name of what plays after it, as wide as its words. */
+/* Over the film (R51, R58), the same ← with the name of what plays after it, as wide as its words,
+   with room after them for the focus ring (player-overlay.css), which the button's padding: 0 above
+   took away. */
 .player-back.player-overlay__up {
   width: auto;
   justify-content: flex-start;
+  padding-inline-end: var(--space-2);
 }
 
 /* Under the film, the name of what plays after the ←, in its press (the owner, 2026-12-20): the
