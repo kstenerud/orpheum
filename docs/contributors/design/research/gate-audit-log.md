@@ -81,6 +81,7 @@ leaves none and does not spend the day's mark.
   (`git rev-parse --git-common-dir`'s checkout) when the worktree has none, under the ancestor check
   it already makes. Saves ~170 s of each agent's make check whose change the map narrows, 8 runs in
   the day.
+- **Agreed** (the owner, 2026-12-22: "proposal: Agreed").
 
 ### 2026-12-22: make check-turn
 

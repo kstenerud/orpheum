@@ -42099,5 +42099,15 @@ anything that crosses a seam.
    without that unit in its name fails; an integer instant on the wire is `…AtMs` and a `time.Time`
    with a `json` tag fails; a storage key's constant is its last segment plus `Key`, and a key uses
    dots only.
+7. **A file a service keeps on disk reads a renamed key once under its old name** (the owner,
+   2026-12-22: "agreed"). These files are read by the strict decoder, which refuses a key it does
+   not know, so a rename with no reader for the old name refuses the whole file: the household
+   relay's state (its pairing key and cores' secrets) and the core's own-relay state would need
+   pairing again, the discovery document and its learnt house networks would be lost, every
+   trickplay index would be rebuilt, and the last run's record dropped. Each such reader takes the
+   old key where the new is absent, and writes the new key alone; the old name's reading is removed
+   after one release, as §5's mover is. The build's provenance, stamped into the binary and never
+   read from disk, is renamed plainly. A rollback past the release that reads both names finds the
+   new keys refused, so a rollback stays within it.
 
-**Status:** decided; not built: the standard is written (naming.md), and the renames, the mover and the gates (§2–§6) are not.
+**Status:** decided; not built: the standard is written (naming.md), and the renames, the mover, the gates and the readers (§2–§7) are not.

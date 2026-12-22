@@ -28,6 +28,10 @@ The map is mechanical: split the stem at its case boundaries, lower-case, join. 
 (`json:"size"` on `SizeBytes`, H12) needs a reason beside it: another program's format, or a field
 kept for an old reader.
 
+A key renamed in a file a service keeps on disk is read once under its old name, as a browser
+storage key is (§6): the strict decoder refuses a key it does not know, so without that reading the
+whole file is refused (D783 §7).
+
 **Enforced by:** tagliatelle (the JSON key's case); the gate of D783 §6 (a `json` tag is its field's
 name in camelCase, or carries a reason), once built; otherwise review.
 
