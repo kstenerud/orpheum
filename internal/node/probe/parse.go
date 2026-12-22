@@ -326,14 +326,21 @@ func streamDurationMs(stream rawStream) int64 {
 	return parseNonNegativeInt(hours)*3_600_000 + parseNonNegativeInt(minutes)*60_000 + parseSecondsAsMs(seconds)
 }
 
-// kbpsOf is the bit/s ffprobe says in whole kbit/s, rounded up, as the core rounds every rate it
-// states (internal/core/chunks): a rate is a ceiling a stream is planned under, a playlist's BANDWIDTH
-// or a data cap, so it is never below what the stream sends, and a track of a few hundred bit/s is
-// not read as having none (D784 §6). Divided before it is rounded, so the largest rate a file can
-// claim does not wrap.
+// kbpsOf is the bit/s ffprobe says in whole kbit/s, rounded to the nearest, as a person reads a
+// track's rate ("128 kb/s" for an encoder's 128k, which ffprobe says as a little over 128000 bit/s),
+// and never 0 for a rate that is there: 0 says the rate is unknown (D784 §7). The core reads an older
+// kept probe's rates the same way (internal/core/library kbpsOrOlder). Divided before it is rounded,
+// so the largest rate a file can claim does not wrap.
 func kbpsOf(bpsText string) int64 {
 	bps := parseNonNegativeInt(bpsText)
-	return bps/1000 + min(1, bps%1000)
+	if bps == 0 {
+		return 0
+	}
+	kbps := bps / 1000
+	if bps%1000 >= 500 {
+		kbps++
+	}
+	return max(1, kbps)
 }
 
 // parseNonNegativeInt parses ffprobe's integers-as-strings; "N/A", empty or nonsense is zero.

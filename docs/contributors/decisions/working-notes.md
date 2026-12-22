@@ -42158,6 +42158,11 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
    diagnostics, stored reports, `probe_json`) is read once under its old name (D783 §7), so no
    library is scanned again. The web client manifest's `size` stays: hosted loaders of every
    version read it.
+7. **A probed bit rate is read in whole kbit/s, rounded to the nearest, and never 0 for a rate that
+   is there** (the owner, 2026-12-22, choosing the nearest over rounding up): an encoder's 128k
+   track, which ffprobe says as a little over 128000 bit/s, reads "128 kb/s", as a person knows it;
+   0 says the rate is unknown, so a track of a few hundred bit/s reads 1. The rates the core works
+   out from a chunk's bytes still round up (`internal/core/chunks`), a ceiling a playlist states.
 
 **Proven by:**
 
@@ -42166,6 +42171,7 @@ realistically work in. Otherwise why stop there? Why not record in bits per seco
 - 3: TestCastSoundRange_IsReadFromTheAxisStep0126Names; TestSoundRange_IsKeptForTheDeviceItWasChosenOn; device-range.test.ts
 - 5: TestCastSoundRange_IsReadFromTheAxisStep0126Names; TestKeepUsed_LeavesAChoiceMadeInTheFile
 - 6: TestDecodeProbe_AProbeKeptUnderItsOlderBitRatesStillReads; TestGathered_AReportAnOlderCoreKeptReadsItsProbesOlderBitRates; TestLogLine_ALineWrittenUnderItsOlderTimeStillReads
+- 7: TestParse_ABitRateIsRoundedToTheNearestKbps; TestDecodeProbe_AProbeKeptUnderItsOlderBitRatesStillReads; web/e2e/play-timing.spec.ts
 
 **Status:** decided; built. §4 is a principle no gate can check (agent-failures A8): review holds it, so §4 is not built as a test.
 
