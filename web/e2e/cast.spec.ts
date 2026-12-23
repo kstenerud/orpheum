@@ -132,6 +132,12 @@ async function castFromOneToTheOther(
   // The receiver asks nothing (D468): it takes the cast as it is handed, so the sender hands off at
   // once, and it plays, its page pressed at sign-in.
   await expect(castRemote(sender)).toBeVisible({ timeout: 10_000 });
+  // The receiver, signed in fresh, has the name its browser gave itself, so the sender asks once for
+  // a better one (D773 §4); Skip keeps it.
+  const naming = sender.getByRole("dialog", { name: "Name this screen" });
+  await expect(naming).toBeVisible({ timeout: 10_000 });
+  await naming.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(naming).toHaveCount(0);
   // The sheet stays open, Playing on now the cast it took with Stop casting (D752 §4); Done closes it.
   await expect(sessionSheet(sender).getByRole("button", { name: "Stop casting" })).toBeVisible();
   await sessionSheet(sender).getByRole("button", { name: "Done", exact: true }).click();
