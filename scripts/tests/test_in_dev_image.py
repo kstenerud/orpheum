@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ABOUTME: Tests for in_dev_image.py: a target runs at once in the development image, and otherwise
 # ABOUTME: through the main checkout's ./dev in the same directory, a worktree inside it included.
+import os
+import signal
 import subprocess
 import sys
+import threading
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,6 +46,24 @@ class Command(unittest.TestCase):
         (repo.root / "sub").mkdir()
         self.assertEqual(in_dev_image.main_checkout(repo.root / "sub").resolve(), repo.root.resolve())
         self.assertEqual(in_dev_image.main_checkout(worktree).resolve(), repo.root.resolve())
+
+
+class RunForwarding(unittest.TestCase):
+    # It became the run (execvp) until gate_carry had to keep the records after it: its status is
+    # still the run's, a signal's as a shell gives it.
+    def test_the_status_is_the_runs(self):
+        self.assertEqual(in_dev_image.run_forwarding(["sh", "-c", "exit 3"]), 3)
+        self.assertEqual(in_dev_image.run_forwarding(["sh", "-c", "kill -TERM $$"]), 143)
+
+    def test_a_terminate_sent_to_it_is_passed_on(self):
+        started = Path(tempfile.mkdtemp()) / "started"
+        run = ["sh", "-c", f"trap 'exit 7' TERM; touch {started}; while :; do sleep 0.05; done"]
+        def terminate():
+            while not started.exists():
+                threading.Event().wait(0.01)
+            os.kill(os.getpid(), signal.SIGTERM)
+        threading.Thread(target=terminate).start()
+        self.assertEqual(in_dev_image.run_forwarding(run), 7)
 
 
 if __name__ == "__main__":

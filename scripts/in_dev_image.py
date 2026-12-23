@@ -14,17 +14,23 @@ container (`./dev --gate`), apart from the dev loop's so a gate never replaces i
 checkout's ./dev, never a worktree's: check-pr's tree is a worktree inside the main checkout, which
 ./dev mounts at its own path, and whose web/node_modules the tree's links point into, where a
 container of the tree's own could not see them.
+
+Taken into the image, a run is no longer this process: it is run and waited for, its status this
+one's, so that gate_carry.py can put the gate's records back from the home before it and keep them
+there after it, which the image cannot see (a sandbox's reset, 2026-12-23).
 """
 
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gate_carry  # noqa: E402
 from run_gate import IN_DEV_IMAGE  # noqa: E402
 
 # Run by ./dev's shell in the image: into the directory, then make with the rest of the arguments.
@@ -53,8 +59,32 @@ def main(argv: list[str]) -> int:
         return 2
     directory = Path.cwd()
     run = command(argv, directory, os.environ, main_checkout(directory))
-    os.execvp(run[0], run)
-    return 0  # not reached: execvp replaces this process
+    if os.environ.get(IN_DEV_IMAGE) == "1":
+        os.execvp(run[0], run)
+    # The image cannot see the home, where gate_carry keeps the gate's records across a sandbox's
+    # reset: they are put back before it, and kept after it, here.
+    gate_carry.carry("restore", directory)
+    status = run_forwarding(run)
+    gate_carry.carry("save", directory)
+    return status
+
+
+# What a run is sent by one process alone, as a hook's timeout or a parent's end sends it, and so is
+# passed on; a terminal's interrupt already reaches the whole process group.
+FORWARDED = (signal.SIGTERM, signal.SIGHUP)
+
+
+def run_forwarding(run: list[str]) -> int:
+    """run's exit status, as a shell gives it (128 and the signal that ended it), each FORWARDED signal
+    sent to it passed on, so it ends with this process as it did when this process became it."""
+    child = subprocess.Popen(run)
+    previous = {each: signal.signal(each, lambda number, _frame: child.send_signal(number)) for each in FORWARDED}
+    try:
+        status = child.wait()
+    finally:
+        for each, handler in previous.items():
+            signal.signal(each, handler)
+    return 128 - status if status < 0 else status
 
 
 if __name__ == "__main__":

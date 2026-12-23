@@ -81,7 +81,11 @@ leaves none and does not spend the day's mark.
   docs commit and the owner's `deploy/bootstrap/` files. The remake threw these verdicts away, not a
   step. **For the owner:** should a remade sandbox carry the last pass's record and the caches over?
   `yoloai reset` is the owner's tool, outside the gates. It would save one full run, about 4 minutes,
-  per remake.
+  per remake. The owner: *"Sandbox resets: Sure go ahead."* `scripts/gate_carry.py` now keeps the
+  area stamps, check's and check-turn's passed trees and the browser map in the home, which a reset
+  keeps, and puts back what a checkout lacks around every gate taken into the image. Go's build cache
+  and the web's caches are in Docker's volumes, which a reset keeps too. A reset's next run will show
+  whether `go-test`'s cold run, 130 s, was its test cache seeing new file times.
 
 ### 2026-12-23: make check-pr
 
