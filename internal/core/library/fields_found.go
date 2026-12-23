@@ -197,7 +197,7 @@ func (samples *FieldSamples) sampleOutcome(
 	}
 	if answer.RefusalCode == nodeproto.RefusedGone {
 		samples.parts.Logger.InfoContext(ctx, "a file's picture was not sampled for fields: the file is gone",
-			slogx.EventKey, "fieldSampleFileGone", "fileId", job.FileID, "kind", job.Kind)
+			slogx.EventKey, "fieldSampleFileGone", "fileId", job.FileID)
 		return nil
 	}
 	if answer.Refusal != "" {
