@@ -42,9 +42,9 @@ import {
   switchAddress,
   goneAddress,
 } from "./loader-households.ts";
-import { ClientRefused, checkedClient, mountClient } from "./loader-run-client.ts";
+import { checkedClient, mountClient } from "./loader-run-client.ts";
 import { corePrefix, createSession, type Session } from "./session.ts";
-import { HandOffRefused, redeemOnce } from "./loader-hand-off.ts";
+import { redeemOnce } from "./loader-hand-off.ts";
 import { forgetMembership, membershipText, readMembership } from "./together-storage.ts";
 import type { GateParts } from "./discovery-reach.ts";
 
@@ -303,21 +303,6 @@ export function loaderOver(
   };
 }
 
-/**
- * Whether problem, which ended the page's reach of its core or its run of the core's client, is the
- * path's loss, which the page waits out on a new connection (GateParts.isPathLost; §28; the owner's
- * train, 2026-11-13): anything but a refusal, which a new connection would not change. The client's
- * own (ClientRefused: an unsigned manifest, a changed page, a refused version, the core refusing
- * the loader) is the loader's security check, or the core's word, not the network's; so is a refused hand-off, and a page no worker controls.
- */
-export function isLoaderPathLost(problem: unknown): boolean {
-  return !(
-    problem instanceof ClientRefused ||
-    problem instanceof HandOffRefused ||
-    problem instanceof PageNotControlled
-  );
-}
-
 /** The tab's key for the reload it made because no service worker controlled its page. */
 const reloadedUncontrolledKey = "orpheum.loader.reloadedUncontrolled";
 
@@ -515,7 +500,7 @@ export function useClientOriginParts(
     client: { clientApi: at.config.clientApi },
     hasRealms: false,
     realmStorage: undefined,
-    isPathLost: isLoaderPathLost,
+    shouldWaitOutPathLoss: true,
     reachWays: { isNeededHidden },
     ...holdingsOf(sessionOfCore),
     forgetCore: () => {

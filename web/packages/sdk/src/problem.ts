@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { Refusal } from "./failure-verdict.ts";
 import { runtimeOrigin } from "./runtime-global.ts";
 import type { components } from "./gen/api.ts";
 import { traceEntriesMost, traceOf, type TraceEntry } from "./trace.ts";
@@ -31,7 +32,7 @@ export interface UnknownProblemBody {
  * (cut-a §5.2). It keeps the refused request's ID where its answer named one (X-Request-ID, D347),
  * so a report of it joins the core's lines for that request (the logging audit, 2026-12-01).
  */
-export class ApiProblem extends Error {
+export class ApiProblem extends Refusal {
   readonly code: string;
   readonly requestId: string | undefined;
   readonly #body: ProblemBody | UnknownProblemBody;

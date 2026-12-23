@@ -284,6 +284,7 @@ User-Agent (D263; the User-Agent is logged only).
 | `tsc -b` says `string[][]` is not assignable to `HeadersInit` in files nobody changed | [TypeScript's incremental check reports a tuple error the full check does not](#typescripts-incremental-check-reports-a-tuple-error-the-full-check-does-not) |
 | Vitest strips types without type-checking, so a types-only change can never fail a test | [Vitest strips types without type-checking, so a types-only change can never fail a test](#vitest-strips-types-without-type-checking-so-a-types-only-change-can-never-fail-a-test) |
 | Happy-dom does not carry a disabled `<fieldset>` to its controls | [happy-dom does not carry a disabled `<fieldset>` to its controls](#happy-dom-does-not-carry-a-disabled--to-its-controls) |
+| A test's answer cut off mid-body failed as an EncodingError, not the stream's failure | [happy-dom rejects a body read whose stream failed with an EncodingError that drops the failure](#happy-dom-rejects-a-body-read-whose-stream-failed-with-an-encodingerror-that-drops-the-failure) |
 | A test driving fake timers past a real-time bound with one big `advanceTimersByTimeAsync` call hung to vitest's own test timeout, only on the path where the awaited condition resolved partway through. | [One large `advanceTimersByTimeAsync` call can leave a loop awaiting React's `act()` never resolving](#one-large-advancetimersbytimeasync-call-can-leave-a-loop-awaiting-reacts-act-never-resolving) |
 | An iPhone pauses a video as its own full-screen player closes | [An iPhone pauses a video as its own full-screen player closes](#an-iphone-pauses-a-video-as-its-own-full-screen-player-closes) |
 | An iPhone in a group paused everyone as its screen locked | [iOS pauses a playing video as its screen locks, before the page is told it is hidden](#ios-pauses-a-playing-video-as-its-screen-locks-before-the-page-is-told-it-is-hidden) |
@@ -6289,6 +6290,18 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   #2386](https://github.com/capricorn86/happy-dom/pull/2386), open, last updated 2026-09-13; the related
   [happy-dom#2184](https://github.com/capricorn86/happy-dom/issues/2184) (FormData keeps disabled controls) is
   open too (checked 2026-10-08). Re-check when #2386 merges.
+
+### happy-dom rejects a body read whose stream failed with an EncodingError that drops the failure
+
+- **What we do:** the one verdict on a failure reads a DOMException `EncodingError` as the path's
+  loss, an answer cut off (`web/packages/sdk/src/failure-verdict.ts`, D805), as it reads the
+  stream's own failure or a TypeError, which a browser's fetch gives for the same read.
+- **Evidence:** the lead, 2026-12-23 (D805): `loader-path-lost.test.tsx`'s manifest whose body
+  stream errors with a ChannelClosedError rejected `response.text()` (under openapi-fetch) with
+  `DOMException [EncodingError]: Failed to read response body. Error: the channel … closed before its
+  response ended.`, no `cause`, from happy-dom's `FetchBodyUtility.consumeBodyStream` (happy-dom
+  21.0.4). The Fetch standard's "fully read body" rejects with the stream's own error. Not looked
+  up online. Re-check on the next happy-dom upgrade.
 
 ### `vi.restoreAllMocks` leaves a spy on happy-dom's `localStorage` in place
 

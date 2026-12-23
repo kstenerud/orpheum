@@ -2,6 +2,7 @@
 
 import type { Api } from "./client.ts";
 import type { components } from "./gen/api.ts";
+import { isPathLost } from "./failure-verdict.ts";
 import { ApiProblem, throwIfRefused } from "./problem.ts";
 
 /**
@@ -143,5 +144,5 @@ export function mayPass(cause: unknown): boolean {
     const isNodeAway = cause.withCode("mediaUnreachable")?.detail?.reason === "nodeAway";
     return isNodeAway || passingRefusalCodes.has(cause.code);
   }
-  return cause instanceof TypeError; // fetch's own failure: no answer at all
+  return isPathLost(cause); // no answer at all, as the one verdict reads it (D805)
 }

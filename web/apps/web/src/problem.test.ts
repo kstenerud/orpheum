@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { DiscoveryUnanswered } from "@orpheum/sdk/discovery";
+import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
+import { Unreached } from "@orpheum/sdk/rtc-reopen";
 import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk/rtc-request";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +36,16 @@ describe("problemText", () => {
     expect(problemText(t, new ChannelClosedError("/api/v1/items/8", "closed"))).toBe(unreachable);
     expect(problemText(t, new SilentRequestError("/api/v1/home"))).toBe(unreachable);
     expect(problemText(t, new Error("something else"))).toBe(t("problem.unknown"));
+  });
+
+  it("tells every failure the one verdict reads as the path's loss as the server not reached (D805)", () => {
+    const unreachable = problemText(t, new TypeError("Failed to fetch"));
+    expect(
+      problemText(t, new RtcUnconnected({ ice: "failed", connection: "failed" }, "failed")),
+    ).toBe(unreachable);
+    expect(problemText(t, new Unreached(new TypeError("Failed to fetch")))).toBe(unreachable);
+    expect(problemText(t, new DiscoveryUnanswered())).toBe(unreachable);
+    expect(problemText(t, new DOMException("timed out", "TimeoutError"))).toBe(unreachable);
   });
 });
 

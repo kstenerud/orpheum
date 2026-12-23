@@ -155,6 +155,13 @@ events, streams and `WebSocket`.
   pass, judged by the core's code and never the status; the Play page, the guest's page and the
   Google Cast receiver all send theirs through it. `reportSeqCounter` numbers a playback's reports
   on from its last. `src/playback-report.test.ts`.
+- **One verdict on a failure, read once, for every caller** (D805): `verdictOf` reads any failure as
+  the path's loss (by what: unreached, unanswered, unconnected, timeout), the server's refusal (a
+  `Refusal`), an answer not the server's own (`NotTheServersOwn`), the page's abort, or other; its
+  own known kind wins over its cause, and an AggregateError is lost only when every alternative is.
+  Whether a path moves (`PathKeeper`), a play report may pass (`mayPass`), a page waits for the
+  network, blames it, or says the server was not reached, each derives from that verdict and from
+  nothing else. `src/failure-verdict.test.ts`.
 - **One rule for when a stalled player moves to its lower quality** (D253; playback-assembled-once.md
   phase 3c): `MovingDown` asks again until the reports' answers say the lower quality is ready and
   moves once, only if the player still cannot keep up by the share of the link a quality may take

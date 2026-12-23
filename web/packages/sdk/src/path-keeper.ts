@@ -9,6 +9,7 @@
  * the path it chose first sat there looking hung (the owner, 2026-10-15).
  */
 
+import { verdictOf } from "./failure-verdict.ts";
 import type { FetchRequest } from "./switchable-fetch.ts";
 
 /** How a keeper sends on a path, finds another, and tells the page which it moved to. */
@@ -22,19 +23,10 @@ export interface PathWays<Path> {
 }
 
 /**
- * Whether a request's failure is the network's, so another path may carry it: fetch's TypeError, as
- * a refused connection, a name that does not resolve or a blocked local-network request all are; an
- * abort is the page's own and is never sent again. The one test of a fetch's network failure: the
- * web app's isTheNetworks builds on it, widening it with the failures of its other ways to the core.
- */
-export function isNetworkFailure(problem: unknown): boolean {
-  return problem instanceof TypeError;
-}
-
-/**
  * Sends on send, a failure saying which request failed on which path, so the page's report of it
  * names them: a bare "NetworkError when attempting to fetch resource." said neither (the owner's
- * the production NAS log, 2026-10-15). A network failure stays a TypeError, so isNetworkFailure still knows it.
+ * the production NAS log, 2026-10-15). A network failure stays a TypeError, so verdictOf still reads it
+ * as a request that reached nothing.
  */
 export function namingFailures(send: FetchRequest, pathName: string): FetchRequest {
   return async (request) => {
@@ -49,6 +41,18 @@ export function namingFailures(send: FetchRequest, pathName: string): FetchReque
       throw new Named(`${problem.message} (${where})`, { cause: problem });
     }
   };
+}
+
+/**
+ * Whether a request that failed with problem is sent again on another path: the path's loss by a
+ * request that reached nothing (verdictOf's unreached), as a refused connection, a name that does not
+ * resolve or a blocked local-network request all are (D805). A WebRTC request lost otherwise is the
+ * WebRTC transport's to mend, on a new connection, and its asker's to ask again (askWhileUnanswered);
+ * an abort is the page's own and is never sent again.
+ */
+function isMovedFor(problem: unknown): boolean {
+  const verdict = verdictOf(problem);
+  return verdict.kind === "lost" && verdict.by === "unreached";
 }
 
 /** Keeps the page's requests on a path that works, starting on first. */
@@ -79,7 +83,7 @@ export class PathKeeper<Path> {
     try {
       return await this.ways.sendOn(sentOn)(request);
     } catch (problem: unknown) {
-      if (!isNetworkFailure(problem) || request.signal.aborted) {
+      if (!isMovedFor(problem) || request.signal.aborted) {
         throw problem;
       }
       return await this.ways.sendOn(await this.awayFrom(sentOn))(again);

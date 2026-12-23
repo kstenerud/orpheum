@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { isNetworkFailure, namingFailures, PathKeeper } from "./path-keeper.ts";
+import { verdictOf } from "./failure-verdict.ts";
+import { namingFailures, PathKeeper } from "./path-keeper.ts";
 
 /** A path the test sends on: it answers with its name, or fails as a blocked network request does. */
 interface FakePath {
@@ -93,7 +94,7 @@ describe("a failure on a path", () => {
     const failed = await send(new Request("https://page.example/api/v1/titles?kind=film")).catch(
       (problem: unknown) => problem,
     );
-    expect(isNetworkFailure(failed)).toBe(true);
+    expect(verdictOf(failed)).toEqual({ kind: "lost", by: "unreached" });
     expect((failed as Error).message).toBe(
       "NetworkError when attempting to fetch resource. (GET /api/v1/titles over the core's name, https://lan.example:8443)",
     );

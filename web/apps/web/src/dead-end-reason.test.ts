@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { deadEndReasonOf, deadEndReasonWith, isTheNetworks } from "./dead-end-reason.ts";
+import { deadEndReasonOf, deadEndReasonWith } from "./dead-end-reason.ts";
 import type { Target } from "@orpheum/sdk/core-target";
+import { isPathLost } from "@orpheum/sdk/failure-verdict";
 import { RtcUnconnected } from "@orpheum/sdk/rtc-connect";
 
 const lan = "https://lan.k7xq2.zone.example";
@@ -141,7 +142,7 @@ describe("why a page reached its core by no way (D398)", () => {
   });
 });
 
-describe("whether the network is to blame for a reach that failed (the owner, 2026-12-21)", () => {
+describe("whether the network is to blame for a reach that failed (the owner, 2026-12-21; D805)", () => {
   it("blames the network for a failure of the network, however deep behind another", () => {
     const noPath = new RtcUnconnected({ ice: "failed", connection: "failed" }, "failed");
     for (const problem of [
@@ -149,9 +150,9 @@ describe("whether the network is to blame for a reach that failed (the owner, 20
       new TypeError("Failed to fetch"),
       new DOMException("timed out", "TimeoutError"),
       new Error("reaching the core", { cause: noPath }),
-      new AggregateError([new Error("refused"), new TypeError("Failed to fetch")]),
+      new AggregateError([new TypeError("Failed to fetch"), noPath]),
     ]) {
-      expect(isTheNetworks(problem)).toBe(true);
+      expect(isPathLost(problem)).toBe(true);
     }
   });
 
@@ -161,9 +162,11 @@ describe("whether the network is to blame for a reach that failed (the owner, 20
       new ReferenceError("RTCPeerConnection is not defined"),
       new DOMException("aborted", "AbortError"),
       new AggregateError([new Error("refused"), new Error("refused again")]),
+      // One alternative failed for other than the network: the network is not alone to blame (D805).
+      new AggregateError([new Error("refused"), new TypeError("Failed to fetch")]),
       undefined,
     ]) {
-      expect(isTheNetworks(problem)).toBe(false);
+      expect(isPathLost(problem)).toBe(false);
     }
   });
 });

@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { compatPath } from "@orpheum/sdk/compat";
 import type { KeptCore } from "@orpheum/sdk/core-target";
 import { discoveryAnswerMs } from "@orpheum/sdk/discovery";
+import { isPathLost, verdictOf } from "@orpheum/sdk/failure-verdict";
 import { ChannelClosedError } from "@orpheum/sdk/rtc-request";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { PageNotControlled } from "@orpheum/sdk-web";
@@ -28,7 +29,6 @@ import {
   pathLostRetryMostMs,
 } from "./discovery-retry.ts";
 import type { GateParts } from "./discovery-reach.ts";
-import { isLoaderPathLost } from "./client-origin-run.ts";
 
 /*
  * The loader's page waits out a lost path while it is open (§28): the owner's train, 2026-11-13,
@@ -102,7 +102,7 @@ function loaderParts(
     hasRealms: false,
     realmStorage: undefined,
     forgetCore: () => undefined,
-    isPathLost: isLoaderPathLost,
+    shouldWaitOutPathLoss: true,
     onConnected: connected,
   };
 }
@@ -251,13 +251,14 @@ describe("the loader's page while its path is lost (§28)", () => {
   });
 
   it("waits out no refusal: the client's, a hand-off's, or a page no worker controls", () => {
-    expect(isLoaderPathLost(new ClientRefused("unsigned", "unsigned"))).toBe(false);
-    expect(isLoaderPathLost(new ClientRefused("pageChanged", "changed"))).toBe(false);
-    expect(isLoaderPathLost(new ClientRefused("refusedVersion", "refused"))).toBe(false);
-    expect(isLoaderPathLost(new HandOffRefused("spent"))).toBe(false);
-    expect(isLoaderPathLost(new PageNotControlled())).toBe(false);
-    expect(isLoaderPathLost(channelClosed())).toBe(true);
-    expect(isLoaderPathLost(new AggregateError([new Error("no path connected")]))).toBe(true);
+    expect(verdictOf(new ClientRefused("unsigned", "unsigned")).kind).toBe("refused");
+    expect(verdictOf(new ClientRefused("pageChanged", "changed")).kind).toBe("refused");
+    expect(verdictOf(new ClientRefused("refusedVersion", "refused")).kind).toBe("refused");
+    expect(verdictOf(new HandOffRefused("spent")).kind).toBe("refused");
+    expect(isPathLost(new PageNotControlled())).toBe(false);
+    expect(isPathLost(channelClosed())).toBe(true);
+    // Only listed failures are the path's: one of no known kind is not waited out (D805).
+    expect(isPathLost(new AggregateError([new Error("no path connected")]))).toBe(false);
   });
 
   it("takes a hand-off's session once a page, asking again after a lost answer under the same key", async () => {

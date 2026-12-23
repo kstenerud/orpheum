@@ -21,6 +21,7 @@ import {
   NotFound,
   type KeyFollowing,
 } from "@orpheum/sdk/discovery";
+import { Refusal } from "@orpheum/sdk/failure-verdict";
 import { directProofOf, linkLocateHash, linkRoot, type Link } from "@orpheum/sdk/link";
 import { noteStep } from "@orpheum/sdk/steps";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
@@ -52,7 +53,7 @@ import { loaderProperty, type OrpheumLoader } from "./loader-interface.ts";
  * discovery refuses, or the core's answer to the compatibility question naming a side too old
  * (incompatible, D586 §6), which it carries for its words to be shown.
  */
-export class ClientRefused extends Error {
+export class ClientRefused extends Refusal {
   readonly reason: "unsigned" | "refusedVersion" | "pageChanged" | "incompatible";
   /** The core's answer, where it refused for one. */
   readonly answer: CompatAnswered | undefined;

@@ -8,6 +8,7 @@
 import { createApi } from "@orpheum/sdk/client";
 import { directFetch } from "@orpheum/sdk/direct-path";
 import type { Held } from "@orpheum/sdk/discovery";
+import { Refusal } from "@orpheum/sdk/failure-verdict";
 import { noteStep } from "@orpheum/sdk/steps";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 
@@ -74,7 +75,7 @@ export async function redeem(
 }
 
 /** The core's refusal of a hand-off's code, as once it was spent: no path's loss, and not waited out. */
-export class HandOffRefused extends Error {}
+export class HandOffRefused extends Refusal {}
 
 /**
  * Takes a hand-off's session by its code at most once a page (redeem): asked again on a new

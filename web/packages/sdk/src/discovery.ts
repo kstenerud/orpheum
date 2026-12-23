@@ -11,6 +11,7 @@
 
 import { discoveryPrefix } from "./discovery-message.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
+import { NotTheServersOwn, Refusal } from "./failure-verdict.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
 import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
@@ -479,7 +480,7 @@ async function offerUnder(
     throw new NotFound();
   }
   if (whose === "notTheCores") {
-    throw new Error(
+    throw new NotTheServersOwn(
       "the answer is not the server's own: its key or signature does not match its link",
     );
   }
@@ -580,7 +581,7 @@ function isSameBytes(one: Uint8Array, other: Uint8Array): boolean {
 }
 
 /** The discovery finds no core by what the device holds: never registered, used up or ended. */
-export class NotFound extends Error {
+export class NotFound extends Refusal {
   constructor() {
     super("the discovery finds no server by this");
     this.name = "NotFound";
@@ -588,7 +589,7 @@ export class NotFound extends Error {
 }
 
 /** The discovery refusing a request as one too many, with the refusal's code: slowDown, tooManyCodes. */
-export class TooMany extends Error {
+export class TooMany extends Refusal {
   readonly code: string;
   constructor(code: string) {
     super(`the discovery refused one request too many (${code})`);

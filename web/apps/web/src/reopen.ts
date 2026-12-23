@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { timedAsk, type AskTiming, type ReopenAt } from "@orpheum/sdk/playback-reopen";
-import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk/rtc-request";
+import { verdictOf } from "@orpheum/sdk/failure-verdict";
 
 /** Whether video is paused, and the film's length where it knows it, for a ReopenAt from it. */
 export function pausedAndLengthOf(
@@ -27,32 +27,17 @@ export {
   type ReopenAt,
 } from "@orpheum/sdk/playback-reopen";
 
-/** The names a SilentRequestError and a ChannelClosedError of any copy of the SDK carry. */
-const unansweredNames: ReadonlySet<string> = new Set([
-  new SilentRequestError("").name,
-  new ChannelClosedError("", "closed").name,
-]);
-
 /**
- * Whether a request over WebRTC went unanswered, the failure itself or what a path's naming of it
- * wraps: it heard nothing from the core for silentAtMostMs (SilentRequestError), whose connection is
- * replaced then, or its channel closed or failed before its answer ended (ChannelClosedError), its
- * connection gone under it; asked again, it goes on a new one. Known by its name too: under a
- * discovery's loader the request is carried, and fails, in the loader's own copy of the SDK, whose
- * class is not this copy's where the two are of different builds, as a client origin's loader and
- * its core's client are across a deploy of either.
+ * Whether a request over WebRTC went unanswered, the one verdict's path lost by a request unanswered
+ * (D805), the failure itself or what a path's naming of it wraps: it heard nothing from the core for
+ * silentAtMostMs (SilentRequestError), whose connection is replaced then, or its channel closed or
+ * failed before its answer ended (ChannelClosedError), its connection gone under it; asked again, it
+ * goes on a new one. The verdict knows them by their names, so those of the loader's own copy of the
+ * SDK too.
  */
 export function isUnanswered(cause: unknown): boolean {
-  for (let each: unknown = cause; each instanceof Error; each = each.cause) {
-    if (
-      each instanceof SilentRequestError ||
-      each instanceof ChannelClosedError ||
-      unansweredNames.has(each.name)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  const verdict = verdictOf(cause);
+  return verdict.kind === "lost" && verdict.by === "unanswered";
 }
 
 /**

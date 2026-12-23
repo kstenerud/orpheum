@@ -9,7 +9,6 @@ import { directProofOf, linkRoot, type Link } from "@orpheum/sdk/link";
 import type { FetchRequest } from "@orpheum/sdk/switchable-fetch";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { isLoaderPathLost } from "./client-origin-run.ts";
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import type { GateParts } from "./discovery-reach.ts";
 import type { Start } from "./discovery-start.ts";
@@ -88,7 +87,7 @@ function loaderParts(send: FetchRequest, ran: string[]): GateParts {
     hasRealms: false,
     realmStorage: undefined,
     forgetCore: () => undefined,
-    isPathLost: isLoaderPathLost,
+    shouldWaitOutPathLoss: true,
     onConnected: async (core: KeptCore) => {
       const checked = await checkedClient({
         send,

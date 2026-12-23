@@ -7,6 +7,7 @@
  * (RefusedForGood).
  */
 
+import { Refusal, verdictOf } from "./failure-verdict.ts";
 import { abortReason } from "./rtc-request.ts";
 import { whenVisibilityChanges, type ShownPage } from "./shown-page.ts";
 
@@ -101,7 +102,7 @@ export function backAfter(without: Without, nowMs: number): string {
  * refused under a spent link's key, tried every 10 s for good, its Play page spinning, saying nothing
  * (the owner's Mac, staging, 2026-10-29).
  */
-export class RefusedForGood extends Error {
+export class RefusedForGood extends Refusal {
   constructor(message: string) {
     super(message);
     this.name = "RefusedForGood";
@@ -150,7 +151,8 @@ export async function reaching<Posted>(posting: Promise<Posted>): Promise<Posted
   try {
     return await posting;
   } catch (problem: unknown) {
-    throw problem instanceof TypeError ? new Unreached(problem) : problem;
+    const verdict = verdictOf(problem);
+    throw verdict.kind === "lost" && verdict.by === "unreached" ? new Unreached(problem) : problem;
   }
 }
 

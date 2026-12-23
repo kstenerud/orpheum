@@ -18,6 +18,7 @@ import {
   postToDiscovery,
 } from "./discovery.ts";
 import type { DiscoveryClient, Located } from "./discovery.ts";
+import { NotTheServersOwn } from "./failure-verdict.ts";
 import { discoveryPrefix } from "./discovery-message.ts";
 
 const encoder = new TextEncoder();
@@ -228,7 +229,7 @@ async function signInUnder(
   });
   const located = locatedOf(answer);
   const signed = signedBy(answer);
-  const notTheServers = new Error(
+  const notTheServers = new NotTheServersOwn(
     "the answer is not the server's own: its tag does not hold under the password's key",
   );
   if (signed === undefined) {

@@ -9,6 +9,7 @@
 
 import { firstCharacters } from "./characters.ts";
 import { apiPrefix } from "./client.ts";
+import { Refusal } from "./failure-verdict.ts";
 import type { FetchRequest } from "./switchable-fetch.ts";
 
 /** How long a direct path has to answer before the race goes on without it. */
@@ -150,7 +151,7 @@ async function healthOf(url: string, send: typeof fetch, waitMs: number): Promis
     signal: AbortSignal.timeout(waitMs),
   });
   if (!answer.ok && answer.status !== 503) {
-    throw new Error(`${origin} answered ${String(answer.status)}`);
+    throw new Refusal(`${origin} answered ${String(answer.status)}`, answer.status);
   }
   return origin;
 }

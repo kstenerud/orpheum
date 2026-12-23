@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { createApi } from "./client.ts";
 import { ReportRefused, mayPass, reportSeqCounter, sendReport } from "./playback-report.ts";
 import { ApiProblem } from "./problem.ts";
+import { RtcUnconnected } from "./rtc-connect.ts";
+import { ChannelClosedError } from "./rtc-request.ts";
 
 /** A core answering every report with answer. */
 function coreAnswering(answer: () => Response): ReturnType<typeof createApi> {
@@ -52,6 +54,12 @@ describe("one sender of play reports, and one rule for a report refused for good
     const busy = await sendingEndsWith(refusal(503, { code: "migrating" }));
     expect(busy instanceof ApiProblem && mayPass(busy)).toBe(true);
     expect(mayPass(new TypeError("Failed to fetch"))).toBe(true);
+    // Every way the one verdict reads as the path's loss passes, not fetch's alone (D805).
+    expect(mayPass(new ChannelClosedError("/api/v1/playback/report", "closed"))).toBe(true);
+    expect(mayPass(new RtcUnconnected({ ice: "failed", connection: "failed" }, "failed"))).toBe(
+      true,
+    );
+    expect(mayPass(new Error("something else"))).toBe(false);
   });
 
   it("answers a lower quality, and no stop, which an older core may still send (D643)", async () => {

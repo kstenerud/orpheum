@@ -23,6 +23,7 @@ import {
   type DiscoveryClient,
   type Proving,
 } from "@orpheum/sdk/discovery";
+import { isPathLost } from "@orpheum/sdk/failure-verdict";
 import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
 import { isTurnedAway } from "@orpheum/sdk/rtc-connect";
 import { noteStep } from "@orpheum/sdk/steps";
@@ -31,7 +32,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   deadEndReasonOf,
   deadEndReasonWith,
-  isTheNetworks,
   racedHeard,
   unknownDeadEnd,
 } from "./dead-end-reason.ts";
@@ -146,13 +146,13 @@ export interface GateParts {
    */
   readonly onDeadEnd?: (happened: string, cause: DeadEndCause) => void;
   /**
-   * Whether problem, which ended a reach in a dead end whose cause the page does not know, is the
-   * path's loss, which the page waits out: a channel or connection lost, or an offer that reached no
-   * server. The page then says it is waiting for the network and keeps trying on a new connection
-   * while it is open, with a bounded backoff, carrying on once a try gets through (§28; the owner's
-   * train, 2026-11-13). A refusal is never one. Absent, every dead end is the end.
+   * Whether a reach that ended in a dead end whose cause the page does not know, and whose failure
+   * is the path's loss (the sdk's isPathLost, D805), is waited out: the page then says it is waiting
+   * for the network and keeps trying on a new connection while it is open, with a bounded backoff,
+   * carrying on once a try gets through (§28; the owner's train, 2026-11-13). Absent, every dead end
+   * is the end.
    */
-  readonly isPathLost?: (problem: unknown) => boolean;
+  readonly shouldWaitOutPathLoss?: boolean;
   /**
    * How the core is reached (reachCore): above all whether the page needs its WebRTC connection while
    * hidden as when shown, its tries paced otherwise (D482), the client's word once it runs
@@ -343,12 +343,12 @@ async function reach(
  * no network's (the owner, 2026-12-21); undefined where it is, or a cause is known.
  */
 function failedElsewhere(cause: DeadEndCause, problem: unknown): "failed" | undefined {
-  return cause === "unknown" && !isTheNetworks(problem) ? "failed" : undefined;
+  return cause === "unknown" && !isPathLost(problem) ? "failed" : undefined;
 }
 
 /**
  * How a dead end with problem ends: in the path's loss, which the page waits out, where its cause is
- * unknown and the parts say problem is one (GateParts.isPathLost); else in a failure the network is
+ * unknown, problem is one and the parts wait it out (GateParts.shouldWaitOutPathLoss); else in a failure the network is
  * not to blame for, where it is one (failedElsewhere); else in the dead end. A cause the page knows
  * is said as it is: waiting would not change it.
  */
@@ -357,7 +357,7 @@ function deadEndOrLost(
   cause: DeadEndCause,
   problem: unknown,
 ): "deadEnd" | "failed" | "pathLost" {
-  if (cause === "unknown" && parts.isPathLost?.(problem) === true) {
+  if (cause === "unknown" && parts.shouldWaitOutPathLoss === true && isPathLost(problem)) {
     return "pathLost";
   }
   return failedElsewhere(cause, problem) ?? "deadEnd";

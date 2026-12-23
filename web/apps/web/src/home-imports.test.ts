@@ -663,15 +663,21 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // page's end of the cast in full screen's place, asked first (cast-end-button.tsx, its struck Cast
 // icon in player-icons.tsx and its words, D803), which the player's row and the remote pad take as
 // a slot. No dependency came with it. Meant: a cast ends from where full screen stands.
+// Then, 2026-12-23, the loader 136 to 137 kB, the entry 323 to 324 and a page that plays 736 to 737,
+// each by under 1 kB at its edge: the one verdict on a failure (the sdk's failure-verdict.ts, D805),
+// which the sdk's PathKeeper, play reports and WebRTC reopening and the page's problem words, waits
+// and blame all read, less the four readings it replaces (dead-end-reason.ts's list,
+// client-origin-run.ts's and reopen.ts's own). No dependency came with it. Meant: no two parts of the
+// page read one failure two ways.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
-  "apps/web/src/loader-main.tsx": 136,
+  "apps/web/src/loader-main.tsx": 137,
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 323,
+  "apps/web/src/client-main.tsx": 324,
   /** Every other page that plays nothing. */
   other: 396,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 736,
+  playing: 737,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

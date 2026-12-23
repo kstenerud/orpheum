@@ -42738,3 +42738,43 @@ the lead's proposal that the TV end the old cast itself as it takes the new one:
 - 3: internal/core/together/cast_end_test.go ("TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds")
 
 **Status:** decided; **built** (2026-12-23).
+
+## D805 — One verdict on a failure says whether the path is lost, for every caller, amending D779 §1, §3 and D551 §3
+
+**Decided by the owner** (2026-12-23), told that the web client's several tests of whether a
+failure is the network's or the path's loss disagree on one error (audit-2026-12-21 item 11): unify
+them "into a coherent reasoning system which takes into account all important factors, so that
+nothing can ever disagree."
+
+1. **One classifier, the SDK's `verdictOf` (`failure-verdict.ts`), reads any failure into one
+   verdict of a closed set**: `lost` (the path's loss, `by` one of `unreached`: fetch's own failure
+   or a network error; `unanswered`: a WebRTC request silent or its channel closed, or an answer's body cut off; `unconnected`:
+   no WebRTC connection, an offer that reached nothing, tries ended hidden or given up; `timeout`: a
+   timeout or a discovery unanswered), `refused` (a `Refusal`: an API problem, a direct path's or
+   a key's refusal, a client or hand-off refused, none found, too many; with its status where it
+   has one), `notItsOwn` (`NotTheServersOwn`: an answer whose key or signature does not hold),
+   `aborted` (the page's own abort) and `other` (anything else, a bug among them).
+2. **Its rules:** a failure's own known kind wins over its cause; one of no known kind takes its
+   cause's verdict, and with none is `other`. An AggregateError is `lost` only when every
+   alternative is, by the first's `by`; else it takes its most telling alternative that is not lost:
+   refused, then not its own, then other, then aborted. The SDK's lost kinds are known by their
+   names, so a failure the loader's own copy of the SDK made reads the same.
+3. **Every caller derives its yes or no from the verdict and from nothing else**: `PathKeeper` moves
+   to another path on `lost` by `unreached` alone (a WebRTC loss is its transport's to replace);
+   `askWhileUnanswered` asks again on `lost` by `unanswered`; a play report passes on `lost`
+   (`mayPass`, which also passes its listed codes); a page says the server was not reached on `lost`
+   (`problemText`); a reach whose cause is unknown blames the network, or at the loader is waited
+   out, only on `lost` (`isPathLost`). `isNetworkFailure`, `isTheNetworks`, `isLoaderPathLost` and
+   `isUnanswered`'s own list are gone (rule 11).
+4. **Amends D779 §1**: an AggregateError is the network's only when every alternative is lost, not
+   when any is; one alternative failed for another reason clears the network. **Amends D779 §3 and
+   D551 §3**: the loader waits out a lost path, never a failure of no known kind, which now ends as
+   "Something went wrong" (D779 §2) where before it was waited out as any non-refusal was;
+   `DiscoveryUnanswered` is still waited out, now as `lost` by `timeout`.
+
+**Proven by:**
+- 1, 2: web/packages/sdk/src/failure-verdict.test.ts ("reads each kind of failure one way, whoever asks", "knows each of the sdk's lost kinds by the name its class gives it")
+- 3: web/packages/sdk/src/path-keeper.test.ts, web/packages/sdk/src/playback-report.test.ts ("Every way the one verdict reads as the path's loss passes"), web/apps/web/src/problem.test.ts ("tells every failure the one verdict reads as the path's loss as the server not reached (D805)")
+- 4: web/apps/web/src/dead-end-reason.test.ts ("whether the network is to blame for a reach that failed"), web/apps/web/src/loader-path-lost.test.tsx ("waits out no refusal: the client's, a hand-off's, or a page no worker controls")
+
+**Status:** decided; not built.
