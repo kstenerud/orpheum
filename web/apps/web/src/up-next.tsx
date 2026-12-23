@@ -43,6 +43,7 @@ import { useVideoStanding, type StandingTaken, type VideoStanding } from "./vide
 import { useFocusAsItShows, useTellsOffered, type OfferPlace } from "./offer-place.ts";
 import type { MediaSegment } from "./segments-skip.ts";
 import type { FilmParts } from "./film-parts.ts";
+import type { OfferPiece } from "./convenience-area.tsx";
 
 // The card and its count are up-next-card.tsx's, which a castee's Up next draws too (castee-up-next.tsx).
 
@@ -349,23 +350,49 @@ export function ControlsUnderTheFilm(props: FilmParts): JSX.Element | null {
  */
 export function PlayersOffers(props: FilmParts & OfferPlace): JSX.Element {
   const offered = use(UpNextContext);
-  const segments = use(SegmentsContext);
   const { next } = useSequenceMoves(offered);
+  return (
+    <SkipOrUpNext
+      {...props}
+      isSkipHere={offered?.receiving === undefined}
+      isCreditsLeftToUpNext={next !== undefined}
+      upNext={UpNextOver}
+    />
+  );
+}
+
+/**
+ * The offers over a film, one at a time: Skip intro, recap, preview or credits from the file's
+ * segments (SegmentsContext) where isSkipHere, while one of those plays (SkipOffer), its press seeking
+ * the video past it; and upNext, which takes the place of Skip credits where isCreditsLeftToUpNext,
+ * and of any skip while it shows. The overlay is told an offer shows while either does. The Play
+ * page's (PlayersOffers) and a Watch Together guest's (GuestsOffers), whose seek the group follows.
+ */
+export function SkipOrUpNext(
+  props: FilmParts &
+    OfferPlace & {
+      readonly isSkipHere: boolean;
+      /** Whether Up next takes Skip credits' place: an episode plays next. */
+      readonly isCreditsLeftToUpNext: boolean;
+      readonly upNext: OfferPiece;
+    },
+): JSX.Element {
+  const segments = use(SegmentsContext);
   const [isSkipOffered, setIsSkipOffered] = useState(false);
   const [isNextOffered, setIsNextOffered] = useState(false);
   useTellsOffered(isSkipOffered || isNextOffered, props.onOffered);
-  const isSkipHere = offered?.receiving === undefined && !isNextOffered;
+  const { isSkipHere, isCreditsLeftToUpNext, upNext: UpNextPiece, ...film } = props;
   return (
     <>
-      {isSkipHere ? (
+      {isSkipHere && !isNextOffered ? (
         <SkipOffer
           videoRef={props.videoRef}
           segments={segments}
-          isCreditsLeftToUpNext={next !== undefined}
+          isCreditsLeftToUpNext={isCreditsLeftToUpNext}
           onOffered={setIsSkipOffered}
         />
       ) : null}
-      <UpNextOver {...props} onOffered={setIsNextOffered} />
+      <UpNextPiece {...film} onOffered={setIsNextOffered} />
     </>
   );
 }

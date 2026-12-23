@@ -5,7 +5,7 @@ import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abilities";
 import { followGroup } from "@orpheum/sdk/together-follow-group";
 import { playedMutedEvent, soundOnAtTap } from "@orpheum/sdk/together-sound";
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
 import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
 import { useDiagnosisNotes } from "./together-diagnosis.ts";
@@ -26,6 +26,25 @@ export interface MutedFilm {
 }
 
 /**
+ * The rights the follower leads by, as the roster says them now: a signed-in guest's change as they
+ * watch, the host giving or taking them (D752 §7), and a seek just given would else be undone.
+ */
+function useLeadRights(connection: TogetherConnection): {
+  readonly canPlayPause: boolean;
+  readonly canSeek: boolean;
+} {
+  const canPlayPause = useSyncExternalStore(
+    connection.subscribe,
+    () => connection.snapshot().rights.canPlayPause,
+  );
+  const canSeek = useSyncExternalStore(
+    connection.subscribe,
+    () => connection.snapshot().rights.canSeek,
+  );
+  return { canPlayPause, canSeek };
+}
+
+/**
  * Makes the video follow the group while it plays fileId, waiting at aheadStartPositionMs where its start
  * began ahead of the playing group (D628 §4), and says when it plays
  * muted: a browser refuses a film's sound that no recent tap started, and a guest's starts
@@ -42,8 +61,7 @@ export function useFollowing(
   const { fileId, aheadStartPositionMs } = film;
   const { connection } = film.following;
   const [isMuted, setIsMuted] = useState(false);
-  // The rights the welcome gave, known by the time a film is on: a link's never change.
-  const { canPlayPause, canSeek } = connection.snapshot().rights;
+  const { canPlayPause, canSeek } = useLeadRights(connection);
   useDiagnosisNotes(videoRef, connection);
   useEffect(() => {
     const video = videoRef.current;

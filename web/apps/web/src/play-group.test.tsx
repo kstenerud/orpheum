@@ -459,7 +459,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     ]);
   });
 
-  it("offers a follower no skip, and no commercial skips itself under the host, but Up next shows from the credits (D246 §8, D139)", async () => {
+  it("offers a follower whose link gives seeking Skip intro, which seeks the group, no commercial skipping itself under the host, and Up next from the credits in Skip credits' place (the owner, 2026-12-23; D139)", async () => {
     window.localStorage.setItem(
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
@@ -485,22 +485,15 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       ...welcome,
       rights: { canPlayPause: true, canSeek: true, canNext: true },
     });
-    await server.say({
-      type: "group",
-      seq: 2,
-      group: {
-        state: "paused",
-        positionMs: 70_000,
-        rate: 1,
-        fileId: 5,
-        event: "paused",
-        byMemberId: 1,
-      },
-    });
+    const paused = { state: "paused", positionMs: 70_000, rate: 1, fileId: 5 };
+    const event = { event: "paused", byMemberId: 1 };
+    await server.say({ type: "group", seq: 2, group: { ...paused, ...event } });
     const video = mounted.container.querySelector("video");
     expect(video).not.toBe(null);
     if (video !== null) {
       Object.defineProperty(video, "duration", { configurable: true, get: () => 1200 });
+      // Loaded where it stands, as the skip waits for (segments.tsx).
+      Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
     }
     const standAt = async (positionSeconds: number): Promise<void> => {
       if (video !== null) {
@@ -509,7 +502,14 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       await fire(video, new Event("timeupdate"));
     };
     await standAt(70);
-    expect(mounted.container.textContent).not.toContain("Skip");
+    // Heard again loaded where it stands, the follower in step; pressed, Skip's seek is the group's.
+    await server.say({ type: "group", seq: 3, group: paused });
+    await click(buttonWithText(mounted.container, "Skip intro"));
+    expect(video?.currentTime).toBe(90);
+    await fire(video, new Event("seeking"));
+    const isSeek = (message: Record<string, unknown>) => message["command"] === "seek";
+    await settleUntil(() => server.heard.some(isSeek));
+    expect(server.heard.filter(isSeek)).toEqual([expect.objectContaining({ positionMs: 90_000 })]);
     await standAt(310);
     expect(video?.currentTime).toBe(310);
     await standAt(1150);

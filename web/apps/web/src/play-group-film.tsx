@@ -18,7 +18,6 @@ import "./together-viewer.css";
 import type { CannotKeepUp } from "@orpheum/sdk/together";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abilities";
-import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
 import type { PlayerSeen } from "@orpheum/player";
 import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,6 +53,10 @@ import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
 import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
 import { membershipHeaders } from "./together-storage.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
+import { creditsStartOf } from "@orpheum/sdk/up-next-lead";
+import { segmentsOf, SegmentsContext } from "./segments.tsx";
+import { SkipOrUpNext } from "./up-next.tsx";
+import type { OfferPlace } from "./offer-place.ts";
 import { CommandRightsContext } from "./video-target.ts";
 import type { PlaybackDecision } from "./watching.ts";
 import { monotonicMs, useToldCannotKeepUp } from "./use-together.ts";
@@ -128,22 +131,11 @@ export interface GroupFilmOf {
   readonly isOnAReceiver?: boolean | undefined;
 }
 
-/** One playback of the group's film, as its session attached it (GroupFilm), in the guest's page. */
-function GroupFilmPlays(
-  props: GroupFilmOf & {
-    readonly shown: GroupFilmShown;
-    readonly sound: GuestFilm["sound"];
-    readonly player: PlayerSeen;
-  },
-): JSX.Element {
-  const { connection } = props.following;
-  const { decision, start, moved } = props.shown;
-  const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
-  const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
-  const place = viewersStartPlace(start, decision.resumePositionMs);
-  const { aheadStartPositionMs } = place;
-  const { keptVideo, fileId, following, isVoiceWaiting, player, sound, isOnAReceiver } = props;
-  const film = useMemo<GuestFilm>(
+/** The guest's film, one object while its parts are the same (GuestFilmContext's value). */
+function useGuestFilmKept(parts: GuestFilm): GuestFilm {
+  const { isOnAReceiver, keptVideo, fileId, following, isVoiceWaiting } = parts;
+  const { decision, aheadStartPositionMs, headers, player, sound } = parts;
+  return useMemo<GuestFilm>(
     () => ({
       isOnAReceiver,
       keptVideo,
@@ -169,6 +161,38 @@ function GroupFilmPlays(
       sound,
     ],
   );
+}
+
+/** One playback of the group's film, as its session attached it (GroupFilm), in the guest's page. */
+function GroupFilmPlays(
+  props: GroupFilmOf & {
+    readonly shown: GroupFilmShown;
+    readonly sound: GuestFilm["sound"];
+    readonly player: PlayerSeen;
+  },
+): JSX.Element {
+  const { connection } = props.following;
+  const { decision, start, moved } = props.shown;
+  const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
+  const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
+  const place = viewersStartPlace(start, decision.resumePositionMs);
+  const { aheadStartPositionMs } = place;
+  // Its skips' and its Up next's (GuestsOffers); a commercial is skipped by the host's alone, which
+  // the guest's follows.
+  const segments = useMemo(() => segmentsOf(decision.segments), [decision.segments]);
+  const { keptVideo, fileId, following, isVoiceWaiting, player, sound, isOnAReceiver } = props;
+  const film = useGuestFilmKept({
+    isOnAReceiver,
+    keptVideo,
+    fileId,
+    following,
+    isVoiceWaiting,
+    decision,
+    aheadStartPositionMs,
+    headers,
+    player,
+    sound,
+  });
   return (
     <GuestFilmContext value={film}>
       <GuestsPage decision={decision} fileId={fileId} isOnAReceiver={isOnAReceiver === true}>
@@ -178,12 +202,14 @@ function GroupFilmPlays(
           headers={headers}
           creditsStartMs={creditsStartOf(decision.segments ?? [])}
         >
-          <FilmPlayer
-            decision={decision}
-            moved={moved}
-            ladderStartPositionMs={place.ladderStartPositionMs}
-            composition={composition}
-          />
+          <SegmentsContext value={segments}>
+            <FilmPlayer
+              decision={decision}
+              moved={moved}
+              ladderStartPositionMs={place.ladderStartPositionMs}
+              composition={composition}
+            />
+          </SegmentsContext>
         </GuestsCommands>
       </GuestsPage>
     </GuestFilmContext>
@@ -385,7 +411,7 @@ function ToldTheSession(
  * Over the guest's film: the video following the group, Tap for sound, and the Play page's own
  * overlay (OverTheFilm, D555 §8) on its side, full screen and on a computer, drawing only the
  * controls the guest's link gives (CommandRightsContext, D555 §10): play and pause, the steps and
- * the timeline's seeks where it may, ⏮ and ⏭ and Up next where it may put on the episode before or
+ * the timeline's seeks where it may, and the skips with them (GuestsOffers), ⏮ and ⏭ and Up next where it may put on the episode before or
  * after (D471 §2, §3), full screen and the sound always; where it gives no play and pause, under the
  * overlay's way up and coming and going with it, a line saying the host controls the film
  * (HostControlsLine, D774 §7). Upright, the same controls and the line lie under the picture
@@ -409,13 +435,34 @@ function FollowingGroup(props: FilmParts): JSX.Element {
       ) : null}
       <OverTheFilm
         {...props}
-        offer={GuestsUpNext}
+        offer={GuestsOffers}
         moves={moves}
         shouldOpenFullScreen={isTv}
         hasPressesOnTheFilm={!isTv && canPlayPause}
         note={hostControls}
       />
     </>
+  );
+}
+
+/**
+ * The guest's offers over the film, one at a time as the host's own (SkipOrUpNext): Skip intro,
+ * recap, preview or credits where their link gives seeking, whose press seeks the group as their
+ * timeline's does, the follower sending their seek (D471 §1: a guest is offered only what their
+ * rights allow), none on a cast's receiver, whose presses are Take back control's; and Up next where
+ * it puts on the episode after (GuestsUpNext), which takes Skip credits' place where it is offered.
+ */
+function GuestsOffers(props: FilmParts & OfferPlace): JSX.Element {
+  const { canSeek } = use(CommandRightsContext);
+  const { isOnAReceiver } = useGuestFilm();
+  const isUpNextOffered = useGuestsMoves()?.next !== undefined;
+  return (
+    <SkipOrUpNext
+      {...props}
+      isSkipHere={canSeek && isOnAReceiver !== true}
+      isCreditsLeftToUpNext={isUpNextOffered}
+      upNext={GuestsUpNext}
+    />
   );
 }
 
