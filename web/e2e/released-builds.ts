@@ -131,6 +131,23 @@ export function releasedProtocolVersion(tag: string): number {
   return protocolConstant(source, "ProtocolVersion");
 }
 
+/** The file whose link form is this source's, and the label only that form's derivation names. */
+const linkFile = "web/packages/sdk/src/link.ts";
+const linkFormLabel = "orpheum-link-v2";
+
+/**
+ * Whether tag's loader and client read the links this source's core makes: a release before D776
+ * reads none of them, the links made before having stopped working at its release (D776 §5).
+ */
+export function readsThisSourcesLinks(tag: string): boolean {
+  const git = (...words: string[]): string =>
+    execFileSync("git", ["-C", checkoutRoot, ...words], { encoding: "utf8" });
+  if (git("ls-tree", "--name-only", tag, "--", linkFile).trim() === "") {
+    return false;
+  }
+  return git("show", `${tag}:${linkFile}`).includes(linkFormLabel);
+}
+
 /** Whether this source's core speaks version: from its oldest to its newest (D675 §3). */
 export function isSpokenByThisCore(version: number): boolean {
   const source = readFileSync(path.join(checkoutRoot, protocolFile), "utf8");

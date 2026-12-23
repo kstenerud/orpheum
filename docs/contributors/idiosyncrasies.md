@@ -6379,6 +6379,19 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   `firefoxUserPrefs` `permissions.default.microphone: 1`, browser-wide; our
   `media.navigator.permission.disabled` does the same job.
 
+### Playwright's `or()` breaks on a text pattern with a flag
+
+- **Symptom:** `expect(page.getByText(/a/u).or(page.getByText(/b/u))).toBeVisible()` failed at
+  once with `SyntaxError: Invalid flags supplied to RegExp constructor 'u"'`: the selector Playwright
+  builds, `internal:text=/a/u >> internal:or="internal:text=/b/u"`, is read back with the quote
+  closing the nested selector taken as one of the pattern's flags.
+- **What we do:** text matched inside an `or()` is a string, matched as a substring
+  (`web/e2e/cross-release.spec.ts`, saysItIsTooOld).
+- **Evidence:** [measured] Playwright's Chromium and Firefox, 2026-12-23, every run. **[web]** No
+  report of this case found; [playwright#30499](https://github.com/microsoft/playwright/issues/30499)
+  is a sibling, a selector's fragment (` >> nth=3`) read as a pattern's flags (searched 2026-12-23).
+
+
 ### A media key pressed through Playwright reaches no page
 
 - **Symptom:** a browser-mode test's `userEvent.keyboard("{MediaTrackNext}")` changed nothing; a

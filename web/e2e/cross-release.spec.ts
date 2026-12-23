@@ -5,7 +5,10 @@
  * discovery and the client with each core, so a household's pair may be of two releases. For each
  * release ORPHEUM_CROSS_RELEASES names, this source's client runs under that release's loader, and
  * that release's client under this source's loader: a person invited as an admin registers and is
- * signed in through the discovery, the shell is drawn, and the Update page is reached. A page is never
+ * signed in through the discovery, the shell is drawn, and the Update page is reached. A release
+ * before D776 reads no link this source's core makes (D776 §5): its loader is seen to ask for the
+ * link a person was sent, and its client is signed in to by the owner's password instead, the
+ * session this source's loader keeps then found again at the Update page. A page is never
  * black (§1): a failure says what the page shows, the could-not-start page's words, or that it shows
  * nothing. v0.8.18's client under v0.8.17's loader drew a black page (the owner's production,
  * 2026-11-29). The browser tier's config runs it alone when ORPHEUM_CROSS_RELEASES is set, as a release
@@ -25,11 +28,13 @@ import {
 } from "./discovery-pages.ts";
 import {
   isSpokenByThisCore,
+  readsThisSourcesLinks,
   releasedClient,
   releasedProtocolVersion,
   releasedTags,
 } from "./released-builds.ts";
-import { startServer } from "./server.ts";
+import { openFilmsFromTheNavigation } from "./pages.ts";
+import { owner, startServer } from "./server.ts";
 
 /** One way to pair a release with this source: whose loader the discovery serves, whose client the core. */
 interface Pairing {
@@ -45,6 +50,11 @@ interface Pairing {
    * never black; no household's core serves another release's client, so this is all it owes.
    */
   readonly isRefusedByTheCore: (tag: string) => boolean;
+  /**
+   * Whose part of the pairing reads the invitation this source's core makes: none of a release
+   * before D776 does (D776 §5), so its loader, or its client, is reached some other way.
+   */
+  readonly releasedPart: "loader" | "client";
 }
 
 const pairings: readonly Pairing[] = [
@@ -54,6 +64,7 @@ const pairings: readonly Pairing[] = [
     loader: releasedClient,
     client: () => undefined,
     isRefusedByTheCore: () => false,
+    releasedPart: "loader",
   },
   {
     name: "old-client",
@@ -61,6 +72,7 @@ const pairings: readonly Pairing[] = [
     loader: () => undefined,
     client: releasedClient,
     isRefusedByTheCore: (tag) => !isSpokenByThisCore(releasedProtocolVersion(tag)),
+    releasedPart: "client",
   },
 ];
 
@@ -79,19 +91,32 @@ async function stepsTimedOut(): Promise<never> {
   });
 }
 
+/** How long a page after the steps may take to show words. */
+const wordsMs = 10_000;
+
 /**
  * Runs steps on page, and when one fails, or they take more than stepsTimeoutMs, says what the page
  * shows: the could-not-start page's words, or that it is black, showing nothing (D586 §1). After them
- * the page still shows words.
+ * the page shows words within wordsMs: a page between two, as a release's loader leaving for the
+ * site's page (`?households=&gone=`) is, shows none for a moment, and one that stays black fails.
  */
 async function neverBlack(page: Page, steps: () => Promise<void>): Promise<void> {
-  const shown = async (): Promise<string> =>
-    (
+  const shown = async (): Promise<string> => {
+    // What happened is folded on the could-not-start page: opened, its words are said too.
+    await page
+      .evaluate(() => {
+        for (const folded of document.querySelectorAll("details")) {
+          folded.open = true;
+        }
+      })
+      .catch(() => undefined);
+    return (
       await page
         .locator("body")
         .innerText({ timeout: 5_000 })
         .catch(() => "")
     ).trim();
+  };
   try {
     await Promise.race([steps(), stepsTimedOut()]);
   } catch (error) {
@@ -99,7 +124,9 @@ async function neverBlack(page: Page, steps: () => Promise<void>): Promise<void>
     const what = words === "" ? "the page is black: it shows nothing" : `the page shows:\n${words}`;
     throw new Error(`${what}\n\n${String(error)}`, { cause: error });
   }
-  expect(await shown(), "the page is black: it shows nothing").not.toBe("");
+  await expect
+    .poll(shown, { message: "the page is black: it shows nothing", timeout: wordsMs })
+    .not.toBe("");
 }
 
 /**
@@ -114,10 +141,43 @@ async function pressesConnectIfAsked(page: Page): Promise<void> {
   }
 }
 
-/** Registers name, opens Films, and loads the Update page by its address. */
-async function reachesUpdate(page: Page, name: string, link: string): Promise<void> {
-  // Signed in once registered; the shell's Films is pressed.
-  await registerAndOpenFilms(page, name);
+/** How a test's person comes in: a step that ends with the shell's Films opened. */
+type Entry = (page: Page) => Promise<void>;
+
+/**
+ * The invitation's own way in, registering as name, where the part the page is opened under reads
+ * the link; otherwise the owner's sign-in by password at the page that asks it: a release's client
+ * before D776, run by this source's loader, reads no link of this source's core (D776 §5).
+ */
+function entryOf(pairing: Pairing, tag: string, name: string): Entry {
+  return pairing.releasedPart === "client" && !readsThisSourcesLinks(tag)
+    ? signsInAsTheOwner
+    : async (page) => {
+        await registerAndOpenFilms(page, name);
+      };
+}
+
+/** Signs in as the owner by name and password where the page asks it, and opens the films. */
+async function signsInAsTheOwner(page: Page): Promise<void> {
+  await page.getByLabel("Username").fill(owner.name);
+  await page.getByLabel("Password", { exact: true }).fill(owner.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await openFilmsFromTheNavigation(page);
+}
+
+/**
+ * Sees a release's loader before D776 opened on a link of this source's core ask for the link a
+ * person was sent, as it does for any link it does not read: never black, and saying what to do
+ * (D776 §5; D586 §1).
+ */
+async function asksForTheLinkSent(page: Page): Promise<void> {
+  await expect(page.getByText(/the link you were sent/u)).toBeVisible({ timeout: 30_000 });
+}
+
+/** Comes in by entry, then loads the Update page by its address. */
+async function reachesUpdate(page: Page, entry: Entry, link: string): Promise<void> {
+  // Signed in; the shell's Films is pressed.
+  await entry(page);
   // Loaded again at the Update page's address: the loader finds the core by the session it keeps.
   await page.goto(`${new URL(link).origin}/update`);
   await expect(page.getByRole("heading", { name: "How to update" })).toBeVisible({
@@ -127,18 +187,47 @@ async function reachesUpdate(page: Page, name: string, link: string): Promise<vo
 }
 
 /**
- * Registers name as far as the page lets it, and sees the page say it and the server cannot
- * work together and how to get the server's own, with a button to press (the owner, 2026-12-13: the refusal is this pairing's pass where
- * the release's protocol version is one the core no longer speaks).
+ * Comes in by entry as far as the page lets it, and sees the page say it and the server cannot
+ * work together and how to get the server's own, with a button to press (the owner, 2026-12-13: the
+ * refusal is this pairing's pass where the release's protocol version is one the core no longer
+ * speaks). Or, where the release's client fails on an answer of the core's API before it is refused,
+ * its could-not-start page saying the releases differ, with Reload, which gets the server's own (the
+ * owner, 2026-12-23: GET /me without the data caps v0.8.44's client reads).
  */
-async function saysItIsTooOld(page: Page, name: string): Promise<void> {
+async function saysItIsTooOld(page: Page, entry: Entry): Promise<void> {
   // The refusal may stand over the shell before Films can be pressed: the steps' own end is not awaited.
-  void registerAndOpenFilms(page, name).catch(() => undefined);
+  void entry(page).catch(() => undefined);
   // A release's own wording of the refusal differs; each ends on the way out, which is what is owed.
-  await expect(page.getByText(/to get the server's own/u)).toBeVisible({
-    timeout: 50_000,
-  });
-  await expect(page.getByRole("button", { name: "OK" })).toBeVisible();
+  // Strings, not /u patterns: a pattern's u flag breaks a locator's or() (idiosyncrasies.md).
+  const refused = page.getByText("to get the server's own");
+  const notStarted = page.getByText("are of different releases");
+  await expect(refused.or(notStarted)).toBeVisible({ timeout: 50_000 });
+  const button = (await refused.isVisible()) ? "OK" : "Reload";
+  await expect(page.getByRole("button", { name: button })).toBeVisible();
+}
+
+/**
+ * The steps on a page opened on link: a release's loader before D776 asks for the link sent;
+ * otherwise Connect is pressed where asked, and the person comes in and reaches the Update page, or
+ * is told the release's client is too old for the core.
+ */
+async function stepsOf(
+  page: Page,
+  { pairing, tag }: { readonly pairing: Pairing; readonly tag: string },
+  link: string,
+): Promise<void> {
+  await page.goto(link);
+  if (pairing.releasedPart === "loader" && !readsThisSourcesLinks(tag)) {
+    await asksForTheLinkSent(page);
+    return;
+  }
+  if (pairing.loader(tag) !== undefined) {
+    await pressesConnectIfAsked(page);
+  }
+  const entry = entryOf(pairing, tag, `admin-${test.info().project.name}`);
+  await (pairing.isRefusedByTheCore(tag)
+    ? saysItIsTooOld(page, entry)
+    : reachesUpdate(page, entry, link));
 }
 
 for (const tag of releasedTags()) {
@@ -162,13 +251,7 @@ for (const tag of releasedTags()) {
         await connectAndClaim(api, token, discovery.address);
         const link = await invitationThrough(api, token, discovery);
         await neverBlack(page, async () => {
-          await page.goto(link);
-          if (pairing.loader(tag) !== undefined) {
-            await pressesConnectIfAsked(page);
-          }
-          await (pairing.isRefusedByTheCore(tag)
-            ? saysItIsTooOld(page, `admin-${project}`)
-            : reachesUpdate(page, `admin-${project}`, link));
+          await stepsOf(page, { pairing, tag }, link);
         });
       } finally {
         await api.dispose();
