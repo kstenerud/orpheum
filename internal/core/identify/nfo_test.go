@@ -115,6 +115,19 @@ func TestParseNFO_RefusesWhatIsNotOne(t *testing.T) {
 	}
 }
 
+// A runtime too long to hold in milliseconds is none, not one wrapped negative.
+func TestParseNFO_ARuntimeTooLongToHoldIsNone(t *testing.T) {
+	t.Parallel()
+	nfo, err := ParseNFO([]byte(`<movie><runtime>153722867280913</runtime></movie>`))
+	if err != nil || nfo.RuntimeMs != 0 {
+		t.Errorf("a runtime of 153722867280913 minutes read as %d ms, %v; want 0", nfo.RuntimeMs, err)
+	}
+	if nfo, err = ParseNFO([]byte(`<movie><runtime>153722867280912</runtime></movie>`)); err != nil ||
+		nfo.RuntimeMs != 153722867280912*60_000 {
+		t.Errorf("the longest runtime that holds read as %d ms, %v", nfo.RuntimeMs, err)
+	}
+}
+
 func TestYearOfDate_ReadsTheYearOfAnISODateOrZero(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

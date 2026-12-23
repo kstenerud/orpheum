@@ -152,10 +152,14 @@ func YearOfDate(date string) int {
 	return parseNonNegativeInt(strings.SplitN(strings.TrimSpace(date), "-", 2)[0])
 }
 
-// runtimeMsOf reads Kodi's runtime, in minutes.
+// runtimeMsOf reads Kodi's runtime, in minutes; one too long to hold in milliseconds is none, as
+// one that is no number is, never a length wrapped negative.
 func runtimeMsOf(text string) int64 {
-	minutes := parseNonNegativeInt(strings.TrimSuffix(strings.TrimSpace(text), " min"))
-	return int64(minutes) * 60_000
+	minutes := int64(parseNonNegativeInt(strings.TrimSuffix(strings.TrimSpace(text), " min")))
+	if minutes > math.MaxInt64/60_000 {
+		return 0
+	}
+	return minutes * 60_000
 }
 
 func providerIDsOf(document nfoDocument) map[string]string {
