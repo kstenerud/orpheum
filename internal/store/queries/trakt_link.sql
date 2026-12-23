@@ -207,3 +207,13 @@ SELECT CAST(source.provider AS TEXT) AS provider, CAST(source.provider_id AS TEX
 FROM item_source_id AS source
 WHERE source.item_id = sqlc.arg(work_id) AND source.provider IN ('tmdb', 'imdb', 'tvdb')
 ORDER BY 1, 2;
+
+-- name: ListTraktLinkTokens :many
+-- Every link's tokens, sealed: what a rotation of secret.key re-seals.
+SELECT user_id, access_token, refresh_token FROM trakt_link ORDER BY user_id;
+
+-- name: SetTraktLinkTokens :exec
+-- A link's tokens re-sealed under a new secret.key, and nothing else of it changed.
+UPDATE trakt_link SET access_token = sqlc.arg(access_token), refresh_token = sqlc.arg(refresh_token)
+WHERE user_id = sqlc.arg(user_id)
+  AND (access_token IS NOT sqlc.arg(access_token) OR refresh_token IS NOT sqlc.arg(refresh_token));

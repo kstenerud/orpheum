@@ -35,6 +35,15 @@
 //   - A provider's token for one person (Trakt's, D610) is sealed and opened as a Value
 //     (SealBoundValue, OpenBoundValue), so it is plain text only here and in its provider's client.
 //     Enforced by TestStore_ABoundValueOpensAsAValueThatNeverPrints and the forbidigo reveal rule.
+//   - A rotation of secret.key stopped at any point leaves every value opening under the key the
+//     next start loads: all under the old key until its one transaction commits, all under the new
+//     one after. The new key is kept as secret-pending.key before the transaction, secret.key is
+//     replaced only after it, and the next load settles a stopped rotation by whether the database
+//     holds any value under the pending key. Enforced by
+//     TestRotation_StoppedAnywhereLeavesEveryValueOpenUnderOneKey and
+//     TestRotation_AFailedTransactionKeepsTheOldKey.
+//   - Every table that keeps bound values is re-sealed by a rotation, through its BoundTable, which
+//     cmd/orpheum's sealedKeyFile lists. Enforced by review alone: no test finds a table missing.
 //
 // # Read before changing
 //
@@ -52,6 +61,8 @@
 //     is copied there in the same batch, and checked to work there.
 //   - key.go: the key and secret.key's format (the file lives in the instance's persistent directory, D198, D242).
 //   - store.go: the registry of secrets, seal and open, and the "needs re-entering" state after a
-//     restore without the key. Key rotation (orpheum secrets rotate) is not built yet.
+//     restore without the key.
 //   - bound.go: values sealed for a row of another table, which that table keeps.
+//   - rotate.go: loading secret.key and rotating it (orpheum secrets rotate), and settling a
+//     rotation stopped part way.
 package secrets

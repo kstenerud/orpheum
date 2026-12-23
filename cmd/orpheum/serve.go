@@ -28,6 +28,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/ownrelay"
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/portmap"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -338,12 +339,12 @@ func tellTheUpdatePage(dependencies *api.Dependencies, server ServerConfig) {
 
 // loadKeyAndSalt loads the secret key and the key salt, each made at the first start: the one seals
 // the secrets (D194 §4), the other salts each person's version-2 key (D527 §2.2).
-func loadKeyAndSalt(directories *instancedir.Directories, logger *slog.Logger) (secrets.Key, []byte, error) {
-	secretKey, err := loadOrCreateSecretKey(directories, logger)
+func loadKeyAndSalt(ctx context.Context, opened openedServices, logger *slog.Logger) (secrets.Key, []byte, error) {
+	secretKey, err := loadOrCreateSecretKey(ctx, sealedKeyFile(opened.directories, opened.database), logger)
 	if err != nil {
 		return secretKey, nil, err
 	}
-	keySalt, err := identity.LoadOrMakeKeySalt(directories, rand.Reader)
+	keySalt, err := identity.LoadOrMakeKeySalt(opened.directories, rand.Reader)
 	return secretKey, keySalt, err
 }
 
@@ -363,7 +364,7 @@ func wireCore(
 		return opened, api.Dependencies{}, err
 	}
 	var secretKey secrets.Key
-	if secretKey, opened.keySalt, err = loadKeyAndSalt(opened.directories, logger); err != nil {
+	if secretKey, opened.keySalt, err = loadKeyAndSalt(ctx, opened, logger); err != nil {
 		return opened, api.Dependencies{}, err
 	}
 	if diagnosticsErr := mountDiagnostics(
@@ -634,25 +635,32 @@ func ensureSetupCode(
 	return nil
 }
 
-// loadOrCreateSecretKey reads secret.key, or writes a new one on first start. A key replaced or
-// lost leaves every sealed secret "needs re-entering" and nothing else lost (D194 §4).
-func loadOrCreateSecretKey(directories *instancedir.Directories, logger *slog.Logger) (secrets.Key, error) {
-	contents, err := directories.ReadPersistentFile(secrets.KeyFileName)
-	if err == nil {
-		return secrets.ParseKeyFile(contents)
+// sealedKeyFile is secret.key with every table that keeps values sealed under it, which a rotation
+// re-seals and the settling of one stopped part way reads.
+func sealedKeyFile(directories *instancedir.Directories, database *store.Database) secrets.KeyFile {
+	return secrets.KeyFile{
+		Files: directories, Database: database,
+		Tables: []secrets.BoundTable{auth.SealedLinks{}, trakt.SealedTokens{}},
 	}
-	if !errors.Is(err, instancedir.ErrNotFound) {
-		return secrets.Key{}, err
+}
+
+// loadOrCreateSecretKey reads secret.key, after settling a rotation stopped part way, or writes a
+// new one on first start. A key replaced or lost leaves every sealed secret "needs re-entering" and
+// nothing else lost (D194 §4).
+func loadOrCreateSecretKey(ctx context.Context, keyFile secrets.KeyFile, logger *slog.Logger) (secrets.Key, error) {
+	key, isFound, err := keyFile.Load(ctx)
+	if err != nil || isFound {
+		return key, err
 	}
-	key, err := secrets.GenerateKey(rand.Reader)
+	key, err = secrets.GenerateKey(rand.Reader)
 	if err != nil {
 		return secrets.Key{}, err
 	}
-	err = directories.WritePersistentFile(secrets.KeyFileName, key.EncodeKeyFile())
+	err = keyFile.Files.WritePersistentFile(secrets.KeyFileName, key.EncodeKeyFile())
 	if err != nil {
 		return secrets.Key{}, err
 	}
-	logger.Info("wrote a new secret.key; back it up with `orpheum backup --include-key` to move machines",
+	logger.InfoContext(ctx, "wrote a new secret.key; back it up with `orpheum backup --include-key` to move machines",
 		slogx.EventKey, "secretKeyWritten")
 	return key, nil
 }

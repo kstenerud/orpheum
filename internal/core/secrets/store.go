@@ -11,12 +11,9 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"golang.org/x/crypto/chacha20poly1305"
-
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
-	"github.com/kstenerud/orpheum/internal/platform/randbytes"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -160,15 +157,10 @@ func (secrets *Store) Set(ctx context.Context, name Name, value Value, setByUser
 	if value.IsZero() {
 		return fmt.Errorf("set %s: an empty secret; clear it instead", name)
 	}
-	nonce, err := randbytes.Read(secrets.random, chacha20poly1305.NonceSizeX)
-	if err != nil {
-		return fmt.Errorf("set %s: make a nonce: %w", name, err)
-	}
-	cipher, err := chacha20poly1305.NewX(secrets.key.material[:])
+	nonce, sealed, err := secrets.key.seal(secrets.random, []byte(value.Reveal()), associatedData(name))
 	if err != nil {
 		return fmt.Errorf("set %s: %w", name, err)
 	}
-	sealed := cipher.Seal(nil, nonce, []byte(value.Reveal()), associatedData(name))
 	var lastChars *string
 	if definition.ShowsLastChars {
 		lastCharsShown, readErr := secrets.settings.Int(ctx, settings.SecretLastCharsShown)
@@ -214,11 +206,7 @@ func (secrets *Store) Open(ctx context.Context, name Name) (Value, error) {
 	if row.KeyID != secrets.key.ID() {
 		return Value{}, fmt.Errorf("%s: %w", name, ErrNeedsReentry)
 	}
-	cipher, err := chacha20poly1305.NewX(secrets.key.material[:])
-	if err != nil {
-		return Value{}, fmt.Errorf("open %s: %w", name, err)
-	}
-	plain, err := cipher.Open(nil, row.Nonce, row.Ciphertext, associatedData(name))
+	plain, err := secrets.key.open(row.Nonce, row.Ciphertext, associatedData(name))
 	if err != nil {
 		// The key matches but the row does not: it was copied from another row or altered.
 		return Value{}, fmt.Errorf("%s: %w (the sealed value does not belong to this row)", name, ErrNeedsReentry)

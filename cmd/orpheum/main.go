@@ -99,6 +99,7 @@ func plannedSubcommands() []subcommand {
 			name: "start-over", summary: "set the database aside, with the server stopped, so it starts with an " +
 				"empty one; the instance's identity and claim stay", implementation: commandStartOver,
 		},
+		{name: "secrets", summary: "rotate the secrets' key, with the server stopped", implementation: commandSecrets},
 		{name: "doctor", summary: "report what is wrong and how to fix it", implementation: commandDoctor},
 		{
 			name: "bugreport", summary: "print a problem report, safe to share or unsafe, for a core that does " +

@@ -41,3 +41,11 @@ WHERE scope = sqlc.arg(scope) AND user_id IS sqlc.arg(user_id) AND name = sqlc.a
 -- name: ClearSecretsSetByRemovedUser :exec
 -- The keys a removed person entered stay, the server's; who entered them is forgotten (D305).
 UPDATE secret SET set_by_user_id = NULL WHERE set_by_user_id = sqlc.arg(user_id);
+
+-- name: ListSealedSecretsUnderKey :many
+-- Every row sealed under one key, whole: what a rotation of secret.key re-seals, and what tells an
+-- interrupted one whether it committed.
+SELECT scope, user_id, name, key_id, nonce, ciphertext, last_chars, set_by_user_id, set_at_ms
+FROM secret
+WHERE key_id = sqlc.arg(key_id)
+ORDER BY scope, user_id, name;

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Command orpheum is the Orpheum media server: one binary whose subcommand chooses the role
-// (core, node, relay) or the operation (migrate, backup, restore, doctor, bugreport, setup-code, reset-admin,
-// openapi, version, and dev in dev builds). The core and each node are services of their own, `orpheum core` and
-// `orpheum node`, which the runtime starts and restarts (D233 §2, D235 §4); the core starts no node.
-// `orpheum start` is the core of a deployment installed from one compose file, which writes the
-// deployment from its flags the first time (D447).
+// (core, node, relay) or the operation (migrate, backup, restore, secrets rotate, doctor, bugreport,
+// setup-code, reset-admin, openapi, version, and dev in dev builds). The core and each node are
+// services of their own, `orpheum core` and `orpheum node`, which the runtime starts and restarts
+// (D233 §2, D235 §4); the core starts no node. `orpheum start` is the core of a deployment
+// installed from one compose file, which writes the deployment from its flags the first time (D447).
 //
 // This is the composition root. It is the only package that reads argv, the environment or the
 // process's standard streams, and the only one that exits; it builds the logger and the clock, opens
@@ -196,6 +196,7 @@
 //     the keys of its kind, each with a starting value or none (D200, D201). configfill.go: running a missing key
 //     on its starting value (D202). serve.go: orpheum core, which seeds the settings at start.
 //     operations.go: default-config, migrate, backup, restore, setup-code and openapi.
+//     secrets.go: secrets rotate, with the server stopped.
 //     reset_admin.go: reset-admin, the operator's way back in (D294), terminal_linux.go its
 //     password read without echo.
 //     deployment.go: write-deployment and install-script; start.go: start, the first start (D447).

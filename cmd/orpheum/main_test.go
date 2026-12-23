@@ -67,6 +67,8 @@ var ownFailures = map[string]string{
 	"discovery": "--config is required",
 	// bugreport's form word comes first, and its usage names the instance it needs too.
 	"bugreport": "Usage: orpheum bugreport safe|unsafe --instance <directory>",
+	// secrets' job word comes first too, and its usage names the instance it needs.
+	"secrets": rotateUsage,
 	// start's instance is its deployment's, at a fixed path the compose file mounts.
 	"start": "the deployment's directory is not there",
 }

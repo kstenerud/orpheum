@@ -76,3 +76,25 @@ func keyID(material [chacha20poly1305.KeySize]byte) int64 {
 	digest := sha256.Sum256(append([]byte("orpheum secret key id\x00"), material[:]...))
 	return int64(binary.BigEndian.Uint64(digest[:8]) >> 1)
 }
+
+// seal seals plain under the key with a new nonce, bound to associated.
+func (key Key) seal(random io.Reader, plain, associated []byte) (nonce, sealed []byte, err error) {
+	nonce, err = randbytes.Read(random, chacha20poly1305.NonceSizeX)
+	if err != nil {
+		return nil, nil, fmt.Errorf("make a nonce: %w", err)
+	}
+	cipher, err := chacha20poly1305.NewX(key.material[:])
+	if err != nil {
+		return nil, nil, fmt.Errorf("make the cipher: %w", err)
+	}
+	return nonce, cipher.Seal(nil, nonce, plain, associated), nil
+}
+
+// open opens what seal sealed under the key with the same associated data.
+func (key Key) open(nonce, sealed, associated []byte) ([]byte, error) {
+	cipher, err := chacha20poly1305.NewX(key.material[:])
+	if err != nil {
+		return nil, fmt.Errorf("make the cipher: %w", err)
+	}
+	return cipher.Open(nil, nonce, sealed, associated)
+}

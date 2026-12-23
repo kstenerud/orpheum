@@ -6,10 +6,9 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 
 	"golang.org/x/crypto/chacha20poly1305"
-
-	"github.com/kstenerud/orpheum/internal/platform/randbytes"
 )
 
 // A bound value is one sealed for a single row of another table rather than kept in the secret
@@ -27,37 +26,43 @@ var ErrBoundUnopened = errors.New("the sealed value does not open under this key
 // SealBound seals text for the row whose identity is given: the key's id, a nonce and the
 // ciphertext, in one value its row keeps.
 func (secrets *Store) SealBound(identity, text string) ([]byte, error) {
-	nonce, err := randbytes.Read(secrets.random, chacha20poly1305.NonceSizeX)
-	if err != nil {
-		return nil, fmt.Errorf("seal a bound value: make a nonce: %w", err)
-	}
-	cipher, err := chacha20poly1305.NewX(secrets.key.material[:])
-	if err != nil {
-		return nil, fmt.Errorf("seal a bound value: %w", err)
-	}
-	sealed := binary.BigEndian.AppendUint64(nil, uint64(secrets.key.ID())) //nolint:gosec // the id's bits, kept whole
-	sealed = append(sealed, nonce...)
-	return cipher.Seal(sealed, nonce, []byte(text), boundAssociatedData(identity)), nil
+	return secrets.key.sealBound(secrets.random, identity, []byte(text))
 }
 
 // OpenBound opens a value SealBound sealed for the same identity; ErrBoundUnopened otherwise.
 func (secrets *Store) OpenBound(identity string, sealed []byte) (string, error) {
+	plain, err := secrets.key.openBound(identity, sealed)
+	return string(plain), err
+}
+
+// sealBound seals plain under the key for the row whose identity is given, as SealBound does.
+func (key Key) sealBound(random io.Reader, identity string, plain []byte) ([]byte, error) {
+	nonce, sealed, err := key.seal(random, plain, boundAssociatedData(identity))
+	if err != nil {
+		return nil, fmt.Errorf("seal a bound value: %w", err)
+	}
+	head := binary.BigEndian.AppendUint64(nil, uint64(key.ID())) //nolint:gosec // the id's bits, kept whole
+	return append(append(head, nonce...), sealed...), nil
+}
+
+// openBound opens a value sealBound sealed under the key for the same identity; ErrBoundUnopened
+// otherwise.
+func (key Key) openBound(identity string, sealed []byte) ([]byte, error) {
+	if !key.sealedBound(sealed) {
+		return nil, ErrBoundUnopened
+	}
 	head := boundKeyIDSize + chacha20poly1305.NonceSizeX
-	if len(sealed) < head {
-		return "", ErrBoundUnopened
-	}
-	if int64(binary.BigEndian.Uint64(sealed)) != secrets.key.ID() { //nolint:gosec // the id's bits, kept whole
-		return "", ErrBoundUnopened
-	}
-	cipher, err := chacha20poly1305.NewX(secrets.key.material[:])
+	plain, err := key.open(sealed[boundKeyIDSize:head], sealed[head:], boundAssociatedData(identity))
 	if err != nil {
-		return "", fmt.Errorf("open a bound value: %w", err)
+		return nil, ErrBoundUnopened
 	}
-	plain, err := cipher.Open(nil, sealed[boundKeyIDSize:head], sealed[head:], boundAssociatedData(identity))
-	if err != nil {
-		return "", ErrBoundUnopened
-	}
-	return string(plain), nil
+	return plain, nil
+}
+
+// sealedBound is whether a bound value names the key as the one it was sealed under.
+func (key Key) sealedBound(sealed []byte) bool {
+	return len(sealed) >= boundKeyIDSize+chacha20poly1305.NonceSizeX &&
+		int64(binary.BigEndian.Uint64(sealed)) == key.ID() //nolint:gosec // the id's bits, kept whole
 }
 
 // boundAssociatedData is a bound value's associated data: its row's identity, in a namespace of its

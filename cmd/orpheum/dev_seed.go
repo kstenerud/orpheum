@@ -133,7 +133,7 @@ func applySeed(ctx context.Context, call invocation, config Config, seed seedFil
 	if _, err = settingsService.Seed(ctx); err != nil { // the server logs what the seed found at start
 		return err
 	}
-	key, err := loadOrCreateSecretKey(directories, logger)
+	key, err := loadOrCreateSecretKey(ctx, sealedKeyFile(directories, database), logger)
 	if err != nil {
 		return err
 	}

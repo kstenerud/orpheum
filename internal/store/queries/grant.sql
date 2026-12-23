@@ -118,3 +118,14 @@ WHERE made_user_id IS NULL
 DELETE FROM "grant"
 WHERE ("grant".revoked_at_ms < sqlc.arg(ended_before) OR "grant".expires_at_ms < sqlc.arg(ended_before))
   AND NOT EXISTS (SELECT 1 FROM "grant" AS derived WHERE derived.parent_secret_sha256 = "grant".secret_sha256);
+
+-- name: ListSealedGrantLinks :many
+-- Every link kept sealed in its grant, revoked or not: what a rotation of secret.key re-seals.
+SELECT secret_sha256, link_sealed FROM "grant"
+WHERE link_sealed IS NOT NULL
+ORDER BY secret_sha256;
+
+-- name: SetGrantLinkSealed :exec
+-- A link re-sealed under a new secret.key, in its own grant.
+UPDATE "grant" SET link_sealed = sqlc.arg(link_sealed)
+WHERE secret_sha256 = sqlc.arg(secret_sha256) AND link_sealed IS NOT sqlc.arg(link_sealed);

@@ -313,6 +313,41 @@ func (q *Queries) ListLiveLinkHashes(ctx context.Context, now *int64) ([]ListLiv
 	return items, nil
 }
 
+const listSealedGrantLinks = `-- name: ListSealedGrantLinks :many
+SELECT secret_sha256, link_sealed FROM "grant"
+WHERE link_sealed IS NOT NULL
+ORDER BY secret_sha256
+`
+
+type ListSealedGrantLinksRow struct {
+	SecretSha256 []byte
+	LinkSealed   []byte
+}
+
+// Every link kept sealed in its grant, revoked or not: what a rotation of secret.key re-seals.
+func (q *Queries) ListSealedGrantLinks(ctx context.Context) ([]ListSealedGrantLinksRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSealedGrantLinks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSealedGrantLinksRow{}
+	for rows.Next() {
+		var i ListSealedGrantLinksRow
+		if err := rows.Scan(&i.SecretSha256, &i.LinkSealed); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markGrantRevoked = `-- name: MarkGrantRevoked :exec
 UPDATE "grant" SET revoked_at_ms = ?1
 WHERE secret_sha256 = ?2 AND revoked_at_ms IS NULL
@@ -406,6 +441,22 @@ func (q *Queries) RevokeSessionsOfUserExceptSession(ctx context.Context, arg Rev
 		return nil, err
 	}
 	return items, nil
+}
+
+const setGrantLinkSealed = `-- name: SetGrantLinkSealed :exec
+UPDATE "grant" SET link_sealed = ?1
+WHERE secret_sha256 = ?2 AND link_sealed IS NOT ?1
+`
+
+type SetGrantLinkSealedParams struct {
+	LinkSealed   []byte
+	SecretSha256 []byte
+}
+
+// A link re-sealed under a new secret.key, in its own grant.
+func (q *Queries) SetGrantLinkSealed(ctx context.Context, arg SetGrantLinkSealedParams) error {
+	_, err := q.db.ExecContext(ctx, setGrantLinkSealed, arg.LinkSealed, arg.SecretSha256)
+	return err
 }
 
 const updateGrantLastUsed = `-- name: UpdateGrantLastUsed :exec

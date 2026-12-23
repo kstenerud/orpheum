@@ -156,6 +156,40 @@ func (q *Queries) ListTraktFileTitles(ctx context.Context, fileID int64) ([]List
 	return items, nil
 }
 
+const listTraktLinkTokens = `-- name: ListTraktLinkTokens :many
+SELECT user_id, access_token, refresh_token FROM trakt_link ORDER BY user_id
+`
+
+type ListTraktLinkTokensRow struct {
+	UserID       int64
+	AccessToken  []byte
+	RefreshToken []byte
+}
+
+// Every link's tokens, sealed: what a rotation of secret.key re-seals.
+func (q *Queries) ListTraktLinkTokens(ctx context.Context) ([]ListTraktLinkTokensRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktLinkTokens)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktLinkTokensRow{}
+	for rows.Next() {
+		var i ListTraktLinkTokensRow
+		if err := rows.Scan(&i.UserID, &i.AccessToken, &i.RefreshToken); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTraktLinksDueForRefresh = `-- name: ListTraktLinksDueForRefresh :many
 SELECT user_id FROM trakt_link
 WHERE expires_at_ms < ?1 AND needs_link_again = 0
@@ -595,6 +629,24 @@ func (q *Queries) SetTraktLink(ctx context.Context, arg SetTraktLinkParams) erro
 		arg.AccountName,
 		arg.LinkedAtMs,
 	)
+	return err
+}
+
+const setTraktLinkTokens = `-- name: SetTraktLinkTokens :exec
+UPDATE trakt_link SET access_token = ?1, refresh_token = ?2
+WHERE user_id = ?3
+  AND (access_token IS NOT ?1 OR refresh_token IS NOT ?2)
+`
+
+type SetTraktLinkTokensParams struct {
+	AccessToken  []byte
+	RefreshToken []byte
+	UserID       int64
+}
+
+// A link's tokens re-sealed under a new secret.key, and nothing else of it changed.
+func (q *Queries) SetTraktLinkTokens(ctx context.Context, arg SetTraktLinkTokensParams) error {
+	_, err := q.db.ExecContext(ctx, setTraktLinkTokens, arg.AccessToken, arg.RefreshToken, arg.UserID)
 	return err
 }
 

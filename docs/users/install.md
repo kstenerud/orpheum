@@ -955,6 +955,27 @@ Go back to the version before, which your data still works with:
 The Update page then says your compose file pins a version. Set it back to `latest` once a newer
 release fixes what broke.
 
+### Rotating the key that seals the secrets
+
+The server seals its secrets (the TMDB key, the OpenSubtitles login, the DNS provider token, each
+person's Trakt link and own link) under a key of its own. Make it a new one when a copy of it may
+have got out, such as a backup made with its keys that was lost:
+
+1. **Stop the server**: **Stop** (or **Down**) on OpenMediaVault or a Synology,
+   `docker compose stop` elsewhere.
+2. **Rotate the key.** In the compose file's folder (with `sudo` before `docker` on a Synology):
+
+   ```sh
+   docker compose run --rm --no-deps orpheum-core secrets rotate --instance /var/lib/orpheum/core
+   ```
+
+   It says how many secrets it sealed again. If it is stopped part way, every secret still opens:
+   the server finishes or undoes the rotation at its next start.
+3. **Start the server** as before.
+
+A backup made before the rotation still holds the old key, which opens that backup's secrets
+alone. Delete the backups you no longer trust.
+
 ### Hardware encoding
 
 With an Intel or AMD GPU, the node encodes on it:

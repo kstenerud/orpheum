@@ -165,6 +165,48 @@ func (q *Queries) ListSealedSecretsInScope(ctx context.Context, arg ListSealedSe
 	return items, nil
 }
 
+const listSealedSecretsUnderKey = `-- name: ListSealedSecretsUnderKey :many
+SELECT scope, user_id, name, key_id, nonce, ciphertext, last_chars, set_by_user_id, set_at_ms
+FROM secret
+WHERE key_id = ?1
+ORDER BY scope, user_id, name
+`
+
+// Every row sealed under one key, whole: what a rotation of secret.key re-seals, and what tells an
+// interrupted one whether it committed.
+func (q *Queries) ListSealedSecretsUnderKey(ctx context.Context, keyID int64) ([]Secret, error) {
+	rows, err := q.db.QueryContext(ctx, listSealedSecretsUnderKey, keyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Secret{}
+	for rows.Next() {
+		var i Secret
+		if err := rows.Scan(
+			&i.Scope,
+			&i.UserID,
+			&i.Name,
+			&i.KeyID,
+			&i.Nonce,
+			&i.Ciphertext,
+			&i.LastChars,
+			&i.SetByUserID,
+			&i.SetAtMs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertSealedSecret = `-- name: UpsertSealedSecret :exec
 INSERT INTO secret (scope, user_id, name, key_id, nonce, ciphertext, last_chars, set_by_user_id, set_at_ms)
 VALUES (?1, ?2, ?3, ?4, ?5,
