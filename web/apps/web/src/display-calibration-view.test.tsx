@@ -5,7 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { displayInsetKey } from "./display-calibration.ts";
+import { insetPercentKey } from "./display-calibration.ts";
 import { DisplayCalibrationView } from "./display-calibration-view.tsx";
 import {
   buttonWithText,
@@ -85,7 +85,7 @@ describe("the display calibration (the owner, 2026-12-23)", () => {
     await press("ArrowDown");
     expect(shown(view)).toEqual(["2.5% in from each edge", "calc(2.5 * 1vh) calc(2.5 * 1vw)"]);
     expect(document.documentElement.style.getPropertyValue("--display-inset-x")).toBe("");
-    expect(localStorage.getItem(displayInsetKey)).toBeNull();
+    expect(localStorage.getItem(insetPercentKey)).toBeNull();
     await press("ArrowUp");
     expect(shown(view)[0]).toBe("2% in from each edge");
     for (let each = 0; each < 6; each += 1) {
@@ -116,7 +116,7 @@ describe("the display calibration (the owner, 2026-12-23)", () => {
     await press("ArrowDown");
     await press("ArrowDown");
     await click(button(view, "OK"));
-    expect(localStorage.getItem(displayInsetKey)).toBe("1.5");
+    expect(localStorage.getItem(insetPercentKey)).toBe("1.5");
     expect(document.documentElement.style.getPropertyValue("--display-inset-x")).toBe(
       "calc(1.5 * 1vw)",
     );
@@ -124,7 +124,7 @@ describe("the display calibration (the owner, 2026-12-23)", () => {
   });
 
   it("closes at Cancel, Escape and a remote's Back, the value kept as it was", async () => {
-    localStorage.setItem(displayInsetKey, "2");
+    localStorage.setItem(insetPercentKey, "2");
     for (const close of ["Cancel", "Escape", "Back"] as const) {
       const { view, onClose } = await openView();
       expect(shown(view)[0]).toBe("2% in from each edge");
@@ -140,7 +140,7 @@ describe("the display calibration (the owner, 2026-12-23)", () => {
         await press("XF86Back", 10_009);
       }
       expect(onClose, close).toHaveBeenCalledOnce();
-      expect(localStorage.getItem(displayInsetKey), close).toBe("2");
+      expect(localStorage.getItem(insetPercentKey), close).toBe("2");
       view.unmount();
       mounted = undefined;
     }
@@ -149,7 +149,7 @@ describe("the display calibration (the owner, 2026-12-23)", () => {
 
 describe("This device's Display", () => {
   it("says this device's inset and opens the calibration at Calibrate display", async () => {
-    localStorage.setItem(displayInsetKey, "1.5");
+    localStorage.setItem(insetPercentKey, "1.5");
     const services = servedBy({
       "GET /me": [404, undefined],
       "GET /me/devices": [200, { devices: [television({ isThisDevice: true })] }],

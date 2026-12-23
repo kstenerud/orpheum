@@ -18,7 +18,7 @@ import { useSyncExternalStore } from "react";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 
 /** The storage key the inset is kept under (client-keys.ts); none kept is 0. */
-export const displayInsetKey = "orpheum.display.insetPercent";
+export const insetPercentKey = "orpheum.display.insetPercent";
 
 /** The step the inset moves by, in percent of the screen. */
 export const displayInsetStepPercent = 0.5;
@@ -45,7 +45,7 @@ export function steppedInsetPercent(percent: number): number {
 
 /** This device's inset at each edge, in percent of the screen. */
 export function displayInsetPercent(storage: () => StringStorage = browserStorage): number {
-  return insetOf(storage().getItem(displayInsetKey));
+  return insetOf(storage().getItem(insetPercentKey));
 }
 
 /**
@@ -74,9 +74,9 @@ export function setDisplayInsetPercent(
 ): void {
   const inset = steppedInsetPercent(percent);
   if (inset === 0) {
-    storage().removeItem(displayInsetKey);
+    storage().removeItem(insetPercentKey);
   } else {
-    storage().setItem(displayInsetKey, String(inset));
+    storage().setItem(insetPercentKey, String(inset));
   }
   applyDisplayCalibrationHere(document.documentElement, storage);
   for (const listener of listeners) {

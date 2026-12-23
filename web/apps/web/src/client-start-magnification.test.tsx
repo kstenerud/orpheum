@@ -4,7 +4,7 @@
 import { afterAll, expect, it, vi } from "vitest";
 
 import { startTheClient } from "./client-start.ts";
-import { displayInsetKey } from "./display-calibration.ts";
+import { insetPercentKey } from "./display-calibration.ts";
 import { postersARowKey } from "./magnification.ts";
 
 afterAll(() => {
@@ -24,7 +24,7 @@ it("draws the client at the posters a row and the display calibration chosen on 
     removeEventListener: () => undefined,
   }));
   localStorage.setItem(postersARowKey, "12");
-  localStorage.setItem(displayInsetKey, "2.5");
+  localStorage.setItem(insetPercentKey, "2.5");
   const root = document.createElement("div");
   root.id = "root";
   document.body.append(root);
@@ -36,5 +36,5 @@ it("draws the client at the posters a row and the display calibration chosen on 
   expect(document.documentElement.style.getPropertyValue("--display-inset-y")).toBe(
     "calc(2.5 * 1vh)",
   );
-  expect(localStorage.getItem(displayInsetKey)).toBe("2.5");
+  expect(localStorage.getItem(insetPercentKey)).toBe("2.5");
 });

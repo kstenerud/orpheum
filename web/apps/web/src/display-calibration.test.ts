@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   applyDisplayCalibrationHere,
-  displayInsetKey,
+  insetPercentKey,
   displayInsetPercent,
   setDisplayInsetPercent,
   steppedInsetPercent,
@@ -26,7 +26,7 @@ function rootInsets(root: HTMLElement = document.documentElement): readonly stri
 
 describe("this device's display calibration (the owner, 2026-12-23)", () => {
   it("is 0 where nothing is kept, and under its own key", () => {
-    expect(displayInsetKey).toBe("orpheum.display.insetPercent");
+    expect(insetPercentKey).toBe("orpheum.display.insetPercent");
     expect(displayInsetPercent()).toBe(0);
   });
 
@@ -43,7 +43,7 @@ describe("this device's display calibration (the owner, 2026-12-23)", () => {
       ["2.50", 0],
       ["much", 0],
     ] as const) {
-      localStorage.setItem(displayInsetKey, kept);
+      localStorage.setItem(insetPercentKey, kept);
       expect(displayInsetPercent(), kept).toBe(read);
     }
   });
@@ -58,18 +58,18 @@ describe("this device's display calibration (the owner, 2026-12-23)", () => {
 
   it("keeps what is set, stepped and clamped, none for 0, and applies it to the root at once", () => {
     setDisplayInsetPercent(3.5);
-    expect(localStorage.getItem(displayInsetKey)).toBe("3.5");
+    expect(localStorage.getItem(insetPercentKey)).toBe("3.5");
     expect(rootInsets()).toEqual(["calc(3.5 * 1vw)", "calc(3.5 * 1vh)"]);
     setDisplayInsetPercent(12);
-    expect(localStorage.getItem(displayInsetKey)).toBe("10");
+    expect(localStorage.getItem(insetPercentKey)).toBe("10");
     expect(rootInsets()).toEqual(["calc(10 * 1vw)", "calc(10 * 1vh)"]);
     setDisplayInsetPercent(0);
-    expect(localStorage.getItem(displayInsetKey)).toBeNull();
+    expect(localStorage.getItem(insetPercentKey)).toBeNull();
     expect(rootInsets()).toEqual(["calc(0 * 1vw)", "calc(0 * 1vh)"]);
   });
 
   it("sets the kept inset on the root it applies to, as a share of the viewport's width and height", () => {
-    localStorage.setItem(displayInsetKey, "1.5");
+    localStorage.setItem(insetPercentKey, "1.5");
     const root = document.createElement("div");
     applyDisplayCalibrationHere(root);
     expect(rootInsets(root)).toEqual(["calc(1.5 * 1vw)", "calc(1.5 * 1vh)"]);
