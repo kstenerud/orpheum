@@ -130,7 +130,9 @@ export async function endSession(host: Page): Promise<void> {
 export async function join(guest: Page, link: string): Promise<void> {
   await guest.getByLabel("Your name").fill("Anna");
   await guest.getByRole("button", { name: "Join" }).click();
-  await expect(guest.getByText(/^Here:/)).toBeVisible();
+  // Joined, on the revamped page with the bar, whose sheet works the session, as a signed-in
+  // guest's is (the link guest's page, D782 §2).
+  await expect(barPill(guest)).toBeVisible();
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
