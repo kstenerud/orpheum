@@ -9,6 +9,7 @@ import "./i18n.ts";
 
 import { browserStorage } from "./browser-storage.ts";
 import { personColourOf } from "./person-chip.tsx";
+import { UprightOverThePicture } from "./phone-player.tsx";
 import { feedSession, noteOthersTalking, noteTalking } from "./session-store.ts";
 import { TalkingFace } from "./talking-face-shown.tsx";
 import { TalkingFaceSwitch } from "./talking-face-switch.tsx";
@@ -86,6 +87,13 @@ describe("the talking face over the film (R57)", () => {
     expect(chip?.textContent).toBe("K");
     expect(chip?.getAttribute("data-colour")).toBe(String(personColourOf(1)));
     expect(chip?.hasAttribute("data-talking")).toBe(true);
+  });
+
+  it("shows over the picture of a phone held upright too, where no overlay is drawn", async () => {
+    const film = { videoRef: { current: null }, readLinkKbps: () => undefined, failure: undefined };
+    const on = await drawnInASession(<UprightOverThePicture film={film} offer={undefined} />);
+    await heard([3]);
+    expect(face(on)?.hasAttribute("data-talking")).toBe(true);
   });
 
   it("keeps their face as their talk ends, no longer talking, so that it fades", async () => {

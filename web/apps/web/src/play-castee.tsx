@@ -60,7 +60,7 @@ import { VolumeShown } from "./over-the-picture.tsx";
 import { OverlayBack } from "./play-up.tsx";
 import { parentOf } from "./upward.ts";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
-import { OffersOverThePicture } from "./phone-player.tsx";
+import { UprightOverThePicture } from "./phone-player.tsx";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
@@ -244,7 +244,7 @@ function CasteePlaying(props: {
             stage={
               <CasteeStage
                 {...stage}
-                over={<OffersOverThePicture film={notHere} offer={CasteeOffer} />}
+                over={<UprightOverThePicture film={notHere} offer={CasteeOffer} />}
               />
             }
             stageRef={stageRef}

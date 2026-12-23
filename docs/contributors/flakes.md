@@ -51,6 +51,9 @@ in "on a computer or a device on its side, draws the remote's pad under the cast
 - 2026-12-20, a web test run under load during the dependency graph's batch; passed alone.
 - 2026-12-22 04:09 UTC, `make spot` on the storage-key constants' rename (identifiers only, none in
   this test's path), load average 19; the seek command was never heard within 12 s.
+- 2026-12-23 06:21 UTC, `make spot` at the commit of the talking face over the upright picture, in
+  "held upright, draws the remote's pad…", three agents' worktrees running tests beside it; the file
+  passed alone at once after, 2 tests.
 
 **Next step:** find why the pad's seek reaches the session socket more than 12 s late on a loaded
 machine: a timer the test does not drive, or a wait the code under test guesses at.

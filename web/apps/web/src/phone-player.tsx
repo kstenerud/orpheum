@@ -16,6 +16,7 @@ import type { FilmParts } from "./film-parts.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerHandOver } from "./player-hand-over-code.tsx";
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
+import { TalkingFace } from "./talking-face-shown.tsx";
 
 /** The pad's own props beside its target and whether it takes a press (RemotePad). */
 type PadOf = Omit<ComponentProps<typeof RemotePad>, "source" | "isDisabled">;
@@ -84,27 +85,32 @@ export function PhonePlayer(props: {
 }
 
 /**
- * The offers over the picture of a device held upright out of full screen (P21, R56): Up next, Skip
+ * What lies over the picture of a device held upright out of full screen, the overlay's counterpart
+ * there (OverlayOver): the talking face, top left (R57), and the offers (P21, R56): Up next, Skip
  * and Still watching at the picture's bottom-right, 12 px in, their card's words without its still
  * (phone-player.css), where they move none of the controls under it (the player's PageControls, the remote's CasteePlaying). A press on one
  * is the offer's alone: the film takes a mouse's clicks on its video only (usePressesOnTheFilm).
+ * Without the face here, no phone held upright ever showed it (the owner, 2026-12-23).
  */
-export function OffersOverThePicture(props: {
+export function UprightOverThePicture(props: {
   readonly film: FilmParts;
   readonly offer: OfferPiece | undefined;
 }): JSX.Element {
   const areaRef = useRef<HTMLDivElement>(null);
   const [hasOffer, setHasOffer] = useState(false);
   return (
-    <div className="phone-player__offers">
-      <ConvenienceArea
-        film={props.film}
-        offer={props.offer}
-        hasOffer={hasOffer}
-        isOverlayFull
-        onOffered={setHasOffer}
-        areaRef={areaRef}
-      />
-    </div>
+    <>
+      <TalkingFace />
+      <div className="phone-player__offers">
+        <ConvenienceArea
+          film={props.film}
+          offer={props.offer}
+          hasOffer={hasOffer}
+          isOverlayFull
+          onOffered={setHasOffer}
+          areaRef={areaRef}
+        />
+      </div>
+    </>
   );
 }
