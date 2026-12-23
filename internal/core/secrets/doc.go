@@ -43,7 +43,8 @@
 //     TestRotation_StoppedAnywhereLeavesEveryValueOpenUnderOneKey and
 //     TestRotation_AFailedTransactionKeepsTheOldKey.
 //   - Every table that keeps bound values is re-sealed by a rotation, through its BoundTable, which
-//     cmd/orpheum's sealedKeyFile lists. Enforced by review alone: no test finds a table missing.
+//     cmd/orpheum's sealedKeyFile lists: a package that seals a value for its row (SealBound,
+//     SealBoundValue) has its table there. TestArch_EveryValueSealedUnderTheKeyIsRotated.
 //
 // # Read before changing
 //
