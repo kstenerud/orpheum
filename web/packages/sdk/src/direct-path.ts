@@ -142,7 +142,10 @@ function failureOf(problem: unknown, waitMs: number): string {
   return firstCharacters(`failed: ${words}`, failureMost);
 }
 
-/** The origin of url when its core answers its health within waitMs; it rejects otherwise. */
+/**
+ * The origin of url when its core answers its health within waitMs; it rejects otherwise. Its
+ * rejection never leaves the file: firstDirectPath reads it as an attempt's outcome, words alone.
+ */
 async function healthOf(url: string, send: typeof fetch, waitMs: number): Promise<string> {
   const origin = new URL(url).origin;
   const answer = await send(`${origin}${apiPrefix}/health`, {
