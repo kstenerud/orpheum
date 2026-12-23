@@ -9155,3 +9155,15 @@ Amazon's "Handling HDMI Events"). Worth trying: hold a playback the page starts 
 of the page being hidden and shown again, or reload the player when it never reports playing.
 Whether the television should resume at all when its receiver moved the film to another device is
 the owner's question, raised with the fix to the Mac's lingering Stop casting here (2026-12-23).
+
+### Next batch: a browser casting has no way to set the volume where the film plays (the owner, 2026-12-23)
+
+The owner, after the revamp's retest: "When casting from a browser, there's no way to control
+volume on the casted-to device." To fix after the release. Where the code stands, not yet
+confirmed on a device: the film's level on the receiver is the Pad's alone (D548 §6, kept by D753:
+`remote-pad.tsx`'s Volume down, Mute and Volume up, moving `chooseSound({kind: "channel"})`), and
+the Pad is drawn by `phone-player.tsx` only; the remote's 🔊 (`cast-remote-choices.tsx`'s
+`ReceiverSoundMenu`, D774 §12) holds the Voices ↔ Film slider only while others' voices are mixed,
+and "never the film's level alone". So a computer's browser casting is offered no level at all.
+A Chromecast's own level needs the Cast SDK's path (D548 §6). The design of where a computer's
+volume for a castee stands is the owner's.
