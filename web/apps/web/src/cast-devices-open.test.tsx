@@ -6,9 +6,19 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { myDevicesKey } from "./accounts.ts";
 import { useDevicesOpen } from "./cast-devices-open.ts";
+import { LiveProvider } from "./live.tsx";
 import { useReadsMyDevicesAgainAsTheyChange } from "./my-devices.ts";
-import { buttonWithText, click, mount, settleAnswers, type Mounted } from "./test-dom.tsx";
+import {
+  buttonWithText,
+  click,
+  mount,
+  servedBy,
+  settleAnswers,
+  settleUntil,
+  type Mounted,
+} from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
+import { liveAndSession } from "./test-together.ts";
 import { rememberAnswer } from "./use-resource.ts";
 
 /** A device of the person's, as GET /me/devices lists it. */
@@ -131,4 +141,54 @@ describe("the devices Cast's menu lists as one is renamed elsewhere (D752 §6)",
     expect(asked).toEqual(["/api/v1/me/devices"]);
     expect(shown()).toBe("Living room");
   });
+});
+
+describe("the devices Cast's menu lists as a Watch Together session ends elsewhere (D384 §3)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  // The owner, 2026-12-23: the television stayed off Cast's menu after its session ended, until a
+  // reload, the list held still saying it was in the person's session.
+  it("lists a television again once the server says the person's part in a session changed", async () => {
+    const services = servedBy(
+      {
+        "GET /me/devices": [200, { devices: [device(1, "Laptop", true), device(2, "Fire TV")] }],
+        "GET /me/together": [200, { sessions: [] }],
+      },
+      [],
+      "token",
+    );
+    const sockets = liveAndSession();
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <Opened />
+        </LiveProvider>,
+        { ...services, openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await sockets.live.accept();
+    await act(async () => {
+      rememberAnswer(myDevicesKey, [
+        device(1, "Laptop", true),
+        { ...device(2, "Fire TV"), isInYourWatchTogether: true },
+      ]);
+      await settleAnswers();
+    });
+    const shown = (): string | undefined => mounted?.container.querySelector("p")?.textContent;
+    expect(shown()).toBe("");
+    await sockets.live.say({ type: "together" });
+    await settleUntil(() => shown() === "Fire TV");
+  });
+
+  /** Cast's menu, opened, as far as its devices' names. */
+  function Opened(): JSX.Element {
+    const open = useDevicesOpen(connected, false);
+    return (
+      <p>{open.state === "loaded" ? open.value.map((each) => each.name).join(", ") : open.state}</p>
+    );
+  }
 });

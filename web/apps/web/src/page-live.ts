@@ -142,11 +142,14 @@ const noDevices: readonly number[] = [];
 
 /**
  * Reads again what the server says changed of the person's, on any of their devices: their Watch
- * Together part, and their devices (D752 §6).
+ * Together part, and their devices (D752 §6). Their devices are read again at a change of their
+ * part too, since the list says which are in their session, never a cast target (D384 §3): a
+ * television whose session ended stayed off Cast's menu until a reload (the owner, 2026-12-23).
  */
 function useReadsAgainWhatChanged(snapshot: LiveSnapshot | undefined): void {
-  useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0);
-  useReadsMyDevicesAgainAsTheyChange(snapshot?.devicesChanges ?? 0);
+  const togetherChanges = snapshot?.togetherChanges ?? 0;
+  useHasBackMySessionsAsTheyChange(togetherChanges);
+  useReadsMyDevicesAgainAsTheyChange((snapshot?.devicesChanges ?? 0) + togetherChanges);
 }
 
 /**
