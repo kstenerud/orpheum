@@ -29,6 +29,7 @@ import {
 } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
 import { fakePlace, testServices, type FakePlace } from "./test-services.tsx";
+import { closeSessionPanel, openSessionSheet } from "./session-panel-open.ts";
 import { onTelevision } from "./test-television.ts";
 
 onTelevision({ vi, beforeEach, afterEach });
@@ -168,6 +169,21 @@ describe("a television's bar of what plays (D777)", () => {
     });
     expect(onPlay.shown.container.querySelector("main")).not.toBeNull();
     expect(onPlay.shown.container.querySelector(".now-playing")).toBeNull();
+  });
+
+  // The owner, 2026-12-23: on the television, the player's pill did nothing, no sheet being drawn
+  // on a Play page that has no bar.
+  it("draws, on a Play page, the session sheet the overlay's pill opens", async () => {
+    await shownAt("/play/4", { currentScreen: "play" });
+    act(() => {
+      openSessionSheet("playingOn");
+    });
+    await settleUntil(
+      () => document.querySelector('dialog[aria-label="Playing on and watching with"]') !== null,
+    );
+    act(() => {
+      closeSessionPanel();
+    });
   });
 });
 

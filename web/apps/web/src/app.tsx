@@ -172,8 +172,10 @@ function LinkGuestsBar(): JSX.Element | null {
   const form = navigationFormOf[useDeviceForm()];
   // None while the page asks them to answer their link (useIsTheJoinAsked).
   const isTheJoinAsked = useIsTheJoinAsked();
-  return form === "television" || isTheJoinAsked ? null : (
-    <NowPlayingPlace form={form} hasFilm={false} />
+  // A television's has no bar, its player's overlay holding the pill; the place draws the sheet that
+  // pill opens.
+  return isTheJoinAsked ? null : (
+    <NowPlayingPlace form={form} hasFilm={false} isBarDrawn={form !== "television"} />
   );
 }
 
