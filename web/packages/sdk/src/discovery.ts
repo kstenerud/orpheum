@@ -310,6 +310,21 @@ export function isKeyRefused(problem: unknown): boolean {
   return isOrBehind(problem, KeyRefused);
 }
 
+/**
+ * A discovery that answered an offer 404: it finds no core by what proved it, a bootstrap token
+ * ended (it lives five minutes, and not past the discovery's restart) or a locator withdrawn. No
+ * later try under the same mends it, and the client gives up at a 404 (D778 §3) once what else the
+ * device holds is answered so too. Taken for a passing failure, a signed-in phone's page whose offers
+ * went under its hand-off's ended token tried for good, its waiting request spinning (the owner's
+ * Android phone, staging, 2026-12-23).
+ */
+export class OfferNotFound extends RefusedForGood {
+  constructor(reason: string) {
+    super(`the discovery finds no server by what proved the offer${reason}`);
+    this.name = "OfferNotFound";
+  }
+}
+
 /** The first answer in a discovery's offer response, or why there is none. */
 function firstAnswer(body: unknown): OfferAnswer | string {
   const first = firstOf(body);
@@ -398,8 +413,9 @@ async function otherThan(
  * A signaller that passes each offer to the core through its discovery, proven under the key, and
  * takes only an answer the core signed, by the key whose fingerprint the client holds; any other is
  * refused, so a discovery that relays the offer cannot answer it itself (the protocol's §2.5). An
- * offer whose proof the core refuses is sent once more under what else the device holds (fallback),
- * and what is answered then proves the offers after.
+ * offer whose proof the core refuses, or by whose proof the discovery finds no core (OfferNotFound),
+ * is sent once more under what else the device holds (fallback), and what is answered then proves
+ * the offers after.
  */
 export function discoverySignaller(signalling: DiscoverySignalling): Signaller {
   let answeredAfterRefusal: Proving | undefined;
@@ -409,7 +425,7 @@ export function discoverySignaller(signalling: DiscoverySignalling): Signaller {
     try {
       return await offerUnder(signalling, first, { offer, signal });
     } catch (problem: unknown) {
-      if (!(problem instanceof KeyRefused)) {
+      if (!(problem instanceof KeyRefused || problem instanceof OfferNotFound)) {
         throw problem;
       }
       answeredAfterRefusal = undefined;
@@ -472,6 +488,9 @@ async function offerUnder(
 
 /** The core's answer in the discovery's response to an offer, or the refusal it is, thrown. */
 async function answeredBy(response: Response): Promise<OfferAnswer> {
+  if (response.status === 404) {
+    throw new OfferNotFound(await reasonOf(response));
+  }
   if (!response.ok) {
     throw new Error(`the discovery answered ${String(response.status)}${await reasonOf(response)}`);
   }

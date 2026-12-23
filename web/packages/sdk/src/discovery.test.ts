@@ -26,12 +26,13 @@ import {
   KeyRefused,
   locatedOf,
   NotFound,
+  OfferNotFound,
   discoveryAnswerMs,
   DiscoveryUnanswered,
   postToDiscovery,
 } from "./discovery.ts";
 import { discoveryWaitMs, refusedClientVersions } from "./client-floor.ts";
-import { isUnreached } from "./rtc-reopen.ts";
+import { isRefusedForGood, isUnreached } from "./rtc-reopen.ts";
 
 // Vectors the Go code made: discovery/proof, with an Ed25519 key from the seed 0x00…0x1f, so the
 // client and the core derive each value alike. offerKey is a link's offer key, an offer's proof's
@@ -339,6 +340,71 @@ describe("a signaller through a discovery", () => {
       });
       await expect(alone(offer)).rejects.toBeInstanceOf(KeyRefused);
       expect(heard).toHaveLength(3);
+    });
+  });
+
+  // The owner's Android phone, signed in, through staging's discovery: every offer went under the
+  // page's ended bootstrap token, answered 404, and was tried again for good while the Watch
+  // Together link's request spun (2026-12-23).
+  describe("an offer by whose proof the discovery finds no core", () => {
+    const signed = {
+      offerId: "1",
+      sdp: answer.sdp,
+      signature: vectors.answerSignature,
+      publicKey: vectors.publicKey,
+    };
+    /** A discovery that finds no core by a bootstrap token, as once it ended, and answers the rest. */
+    const notFindingTokens =
+      (heard: unknown[]): typeof fetch =>
+      (_url, init) => {
+        const body: unknown = JSON.parse(typeof init?.body === "string" ? init.body : "null");
+        heard.push(body);
+        return Promise.resolve(
+          Reflect.has(body as object, "bootstrapToken")
+            ? new Response("not found", { status: 404 })
+            : new Response(JSON.stringify({ answers: [signed] })),
+        );
+      };
+
+    it("is sent once more under what the device holds now, which proves the offers after", async () => {
+      const session = await sessionOfferKey("a session token");
+      const heard: unknown[] = [];
+      const signaller = discoverySignaller({
+        clientApi: "https://discovery.example/client/v1",
+        coreId: "k7xq2",
+        fingerprint: vectors.fingerprint,
+        held: { bootstrapToken: "an-ended-token" },
+        key: linkKey,
+        fallback: () => Promise.resolve({ held: { locator: "a-locator" }, key: session }),
+        fetch: notFindingTokens(heard),
+      });
+      await expect(signaller(offer)).resolves.toEqual({ type: "answer", sdp: answer.sdp });
+      await expect(signaller(offer)).resolves.toEqual({ type: "answer", sdp: answer.sdp });
+      const sessionProof = await offerProof(session, "sha-256 AB:CD");
+      expect(heard).toEqual([
+        {
+          bootstrapToken: "an-ended-token",
+          offers: [{ sdp: offer.sdp, proof: vectors.offerProof }],
+        },
+        { locator: "a-locator", offers: [{ sdp: offer.sdp, proof: sessionProof }] },
+        { locator: "a-locator", offers: [{ sdp: offer.sdp, proof: sessionProof }] },
+      ]);
+    });
+
+    it("is refused for good once nothing else the device holds finds one", async () => {
+      const heard: unknown[] = [];
+      const alone = discoverySignaller({
+        clientApi: "https://discovery.example/client/v1",
+        coreId: "k7xq2",
+        fingerprint: vectors.fingerprint,
+        held: { bootstrapToken: "an-ended-token" },
+        key: linkKey,
+        fetch: notFindingTokens(heard),
+      });
+      const problem: unknown = await alone(offer).catch((caught: unknown) => caught);
+      expect(problem).toBeInstanceOf(OfferNotFound);
+      expect(isRefusedForGood(problem)).toBe(true);
+      expect(heard).toHaveLength(1);
     });
   });
 
