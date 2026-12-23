@@ -187,6 +187,43 @@ func TestCompose_TheNodesRootIsReadOnlyAndItsTmpRunsNothing(t *testing.T) {
 	}
 }
 
+// The core's root is read-only and its /tmp a tmpfs nothing runs from, in every compose file a
+// deployment is written from and every route's published one, so a core that is exploited can change
+// nothing of its image and write nothing it can then run: it writes to its volumes alone.
+func TestCompose_TheCoresRootIsReadOnlyAndItsTmpRunsNothing(t *testing.T) {
+	t.Parallel()
+	names, err := fs.Glob(templates, "templates/compose*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for _, name := range names {
+		text, readErr := templates.ReadFile(name)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		files[path.Base(name)] = string(text)
+	}
+	for _, route := range ComposeRoutes() {
+		text, renderErr := HouseholdComposeFile(route)
+		if renderErr != nil {
+			t.Fatal(renderErr)
+		}
+		files[route.PublishedPath()] = string(text)
+	}
+	for name, text := range files {
+		core, isThere := composeServices(text)["orpheum-core"]
+		if !isThere {
+			t.Errorf("%s: no orpheum-core service", name)
+			continue
+		}
+		if !core.isReadOnly || !slices.ContainsFunc(core.tmpfs, isTmpThatRunsNothing) {
+			t.Errorf("%s: the core's root is read-only %v, its tmpfs %v; want read-only, and /tmp running nothing",
+				name, core.isReadOnly, core.tmpfs)
+		}
+	}
+}
+
 // isTmpThatRunsNothing is whether a tmpfs entry mounts /tmp with noexec, nosuid and nodev.
 func isTmpThatRunsNothing(entry string) bool {
 	target, options, _ := strings.Cut(entry, ":")

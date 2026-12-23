@@ -61,6 +61,10 @@ services:
     network_mode: service:orpheum-tunnel
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Its root is read-only and /tmp a tmpfs nothing runs from: it writes to its volumes alone.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
     volumes:
       - ./core:/var/lib/orpheum/core
       - ./run:/run/orpheum

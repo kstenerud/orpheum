@@ -85,6 +85,9 @@
 //   - The node's root is read-only and its /tmp a tmpfs mounted noexec, nosuid and nodev, so what an
 //     exploited FFmpeg writes outside the node's volumes can be neither run nor loaded; the node and
 //     FFmpeg write nothing outside them (noexec step 1). TestCompose_TheNodesRootIsReadOnlyAndItsTmpRunsNothing.
+//   - The core's root is read-only too, and its /tmp the same tmpfs, in every compose file: it writes
+//     to its volumes alone, SQLite's temporary files kept in memory (store's temp_store).
+//     TestCompose_TheCoresRootIsReadOnlyAndItsTmpRunsNothing.
 //   - The pasted compose file keeps the node's root unwritable, and
 //     the install page names every variable it reads.
 //     TestOMVCompose_KeepsTheDeploymentsGuardsAndStartsFromItsCommandLine,

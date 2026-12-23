@@ -86,6 +86,10 @@ services:
       TZ: *timezone
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Its root is read-only and /tmp a tmpfs nothing runs from: it writes to its volumes alone.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
     network_mode: host
     volumes:
       - ./data:/var/lib/orpheum

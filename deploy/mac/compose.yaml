@@ -96,6 +96,10 @@ services:
       TZ: ${TIME_ZONE_VALUE:-Etc/UTC}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Its root is read-only and /tmp a tmpfs nothing runs from: it writes to its volumes alone.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
     ports:
       - "${ORPHEUM_HTTP_PORT:-8440}:${ORPHEUM_HTTP_PORT:-8440}"
       - "127.0.0.1:${ORPHEUM_THIS_MACHINE_PORT:-8441}:${ORPHEUM_THIS_MACHINE_PORT:-8441}"
