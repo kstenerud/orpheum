@@ -958,8 +958,15 @@ release fixes what broke.
 ### Rotating the key that seals the secrets
 
 The server seals its secrets (the TMDB key, the OpenSubtitles login, the DNS provider token, each
-person's Trakt link and own link) under a key of its own. Make it a new one when a copy of it may
-have got out, such as a backup made with its keys that was lost:
+person's Trakt link and own link) under a key of its own. Make it a new one when a copy of the key
+may have got out without the database, such as a copy of `secret.key` left on another machine.
+
+A backup made with its keys holds both the key and the secrets it seals. If one is lost, a new key
+does not take back what was in it: first replace each secret at its source (a new TMDB key, a new
+OpenSubtitles password, a new DNS provider token), sign each Trakt link out on Trakt and link it
+again, and make each person's own link again. Then rotate the key.
+
+To rotate it:
 
 1. **Stop the server**: **Stop** (or **Down**) on OpenMediaVault or a Synology,
    `docker compose stop` elsewhere.
