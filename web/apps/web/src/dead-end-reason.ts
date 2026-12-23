@@ -11,6 +11,7 @@
 import type { Target } from "@orpheum/sdk/core-target";
 import { endingOf, type DirectOutcome } from "@orpheum/sdk/direct-path";
 import { DiscoveryUnanswered, type DeadEndReason, type HasIpv6 } from "@orpheum/sdk/discovery";
+import { isNetworkFailure } from "@orpheum/sdk/path-keeper";
 import { isSecureUnfinished, RtcUnconnected } from "@orpheum/sdk/rtc-connect";
 import { BackOnline, isAnyBehind, TriesNoMoreHidden, Unreached } from "@orpheum/sdk/rtc-reopen";
 import { ChannelClosedError, SilentRequestError } from "@orpheum/sdk/rtc-request";
@@ -94,12 +95,15 @@ export function deadEndReasonWith(reason: DeadEndReason, problem: unknown): Dead
  * nothing (the owner, 2026-12-21).
  */
 export function isTheNetworks(problem: unknown): boolean {
-  return isAnyBehind(problem, isNetworkFailure);
+  return isAnyBehind(problem, isTheNetworksAlone);
 }
 
-/** The failures of the network itself, as isTheNetworks finds them. */
+/**
+ * The failures of the network itself past a fetch's, as isTheNetworks finds them: the sdk's
+ * isNetworkFailure (fetch's TypeError) is the one test of a fetch's, by which the path keeper sends a
+ * request again on another path, and these widen it.
+ */
 const networkFailures = [
-  TypeError,
   Unreached,
   DiscoveryUnanswered,
   RtcUnconnected,
@@ -109,12 +113,15 @@ const networkFailures = [
   BackOnline,
 ] as const;
 
-/** Whether each is a failure of the network itself: one of networkFailures, or a fetch's timeout. */
-function isNetworkFailure(each: unknown): boolean {
+/**
+ * Whether each, alone, is a failure of the network itself: a fetch's (the sdk's isNetworkFailure),
+ * one of networkFailures, or a fetch's timeout.
+ */
+function isTheNetworksAlone(each: unknown): boolean {
   if (each instanceof DOMException) {
     return each.name === "TimeoutError" || each.name === "NetworkError";
   }
-  return networkFailures.some((kind) => each instanceof kind);
+  return isNetworkFailure(each) || networkFailures.some((kind) => each instanceof kind);
 }
 
 /** The reason of a dead end the page knows nothing of: the discovery itself not reached. */

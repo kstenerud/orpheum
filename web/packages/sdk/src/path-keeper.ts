@@ -24,7 +24,8 @@ export interface PathWays<Path> {
 /**
  * Whether a request's failure is the network's, so another path may carry it: fetch's TypeError, as
  * a refused connection, a name that does not resolve or a blocked local-network request all are; an
- * abort is the page's own and is never sent again.
+ * abort is the page's own and is never sent again. The one test of a fetch's network failure: the
+ * web app's isTheNetworks builds on it, widening it with the failures of its other ways to the core.
  */
 export function isNetworkFailure(problem: unknown): boolean {
   return problem instanceof TypeError;
