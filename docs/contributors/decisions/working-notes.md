@@ -43029,3 +43029,40 @@ and leave its build line free: *"go ahead"*.
 3. **The writer refuses it, a core does not.** A core decides nothing from provenance (D810 §3), so
    it keeps no commit it has seen; `release-record`, which writes the record the owner signs, is
    where the change is refused.
+
+## D814 — A television's four margins are its person's to set, from a whole-screen page under This device
+
+**Date:** 2026-12-23. **Amends** D692, amends D722 §11, amends D777 §2, amends D788 and amends D792.
+
+The owner's designer handed over a slice, "Calibrate display", whose rulings C1–C20 are
+[spec.md](../design/research/calibrate-display-2026-12-23/spec.md) and whose plan is
+[calibrate-display-2026-12-23.md](../design/plans/calibrate-display-2026-12-23.md). The owner
+(2026-12-23) asked that it be fitted to the app, and answered the fit's questions: *"1: agreed. 2:
+What if we added a button and instructions so the user knows they need to make it full screen, and
+have the means to? 3: OK. … 5: that's fine. Although if we could somehow discover how big the bar
+is by measuring before fullscreen and after, that would be better."*
+
+1. **The margins (C1–C5).** A television keeps four margins in its browser, left, right, top and
+   bottom, each from 0 to 8% in steps of 0.5% of the width or 1% of the height; nothing kept, a
+   broken value or one out of range is C2's 2% at the sides and 4% at the top and bottom. What is
+   drawn stands a step further in (C4), none at a margin of 0. Off a television nothing is set.
+   This replaces the single inset built earlier the same day, 0 to 10%, which nothing read (the
+   owner's answer 3); its key is not carried over (D455).
+2. **What they move (C14–C20).** Each edge's content stands at the larger of its own least room and
+   the margin: the rail's items, the page, the bar's contents, a film's controls, subtitles, pop-ups
+   and dialogs. Backgrounds still run to the screen's edge (D788). The room between the rail and
+   the page is at no edge, and stays 2.5% of the width (D692's margin, now a gap alone; D722 §11);
+   the rail widens by what its left margin adds, so at the default a poster at seven a row is 101
+   CSS px on a 960-px page, not 105, and the caption's share is 18/101 so it stays 18 px. The bar's
+   foot is the bottom margin (D777 §2, D788), and a film's subtitles stand above it (D792).
+3. **The page (C6–C13)** is `/this-device/calibrate-display`, opened from This device's "Screen
+   edges" on a television alone. It has the whole screen, without rail or bar, and the press that
+   opens it asks for full screen.
+4. **Out of full screen, the page says it needs the whole screen and has a button to ask for it**
+   (the owner's answer 2), as a page reloaded or opened by its address is refused full screen until
+   a press. Where the browser refuses again, it says so and works in the window it has (C7).
+5. **Leaving full screen unasked is Cancel** (the owner's answer 1): Silk's Back in full screen only
+   leaves it, and TV Bro's Back never reaches the page.
+6. **A browser's bar is measured, not guessed** (the owner's answer 5): the page keeps the height of
+   the screen it had in full screen, and on a page that is not full screen the top margin is reduced
+   by what the window is shorter than that, never below 0. It assumes the bar is at the top.
