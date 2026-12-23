@@ -770,7 +770,7 @@ fmt: ## Format Go and web sources in place
 	@golangci-lint fmt ./...
 	@npm --prefix web run --silent format
 
-# The parts in mk/ (development, CI, the turn's gate, deploying, setting up), here so their variables are set where they always were.
+# The parts in mk/ (development, CI, the turn's gate, deploying, setting up, fuzzing), here so their variables are set where they always were.
 include $(dir $(lastword $(MAKEFILE_LIST)))mk/dev.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/ci.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/turn.mk \
 	$(dir $(lastword $(MAKEFILE_LIST)))mk/deploy.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/gate-reports.mk \
-	$(dir $(lastword $(MAKEFILE_LIST)))mk/setup.mk
+	$(dir $(lastword $(MAKEFILE_LIST)))mk/setup.mk $(dir $(lastword $(MAKEFILE_LIST)))mk/fuzz.mk

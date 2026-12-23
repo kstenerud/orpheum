@@ -5,7 +5,7 @@
 # steps, v0.8.41's three failures cost three runs of 36 minutes); the branch gates
 # (`./dev make check-pr`) on a pull request and a branch; and every night
 # `./dev make check-everything` on main, the backstop to check-pr's narrowing (the owner,
-# 2026-10-17). A tag's push runs nothing here: its commit ran as main's, and the tag is pushed once
+# 2026-10-17), and the Go fuzz targets (`make fuzz`). A tag's push runs nothing here: its commit ran as main's, and the tag is pushed once
 # that passed (D680 §2). No job exists only in CI — a gate that cannot be run locally is one people
 # learn about too late (yoloAI DF226) — and no tool is installed on the runner but Docker, which it
 # has.
@@ -159,3 +159,28 @@ jobs:
       - name: Keep what the failed browser tests left
         if: failure()
         uses: ./.github/actions/keep-failures
+
+  # The Go fuzz targets, nightly, each for two minutes (mk/fuzz.mk): their seeds run in every
+  # `go test` already, so this looks only for new failures, and never slows a push's gate (the
+  # owner, 2026-12-23). The corpus each builds is kept in the job's Go cache. A failing input is
+  # kept a fortnight as an artifact, to be committed as a seed with its fix.
+  fuzz:
+    needs: image
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Fuzz (nightly)
+        run: ./dev make fuzz FUZZTIME=2m
+      - name: Keep the inputs that failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-failures
+          path: "**/testdata/fuzz/**"
+          if-no-files-found: ignore
+          retention-days: 14
