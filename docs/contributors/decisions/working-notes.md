@@ -42855,7 +42855,7 @@ D391 §7 stands: the site is one more name of its one file.
 
 ## D808 — Home's Continue watching and Next up cards have no "…", amending D755 §3, D597 and D188
 
-**Date:** 2026-12-23. **Status:** decided; not built.
+**Date:** 2026-12-23. **Status:** decided; **built** (2026-12-23).
 
 The owner (2026-12-23): *"Right now on the home page the posters have a ... button on each one
 with options "go to title" and "hide". I want this removed. We can think about adding hide back
@@ -42869,3 +42869,7 @@ later if people complain."*
 2. **The client offers no hide, and no Undo, on Home.** **Amends D188**'s hide from Continue
    watching and Next up in the web client; the server's `PUT` and `DELETE /items/{id}/hidden` and
    the SDK stay, so the hide can come back if people ask for it.
+
+**Proven by:**
+- 1: web/apps/web/src/continue-watching-menu.test.tsx ("has no "More for …" button where a mouse presses", "opens nothing at the Menu key or a long press of OK where a remote presses")
+- 2: web/apps/web/src/continue-watching-menu.test.tsx ("has no "More for …" button where a mouse presses"), the hide's only way in
