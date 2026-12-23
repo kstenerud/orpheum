@@ -9131,3 +9131,27 @@ never a "remember to", as the session-start token-audit notice is). Not yet orde
 
 Raised in answer to the gate audit's point 1: "In future we could maybe come up with a pulsating
 "!" pill that they can press to see what's wrong." To design with the owner; not yet ordered.
+
+### Next batch: a television's screen froze as its cast ended over an HDMI hand-over (the owner, 2026-12-23)
+
+The owner: "Actually the TV didn't handle it well. The UI is now completely frozen up". The owner's
+Fire TV (AFTSSS, Silk) had cast to Chrome on a Mac, and the Mac cast the film on to a Chromecast on
+the same television. Evidence from the stick:
+
+- At 08:17:06–09 UTC its log shows the HDMI link go down and up (a CEC routing change as the
+  Chromecast took the input). At 08:17:10 the cast ended (its receiver silent, CastSilentAfter) and
+  the television started its own playback again (cause castOver), which never reported playing.
+- The page itself ran on: requestAnimationFrame at about 60 frames a second, key presses arriving
+  and moving focus within the session sheet. But Silk's screen stayed on the old frame, and the
+  owner switching inputs to the Chromecast and back did not bring it back.
+- Its logcat repeats `eglGetFrameTimestampsANDROID error 3002 (EGL_BAD_ACCESS)` from Silk's GPU
+  process; the lead's Fire TV shows none.
+- A reload of the page (DevTools' Page.reload, with the owner's go) brought the screen back, the
+  player paused where it stood.
+
+Hypothesis, unconfirmed: a video started while the HDMI link renegotiates leaves Silk's GPU surface
+broken. Not reproduced on the lead's stick; one search found no matching report (the nearest is
+Amazon's "Handling HDMI Events"). Worth trying: hold a playback the page starts within a few seconds
+of the page being hidden and shown again, or reload the player when it never reports playing.
+Whether the television should resume at all when its receiver moved the film to another device is
+the owner's question, raised with the fix to the Mac's lingering Stop casting here (2026-12-23).

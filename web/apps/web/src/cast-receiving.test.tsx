@@ -228,6 +228,46 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     expect(buttonWithText(overlay(), "Stop casting here")).toBeDefined();
   });
 
+  // The owner, 2026-12-23: a Mac that received the television's cast, then cast the film on to a
+  // Chromecast, kept Stop casting here up, though it played the television's cast no more.
+  it("lets its cast go where it stands once it casts the film onward, and takes it not again as it is handed again", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, heard, "token");
+    const sockets = liveAndSession();
+    const videoRef = createRef<HTMLVideoElement>();
+    Reflect.set(videoRef, "current", document.createElement("video"));
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <Receiving />
+          <div className="film-player__stage">
+            <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
+          </div>
+        </LiveProvider>,
+        { ...services, openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await sockets.live.accept();
+    await sockets.live.say({ type: "receive", receive: handed });
+    await pressToStartTheCast();
+    expect(buttonWithText(document.body, "Stop casting here")).toBeDefined();
+    const onward = { castId: 9, receiverDeviceId: 4, receiverName: "Chromecast", fileId: 7 };
+    await sockets.live.say({
+      type: "sending",
+      sending: { ...onward, itemName: "", durationMs: 6_000_000, isAccepted: true },
+    });
+    await settleUntil(() => !(mounted?.container.textContent ?? "").includes("receiving cast 5"));
+    expect(buttonWithText(document.body, "Stop casting here")).toBeUndefined();
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
+    await sockets.live.say({ type: "receive", receive: handed });
+    expect(mounted.container.textContent).not.toContain("receiving cast 5");
+    expect(buttonWithText(document.body, "Click to start")).toBeUndefined();
+    expect(heard.filter((each) => each.methodAndPath === "POST /me/casts/5/accept")).toHaveLength(
+      1,
+    );
+    expect(tabStorage().getItem(receivingKey)).toBeNull();
+  });
+
   it("names the device that cast before its overlay's Stop casting here, for as long as the cast lasts (D740's board 45)", async () => {
     const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token");
     const sockets = liveAndSession();

@@ -165,7 +165,7 @@ export function usePageLive(): {
   useAnswersLiveVersionRefusal(snapshot?.isConnected === true, snapshot?.refusalReason);
   useReadsAgainWhatChanged(snapshot);
   useMarksTheLiveOpen(snapshot?.isConnected === true);
-  const received = useReceiving(connection, navigation);
+  const received = useReceiving(connection, navigation, snapshot?.sending?.isAccepted === true);
   const isInDoubt = useLeavesACastNoOneControls(snapshot?.isReceiveKnown === true, received);
   const listed = useLiveOf(snapshot, received, isInDoubt);
   const hearGuestReady = connection?.hearGuestReady ?? hearNoGuestReady;
@@ -362,12 +362,19 @@ export interface Received extends Pick<Live, "receiving" | "answer" | "leaveRece
  * page (D364 §5), marking the tab as receiving (D383 §2); handed again as the
  * connection came back, it is received already, unless the page left it; handed again with another
  * film, or nothing, the person played another on the sender (D364 §3) or the cast moved on to the
- * next episode (plans/up-next.md), which plays.
+ * next episode (plans/up-next.md), which plays. isSendingAccepted: whether a cast this device sends
+ * has been taken; one taken while it receives is the film cast onward from it, which it no longer
+ * plays, so it receives no more, where it stands (useLetsGoOnceItCastsOnward).
  */
-function useReceiving(connection: LiveConnection | undefined, navigation: Navigation): Received {
+function useReceiving(
+  connection: LiveConnection | undefined,
+  navigation: Navigation,
+  isSendingAccepted: boolean,
+): Received {
   const receiving = useCastReceived();
   const isReceivingRef = useRef(false);
   const receivedRef = useRef<CastToReceive | undefined>(undefined);
+  const castLeftRef = useRef<number | undefined>(undefined);
   const receive = useCallback(
     (handed: CastToReceive) => {
       markReceiving(tabStorage(), handed.castId);
@@ -390,15 +397,37 @@ function useReceiving(connection: LiveConnection | undefined, navigation: Naviga
     },
     [navigation],
   );
-  const taken = useTaking(connection, isReceivingRef, receive);
-  const leaveReceiving = useCallback(() => {
+  const refs = useMemo((): TakingRefs => ({ isReceivingRef, castLeftRef }), []);
+  const taken = useTaking(connection, refs, receive);
+  const forget = useCallback(() => {
+    castLeftRef.current = receivedRef.current?.castId;
     isReceivingRef.current = false;
     receivedRef.current = undefined;
     forgetReceiving(tabStorage());
     noteReceived(undefined);
+  }, []);
+  const leaveReceiving = useCallback(() => {
+    forget();
     sendHome(navigation);
-  }, [navigation]);
+  }, [forget, navigation]);
+  useLetsGoOnceItCastsOnward(isSendingAccepted && receiving !== undefined, forget);
   return { receiving, leaveReceiving, ...taken };
+}
+
+/**
+ * Lets the cast this device receives go once it casts the film onward, its own cast to another
+ * device taken (the owner, 2026-12-23: a Mac that received the television's cast and cast it to a
+ * Chromecast kept "Stop casting here" up, though it played the cast no more): forgotten here, the
+ * page where it stands, playing nothing of it. The server ends that cast as its receiver falls
+ * silent, and its sender resumes (CastSilentAfter, castOver); handed again before then, as the
+ * connection comes back, it is not taken again (useTaking).
+ */
+function useLetsGoOnceItCastsOnward(isCastingOnward: boolean, forget: () => void): void {
+  useEffect(() => {
+    if (isCastingOnward) {
+      forget();
+    }
+  }, [isCastingOnward, forget]);
 }
 
 /**
@@ -410,6 +439,15 @@ function useReceiving(connection: LiveConnection | undefined, navigation: Naviga
 function sendHome(navigation: Navigation): void {
   leaveFullScreen(document);
   navigation.replace({ screen: "home" });
+}
+
+/**
+ * What useTaking reads of useReceiving's: whether the tab receives a cast, and the cast it last let
+ * go, which it never takes again.
+ */
+interface TakingRefs {
+  readonly isReceivingRef: RefObject<boolean>;
+  readonly castLeftRef: RefObject<number | undefined>;
 }
 
 /** A cast being taken: the server being told (isHeld false), or taken and waiting for its press. */
@@ -430,7 +468,7 @@ interface Taking {
  */
 function useTaking(
   connection: LiveConnection | undefined,
-  isReceivingRef: RefObject<boolean>,
+  refs: TakingRefs,
   receive: (handed: CastToReceive) => void,
 ): Pick<Received, "taking" | "held" | "answer" | "onPressed" | "onHeldGone"> {
   const [answer, setAnswer] = useState<CastAnswer | undefined>(undefined);
@@ -445,13 +483,16 @@ function useTaking(
         return;
       }
       connection.takeReceive();
-      if (isReceivingRef.current) {
+      if (handed.castId === refs.castLeftRef.current) {
+        return; // the cast this device let go as it cast the film onward, not yet ended
+      }
+      if (refs.isReceivingRef.current) {
         receive(handed);
         return;
       }
       take(handed);
     });
-  }, [connection, isReceivingRef, receive, take]);
+  }, [connection, refs, receive, take]);
   const onPressed = useCallback(
     (given: CastAnswer) => {
       const held = takingRef.current;
