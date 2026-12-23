@@ -8506,6 +8506,12 @@ actions…" once found every row gone and only the line left ("|"), passing five
 alone. So the fix is wider than the navigation: a page of the libraries empties too, and that test
 fails now and then until it is made.
 
+**Fixed (2026-12-23):** the shared reading of the libraries keeps what it read through a failed
+poll, by useResource's own `isKeptThroughFailure`, as Cast's menu keeps its devices, so the rail,
+the tabs, the panel and Your libraries all keep them ("fix(web): a failed poll of the libraries
+keeps them in the navigation and Your libraries"). The admin's Libraries pages read their own,
+and still say a failure.
+
 ## Next batch: what a phone's walk of the new navigation showed that stops nobody (found 2026-12-15)
 
 Found walking VQ495, VQ496 and VQ499 on the Pixel 3a's Chrome on staging (touches injected by
@@ -9079,6 +9085,9 @@ The cause is in `web/packages/player/src/gain.ts`'s `route`: it sets `destinatio
 throws. The gain is then never routed. A computer with no sound output at all is the only case
 known to reach this. The fix to propose is to raise the count only when `maxChannelCount` is above
 it, with a test that fails without the fix.
+
+**Fixed (2026-12-23):** the count is raised only when the maximum is above it ("fix(player): a
+machine with no sound output routes its sound, its channel count never set past the maximum").
 
 The same walk found that Playwright's Firefox 155 has Document picture-in-picture on a secure origin.
 The bar's ▶ there opened the film's window, as in Chromium, and not the Play page. D766 §2 keys on

@@ -95,7 +95,8 @@ const readsNothing = (): Promise<readonly LibraryBody[]> => new Promise(() => un
 
 /**
  * The reading of the libraries LibrariesReachedContext shares, or, where isNeeded is false (one is
- * shared already), none: no request and no poll. Its first read is the shell's (D476).
+ * shared already), none: no request and no poll. Its first read is the shell's (D476); a poll that
+ * fails keeps what was read.
  */
 export function useLibrariesRead(isNeeded = true): LibrariesRead {
   const { api } = useServices();
@@ -107,7 +108,9 @@ export function useLibrariesRead(isNeeded = true): LibrariesRead {
       ? async (): Promise<readonly LibraryBody[]> =>
           dataOrThrow(await api.GET("/libraries")).libraries ?? []
       : readsNothing,
-    isNeeded ? { poller, given: fromShell } : {},
+    // A poll that fails keeps the libraries shown: the rail, the tabs and Your libraries lost them
+    // at a failed poll, until the next one answered (found 2026-12-14).
+    isNeeded ? { poller, given: fromShell, isKeptThroughFailure: true } : {},
   );
   return useMemo(() => ({ libraries, readAgain }), [libraries, readAgain]);
 }
