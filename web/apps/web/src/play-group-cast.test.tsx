@@ -4,10 +4,10 @@
 import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlayingOn } from "./cast-dialog.tsx";
-import { openedMenu, soundOpened, soundRangesOpened } from "./test-castee.tsx";
+import { heldUpright, openedMenu, soundOpened, soundRangesOpened } from "./test-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
@@ -183,6 +183,31 @@ describe("a signed-in guest's Play page of the group's film while their device c
     expect(page?.querySelector<HTMLInputElement>(".timeline__range")?.disabled).toBe(true);
     mounted.unmount();
   });
+
+  // The cast page's parts draw what lies over the picture and End cast themselves, so no cast page
+  // leaves them out (ui-duplicates-audit-2026-12-23): the guest's had neither.
+  it("offers End cast where full screen stands in the overlay's row (D803)", async () => {
+    const mounted = await castingTheGroupsFilm(everyRight);
+    const trailing = mounted.container.querySelector<HTMLElement>(
+      ".castee-play__stage > .player-overlay .player-controls__trailing",
+    );
+    expect(buttonNamed(trailing!, "End the cast")).not.toBeUndefined();
+    mounted.unmount();
+  });
+
+  it("held upright, draws the talking face's and the offers' place over the picture, and End cast in ⤢'s cell (R57, D803)", async () => {
+    vi.stubGlobal("matchMedia", heldUpright);
+    try {
+      const mounted = await castingTheGroupsFilm(everyRight, ".castee-play__page");
+      const stage = mounted.container.querySelector<HTMLElement>(".castee-play__stage");
+      expect(stage?.querySelector(":scope > .phone-player__offers")).not.toBeNull();
+      const cell = mounted.container.querySelector<HTMLElement>(".remote-pad__end");
+      expect(buttonNamed(cell!, "End the cast")).not.toBeUndefined();
+      mounted.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 /** Every right a host gives a guest but the episode after's. */
@@ -190,10 +215,13 @@ const everyRight = { canPlayPause: true, canSeek: true, canNext: false };
 
 /**
  * A signed-in guest given rights on the group's film, an hour and a half long, playing, their device
- * casting it to a Fire TV: their page once the cast page is drawn over the window (CasteeWindow), as
- * the test's wide window draws it.
+ * casting it to a Fire TV: their page once the cast page's part drawn is there, by default the one
+ * over the window (CasteeWindow), as the test's wide window draws it.
  */
-async function castingTheGroupsFilm(rights: typeof everyRight): Promise<Mounted> {
+async function castingTheGroupsFilm(
+  rights: typeof everyRight,
+  drawn = ".castee-play__window",
+): Promise<Mounted> {
   const services = servedBy(
     {
       ...iceOfSessionOne,
@@ -238,7 +266,7 @@ async function castingTheGroupsFilm(rights: typeof everyRight): Promise<Mounted>
       isAccepted: true,
     },
   });
-  await settleUntil(() => mounted.container.querySelector(".castee-play__window") !== null);
+  await settleUntil(() => mounted.container.querySelector(drawn) !== null);
   return mounted;
 }
 

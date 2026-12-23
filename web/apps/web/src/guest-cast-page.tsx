@@ -16,8 +16,8 @@ import { useTranslation } from "react-i18next";
 import {
   CasteeContexts,
   CasteePanel,
-  CasteeStage,
   CasteeWindow,
+  type CastEnded,
   useCasteeCommands,
   useCasteePad,
 } from "./cast-page.tsx";
@@ -48,7 +48,8 @@ interface GuestsCast {
 /**
  * A Watch Together guest's page while their device casts the group's film (D797 §1): the cast page
  * every cast draws (cast-page.tsx), the castee's picture of its place where the video would be,
- * upright the timeline, the pad and the menus under it, else the player's overlay over it. Its target
+ * upright the talking face and offers over it and the timeline, the pad and the menus under it, else
+ * the player's overlay over it, End cast in full screen's place where the cast is the tray's. Its target
  * is the group's film as the guest's session commands it, its sound and its choices those the guest's
  * device says in that session (useGuestsCastTarget). Talk and the session are the bar's (D752 §4).
  */
@@ -60,6 +61,8 @@ export function GuestsCastPage(
      * panel (D518): the cast page stands in the page under them, not over the whole window.
      */
     readonly isInPage: boolean;
+    /** The cast its End cast ends (D803); none for a guest by link's, whose top bar stops it. */
+    readonly ending: CastEnded | undefined;
   },
 ): JSX.Element {
   const { t } = useTranslation();
@@ -93,14 +96,15 @@ export function GuestsCastPage(
             target={target}
             moves={{}}
             start={{ isDisabled, pad: { playRef } }}
+            ending={props.ending}
           />
         ) : (
           <CasteePanel
-            stage={<CasteeStage {...stage} over={null} />}
-            stageRef={stageRef}
+            stage={stage}
             target={target}
             isDisabled={isDisabled}
             pad={{ ...pad, playRef, isSoundDisabled: false }}
+            ending={props.ending}
           />
         )}
       </CasteeContexts>

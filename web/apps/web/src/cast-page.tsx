@@ -33,7 +33,7 @@ import { useControlSet } from "./control-set-here.ts";
 import type { FilmParts } from "./film-parts.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useStageNow } from "./overlay-stage.ts";
-import { PhonePlayer } from "./phone-player.tsx";
+import { PhonePlayer, UprightOverThePicture } from "./phone-player.tsx";
 import { PlayUpwardContext } from "./play-upward.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import type { SequenceMoves } from "./player-control.ts";
@@ -86,8 +86,11 @@ export function CasteeWindow(props: {
   readonly start: Pick<CasteeStart, "isDisabled"> & {
     readonly pad: Pick<CasteeStart["pad"], "playRef">;
   };
-  /** The cast its end ends, in full screen's place (D803); none, nothing there. */
-  readonly ending?: CastEnded | undefined;
+  /**
+   * The cast its end ends, in full screen's place (D803); undefined, nothing there. Always given,
+   * so no caller leaves it out unsaid (ui-duplicates-audit-2026-12-23).
+   */
+  readonly ending: CastEnded | undefined;
 }): JSX.Element {
   const { stage, start } = props;
   return (
@@ -113,29 +116,38 @@ export function CasteeWindow(props: {
 }
 
 /**
- * Held upright, the phone's player over the castee (PhonePlayer, R42, P12): its stage, then the
- * panel, the timeline, the pad and the menus, in ⤢'s place what the page gives there (the end of
- * the cast, D803). It is the player's own controls for the castee's stage
+ * Held upright, the phone's player over the castee (PhonePlayer, R42, P12): its stage, the talking
+ * face and the offers over its picture (UprightOverThePicture, R57, P21), then the panel, the
+ * timeline, the pad and the menus, in ⤢'s place what the page gives there (the end of the cast,
+ * D803). It draws what lies over the picture itself, so no cast page leaves it out
+ * (ui-duplicates-audit-2026-12-23). It is the player's own controls for the castee's stage
  * (usePlayersControls), so Space and M are the player's on it.
  */
 export function CasteePanel(props: {
-  readonly stage: ReactNode;
-  readonly stageRef: RefObject<HTMLDivElement | null>;
+  readonly stage: Omit<ComponentProps<typeof CasteeStage>, "over">;
   readonly target: CasteeTarget;
   readonly isDisabled: boolean;
   readonly pad: ComponentProps<typeof PhonePlayer>["pad"];
-  /** The cast its end ends, in ⤢'s place (D803); none, nothing there. */
-  readonly ending?: CastEnded | undefined;
+  /**
+   * The cast its end ends, in ⤢'s place (D803); undefined, nothing there. Always given, so no
+   * caller leaves it out unsaid.
+   */
+  readonly ending: CastEnded | undefined;
 }): JSX.Element {
-  const { target, isDisabled } = props;
+  const { target, isDisabled, stage } = props;
   const pageRef = useRef<HTMLDivElement>(null);
-  usePlayersControls(pageRef, props.stageRef);
+  usePlayersControls(pageRef, stage.stageRef);
   return (
     <PhonePlayer
       className="castee-play__page"
       rootRef={pageRef}
       isFocusContainer={false}
-      above={props.stage}
+      above={
+        <CasteeStage
+          {...stage}
+          over={<UprightOverThePicture film={notHere} offer={CasteeOffer} />}
+        />
+      }
       target={target}
       isDisabled={isDisabled}
       hasArrowsAsCommands={false}
@@ -151,7 +163,7 @@ export function CasteePanel(props: {
 }
 
 /** The cast the castee page's end ends (EndCastButton): its id, and the device it plays on. */
-type CastEnded = Pick<ComponentProps<typeof EndCastButton>, "castId" | "receiverName">;
+export type CastEnded = Pick<ComponentProps<typeof EndCastButton>, "castId" | "receiverName">;
 
 /**
  * The end of the cast where full screen stands in a film played here, casting never full screen

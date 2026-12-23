@@ -34,12 +34,9 @@ import {
 } from "./castee-moves-followed.ts";
 import {
   CasteeContexts,
-  CasteeOffer,
   CasteeOfferContext,
   CasteePanel,
-  CasteeStage,
   CasteeWindow,
-  notHere,
   useCasteeCommands,
   useCasteePad,
 } from "./cast-page.tsx";
@@ -60,7 +57,6 @@ import { VolumeShown } from "./over-the-picture.tsx";
 import { OverlayBack } from "./play-up.tsx";
 import { parentOf } from "./upward.ts";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
-import { UprightOverThePicture } from "./phone-player.tsx";
 import { useHasControlsOverThePicture } from "./upright.ts";
 import { useMembership } from "./together-membership.ts";
 import { TogetherBehindTheRemote } from "./together-on-the-remote.tsx";
@@ -241,13 +237,7 @@ function CasteePlaying(props: {
           <CasteeWindow stage={stage} target={waited} moves={moves} start={start} ending={sent} />
         ) : (
           <CasteePanel
-            stage={
-              <CasteeStage
-                {...stage}
-                over={<UprightOverThePicture film={notHere} offer={CasteeOffer} />}
-              />
-            }
-            stageRef={stageRef}
+            stage={stage}
             target={target}
             isDisabled={start.isDisabled}
             pad={{ ...pad, ...start.pad }}

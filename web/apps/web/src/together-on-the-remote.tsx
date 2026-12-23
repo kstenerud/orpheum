@@ -8,6 +8,7 @@ import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { CastEnded } from "./cast-page.tsx";
 import { useRangeKeeping } from "./cast-remote-keep.ts";
 import { GuestsCastPage, type GuestsRemote, type KeepsRange } from "./guest-cast-page.tsx";
 import { keepCastSoundRangeMode } from "./together-sound.ts";
@@ -35,6 +36,11 @@ export function useCastingTheGroupsFilm(
         readonly keepRange: KeepsRange;
         /** A guest by link's: the page keeps their own top bar and panel (GuestsCastPage). */
         readonly isInPage: boolean;
+        /**
+         * The cast the page's End cast ends (D803): the tray's; none for a guest by link's, whose
+         * cast is their browser's and whose Stop casting is their top bar's (D518).
+         */
+        readonly ending: CastEnded | undefined;
       }
     | undefined;
 } {
@@ -51,10 +57,10 @@ export function useCastingTheGroupsFilm(
       keepCastSoundRangeMode(castingTo, range);
       return Promise.resolve();
     };
-    return { isCasting, stage: { castingTo, keepRange, isInPage: true } };
+    return { isCasting, stage: { castingTo, keepRange, isInPage: true, ending: undefined } };
   }
   const keepRange = trayKeepsRange(keepFor, sending);
-  return { isCasting, stage: { castingTo, keepRange, isInPage: false } };
+  return { isCasting, stage: { castingTo, keepRange, isInPage: false, ending: sending } };
 }
 
 /**
@@ -83,6 +89,7 @@ export function CastingStage(props: {
   readonly castingTo: string;
   readonly keepRange: KeepsRange;
   readonly isInPage: boolean;
+  readonly ending: CastEnded | undefined;
 }): JSX.Element {
   return (
     <>

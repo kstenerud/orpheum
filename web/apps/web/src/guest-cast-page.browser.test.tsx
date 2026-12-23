@@ -38,6 +38,7 @@ function GuestsPage(props: { readonly isInPage: boolean }): JSX.Element {
         keepRange={() => Promise.resolve()}
         castingTo="Lounge TV"
         isInPage={props.isInPage}
+        ending={undefined}
       />
       <aside style={{ blockSize: "400px" }}>The guest&apos;s panel</aside>
     </div>
