@@ -1759,6 +1759,10 @@
             "description": "In the Watch Together session you are in, so never a cast target (D384 §3)",
             "type": "boolean"
           },
+          "isNameChosen": {
+            "description": "Its person chose its name, not its browser: Name this screen is asked until they have (D773 §4)",
+            "type": "boolean"
+          },
           "isSignedIn": {
             "type": "boolean"
           },
@@ -1792,6 +1796,7 @@
           "isSignedIn",
           "isByCode",
           "isThisDevice",
+          "isNameChosen",
           "soundOffsetMs"
         ],
         "type": "object"

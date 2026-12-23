@@ -905,7 +905,8 @@ CREATE TABLE device (                                      -- class A
   sound_offset_ms INTEGER NOT NULL DEFAULT 0 CHECK (sound_offset_ms BETWEEN -2000 AND 2000),  -- migration 0056 (0055's sound_delay_ms): the sound moved later (+) or earlier (-) than its picture
   added_at    INTEGER NOT NULL,
   last_signed_in_at     INTEGER NOT NULL,
-  removed_at    INTEGER
+  removed_at    INTEGER,
+  name_chosen_at_ms INTEGER  -- migration 0128: when its person chose its name, by a rename or Name this screen; NULL while the name is its browser's own (D773 §4)
 );  -- 0088's data_cap_wifi_kbps, data_cap_mobile_kbps and data_cap_unknown_kbps (D493) dropped by 0122: a person's one quality for limited networks replaced them (D769)
 CREATE INDEX device_owner ON device(user_id) WHERE removed_at IS NULL;  -- a person's devices (0015)
 

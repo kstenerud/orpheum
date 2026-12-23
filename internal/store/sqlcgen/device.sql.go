@@ -163,6 +163,7 @@ func (q *Queries) ListLiveDevicesOfSessionScope(ctx context.Context, scope strin
 
 const listLiveDevicesOfUser = `-- name: ListLiveDevicesOfUser :many
 SELECT device.id, device.name, device.platform, device.added_at_ms, device.sound_offset_ms,
+  CAST(device.name_chosen_at_ms IS NOT NULL AS INTEGER) AS is_name_chosen,
   CAST(coalesce(max("grant".last_used_at_ms), device.added_at_ms) AS INTEGER) AS last_used_at_ms,
   CAST(coalesce(max("grant".revoked_at_ms IS NULL AND ("grant".expires_at_ms IS NULL OR "grant".expires_at_ms > ?1)), 0) AS INTEGER) AS is_signed_in,
   CAST(coalesce(max("grant".scope = 'device' AND "grant".revoked_at_ms IS NULL), 0) AS INTEGER) AS is_by_code
@@ -188,6 +189,7 @@ type ListLiveDevicesOfUserRow struct {
 	Platform      string
 	AddedAtMs     int64
 	SoundOffsetMs int64
+	IsNameChosen  int64
 	LastUsedAtMs  int64
 	IsSignedIn    int64
 	IsByCode      int64
@@ -196,7 +198,8 @@ type ListLiveDevicesOfUserRow struct {
 // A person's devices, most recently used first: when each was last used, by the latest use of any
 // of its sessions, whether any is still live, and whether a live one a code activated (the device
 // scope), which the person's account page names (the device code audit's M4), and its settings: its
-// sound offset, which a Watch Together viewer signed in on it starts from.
+// sound offset, which a Watch Together viewer signed in on it starts from; and whether its person
+// chose its name, not its browser (D773 section 4), which Name this screen asks once until they have.
 // A guest receiver, a Google Cast device signed in for one cast (D465 section 1), is no device of
 // theirs to list.
 func (q *Queries) ListLiveDevicesOfUser(ctx context.Context, arg ListLiveDevicesOfUserParams) ([]ListLiveDevicesOfUserRow, error) {
@@ -214,6 +217,7 @@ func (q *Queries) ListLiveDevicesOfUser(ctx context.Context, arg ListLiveDevices
 			&i.Platform,
 			&i.AddedAtMs,
 			&i.SoundOffsetMs,
+			&i.IsNameChosen,
 			&i.LastUsedAtMs,
 			&i.IsSignedIn,
 			&i.IsByCode,
@@ -263,16 +267,18 @@ func (q *Queries) RemoveDevice(ctx context.Context, arg RemoveDeviceParams) erro
 }
 
 const renameDevice = `-- name: RenameDevice :exec
-UPDATE device SET name = ?1 WHERE id = ?2
+UPDATE device SET name = ?1, name_chosen_at_ms = ?2 WHERE id = ?3
 `
 
 type RenameDeviceParams struct {
-	Name string
-	ID   int64
+	Name       string
+	ChosenAtMs *int64
+	ID         int64
 }
 
+// The name its person chose for the device, which says it is chosen from then (D773 section 4).
 func (q *Queries) RenameDevice(ctx context.Context, arg RenameDeviceParams) error {
-	_, err := q.db.ExecContext(ctx, renameDevice, arg.Name, arg.ID)
+	_, err := q.db.ExecContext(ctx, renameDevice, arg.Name, arg.ChosenAtMs, arg.ID)
 	return err
 }
 

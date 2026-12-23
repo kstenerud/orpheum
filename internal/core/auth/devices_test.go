@@ -70,6 +70,38 @@ func TestDevices_AreListedAndARemovedOneIsSignedOutAtItsNextRequest(t *testing.T
 	}
 }
 
+func TestDevices_ANameIsChosenOnlyOnceItsPersonRenamesIt(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	id := fixture.createUser(t, "partner", "pw", RoleUser)
+	phoneAndTelevision(t, fixture.service, id)
+	devices, err := fixture.service.Devices(ctx, id)
+	if err != nil || len(devices) != 2 || devices[0].IsNameChosen || devices[1].IsNameChosen {
+		t.Fatalf("devices = %+v, %v; want two, neither name chosen by its person (D773 §4)", devices, err)
+	}
+	televisionID, phoneID := devices[0].ID, devices[1].ID
+	if devices[0].Name != "Living room TV" {
+		televisionID, phoneID = phoneID, televisionID
+	}
+	err = fixture.service.RenameDevice(ctx, id, televisionID, "Lounge TV")
+	if err != nil {
+		t.Fatal(err)
+	}
+	renamed, err := fixture.service.Devices(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, device := range renamed {
+		if device.ID == televisionID && (!device.IsNameChosen || device.Name != "Lounge TV") {
+			t.Errorf("the renamed television = %+v; want Lounge TV, its name chosen", device)
+		}
+		if device.ID == phoneID && device.IsNameChosen {
+			t.Errorf("the phone = %+v; want its name not chosen, only the television renamed", device)
+		}
+	}
+}
+
 func TestSignOutElsewhere_EndsEverySessionButTheAskingOneAndKeepsTheDevicesListed(t *testing.T) {
 	t.Parallel()
 	fixture := newFixture(t)

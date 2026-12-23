@@ -25,6 +25,9 @@ type DeviceBody struct {
 	IsSignedIn   bool   `json:"isSignedIn"`
 	IsByCode     bool   `doc:"A code activated it: it neither administers nor changes the account" json:"isByCode"` //nolint:lll // one struct tag
 	IsThisDevice bool   `doc:"The device asking" json:"isThisDevice"`
+	// IsNameChosen is whether the device's person chose its name, by a rename, rather than its browser
+	// at sign-in; a sender asks Name this screen once while it is not (D773 §4).
+	IsNameChosen bool `doc:"Its person chose its name, not its browser: Name this screen is asked until they have (D773 §4)" json:"isNameChosen"` //nolint:lll // one struct tag
 	// SoundOffsetMs is how far the device moves its sound from its picture: a Watch Together viewer
 	// signed in on it starts from it, as the server gives a guest's playback none.
 	SoundOffsetMs int64 `doc:"How far the device moves its sound from its picture, in ms: later when positive" json:"soundOffsetMs"` //nolint:lll // one struct tag
@@ -136,6 +139,7 @@ func (server *Server) devicesOf(ctx context.Context, dependencies *Dependencies,
 			AddedAtMs:    device.AddedAt.UnixMilli(),
 			LastUsedAtMs: device.LastUsedAt.UnixMilli(), IsSignedIn: device.IsSignedIn, IsByCode: device.IsByCode,
 			IsThisDevice: device.ID == thisDeviceID, SoundOffsetMs: device.SoundOffsetMs,
+			IsNameChosen: device.IsNameChosen,
 		})
 	}
 	return output, nil

@@ -30,6 +30,9 @@ type Device struct {
 	IsSignedIn, IsByCode bool
 	// SoundOffsetMs is how far it moves its sound from its picture, later when positive.
 	SoundOffsetMs int64
+	// IsNameChosen is whether its person chose its name, by RenameDevice, rather than its browser at
+	// sign-in: until they have, their sender asks them to name it as it takes a cast (D773 §4).
+	IsNameChosen bool
 }
 
 // Devices lists a person's devices, most recently used first.
@@ -50,7 +53,7 @@ func (service *Service) Devices(ctx context.Context, userID int64) ([]Device, er
 			ID: row.ID, Name: row.Name, Platform: row.Platform,
 			AddedAt:    time.UnixMilli(row.AddedAtMs),
 			LastUsedAt: time.UnixMilli(lastUsedAt), IsSignedIn: row.IsSignedIn == 1, IsByCode: row.IsByCode == 1,
-			SoundOffsetMs: row.SoundOffsetMs,
+			SoundOffsetMs: row.SoundOffsetMs, IsNameChosen: row.IsNameChosen == 1,
 		})
 	}
 	slices.SortStableFunc(devices, func(a, b Device) int {
@@ -59,10 +62,13 @@ func (service *Service) Devices(ctx context.Context, userID int64) ([]Device, er
 	return devices, nil
 }
 
-// RenameDevice renames one of a person's devices.
+// RenameDevice renames one of a person's devices, the name theirs from then (Device.IsNameChosen).
 func (service *Service) RenameDevice(ctx context.Context, userID, deviceID int64, name string) error {
+	chosenAtMs := service.clock.Now().UnixMilli()
 	return service.onOwnDevice(ctx, userID, deviceID, func(queries *sqlcgen.Queries) error {
-		return queries.RenameDevice(ctx, sqlcgen.RenameDeviceParams{Name: textindex.Line(name), ID: deviceID})
+		return queries.RenameDevice(ctx, sqlcgen.RenameDeviceParams{
+			Name: textindex.Line(name), ChosenAtMs: &chosenAtMs, ID: deviceID,
+		})
 	})
 }
 
