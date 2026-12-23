@@ -42715,7 +42715,11 @@ fullscreen button would be in a local playback."
 2. **Pressed, it asks whether to end the cast**; only the answer that ends it does, through the one
    way a press ends a cast (cast-ending.ts, D446 §1). The other answer ends nothing.
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: web/apps/web/src/play-castee-end.test.tsx ("held upright, stands in ⤢'s cell of the pad's row, under forward 10 s, and ends the cast only from its confirm"; "on a computer or a device on its side, stands where full screen stands in the overlay's row, after the line, and ends the cast only from its confirm")
+- 2: web/apps/web/src/play-castee-end.test.tsx ("held upright, stands in ⤢'s cell of the pad's row, under forward 10 s, and ends the cast only from its confirm"; "on a computer or a device on its side, stands where full screen stands in the overlay's row, after the line, and ends the cast only from its confirm"), each keeping the cast at the first answer and ending it at "End the cast"
+
+**Status:** decided; **built** (2026-12-23).
 
 ## D804 — A receiver taken by another sender ends the cast it leaves at once, amending D555 §3
 
