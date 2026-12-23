@@ -42810,3 +42810,38 @@ disagree."
 - 4: discovery/single/client_test.go ("TestLocate_ItsBootstrapTokenFindsTheCoreForTheSecondsItSaysAndNoLonger"), discovery/single/realm_test.go ("TestRealmSignIn_ARightOneIsTheCoresPathsKeyAndTagAndItsOffersGoUnderThePerson"), and Connect's tests of the same names in internal/clients
 
 **Status:** decided; **built** (2026-12-23).
+
+## D807 — Every dead end goes to the one site the core's suggestion names, handed to the client once at the start, and where none is named the page says it can be closed, amending D772 §3, D778 §4, D780 §6 and D781
+
+**Decided by the owner** (2026-12-23): "Do an audit of every place where we redirect the client to an
+outside site (hitting decline on invite, watch together sessions ending, etc). We've done different
+passes that redirect to google.com or to orpheum-app.com, and right now some of those redirects end
+up in a URL that doesn't resolve. Make all of the redirect-dead-end code consult a single source of
+truth, and make that single place https://orpheum-app.com/". Told that D391 §7 lets only
+`internal/core/discovery/suggested.go` name the owner's domains in shipped code, and offered to keep
+the site there, hand it to the client once, and show a page that can be closed where none is named:
+"go with your recommendations".
+
+The audit found two dead ends, both a Watch Together guest's: a link's Decline (`together-join.tsx`)
+and a guest by link's OK as their session ends (`together-viewer-outside.tsx`). Every other page
+that leaves for another address goes to a core or a discovery of the household's, not to a dead end:
+Connect's link page, the loader's hand-off to a core's client origin and to https.
+
+1. **One site, named once.** The suggestion's site (`Suggestion.Website`) is
+   `https://orpheum-app.com/`, in the one file D391 §7 lets name the owner's domains. A build that
+   suggests none names none.
+2. **The core hands it to the client once,** in its start's answer (GET /start's `deadEndSite`),
+   which the loader hands on (`OrpheumLoader.deadEndSite`) as it does the first read (D723 §2). The
+   link's check and the join name no site, the membership keeps none, and the tab's ended note holds
+   "1" again, as before D781. **Amends D780 §6** (the site the server names at the check) **and D781
+   §1–§3** (the join's site, kept with the membership and moved into the ended note).
+3. **Decline and a guest by link's OK go to that site,** the one function of D780 §6. **Amends D772
+   §3 and D778 §4**, whose `https://www.google.com` goes: no dead end goes to a search engine.
+4. **Where no site is known, a dead end goes nowhere:** the page shows a plain one saying it can be
+   closed. That is a build that suggests none, and a page whose start handed none: one started by a
+   core or a loader before this one, or asked apart (D723 §4).
+5. **`orpheum.together.namedSite` stays no client key** (D781 §4), removed at every client's start.
+
+D391 §7 stands: the site is one more name of its one file.
+
+**Status:** decided; not built.
