@@ -510,6 +510,29 @@ func TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed(t *testing.T) {
 	}
 }
 
+// A released version's commit, once named, is refused another; the same commit again is no change,
+// and its build's URL may be replaced, as a retried run's (D813).
+func TestBuilt_ARecordedCommitNeverChangesButTheBuildMay(t *testing.T) {
+	t.Parallel()
+	commit := strings.Repeat("a", 40)
+	record, err := aRecord("op1-x").Built("v0.3.3",
+		release.Provenance{Commit: commit, Build: "https://ci.example/run/1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = record.Built("v0.3.3", release.Provenance{Commit: strings.Repeat("b", 40)}); !errors.Is(err,
+		release.ErrCommitChanged) {
+		t.Errorf("another commit for a release named: %v; want ErrCommitChanged", err)
+	}
+	retried := release.Provenance{Commit: commit, Build: "https://ci.example/run/2"}
+	if record, err = record.Built("v0.3.3", retried); err != nil {
+		t.Fatalf("the same commit, built again: %v", err)
+	}
+	if record.Provenance["v0.3.3"] != retried {
+		t.Errorf("the provenance is %+v; want %+v", record.Provenance["v0.3.3"], retried)
+	}
+}
+
 // The record names its newest releases alone, so it stays under the signed format's cap however many
 // releases come: each a security release with the longest summary, needs and provenance, the record
 // is under half the cap, and an older release's lines are gone. A version dropped is still told the

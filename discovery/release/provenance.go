@@ -32,6 +32,9 @@ type Provenance struct {
 var ErrNotProvenance = errors.New("not a release's provenance: a commit of 40 hexadecimal digits, " +
 	"a build's https URL, an SBOM's or install script's sha256: and 64 hexadecimal digits")
 
+// ErrCommitChanged is a released version given another source commit than the record names (D813).
+var ErrCommitChanged = errors.New("a released version's source commit never changes: other source takes a new version")
+
 // commitPattern is a git commit, as its full SHA-1 names it.
 var commitPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
@@ -128,7 +131,8 @@ func provenanceLines(byTag map[string]Provenance) map[string][]string {
 }
 
 // Built is the record once release tag, already named, is given the parts of provenance that are
-// present; a part absent keeps what the record held. A part not well formed is refused.
+// present; a part absent keeps what the record held. A part not well formed is refused, and so is a
+// commit other than the one the record names (D813): the build's URL alone may change, a retried run's.
 func (record Record) Built(tag string, provenance Provenance) (Record, error) {
 	if _, isNamed := record.Images[tag]; !isNamed {
 		return record, fmt.Errorf("%s: %w: it names no image", tag, ErrNotARelease)
@@ -145,6 +149,9 @@ func (record Record) Built(tag string, provenance Provenance) (Record, error) {
 		next.Provenance = map[string]Provenance{}
 	}
 	held := next.Provenance[tag]
+	if held.Commit != "" && provenance.Commit != "" && provenance.Commit != held.Commit {
+		return record, fmt.Errorf("%s: %w", tag, ErrCommitChanged)
+	}
 	for _, part := range []struct{ given, held *string }{
 		{&provenance.Commit, &held.Commit},
 		{&provenance.Build, &held.Build},

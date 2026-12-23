@@ -43011,3 +43011,21 @@ to: *"ok, go with your recommendations"*.
    properties name the rest: FFmpeg, a portable build `scripts/fetch_ffmpeg.py` pins by its SHA-256
    and no package, with the libraries built into it; the host's kernel and GPU drivers, which the
    image does not hold; and the Debian packages, when no status file is given.
+
+## D813 — A released version's source commit never changes once the record names it; its build's URL may
+
+**Date:** 2026-12-23. **Amends** D810 §2.
+
+The owner (2026-12-23), of the recommendation to make a signed release's commit line unchangeable
+and leave its build line free: *"go ahead"*.
+
+1. **A release's `commit` line, once the record names it, is refused if a later write names another
+   commit** (`release.ErrCommitChanged`), as a released version's digest is (the audit's F11): a
+   tag moved to other source and built again takes a new version. Naming the same commit again is
+   no change.
+2. **The `build` line may be replaced.** A workflow run again for the same tag, after a step that
+   failed on its way (an upload), has a new run's URL and may build the same image; refusing it
+   would make a retry of the build cost a version.
+3. **The writer refuses it, a core does not.** A core decides nothing from provenance (D810 §3), so
+   it keeps no commit it has seen; `release-record`, which writes the record the owner signs, is
+   where the change is refused.

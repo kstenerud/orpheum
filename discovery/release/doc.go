@@ -60,6 +60,8 @@
 //     the writer refuses a part not well formed. TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
 //     TestProvenance_ALineNotReadIsKeptOrDroppedNeverRefused,
 //     TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed.
+//   - A released version's source commit, once the record names it, is refused another; its build's
+//     URL may be replaced, a retried run's (D813). TestBuilt_ARecordedCommitNeverChangesButTheBuildMay.
 //   - Versions are compared as semantic versions, a pre-release before its release.
 //     TestCompare_OrdersAsSemanticVersions.
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
@@ -68,7 +70,7 @@
 //
 //   - docs/contributors/design/plans/security-updates.md; D393 §2, §6, §8; the audit's F2, F4, F11.
 //   - D586 §4, §8: a core is offered no release its discovery does not support.
-//   - D810: a release's provenance in its record.
+//   - D810: a release's provenance in its record; D813: its commit never changes.
 //
 // # Where to change
 //
