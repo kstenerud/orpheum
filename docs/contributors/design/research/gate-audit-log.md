@@ -38,6 +38,33 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-23: make spot
+
+- **Runs:** 210 in the day to 00:10 UTC, median 43 s, 75 failed. The slowest, 234 s (2026-12-22
+  12:02) in an agent's worktree, at a load of 11 to 5: vitest on 501 test files 229 s, the web lint
+  on 34 files 26 s. It ran in full on what a wide change reached (that day's rename sweeps); no step
+  narrowed, and none could have.
+- **Needed, or tossed?** 39 runs, 1022 s, ran on a tree an earlier run had passed (19% of runs, up
+  from 17%); 9, 525 s, ran again on a tree that had failed.
+- **Proposal, for the owner:** the same as 12-22's, still not decided: spot keeps its pass keyed by the
+  working tree and a run on a passed tree ends at once. Saves about 1000 s a day at today's rate.
+
+### 2026-12-23: make check
+
+- **Runs:** 33 in the day to 00:10 UTC, median 201 s, 22 failed. The slowest, 664 s against its 90 s
+  budget (2026-12-22 09:25) in an agent's worktree, at a load of 6 to 8. Its browser steps took
+  383 s: test-e2e-reached 178 s, the browser-mode vitest 206 s. Its turn steps took 276 s: the web
+  lint 270 s, go test 176 s and go vet 173 s, side by side.
+- **Needed, or tossed?** A scope was widened for want of knowledge. test-e2e-reached ran every
+  end-to-end test, both passes, because `web/apps/cast-receiver/src/device.ts` "is in no chunk the map
+  can narrow to": the browser map knows the web app's chunks, not the cast receiver's. A receiver
+  change reaches only the specs that load the receiver's page. The type check and the generated SQL
+  were rightly kept; the vitest steps ran only what the change reached.
+- **Proposal, for the owner:** the browser map also records the cast receiver's chunks, as it does the web app's (whether
+  the receiver's build can give it the same manifest is not yet looked at), so a receiver change runs
+  the specs that open it, not every spec. It saves most of the step's 178 s on a turn that touches
+  only the receiver; how much depends on how many specs open the receiver, not yet counted.
+
 ### 2026-12-21: make spot
 
 - **Runs:** 104 in the day to 05:00 UTC (29 in agents' worktrees), median 30 s, 33 failed, 3429 s in
