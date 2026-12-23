@@ -14,7 +14,7 @@ import type { NavigationForm } from "./navigation-places.ts";
 import { currentNotice } from "./notice.ts";
 import { NowPlayingPlace } from "./now-playing.tsx";
 import { resumes } from "./router.ts";
-import { useWayBackForTheBar } from "./play-way-back.ts";
+import { useFilmInTheBar } from "./play-way-back.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
 import { isSessionPanelOpen, openSessionPanel } from "./session-panel-open.ts";
 import { sending, welcome } from "./test-castee.tsx";
@@ -279,7 +279,12 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   /** The Play page of file 3 of title 10, opened from Home, as PlayerView hands the bar its way back. */
   function PlayPageOfFile3(): null {
     const crumbs = [{ label: "Home", to: { screen: "home" } as const, isIt: () => false }];
-    useWayBackForTheBar({ fileId: 3, itemId: 10 }, { crumbs, here: "Metropolis" }, undefined);
+    // The bar holds the film already (playedHere): the page hands it only its way back.
+    useFilmInTheBar(
+      { fileId: 3, itemId: 10 },
+      { crumbs, here: "Metropolis" },
+      { isPlayedHere: false },
+    );
     return null;
   }
 

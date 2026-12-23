@@ -19,8 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { OpeningTop, PlayTop, playsOf, usePlayUpward } from "./play-up.tsx";
 import { useOpenedAs, useTitleOpenedFrom } from "./around-file.ts";
-import { useDeviceFilmPlayed } from "./device-film-played.ts";
-import { useWayBackForTheBar } from "./play-way-back.ts";
+import { useFilmInTheBar } from "./play-way-back.ts";
 import { FilmPlayer, type FilmComposition, deliveryOf, heightOf } from "./film-player.tsx";
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -212,8 +211,8 @@ function PlayerView(
   useNotesWhereItPlays(isOwn, { fileId, video, startPositionMs: resumePositionMs }, isStartPaused);
   usePlayedMediaMetadata(isOwn ? plays?.itemId : undefined, isOwn ? titleName : undefined);
   // The bar's film is the one this device plays, each episode as it comes (D787 §1).
-  useDeviceFilmPlayed(fileId, plays?.itemId, isOwn);
-  useWayBackForTheBar({ fileId, itemId: plays?.itemId }, usePlayUpward(plays, titleName), video);
+  const upward = usePlayUpward(plays, titleName);
+  useFilmInTheBar({ fileId, itemId: plays?.itemId }, upward, { video, isPlayedHere: isOwn });
   return (
     <PlaysOffered offered={offered} segments={decision.segments} video={video}>
       <PlayTop plays={decision.plays} titleName={titleName} isOwn={isOwn}>
@@ -641,11 +640,12 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
 function FailedStartInTheBar(props: { readonly fileId: number }): null {
   const title = useTitleOpenedFrom();
   const plays = useMemo(() => (title === undefined ? undefined : playsOf(title)), [title]);
-  useDeviceFilmPlayed(props.fileId, useOpenedAs(), true);
-  useWayBackForTheBar(
-    { fileId: props.fileId, itemId: plays?.itemId },
+  useFilmInTheBar(
+    { fileId: props.fileId, itemId: useOpenedAs() },
     usePlayUpward(plays, title?.name),
-    undefined,
+    {
+      isPlayedHere: true,
+    },
   );
   return null;
 }

@@ -44,8 +44,7 @@ import {
   useCasteePad,
 } from "./cast-page.tsx";
 import { CasteeCentre } from "./castee-start.tsx";
-import { useDeviceFilmPlayed } from "./device-film-played.ts";
-import { useWayBackForTheBar } from "./play-way-back.ts";
+import { useFilmInTheBar } from "./play-way-back.ts";
 import { useHoldsRemote } from "./session-store.ts";
 import { useCasteeStart } from "./castee-starting.ts";
 import { holdsNoFilmIn, useCasteeTarget, type WorkedSession } from "./castee-target.ts";
@@ -166,8 +165,7 @@ function useIsInASession(): boolean {
 /**
  * The cast's title (useRemoteTitle), put in the bar as this device's film, each episode as the cast
  * moves on, as the player puts its own (D787 §1); not a signed-in guest's, whose bar has the host's
- * (D787 §6). The bar's way back is the Play page's, here as where the film plays here: its poster and
- * name the title's page (D789), its ‹ the page above (useWayBackForTheBar).
+ * (D787 §6); with it the bar's way back, as where the film plays here (useFilmInTheBar).
  */
 function useCastTitlePlayed(
   casts: Resource<readonly Cast[]>,
@@ -175,8 +173,9 @@ function useCastTitlePlayed(
 ): ReturnType<typeof useRemoteTitle> {
   const title = useRemoteTitle(casts, sent);
   const isAGuest = useMembership(browserStorage, "viewer") !== undefined;
-  useDeviceFilmPlayed(sent.fileId, title.itemId, !isAGuest);
-  useWayBackForTheBar({ fileId: sent.fileId, itemId: title.itemId }, title.upward, undefined);
+  useFilmInTheBar({ fileId: sent.fileId, itemId: title.itemId }, title.upward, {
+    isPlayedHere: !isAGuest,
+  });
   return title;
 }
 

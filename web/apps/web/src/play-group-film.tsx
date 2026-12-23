@@ -23,7 +23,6 @@ import type { PlayerSeen } from "@orpheum/player";
 import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import type { FilmParts } from "./film-parts.ts";
 import { FilmPlayer, type FilmComposition } from "./film-player.tsx";
 import { ForTestersContext, ForTestersHome } from "./for-testers.tsx";
@@ -36,6 +35,7 @@ import { ownTrackPlaying } from "./ladder-sound.ts";
 import { Loaded } from "./loaded.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { IsGuestContext } from "./play-guest.ts";
+import { useFilmInTheBar } from "./play-way-back.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { seekNeededMemory, startNeededMemory } from "./start-needed.ts";
 import {
@@ -231,12 +231,14 @@ function GuestsPage(props: {
 }): JSX.Element {
   const { isOnAReceiver } = props;
   const film = useSessionsWayBackFilm(useGuestFilm().following.connection);
-  useDeviceFilmPlayed(props.fileId, props.decision.plays?.itemId, true);
   const { titleName } = props.decision;
   const upward = useMemo(
     () => (isOnAReceiver ? undefined : { crumbs: [], here: titleName ?? "" }),
     [isOnAReceiver, titleName],
   );
+  useFilmInTheBar({ fileId: props.fileId, itemId: props.decision.plays?.itemId }, upward, {
+    isPlayedHere: true,
+  });
   const panel = usePanel("for-testers");
   const name =
     titleName === undefined ? null : <p className="together-viewer__title">{titleName}</p>;

@@ -10,6 +10,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
+import { useDeviceFilmPlayed } from "./device-film-played.ts";
 import type { Route } from "./router.ts";
 import { parentOf, type Crumb, type Upward } from "./upward.ts";
 
@@ -32,12 +33,35 @@ function set(next: PlayWayBack | undefined): void {
   }
 }
 
+/** What a Play page plays, as the bar takes it: its file and the title it plays as, where known. */
+export interface FilmOfThePage {
+  readonly fileId: number;
+  readonly itemId: number | undefined;
+}
+
 /**
- * Hands the bar the Play page's way back while the page plays film's file, of its title, here
- * (PlayerView) or on a cast's receiver (CasteePlaying), its parent none while the page above is unread.
+ * Puts the Play page's film in the bar, both things the bar takes from the page at once, so no page
+ * hands one without the other (the owner, 2026-12-23: a cast's page handed only its film, and the
+ * bar's poster went back instead of to the title's page): this device's film, where isPlayedHere
+ * (useDeviceFilmPlayed, D787 §1), and the way back the bar draws while the page is open
+ * (useWayBackForTheBar, D789), its ‹ to upward's parent, its second line following video's times.
+ * Every Play page calls it: the player's, a failed start's, a cast's and a guest's.
  */
-export function useWayBackForTheBar(
-  film: { readonly fileId: number; readonly itemId: number | undefined },
+export function useFilmInTheBar(
+  film: FilmOfThePage,
+  upward: Upward | undefined,
+  shown: { readonly video?: HTMLVideoElement | null | undefined; readonly isPlayedHere: boolean },
+): void {
+  useDeviceFilmPlayed(film.fileId, film.itemId, shown.isPlayedHere);
+  useWayBackForTheBar(film, upward, shown.video);
+}
+
+/**
+ * Hands the bar the Play page's way back while the page plays film's file, of its title, its parent
+ * none while the page above is unread or where it has none (useFilmInTheBar).
+ */
+function useWayBackForTheBar(
+  film: FilmOfThePage,
   upward: Upward | undefined,
   shown: HTMLVideoElement | null | undefined,
 ): void {

@@ -24,10 +24,15 @@ afterEach(() => {
   emptyDeviceFilm();
 });
 
-/** Says whether the bar would have the Play page's way back for file 2. */
+/** Says whether the bar would have the Play page's way back for file 2, and the page its poster opens. */
 function WayBackProbe(): JSX.Element {
   const wayBack = usePlayWayBack(2);
-  return <output data-way-back={wayBack === undefined ? "none" : "held"} />;
+  return (
+    <output
+      data-way-back={wayBack === undefined ? "none" : "held"}
+      data-info={JSON.stringify(wayBack?.info ?? null)}
+    />
+  );
 }
 
 describe("a film that fails to start (D787 §5)", () => {
@@ -47,6 +52,9 @@ describe("a film that fails to start (D787 §5)", () => {
     );
     await settleUntil(() => readDeviceFilm()?.fileId === 2);
     expect(readDeviceFilm()?.itemId).toBe(10);
-    expect(mounted.container.querySelector("output")?.dataset["wayBack"]).toBe("held");
+    const probe = mounted.container.querySelector("output");
+    expect(probe?.dataset["wayBack"]).toBe("held");
+    // Its poster opens the title's page, the title's read not yet held as the page opened (D789).
+    expect(JSON.parse(probe?.dataset["info"] ?? "null")).toEqual({ screen: "title", itemId: 10 });
   });
 });
