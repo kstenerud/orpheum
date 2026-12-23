@@ -245,6 +245,10 @@ step_clock.sh has noted the step as started; if so, let `fast` wait on the clock
 - 2026-12-22 ~23:40 UTC, the lead's `make check` on main, in **Chromium**, not Firefox, so it is
   no one browser's; nothing ran beside it. Its turn changed storage-key constants, the decisions'
   Proven-by lists, two types' files and a guest's hold, none read by the invite.
+- 2026-12-23 ~09:45 UTC, `make check-pr`'s browser revert-red, in a probe worktree with
+  `locales/en.ts`'s seven removed words put back, beside five other probe trees: the file failed
+  once and passed run again, still reverted, so the gate did not take it as en.ts's red. Its log
+  names the file, not the test; words that nothing reads cannot change the invite.
 
 **Next step:** taken 2026-12-22: the poll before line 209 waited for the link's element alone, not
 for the body's scroll to it, so the line now polls `isShownWhole` itself. If it recurs, the scroll

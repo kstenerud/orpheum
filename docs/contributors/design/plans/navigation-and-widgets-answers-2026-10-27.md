@@ -9184,3 +9184,13 @@ that took a television's cast and cast the film on to a Chromecast left the tele
 film again itself about 20 s later (`CastSilentAfter`, `internal/core/together/cast.go`; the
 sender's `castOver`), beside the Chromecast. D809: the television's cast ends as the Mac casts on,
 the film back on it paused, and the television has no part in the onward cast after.
+
+### Next batch: the pre-bash hook refuses a wait loop on `pgrep -f` (the owner, 2026-12-23)
+
+A gate change, agreed by the owner ("ok sounds good"), so it carries their `Gate-Changed:` trailer.
+Twice on 2026-12-23 a wait loop, `while kill -0 $(pgrep -f "<pattern>") …; do sleep 5; done`,
+never ended: `pgrep -f` matched the loop's own `bash -c` command line, which holds the pattern.
+The lead's cherry-pick waiter was one. The other was the "Guests skip intro and credits" agent's
+wait for `make spot`, which outlived the agent by two hours; the stopped-agent sweep killed only
+its `sleep` each time, not the loop. The hook is to refuse a command that waits on `pgrep -f`,
+naming Monitor, or a wait on a pid the command itself started, as the route.

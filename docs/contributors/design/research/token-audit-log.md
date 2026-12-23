@@ -36,6 +36,7 @@ A period's length differs, so the rate is what compares.
 | 12-19 10:15 to 12-20 01:15 | 15 | 71.3M | 4.8M | 27% | 1,594 | 106 | not counted | 28 | not counted over the period |
 | 12-20 01:15 to 12-21 04:30 | 27 | 69.7M | 2.6M | 57% | 3,246 | 120 | not counted | 60 | not counted over the period |
 | 12-21 04:30 to 12-22 03:30 | 23 | 81.7M | 3.6M | 36% | 2,396 | 104 | not counted | 44 | not counted over the period |
+| 12-22 03:30 to 12-23 09:15 | 30 | 94.9M | 3.2M | 42% | 3,320 | 112 | not counted | 56 | not counted over the period |
 
 The first period's work was uneven, 71% of it on 12-13, so its rate understates a working day's.
 
@@ -255,7 +256,22 @@ writing the naming standard (D783). Six agents ran past their budgets (see "Seen
 **Changed:** nothing for tokens. The rename slices of D783 run one after another, so that the Go
 wire renames are not built twice in conflicting worktrees.
 
-**Seen after (2026-12-23):** to be written.
+**Seen after (2026-12-23):** the rate fell to 3.2M an hour, but the overruns grew: nine agents
+of 41 ran past their budgets, against six of 34, the most 207 calls on a brief of 150 and 163 on
+one of 110.
+
+## 2026-12-23
+
+**Found:** 94.9M weighted tokens in 30 hours, 3.2M an hour. Agents took 58%: the last D783 naming
+slices, compat v2, and the revamp's UI slices. The lead's 3,320 calls (112 an hour) and 56
+compactions went to the revamp's release: the owner's device reports fixed one by one (the cast
+onward, the television's Watch Together target, the subtitle over the overlay), each with a
+staging deploy, and the decisions checked built against the code before the batch closed.
+
+**Changed:** nothing for tokens. The overruns are on briefs of 110 to 150 calls, the UI slices'
+finishing work; the budget a finishing brief states is set too low for what it is given.
+
+**Seen after (2026-12-24):** to be written.
 
 ## Held back, to weigh against what is seen
 
