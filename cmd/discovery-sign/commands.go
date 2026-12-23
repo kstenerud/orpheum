@@ -435,6 +435,11 @@ func bootstrap(run signing, flags *flag.FlagSet, arguments []string) (bool, erro
 	return false, err
 }
 
+// publishedBootstrapPath is where in the orpheum repository the owner commits the ceremony's install
+// script, which each release attaches to its GitHub release as orpheum-install.sh, the address a
+// household fetches it from (D811).
+const publishedBootstrapPath = "deploy/bootstrap/orpheum-install.sh"
+
 // renderBootstrap is the bootstrap for the publisher set root, fetching the record from locations.
 func renderBootstrap(root trust.Root, locations []string) (string, error) {
 	if len(locations) == 0 {

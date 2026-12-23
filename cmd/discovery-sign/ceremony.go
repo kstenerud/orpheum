@@ -659,6 +659,9 @@ func (guide *guided) publishFiles(place *folder) error {
 	}
 	guide.say.sayf("\nThe files to publish are in %s (the install script's SHA-256 is %s).",
 		out, trust.PayloadHash(script))
+	// Each release attaches the committed copy for households to fetch from GitHub (D811).
+	guide.say.sayf("Commit its file install to the orpheum repository as %s: each release attaches it.",
+		publishedBootstrapPath)
 	return nil
 }
 

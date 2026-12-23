@@ -68,6 +68,9 @@ At the end it prints what is left to do by hand:
 - paste the two first statements into `internal/core/discovery/suggested.go` and commit them, with
   the identities and fingerprints it prints in the commit message;
 - copy the files to publish to the server, so it serves them under `/.well-known/`;
+- commit the install script, the file `install` among them, to the orpheum repository as
+  `deploy/bootstrap/orpheum-install.sh`: each release attaches it, the address households fetch it
+  from (D811). Do this again after every change to the publisher keys;
 - write each key's fingerprint on paper and keep the paper with that key;
 - take the keys where they live: carried, at home, at the bank, at the second site;
 - commit the records folder.

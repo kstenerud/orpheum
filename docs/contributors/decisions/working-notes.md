@@ -42952,3 +42952,27 @@ change."* The recommendations were the proposal's (`safety-proposals-2026-12-23.
 3. **A core reads none of it to decide anything.** The lines are for a person checking a release:
    the image by its digest (already in the record), the commit it was built from, the run that built
    it, and the SBOM file by its hash.
+
+## D811 — The install script is a file of each GitHub release, at releases/latest/download/orpheum-install.sh
+
+**Date:** 2026-12-23.
+
+The owner (2026-12-23): *"We don't have a stable place to get bootstrap.sh from yet. Is there some
+way to do it from github?"*, and, of the lead's answer, a release file: *"go ahead"*.
+
+1. **The address is GitHub's for the newest release's file:**
+   `https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-install.sh`, which a
+   household fetches as it fetches the compose files (D462 §5). It moves to each new release and
+   never to a pre-release.
+2. **The owner commits the script; the workflow only attaches it.** The ceremony's `install`
+   (`discovery-sign`'s rendering of the publisher chain) is committed as
+   `deploy/bootstrap/orpheum-install.sh` after each change to that chain, as the ceremony says;
+   release-files attaches it. No signing key is near CI. A release with none committed carries a
+   warning, not a failure.
+3. **The committed script is the current template filled in:**
+   `TestPublishedBootstrap_IsTheTemplateFilledIn` fails when `bootstrap.sh` has changed since it
+   was rendered.
+4. **Its trust is GitHub's and TLS's for the first fetch.** What it then installs it checks: the
+   signed release record by the publisher's hardware keys, and the image by its digest. A script
+   altered on the way is the one thing this cannot catch; the ceremony prints its SHA-256, for
+   whoever compares.
