@@ -104,14 +104,15 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/join": [200, joined],
     });
     const mounted = await mount(withServices(<GuestsWayIn />, services));
-    // The product's wordmark heads the join card, and then the session's page.
+    // The product's wordmark heads the join card; the session's page has the bar as its top bar
+    // (D752 §4), and no mark of its own.
     const wordmark = (): Element | null =>
       mounted.container.querySelector('img[alt="Orpheum"][src$="orpheum-logo.svg"]');
     expect(wordmark()).not.toBeNull();
     await enter(mounted.container.querySelector("input"), "Gran");
     // A click, as a person's tap: it is the one that lets the film and the voices play with sound.
     await click(buttonWithText(mounted.container, "Join"));
-    expect(wordmark()).not.toBeNull();
+    expect(wordmark()).toBeNull();
     // The form asks the server whether its link admits first, so an out-of-date page reloads
     // before its person types.
     expect(heard).toEqual([
@@ -136,15 +137,10 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(stage?.querySelector("video")).toBeNull();
     // A guest by link alone waits on their own page too, told for what (VQ193).
     expect(stage?.textContent).toContain("Waiting for the host to start a film.");
-    expect(wordsWithoutChips(mounted.container)).toContain("Here: Karl and Gran");
-    // Drawn as the session's panel, which the sign over the film moves over it (D423).
-    expect(wordsWithoutChips(mounted.container.querySelector(".together-panel"))).toContain(
-      "Here: Karl and Gran",
-    );
-    // No volume under the stage: the player's 🔊 holds the film's and the people's (the owner,
-    // 2026-11-26: "merged into the volume button in the bottom bar").
-    expect(mounted.container.querySelector('.together-panel input[type="range"]')).toBeNull();
-    expect(mounted.container.querySelector(".together-panel .volume-row__buttons")).toBeNull();
+    // Who is here and the volumes are the bar's sheet's, as a signed-in guest's (D752 §4): no panel
+    // stands under the stage (R57).
+    expect(mounted.container.querySelector(".together-panel")).toBeNull();
+    expect(mounted.container.querySelector('input[type="range"]')).toBeNull();
     expect(mounted.container.textContent).not.toContain("Sign out");
     mounted.unmount();
   });

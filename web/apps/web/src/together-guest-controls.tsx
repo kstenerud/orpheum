@@ -1,82 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { TogetherEndReason } from "@orpheum/sdk/together";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
-import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SequenceMoves } from "./player-control.ts";
 import type { UpNext } from "./around-file.ts";
-import logo from "./assets/orpheum-logo.svg";
-import { Cluster } from "./layout.tsx";
 import { CommandRightsContext, useVideoTarget } from "./video-target.ts";
 import { usePlayerCommands } from "./player-commands.ts";
-import { productName } from "./product-name.ts";
-import { GuestsCastEntry, type GuestsCast } from "./together-guest-cast.tsx";
-import { LeaveButton } from "./together-leave.tsx";
 import { useToldControlGiven } from "./together-control-given.ts";
 import { sessionMovesOf, useTogetherAroundRead } from "./together-playback.ts";
-import type { Membership } from "./together-storage.ts";
 import { TargetUpNext, useMovesCommands } from "./up-next.tsx";
 import type { OfferPlace } from "./offer-place.ts";
-import { useIsFullScreen } from "./full-screen.ts";
 import type { FilmParts } from "./film-parts.ts";
 
-/** What a guest's Cast and Leave are given. */
-interface EntriesProps {
-  /** Whether the guest joined by its link, signed in to nothing (D246 §3). */
-  readonly isByLink: boolean;
-  readonly cast: GuestsCast;
-  readonly snapshot: TogetherSnapshot | undefined;
-  readonly membership: Membership;
-  readonly onLeft: (reason: TogetherEndReason) => void;
-}
-
 /**
- * A guest's page heading. A guest by link's is its top bar (D555 §9), who sees nothing of the app
- * (D246 §3): the product's mark and the session's name, then its Cast and Leave (GuestsEntries).
- * A signed-in guest's is the heading alone, said and not shown: the shell's banner is its top bar,
- * and the bar's pill says the session is on (the owner, 2026-12-21).
+ * A guest's page heading, said and not shown, a guest by link's as a signed-in guest's: the bar is
+ * their top bar, and its pill says the session is on (the owner, 2026-12-21; D752 §4).
  */
-export function GuestTopBar(props: EntriesProps): JSX.Element {
+export function GuestTopBar(): JSX.Element {
   const { t } = useTranslation();
-  const said = props.isByLink ? "" : " together-viewer__heading--said";
-  const heading = (
-    <h1 className={`together-viewer__heading${said}`}>{t("together.viewerHeading")}</h1>
-  );
-  if (!props.isByLink) {
-    return heading;
-  }
   return (
-    <Cluster element="header" space="3">
-      <img className="together-viewer__logo" src={logo} alt={productName} />
-      {heading}
-      <div className="together-viewer__bar-actions">
-        <GuestsEntries place="bar" {...props} />
-      </div>
-    </Cluster>
-  );
-}
-
-/**
- * A guest's Cast and Leave where they belong (D555 §9): a guest by link's in its top bar while it
- * shows, out of full screen; in full screen, hiding the bar, in the session's panel, which the sign
- * over the film opens. A signed-in guest's are always the panel's.
- */
-export function GuestsEntries(
-  props: EntriesProps & { readonly place: "bar" | "panel" },
-): JSX.Element | null {
-  const isFullScreen = useIsFullScreen();
-  const isBarShown = props.isByLink && !isFullScreen;
-  if ((props.place === "bar") !== isBarShown) {
-    return null;
-  }
-  return (
-    <>
-      <GuestsCastEntry cast={props.cast} snapshot={props.snapshot} />
-      <LeaveButton membership={props.membership} onLeft={props.onLeft} />
-    </>
+    <h1 className="together-viewer__heading together-viewer__heading--said">
+      {t("together.viewerHeading")}
+    </h1>
   );
 }
 

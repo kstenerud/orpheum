@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { useCallback, useState, type JSX, type ReactNode } from "react";
+import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 
 import { secretFromHash } from "./accounts.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { LinkGuestContext } from "./play-guest.ts";
+import { LinkGuestContext, type LinkGuest } from "./play-guest.ts";
 import { useHeldLinkGuest } from "./play-join-guest.ts";
 import { Play } from "./play.tsx";
 import { useRoute, useServices, useToken } from "./services.ts";
@@ -21,6 +22,7 @@ import {
 } from "./together-viewer-address.ts";
 import { NoSessionHere, SessionOver } from "./together-viewer-outside.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
+import { LinkGuestsCastHolder } from "./together-guest-cast.tsx";
 import { GuestHeld } from "./together-guest-held.tsx";
 import { GuestSessionHolder } from "./together-voice.tsx";
 import { useHeldGuestSession } from "./together-voice-hold.ts";
@@ -98,14 +100,30 @@ export function GuestsWayIn(props: {
     // A signed-in guest's film plays on its Play page in the shell (D384 §2, D372 §9).
     return <ToTheGroupsFilm membership={membership} />;
   }
+  return <LinkGuestsSession {...{ linkGuest, devices, membership }} bar={props.bar} />;
+}
+
+/**
+ * A guest by link's session around their page, and the bar beside it under the session and its cast,
+ * so the bar's sheet works them as a signed-in guest's does: who is here, voice, volume, Leave and
+ * Playing on (D752 §4).
+ */
+function LinkGuestsSession(props: {
+  readonly linkGuest: LinkGuest;
+  readonly devices: BrowserVoiceDevices;
+  readonly membership: Membership;
+  readonly bar: ReactNode;
+}): JSX.Element {
   return (
-    <LinkGuestContext value={linkGuest}>
-      <GuestSessionHolder devices={devices}>
-        <GuestHeld>
-          <LinkGuestsPage membership={membership} />
-        </GuestHeld>
+    <LinkGuestContext value={props.linkGuest}>
+      <GuestSessionHolder devices={props.devices}>
+        <LinkGuestsCastHolder membership={props.membership}>
+          <GuestHeld>
+            <LinkGuestsPage membership={props.membership} />
+          </GuestHeld>
+          {props.bar}
+        </LinkGuestsCastHolder>
       </GuestSessionHolder>
-      {props.bar}
     </LinkGuestContext>
   );
 }

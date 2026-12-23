@@ -22,6 +22,10 @@ import { useHasMicrophone } from "./has-microphone.ts";
 import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { useToken } from "./services.ts";
+import {
+  FilmUnderTheMembership,
+  FilmUnderTheMembershipContext,
+} from "./together-film-membership.ts";
 import { useHostLeavesAsTheSessionEnds } from "./together-session-end.ts";
 import { movesSoundToTheEarpiece, useTalkRing } from "./together-talk.ts";
 import {
@@ -110,8 +114,11 @@ export function GuestSessionHolder(props: {
   // a guest's phone showed no microphone in its bar where the host's computer did (the owner,
   // 2026-12-21). A tab's own hosting comes first.
   const outer = useSessionVoice();
+  // The film under the membership, which a Leave reports and quiets before it spends it, whichever
+  // Leave under the holder it is: the session sheet's, or the ‹'s over the film.
+  const [film] = useState(() => new FilmUnderTheMembership());
   return (
-    <>
+    <FilmUnderTheMembershipContext value={film}>
       {claimed === undefined ? null : (
         <GuestSessionOf
           key={claimed.membership.sessionId}
@@ -124,7 +131,7 @@ export function GuestSessionHolder(props: {
       <GuestHoldContext value={hold}>
         <SessionVoiceContext value={outer ?? shown?.voice}>{props.children}</SessionVoiceContext>
       </GuestHoldContext>
-    </>
+    </FilmUnderTheMembershipContext>
   );
 }
 

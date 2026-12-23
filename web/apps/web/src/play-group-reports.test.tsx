@@ -25,6 +25,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { GuestsWayIn } from "./play-join.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
 
 /** The session's welcome to a device of member 2, the group playing nothing yet. */
@@ -184,9 +185,11 @@ describe("a Watch Together guest's Leave, which spends the membership their repo
   // could no longer open, and the page said it had lost its server, not that the guest left
   // (staging at 390×844, 2026-12-20).
   it("reports where the film stands before it leaves, and nothing after", async () => {
-    const { heard, mounted } = await playingTheGroupsFilm(<GuestsWayIn />, undefined);
+    // Its Leave is the bar's session sheet's (D752 §4), drawn here open.
+    const sheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
+    const { heard, mounted } = await playingTheGroupsFilm(<GuestsWayIn bar={sheet} />, undefined);
     const pressedAt = heard.length;
-    await leaveAsAGuest(buttonWithText(mounted.container, "Leave"));
+    await leaveAsAGuest(buttonWithText(document.body, "Leave"));
     await settleUntil(() => mounted.container.textContent.includes("You left the session."));
     // The film's end, and its last report, as the page leaves it (FilmUnderTheMembership).
     await act(async () => {

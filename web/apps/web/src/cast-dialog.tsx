@@ -4,18 +4,21 @@ import "./cast.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import type { JSX, ReactNode } from "react";
+import { use, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useAirPlayHere, useIsOnAirPlay } from "./airplay-here.ts";
+import { BrowserCastEntry } from "./browser-cast-entry.tsx";
 import { CastTargets } from "./cast-to.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import type { CastFilm } from "./cast.ts";
 import { resumes, startAtOrResume } from "./router.ts";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
-import { useRoute, useServices } from "./services.ts";
+import { useRoute, useServices, useToken } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./cast-ending.ts";
 import { useLive } from "./page-live.ts";
+import { LinkGuestsCastContext, type LinkGuestsCast } from "./play-guest.ts";
 
 /**
  * The session sheet's Playing on (session-sheet.tsx, D752 §4): once a receiver has taken a cast, what
@@ -23,6 +26,26 @@ import { useLive } from "./page-live.ts";
  * to play on; else those screens, a pick closing the sheet as it closes Play on.
  */
 export function PlayingOn(props: {
+  readonly onClose: () => void;
+  readonly film?: CastFilm | undefined;
+}): JSX.Element {
+  const linkGuests = use(LinkGuestsCastContext);
+  const route = useRoute();
+  const token = useToken();
+  if (linkGuests !== undefined) {
+    return <LinkGuestsPlayingOn {...linkGuests} onClose={props.onClose} />;
+  }
+  // Signed in to nothing and in no session, as a guest by link whose session ended with the sheet
+  // open: this device alone, a person's screens needing a sign-in (D515 §2).
+  return token === undefined ? (
+    <ThisDevice isPlayingHere={route.screen === "play"} onPick={props.onClose} />
+  ) : (
+    <PersonsPlayingOn {...props} />
+  );
+}
+
+/** Playing on for someone signed in, who casts as a person (PlayingOn). */
+function PersonsPlayingOn(props: {
   readonly onClose: () => void;
   readonly film?: CastFilm | undefined;
 }): JSX.Element {
@@ -164,6 +187,62 @@ function CastOnSection(props: {
       )}
       {props.children}
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
+    </section>
+  );
+}
+
+/**
+ * Playing on for a guest by link, signed in to nothing, who casts as their membership (D518), a
+ * person's screens needing a sign-in (D515 §2): while a Chromecast takes their part, which it is and
+ * Stop casting, the sheet staying open, as a person's taken cast; else this device, then Chromecast
+ * and AirPlay where offered, as the Cast menu's last choices (BrowserCastEntry), Chromecast waiting
+ * while the session is not connected; an AirPlay pick closes the sheet, a Chromecast picked says
+ * itself here. While the film plays on AirPlay, AirPlay alone, one cast at a time (D523 §7).
+ */
+function LinkGuestsPlayingOn(
+  props: LinkGuestsCast & { readonly onClose: () => void },
+): JSX.Element {
+  const route = useRoute();
+  const isOnAirPlay = useIsOnAirPlay();
+  const airPlayHere = useAirPlayHere();
+  const { cast, snapshot, onClose } = props;
+  if (cast.castingTo !== undefined) {
+    return <LinkGuestsCastOn {...props} name={cast.castingTo} />;
+  }
+  const isAirPlayOffered = cast.airPlayGrants !== undefined && airPlayHere !== undefined;
+  const chromecast =
+    cast.isOffered && !isOnAirPlay
+      ? { isStale: snapshot?.status !== "connected" || cast.isBusy, onCast: cast.start }
+      : undefined;
+  return (
+    <>
+      <ThisDevice isPlayingHere={route.screen === "play"} onPick={onClose} />
+      <div className="cast-to">
+        <BrowserCastEntry
+          chromecast={chromecast}
+          airPlay={isAirPlayOffered ? { onPressed: onClose } : undefined}
+        />
+      </div>
+      {cast.problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: cast.problem }} />
+      )}
+    </>
+  );
+}
+
+/** A guest by link's cast a Chromecast has taken: which it is, and Stop casting (LinkGuestsPlayingOn). */
+function LinkGuestsCastOn(props: LinkGuestsCast & { readonly name: string }): JSX.Element {
+  const { t } = useTranslation();
+  const { name } = props;
+  const isPlaying = (props.snapshot?.group?.fileId ?? 0) !== 0;
+  return (
+    <section className="cast-on" aria-labelledby="cast-on-heading">
+      <h3 id="cast-on-heading">
+        {isPlaying ? t("cast.playingOn", { name }) : t("cast.castingTo", { name })}
+      </h3>
+      <button type="button" onClick={props.cast.stop}>
+        {t("cast.stop")}
+      </button>
     </section>
   );
 }

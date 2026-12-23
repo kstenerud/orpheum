@@ -43,6 +43,7 @@ import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts"
 import { HostPlaysTogether } from "./together-host.tsx";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
 import { GuestsWayIn } from "./play-join.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
 import {
   HostVoiceControls,
   SessionVoiceProvider,
@@ -480,20 +481,31 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     mounted.unmount();
   });
 
-  it("is on the viewer's page, and none beside the host's player: the bar holds the host's (D782 §2)", async () => {
+  it("is in a guest by link's session sheet, and none beside the host's player: the bar holds the host's (D782 §2, D752 §4)", async () => {
     window.localStorage.setItem("orpheum.together.viewer", JSON.stringify(membership));
     const hostMembership = { sessionId: 1, credential: "host-credential" };
-    window.sessionStorage.setItem("orpheum.together.host", JSON.stringify(hostMembership));
-    const { services } = voiceServices(fakeDevices());
-    const viewer = await mount(withServices(<GuestsWayIn />, services));
+    const { services, server } = voiceServices(fakeDevices());
+    // The bar's session sheet, drawn open beside the page.
+    const sheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
+    const viewer = await mount(withServices(<GuestsWayIn bar={sheet} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(viewer.container, "Tap to continue"));
+    // The sheet draws the session once it is connected.
+    await server.accept();
+    await server.say(welcome);
+    // One voice section, the sheet's: none on the page beside the film.
     expect(
-      viewer.container
-        .querySelector('section[aria-label="Voice"] button')
+      [...document.querySelectorAll('section[aria-label="Voice"]')].map(
+        (each) => each.closest("dialog") !== null,
+      ),
+    ).toEqual([true]);
+    expect(
+      document.body
+        .querySelector('dialog section[aria-label="Voice"] button')
         ?.getAttribute("aria-label"),
     ).toBe("Talk");
     viewer.unmount();
+    window.sessionStorage.setItem("orpheum.together.host", JSON.stringify(hostMembership));
     const host = await mount(
       withServices(
         <SessionVoiceProvider hosting={hostMembership}>

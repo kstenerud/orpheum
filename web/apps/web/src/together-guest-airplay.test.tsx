@@ -9,7 +9,7 @@ import path from "node:path";
 import { stallAfterMs } from "@orpheum/player";
 import { apiPrefix } from "@orpheum/sdk/client";
 import { startingTuning } from "@orpheum/sdk/together";
-import { act } from "react";
+import { act, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
@@ -28,6 +28,35 @@ import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
+
+/**
+ * The bar's way to the session sheet's Playing on, which a guest by link casts from (D752 §4): a
+ * stand-in for the pill, opening the sheet there.
+ */
+function PlayingOnOpener(): JSX.Element {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setIsOpen(true);
+        }}
+      >
+        Cast
+      </button>
+      {isOpen ? (
+        <SessionSheet
+          section="playingOn"
+          onClose={() => {
+            setIsOpen(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
 
 // A Watch Together guest by link, signed in to nothing, AirPlays the group's film from their page's
 // Cast (D519 §1), in Safari, against a server that refuses the guest every route its membership
@@ -288,7 +317,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
       ...testServices(undefined, "/together", guestsServer()),
       openTogetherSocket: server.openSocket,
     };
-    mounted = await mount(withServices(<GuestsWayIn />, services));
+    mounted = await mount(withServices(<GuestsWayIn bar={<PlayingOnOpener />} />, services));
     const { container } = mounted;
     await click(buttonWithText(container, "Tap to continue"));
     await server.accept();
@@ -430,9 +459,13 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
   it("revokes the grant as the guest leaves", async () => {
     await joinedAsTheFilmPlays();
     await airPlays();
+    // Leave is the session sheet's, the AirPlay pick having closed it.
+    await click(button("Cast"));
     await leaveAsAGuest(button("Leave"));
-    await settleUntil(() => grantsAsked().length >= 2);
+    await settleUntil(() => grantsAsked().length >= 3);
+    // The first grant, the reopened sheet's, then the revocation as the guest left.
     expect(grantsAsked().map((each) => `${each.route} ${String(each.authorization)}`)).toEqual([
+      "POST /together/airplay-grants Bearer viewer-credential",
       "POST /together/airplay-grants Bearer viewer-credential",
       "DELETE /together/airplay-grants Bearer viewer-credential",
     ]);

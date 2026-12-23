@@ -6,42 +6,31 @@ import "./cast-words.ts";
 
 import type { Standing, TogetherEndReason } from "@orpheum/sdk/together";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { useCallback, useState, type ComponentProps, type JSX } from "react";
+import { useCallback, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
 import { EmptyStage } from "./film-stage.tsx";
 import { GroupFilm } from "./play-group-film.tsx";
-import { useLinkGuest } from "./play-guest.ts";
+import { useLinkGuest, useLinkGuestsCast } from "./play-guest.ts";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
 import { resumes } from "./router.ts";
 import { useServices, useToken } from "./services.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
-import {
-  FilmUnderTheMembership,
-  FilmUnderTheMembershipContext,
-} from "./together-film-membership.ts";
 import { useToldNoFilmHereWhileCasting } from "./together-film-session.ts";
 import { useFollowsTheGroupsFilm, useOverWhenEnded } from "./together-group-plays.ts";
-import { useGuestsCast, type GuestsCast } from "./together-guest-cast.tsx";
-import { GuestsEntries, GuestTopBar } from "./together-guest-controls.tsx";
+import { GuestTopBar } from "./together-guest-controls.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
-import { TogetherNews } from "./together-news.tsx";
-import {
-  CastingStage,
-  useCastingTheGroupsFilm,
-  useIsCastingTheGroupsFilm,
-} from "./together-on-the-remote.tsx";
-import { NewsOfOthers, TogetherPanel } from "./together-over-the-film.tsx";
+import { CastingStage, useCastingTheGroupsFilm } from "./together-on-the-remote.tsx";
+import { NewsOfOthers } from "./together-over-the-film.tsx";
 import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { hasBeenPressed, useKeptVideo, type KeptVideo } from "./together-tap.ts";
 import { SessionOver } from "./together-viewer-outside.tsx";
 import { TapToContinue, ViewerPage } from "./together-viewer-tap.tsx";
-import { GuestSessionHolder, VoiceControls } from "./together-voice.tsx";
+import { GuestSessionHolder } from "./together-voice.tsx";
 import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
 import { useTogether, useToldStanding } from "./use-together.ts";
-import type { VoiceInUse } from "./use-voice.ts";
 
 // The Play page of a Watch Together group's film for a guest (D384 §2; D740's slice 8): their
 // session around it, and the stage the film plays on (play-group-film.tsx).
@@ -82,7 +71,6 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
   return (
     <ViewerSession
       membership={props.membership}
-      canCastAsTheMembership
       hasJoinedHere={linkGuest.hasJoinedHere}
       kept={linkGuest.kept}
       onOver={linkGuest.onOver}
@@ -126,41 +114,14 @@ function standingOf(kept: KeptVideo): Standing {
 }
 
 /**
- * A guest by link's session panel under the film, none for a signed-in guest (they have the bar): who is here, Cast and Leave,
- * and the voice; out of the way while their device casts the group's film.
- */
-function ByLinkPanel(props: {
-  readonly entries: Omit<ComponentProps<typeof GuestsEntries>, "place">;
-  readonly voice: VoiceInUse;
-}): JSX.Element | null {
-  const { entries, voice } = props;
-  const isCasting = useIsCastingTheGroupsFilm(
-    entries.snapshot,
-    entries.cast.castingTo !== undefined,
-  );
-  if (!entries.isByLink) {
-    return null;
-  }
-  return (
-    <TogetherPanel isHomeHidden={isCasting}>
-      <TogetherNews snapshot={entries.snapshot} isAGuests />
-      <GuestsEntries place="panel" {...entries} />
-      {/* The voices' tap is asked for over the stage, with the film's (ViewingArea). */}
-      <VoiceControls {...voice} tap={{ ...voice.tap, isWaiting: false }} />
-    </TogetherPanel>
-  );
-}
-
-/**
- * A viewer in the session: the playback, with nothing asked of how they hear it (D336 §4); named
- * events and who is here; the volume and Leave. Until the player is ready it holds no one up
- * (D246 §6). The session, its connection and the voice, is the GuestSessionHolder's above it:
- * nothing shows until that holds it.
+ * A viewer in the session: the playback, with nothing asked of how they hear it (D336 §4), and named
+ * events. Who is here, the voice, the volumes, Leave and Cast are the bar's session sheet's, a guest
+ * by link's as a signed-in guest's (D752 §4; ui-duplicates-audit-2026-12-23.md). Until the player is
+ * ready it holds no one up (D246 §6). The session, its connection and the voice, is the
+ * GuestSessionHolder's above it: nothing shows until that holds it.
  */
 function ViewerSession(props: {
   readonly membership: Membership;
-  /** Whether it casts to a Chromecast as the membership: a guest by link, signed in to nothing. */
-  readonly canCastAsTheMembership?: boolean;
   /** Whether this page joined by the link itself, rather than came back to the membership. */
   readonly hasJoinedHere: boolean;
   readonly kept: KeptVideo;
@@ -176,12 +137,6 @@ function ViewerSession(props: {
   useOverWhenEnded(snapshot, onOver, "unsaid");
   useFollowsTheGroupsFilm(snapshot, props.onGroupFilm);
   useToldStanding(isConnected ? connection : undefined, standingOf(kept));
-  // A guest by link, signed in to nothing, casts as the membership and has a top bar of its own.
-  const isByLink = props.canCastAsTheMembership === true;
-  const guestCast = useGuestsCast(props.membership, isByLink);
-  const entries = { isByLink, cast: guestCast, snapshot, membership, onLeft: onOver };
-  // The film under the membership, which its Leave reports and quiets before it spends it.
-  const [film] = useState(() => new FilmUnderTheMembership());
   if (session === undefined) {
     return null;
   }
@@ -199,22 +154,18 @@ function ViewerSession(props: {
   // The player's overlay reaches the people's volumes and Talk from it (D440 §2, §3).
   return (
     <SessionVoiceContext value={voice}>
-      <FilmUnderTheMembershipContext value={film}>
-        <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
-          <GuestTopBar {...entries} />
-          <ViewingArea
-            {...{ kept, connection, snapshot, guestCast }}
-            isVoiceWaiting={voice.tap.isWaiting}
-            credential={props.membership.credential}
-          />
-          <NewsOfOthers snapshot={snapshot} video={kept.video} />
-          <TogetherDebug snapshot={snapshot} />
-          {/* A signed-in guest works the session from the bar's pill, its sheet (D752 §4): nothing
-              of it stands on the page beside the film (R57; the owner, 2026-12-21). A guest by link
-              has no bar, so their page keeps its panel. */}
-          <ByLinkPanel entries={entries} voice={voice} />
-        </ViewerPage>
-      </FilmUnderTheMembershipContext>
+      <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
+        <GuestTopBar />
+        <ViewingArea
+          {...{ kept, connection, snapshot }}
+          isVoiceWaiting={voice.tap.isWaiting}
+          credential={membership.credential}
+        />
+        <NewsOfOthers snapshot={snapshot} video={kept.video} />
+        <TogetherDebug snapshot={snapshot} />
+        {/* Every guest works the session from the bar's pill, its sheet (D752 §4): nothing of it
+            stands on the page beside the film (R57; the owner, 2026-12-21). */}
+      </ViewerPage>
     </SessionVoiceContext>
   );
 }
@@ -258,15 +209,16 @@ function ViewingArea(props: {
   readonly connection: ReturnType<typeof useTogether>["connection"];
   readonly snapshot: TogetherSnapshot | undefined;
   /** A guest by link's cast to a Chromecast, which takes their part (D518), and their AirPlay. */
-  readonly guestCast?: GuestsCast | undefined;
   /** Whether a cast's receiver follows the group here, taking the guest's part (FollowsTheGroupHere). */
   readonly isOnAReceiver?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const fileId = props.snapshot?.group?.fileId ?? 0;
   const { connection } = props;
-  const airPlayGrants = props.guestCast?.airPlayGrants;
-  const { isCasting, stage } = useCastingTheGroupsFilm(props.snapshot, props.guestCast);
+  // A guest by link, signed in to nothing, casts as the membership, from the sheet (LinkGuestsCast).
+  const guestCast = useLinkGuestsCast();
+  const airPlayGrants = guestCast?.airPlayGrants;
+  const { isCasting, stage } = useCastingTheGroupsFilm(props.snapshot, guestCast);
   useToldNoFilmHereWhileCasting(connection, isCasting);
   if (stage !== undefined) {
     return <CastingStage snapshot={props.snapshot} connection={connection} {...stage} />;

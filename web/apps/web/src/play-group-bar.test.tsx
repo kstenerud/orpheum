@@ -4,15 +4,15 @@
 import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
-import { act } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
-import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
+import { buttonWithText, click, leaveAsAGuest, mount, servedBy, settleUntil } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
 
 const welcome = {
   type: "welcome",
@@ -34,25 +34,30 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-describe("a Watch Together guest by link's top bar (D555 §9)", () => {
-  it("puts a guest by link's Leave in its own top bar under the session's name, and in the session's panel in full screen (D555 §9)", async () => {
+describe("a Watch Together guest by link's page, the revamped one (D752 §4)", () => {
+  it("draws no top bar of its own, its session's controls the bar's sheet's, whose Leave ends the session here, not at home", async () => {
     window.localStorage.setItem(
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
     const server = fakeTogetherServer();
+    const place = fakePlace("/together");
     const services = {
       ...servedBy(
         {
           ...iceOfSessionOne,
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+          "POST /together/leave": [204, null],
+          "POST /playback/t/report": [204, undefined],
         },
         [],
       ),
-      navigation: createNavigation(fakePlace("/together")),
+      navigation: createNavigation(place),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    // The bar's sheet, drawn open beside the page as the pill opens it.
+    const sheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
+    const mounted = await mount(withServices(<GuestsWayIn bar={sheet} />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -61,36 +66,21 @@ describe("a Watch Together guest by link's top bar (D555 §9)", () => {
       seq: 2,
       group: { state: "paused", positionMs: 0, rate: 1, fileId: 5, event: "paused", byMemberId: 1 },
     });
-    /** Where Leave is: the top bar, the session's panel, or nowhere. */
-    const leaveIn = (): string[] =>
-      [...mounted.container.querySelectorAll("button")]
-        .filter((each) => each.textContent === "Leave")
-        .map((each) => {
-          if (each.closest("header") !== null) {
-            return "bar";
-          }
-          return each.closest(".together-panel") === null ? "elsewhere" : "panel";
-        });
-    const bar = mounted.container.querySelector("header");
-    expect(bar?.querySelector("h1")?.textContent).toBe("Watching together");
-    expect(bar?.querySelector("img")?.getAttribute("alt")).toBe("Orpheum");
-    expect(leaveIn()).toEqual(["bar"]);
-    const stage = mounted.container.querySelector(".film-player__stage");
-    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => stage });
-    act(() => {
-      document.dispatchEvent(new Event("fullscreenchange"));
-    });
-    try {
-      // The top bar hides with the page full screen: its Leave is the panel's, which the sign over
-      // the film opens.
-      expect(leaveIn()).toEqual(["panel"]);
-    } finally {
-      Reflect.deleteProperty(document, "fullscreenElement");
-      act(() => {
-        document.dispatchEvent(new Event("fullscreenchange"));
-      });
-    }
-    expect(leaveIn()).toEqual(["bar"]);
+    // No mark, no name shown, no Cast or Leave beside the film: the heading is said alone.
+    expect(mounted.container.querySelector("header")).toBeNull();
+    expect(mounted.container.querySelector("img[alt='Orpheum']")).toBeNull();
+    const heading = mounted.container.querySelector("h1");
+    expect(heading?.textContent).toBe("Watching together");
+    expect(heading?.classList.contains("together-viewer__heading--said")).toBe(true);
+    // One Leave, the sheet's.
+    const leaves = [...document.querySelectorAll("button")].filter(
+      (each) => each.textContent === "Leave",
+    );
+    expect(leaves.map((each) => each.closest("dialog") !== null)).toEqual([true]);
+    await leaveAsAGuest(leaves[0]);
+    // Their page says they left, as their own page's Leave did, not home, which is not theirs.
+    await settleUntil(() => mounted.container.textContent.includes("You left the session."));
+    expect(place.location.pathname).toBe("/together");
     mounted.unmount();
   });
 });

@@ -52,6 +52,8 @@ describe("a guest held on the Play page of the group's film (P16, D787 §7)", ()
   it("asks at the browser's Back, stays by Keep watching, and leaves by Leave, free to go anywhere after", async () => {
     const { services, place, heard, mounted } = await onTheGroupsFilm(<App />, {
       "POST /together/leave": [204, undefined],
+      // The film's last report, sent before the Leave (FilmUnderTheMembership).
+      "POST /playback/t/report": [204, undefined],
     });
     act(() => {
       place.history.back();
@@ -146,6 +148,8 @@ const casting = {
 };
 const castServed = {
   "POST /together/leave": [204, undefined],
+  // The film's last report, sent before the Leave (FilmUnderTheMembership).
+  "POST /playback/t/report": [204, undefined],
   "GET /files/5/trickplay": [404, {}],
   "GET /me/casts": [200, { casts: [] }],
   "GET /files/5/up-next": [200, {}],

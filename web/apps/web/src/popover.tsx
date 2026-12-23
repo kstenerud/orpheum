@@ -118,7 +118,7 @@ export function GrownParts(props: {
  * screen changes. Neither its opening nor its closing moves the page under it (the owner,
  * 2026-10-28, on a Fire TV: the season picker "shifted the page up before displaying it").
  */
-export function Popover(props: PopoverProps): JSX.Element {
+function Popover(props: PopoverProps): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const { onClose, isClosingRef } = useCloseMarked(props.onClose);

@@ -113,7 +113,7 @@ export function TogetherBehindTheRemote(): JSX.Element | null {
  * in its place (play-group.tsx's ViewingArea), and the page is the cast's controls. A guest by
  * link casts with no cast made (isTheGuestsPartCast): a Chromecast takes their part (D518).
  */
-export function useIsCastingTheGroupsFilm(
+function useIsCastingTheGroupsFilm(
   snapshot: TogetherSnapshot | undefined,
   isTheGuestsPartCast = false,
 ): boolean {

@@ -8,6 +8,7 @@ import { useCallback, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
+import { useLinkGuest } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { useToken } from "./services.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
@@ -26,7 +27,7 @@ import { TalkingFaceSwitch } from "./talking-face-switch.tsx";
 
 /**
  * Who watches with this person, the session sheet's Watching with (session-sheet.tsx), the one place
- * Watch Together is worked from (D752 §4): for a signed-in guest, their session and Leave; for a host
+ * Watch Together is worked from (D752 §4): for a guest, signed in or by link, their session and Leave; for a host
  * whose session is on another of their devices, where it is, and Host from here (D442 §2, D740 §4),
  * which a device receiving its cast never offers (D446 §4); for one who may host, starting a session
  * and running it, voice and the volumes, the people and Invite, and ending it (watch-together.tsx),
@@ -56,7 +57,7 @@ export function WatchingWith(props: {
 }
 
 /**
- * A signed-in guest's session, in Watching with: the way back to the group's film, whose Play page
+ * A guest's session, in Watching with, signed in or by link (useLinkGuest): the way back to the group's film, whose Play page
  * is theirs in the session (voice, their volume and Leave under it), or that nothing plays yet, with
  * Leave beside it, the viewer page's own, so a device whose Play page is out of reach (as under
  * Android's own full screen) still leaves (the owner's 11-20 finding 2, 2026-11-07); left, the
@@ -76,13 +77,16 @@ function GuestsSession(props: {
     role: "panel",
   });
   const { over } = useSessionEnd(true, undefined);
+  // A guest by link, signed in to nothing, has no home to be taken to: their session ends as their
+  // page around ends it, which says why there (useHeldLinkGuest).
+  const endHere = useLinkGuest()?.onOver ?? over.end;
   const { onEnded } = props;
   const ends = useCallback(
     (reason: TogetherEndReason) => {
       onEnded();
-      over.end(reason);
+      endHere(reason);
     },
-    [onEnded, over],
+    [onEnded, endHere],
   );
   useOverWhenEnded(snapshot, ends, "gone");
   const session = useSessionState(props.membership.credential);
@@ -91,15 +95,7 @@ function GuestsSession(props: {
     return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }
   const fileId = snapshot.group?.fileId ?? 0;
-  const leave = (
-    <LeaveButton
-      membership={props.membership}
-      onLeft={(reason) => {
-        onEnded();
-        over.end(reason);
-      }}
-    />
-  );
+  const leave = <LeaveButton membership={props.membership} onLeft={ends} />;
   return <GuestsSessionPanel session={session} fileId={fileId} voice={voice} leave={leave} />;
 }
 

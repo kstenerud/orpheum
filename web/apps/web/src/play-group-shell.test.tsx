@@ -165,6 +165,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
   it("leaves from the session's panel, opened by the bar's pill: the page staying, told so, the membership forgotten, the panel closed (the owner's 11-20 finding 2, 2026-11-07; R25)", async () => {
     const { services, heard, sockets, mounted } = await onTheGroupsFilm(<App />, {
       "POST /together/leave": [204, undefined],
+      // The film's last report, sent before the Leave (FilmUnderTheMembership).
+      "POST /playback/t/report": [204, undefined],
     });
     await click(
       mounted.container.querySelector('.session-chip[aria-label^="Playing and watching: "]'),
@@ -195,6 +197,8 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     const { services, sockets, mounted } = await onTheGroupsFilm(<App />, {
       "GET /me/together": [200, { sessions: [] }],
       "POST /together/leave": refusal(404, "notFound"),
+      // The film's last report, sent before the Leave (FilmUnderTheMembership).
+      "POST /playback/t/report": [204, undefined],
     });
     await click(
       mounted.container.querySelector('.session-chip[aria-label^="Playing and watching: "]'),

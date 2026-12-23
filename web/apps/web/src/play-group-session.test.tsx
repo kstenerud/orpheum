@@ -25,6 +25,10 @@ import {
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { GuestsWayIn } from "./play-join.tsx";
+import { SessionSheet } from "./session-sheet.tsx";
+
+/** The bar's session sheet, drawn open beside the page: a guest's Leave is its (D752 §4). */
+const theSheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
 
 const joined = {
   sessionId: 1,
@@ -131,14 +135,20 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "orpheum.together.viewer",
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
-    const { services, heard } = viewerServices("/together", {
+    const { services, heard, server } = viewerServices("/together", {
       "POST /together/leave": [204, undefined],
     });
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn bar={theSheet} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
-    await leaveAsAGuest(buttonWithText(mounted.container, "Leave"));
-    expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /together/leave"]);
+    // The sheet offers Leave once the session is connected.
+    await server.accept();
+    await server.say(welcome);
+    const pressedAt = heard.length;
+    await leaveAsAGuest(buttonWithText(document.body, "Leave"));
+    expect(heard.slice(pressedAt).map((each) => each.methodAndPath)).toEqual([
+      "POST /together/leave",
+    ]);
     expect(mounted.container.textContent).toContain("You left the session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     mounted.unmount();
@@ -208,7 +218,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
     const { services, server } = viewerServices("/together", {});
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn bar={theSheet} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -220,7 +230,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(window.localStorage.getItem("orpheum.together.viewer")).not.toBeNull();
     await click(buttonWithText(mounted.container, "Join again"));
     expect(mounted.container.textContent).not.toContain("can't carry everyone");
-    expect(buttonWithText(mounted.container, "Leave")).toBeDefined();
+    await server.accept();
+    await server.say(welcome);
+    expect(buttonWithText(document.body, "Leave")).toBeDefined();
     mounted.unmount();
   });
 

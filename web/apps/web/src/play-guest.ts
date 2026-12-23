@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TogetherEndReason } from "@orpheum/sdk/together";
+import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { createContext, useContext, type Context } from "react";
 
+import type { GuestsCast } from "./together-guest-cast.tsx";
 import type { KeptVideo } from "./together-tap.ts";
 
 // Who the Play page plays for when that is a guest: what its pieces, and the app's, read of it.
@@ -32,6 +34,21 @@ export const LinkGuestContext: Context<LinkGuest | undefined> = createContext<
   LinkGuest | undefined
 >(undefined);
 
+/**
+ * A guest by link's cast to a Chromecast as their membership, and their AirPlay (D518, D519 §1), with
+ * the session it is cast in, as the snapshot its holder reads (together-guest-cast.tsx's
+ * LinkGuestsCastHolder); undefined for anyone signed in, who casts as a person (cast-to.tsx).
+ */
+export interface LinkGuestsCast {
+  readonly cast: GuestsCast;
+  readonly snapshot: TogetherSnapshot | undefined;
+}
+
+/** The cast of the guest by link whose page and bar it is under (LinkGuestsCast), or undefined. */
+export const LinkGuestsCastContext: Context<LinkGuestsCast | undefined> = createContext<
+  LinkGuestsCast | undefined
+>(undefined);
+
 /** The guest by link the Play page plays for (LinkGuestContext), or undefined. */
 export function useLinkGuest(): LinkGuest | undefined {
   return useContext(LinkGuestContext);
@@ -51,4 +68,9 @@ export const IsGuestContext: Context<boolean> = createContext(false);
 /** Whether the page plays for a guest (IsGuestContext). */
 export function useIsGuest(): boolean {
   return useContext(IsGuestContext);
+}
+
+/** A guest by link's cast as their membership (LinkGuestsCast); undefined for anyone else. */
+export function useLinkGuestsCast(): GuestsCast | undefined {
+  return useContext(LinkGuestsCastContext)?.cast;
 }
