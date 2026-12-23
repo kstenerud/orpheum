@@ -305,6 +305,65 @@ describe("the Play page upright and on its side (D555 §8)", () => {
   });
 });
 
+// D774 §9: a computer's player fills the space above the bar, the picture and its controls together,
+// with no frame around it and no empty band between it and the bar. Before, the picture was a
+// rounded card inside the page's margins, at most 80% of the window's height, with the page's
+// ground between it and the bar.
+describe("the Play page on a computer (D774 §9)", () => {
+  /** The Play page at a computer's window size, the notes of its failed load put away, as playing. */
+  async function playingOnAComputerAt(width: number, height: number): Promise<HTMLElement> {
+    const stage = await playPageAt(width, height);
+    const put = document.createElement("style");
+    put.textContent = ".play > .status-line { display: none; }";
+    document.head.append(put);
+    onTestFinished(() => {
+      put.remove();
+    });
+    return stage;
+  }
+
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 1200],
+    [1440, 600],
+  ] as const) {
+    it(`fills the space above the bar with the picture, edge to edge, no frame and no band, at ${String(width)} × ${String(height)}`, async () => {
+      const stage = await playingOnAComputerAt(width, height);
+      const root = document.documentElement;
+      await expect
+        .poll(() => boxOf(".now-playing").top - stage.getBoundingClientRect().bottom)
+        .toBe(0);
+      const box = stage.getBoundingClientRect();
+      expect(box.top).toBe(0);
+      expect(box.left).toBe(0);
+      expect(box.right).toBe(root.clientWidth);
+      expect(boxOf(".now-playing").bottom).toBe(root.clientHeight);
+      const video = document.querySelector("video")!;
+      expect(video.getBoundingClientRect().toJSON()).toEqual(box.toJSON());
+      const look = getComputedStyle(video);
+      expect(look.borderRadius).toBe("0px");
+      expect(look.objectFit).toBe("contain");
+      expect(getComputedStyle(document.querySelector(".app-shell")!).backgroundColor).toBe(
+        "rgb(0, 0, 0)",
+      );
+      expect(root.scrollHeight).toBe(root.clientHeight);
+    });
+  }
+
+  it("draws its controls over the picture, along its foot just above the bar", async () => {
+    const stage = await playingOnAComputerAt(1280, 800);
+    overlayShown();
+    await expect
+      .poll(() => stage.querySelector(".player-overlay")?.getAttribute("data-shown"))
+      .toBe("full");
+    const overlay = stage.querySelector(".player-overlay")!.getBoundingClientRect();
+    expect(overlay.bottom).toBe(boxOf(".now-playing").top);
+    expect(overlay.left).toBe(0);
+    expect(overlay.right).toBe(document.documentElement.clientWidth);
+    expect(document.querySelector(".page-controls")).toBeNull();
+  });
+});
+
 /** The phone's player's parts in order down the page, each part's box: picture, timeline, pad, chips. */
 function phoneParts(): Record<"picture" | "timeline" | "pad" | "chips" | "play" | "skip", DOMRect> {
   return {

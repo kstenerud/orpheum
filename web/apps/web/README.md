@@ -1551,7 +1551,10 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   device with a microphone (`SessionTalk`, `src/has-microphone.ts`, D440 §3).
   `src/volume-row.test.tsx`, `src/voices-balance.test.ts`, `src/has-microphone.test.ts`. A television's player opens full screen; on every other
   device the stage fills the window only in full screen, the page's top bar shown above it out of
-  it (D555 §9, `src/play-layout.browser.test.tsx`). On a phone held upright out of full screen
+  it (D555 §9, `src/play-layout.browser.test.tsx`). Out of it a computer's player fills the space
+  above the bar, the picture and the overlay over it from the window's top and sides to the bar's
+  top, black round a film of another shape, with no frame and no band of the page between it and
+  the bar (D774 §9, `src/play.css`; `src/play-layout.browser.test.tsx`; VQ544). On a phone held upright out of full screen
   (`src/upright.ts`) nothing lies over the film (D407 §9, D555 §8, `src/page-controls.tsx`): the
   controls are under it, never hidden, the timeline, the same buttons but the menus, which stay under
   them on the page, and the offers as ordinary buttons after a television's ‹; Down on the video goes

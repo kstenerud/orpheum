@@ -6622,3 +6622,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
      just under the bar, not a bar's height further down (the bar is measured, D814 §6).
   7. Restart the television: report whether the margins are still there.
   (`web/apps/web/src/calibrate-display.tsx`, `web/apps/web/src/display-calibration.ts`)
+- [ ] **VQ544** — A computer's player fills the space above the bar, the picture and its controls
+  together, with no frame and no band between it and the bar (D774 §9). The browser test lays out a
+  film that never loads; only a real film in real browsers says how it looks. The owner, on staging,
+  in Chrome on the Mac, then in Firefox and Safari, the window first wide, then narrow and tall:
+  1. Play a widescreen film: report whether the picture runs from the window's top and sides down to
+     the bar, with no rounded corners, no margin and no strip of page between it and the bar.
+  2. Move the mouse over it: report whether the controls stand along the picture's foot just above
+     the bar, readable, and whether anything of the page shows under or beside them.
+  3. Play a film of another shape (4:3, or a widescreen one in the narrow window): report whether the
+     room round the picture is black and the controls still span the whole width.
+  4. Put it full screen and leave: report whether the page comes back as in step 1.
+  (`web/apps/web/src/play.css`)
