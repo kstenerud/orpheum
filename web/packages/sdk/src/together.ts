@@ -41,7 +41,7 @@ import {
  * connection (D675 §1), said as v in each socket's hello and in no later message (§4). The core
  * ends a hello of a version it does not speak, versionMismatchCode.
  */
-export const coreProtocolVersion = 9;
+export const coreProtocolVersion = 10;
 
 /**
  * The code the core rejects a message of another version than its own with: this page is older or
@@ -275,6 +275,11 @@ export type TogetherEndReason =
    * the receiver over (D804).
    */
   | "receiverTakenByAnother"
+  /**
+   * A cast's end by its receiver as it cast the film onward to another device: the film comes back
+   * to its sender paused, and the sender has no part in the onward cast (D809).
+   */
+  | "receiverCastOnward"
   /** No end: a cast's own session let go as it moved into a Watch Together part (D555 §2). */
   | "castMoved"
   /**
@@ -338,6 +343,7 @@ const endReasons: readonly TogetherEndReason[] = [
   "sessionEnded",
   "receiverRefusedForVersion",
   "receiverTakenByAnother",
+  "receiverCastOnward",
   "castMoved",
 ];
 

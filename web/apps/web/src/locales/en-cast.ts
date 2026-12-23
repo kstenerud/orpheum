@@ -85,6 +85,8 @@ export const enCast = {
       lost: "The cast ended: the server no longer knows it.",
       /** Its receiver took another sender's cast in its place (D804). */
       takenByAnother: "Another device took over {{name}}.",
+      /** Its receiver cast the film onward to another device (D809). */
+      castOnward: "{{name}} cast the film on to another device, so it is back here, paused.",
     },
     /** The castee not yet reached, on its Play page (D569 §1, amending D548 §9's "Reaching"). */
     connecting: "Connecting to {{name}}…",

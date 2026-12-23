@@ -229,6 +229,34 @@ func TestCast_AReceiverTakenByAnotherSenderEndsTheCastItLeavesAtOnce(t *testing.
 	}
 }
 
+// A receiver casting the film onward ends the cast it took at the core at once, receiverCastOnward,
+// and its sender's remote is told so, to take the film back paused (D809 §1), not after the
+// receiver's silence for CastSilentAfter, which had the television play the film again beside the
+// Chromecast the Mac cast it on to (staging, 2026-12-23). A web page's receiver says no place: its
+// film's place is the core's, from its reports. A sender may not end a cast so.
+func TestCast_AReceiverCastingOnwardEndsTheCastItTookAtOnce(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	tvToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	macToken := harness.signIn(t, "owner", "owner-password")
+	mac := harness.thisDevice(t, macToken)
+	harness.dialLive(t, macToken).awaitDevices(mac)
+	started := startedCast(t, harness.startCast(t, tvToken, mac, 0))
+	remote := harness.dialCast(t, started.MembershipCredential, together.RolePanel)
+	remote.awaitWelcome()
+	end := fmt.Sprintf("/me/casts/%d/end", started.CastID)
+	onward := map[string]string{"reason": together.CastReceiverCastOnward}
+	wantError(t, harness.do(t, http.MethodPost, end, tvToken, onward),
+		http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	if ended := harness.do(t, http.MethodPost, end, macToken, onward); ended.status != http.StatusOK {
+		t.Fatalf("the receiver's end of the cast it cast onward = %d %s; want it taken", ended.status, ended.body)
+	}
+	if told := remote.awaitEndedMessage(); told.Reason != together.CastReceiverCastOnward {
+		t.Errorf("the sender's remote was told %q; want %s", told.Reason, together.CastReceiverCastOnward)
+	}
+}
+
 // Of two Stops of one cast at once, its sender's and its receiver's, the first ends it and is told
 // where it stood, and the second is told the cast is gone, as before the hub told the registry of
 // each end (D621 step 2): the registry's lock orders them, and the hub's end, told after, finds the

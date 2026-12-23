@@ -579,6 +579,8 @@
 //     receiver's alone, as no single request is version-checked, D675 §4, §9),
 //     TestCast_AReceiverTakenByAnotherSenderEndsTheCastItLeavesAtOnce (receiverTakenByAnother, its
 //     receiver's alone too, its sender's remote told it with where its film stood, D804),
+//     TestCast_AReceiverCastingOnwardEndsTheCastItTookAtOnce (receiverCastOnward, its receiver's
+//     alone, D809 §1),
 //     TestGuestReceiver_PlaysNothingInItsOwnCastAlone,
 //     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone and
 //     TestClientProblems_ACastReceiversGuestSessionReportsItsFailures.

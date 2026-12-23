@@ -278,6 +278,7 @@
 //     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; a receiver the core refused for its version
 //     ends its cast itself at once, CastReceiverRefusedForVersion, on the same end path (D675 §9),
 //     as does one taking another sender's cast in its place, CastReceiverTakenByAnother (D804),
+//     and one casting the film onward, CastReceiverCastOnward (D809 §1),
 //     enforced by TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn; one its castee has not taken within
 //     CastUnansweredAfter of its start ends by its deadline beside that one, unanswered, and one taken
 //     never does by this (D358 §4, principles §28), enforced by

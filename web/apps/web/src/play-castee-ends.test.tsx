@@ -210,6 +210,32 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     }
   });
 
+  // The owner, 2026-12-23: a Mac that received the television's cast cast it on to a Chromecast, and
+  // the television played the film again itself 20 s later, beside the Chromecast.
+  it("says its receiver cast the film on, naming it, and has the film back here paused where the receiver said it stood, as the receiver ends the cast it casts onward (D809 §1)", async () => {
+    try {
+      const { sockets, onPlayHere } = await casting({});
+      const playing = { state: "playing", positionMs: 61_000, rate: 1, fileId: 4 };
+      await sockets.session.say({ type: "group", seq: 4, group: { ...playing, event: "played" } });
+      await sockets.session.say({ type: "roster", roster: receiverLeads });
+      await sockets.session.say({
+        type: "ended",
+        reason: "receiverCastOnward",
+        place: { positionMs: 64_500, isPaused: false },
+      });
+      await settleUntil(() => onPlayHere.mock.calls.length > 0);
+      expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(64_500, true);
+      expect(currentNotice()?.text).toBe(
+        "Fire TV cast the film on to another device, so it is back here, paused.",
+      );
+    } finally {
+      const notice = currentNotice();
+      if (notice !== undefined) {
+        dismissNotice(notice);
+      }
+    }
+  });
+
   /** This tab's Stop asked and its answer failed: where the film resumes is the receiver's. */
   const failedEnd = { "POST /me/casts/9/end": [500, {}] } as const;
 

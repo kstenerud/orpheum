@@ -6594,3 +6594,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Leave full screen: report whether the page goes back upright, the phone still upright.
   3. Do the same in Firefox on the Pixel: report whether it turns as it did before.
   (`web/apps/web/src/film-fullscreen.ts`)
+- [ ] **VQ542** — A receiver that casts the film onward ends its sender's cast at once, the film back
+  on the sender paused, and the sender has no part in the onward cast (D809). The tests fake both
+  ends; only the devices say what plays where. The owner's case, on staging: the owner's TCL (or the
+  lead's Fire TV .150) casting to the Mac's Chrome, which casts on to a Chromecast:
+  1. Cast a film from the television to the Mac, then from the Mac to the Chromecast: report whether
+     the television shows the film paused within about 2 s, saying the Mac cast it on, and never
+     plays it again by itself.
+  2. Stop casting on the Mac: report whether the film plays nowhere but the Mac, the television
+     still paused, and nothing comes back to it.
+  (`web/apps/web/src/page-live.ts`, `web/apps/web/src/castee-cast-end.ts`)

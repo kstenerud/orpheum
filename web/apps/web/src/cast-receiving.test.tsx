@@ -230,9 +230,13 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
 
   // The owner, 2026-12-23: a Mac that received the television's cast, then cast the film on to a
   // Chromecast, kept Stop casting here up, though it played the television's cast no more.
-  it("lets its cast go where it stands once it casts the film onward, and takes it not again as it is handed again", async () => {
+  it("lets its cast go where it stands once it casts the film onward, ending it at the core as cast onward, and takes it not again as it is handed again (D809 §1)", async () => {
     const heard: Heard[] = [];
-    const services = servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, heard, "token");
+    const answers: Answers = {
+      "POST /me/casts/5/accept": [200, { castId: 5 }],
+      "POST /me/casts/5/end": [200, { isPlaying: false }],
+    };
+    const services = servedBy(answers, heard, "token");
     const sockets = liveAndSession();
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
@@ -266,6 +270,9 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
       1,
     );
     expect(tabStorage().getItem(receivingKey)).toBeNull();
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/5/end"));
+    const ends = heard.filter((each) => each.methodAndPath === "POST /me/casts/5/end");
+    expect(ends.map((each) => each.body)).toEqual([{ reason: "receiverCastOnward" }]);
   });
 
   it("names the device that cast before its overlay's Stop casting here, for as long as the cast lasts (D740's board 45)", async () => {

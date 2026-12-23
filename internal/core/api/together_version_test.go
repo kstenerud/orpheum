@@ -140,13 +140,13 @@ func TestTogether_TheWelcomeSaysTheVersionsNameAndReleaseOfTheCore(t *testing.T)
 	}
 }
 
-// The core and the web client speak one version of the protocol, 9, the core's ProtocolVersion and
+// The core and the web client speak one version of the protocol, 10, the core's ProtocolVersion and
 // the SDK's coreProtocolVersion (D675 §1). The SDK's is the shared vectors'
 // (testdata/together-client.json).
 func TestTogether_TheCoreAndTheClientSpeakOneVersion(t *testing.T) {
 	t.Parallel()
 	web := readTogetherClient(t).CoreProtocolVersion
-	if web != api.ProtocolVersion || api.ProtocolVersion != 9 {
-		t.Errorf("the client speaks version %d and the core %d; want both 9", web, api.ProtocolVersion)
+	if web != api.ProtocolVersion || api.ProtocolVersion != 10 {
+		t.Errorf("the client speaks version %d and the core %d; want both 10", web, api.ProtocolVersion)
 	}
 }

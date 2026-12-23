@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { startingTuning } from "@orpheum/sdk/together";
+import { coreProtocolVersion, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
 import { act, useState, type JSX } from "react";
@@ -31,8 +31,8 @@ import { fakeTogetherServer, liveAndSession, type FakeTogetherServer } from "./t
 import type { PlayedHereFrom } from "./play-opened.ts";
 
 /** The hello a signed-in page opens its live channel with (D416 §11), named (D675 §6), no build named. */
-const signedInHello = { protocolVersion: 9, type: "hello", channel: "live", sessionToken: "token" };
-const liveHello = { ...signedInHello, name: "orpheum-web" };
+const signedInHello = { protocolVersion: coreProtocolVersion, type: "hello", channel: "live" };
+const liveHello = { ...signedInHello, sessionToken: "token", name: "orpheum-web" };
 
 /** A cast's session of one welcoming a device, nothing on yet. */
 const castWelcome = {

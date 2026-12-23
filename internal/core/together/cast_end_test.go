@@ -15,6 +15,7 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 	t.Parallel()
 	for _, reason := range []string{
 		CastTakenBack, CastStopped, CastReceiverGone, CastReceiverRefusedForVersion, CastReceiverTakenByAnother,
+		CastReceiverCastOnward,
 	} {
 		stage := newStage(t)
 		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")

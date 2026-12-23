@@ -88,9 +88,9 @@ type EndCastInput struct {
 	AuthorizationHeader
 	CastID int64 `minimum:"1" path:"id"`
 	Body   struct {
-		Reason     string `doc:"takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9), receiverTakenByAnother by the receiver alone as it takes another sender's cast in its place (D804); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)" enum:"takenBack,stopped,declined,unanswered,receiverRefusedForVersion,receiverTakenByAnother" json:"reason"` //nolint:lll // one struct tag
-		PositionMs *int64 `doc:"Where its film stood as the receiver ended the cast, in ms, told to the cast's remote with its end to take the film back from (D675 §9); its receiver's word alone" json:"positionMs,omitempty" minimum:"0" required:"false"`                                                                                                                                                                                                                                                                                                                          //nolint:lll // one struct tag
-		IsPaused   bool   `doc:"Whether its film stood paused there, with positionMs alone" json:"isPaused,omitempty" required:"false"`                                                                                                                                                                                                                                                                                                                                                                                                                                                //nolint:lll // one struct tag
+		Reason     string `doc:"takenBack on the receiver, stopped on the remote, declined or unanswered as the receiver was asked (D358), receiverRefusedForVersion by the receiver alone as the core refused its hello for its version (D675 §9), receiverTakenByAnother by the receiver alone as it takes another sender's cast in its place (D804), receiverCastOnward by the receiver alone as it casts the film onward (D809); no receiver takes the cast over (D446 §4), and a castee unheard is the server's end alone, no sender's (D555 §3)" enum:"takenBack,stopped,declined,unanswered,receiverRefusedForVersion,receiverTakenByAnother,receiverCastOnward" json:"reason"` //nolint:lll // one struct tag
+		PositionMs *int64 `doc:"Where its film stood as the receiver ended the cast, in ms, told to the cast's remote with its end to take the film back from (D675 §9); its receiver's word alone" json:"positionMs,omitempty" minimum:"0" required:"false"`                                                                                                                                                                                                                                                                                                                                                                                                                          //nolint:lll // one struct tag
+		IsPaused   bool   `doc:"Whether its film stood paused there, with positionMs alone" json:"isPaused,omitempty" required:"false"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                //nolint:lll // one struct tag
 	}
 }
 
@@ -612,9 +612,10 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 
 // isReceiversOwnEnd is whether reason is an end of a cast its receiver alone gives, as no sender can
 // know it: the core refused its receiver for its version (D675 §9), or its receiver took another
-// sender's cast in its place (D804).
+// sender's cast in its place (D804), or its receiver cast the film onward (D809).
 func isReceiversOwnEnd(reason string) bool {
-	return reason == together.CastReceiverRefusedForVersion || reason == together.CastReceiverTakenByAnother
+	return reason == together.CastReceiverRefusedForVersion || reason == together.CastReceiverTakenByAnother ||
+		reason == together.CastReceiverCastOnward
 }
 
 // placeOf is where input says its cast's film stood as it ended, nil where it says not.

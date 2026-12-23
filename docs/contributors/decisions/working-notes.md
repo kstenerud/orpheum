@@ -42892,7 +42892,7 @@ later if people complain."*
 
 ## D809 — A receiver that casts the film onward ends its sender's part: the film comes back to the sender paused, and the sender has no part in the onward cast, amending D385 for a cast cast onward
 
-**Date:** 2026-12-23. **Status:** decided; not built.
+**Date:** 2026-12-23.
 
 The owner (2026-12-23), of a television that cast to a Mac's Chrome, the Mac then casting the film
 on to a Chromecast, first: *"When a receiver casts onward, the original caster should sit paused
@@ -42918,3 +42918,14 @@ the Chromecast plays it too.
 
 The lead's reading, for the build to confirm with the owner if it proves not to hold: the film
 comes back to the original sender paused at the point it stood as the receiver cast it onward.
+
+As built, the receiver ends the cast at the core under a reason of its own, `receiverCastOnward`,
+that no sender may give (as D804's), raising the protocol to 10 (D675 §2); the sender takes the
+film back paused from where the session last heard it stood, the web receiver giving no place of
+its own with the end, and says that the receiver cast it on.
+
+**Proven by:**
+- 1: web/apps/web/src/cast-receiving.test.tsx ("lets its cast go where it stands once it casts the film onward, ending it at the core as cast onward, and takes it not again as it is handed again (D809 §1)"), internal/core/api/casts_end_test.go ("TestCast_AReceiverCastingOnwardEndsTheCastItTookAtOnce"), web/apps/web/src/play-castee-ends.test.tsx ("says its receiver cast the film on, naming it, and has the film back here paused where the receiver said it stood, as the receiver ends the cast it casts onward (D809 §1)")
+- 2: web/apps/web/src/cast-receiving.test.tsx (the same test: the original cast ended, its sender holds nothing of the onward one), internal/core/together/cast_end_test.go ("TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn")
+
+**Status:** decided; **built** (2026-12-23).

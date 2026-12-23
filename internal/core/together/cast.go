@@ -57,6 +57,12 @@ const (
 	// rather than after its silence for CastSilentAfter. Its receiver's alone: no sender may end a
 	// cast so.
 	CastReceiverTakenByAnother = "receiverTakenByAnother"
+	// CastReceiverCastOnward is the receiver's own end of the cast it took as it casts the film onward
+	// to another device, its own cast there taken (D809 §1): the film comes back to its sender paused
+	// at once, rather than played there again after the receiver's silence for CastSilentAfter, and
+	// the sender has no part in the onward cast (D809 §2). Its receiver's alone: no sender may end a
+	// cast so.
+	CastReceiverCastOnward = "receiverCastOnward"
 )
 
 // CastMoved is no end of a cast but what the devices of its own session of one are told as the cast

@@ -30,6 +30,7 @@ import { useTranslation } from "react-i18next";
 
 import { builtScriptOf } from "./app-update.ts";
 import { tabStorage } from "./browser-storage.ts";
+import { endCastRetrying } from "./cast.ts";
 import { forgetReceiving, markReceiving, wasReceiving } from "./cast-receiving-mark.ts";
 import { useCastAccepting } from "./cast-receiver-moves.ts";
 import { useAnswersLiveVersionRefusal } from "./live-version-refusal.ts";
@@ -374,6 +375,7 @@ function useReceiving(
   navigation: Navigation,
   isSendingAccepted: boolean,
 ): Received {
+  const { api } = useServices();
   const receiving = useCastReceived();
   const isReceivingRef = useRef(false);
   const receivedRef = useRef<CastToReceive | undefined>(undefined);
@@ -413,7 +415,14 @@ function useReceiving(
     forget();
     sendHome(navigation);
   }, [forget, navigation]);
-  useLetsGoOnceItCastsOnward(isSendingAccepted && receiving !== undefined, forget);
+  const endAsCastOnward = useCallback(() => {
+    const castId = receivedRef.current?.castId;
+    forget();
+    if (castId !== undefined) {
+      endCastRetrying(api, castId, "receiverCastOnward").catch(() => undefined);
+    }
+  }, [api, forget]);
+  useLetsGoOnceItCastsOnward(isSendingAccepted && receiving !== undefined, endAsCastOnward);
   return { receiving, leaveReceiving, ...taken };
 }
 
@@ -421,16 +430,17 @@ function useReceiving(
  * Lets the cast this device receives go once it casts the film onward, its own cast to another
  * device taken (the owner, 2026-12-23: a Mac that received the television's cast and cast it to a
  * Chromecast kept "Stop casting here" up, though it played the cast no more): forgotten here, the
- * page where it stands, playing nothing of it. The server ends that cast as its receiver falls
- * silent, and its sender resumes (CastSilentAfter, castOver); handed again before then, as the
- * connection comes back, it is not taken again (useTaking).
+ * page where it stands, playing nothing of it, and ended at the core as cast onward, at once, so
+ * its sender has the film back paused and no part in the onward cast (D809 §1, §2), not playing it
+ * again beside the device it went on to as the receiver fell silent (CastSilentAfter). Handed
+ * again before the end is heard, it is not taken again (useTaking).
  */
-function useLetsGoOnceItCastsOnward(isCastingOnward: boolean, forget: () => void): void {
+function useLetsGoOnceItCastsOnward(isCastingOnward: boolean, letGo: () => void): void {
   useEffect(() => {
     if (isCastingOnward) {
-      forget();
+      letGo();
     }
-  }, [isCastingOnward, forget]);
+  }, [isCastingOnward, letGo]);
 }
 
 /**

@@ -9215,6 +9215,11 @@ film again itself about 20 s later (`CastSilentAfter`, `internal/core/together/c
 sender's `castOver`), beside the Chromecast. D809: the television's cast ends as the Mac casts on,
 the film back on it paused, and the television has no part in the onward cast after.
 
+**Built** (2026-12-23, "feat(cast): a receiver that casts the film onward ends its sender's cast at
+once, the film back there paused"): the receiver ends the cast it took as `receiverCastOnward`,
+protocol 10. Owed: VQ542, the walk of the owner's own case, the television, a Mac's Chrome and a
+Chromecast.
+
 ### Next batch: the pre-bash hook refuses a wait loop on `pgrep -f` (the owner, 2026-12-23)
 
 A gate change, agreed by the owner ("ok sounds good"), so it carries their `Gate-Changed:` trailer.

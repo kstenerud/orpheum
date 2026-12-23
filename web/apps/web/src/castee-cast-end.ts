@@ -185,7 +185,8 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
  * its version, that casting stopped (D675 §9), the core's end the road the remote hears, its Cast
  * session let go of by then, and the receiver's own word on the Cast channel, sent after it, the
  * second (the device walk of 2026-12-11: no words, no log line); taken by another sender's cast, that
- * another device took receiverName over (D804), at once rather than after the receiver's silence.
+ * another device took receiverName over (D804), at once rather than after the receiver's silence;
+ * cast onward by its receiver, that receiverName sent the film on, and it is back here paused (D809).
  */
 export function useTellsWhyItsReceiverEndedIt(
   castId: number,
@@ -199,6 +200,9 @@ export function useTellsWhyItsReceiverEndedIt(
     } else if (reason === "receiverTakenByAnother") {
       noteForTheLog("the core said another device took the cast's receiver over");
       showNotice(i18n.t("cast.over.takenByAnother", { name: receiverName }));
+    } else if (reason === "receiverCastOnward") {
+      noteForTheLog("the core said the cast's receiver cast the film onward");
+      showNotice(i18n.t("cast.over.castOnward", { name: receiverName }));
     }
   }, [castId, reason, receiverName]);
 }
