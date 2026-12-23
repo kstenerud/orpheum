@@ -38,6 +38,17 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-23: make check-turn
+
+- **Runs:** 26 in the day to 01:05 UTC, median 103 s, 4 failed; 1, 99 s, on a tree an earlier run had
+  passed. The slowest, 184 s against its 90 s budget (2026-12-22 11:27), ran at a load of 6 rising to
+  37, with agents working beside it. Its parallel steps each took several times their usual length
+  (`go-vet` 162 s, `web-format-check` 161 s, `go-test` 160 s). The load made it slow, as on 12-21
+  and 12-22.
+- **Needed, or tossed?** No verdict was seen thrown away. `check-generated-sql` was kept by its pass,
+  and `web-test` ran only what the changes reached. No proposal; spot's keep-by-tree (above) would
+  cover the one repeat.
+
 ### 2026-12-23: make check-pr
 
 - **Runs:** 4 in the day to 00:55 UTC, median 708 s, 2 failed. The slowest, 2560 s against its 750 s
