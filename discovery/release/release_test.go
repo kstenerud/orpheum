@@ -4,6 +4,7 @@ package release_test
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -53,7 +54,8 @@ func signed(t *testing.T, record release.Record, key trusttest.Key) trust.Signed
 }
 
 // A core is told the latest, its digest and where to pull it only when it is newer than its own
-// version, and only its own version's fix; a development build's version is told nothing.
+// version, and only its own version's fix, or, older than every release named, the oldest's; a
+// development build's version is told nothing.
 func TestFor_TellsACoreOfItsOwnVersionAlone(t *testing.T) {
 	t.Parallel()
 	fix := &release.Fix{FixedIn: "v0.3.2", Summary: "a sign-in could be guessed"}
@@ -64,7 +66,7 @@ func TestFor_TellsACoreOfItsOwnVersionAlone(t *testing.T) {
 		"v0.3.3": {},
 		"v0.4.0": {},
 		"dev":    {},
-		"v0.2.9": latest,
+		"v0.2.9": {Latest: latest.Latest, Digest: latest.Digest, Location: latest.Location, Security: fix},
 	} {
 		if told := aRecord("op1-x").For(version); !reflect.DeepEqual(told, want) {
 			t.Errorf("For(%s) = %+v; want %+v", version, told, want)
@@ -501,4 +503,59 @@ func TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed(t *testing.T) {
 	if _, err = record.Built("v0.9.9", release.Provenance{Commit: commit}); !errors.Is(err, release.ErrNotARelease) {
 		t.Errorf("a release the record names no image of: %v; want ErrNotARelease", err)
 	}
+}
+
+// The record names its newest releases alone, so it stays under the signed format's cap however many
+// releases come: each a security release with the longest summary, needs and provenance, the record
+// is under half the cap, and an older release's lines are gone. A version dropped is still told the
+// fix it lacks; a summary too long to bound the record is refused.
+func TestReleased_TheRecordNamesItsNewestReleasesAloneAndStaysUnderTheCap(t *testing.T) {
+	t.Parallel()
+	summary := strings.Repeat("s", 280)
+	record := longestReleases(t, aRecord("op1-x"), summary, 3*release.KeptReleases)
+	payload, err := record.Payload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(payload) > trust.MaxPayloadBytes/2 {
+		t.Errorf("the record is %d bytes; want at most half the cap, %d", len(payload), trust.MaxPayloadBytes/2)
+	}
+	if len(record.Images) != release.KeptReleases || record.Images["v0.3.3"] != "" ||
+		len(record.Pending) != release.KeptReleases-1 || len(record.Needs) != release.KeptReleases ||
+		len(record.Provenance) != release.KeptReleases {
+		t.Errorf("the record names %d releases, %d pending, %d needs, %d provenance; want %d",
+			len(record.Images), len(record.Pending), len(record.Needs), len(record.Provenance), release.KeptReleases)
+	}
+	if told := record.For("v0.3.3"); told.Security == nil || told.Latest != record.Latest {
+		t.Errorf("a version dropped from the record is told %+v; want the latest and a fix it lacks", told)
+	}
+	if _, err := record.Released("v9.0.0", digestC, summary+"s", nil, trusttest.Issued()); !errors.Is(
+		err, release.ErrSummaryTooLong) {
+		t.Errorf("a summary of 281 bytes: %v; want ErrSummaryTooLong", err)
+	}
+}
+
+// longestReleases is record once count security releases are made, each with summary and the longest
+// needs and provenance.
+func longestReleases(t *testing.T, record release.Record, summary string, count int) release.Record {
+	t.Helper()
+	build := "https://ci.example/" + strings.Repeat("b", 256-len("https://ci.example/"))
+	needs, err := release.ParseNeeds([]string{"discovery-core=12", "relay=3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for minor := 10; minor < 10+count; minor++ {
+		tag := fmt.Sprintf("v1.%d.0-rc.%d", minor, minor)
+		if record, err = record.Released(tag, digestA, summary, nil, trusttest.Issued()); err != nil {
+			t.Fatal(err)
+		}
+		if record, err = record.Needing(tag, needs, false, ""); err != nil {
+			t.Fatal(err)
+		}
+		provenance := release.Provenance{Commit: strings.Repeat("c", 40), Build: build, SBOM: digestB}
+		if record, err = record.Built(tag, provenance); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return record
 }

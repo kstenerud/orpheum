@@ -52,9 +52,10 @@ func (provenance Provenance) Check() error {
 	return nil
 }
 
-// isBuildURL is whether text is an https URL naming a host, as one word of a line.
+// isBuildURL is whether text is an https URL naming a host, as one word of a line of at most
+// maxBuildURLBytes.
 func isBuildURL(text string) bool {
-	if strings.ContainsAny(text, " \n") {
+	if len(text) > maxBuildURLBytes || strings.ContainsAny(text, " \n") {
 		return false
 	}
 	parsed, err := url.Parse(text)

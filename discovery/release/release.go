@@ -73,7 +73,8 @@ type Told struct {
 	// Latest is the newest release, only when it is newer than the core's version, Digest its image's
 	// and Location where it may be pulled from.
 	Latest, Digest, Location string
-	// Security is the security fix the version lacks, nil when none is pending.
+	// Security is the security fix the version lacks, nil when none is pending; a release older than
+	// every one the record names lacks the oldest's.
 	Security *Fix
 	// Needs are what Latest needs of the discovery, none when it needs nothing (D586 §4).
 	Needs Needs
@@ -111,6 +112,7 @@ var (
 	ErrNotARecord      = errors.New("not a release record")
 	ErrNotThePublisher = errors.New("the record is not the publisher's")
 	ErrAheadOfChain    = errors.New("the record names a root version the publisher's chain held has not reached")
+	ErrSummaryTooLong  = errors.New("a security summary is one line of at most 280 bytes")
 )
 
 // Parse reads a record's payload, checking its form and that its latest has an image.
@@ -265,7 +267,7 @@ func (record Record) For(version string) Told {
 			told.Location = record.Pulls[0]
 		}
 	}
-	if fix, isPending := record.Pending[version]; isPending {
+	if fix, isPending := record.pendingFor(version); isPending {
 		told.Security = &fix
 	}
 	return told
@@ -283,15 +285,13 @@ func (record Record) VersionOf(digest string) (string, bool) {
 
 // Released is the record once tag, its image at digest, is released at now, its sequence one more,
 // current for a month: the latest, its digest named, and with securitySummary, what the release
-// fixes, every older release that has no fix pending marked as needing this one. A version already
-// named keeps its digest: naming another is refused (the audit's F11). Pulls, when given, are where
-// an image may be pulled, from this record on.
+// fixes in one line of at most maxSummaryBytes, every older release that has no fix pending marked as
+// needing this one. A version already named keeps its digest: naming another is refused (the audit's
+// F11). Pulls, when given, are where an image may be pulled, from this record on. It names the newest
+// KeptReleases releases alone.
 func (record Record) Released(tag, digest, securitySummary string, pulls []string, now time.Time) (Record, error) {
-	if _, isRelease := parse(tag); !isRelease {
-		return record, fmt.Errorf("%q: %w", tag, ErrNotARelease)
-	}
-	if !digestPattern.MatchString(digest) {
-		return record, fmt.Errorf("%q: %w", digest, ErrNotADigest)
+	if err := checkReleasing(tag, digest, securitySummary); err != nil {
+		return record, err
 	}
 	if known, isKnown := record.Images[tag]; isKnown && known != digest {
 		return record, fmt.Errorf("%s: %w", tag, ErrDigestChanged)
@@ -321,7 +321,22 @@ func (record Record) Released(tag, digest, securitySummary string, pulls []strin
 	}
 	next.Sequence++
 	next.Issued, next.Expires = now.UTC().Truncate(time.Second), now.UTC().Truncate(time.Second).Add(recordLasts)
-	return next, nil
+	return next.pruned(), nil
+}
+
+// checkReleasing refuses a tag that is no release's, a digest that is none, and a security summary
+// longer than one line of maxSummaryBytes.
+func checkReleasing(tag, digest, securitySummary string) error {
+	if _, isRelease := parse(tag); !isRelease {
+		return fmt.Errorf("%q: %w", tag, ErrNotARelease)
+	}
+	if !digestPattern.MatchString(digest) {
+		return fmt.Errorf("%q: %w", digest, ErrNotADigest)
+	}
+	if len(securitySummary) > maxSummaryBytes || strings.Contains(securitySummary, "\n") {
+		return fmt.Errorf("%w: %d bytes", ErrSummaryTooLong, len(securitySummary))
+	}
+	return nil
 }
 
 // ErrSecurityRaisesNeeds is a security release needing more of the discovery than the release before

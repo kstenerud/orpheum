@@ -29,8 +29,12 @@
 // # Invariants
 //
 //   - A core is told of its own version and nothing else: the latest, its digest and where to pull
-//     it only when the latest is newer, and its version's own pending fix.
-//     TestFor_TellsACoreOfItsOwnVersionAlone.
+//     it only when the latest is newer, and its version's own pending fix, or, older than every
+//     release named, the oldest's. TestFor_TellsACoreOfItsOwnVersionAlone.
+//   - The record names its newest KeptReleases releases alone, a security summary and a build's URL
+//     bounded, so however many releases come it stays under half the signed format's cap; a core
+//     keeps each digest it has seen, so a release dropped is not one changed.
+//     TestReleased_TheRecordNamesItsNewestReleasesAloneAndStaysUnderTheCap.
 //   - A record is taken only signed by the publisher's chain in the release namespace, naming its id
 //     and a root version it has reached, never a discovery's chain; it reads back as written.
 //     TestOpen_ARecordIsTakenOnlySignedByThePublishersKey, TestWrite_ReadsBackWhatItWrote.
@@ -70,5 +74,6 @@
 //   - release.go: the record, its lines, opening a signed one, telling a core, a release's change.
 //   - needs.go: what a release needs of the discovery, and whether a discovery meets it.
 //   - provenance.go: where a release came from, its commit, build and SBOM hash.
+//   - prune.go: the newest releases kept, and the fix a release dropped lacks.
 //   - version.go: comparing versions.
 package release

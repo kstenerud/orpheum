@@ -12,16 +12,18 @@ import (
 )
 
 // The signed objects' line format (the root key audit's §3.1; D393 §5): UTF-8 text, LF line ends, the
-// last line ended, no CR, tab, trailing space or empty line, at most maxPayloadBytes. Line 1 is
+// last line ended, no CR, tab, trailing space or empty line, at most MaxPayloadBytes. Line 1 is
 // "orpheum-signed <type> <format>"; each other line is "<key> <value>", the keys in the schema's
 // order, repeated only where the schema says. A key the reader does not know is ignored unless it
 // begins with "!", which refuses the object: new lines that grant are added plain, new lines that
 // restrict are added critical.
 const (
-	headerWord      = "orpheum-signed"
-	maxPayloadBytes = 64 << 10
-	criticalMark    = "!"
+	headerWord   = "orpheum-signed"
+	criticalMark = "!"
 )
+
+// MaxPayloadBytes is the longest a signed object's payload may be: a longer one is refused.
+const MaxPayloadBytes = 64 << 10
 
 // Errors reading a payload returns.
 var (
@@ -64,7 +66,7 @@ func (lines Lines) One(key string) string {
 // Parse reads payload as schema's type: strict, in order, every required line present, unknown
 // plain lines skipped and an unknown critical one refused.
 func (schema Schema) Parse(payload []byte) (Lines, error) {
-	if len(payload) > maxPayloadBytes {
+	if len(payload) > MaxPayloadBytes {
 		return nil, ErrPayloadTooLarge
 	}
 	rows, err := strictLines(payload)
