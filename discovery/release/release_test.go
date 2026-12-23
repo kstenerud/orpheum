@@ -301,7 +301,7 @@ func TestPayload_WritesANeedTheCoreCannotReadAsItWasRead(t *testing.T) {
 }
 
 // readsAsAnOlderCore checks that the schema of format 1 as a core before D586 read it takes payload,
-// reading every line it knows and skipping the needs.
+// reading every line it knows and skipping the needs and the provenance (D810 §2).
 func readsAsAnOlderCore(t *testing.T, payload []byte) {
 	t.Helper()
 	older := trust.Schema{Type: "release", Format: 1, Fields: []trust.Field{
@@ -318,8 +318,9 @@ func readsAsAnOlderCore(t *testing.T, payload []byte) {
 	}}
 	lines, err := older.Parse(payload)
 	if err != nil || lines.One("latest") != "v0.3.3" || len(lines["image"]) != 4 || len(lines["pending"]) != 2 ||
-		len(lines["pull"]) != 1 || lines["needs"] != nil {
-		t.Errorf("an older core read %v, %v; want every line it knows and no needs", lines, err)
+		len(lines["pull"]) != 1 || lines["needs"] != nil || lines["commit"] != nil || lines["build"] != nil ||
+		lines["sbom"] != nil {
+		t.Errorf("an older core read %v, %v; want every line it knows, no needs and no provenance", lines, err)
 	}
 }
 
@@ -372,5 +373,78 @@ func TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt(t *testing
 	}
 	if _, err = record.Needing("v0.9.9", release.Needs{"discovery-core": "2"}, false, "v0.3.3"); err == nil {
 		t.Error("a release the record names no image of: written; want it refused")
+	}
+}
+
+// A release's provenance (D810 §2) is a plain commit, build and sbom line per release that names each,
+// newest first, read back as written; the format stays 1, and a core that predates the lines skips
+// them and reads the rest as before. A line not well formed refuses the record.
+func TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips(t *testing.T) {
+	t.Parallel()
+	commit := strings.Repeat("1", 40)
+	built := release.Provenance{Commit: commit, Build: "https://ci.example/runs/7", SBOM: digestB}
+	record, err := aRecord("op1-x").Built("v0.3.3", built)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record, err = record.Built("v0.3.2", release.Provenance{Commit: strings.Repeat("2", 40)}); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := record.Payload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := "\ncommit v0.3.3 " + commit + "\ncommit v0.3.2 " + strings.Repeat("2", 40) +
+		"\nbuild v0.3.3 https://ci.example/runs/7\nsbom v0.3.3 " + digestB + "\npull "
+	if !strings.HasPrefix(string(payload), "orpheum-signed release 1\n") || !strings.Contains(string(payload), lines) {
+		t.Errorf("the payload %q; want format 1, the provenance lines newest first", payload)
+	}
+	read, err := release.Parse(payload)
+	if err != nil || !reflect.DeepEqual(read, record) || read.Provenance["v0.3.3"] != built {
+		t.Errorf("read back %+v, %v; want %+v", read, err, record)
+	}
+	readsAsAnOlderCore(t, payload)
+	for _, line := range []string{
+		"commit v0.3.3", "commit v0.3.3 " + strings.Repeat("1", 39), "commit v0.3.3 " + strings.Repeat("A", 40),
+		"commit latest " + commit, "commit v0.3.2 " + commit,
+		"build v0.3.3 http://ci.example/runs/7", "build v0.3.3 https://", "build v0.3.3 https://ci.example/a b",
+		"sbom v0.3.3 sha256:abc", "sbom v0.3.3 " + digestB + " x",
+	} {
+		key, _, _ := strings.Cut(line, " ")
+		wellFormed := map[string]string{
+			"commit": "commit v0.3.3 " + commit, "build": "build v0.3.3 https://ci.example/runs/7",
+			"sbom": "sbom v0.3.3 " + digestB,
+		}[key]
+		malformed := strings.Replace(string(payload), wellFormed, line, 1)
+		if _, parseErr := release.Parse([]byte(malformed)); !errors.Is(parseErr, release.ErrNotARecord) {
+			t.Errorf("%q: %v; want ErrNotARecord", line, parseErr)
+		}
+	}
+}
+
+// A release given its provenance keeps what it held of any part not given; a part not well formed,
+// and a release the record names no image of, are refused.
+func TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed(t *testing.T) {
+	t.Parallel()
+	commit := strings.Repeat("a", 40)
+	record, err := aRecord("op1-x").Built("v0.3.3", release.Provenance{Commit: commit})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record, err = record.Built("v0.3.3", release.Provenance{SBOM: digestC}); err != nil {
+		t.Fatal(err)
+	}
+	if want := (release.Provenance{Commit: commit, SBOM: digestC}); record.Provenance["v0.3.3"] != want {
+		t.Errorf("the provenance is %+v; want %+v", record.Provenance["v0.3.3"], want)
+	}
+	for _, refused := range []release.Provenance{
+		{Commit: "abc"}, {Build: "ftp://ci.example/1"}, {Build: "https://user@ci.example/1"}, {SBOM: "sha256:x"},
+	} {
+		if _, err = record.Built("v0.3.3", refused); !errors.Is(err, release.ErrNotProvenance) {
+			t.Errorf("%+v: %v; want ErrNotProvenance", refused, err)
+		}
+	}
+	if _, err = record.Built("v0.9.9", release.Provenance{Commit: commit}); !errors.Is(err, release.ErrNotARelease) {
+		t.Errorf("a release the record names no image of: %v; want ErrNotARelease", err)
 	}
 }

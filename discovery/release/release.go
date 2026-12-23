@@ -53,9 +53,13 @@ type Record struct {
 	// Needs are what each release needs of the discovery, by its tag; one that needs nothing has none
 	// (D586 §4), and nil when none needs anything. A core older than this line skips it, as it skips
 	// every plain line it does not know.
-	Needs     map[string]Needs
-	Pulls     []string
-	Locations []string
+	Needs map[string]Needs
+	// Provenance is where each release came from, by its tag: its source commit, its build and its
+	// SBOM's hash (D810 §2), nil when none names any. Plain lines an older core skips; a core decides
+	// nothing from them (D810 §3).
+	Provenance map[string]Provenance
+	Pulls      []string
+	Locations  []string
 }
 
 // Fix is a security fix a version lacks: the first release that has it, and what it fixes, in a
@@ -87,6 +91,9 @@ func recordSchema() trust.Schema {
 		{Name: "image", IsRepeated: true, IsRequired: true},
 		{Name: "pending", IsRepeated: true},
 		{Name: "needs", IsRepeated: true},
+		{Name: commitKey, IsRepeated: true},
+		{Name: buildKey, IsRepeated: true},
+		{Name: sbomKey, IsRepeated: true},
 		{Name: "pull", IsRepeated: true},
 		{Name: "location", IsRepeated: true},
 	}}
@@ -145,6 +152,9 @@ func Parse(payload []byte) (Record, error) {
 	if record.Needs, err = parseNeedsLines(lines["needs"]); err != nil {
 		return Record{}, err
 	}
+	if record.Provenance, err = parseProvenanceLines(lines[commitKey], lines[buildKey], lines[sbomKey]); err != nil {
+		return Record{}, err
+	}
 	if record.Images[record.Latest] == "" {
 		return Record{}, fmt.Errorf("%w: the latest, %s, has no image", ErrNotARecord, record.Latest)
 	}
@@ -168,7 +178,8 @@ func parseNeedsLines(lines []string) (map[string]Needs, error) {
 	return byTag, nil
 }
 
-// Payload is the record written as its lines, which a key then signs: images and fixes newest first.
+// Payload is the record written as its lines, which a key then signs: images, fixes, needs and
+// provenance newest first.
 func (record Record) Payload() ([]byte, error) {
 	lines := trust.Lines{
 		"id": {record.ID}, "root-version": {strconv.FormatInt(record.RootVersion, 10)},
@@ -188,6 +199,7 @@ func (record Record) Payload() ([]byte, error) {
 			lines["needs"] = append(lines["needs"], strings.Join(append([]string{tag}, needs.Pairs()...), " "))
 		}
 	}
+	maps.Copy(lines, provenanceLines(record.Provenance))
 	return recordSchema().Write(lines)
 }
 
@@ -291,7 +303,7 @@ func (record Record) Released(tag, digest, securitySummary string, pulls []strin
 	}
 	next := record
 	next.Images, next.Pending = maps.Clone(record.Images), maps.Clone(record.Pending)
-	next.Needs = maps.Clone(record.Needs)
+	next.Needs, next.Provenance = maps.Clone(record.Needs), maps.Clone(record.Provenance)
 	if next.Images == nil {
 		next.Images, next.Pending = map[string]string{}, map[string]Fix{}
 	}

@@ -12,11 +12,15 @@ import (
 	"github.com/kstenerud/orpheum/discovery/trust/trusttest"
 )
 
-// aPayload is aRecord's payload, needing a discovery's major, for the seeds.
+// aPayload is aRecord's payload, needing a discovery's major and naming its latest's provenance, for
+// the seeds.
 func aPayload(tb testing.TB) []byte {
 	tb.Helper()
 	record := aRecord("op1-x")
 	record.Needs = map[string]release.Needs{"v0.3.3": {"discovery": "2"}}
+	record.Provenance = map[string]release.Provenance{"v0.3.3": {
+		Commit: strings.Repeat("0", 40), Build: "https://ci.example/runs/1", SBOM: digestB,
+	}}
 	payload, err := record.Payload()
 	if err != nil {
 		tb.Fatal(err)

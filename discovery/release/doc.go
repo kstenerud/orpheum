@@ -20,6 +20,9 @@
 //	image v0.4.0 sha256:…        (each release's multi-architecture image digest, newest first)
 //	pending v0.3.2 v0.4.0 <summary>   (a fix a version lacks: version, fixed in, what it fixes)
 //	needs v0.4.0 discovery-core=2     (what a release needs of the discovery: <boundary>=<major>...)
+//	commit v0.4.0 <40 hex>            (the source commit a release was built from, D810 §2)
+//	build v0.4.0 https://…            (the run that built its image)
+//	sbom v0.4.0 sha256:…              (its sbom.cdx.json's hash)
 //	pull ghcr.io/kstenerud/orpheum    (where an image may be pulled: mirrors, the digest is the release)
 //	location https://…                (where the record is served)
 //
@@ -45,6 +48,11 @@
 //     TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds.
 //   - A security release never needs more of the discovery than the release before it (D586 §8).
 //     TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt.
+//   - A release's provenance, its source commit, build and SBOM hash (D810 §2), is plain lines, the
+//     format staying 1, so a core that predates them skips them; a line not well formed refuses the
+//     record, and the writer refuses a part not well formed. A core decides nothing from them (D810
+//     §3). TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
+//     TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed.
 //   - Versions are compared as semantic versions, a pre-release before its release.
 //     TestCompare_OrdersAsSemanticVersions.
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
@@ -53,10 +61,12 @@
 //
 //   - docs/contributors/design/plans/security-updates.md; D393 §2, §6, §8; the audit's F2, F4, F11.
 //   - D586 §4, §8: a core is offered no release its discovery does not support.
+//   - D810: a release's provenance in its record.
 //
 // # Where to change
 //
 //   - release.go: the record, its lines, opening a signed one, telling a core, a release's change.
 //   - needs.go: what a release needs of the discovery, and whether a discovery meets it.
+//   - provenance.go: where a release came from, its commit, build and SBOM hash.
 //   - version.go: comparing versions.
 package release
