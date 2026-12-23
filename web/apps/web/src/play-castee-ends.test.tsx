@@ -186,6 +186,30 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     }
   });
 
+  // Staging, 2026-12-23: the Mac took the TV from the phone, whose cast ended only after the TV's
+  // 20 s of silence, with no word of why.
+  it("says another device took its receiver over, naming it, and swaps back from where the receiver said its film stood, as it ends the cast it leaves for another sender's (D804)", async () => {
+    try {
+      const { sockets, onPlayHere } = await casting({});
+      const playing = { state: "playing", positionMs: 61_000, rate: 1, fileId: 4 };
+      await sockets.session.say({ type: "group", seq: 4, group: { ...playing, event: "played" } });
+      await sockets.session.say({ type: "roster", roster: receiverLeads });
+      await sockets.session.say({
+        type: "ended",
+        reason: "receiverTakenByAnother",
+        place: { positionMs: 64_500, isPaused: false },
+      });
+      await settleUntil(() => onPlayHere.mock.calls.length > 0);
+      expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(64_500, true);
+      expect(currentNotice()?.text).toBe("Another device took over Fire TV.");
+    } finally {
+      const notice = currentNotice();
+      if (notice !== undefined) {
+        dismissNotice(notice);
+      }
+    }
+  });
+
   /** This tab's Stop asked and its answer failed: where the film resumes is the receiver's. */
   const failedEnd = { "POST /me/casts/9/end": [500, {}] } as const;
 

@@ -195,6 +195,40 @@ func TestCast_AReceiverEndingItsCastTellsItsRemoteWhereItsFilmStood(t *testing.T
 	}
 }
 
+// A receiver taking another sender's cast in place of the one it takes ends that one at the core at
+// once, receiverTakenByAnother, with where its film stood, and its sender's remote is told so with
+// that place, not after the castee's silence for CastSilentAfter ends it as receiverGone (D804; the
+// Mac taking the TV from the phone on staging, 2026-12-23). A sender may not end a cast so: only its
+// receiver knows it took another's.
+func TestCast_AReceiverTakenByAnotherSenderEndsTheCastItLeavesAtOnce(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	tv := harness.thisDevice(t, tvToken)
+	harness.dialLive(t, tvToken).awaitDevices(tv)
+	started := startedCast(t, harness.startCast(t, phoneToken, tv, 0))
+	remote := harness.dialCast(t, started.MembershipCredential, together.RolePanel)
+	remote.awaitWelcome()
+	end := fmt.Sprintf("/me/casts/%d/end", started.CastID)
+	bySender := harness.do(t, http.MethodPost, end, phoneToken,
+		map[string]string{"reason": together.CastReceiverTakenByAnother})
+	wantError(t, bySender, http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+	ended := harness.do(t, http.MethodPost, end, tvToken, map[string]any{
+		"reason": together.CastReceiverTakenByAnother, "positionMs": 52_000, "isPaused": false,
+	})
+	if ended.status != http.StatusOK {
+		t.Fatalf("the receiver's end of the cast it leaves = %d %s; want it taken", ended.status, ended.body)
+	}
+	told := remote.awaitEndedMessage()
+	want := together.CastPlace{PositionMs: 52_000, IsPaused: false}
+	if told.Reason != together.CastReceiverTakenByAnother || told.Place == nil || *told.Place != want {
+		t.Errorf("the sender's remote was told %q at %+v; want %s at %+v",
+			told.Reason, told.Place, together.CastReceiverTakenByAnother, want)
+	}
+}
+
 // Of two Stops of one cast at once, its sender's and its receiver's, the first ends it and is told
 // where it stood, and the second is told the cast is gone, as before the hub told the registry of
 // each end (D621 step 2): the registry's lock orders them, and the hub's end, told after, finds the

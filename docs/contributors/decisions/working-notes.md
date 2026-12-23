@@ -42732,4 +42732,9 @@ the lead's proposal that the TV end the old cast itself as it takes the new one:
 3. **D555 §3's silence stays** the end of a cast whose receiver could not say so (switched off,
    its page closed).
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: web/apps/cast-receiver/src/regular-cast.test.ts ("stops the cast it takes as taken by another as it takes the new one, which a sender's done does not"), web/apps/cast-receiver/src/guest-taken-over.test.ts ("ends the cast it leaves at the core at once, receiverTakenByAnother, and closes its way there only once that is answered"), web/apps/cast-receiver/src/device-version-end.test.ts ("ends that cast at the core at once with where its film stood, waiting on no report first"), internal/core/api/casts_end_test.go ("TestCast_AReceiverTakenByAnotherSenderEndsTheCastItLeavesAtOnce")
+- 2: internal/core/api/casts_end_test.go (the same test), web/apps/web/src/play-castee-ends.test.tsx ("says another device took its receiver over, naming it, and swaps back from where the receiver said its film stood, as it ends the cast it leaves for another sender's (D804)")
+- 3: internal/core/together/cast_end_test.go ("TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds")
+
+**Status:** decided; **built** (2026-12-23).

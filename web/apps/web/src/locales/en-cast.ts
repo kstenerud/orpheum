@@ -83,6 +83,8 @@ export const enCast = {
     sendingOn: "Sending it to the device you cast to…",
     over: {
       lost: "The cast ended: the server no longer knows it.",
+      /** Its receiver took another sender's cast in its place (D804). */
+      takenByAnother: "Another device took over {{name}}.",
     },
     /** The castee not yet reached, on its Play page (D569 §1, amending D548 §9's "Reaching"). */
     connecting: "Connecting to {{name}}…",

@@ -28,6 +28,8 @@ interface Receiver {
   readonly notes: string[];
   /** How many casts it stopped. */
   readonly stops: () => number;
+  /** Why it stopped each cast it stopped, in order: undefined where it said no why. */
+  readonly stoppedFor: (string | undefined)[];
 }
 
 /** The receiver's regular casts, each taken by a fake that hands its steps out to the test. */
@@ -39,15 +41,15 @@ function receiverOf(): Receiver {
     notes.push(line);
   });
   const taken: GuestSteps[] = [];
-  let stops = 0;
+  const stoppedFor: (string | undefined)[] = [];
   const casts = new RegularCasts(video, log, async (_request, steps) => {
     taken.push(steps);
     await Promise.resolve();
-    return () => {
-      stops += 1;
+    return (why) => {
+      stoppedFor.push(why);
     };
   });
-  return { casts, taken, notes, stops: () => stops };
+  return { casts, taken, notes, stops: () => stoppedFor.length, stoppedFor };
 }
 
 /** Takes the launch, answered ready as device deviceId. */
@@ -150,6 +152,20 @@ describe("a sender done with its device (D661)", () => {
     );
     expect(homes).toBe(1);
     expect(answers).toStrictEqual([]);
+  });
+});
+
+describe("a cast taken over by another sender's (D804)", () => {
+  // Staging, 2026-12-23: the Mac took the TV from the phone, whose cast the core ended only after the
+  // TV's 20 s of silence.
+  it("stops the cast it takes as taken by another as it takes the new one, which a sender's done does not", async () => {
+    const receiver = receiverOf();
+    await takenAs(receiver, 12);
+    await takenAs(receiver, 14);
+    expect(receiver.stoppedFor).toEqual(["takenByAnother"]);
+    expect(receiver.taken).toHaveLength(2);
+    expect(homesAt(receiver, { type: "done", deviceId: 14 })).toBe(1);
+    expect(receiver.stoppedFor).toEqual(["takenByAnother", undefined]);
   });
 });
 

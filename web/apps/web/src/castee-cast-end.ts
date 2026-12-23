@@ -5,6 +5,7 @@
  * joined and how it ended, where its receiver last stood, and the film swapped back here at its end.
  */
 
+import { noteForTheLog } from "@orpheum/sdk/problem";
 import { pingEveryMs } from "@orpheum/sdk/together-connection";
 import {
   expectedGroupPositionMs,
@@ -14,9 +15,12 @@ import { leaderOf } from "@orpheum/sdk/together-roster";
 import { useEffect, useRef, type RefObject } from "react";
 
 import { tellsOfCoreVersionStop } from "./cast-version-stop.ts";
+import "./cast-words.ts";
 import { endAskedOf, takeEndAnswerOf, type Cast } from "./cast.ts";
+import { i18n } from "./i18n.ts";
 import { useLatest } from "./latest.ts";
 import { useMyCastsRead } from "./my-casts-read.ts";
+import { showNotice } from "./notice.ts";
 import { isPausedHere, positionPlayedHere } from "./playing-here.ts";
 import type { ReopenAt } from "./reopen.ts";
 import { useToken } from "./services.ts";
@@ -177,18 +181,26 @@ function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined
 }
 
 /**
- * Tells the person, as the core ends the cast castId for its receiver refused for its version, that
- * casting stopped (D675 §9): the core's end is the road the remote hears, its Cast session let go of
- * by then, and the receiver's own word on the Cast channel, sent after it, the second (the device
- * walk of 2026-12-11: no words, no log line).
+ * Tells the person why the core ended the cast castId, where its receiver ended it itself: refused for
+ * its version, that casting stopped (D675 §9), the core's end the road the remote hears, its Cast
+ * session let go of by then, and the receiver's own word on the Cast channel, sent after it, the
+ * second (the device walk of 2026-12-11: no words, no log line); taken by another sender's cast, that
+ * another device took receiverName over (D804), at once rather than after the receiver's silence.
  */
-export function useTellsOfVersionStop(castId: number, over: CastEnd | undefined): void {
-  const isVersionStop = over?.reason === "receiverRefusedForVersion";
+export function useTellsWhyItsReceiverEndedIt(
+  castId: number,
+  over: CastEnd | undefined,
+  receiverName: string,
+): void {
+  const reason = over?.reason;
   useEffect(() => {
-    if (isVersionStop) {
+    if (reason === "receiverRefusedForVersion") {
       tellsOfCoreVersionStop(castId);
+    } else if (reason === "receiverTakenByAnother") {
+      noteForTheLog("the core said another device took the cast's receiver over");
+      showNotice(i18n.t("cast.over.takenByAnother", { name: receiverName }));
     }
-  }, [castId, isVersionStop]);
+  }, [castId, reason, receiverName]);
 }
 
 /**

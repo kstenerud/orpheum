@@ -52,6 +52,11 @@ const (
 	// report, rather than fall silent for CastSilentAfter (the owner, 2026-12-11). Its receiver's
 	// alone: no sender may end a cast so.
 	CastReceiverRefusedForVersion = "receiverRefusedForVersion"
+	// CastReceiverTakenByAnother is the receiver's own end of the cast it takes as it takes another's
+	// in its place (D804): its sender is told at once that another device took the receiver over,
+	// rather than after its silence for CastSilentAfter. Its receiver's alone: no sender may end a
+	// cast so.
+	CastReceiverTakenByAnother = "receiverTakenByAnother"
 )
 
 // CastMoved is no end of a cast but what the devices of its own session of one are told as the cast

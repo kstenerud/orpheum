@@ -179,6 +179,12 @@ export interface CastDeviceOptions {
  */
 const lastReportWithinMs = 1000;
 
+/**
+ * A cast's end its receiver alone gives (D675 §9, D804): refused for its version, or taking another
+ * sender's cast in its place.
+ */
+export type ReceiversOwnEnd = "receiverRefusedForVersion" | "receiverTakenByAnother";
+
 /** The receiver as a device of its person's: its live connection, and the cast it plays. */
 export class CastDevice {
   private castId: number | undefined;
@@ -295,21 +301,23 @@ export class CastDevice {
   }
 
   /**
-   * Ends the cast taken at the core, as the core refused this receiver for its version and it cannot
-   * go on (D675 §9; the owner, 2026-12-11): first a report of where its film stood, answered or
-   * given up after lastReportWithinMs, then the end, receiverRefusedForVersion, with where its film
-   * stood, so its sender is told at once by the core, why and where, and takes the film back from
-   * there, not after the castee's silence ends it (D555 §3). Neither is version-checked: a single request of the API is not (D675 §4). Answers
-   * once both are answered, failed or not; at once where no cast is taken.
+   * Ends the cast taken at the core by its receiver's own word, why, with where its film stood, so its
+   * sender is told at once by the core, why and where, and takes the film back from there, not after
+   * the castee's silence ends it (D555 §3). Refused for its version (D675 §9; the owner, 2026-12-11),
+   * it cannot go on, and a report of where its film stood goes first, answered or given up after
+   * lastReportWithinMs. Taking another sender's cast in place of this one (D804), no report goes
+   * first: its place is read and its end asked as it is called, before its film is let go of and the
+   * new cast takes the video. Neither is version-checked: a single request of the API is not (D675
+   * §4). Answers once the end is answered, failed or not; at once where no cast is taken.
    */
-  async endRefusedForVersion(): Promise<void> {
+  async endAtCore(why: ReceiversOwnEnd): Promise<void> {
     const { castId, session } = this;
     if (castId === undefined) {
       return;
     }
     const { api, note } = this.options;
     const wait = this.options.waitMs ?? waitMs;
-    if (session !== undefined) {
+    if (why === "receiverRefusedForVersion" && session !== undefined) {
       await Promise.race([session.reportedNow(), wait(lastReportWithinMs)]);
     }
     // Where its film stood goes with the end, so the sender takes it back from the TV's own place
@@ -323,11 +331,11 @@ export class CastDevice {
       dataOrThrow(
         await api.POST("/me/casts/{id}/end", {
           params: { path: { id: castId } },
-          body: { reason: "receiverRefusedForVersion", ...place },
+          body: { reason: why, ...place },
           headers: { "Idempotency-Key": crypto.getRandomValues(new Uint32Array(4)).join("-") },
         }),
       );
-      note(`ended cast ${String(castId)} at the core: refused for its version`);
+      note(`ended cast ${String(castId)} at the core: ${why}`);
     } catch (cause) {
       note(`could not end the cast at the core: ${failureText(cause)}`);
     }
@@ -505,7 +513,7 @@ export class CastDevice {
     }
     if (snapshot.endReason === "versionMismatch") {
       // Not the cast's end but its session's refusal: the cast is ended at the core by onRefused's
-      // endRefusedForVersion, its film still on to report where it stood.
+      // endAtCore, its film still on to report where it stood.
       this.options.note("the server refused the cast's session for its version");
       this.options.onRefused(snapshot.endReason);
       return;

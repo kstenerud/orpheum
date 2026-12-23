@@ -23,7 +23,7 @@ import { useRemoteMoves } from "./cast-remote-moves.ts";
 import {
   useCastSession,
   useSwapsBackAtTheEnd,
-  useTellsOfVersionStop,
+  useTellsWhyItsReceiverEndedIt,
   useWhereItStood,
   type PlaysHereFrom,
 } from "./castee-cast-end.ts";
@@ -125,7 +125,7 @@ function CasteePlayOf(props: {
   const worked = hosted?.snapshot ?? snapshot;
   const stoodRef = useWhereItStood(worked);
   const playHere = usePlaysHere(sent, pageFileId, props.onPlayHere);
-  useTellsOfVersionStop(sent.castId, over);
+  useTellsWhyItsReceiverEndedIt(sent.castId, over, sent.receiverName);
   useSwapsBackAtTheEnd(sent.castId, over, {
     stoodRef,
     isInASession: useIsInASession(),

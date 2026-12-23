@@ -159,12 +159,21 @@ answered is gone (D555 §12).
   versions differ (the web app's `cast-version-stop.ts`); a sender that knows no code reads a plain
   failure before `ready`, and nothing after, the session's end a plain end. `src/guest.test.ts`;
   the sender's `cast-version-stop.test.tsx`. Before that, a cast taken is ended at the core
-  (`CastDevice.endRefusedForVersion`; the owner, 2026-12-11): where its film stood is reported, the
+  (`CastDevice.endAtCore`; the owner, 2026-12-11): where its film stood is reported, the
   report's answer awaited for up to a second, and then its end said, `receiverRefusedForVersion`,
   so its sender is told by the core at once and takes the film back from there, not after 20 s of
   silence; its cast's session refusing its hello for its version is such a refusal too.
   `src/device-version-end.test.ts`, `src/guest.test.ts`; the core's
   `TestCast_AReceiverRefusedForItsVersionEndsItsCastAtOnceAfterItsLastReport`.
+- **Taken by another sender, ends the cast it leaves at the core at once** (D804): a launch heard
+  while it takes a cast ends that one at the core, `receiverTakenByAnother`, with where its film
+  stood, read as the launch is heard and asked with no report first (`CastDevice.endAtCore`); its
+  film is let go of at once, so the new cast's start waits on nothing, and its way to the old core
+  is closed once the end is answered or after five seconds. Its sender is told by the core at once
+  that another device took the TV over, not after 20 s of silence (D555 §3, which stays the end
+  of a receiver that cannot say so). `src/regular-cast.test.ts`, `src/guest-taken-over.test.ts`,
+  `src/device-version-end.test.ts`; the core's
+  `TestCast_AReceiverTakenByAnotherSenderEndsTheCastItLeavesAtOnce`.
 - **Takes a Watch Together guest's part by their membership** (D518): a grant a guest by link asked
   for trades for a credential of their membership, not a session. The receiver then joins their
   session as another device of theirs, answers `ready` once welcomed, follows the group and plays its

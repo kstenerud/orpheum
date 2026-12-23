@@ -577,6 +577,8 @@
 //     TestCast_AReceiverRefusedForItsVersionEndsItsCastAtOnceAfterItsLastReport (refused for its
 //     version on both sockets, it still reports and ends its cast, receiverRefusedForVersion, its
 //     receiver's alone, as no single request is version-checked, D675 §4, §9),
+//     TestCast_AReceiverTakenByAnotherSenderEndsTheCastItLeavesAtOnce (receiverTakenByAnother, its
+//     receiver's alone too, its sender's remote told it with where its film stood, D804),
 //     TestGuestReceiver_PlaysNothingInItsOwnCastAlone,
 //     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone and
 //     TestClientProblems_ACastReceiversGuestSessionReportsItsFailures.

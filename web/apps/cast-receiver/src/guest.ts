@@ -70,8 +70,9 @@ export type GuestAnswer =
 const versionStopCode = "versionMismatch";
 
 /**
- * How long the receiver waits for its cast's end to reach the core before it tells its sender anyway:
- * its last report's wait and the end's own answer.
+ * How long the receiver waits for its cast's end to reach the core before it tells its sender anyway,
+ * refused for its version: its last report's wait and the end's own answer; and, taken by another
+ * sender, before it closes its way to that core all the same (D804).
  */
 const endDeliveredWithinMs = 5000;
 
@@ -94,6 +95,13 @@ function endForVersion(steps: GuestSteps, reason: string): void {
     steps.goHome();
   });
 }
+
+/**
+ * A cast's stopping (castAsGuest): why, takenByAnother, where its receiver takes another sender's cast
+ * in its place, which ends this one at the core first (D804); none, where the cast is over or its
+ * sender is done with it.
+ */
+export type StopsCast = (why?: "takenByAnother") => void;
 
 /** What a cast under a grant needs. */
 export interface GuestSteps {
@@ -146,7 +154,7 @@ export function reachOfGrant(
 export async function castAsGuest(
   request: GuestRequest,
   steps: GuestSteps,
-): Promise<(() => void) | undefined> {
+): Promise<StopsCast | undefined> {
   const { note } = steps;
   let traded: HeldSession | undefined;
   let reached: Reached | undefined;
@@ -196,10 +204,9 @@ interface TradedWay {
 function takePersonsDevice(
   way: TradedWay & { readonly token: string; readonly deviceId: number },
   steps: GuestSteps,
-): () => void {
+): StopsCast {
   const { deviceId, reached } = way;
   steps.note(`traded the grant: device ${String(deviceId)}`);
-  let isStopped = false;
   let isAnswered = false;
   let isEndingForVersion = false;
   const device = new CastDevice({
@@ -222,12 +229,13 @@ function takePersonsDevice(
         // (the owner, 2026-12-11); then, the end delivered or given up after endDeliveredWithinMs,
         // the sender is told why on the Cast channel too, and the TV goes home.
         const wait = steps.waitMs ?? waitMs;
-        void Promise.race([device.endRefusedForVersion(), wait(endDeliveredWithinMs)]).finally(
-          () => {
-            stop();
-            endForVersion(steps, "the core refused the receiver for its version");
-          },
-        );
+        void Promise.race([
+          device.endAtCore("receiverRefusedForVersion"),
+          wait(endDeliveredWithinMs),
+        ]).finally(() => {
+          stop();
+          endForVersion(steps, "the core refused the receiver for its version");
+        });
         return;
       }
       if (!isAnswered) {
@@ -249,15 +257,45 @@ function takePersonsDevice(
   // Its failures go to the core's log by its session, as a page's do (D590 §4).
   const stopReports = reportFailuresThrough(way.api);
   const stopDevice = device.start();
-  const stop = (): void => {
-    if (!isStopped) {
-      isStopped = true;
-      stopDevice();
-      stopReports();
-      reached.close();
-    }
-  };
+  const stop = stoppingOf(device, { stopDevice, stopReports, reached, waitMs: steps.waitMs });
   return stop;
+}
+
+/**
+ * The stopping of device, taken by a traded grant: its film let go of, its live connection and its
+ * failures' reports stopped, its way to the core closed. Taken by another sender, it ends device's
+ * cast at the core first (D804), its place read and its end asked before its film is let go of, and
+ * keeps its way to the core open until that end is answered or endDeliveredWithinMs passes: the new
+ * cast, reaching its core its own way, waits on none of it.
+ */
+function stoppingOf(
+  device: CastDevice,
+  parts: {
+    readonly stopDevice: () => void;
+    readonly stopReports: () => void;
+    readonly reached: Reached;
+    readonly waitMs: GuestSteps["waitMs"];
+  },
+): StopsCast {
+  let isStopped = false;
+  const closes = (): void => {
+    parts.stopReports();
+    parts.reached.close();
+  };
+  return (why) => {
+    if (isStopped) {
+      return;
+    }
+    isStopped = true;
+    const ended = why === "takenByAnother" ? device.endAtCore("receiverTakenByAnother") : undefined;
+    parts.stopDevice();
+    if (ended === undefined) {
+      closes();
+      return;
+    }
+    const wait = parts.waitMs ?? waitMs;
+    void Promise.race([ended, wait(endDeliveredWithinMs)]).finally(closes);
+  };
 }
 
 /**

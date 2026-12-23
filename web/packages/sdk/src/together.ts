@@ -270,6 +270,11 @@ export type TogetherEndReason =
    * (D675 §9; the owner, 2026-12-11).
    */
   | "receiverRefusedForVersion"
+  /**
+   * A cast's end by its receiver as it took another sender's cast in its place: another device took
+   * the receiver over (D804).
+   */
+  | "receiverTakenByAnother"
   /** No end: a cast's own session let go as it moved into a Watch Together part (D555 §2). */
   | "castMoved"
   /**
@@ -332,6 +337,7 @@ const endReasons: readonly TogetherEndReason[] = [
   "unanswered",
   "sessionEnded",
   "receiverRefusedForVersion",
+  "receiverTakenByAnother",
   "castMoved",
 ];
 

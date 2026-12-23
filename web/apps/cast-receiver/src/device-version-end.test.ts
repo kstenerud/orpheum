@@ -47,6 +47,7 @@ function videoAt(positionMs: number): HTMLVideoElement {
  * until the test lets it go, and the refusals it was told.
  */
 function receivingFilm7(video: HTMLVideoElement): {
+  readonly device: CastDevice;
   readonly asked: string[];
   readonly answerReports: () => void;
   readonly sockets: Parameters<OpenTogetherSocket>[0][];
@@ -102,7 +103,7 @@ function receivingFilm7(video: HTMLVideoElement): {
     onRefused: (reason) => {
       refusals.push(reason);
       if (reason === "versionMismatch" && refusals.length === 1) {
-        void device.endRefusedForVersion().then(() => {
+        void device.endAtCore("receiverRefusedForVersion").then(() => {
           isEnded = true;
         });
       }
@@ -120,6 +121,7 @@ function receivingFilm7(video: HTMLVideoElement): {
   device.start();
   sockets[0]?.onOpen();
   return {
+    device,
     asked,
     answerReports: () => {
       const held = heldReports;
@@ -196,5 +198,35 @@ describe("a Chromecast refused for its version (D675 §9; the owner, 2026-12-11)
       expect(receiver.ended()).toBe(true);
     });
     expect(receiver.asked).toEqual([]);
+  });
+});
+
+describe("a Chromecast taking another sender's cast in place of the one it takes (D804)", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  // Staging, 2026-12-23: the Mac took the TV from the phone, whose cast the core ended only after the
+  // TV's 20 s of silence.
+  it("ends that cast at the core at once with where its film stood, waiting on no report first", async () => {
+    const video = videoAt(90_000);
+    const receiver = receivingFilm7(video);
+    receiver.sockets[0]?.onMessage(receiveFilm7);
+    await vi.waitFor(() => {
+      video.dispatchEvent(new Event("playing"));
+      expect(receiver.asked.length).toBeGreaterThan(0);
+    });
+    await vi.waitFor(() => {
+      receiver.answerReports();
+      expect(receiver.asked.at(-1)).toBe("report answered");
+    });
+    receiver.asked.length = 0;
+    video.dispatchEvent(new Event("timeupdate")); // the film has played on to 90 s
+    const ended = receiver.device.endAtCore("receiverTakenByAnother");
+    await ended;
+    // No report asked or waited on: the new cast takes the video at once.
+    expect(receiver.asked).toEqual([
+      'POST /api/v1/me/casts/1/end {"reason":"receiverTakenByAnother","positionMs":90000,"isPaused":false}',
+    ]);
   });
 });

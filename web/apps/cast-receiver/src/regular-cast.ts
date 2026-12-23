@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { castAsGuest, guestRequestOf, reachOfGrant, type GuestAnswer } from "./guest.ts";
+import {
+  castAsGuest,
+  guestRequestOf,
+  reachOfGrant,
+  type GuestAnswer,
+  type StopsCast,
+} from "./guest.ts";
 import type { ReceiverLog } from "./log.ts";
 
 /**
@@ -14,7 +20,7 @@ import type { ReceiverLog } from "./log.ts";
  */
 export class RegularCasts {
   /** The cast it takes now, while it takes one: its stopping. */
-  private stopCast: (() => void) | undefined;
+  private stopCast: StopsCast | undefined;
   /** The cast it takes now, while it takes one: the device it serves, once it answered ready as one. */
   private taking: Taking | undefined;
 
@@ -26,8 +32,8 @@ export class RegularCasts {
   ) {}
 
   /**
-   * Takes the cast a sender's launch message asks for, in place of any it takes now, answering the
-   * sender by answer; or hears a sender done with its device (done). goHome stops the application,
+   * Takes the cast a sender's launch message asks for, in place of any it takes now, which it ends at
+   * the core as taken by another (D804), answering the sender by answer; or hears a sender done with its device (done). goHome stops the application,
    * the TV back on its own screen: a Watch Together guest's part it took ended (D518 §2), or the
    * sender of the cast it takes is done with it.
    */
@@ -45,7 +51,9 @@ export class RegularCasts {
     if (request.showsLog) {
       log.showLog();
     }
-    this.stopCast?.();
+    // The cast it takes now ends at the core as it is taken over, its sender told at once (D804);
+    // that end in flight, the new cast starts at once.
+    this.stopCast?.("takenByAnother");
     this.stopCast = undefined;
     const taking: Taking = { deviceId: undefined };
     this.taking = taking;
