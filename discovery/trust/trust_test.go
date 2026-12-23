@@ -55,6 +55,28 @@ func TestVerify_ASignatureSSHKeygenMadeHoldsAndNothingElse(t *testing.T) {
 	}
 }
 
+// A signature file whose markers share their dashes, as a discovery may serve one, is not a
+// signature, refused and never a panic: its BEGIN's last dashes are not its END's first.
+func TestVerify_MarkersSharingTheirDashesAreNoSignature(t *testing.T) {
+	t.Parallel()
+	key, err := trust.ParseKey(vectorKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{
+		"-----BEGIN SSH SIGNATURE-----END SSH SIGNATURE-----",
+		vectorSignature + "-----BEGIN SSH SIGNATURE-----END SSH SIGNATURE-----\n",
+	} {
+		if verifyErr := trust.VerifyForTest(file, "orpheum-test-v1", vectorPayload, false, key); !errors.Is(
+			verifyErr, trust.ErrNotASignature) {
+			t.Errorf("%q: verified as %v; want ErrNotASignature", file, verifyErr)
+		}
+		if _, inspectErr := trust.Inspect(file); !errors.Is(inspectErr, trust.ErrNotASignature) {
+			t.Errorf("%q: inspected as %v; want ErrNotASignature", file, inspectErr)
+		}
+	}
+}
+
 // A hardware key marked uv signs only with the user-verified flag set, which Orpheum checks itself, as
 // neither x/crypto nor ssh-keygen does (D393 §3); a key of a type the design does not take signs
 // nothing.

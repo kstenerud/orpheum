@@ -276,10 +276,12 @@ func unarmourAll(file string) ([]sshsigBody, error) {
 	return bodies, nil
 }
 
-// unarmour is armoured's blob after its magic, of the one version there is.
+// unarmour is armoured's blob after its magic, of the one version there is. Its markers are whole
+// and apart: the dashes ending the first are not the second's.
 func unarmour(armoured string) (sshsigBody, error) {
 	text := strings.TrimSpace(armoured)
-	if !strings.HasPrefix(text, armourBegin) || !strings.HasSuffix(text, armourEnd) {
+	if len(text) < len(armourBegin)+len(armourEnd) ||
+		!strings.HasPrefix(text, armourBegin) || !strings.HasSuffix(text, armourEnd) {
 		return sshsigBody{}, ErrNotASignature
 	}
 	encoded := strings.Join(strings.Fields(text[len(armourBegin):len(text)-len(armourEnd)]), "")
