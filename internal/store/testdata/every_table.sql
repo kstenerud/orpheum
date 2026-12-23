@@ -113,7 +113,7 @@ INSERT INTO position (ordering_id, work_id, grp_id, number_in_group, sort_order)
 INSERT INTO group_text (grp_id, language, name) VALUES (1, 'en', 'Season 1');
 
 INSERT INTO "grant" (secret_sha256, kind, user_id, scope, issued_at_ms, expires_at_ms, last_used_at_ms, device_name, device_id,
-                     locate_hash, offer_key)
+                     locate_hash, link_sealed)
   VALUES (X'01', 'session', 2, 'role', 1790000000000, NULL, 1790000100000, 'phone', 1, NULL, NULL),
          (X'02', 'issued_secret', NULL, 'invitation', 1790000000000, 1790600000000, NULL, NULL, NULL, X'0A0B', X'0C0D');
 INSERT INTO link_memory (player, network, speed_kbps, speed_log_spread, speed_at_ms, steadiness, steadiness_at_ms, said_at_ms)

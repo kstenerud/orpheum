@@ -160,7 +160,7 @@ func (q *Queries) GetLiveGrant(ctx context.Context, arg GetLiveGrantParams) (Get
 
 const getLiveLinkByLocateHash = `-- name: GetLiveLinkByLocateHash :one
 SELECT secret_sha256, link_sealed FROM "grant"
-WHERE locate_hash = ?1 AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
+WHERE locate_hash = ?1 AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
   AND (expires_at_ms IS NULL OR expires_at_ms > ?2)
 LIMIT 1
 `
@@ -259,8 +259,7 @@ type InsertGrantParams struct {
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Credentials: one grant table, opaque and revocable, stored as SHA-256 hashes (D154).
 // A link's grant also keeps its locate hash, and the link itself sealed, from which its root key is
-// derived again (discovery-core.md K7; D776 section 11); NULL for the rest. Its offer key is kept no
-// longer: offer_key is NULL from D776 on, and a link whose offer key was kept is one of before it.
+// derived again (discovery-core.md K7; D776 section 11); NULL for the rest.
 func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error {
 	_, err := q.db.ExecContext(ctx, insertGrant,
 		arg.SecretSha256,
@@ -279,7 +278,7 @@ func (q *Queries) InsertGrant(ctx context.Context, arg InsertGrantParams) error 
 
 const listLiveLinkHashes = `-- name: ListLiveLinkHashes :many
 SELECT locate_hash, expires_at_ms FROM "grant"
-WHERE locate_hash IS NOT NULL AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
+WHERE locate_hash IS NOT NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
   AND (expires_at_ms IS NULL OR expires_at_ms > ?1)
 ORDER BY locate_hash
 `
@@ -290,7 +289,7 @@ type ListLiveLinkHashesRow struct {
 }
 
 // Every live link a discovery may find the core by: its locate hash and when it ends. A link made
-// before D776, which kept its offer key, is not one: its secret derives no root key.
+// before D776 has no locate hash (step 0127): its secret derives no root key.
 func (q *Queries) ListLiveLinkHashes(ctx context.Context, now *int64) ([]ListLiveLinkHashesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listLiveLinkHashes, now)
 	if err != nil {

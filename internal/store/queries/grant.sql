@@ -3,8 +3,7 @@
 
 -- name: InsertGrant :exec
 -- A link's grant also keeps its locate hash, and the link itself sealed, from which its root key is
--- derived again (discovery-core.md K7; D776 section 11); NULL for the rest. Its offer key is kept no
--- longer: offer_key is NULL from D776 on, and a link whose offer key was kept is one of before it.
+-- derived again (discovery-core.md K7; D776 section 11); NULL for the rest.
 INSERT INTO "grant" (secret_sha256, kind, user_id, scope, issued_at_ms, expires_at_ms, last_used_at_ms, device_name, device_id,
                      locate_hash, link_sealed)
 VALUES (sqlc.arg(secret_sha256), sqlc.arg(kind), sqlc.arg(user_id), sqlc.arg(scope), sqlc.arg(issued_at_ms),
@@ -80,9 +79,9 @@ WHERE user_id = sqlc.arg(user_id) AND kind = 'link' AND scope = 'own' AND revoke
 
 -- name: ListLiveLinkHashes :many
 -- Every live link a discovery may find the core by: its locate hash and when it ends. A link made
--- before D776, which kept its offer key, is not one: its secret derives no root key.
+-- before D776 has no locate hash (step 0127): its secret derives no root key.
 SELECT locate_hash, expires_at_ms FROM "grant"
-WHERE locate_hash IS NOT NULL AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
+WHERE locate_hash IS NOT NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
   AND (expires_at_ms IS NULL OR expires_at_ms > sqlc.arg(now))
 ORDER BY locate_hash;
 
@@ -90,7 +89,7 @@ ORDER BY locate_hash;
 -- The live link a locate hash is of: its grant and the link sealed, whose root key an offer through
 -- it, and a page's ask for the core's key, are proven under (D776 section 12).
 SELECT secret_sha256, link_sealed FROM "grant"
-WHERE locate_hash = sqlc.arg(locate_hash) AND offer_key IS NULL AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
+WHERE locate_hash = sqlc.arg(locate_hash) AND link_sealed IS NOT NULL AND revoked_at_ms IS NULL
   AND (expires_at_ms IS NULL OR expires_at_ms > sqlc.arg(now))
 LIMIT 1;
 
