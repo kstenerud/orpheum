@@ -42929,3 +42929,26 @@ its own with the end, and says that the receiver cast it on.
 - 2: web/apps/web/src/cast-receiving.test.tsx (the same test: the original cast ended, its sender holds nothing of the onward one), internal/core/together/cast_end_test.go ("TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn")
 
 **Status:** decided; **built** (2026-12-23).
+
+## D810 — Each release names its source commit, its build and its SBOM's hash in the signed release record; the SBOM is CycloneDX, made with no new dependency
+
+**Date:** 2026-12-23.
+
+The owner (2026-12-23), of the safety page's proposal that a release publish a software bill of
+materials and say how it was built: *"Go ahead wth your recommendations. I accept the gate
+change."* The recommendations were the proposal's (`safety-proposals-2026-12-23.md`, item I).
+
+1. **The SBOM is CycloneDX JSON**, one file per release, `sbom.cdx.json`, attached to the tag's
+   GitHub release beside `release-record`. It lists the Go modules the release's binary was built
+   with, as the binary records them (`debug/buildinfo`), and the web client's npm packages, as
+   `web/package-lock.json` pins them. A small Go command writes it with the standard library
+   alone: no generator is added as a dependency.
+2. **The signed release record names, for each release it holds, its source commit, the build that
+   made its image and its SBOM's SHA-256**, as plain lines a core that does not know them skips
+   (discovery/trust's format: unknown plain lines are skipped), so no core reading format 1 breaks.
+   The owner's hardware signature on the record then covers them, which is stronger than a CI
+   attestation, and no third-party action is added (`actions/attest-build-provenance` is not
+   taken).
+3. **A core reads none of it to decide anything.** The lines are for a person checking a release:
+   the image by its digest (already in the record), the commit it was built from, the run that built
+   it, and the SBOM file by its hash.

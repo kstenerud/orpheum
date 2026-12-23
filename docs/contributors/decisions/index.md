@@ -815,6 +815,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D807](working-notes.md#d807--every-dead-end-goes-to-the-one-site-the-cores-suggestion-names-handed-to-the-client-once-at-the-start-and-where-none-is-named-the-page-says-it-can-be-closed-amending-d772-3-d778-4-d780-6-and-d781) Every dead end goes to the one site the core's suggestion names, handed to the client once at the start, and where none is named the page says it can be closed, amending D772 §3, D778 §4, D780 §6 and D781
 - [D808](working-notes.md#d808--homes-continue-watching-and-next-up-cards-have-no--amending-d755-3-d597-and-d188) Home's Continue watching and Next up cards have no "…", amending D755 §3, D597 and D188
 - [D809](working-notes.md#d809--a-receiver-that-casts-the-film-onward-ends-its-senders-part-the-film-comes-back-to-the-sender-paused-and-the-sender-has-no-part-in-the-onward-cast-amending-d385-for-a-cast-cast-onward) A receiver that casts the film onward ends its sender's part: the film comes back to the sender paused, and the sender has no part in the onward cast, amending D385 for a cast cast onward
+- [D810](working-notes.md#d810--each-release-names-its-source-commit-its-build-and-its-sboms-hash-in-the-signed-release-record-the-sbom-is-cyclonedx-made-with-no-new-dependency) Each release names its source commit, its build and its SBOM's hash in the signed release record; the SBOM is CycloneDX, made with no new dependency
 
 ## Archived
 
