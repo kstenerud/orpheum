@@ -9115,3 +9115,19 @@ screen to stay upright is a film whose picture is itself upright, and its whole 
 its full screen, and its picture and controls on the Play page and the remote. Raised while answering
 the "player's way back" fit report's P8, which this leaves alone: a landscape film has no upright full
 screen to lay out. To design with the owner, not yet ordered.
+
+### Next batch: a plan for when a provider stops working or ends our contract (the owner, 2026-12-23)
+
+The owner: "I want a game plan document for when a provider we use ceases to work or terminates our
+contract. I want alternative providers, inventories of things we'd need to move, and how to move
+them. I also want a trigger every month to make an update of this document owed. This would go in
+the ops repo." So: a document in orpheum-ops naming each provider the project depends on (Cloudflare's
+DNS, Worker and Tunnel, the edge VPS, GitHub, the domain registrar, the subtitle and metadata
+services, and whatever else the inventory finds), for each its alternatives, what lives there to
+move, and the steps to move it. And a mechanical monthly reminder that its review is owed (a check,
+never a "remember to", as the session-start token-audit notice is). Not yet ordered.
+
+### Next batch: a pulsating "!" pill a person presses to see what is wrong (the owner, 2026-12-22)
+
+Raised in answer to the gate audit's point 1: "In future we could maybe come up with a pulsating
+"!" pill that they can press to see what's wrong." To design with the owner; not yet ordered.
