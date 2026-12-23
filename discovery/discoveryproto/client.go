@@ -2,7 +2,10 @@
 
 package discoveryproto
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 // The client API's paths, under a discovery's <base>/client/v1: what a device holds (a link's hash,
 // a locator or a bootstrap token) finds its core, and its offers reach it (the protocol's §3, §4).
@@ -21,6 +24,19 @@ const (
 	// runs none of (D308 §6; ClientFloorResponse).
 	PathClientFloor = "/client-floor"
 )
+
+// BootstrapLasts is how long a bootstrap token works, never renewed: long enough to sign in or register
+// over a path it found (the protocol's §3.1; X10). Every discovery takes this one, and says what is
+// left of it in each answer that gives or is asked by a token (BootstrapEndsIn), which is all the page
+// knows of it (D806).
+const BootstrapLasts = 5 * time.Minute
+
+// BootstrapEndsIn is the whole seconds a bootstrap token ending at ends has left at now, rounded down,
+// so a page counting them from when it asked never holds it live past its end (D806 §1, §2); 0 once
+// ended.
+func BootstrapEndsIn(ends, now time.Time) int64 {
+	return max(0, int64(ends.Sub(now)/time.Second))
+}
 
 // ClientFloorResponse is the discovery's floor of client versions: each one named is refused, as one
 // with a hole its operator knows of. None for a discovery that refuses none.
@@ -153,6 +169,9 @@ type PathsResponse struct {
 	// lets it connect to, or the policy's refusal would read as no IPv6. Empty when the discovery has
 	// none, and the page then judges as before.
 	IPv6Probe string `json:"ipv6Probe,omitempty"`
+	// BootstrapEndsInSeconds is what the bootstrap token this answer gives, or was asked by, has left
+	// (BootstrapEndsIn); 0 for an answer to a locator (D806 §1).
+	BootstrapEndsInSeconds int64 `json:"bootstrapEndsInSeconds,omitempty"`
 }
 
 // DeadEndRequest is a client telling the discovery that no path reached the core, by what the

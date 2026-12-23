@@ -749,8 +749,10 @@ per core, and the System page shows the core's count of failures in the last hou
   Join on the core's page [I, S11, U10]. "Open in Safari", where an in-app browser is detected,
   shows where the reach fails for want of a service worker (U2-1) [I].
 - **The core is the only issuer of locators** (C3, S11). `/locate` returns the paths and a
-  **bootstrap token**: issued by `/locate`, usable for `/paths` and offers for a few minutes, never
-  renewed (X10). The device registers or signs in over the direct path; the core then hands it a
+  **bootstrap token**: issued by `/locate`, usable for `/paths` and offers for five minutes
+  (`discoveryproto.BootstrapLasts`), never renewed (X10). Every answer that gives one, or is asked
+  by one, says the whole seconds it has left (`bootstrapEndsInSeconds`), and the page stops using
+  it that many seconds after it asked, never later than the discovery ends it (D806). The device registers or signs in over the direct path; the core then hands it a
   **device locator**, a random token, registers its hash and adds it to its full set
   (`PUT /locators`), which is then the whole truth. A locator belongs to a grant on the core (a
   device's session, or a Watch Together membership): when the core ends the grant, it drops the

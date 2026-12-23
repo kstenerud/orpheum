@@ -52,12 +52,13 @@ func (discovery *Discovery) realmSignIn(writer http.ResponseWriter, request *htt
 	discovery.mutex.Lock()
 	discovery.pruneBootstraps(now)
 	// The token's offers are passed on under the person, whose key the core proves them by.
-	discovery.bootstraps[token] = bootstrap{locateHash: asked.Person, expires: now.Add(bootstrapLasts)}
+	discovery.bootstraps[token] = bootstrap{locateHash: asked.Person, expires: now.Add(discoveryproto.BootstrapLasts)}
 	discovery.mutex.Unlock()
 	paths, ok := discovery.pathsFor(writer, request)
 	if !ok {
 		return
 	}
+	paths.BootstrapEndsInSeconds = discoveryproto.BootstrapEndsIn(now.Add(discoveryproto.BootstrapLasts), now)
 	answer(writer, discoveryproto.ClientRealmResponse{
 		LocateResponse: discoveryproto.LocateResponse{PathsResponse: paths, BootstrapToken: token},
 		PublicKey:      answered.PublicKey, RealmTag: answered.Tag,

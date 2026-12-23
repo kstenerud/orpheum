@@ -42779,3 +42779,28 @@ nothing can ever disagree."
 - 4: web/apps/web/src/dead-end-reason.test.ts ("whether the network is to blame for a reach that failed"), web/apps/web/src/loader-path-lost.test.tsx ("waits out no refusal: the client's, a hand-off's, or a page no worker controls")
 
 **Status:** decided; **built** (2026-12-23).
+
+## D806 — A bootstrap token's life is the discovery's to say, and the page stops using it at its end, amending the protocol's §3.1
+
+**Decided by the owner** (2026-12-23), told that a phone woken after its five minutes kept proving
+its offers by its link's bootstrap token, each refused notFound, until the page fell back on its
+session (the fix "an offer the discovery finds no core by is resent under the session, then given
+up"), and asked whether the page should stop using the token at its end instead of waiting for a
+refusal: "Yes, but I also want a check to make sure both sides of this 5 minute timeout never
+disagree."
+
+1. **Only the discovery knows how long a bootstrap token lasts.** Every answer that gives a token
+   or is asked by one (`/locate`, a realm sign-in, `/paths` by a bootstrap token) says how many whole
+   seconds it has left, rounded down (`bootstrapEndsInSeconds`). The page keeps no constant of its
+   own: it reads that number.
+2. **The page counts the token's life from when it asked**, on its monotonic clock, so its end is
+   never later than the discovery's, whatever the network's delay.
+3. **Past that end, the page proves its offers by what else it holds**, its session or membership,
+   without first sending one under the token; holding nothing else, it stops as a refusal would
+   have stopped it (OfferNotFound), sending nothing.
+4. **The check that the two never disagree** is a test of each discovery (the single one in
+   `discovery/single`, Connect's): the token an answer gives still finds the core a moment before
+   the seconds it was said to have are up, and no longer a second after. The life itself is one
+   constant both discoveries take (`discoveryproto.BootstrapLasts`).
+
+**Status:** decided; not built.

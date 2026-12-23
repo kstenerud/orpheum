@@ -16,11 +16,11 @@ import {
   type ByLink,
   type DiscoveryClient,
   type Families,
-  type HasIpv6,
   type Held,
   type Proving,
 } from "./discovery.ts";
 import type { DirectOutcome } from "./direct-path.ts";
+import type { HasIpv6 } from "./discovery-dead-end.ts";
 import type { KeyFollowing } from "./discovery.ts";
 import { connectRtc, type Signaller } from "./rtc-connect.ts";
 import { RelayCredentials } from "./rtc-relay-credentials.ts";
@@ -82,6 +82,11 @@ export interface Target {
    * a fingerprint the link no longer carries (DiscoverySignalling.byLink, D776 §4).
    */
   readonly byLink?: ByLink | undefined;
+  /**
+   * When held, a bootstrap token, ends, as the discovery said, on the client's monotonic clock
+   * (Located.bootstrapEndsAtMs; DiscoverySignalling.heldEndsAtMs, D806).
+   */
+  readonly heldEndsAtMs?: number | undefined;
 }
 
 /**
@@ -185,7 +190,9 @@ export function signallerOf(client: DiscoveryClient, target: Target): Signaller 
     fallback: target.fallback,
     follow: target.follow,
     byLink: target.byLink,
+    heldEndsAtMs: target.heldEndsAtMs,
     fetch: client.fetch,
+    nowMs: client.nowMs,
   });
 }
 

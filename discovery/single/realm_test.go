@@ -98,6 +98,7 @@ func TestRealmSignIn_ARightOneIsTheCoresPathsKeyAndTagAndItsOffersGoUnderThePers
 		offered.Answers[0].SDP != "answered under "+karlsSignIn().Person {
 		t.Errorf("karl's offer was answered %+v; want it passed under karl's person", offered.Answers)
 	}
+	livesAsLongAsSaid(t, built, answered.BootstrapToken, answered.BootstrapEndsInSeconds)
 }
 
 // A sign-in wrong in any part, its realm unknown, its ask not karl's, no ask, or one at a discovery

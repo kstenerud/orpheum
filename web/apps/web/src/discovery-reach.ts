@@ -17,12 +17,11 @@ import {
   isCoreOffline,
   isKeyRefused,
   NotFound,
-  reportDeadEnd,
-  type DeadEndCause,
   keyPins,
   type DiscoveryClient,
   type Proving,
 } from "@orpheum/sdk/discovery";
+import { reportDeadEnd, type DeadEndCause } from "@orpheum/sdk/discovery-dead-end";
 import { isPathLost } from "@orpheum/sdk/failure-verdict";
 import { coreKeyFollowing } from "@orpheum/sdk/rekey-chain";
 import { isTurnedAway } from "@orpheum/sdk/rtc-connect";

@@ -669,6 +669,10 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // and blame all read, less the four readings it replaces (dead-end-reason.ts's list,
 // client-origin-run.ts's and reopen.ts's own). No dependency came with it. Meant: no two parts of the
 // page read one failure two ways.
+// Then, 2026-12-23, a page that plays 737 to 738 kB, by under 1 kB at its edge (the page that joins a
+// session the one over): a bootstrap token's end as the discovery says it (discovery-located.ts,
+// D806), past which the signaller sends nothing under it. No dependency came with it. Meant: the page
+// and the discovery never disagree on a token's life.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 137,
@@ -677,7 +681,7 @@ const ceilingsInKilobytes = {
   /** Every other page that plays nothing. */
   other: 396,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 737,
+  playing: 738,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

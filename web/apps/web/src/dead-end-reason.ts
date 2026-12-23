@@ -10,7 +10,7 @@
 
 import type { Target } from "@orpheum/sdk/core-target";
 import { endingOf, type DirectOutcome } from "@orpheum/sdk/direct-path";
-import type { DeadEndReason, HasIpv6 } from "@orpheum/sdk/discovery";
+import type { DeadEndReason, HasIpv6 } from "@orpheum/sdk/discovery-dead-end";
 import { isSecureUnfinished } from "@orpheum/sdk/rtc-connect";
 
 /** One way tried at a dead end: its kind, and how it ended. */

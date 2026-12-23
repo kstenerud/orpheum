@@ -15,6 +15,7 @@ import {
   keyFingerprint,
   locatedOf,
   NotFound,
+  nowOn,
   postToDiscovery,
 } from "./discovery.ts";
 import type { DiscoveryClient, Located } from "./discovery.ts";
@@ -222,12 +223,13 @@ async function signInUnder(
   under: { realm: string; person: string; key: Uint8Array<ArrayBuffer> },
 ): Promise<RealmFound> {
   const { realm, person, key } = under;
+  const askedAtMs = nowOn(client);
   const answer = await postToDiscovery({
     ...client,
     path: "/realm",
     body: { realm: realmName(realm), person, ask: await realmAsk(key, realm, person) },
   });
-  const located = locatedOf(answer);
+  const located = locatedOf(answer, askedAtMs);
   const signed = signedBy(answer);
   const notTheServers = new NotTheServersOwn(
     "the answer is not the server's own: its tag does not hold under the password's key",

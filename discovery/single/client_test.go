@@ -237,7 +237,7 @@ func TestPaths_ALocatorOrALiveBootstrapTokenFindsTheCoreAndSaysHowItStands(t *te
 		t.Errorf("with its signalling connected the core is %q since %d; want online",
 			paths.State, paths.WentOfflineAtMs)
 	}
-	built.advance(bootstrapLasts)
+	built.advance(discoveryproto.BootstrapLasts)
 	for name, asked := range map[string]discoveryproto.PathsRequest{
 		"an ended bootstrap token":   {BootstrapToken: located.BootstrapToken},
 		"a locator never registered": {Locator: "another"}, "nothing": {},
@@ -245,6 +245,44 @@ func TestPaths_ALocatorOrALiveBootstrapTokenFindsTheCoreAndSaysHowItStands(t *te
 		if status, code := built.ask(t, discoveryproto.PathPaths, asked, &paths); status != http.StatusNotFound {
 			t.Errorf("paths by %s answered %d %q; want notFound", name, status, code)
 		}
+	}
+}
+
+func TestLocate_ItsBootstrapTokenFindsTheCoreForTheSecondsItSaysAndNoLonger(t *testing.T) {
+	t.Parallel()
+	built := newClientStage(t)
+	var located discoveryproto.LocateResponse
+	if status, _ := built.ask(t, discoveryproto.PathLocate,
+		discoveryproto.LocateRequest{Hash: locateHash(everyUseSecret)}, &located); status != http.StatusOK {
+		t.Fatal("locate failed")
+	}
+	livesAsLongAsSaid(t, built, located.BootstrapToken, located.BootstrapEndsInSeconds)
+}
+
+// livesAsLongAsSaid checks a bootstrap token against the seconds the answer that gave it said it has
+// left: /paths by it says the same, and it still finds the core a moment before they are up and no
+// longer a second after, so a page counting them from its asking never holds it live past the
+// discovery's end, nor long before it (D806 §4).
+func livesAsLongAsSaid(t *testing.T, built clientStage, token string, seconds int64) {
+	t.Helper()
+	if seconds <= 0 {
+		t.Fatalf("the answer that gave the token says it has %d s left; want its life", seconds)
+	}
+	asked := discoveryproto.PathsRequest{BootstrapToken: token}
+	var paths discoveryproto.PathsResponse
+	if status, _ := built.ask(t, discoveryproto.PathPaths, asked, &paths); status != http.StatusOK ||
+		paths.BootstrapEndsInSeconds != seconds {
+		t.Errorf("paths by the token at once answered %d, %d s left; want %d s", status,
+			paths.BootstrapEndsInSeconds, seconds)
+	}
+	built.advance(time.Duration(seconds)*time.Second - time.Nanosecond)
+	if status, code := built.ask(t, discoveryproto.PathPaths, asked, &paths); status != http.StatusOK {
+		t.Errorf("a moment before its %d s were up, paths by the token answered %d %q; want the core's",
+			seconds, status, code)
+	}
+	built.advance(time.Second)
+	if status, _ := built.ask(t, discoveryproto.PathPaths, asked, &paths); status != http.StatusNotFound {
+		t.Errorf("a second after its %d s were up, paths by the token answered %d; want notFound", seconds, status)
 	}
 }
 

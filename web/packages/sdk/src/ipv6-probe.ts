@@ -9,7 +9,7 @@
  */
 
 import { directPathWaitMs } from "./direct-path.ts";
-import type { HasIpv6 } from "./discovery.ts";
+import type { HasIpv6 } from "./discovery-dead-end.ts";
 
 /**
  * How soon a failure of the probe says the network has no IPv6: a browser with no IPv6 route fails at

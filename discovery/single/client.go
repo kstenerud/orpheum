@@ -16,10 +16,6 @@ import (
 	"github.com/kstenerud/orpheum/pkg/guard"
 )
 
-// bootstrapLasts is how long a bootstrap token works, never renewed: long enough to sign in or
-// register over a path it found (the protocol's §3.1; X10) [I: "a few minutes"].
-const bootstrapLasts = 5 * time.Minute
-
 // locatable is a link a client may locate the core by: when it ends, and, for a link with a number of
 // uses, how many it has left.
 type locatable struct {
@@ -105,7 +101,7 @@ func (discovery *Discovery) locate(writer http.ResponseWriter, request *http.Req
 			discovery.locateHashes[asked.Hash] = held
 		}
 		discovery.pruneBootstraps(now)
-		discovery.bootstraps[token] = bootstrap{locateHash: asked.Hash, expires: now.Add(bootstrapLasts)}
+		discovery.bootstraps[token] = bootstrap{locateHash: asked.Hash, expires: now.Add(discoveryproto.BootstrapLasts)}
 	}
 	discovery.mutex.Unlock()
 	if !isLive {
@@ -117,6 +113,7 @@ func (discovery *Discovery) locate(writer http.ResponseWriter, request *http.Req
 	if !ok {
 		return
 	}
+	paths.BootstrapEndsInSeconds = discoveryproto.BootstrapEndsIn(now.Add(discoveryproto.BootstrapLasts), now)
 	answer(writer, discoveryproto.LocateResponse{PathsResponse: paths, BootstrapToken: token})
 }
 
@@ -131,7 +128,8 @@ func (discovery *Discovery) paths(writer http.ResponseWriter, request *http.Requ
 	if !read(writer, request, &asked) {
 		return
 	}
-	if !discovery.holds(asked) {
+	held, isHeld := discovery.heldHash(asked)
+	if !isHeld {
 		refuse(writer, http.StatusNotFound, discoveryproto.RefusalNotFound, "no server is found by this")
 		return
 	}
@@ -139,30 +137,31 @@ func (discovery *Discovery) paths(writer http.ResponseWriter, request *http.Requ
 	if !ok {
 		return
 	}
+	paths.BootstrapEndsInSeconds = held.endsInSeconds
 	answer(writer, paths)
 }
 
-// holds is whether the request names the core: a locator it registered, or a bootstrap token not yet
-// ended.
-func (discovery *Discovery) holds(asked discoveryproto.PathsRequest) bool {
-	_, isHeld := discovery.heldHash(asked)
-	return isHeld
+// heldBy is what a request found the core by: the hash an offer is passed on with, and, for a
+// bootstrap token, the whole seconds it has left (discoveryproto.BootstrapEndsIn); 0 for a locator.
+type heldBy struct {
+	hash          string
+	endsInSeconds int64
 }
 
-// heldHash is the hash the request found the core by, which an offer is passed on with: a registered
-// locator's, or a live bootstrap token's link's.
-func (discovery *Discovery) heldHash(asked discoveryproto.PathsRequest) (string, bool) {
+// heldHash is what the request found the core by: a registered locator, or a live bootstrap token,
+// by its link's hash.
+func (discovery *Discovery) heldHash(asked discoveryproto.PathsRequest) (heldBy, bool) {
 	now := discovery.parts.Now()
 	discovery.mutex.Lock()
 	defer discovery.mutex.Unlock()
 	if asked.Locator != "" && discovery.locators[link.LocatorHash(asked.Locator)] {
-		return link.LocatorHash(asked.Locator), true
+		return heldBy{hash: link.LocatorHash(asked.Locator)}, true
 	}
 	held, isHeld := discovery.bootstraps[asked.BootstrapToken]
 	if asked.BootstrapToken == "" || !isHeld || !now.Before(held.expires) {
-		return "", false
+		return heldBy{}, false
 	}
-	return held.locateHash, true
+	return heldBy{hash: held.locateHash, endsInSeconds: discoveryproto.BootstrapEndsIn(held.expires, now)}, true
 }
 
 // pruneBootstraps forgets the bootstrap tokens that have ended. The caller holds the mutex.
@@ -258,7 +257,7 @@ func (discovery *Discovery) deadEnd(writer http.ResponseWriter, request *http.Re
 	if !read(writer, request, &asked) {
 		return
 	}
-	if !discovery.holds(asked.PathsRequest) {
+	if _, isHeld := discovery.heldHash(asked.PathsRequest); !isHeld {
 		refuse(writer, http.StatusNotFound, discoveryproto.RefusalNotFound, "no server is found by this")
 		return
 	}
@@ -344,7 +343,8 @@ func (discovery *Discovery) offers(writer http.ResponseWriter, request *http.Req
 	if !read(writer, request, &asked) {
 		return
 	}
-	hash, isHeld := discovery.heldHash(asked.PathsRequest)
+	held, isHeld := discovery.heldHash(asked.PathsRequest)
+	hash := held.hash
 	record, err := discovery.parts.Store.Read()
 	if err != nil {
 		discovery.fail(writer, request, err)

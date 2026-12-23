@@ -96,6 +96,11 @@
 //     TestLocate_ALinkOfOneUseLocatesOnceAndAnyLinkNoLongerOnceItEnds,
 //     TestPaths_ALocatorOrALiveBootstrapTokenFindsTheCoreAndSaysHowItStands.
 //
+//   - A bootstrap token finds the core for the whole seconds each answer says it has left, and not a
+//     second after, so a page that stops using it at that end never disagrees with the discovery
+//     (D806). TestLocate_ItsBootstrapTokenFindsTheCoreForTheSecondsItSaysAndNoLonger,
+//     TestRealmSignIn_ARightOneIsTheCoresPathsKeyAndTagAndItsOffersGoUnderThePerson.
+//
 //   - A locate by a hash no live link holds makes its address, an IPv4 address or an IPv6 /64, wait
 //     five seconds, every locate from it answered the same notFound unread, a live link's too, whose
 //     use is not spent; the waits hold a bounded table and no request open (D778 §1, §2).

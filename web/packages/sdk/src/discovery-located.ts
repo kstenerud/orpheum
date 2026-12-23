@@ -34,6 +34,12 @@ export interface Located {
   /** Locate's alone: good for paths and offers for a few minutes, never renewed. */
   readonly bootstrapToken?: string;
   /**
+   * When the bootstrap token this answer gave, or was asked by, ends, on the asking client's
+   * monotonic clock (DiscoveryClient.nowMs): the seconds the discovery said it has left, counted from
+   * the asking, so never later than the discovery's own end (D806 §1, §2). Absent where it said none.
+   */
+  readonly bootstrapEndsAtMs?: number;
+  /**
    * The discovery's IPv6 probe name, an HTTPS URL of a name with an IPv6 address alone, which the
    * first race fetches to judge whether this network has IPv6 (probeIpv6; D398 §7); absent from a
    * discovery that has none.
@@ -128,12 +134,17 @@ function directUrlsOf(
   });
 }
 
-export function locatedOf(answer: unknown): Located {
+/**
+ * Where the core is, as the discovery's answer says, asked at askedAtMs on the client's monotonic
+ * clock, from which the bootstrap token's end is counted.
+ */
+export function locatedOf(answer: unknown, askedAtMs?: number): Located {
   const field = (name: string): unknown =>
     typeof answer === "object" && answer !== null ? Reflect.get(answer, name) : undefined;
   const coreId = field("coreId");
   const iceServers = field("iceServers");
   const bootstrapToken = field("bootstrapToken");
+  const endsInSeconds = field("bootstrapEndsInSeconds");
   const ipv6Probe = ipv6ProbeOf(field("ipv6Probe"));
   if (typeof coreId !== "string") {
     throw new Error("the discovery's answer names no server");
@@ -149,6 +160,9 @@ export function locatedOf(answer: unknown): Located {
       seenOver: familyOf(field("clientPrefix")),
     },
     ...(typeof bootstrapToken === "string" ? { bootstrapToken } : {}),
+    ...(typeof endsInSeconds === "number" && askedAtMs !== undefined
+      ? { bootstrapEndsAtMs: askedAtMs + endsInSeconds * 1000 }
+      : {}),
     ...(ipv6Probe === undefined ? {} : { ipv6Probe }),
   };
 }

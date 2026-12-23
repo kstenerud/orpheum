@@ -30,6 +30,7 @@ import {
   discoveryAnswerMs,
   DiscoveryUnanswered,
   postToDiscovery,
+  type Proving,
 } from "./discovery.ts";
 import { discoveryWaitMs, refusedClientVersions } from "./client-floor.ts";
 import { isRefusedForGood, isUnreached } from "./rtc-reopen.ts";
@@ -408,6 +409,71 @@ describe("a signaller through a discovery", () => {
     });
   });
 
+  // The owner's Android phone, woken after its link's five minutes, sent its offers under the ended
+  // token until refused (staging, 2026-12-23); the page now stops at the end the discovery said.
+  describe("a bootstrap token past the end the discovery said it has (D806 §3)", () => {
+    const signed = {
+      offerId: "1",
+      sdp: answer.sdp,
+      signature: vectors.answerSignature,
+      publicKey: vectors.publicKey,
+    };
+    /** A signaller under a token that ends at 1000 on a clock at now, holding fallback besides. */
+    const endingAt1000 = (
+      now: number,
+      heard: unknown[],
+      fallback?: () => Promise<Proving | undefined>,
+    ) =>
+      discoverySignaller({
+        clientApi: "https://discovery.example/client/v1",
+        coreId: "k7xq2",
+        fingerprint: vectors.fingerprint,
+        held: { bootstrapToken: "a-token" },
+        key: linkKey,
+        heldEndsAtMs: 1000,
+        nowMs: () => now,
+        fallback,
+        fetch: answering(signed, heard),
+      });
+
+    it("is still sent under the token before its end", async () => {
+      const heard: unknown[] = [];
+      await expect(endingAt1000(999, heard)(offer)).resolves.toEqual({
+        type: "answer",
+        sdp: answer.sdp,
+      });
+      expect(heard).toEqual([
+        { bootstrapToken: "a-token", offers: [{ sdp: offer.sdp, proof: vectors.offerProof }] },
+      ]);
+    });
+
+    it("is sent under what else the device holds from its end, none under the token first", async () => {
+      const session = await sessionOfferKey("a session token");
+      const heard: unknown[] = [];
+      const signaller = endingAt1000(1000, heard, () =>
+        Promise.resolve({ held: { locator: "a-locator" }, key: session }),
+      );
+      await expect(signaller(offer)).resolves.toEqual({ type: "answer", sdp: answer.sdp });
+      expect(heard).toEqual([
+        {
+          locator: "a-locator",
+          offers: [{ sdp: offer.sdp, proof: await offerProof(session, "sha-256 AB:CD") }],
+        },
+      ]);
+    });
+
+    it("is refused for good from its end, sending nothing, where the device holds nothing else", async () => {
+      const heard: unknown[] = [];
+      const problem: unknown = await endingAt1000(
+        1000,
+        heard,
+      )(offer).catch((caught: unknown) => caught);
+      expect(problem).toBeInstanceOf(OfferNotFound);
+      expect(isRefusedForGood(problem)).toBe(true);
+      expect(heard).toEqual([]);
+    });
+  });
+
   it("refuses an answer the core did not sign, or signed with a key its link does not name", async () => {
     const forged = await signalling(
       answering({
@@ -592,6 +658,16 @@ describe("the paths a discovery's answer names", () => {
       "https://2a00-1.k7xq2.zone.example",
     ]);
     expect(located.lanUrls).toEqual(["https://192-168-1-2.k7xq2.zone.example:8443"]);
+  });
+
+  it("end its bootstrap token the seconds it says after the asking, and never where it says none (D806 §2)", () => {
+    expect(
+      locatedOf({ coreId: "k7xq2", bootstrapEndsInSeconds: 300 }, 1500).bootstrapEndsAtMs,
+    ).toBe(301_500);
+    expect(locatedOf({ coreId: "k7xq2" }, 1500).bootstrapEndsAtMs).toBeUndefined();
+    expect(
+      locatedOf({ coreId: "k7xq2", bootstrapEndsInSeconds: "300" }, 1500).bootstrapEndsAtMs,
+    ).toBeUndefined();
   });
 
   it("name the discovery's IPv6 probe when it is an HTTPS URL, and none otherwise (D398 §7)", () => {

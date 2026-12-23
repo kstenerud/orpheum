@@ -811,6 +811,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D803](working-notes.md#d803--while-casting-an-end-cast-button-stands-where-full-screens-would-and-asks-first) While casting, an end-cast button stands where full screen's would, and asks first
 - [D804](working-notes.md#d804--a-receiver-taken-by-another-sender-ends-the-cast-it-leaves-at-once-amending-d555-3) A receiver taken by another sender ends the cast it leaves at once, amending D555 §3
 - [D805](working-notes.md#d805--one-verdict-on-a-failure-says-whether-the-path-is-lost-for-every-caller-amending-d779-1-3-and-d551-3) One verdict on a failure says whether the path is lost, for every caller, amending D779 §1, §3 and D551 §3
+- [D806](working-notes.md#d806--a-bootstrap-tokens-life-is-the-discoverys-to-say-and-the-page-stops-using-it-at-its-end-amending-the-protocols-31) A bootstrap token's life is the discovery's to say, and the page stops using it at its end, amending the protocol's §3.1
 
 ## Archived
 

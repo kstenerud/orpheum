@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { DeadEndCause } from "@orpheum/sdk/discovery";
+import type { DeadEndCause } from "@orpheum/sdk/discovery-dead-end";
 import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
