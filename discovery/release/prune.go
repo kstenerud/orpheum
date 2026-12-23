@@ -9,7 +9,7 @@ import (
 
 // KeptReleases is how many releases the record names, the newest: an older one's lines are dropped
 // at the next release, so the record stays well under the signed format's 64 KiB, which would
-// otherwise refuse it some hundred releases on and stop every update (the audit of 2026-12-23).
+// otherwise refuse it some hundred releases on and stop every update (D812 §5).
 // A core seen a digest keeps it (ChangedDigest), so a release dropped is not one changed, and a
 // release older than the record's latest is refused, so one dropped is never named again.
 const KeptReleases = 20

@@ -70,7 +70,12 @@ At the end it prints what is left to do by hand:
 - copy the files to publish to the server, so it serves them under `/.well-known/`;
 - commit the install script, the file `install` among them, to the orpheum repository as
   `deploy/bootstrap/orpheum-install.sh`: each release attaches it, the address households fetch it
-  from (D811). Do this again after every change to the publisher keys;
+  from (D811), and signs its SHA-256 into the release record as the line `install <tag> sha256:…`
+  (D812). Do this again after every change to the publisher keys, and commit that change's
+  statement too, `publisher-root/<version>` and its `.sig` from the files to publish, under
+  `deploy/bootstrap/publisher-root/`: a test checks the script trusts the keys every core trusts,
+  following the chain from the first statement in `suggested.go` through those. Once one release
+  has named an install script, a release without one fails;
 - write each key's fingerprint on paper and keep the paper with that key;
 - take the keys where they live: carried, at home, at the bank, at the second site;
 - commit the records folder.
@@ -78,6 +83,11 @@ At the end it prints what is left to do by hand:
 Then start the watcher on the production NAS, every 15 minutes:
 `go run ./cmd/discovery-watch --expected ~/orpheum-security/ledger/expected --place https://<each place>`.
 It checks every place serves exactly what you signed, and a non-zero exit is an alert.
+
+**To check an install script someone fetched** against what you signed: its SHA-256
+(`sha256sum orpheum-install.sh`) is the `install` line of its release in the signed record, served
+at `/.well-known/orpheum/release` beside its `.sig`, which `ssh-keygen -Y verify -n
+orpheum-release-v1` checks with the publisher's keys.
 
 **If a computer loses a YubiKey's key file** (the small "stub" file that points at the key inside
 the YubiKey): plug the YubiKey in and run `ssh-keygen -K`, which gets the stub back. This is not yet

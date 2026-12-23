@@ -215,6 +215,12 @@ jobs:
           # Where the release came from (D810 §2): the tag's commit, this run, and its SBOM's hash, which
           # the owner's signature then covers. No core reads them to decide anything (D810 §3).
           set -- "$@" --commit "$SHA" --build "$SERVER/$REPOSITORY/actions/runs/$RUN_ID" --sbom "$SBOM_HASH"
+          # The install script the next job attaches, its hash signed with the rest (D811), so a household
+          # checks the script it fetched against the record; once a release has named one, release-record
+          # refuses a release with none.
+          if [ -f deploy/bootstrap/orpheum-install.sh ]; then
+            set -- "$@" --install "sha256:$(sha256sum deploy/bootstrap/orpheum-install.sh | cut -d ' ' -f 1)"
+          fi
           # The runner's Go fetches the toolchain go.mod names, checked against Go's checksum database.
           GOTOOLCHAIN=auto go run ./cmd/release-record "$@"
           echo "record=$(base64 -w0 release)" >> "$GITHUB_OUTPUT"

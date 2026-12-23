@@ -54,9 +54,9 @@ type Record struct {
 	// (D586 §4), and nil when none needs anything. A core older than this line skips it, as it skips
 	// every plain line it does not know.
 	Needs map[string]Needs
-	// Provenance is where each release came from, by its tag: its source commit, its build and its
-	// SBOM's hash (D810 §2), nil when none names any. Plain lines an older core skips; a core decides
-	// nothing from them (D810 §3).
+	// Provenance is where each release came from, by its tag: its source commit, its build, its
+	// SBOM's hash (D810 §2) and its install script's (D811), nil when none names any. Plain lines an
+	// older core skips; a core decides nothing from them (D810 §3).
 	Provenance map[string]Provenance
 	Pulls      []string
 	Locations  []string
@@ -95,6 +95,7 @@ func recordSchema() trust.Schema {
 		{Name: commitKey, IsRepeated: true},
 		{Name: buildKey, IsRepeated: true},
 		{Name: sbomKey, IsRepeated: true},
+		{Name: installKey, IsRepeated: true},
 		{Name: "pull", IsRepeated: true},
 		{Name: "location", IsRepeated: true},
 	}}
@@ -154,7 +155,7 @@ func Parse(payload []byte) (Record, error) {
 	if record.Needs, err = parseNeedsLines(lines["needs"]); err != nil {
 		return Record{}, err
 	}
-	record.Provenance = parseProvenanceLines(lines[commitKey], lines[buildKey], lines[sbomKey])
+	record.Provenance = parseProvenanceLines(lines)
 	if record.Images[record.Latest] == "" {
 		return Record{}, fmt.Errorf("%w: the latest, %s, has no image", ErrNotARecord, record.Latest)
 	}

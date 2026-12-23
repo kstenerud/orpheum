@@ -23,6 +23,7 @@
 //	commit v0.4.0 <40 hex>            (the source commit a release was built from, D810 §2)
 //	build v0.4.0 https://…            (the run that built its image)
 //	sbom v0.4.0 sha256:…              (its sbom.cdx.json's hash)
+//	install v0.4.0 sha256:…           (its orpheum-install.sh's hash, D811)
 //	pull ghcr.io/kstenerud/orpheum    (where an image may be pulled: mirrors, the digest is the release)
 //	location https://…                (where the record is served)
 //
@@ -52,11 +53,11 @@
 //     TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds.
 //   - A security release never needs more of the discovery than the release before it (D586 §8).
 //     TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt.
-//   - A release's provenance, its source commit, build and SBOM hash (D810 §2), is plain lines, the
-//     format staying 1, so a core that predates them skips them. A core decides nothing from them
-//     (D810 §3), so a line it cannot read never refuses the record: a value is kept as written, and a
-//     line naming no release, with no value, or a release again is dropped; the writer refuses a part
-//     not well formed. TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
+//   - A release's provenance, its source commit, build, SBOM hash and install script's hash (D810 §2,
+//     D811), is plain lines, the format staying 1, so a core that predates them skips them. A core
+//     decides nothing from them (D810 §3), so a line it cannot read never refuses the record: a value
+//     is kept as written, and a line naming no release, with no value, or a release again is dropped;
+//     the writer refuses a part not well formed. TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
 //     TestProvenance_ALineNotReadIsKeptOrDroppedNeverRefused,
 //     TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed.
 //   - Versions are compared as semantic versions, a pre-release before its release.

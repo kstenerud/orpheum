@@ -216,3 +216,44 @@ func TestRun_WritesWhereAReleaseCameFrom(t *testing.T) {
 		t.Errorf("the record is %+v; want v0.3.2's provenance %+v, sequence 2, v0.3.1 none", record, want)
 	}
 }
+
+// A release names its install script's hash (D811); once one has, a release after it with none is
+// refused, so no release reaches households without the script they fetch from it. Before any had
+// one, a release with none is written.
+func TestRun_RefusesAReleaseWithNoInstallScriptOnceOneHadOne(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "release")
+	install := "sha256:" + strings.Repeat("9", 64)
+	now := time.UnixMilli(1_800_000_000_000)
+	var stdout, stderr bytes.Buffer
+	for _, each := range []struct {
+		arguments []string
+		want      int
+	}{
+		{
+			[]string{"--version", "v0.3.1", "--digest", "sha256:" + strings.Repeat("1", 64), "--id", "op1-x"},
+			exitSuccess,
+		},
+		{
+			[]string{"--version", "v0.3.2", "--digest", "sha256:" + strings.Repeat("2", 64), "--install", install},
+			exitSuccess,
+		},
+		{[]string{"--version", "v0.3.3", "--digest", "sha256:" + strings.Repeat("3", 64)}, exitFailure},
+		{
+			[]string{"--version", "v0.3.3", "--digest", "sha256:" + strings.Repeat("3", 64), "--install", "sha256:9"},
+			exitFailure,
+		},
+	} {
+		arguments := append([]string{"--record", path, "--root-version", "1"}, each.arguments...)
+		if status := run(arguments, now, &stdout, &stderr); status != each.want {
+			t.Errorf("%v: status %d; want %d (%s)", each.arguments, status, each.want, stderr.String())
+		}
+	}
+	record, err := release.Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.Latest != "v0.3.2" || record.Provenance["v0.3.2"].Install != install {
+		t.Errorf("the record is %+v; want v0.3.2 the latest, its install script %s", record, install)
+	}
+}

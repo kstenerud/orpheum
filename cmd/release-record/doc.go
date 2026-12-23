@@ -10,6 +10,7 @@
 //	  [--id op1-… --root-version <n>]   (for a record made new, or after a rotation)
 //	  [--commit <40 hex>] [--build https://…] [--sbom sha256:…]   (where the release came from, D810 §2:
 //	  its source commit, the run that built it, and release-sbom's hash of its SBOM)
+//	  [--install sha256:…]   (the hash of the install script the release attaches, D812 §1)
 //
 // and says how to sign it with an everyday key of the publisher root: `ssh-keygen -Y sign -n
 // orpheum-release-v1`, then `go run ./cmd/discovery-sign check --kind release`, which publishes it. It
@@ -33,10 +34,13 @@
 //   - Where a release came from, its --commit, --build and --sbom, is written with it, each optional;
 //     one given that is not well formed writes nothing and exits non-zero (D810 §2).
 //     TestRun_WritesWhereAReleaseCameFrom.
+//   - Once a release has named an install script, a release with none, or with one not well formed,
+//     writes nothing and exits non-zero (D812 §2).
+//     TestRun_RefusesAReleaseWithNoInstallScriptOnceOneHadOne.
 //
 // # Read before changing
 //
-//   - docs/contributors/design/plans/security-updates.md; D393 §2; D810.
+//   - docs/contributors/design/plans/security-updates.md; D393 §2; D810; D812.
 //
 // # Where to change
 //

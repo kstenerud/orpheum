@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -40,13 +41,7 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	identity := flags.String("id", "", "the publisher's identity, op1-...: needed for a record made new")
 	rootVersion := flags.Int64("root-version", 0, "the publisher chain's version the record is signed under; "+
 		"omitted, the record's own")
-	var built release.Provenance
-	flags.StringVar(&built.Commit, "commit", "", "the git commit the release is built from, its 40 hexadecimal "+
-		"digits (D810 §2); omitted, the record's own")
-	flags.StringVar(&built.Build, "build", "", "the run that built the release's image, an https URL; omitted, "+
-		"the record's own")
-	flags.StringVar(&built.SBOM, "sbom", "", "the release's sbom.cdx.json's hash, sha256:..., as release-sbom "+
-		"prints it; omitted, the record's own")
+	built := provenanceFlags(flags)
 	var pulls, locations, needed []string
 	flags.Func("needs", "what the release needs of the discovery its core is enrolled with, "+
 		"<boundary>=<major>, discovery-core=2: a core is offered it only once its discovery speaks that "+
@@ -60,7 +55,7 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	if err := flags.Parse(arguments); err != nil || *path == "" || *tag == "" || *digest == "" || flags.NArg() != 0 {
 		return write(stderr, "usage: release-record --record <file> --version <tag> --digest <sha256:...> "+
 			"[--security <summary>] [--needs <boundary>=<major>]... [--needs-of-source] [--id <op1-...>] "+
-			"[--commit <sha>] [--build <url>] [--sbom <sha256:...>] "+
+			"[--commit <sha>] [--build <url>] [--sbom <sha256:...>] [--install <sha256:...>] "+
 			"[--root-version <n>] "+
 			"[--pull <repository>]... [--location <url>]...\n", exitUsage)
 	}
@@ -83,7 +78,7 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		if len(locations) > 0 {
 			record.Locations = locations
 		}
-		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed, built}, now)
+		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed, *built}, now)
 	}
 	if err == nil {
 		err = release.Write(*path, record)
@@ -100,6 +95,21 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		*path), exitSuccess)
 }
 
+// provenanceFlags registers where a release came from, its --commit, --build, --sbom and --install, on
+// flags, and is what they are parsed into.
+func provenanceFlags(flags *flag.FlagSet) *release.Provenance {
+	var built release.Provenance
+	flags.StringVar(&built.Commit, "commit", "", "the git commit the release is built from, its 40 hexadecimal "+
+		"digits (D810 §2); omitted, the record's own")
+	flags.StringVar(&built.Build, "build", "", "the run that built the release's image, an https URL; omitted, "+
+		"the record's own")
+	flags.StringVar(&built.SBOM, "sbom", "", "the release's sbom.cdx.json's hash, sha256:..., as release-sbom "+
+		"prints it; omitted, the record's own")
+	flags.StringVar(&built.Install, "install", "", "the hash of the install script attached to the release, "+
+		"sha256:... (D812 §1); omitted, none, refused once the release before named one (§2)")
+	return &built
+}
+
 // sourceNeeds is what a release of this source needs of the discovery its core is enrolled with: one
 // that answers the major of the protocol the core speaks to it (D586 §4).
 func sourceNeeds() []string {
@@ -114,9 +124,14 @@ type releasing struct {
 	built                 release.Provenance
 }
 
+// errNoInstallScript is a release with no install script after one that had one: households would
+// fetch none from it (D811).
+var errNoInstallScript = errors.New("the release names no install script (--install), and the release " +
+	"before it did: commit deploy/bootstrap/orpheum-install.sh again, or households fetch none")
+
 // released is record once the release is in it, needing what it needs of the discovery, a security
 // release refused when it needs more than the release before it (D586 §8), and naming where it came
-// from (D810 §2).
+// from (D810 §2), refused with no install script once the release before had one (D811).
 func released(record release.Record, each releasing, now time.Time) (release.Record, error) {
 	needs, err := release.ParseNeeds(each.needs)
 	if err != nil {
@@ -126,6 +141,9 @@ func released(record release.Record, each releasing, now time.Time) (release.Rec
 		return record, checkErr
 	}
 	previous := record.Latest
+	if each.built.Install == "" && record.Provenance[previous].Install != "" && previous != each.tag {
+		return record, fmt.Errorf("%s: %w", each.tag, errNoInstallScript)
+	}
 	next, err := record.Released(each.tag, each.digest, each.security, each.pulls, now)
 	if err != nil {
 		return record, err

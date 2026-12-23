@@ -390,13 +390,14 @@ func TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt(t *testing
 	}
 }
 
-// A release's provenance (D810 §2) is a plain commit, build and sbom line per release that names each,
+// A release's provenance (D810 §2, D811) is a plain commit, build, sbom and install line per release
+// that names each,
 // newest first, read back as written; the format stays 1, and a core that predates the lines skips
 // them and reads the rest as before.
 func TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips(t *testing.T) {
 	t.Parallel()
 	commit := strings.Repeat("1", 40)
-	built := release.Provenance{Commit: commit, Build: "https://ci.example/runs/7", SBOM: digestB}
+	built := release.Provenance{Commit: commit, Build: "https://ci.example/runs/7", SBOM: digestB, Install: digestC}
 	record, err := aRecord("op1-x").Built("v0.3.3", built)
 	if err != nil {
 		t.Fatal(err)
@@ -409,7 +410,7 @@ func TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := "\ncommit v0.3.3 " + commit + "\ncommit v0.3.2 " + strings.Repeat("2", 40) +
-		"\nbuild v0.3.3 https://ci.example/runs/7\nsbom v0.3.3 " + digestB + "\npull "
+		"\nbuild v0.3.3 https://ci.example/runs/7\nsbom v0.3.3 " + digestB + "\ninstall v0.3.3 " + digestC + "\npull "
 	if !strings.HasPrefix(string(payload), "orpheum-signed release 1\n") || !strings.Contains(string(payload), lines) {
 		t.Errorf("the payload %q; want format 1, the provenance lines newest first", payload)
 	}
@@ -427,7 +428,7 @@ func TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips(t *testing.T) {
 func TestProvenance_ALineNotReadIsKeptOrDroppedNeverRefused(t *testing.T) {
 	t.Parallel()
 	commit := strings.Repeat("1", 40)
-	built := release.Provenance{Commit: commit, Build: "https://ci.example/runs/7", SBOM: digestB}
+	built := release.Provenance{Commit: commit, Build: "https://ci.example/runs/7", SBOM: digestB, Install: digestC}
 	record, err := aRecord("op1-x").Built("v0.3.3", built)
 	if err != nil {
 		t.Fatal(err)
@@ -494,7 +495,11 @@ func TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed(t *testing.T) {
 		t.Errorf("the provenance is %+v; want %+v", record.Provenance["v0.3.3"], want)
 	}
 	for _, refused := range []release.Provenance{
-		{Commit: "abc"}, {Build: "ftp://ci.example/1"}, {Build: "https://user@ci.example/1"}, {SBOM: "sha256:x"},
+		{Commit: "abc"},
+		{Build: "ftp://ci.example/1"},
+		{Build: "https://user@ci.example/1"},
+		{SBOM: "sha256:x"},
+		{Install: "sha256:x"},
 	} {
 		if _, err = record.Built("v0.3.3", refused); !errors.Is(err, release.ErrNotProvenance) {
 			t.Errorf("%+v: %v; want ErrNotProvenance", refused, err)
@@ -552,7 +557,7 @@ func longestReleases(t *testing.T, record release.Record, summary string, count 
 		if record, err = record.Needing(tag, needs, false, ""); err != nil {
 			t.Fatal(err)
 		}
-		provenance := release.Provenance{Commit: strings.Repeat("c", 40), Build: build, SBOM: digestB}
+		provenance := release.Provenance{Commit: strings.Repeat("c", 40), Build: build, SBOM: digestB, Install: digestC}
 		if record, err = record.Built(tag, provenance); err != nil {
 			t.Fatal(err)
 		}

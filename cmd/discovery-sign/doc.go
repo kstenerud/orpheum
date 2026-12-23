@@ -67,6 +67,10 @@
 //     suspension signed by the key alone is refused, and a resume only a recovery key's (D394 §4).
 //     TestRoot_AKeyIsSuspendedAndOnlyARecoveryKeyResumesIt.
 //   - The install's bootstrap trusts no suspended key. TestBootstrap_TrustsNoSuspendedKey.
+//   - The install script committed is the template filled in, its signers the publisher chain's newest
+//     keys as the statements under deploy/bootstrap/publisher-root/ reach, and its locations every one
+//     the binary names (D812 §3). TestPublishedBootstrap_IsTheTemplateFilledIn,
+//     TestPublishedBootstrap_TrustsThePublisherChainTheBinaryTrusts.
 //   - Add, remove, suspend and resume each say that every change to a key list needs the newest release
 //     record and the address document signed again under the new version, what the tool signed itself
 //     and what is left for the person.
@@ -74,7 +78,8 @@
 //
 // # Read before changing
 //
-//   - D393; D394 §4; docs/contributors/design/research/root-key-audit-2026-10-31.md §3.6, §3.7, §3.9, §4.
+//   - D393; D394 §4; D811; D812;
+//     docs/contributors/design/research/root-key-audit-2026-10-31.md §3.6, §3.7, §3.9, §4.
 //
 // # Where to change
 //

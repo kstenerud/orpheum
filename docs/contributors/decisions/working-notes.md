@@ -42976,3 +42976,35 @@ way to do it from github?"*, and, of the lead's answer, a release file: *"go ahe
    signed release record by the publisher's hardware keys, and the image by its digest. A script
    altered on the way is the one thing this cannot catch; the ceremony prints its SHA-256, for
    whoever compares.
+
+## D812 — The release record signs the install script's hash and keeps its newest twenty releases; the SBOM says what it leaves out
+
+**Date:** 2026-12-23. **Amends** D810 §1–2 and D811 §2, §4.
+
+The owner (2026-12-23), of the recommendations the independent audit of the security changes led
+to: *"ok, go with your recommendations"*.
+
+1. **The install script's SHA-256 is signed into the release record**, a plain line
+   `install <tag> sha256:…` beside the provenance lines (D810 §2), which the workflow writes when
+   `deploy/bootstrap/orpheum-install.sh` is committed. A household, or anyone, checks a fetched
+   script against the record the owner's hardware keys signed, not against GitHub alone (amends
+   D811 §4).
+2. **Once a release has named an install script, a release with none is refused** by
+   `release-record`, so the warning of D811 §2 becomes a failure from the first script committed,
+   with nothing to remember.
+3. **The committed script trusts the keys every core trusts:**
+   `TestPublishedBootstrap_TrustsThePublisherChainTheBinaryTrusts` follows the publisher chain from
+   the genesis in `internal/core/discovery/suggested.go` through each statement committed under
+   `deploy/bootstrap/publisher-root/`, and fails when the script's signers are not that chain's.
+4. **GitHub's immutable releases are to be turned on** for the repository, so a release's files,
+   the install script among them, cannot be swapped once published. It is a setting of the owner's
+   account, theirs to turn on.
+5. **The record names its newest 20 releases alone** (`release.KeptReleases`); a security summary
+   is one line of at most 280 bytes and a build's URL at most 256, so the record stays under half
+   the signed format's 64 KiB however many releases come. A core keeps every digest it has seen, so
+   a release dropped is not equivocation; a version older than every release named is told the
+   oldest's pending fix.
+6. **The SBOM says what it leaves out** (amends D810 §1): the image's Debian packages, FFmpeg and
+   the GPU drivers it installs are not in its Go modules and npm packages, and the SBOM's metadata
+   says so. The Debian packages are to be added, read from the image's `/var/lib/dpkg/status` and
+   listed as `pkg:deb/debian/<name>@<version>?arch=<arch>`.
