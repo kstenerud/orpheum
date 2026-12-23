@@ -259,7 +259,7 @@ export function isOrBehind(problem: unknown, kind: new (...given: never[]) => Er
 }
 
 /** Whether problem, or any cause or alternative behind it, is one isIt holds of: the one such search. */
-export function isAnyBehind(problem: unknown, isIt: (each: unknown) => boolean): boolean {
+function isAnyBehind(problem: unknown, isIt: (each: unknown) => boolean): boolean {
   const seen: unknown[] = [problem];
   for (let index = 0; index < seen.length && index < 32; index += 1) {
     const each = seen[index];
