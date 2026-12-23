@@ -200,6 +200,18 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F20 — `web/apps/web/src/app-bar.test.tsx`, "the bar of what plays draws on every page of the shell…" › "at /"
+
+**Seen as:** `expected … to contain 'class="now-playing"'`: at `/` the shell and Home were drawn
+without the bar of what plays. The file's first case, at 3127 ms; its other 13 cases passed.
+
+**Occurrences:**
+- 2026-12-23, the Stop hook's `make check-turn` on main, in a turn that changed only Go and docs
+  (a look at a gone file ends its job).
+
+**Next step:** if it recurs, read whether the case's wait gives up before the bar's lazily loaded
+code has come in on a cold first import, and let it wait for that code rather than a fixed time.
+
 ### F19 — `make check-pr-failed`'s test-browser step, `npm ci` in `.git/check-pr/tree/web`
 
 **Seen as:** `npm error EEXIST: file already exists, symlink '../../apps/web' ->
