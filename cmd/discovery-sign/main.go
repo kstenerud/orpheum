@@ -61,5 +61,5 @@ keeps both in the ledger, and writes the files to publish.
   drill     --chain discovery|publisher
   check     --kind root|address|release|drill [--chain discovery|publisher] --payload <file> [--publish <dir>]
   publish   --out <dir>
-  bootstrap --out <file> [--location <origin>]...
+  bootstrap --out <file> [--location <origin>]... [--statements <dir>]
 `

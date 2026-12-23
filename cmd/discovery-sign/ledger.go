@@ -63,6 +63,35 @@ func (dir ledger) chain(kind trust.ChainKind) (trust.Chain, bool, error) {
 	return chain, true, nil
 }
 
+// writeLaterStatements writes each statement of the chain of kind after its first into out, as
+// <version> and <version>.sig, readable by all: the first is compiled into the binary.
+func (dir ledger) writeLaterStatements(kind trust.ChainKind, out string) error {
+	statements, err := dir.signed(string(kind), kindRoot)
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(out, 0o755); err != nil { //nolint:gosec // published, read by all
+		return fmt.Errorf("write the statements: %w", err)
+	}
+	for _, statement := range statements {
+		root, parseErr := trust.ParseRoot([]byte(statement.Payload))
+		if parseErr != nil {
+			return fmt.Errorf("the ledger's %s chain: %w", kind, parseErr)
+		}
+		if root.Version < 2 {
+			continue
+		}
+		path := filepath.Join(out, strconv.FormatInt(root.Version, 10))
+		files := map[string]string{path: statement.Payload, path + addressdoc.SignatureEnd: statement.Signature}
+		for written, contents := range files {
+			if err = os.WriteFile(written, []byte(contents), 0o644); err != nil { //nolint:gosec // as above
+				return fmt.Errorf("write the statements: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
 // signed are the signed files in the ledger directory parts, in no order.
 func (dir ledger) signed(parts ...string) ([]trust.Signed, error) {
 	entries, err := os.ReadDir(dir.path(parts...))

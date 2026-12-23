@@ -71,6 +71,9 @@
 //     keys as the statements under deploy/bootstrap/publisher-root/ reach, and its locations every one
 //     the binary names (D812 §3). TestPublishedBootstrap_IsTheTemplateFilledIn,
 //     TestPublishedBootstrap_TrustsThePublisherChainTheBinaryTrusts.
+//   - `bootstrap --statements` writes each publisher statement after the genesis, and only those, so
+//     the chain the binary compiles in, followed through them, reaches the ledger's version and the
+//     script rendered from it (D812 §3). TestBootstrap_WritesThePublisherStatementsAfterTheFirst.
 //   - Add, remove, suspend and resume each say that every change to a key list needs the newest release
 //     record and the address document signed again under the new version, what the tool signed itself
 //     and what is left for the person.

@@ -409,8 +409,13 @@ var bootstrapScript string
 // bootstrap writes the install's bootstrap script (the audit's §3.9): the publisher chain's current
 // keys, of both tiers, as ssh-keygen's allowed signers for release records alone, and the places the
 // record is served; it says the script's SHA-256, which the documentation and release page print.
+// Given --statements, it writes there each statement of the publisher chain after its first, which
+// the orpheum repository commits beside the script so a test can hold the script to the chain the
+// binary compiles in (D812 §3).
 func bootstrap(run signing, flags *flag.FlagSet, arguments []string) (bool, error) {
 	out := flags.String("out", "", "the script written (required)")
+	statements := flags.String("statements", "", "a directory to write the publisher chain's statements "+
+		"after its first into, as <version> and <version>.sig; omitted, none")
 	var locations []string
 	flags.Func("location", "a place the release record is served; repeated; none takes the chain's",
 		appendTo(&locations))
@@ -430,6 +435,11 @@ func bootstrap(run signing, flags *flag.FlagSet, arguments []string) (bool, erro
 	}
 	if err = os.WriteFile(*out, []byte(script), 0o644); err != nil { //nolint:gosec // published, read by all
 		return false, fmt.Errorf("write the bootstrap: %w", err)
+	}
+	if *statements != "" {
+		if writeErr := run.ledger.writeLaterStatements(trust.ChainPublisher, *statements); writeErr != nil {
+			return false, writeErr
+		}
 	}
 	_, err = fmt.Fprintf(run.stdout, "%s: SHA-256 %s\n", *out, trust.PayloadHash(script))
 	return false, err

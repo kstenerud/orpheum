@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -124,5 +125,59 @@ func TestBootstrap_VerifiesTheRecordBeforeItRunsAnything(t *testing.T) {
 	if !strings.Contains(world.script, `orpheum namespaces="orpheum-release-v1" sk-ssh-ed25519@openssh.com`) ||
 		strings.Count(world.script, "orpheum namespaces=") != 2 {
 		t.Error("the script does not hold the publisher's two keys for release records alone")
+	}
+}
+
+// Given --statements, bootstrap writes each publisher statement after the first, which the binary
+// compiles in, so the first and they rebuild the ledger's chain, the one the script trusts.
+func TestBootstrap_WritesThePublisherStatementsAfterTheFirst(t *testing.T) {
+	t.Parallel()
+	person := newOwner(t)
+	first, second := trusttest.HardwareKey(t, "p1"), trusttest.HardwareKey(t, "p2")
+	bank := trusttest.HardwareKey(t, "pr1")
+	person.does("genesis", "--chain", "publisher", "--everyday", person.pub(first), "--recovery", person.pub(bank),
+		"--location", "https://site.example")
+	person.does("check", "--kind", "root", "--chain", "publisher", "--payload",
+		person.signs("publisher-root-1", trust.NamespacePublisherRoot, first))
+	person.does("root", "--chain", "publisher", "--add-everyday", person.pub(second))
+	person.does("check", "--kind", "root", "--chain", "publisher", "--payload",
+		person.signs("publisher-root-2", trust.NamespacePublisherRoot, bank))
+	out, statements := filepath.Join(t.TempDir(), "install"), t.TempDir()
+	person.does("bootstrap", "--out", out, "--statements", statements)
+
+	held, _, err := ledger(person.ledger).chain(trust.ChainPublisher)
+	if err != nil {
+		t.Fatal(err)
+	}
+	genesis, err := readSigned(filepath.Join(person.ledger, "publisher", "root", "1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rebuilt, err := trust.Genesis(trust.ChainPublisher, genesis)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(statements, "1")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the first statement was written: %v; want it left to the binary", err)
+	}
+	payload, payloadErr := os.ReadFile(filepath.Join(statements, "2"))
+	signature, signatureErr := os.ReadFile(filepath.Join(statements, "2.sig"))
+	if err = errors.Join(payloadErr, signatureErr); err != nil {
+		t.Fatal(err)
+	}
+	if rebuilt, err = rebuilt.Accept(trust.Signed{Payload: string(payload), Signature: string(signature)}); err != nil {
+		t.Fatal(err)
+	}
+	script, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := renderBootstrap(rebuilt.Current(), []string{"https://site.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rebuilt.Current().Version != held.Current().Version || string(script) != want {
+		t.Errorf("the statements written rebuild version %d, the script matching it %v; want the ledger's %d",
+			rebuilt.Current().Version, string(script) == want, held.Current().Version)
 	}
 }
