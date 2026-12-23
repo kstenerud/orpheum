@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import JASSUB from "jassub";
+import { trustedScriptAddress } from "@orpheum/sdk-web";
+import JASSUB, { type JASSUBOptions } from "jassub";
+import jassubWorkerFile from "jassub/dist/worker/worker.js?worker&url";
 
 import {
   addFullscreenCaptions,
@@ -17,6 +19,17 @@ export interface SubtitleLayer {
   readonly setOffsetMs: (offsetMs: number) => void;
   /** Stops drawing and removes the layer. */
   readonly destroy: () => void;
+}
+
+/**
+ * JASSUB's worker as the page may start it: the address the build gave the bundled worker, through
+ * the Trusted Types policy "jassubWorker", which gives that address and refuses any other
+ * (trustedScriptAddress). Left to itself JASSUB starts its worker from a plain address, which the
+ * page's content policy (`require-trusted-types-for 'script'`) notes, and once enforced refuses, so
+ * no styled subtitle would draw (staging, 2026-12-12 to 12-18).
+ */
+export function jassubWorkerAddress(): unknown {
+  return trustedScriptAddress("jassubWorker", jassubWorkerFile);
 }
 
 /**
@@ -89,12 +102,15 @@ export function drawSubtitles(
       },
     };
   }
-  const renderer = new JASSUB({
+  const options: JASSUBOptions = {
     video,
     subContent: track.assText,
     timeOffset: jassubTimeOffset(offsetMs),
     queryFonts: false,
-  });
+  };
+  // JASSUB's types say a string; a Worker takes the TrustedScriptURL as well, which they lack.
+  Reflect.set(options, "workerUrl", jassubWorkerAddress());
+  const renderer = new JASSUB(options);
   // Its canvas standing off the picture is noted for the log, once per box (12-12 batch, item E).
   const canvas: unknown = Reflect.get(renderer, "_canvas");
   const stopNoting =

@@ -548,6 +548,12 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   scrim. That is the Automatic style; the person may choose another (D616 §1, `SubtitleStyle`,
   `isPageCaption`): Full is always JASSUB, Simple always the page's caption where the browser has
   text tracks (JASSUB where it has none). `subtitles-shown.test.ts`.
+- **JASSUB's worker starts from the bundled worker's own address, through a Trusted Types policy**
+  (`jassubWorkerAddress`, `src/subtitles.ts`): the address Vite gives the worker (`?worker&url`,
+  the one worker asset JASSUB's own reference builds too), through the policy `jassubWorker`, which
+  gives it and refuses any other (`@orpheum/sdk-web`'s `trustedScriptAddress`), so the client's
+  `require-trusted-types-for 'script'` notes nothing as it starts, and refuses nothing once
+  enforced. `subtitles.test.ts`, `subtitles-trusted-types.browser.test.ts`.
 - **Simple draws a line placed by `\pos` or `\move` at its (first) place, at most eight at once,
   and leaves out a drawing** (`simpleLinesOf` in `src/subtitle-styling.ts`, `CaptionLook`'s
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found

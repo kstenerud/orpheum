@@ -9,6 +9,7 @@
  */
 
 import { noteForTheLog } from "@orpheum/sdk/problem";
+import { trustedScriptAddress } from "@orpheum/sdk-web";
 
 import { castSessionMark, noteCastEvent } from "./cast-attempt-events.ts";
 
@@ -108,33 +109,13 @@ export async function loadCastSender(): Promise<boolean> {
   return await loading;
 }
 
-/** The name of the page's Trusted Types policy for the Cast sender's script. */
-const castSenderPolicyName = "castSender";
-
-/** The page's Trusted Types policy for the Cast sender's script, once made. */
-let castSenderPolicy: unknown;
-
 /**
- * The Cast sender's script address as the page's script may be given it: through a Trusted Types
- * policy that names castSenderScript and refuses any other address, so the content policy the
- * client's pages report on (`require-trusted-types-for 'script'`, internal/core/webclient) notes
- * nothing at each load; the address itself where the browser has no Trusted Types (Firefox,
- * Safari).
+ * The Cast sender's script address as the page's script may be given it: through the Trusted Types
+ * policy "castSender", which gives castSenderScript and refuses any other address
+ * (trustedScriptAddress), so the page's content policy notes nothing at each load.
  */
 export function castSenderScriptAddress(): unknown {
-  const trustedTypes = at(globalThis, "trustedTypes");
-  if (typeof at(trustedTypes, "createPolicy") !== "function") {
-    return castSenderScript;
-  }
-  castSenderPolicy ??= call(trustedTypes, "createPolicy", castSenderPolicyName, {
-    createScriptURL: (address: string) => {
-      if (address !== castSenderScript) {
-        throw new TypeError(`${castSenderPolicyName} loads only the Cast sender's script`);
-      }
-      return address;
-    },
-  });
-  return call(castSenderPolicy, "createScriptURL", castSenderScript);
+  return trustedScriptAddress("castSender", castSenderScript);
 }
 
 /** Adds the SDK's script to the page; answers what the SDK says of casting here. */
