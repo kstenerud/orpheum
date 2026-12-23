@@ -65,10 +65,16 @@ func readNeeds(pairs []string) Needs {
 	return needs
 }
 
-// Pairs are the needs as a needs line writes them, "<boundary>=<value>", in the boundaries' order.
+// Pairs are the needs as a needs line writes them, "<boundary>=<value>", in the boundaries' order; a
+// need readNeeds could not read, which has no value, as the whole text it was read from, so a record
+// read and written again keeps its needs line as its publisher signed it.
 func (needs Needs) Pairs() []string {
 	pairs := make([]string, 0, len(needs))
 	for _, name := range slices.Sorted(maps.Keys(needs)) {
+		if needs[name] == "" {
+			pairs = append(pairs, name)
+			continue
+		}
 		pairs = append(pairs, name+"="+needs[name])
 	}
 	return pairs

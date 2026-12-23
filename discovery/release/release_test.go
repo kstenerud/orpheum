@@ -271,6 +271,35 @@ func TestParse_ANeedTheCoreCannotReadIsNotMetAndTheRecordStillHolds(t *testing.T
 	}
 }
 
+// A need the core cannot read is written again as it was read, so a record read and written again
+// (cmd/release-record's next release) keeps the needs line its publisher wrote, not one with an "="
+// added at each writing.
+func TestPayload_WritesANeedTheCoreCannotReadAsItWasRead(t *testing.T) {
+	t.Parallel()
+	record, err := aRecord("op1-x").Needing("v0.3.3", release.Needs{"discovery-core": "2"}, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := record.Payload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		"needs v0.3.3 discovery-core", "needs v0.3.3 discovery-core=2 discovery-core=3",
+		"needs v0.3.3 discovery-core=", "needs v0.3.3 discovery=2 discovery>=2",
+	} {
+		unread := strings.Replace(string(payload), "needs v0.3.3 discovery-core=2", line, 1)
+		read, parseErr := release.Parse([]byte(unread))
+		if parseErr != nil {
+			t.Fatalf("%q: %v", line, parseErr)
+		}
+		written, writeErr := read.Payload()
+		if writeErr != nil || string(written) != unread {
+			t.Errorf("%q: written again as %q, %v; want it as it was read", line, written, writeErr)
+		}
+	}
+}
+
 // readsAsAnOlderCore checks that the schema of format 1 as a core before D586 read it takes payload,
 // reading every line it knows and skipping the needs.
 func readsAsAnOlderCore(t *testing.T, payload []byte) {
