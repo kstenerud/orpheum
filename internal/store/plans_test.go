@@ -209,6 +209,14 @@ func wholeReadsAllowed() map[string]string {
 			"owns, and the handful of libraries (D671 section 9)",
 		"ListWatchedToCarry": "every watched mark, a household's few hundred, once a pass, for what it " +
 			"carries to a title filed anew as another kind's (D671 §7)",
+		// A rotation of secret.key re-seals every sealed value, so it reads each table holding one whole,
+		// with the server stopped.
+		"ListSealedGrantLinks": "every guest link kept sealed, read whole by a rotation of secret.key, which " +
+			"re-seals each, with the server stopped",
+		"ListSealedSecretsUnderKey": few + "secrets, read whole by a rotation of secret.key, and by a start " +
+			"finding one stopped part way, for whether it committed",
+		"ListTraktLinkTokens": "every Trakt link, one a person at most, read whole by a rotation of secret.key, " +
+			"which re-seals each, with the server stopped",
 		// Tables a household keeps small.
 		"ListProviderMatchedLibraryIDs": few + "libraries; the first-match sweep lists them",
 		"ListLiveLibraryIDs":            few + "libraries; the identification sweep lists them",
