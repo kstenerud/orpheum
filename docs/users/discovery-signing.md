@@ -68,14 +68,16 @@ At the end it prints what is left to do by hand:
 - paste the two first statements into `internal/core/discovery/suggested.go` and commit them, with
   the identities and fingerprints it prints in the commit message;
 - copy the files to publish to the server, so it serves them under `/.well-known/`;
-- commit the install script, the file `install` among them, to the orpheum repository as
-  `deploy/bootstrap/orpheum-install.sh`: each release attaches it, the address households fetch it
-  from (D811), and signs its SHA-256 into the release record as the line `install <tag> sha256:…`
-  (D812). Do this again after every change to the publisher keys, and commit that change's
-  statement too, `publisher-root/<version>` and its `.sig` from the files to publish, under
-  `deploy/bootstrap/publisher-root/`: a test checks the script trusts the keys every core trusts,
-  following the chain from the first statement in `suggested.go` through those. Once one release
-  has named an install script, a release without one fails;
+- commit the install script to the orpheum repository: in a checkout of it, run
+  `make install-script FOLDER=<the records folder>`. It renders the script from the ledger as
+  `deploy/bootstrap/orpheum-install.sh`, writes each publisher statement after the first beside it
+  under `deploy/bootstrap/publisher-root/`, checks the script trusts the keys every core trusts
+  (following the chain from the first statement in `suggested.go` through those), and commits
+  whatever changed; run again with nothing changed, it commits nothing. Push the commit before the
+  next release's tag. Each release attaches the script, the address households fetch it from
+  (D811), and signs its SHA-256 into the release record as the line `install <tag> sha256:…`
+  (D812). Run it again after every change to the publisher keys. Once one release has named an
+  install script, a release without one fails;
 - write each key's fingerprint on paper and keep the paper with that key;
 - take the keys where they live: carried, at home, at the bank, at the second site;
 - commit the records folder.
