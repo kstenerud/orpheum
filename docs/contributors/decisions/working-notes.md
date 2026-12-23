@@ -41593,10 +41593,19 @@ I'm in Berlin.").
   screen: `play-group-cast.test.tsx`'s "leaves the film to the device it casts to, which follows
   the group in its place, holding the group's controls (D371 §4)". That the host sees and controls
   none of it holds by absence (Watching with draws no guest's screen) and has no test of its own.
+- 4: internal/core/auth/devices_test.go (TestDevices_ANameIsChosenOnlyOnceItsPersonRenamesIt);
+  internal/core/api/accounts_test.go (TestDevices_ADeviceSaysItsNameIsChosenOnceItsPersonRenamesIt);
+  internal/store/device_name_chosen_step_test.go (TestMigrate_EveryDeviceStandsUnnamedByItsPersonAfterStep0128);
+  web/apps/web/src/name-this-screen.test.tsx ("asks, its name filled in, as a cast is taken by a
+  screen whose name its person never chose, and Save names it"; "keeps the name the screen has at
+  Skip, its person's choice from then, so it is not asked again"); on devices, VQ545
 - 6: not a behaviour; the check waits as VQ504
 
 **Status:** §1 built (2026-12-21); §5 built (2026-12-23, by the batch's guest work, checked against
-R26 then); §2 and §4 not built (§2 is the later redesign; §4, Name this screen, is the next batch's).
+R26 then); §4 built (2026-12-23): the name a receiver keeps is its device's own, the one Your devices
+renames, as an Orpheum receiver is one of its person's devices, not a `receivers` table as the plan's
+row 2 supposed; a device says whether its person chose its name (`device.name_chosen_at_ms`, migration
+0128), and the sender asks once while they have not; §2 not built (the later redesign).
 
 ## D774 — The television has the bar, reached from its navigation panel; the revamp's Stage F findings answered; and Sound moves into 🔊, amending D722 §7, D766, D754 §3 and the plan's Copies to remove
 

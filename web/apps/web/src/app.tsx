@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
 import { AppShell } from "./app-shell.tsx";
 import { NoticeNote } from "./notice-note.tsx";
+import { NameThisScreen } from "./name-this-screen-code.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
 import { navigationFormOf, type LibraryOrder } from "./navigation-places.ts";
 import { useDeviceForm } from "./device-on-root.ts";
@@ -335,6 +336,19 @@ function SignedIn(): JSX.Element {
  * The signed-in client of a person, not a guest receiver: its shell, its screens and what every
  * screen shares, read alongside who is signed in (me), which may still be loading.
  */
+/**
+ * What every signed-in page draws over itself: Name this screen, asked as a cast is taken (D773 §4),
+ * and the Debug drawer, while the admin's switch is on (R72, D755 §4).
+ */
+function OverEveryPage(props: { readonly debugPanel: HTMLElement | undefined }): JSX.Element {
+  return (
+    <>
+      <NameThisScreen />
+      {props.debugPanel === undefined ? null : <DebugDrawer panel={props.debugPanel} />}
+    </>
+  );
+}
+
 function PersonSignedIn(props: {
   readonly me: Resource<components["schemas"]["UserBody"]>;
   readonly readMeAgain: () => void;
@@ -392,7 +406,7 @@ function PersonSignedIn(props: {
                         <Screen route={route} />
                       </GuestHeld>
                     </MeContext>
-                    {shownDebugPanel === undefined ? null : <DebugDrawer panel={shownDebugPanel} />}
+                    <OverEveryPage debugPanel={shownDebugPanel} />
                   </AppShell>
                 </InterestSaidEveryContext>
               </BackgroundChangesContext>

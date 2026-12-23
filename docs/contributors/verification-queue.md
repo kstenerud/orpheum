@@ -6634,3 +6634,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
      room round the picture is black and the controls still span the whole width.
   4. Put it full screen and leave: report whether the page comes back as in step 1.
   (`web/apps/web/src/play.css`)
+- [ ] **VQ545** — Name this screen is asked once, on the phone, as a cast is taken by a screen of the
+  person's own they never named (D773 §4, R22). Verify: the owner, on staging, from the iPhone to the
+  Fire TV in Silk, then to a Chromecast:
+  1. Cast a film from the iPhone to the Fire TV and press OK there: report whether the iPhone asks
+     "Name this screen" with the Fire TV's name as it stands now filled in.
+  2. Type a name and press Save: report whether Play on, and You → Your devices, show the new name at
+     once, with no reload.
+  3. Stop and cast to the Fire TV again: report whether it is not asked again.
+  4. Cast to the Chromecast: report whether nothing is asked (it keeps its own name).
+  5. On another screen never named, press Skip, or outside the dialog: report whether it keeps its
+     name and is not asked at the next cast.
+  (`web/apps/web/src/name-this-screen-code.tsx`, `web/apps/web/src/screen-naming.ts`)
