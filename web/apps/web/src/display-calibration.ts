@@ -24,7 +24,7 @@ export const insetPercentKey = "orpheum.display.insetPercent";
 export const displayInsetStepPercent = 0.5;
 
 /** The largest inset, in percent of the screen. */
-export const displayInsetMostPercent = 10;
+const displayInsetMostPercent = 10;
 
 /** Every inset there may be, 0 to the most in steps. */
 const insetsPercent: readonly number[] = Array.from(
