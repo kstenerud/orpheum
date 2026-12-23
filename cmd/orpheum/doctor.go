@@ -93,6 +93,9 @@ func diagnose(ctx context.Context, config Config, logger *slog.Logger, now time.
 		return []finding{{api.VerdictFailure, "the instance's directories", err.Error()}}
 	}
 	findings := []finding{checkWritable(directories, config.Instance.PersistentDir)}
+	if settled := settleRotation(ctx, directories, config.openOptions()); settled != nil {
+		findings = append(findings, *settled)
+	}
 	key, keyFinding := checkSecretKey(directories)
 	findings = append(findings, keyFinding)
 	databaseFindings, oldBackupAge := checkDatabase(
@@ -123,6 +126,41 @@ func checkWritable(directories *instancedir.Directories, path string) finding {
 		return finding{api.VerdictFailure, "persistent directory " + path + " is not writable", err.Error()}
 	}
 	return finding{api.VerdictOK, "persistent directory " + path + " is writable", ""}
+}
+
+// settleRotation finishes a rotation of secret.key that was stopped part way, as the server's start
+// does, before doctor reads the key: one stopped after its transaction has every value sealed under
+// the pending key, which secret.key is not yet, and read before settling, doctor would name every
+// secret as one to enter again (the audit of the security changes, 2026-12-23). It settles only
+// holding the instance's lock: a running server settled at its start, and a rotation running settles
+// its own. It is nil when no rotation was stopped part way.
+func settleRotation(ctx context.Context, directories *instancedir.Directories, options store.OpenOptions) *finding {
+	if _, err := directories.ReadPersistentFile(secrets.PendingKeyFileName); errors.Is(err, instancedir.ErrNotFound) {
+		return nil
+	}
+	exists, err := directories.PersistentDatabaseExists()
+	if err != nil || !exists {
+		return nil // checkDatabase reports it; with no database, no value is sealed under either key
+	}
+	lock, err := directories.LockInstance()
+	if errors.Is(err, instancedir.ErrInUse) {
+		return &finding{
+			api.VerdictWarning, "a rotation of secret.key is under way",
+			"run doctor again once `orpheum secrets rotate`, or the server's start, has finished it",
+		}
+	}
+	if err != nil {
+		return &finding{api.VerdictFailure, "a rotation of secret.key stopped part way cannot be finished", err.Error()}
+	}
+	database, err := store.Open(ctx, directories.PersistentDatabasePath(), options)
+	if err == nil {
+		_, _, err = sealedKeyFile(directories, database).Load(ctx)
+		err = errors.Join(err, database.Close())
+	}
+	if err = errors.Join(err, lock.Release()); err != nil {
+		return &finding{api.VerdictFailure, "a rotation of secret.key stopped part way cannot be finished", err.Error()}
+	}
+	return &finding{api.VerdictOK, "a rotation of secret.key that was stopped part way is finished", ""}
 }
 
 func checkSecretKey(directories *instancedir.Directories) (*secrets.Key, finding) {
