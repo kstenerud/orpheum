@@ -42852,3 +42852,20 @@ D391 §7 stands: the site is one more name of its one file.
 - 5: web/apps/web/src/client-keys.test.ts ("clears what an older release kept, and nothing of another's")
 
 **Status:** decided; **built** (2026-12-23).
+
+## D808 — Home's Continue watching and Next up cards have no "…", amending D755 §3, D597 and D188
+
+**Date:** 2026-12-23. **Status:** decided; not built.
+
+The owner (2026-12-23): *"Right now on the home page the posters have a ... button on each one
+with options "go to title" and "hide". I want this removed. We can think about adding hide back
+later if people complain."*
+
+1. **A card of Home's Continue watching or Next up has no "…"**: no badge where a pointer or a
+   finger presses, and no menu at a long press of OK, the Menu key or Shift+F10 where a remote or
+   a keyboard does. The card plays its file at once, as before (D188, D743 §4). **Amends D755 §3**,
+   where those cards' "…" led to the title's page, and **D597** where its cards were Home's; D597
+   stands for every other card with a "…".
+2. **The client offers no hide, and no Undo, on Home.** **Amends D188**'s hide from Continue
+   watching and Next up in the web client; the server's `PUT` and `DELETE /items/{id}/hidden` and
+   the SDK stay, so the hide can come back if people ask for it.
