@@ -4,6 +4,8 @@ package main
 
 import (
 	"errors"
+	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,4 +182,27 @@ func TestBootstrap_WritesThePublisherStatementsAfterTheFirst(t *testing.T) {
 		t.Errorf("the statements written rebuild version %d, the script matching it %v; want the ledger's %d",
 			rebuilt.Current().Version, string(script) == want, held.Current().Version)
 	}
+}
+
+// The usage's bootstrap line names every flag the command takes, so the owner reading it finds
+// --statements, which make install-script passes.
+func TestBootstrap_TheUsageNamesEveryFlag(t *testing.T) {
+	t.Parallel()
+	flags := flag.NewFlagSet("bootstrap", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.String("ledger", "", "")
+	if isUsage, err := bootstrap(signing{}, flags, nil); !isUsage || err != nil {
+		t.Fatalf("bootstrap with no ledger = %v, %v; want a usage error", isUsage, err)
+	}
+	line := ""
+	for each := range strings.Lines(usage) {
+		if strings.HasPrefix(strings.TrimSpace(each), "bootstrap ") {
+			line = each
+		}
+	}
+	flags.VisitAll(func(defined *flag.Flag) {
+		if defined.Name != "ledger" && !strings.Contains(line, "--"+defined.Name+" ") {
+			t.Errorf("the usage's bootstrap line %q does not name --%s", line, defined.Name)
+		}
+	})
 }
