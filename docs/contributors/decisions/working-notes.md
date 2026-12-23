@@ -42803,4 +42803,10 @@ disagree."
    the seconds it was said to have are up, and no longer a second after. The life itself is one
    constant both discoveries take (`discoveryproto.BootstrapLasts`).
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: discovery/single/client_test.go ("TestLocate_ItsBootstrapTokenFindsTheCoreForTheSecondsItSaysAndNoLonger"), which reads the seconds each answer says
+- 2: web/packages/sdk/src/discovery.test.ts ("end its bootstrap token the seconds it says after the asking, and never where it says none (D806 §2)")
+- 3: web/packages/sdk/src/discovery.test.ts (the describe "a bootstrap token past the end the discovery said it has (D806 §3)")
+- 4: discovery/single/client_test.go ("TestLocate_ItsBootstrapTokenFindsTheCoreForTheSecondsItSaysAndNoLonger"), discovery/single/realm_test.go ("TestRealmSignIn_ARightOneIsTheCoresPathsKeyAndTagAndItsOffersGoUnderThePerson"), and Connect's tests of the same names in internal/clients
+
+**Status:** decided; **built** (2026-12-23).
