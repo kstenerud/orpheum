@@ -38,6 +38,17 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-23: make spot
+
+- **Runs:** 1 in the record (the sandbox was remade that day, so the record is the host's run alone),
+  39 s, passed. It was the owner's `make install-script` commit, 3 paths under `deploy/bootstrap/`,
+  at a load of 1.9 rising to 9.5, 261 s of CPU: its two steps, `go test` of `cmd/discovery-sign` and
+  the owner's-domains test of `internal/core/discovery`, ran side by side and each built its package
+  and what it imports, changed by the day's commits pulled just before.
+- **Needed, or tossed?** Needed: both packages' sources had changed since Go's cache last held them,
+  and each step tests what the commit touched (the script both tests read). No verdict thrown away.
+  No proposal.
+
 ### 2026-12-23: make check-browser
 
 - **Runs:** 22 in the day to 01:10 UTC, median 0 s (most found nothing to run), 5 failed; 1, 171 s,
