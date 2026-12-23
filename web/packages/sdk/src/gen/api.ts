@@ -3524,10 +3524,6 @@ export interface components {
         CheckTogetherLinkInputBody: {
             secret: string;
         };
-        CheckTogetherLinkOutputBody: {
-            /** @description The project's site, where a guest who declines is sent; absent where this build suggests none */
-            website?: string;
-        };
         ClaimDiscoveryInputBody: {
             /** @description The key from the household's account: 16 letters and digits, as typed */
             key: string;
@@ -4693,8 +4689,6 @@ export interface components {
             membershipCredential: string;
             /** Format: int64 */
             sessionId: number;
-            /** @description The project's site, where a guest by link is sent once their session ends; absent where this build suggests none */
-            website?: string;
         };
         LadderBody: {
             /** Format: int64 */
@@ -6507,6 +6501,8 @@ export interface components {
             clientPage?: string;
             compat?: components["schemas"]["AnswerV1"];
             compatibilityAnswer?: components["schemas"]["AnswerV2"];
+            /** @description Where a page with nowhere else to go sends its person, which the loader hands on to the client (D807); absent where this build suggests none */
+            deadEndSite?: string;
             /** @description A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows */
             firstRead?: string;
         };
@@ -14105,14 +14101,12 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["CheckTogetherLinkOutputBody"];
-                };
+                content?: never;
             };
             /** @description Error */
             default: {

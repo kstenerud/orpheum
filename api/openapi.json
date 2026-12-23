@@ -1044,15 +1044,6 @@
         ],
         "type": "object"
       },
-      "CheckTogetherLinkOutputBody": {
-        "properties": {
-          "website": {
-            "description": "The project's site, where a guest who declines is sent; absent where this build suggests none",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "ClaimDiscoveryInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4348,10 +4339,6 @@
           "sessionId": {
             "format": "int64",
             "type": "integer"
-          },
-          "website": {
-            "description": "The project's site, where a guest by link is sent once their session ends; absent where this build suggests none",
-            "type": "string"
           }
         },
         "required": [
@@ -9616,6 +9603,10 @@
           },
           "compatibilityAnswer": {
             "$ref": "#/components/schemas/AnswerV2"
+          },
+          "deadEndSite": {
+            "description": "Where a page with nowhere else to go sends its person, which the loader hands on to the client (D807); absent where this build suggests none",
+            "type": "string"
           },
           "firstRead": {
             "description": "A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows",
@@ -22073,15 +22064,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckTogetherLinkOutputBody"
-                }
-              }
-            },
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "content": {

@@ -222,6 +222,7 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
     onPathBack: reaches.onPathBack,
     // The first read the core's start answered, which the client starts from (D723 §2).
     firstRead: firstReadHanded(reaches.firstRead, session.token),
+    deadEndSite: reaches.deadEndSite,
     linkDebug,
     liveOpen,
     hiddenNeed,

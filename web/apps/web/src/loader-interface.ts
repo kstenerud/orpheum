@@ -20,7 +20,7 @@ import type { Session } from "./session.ts";
 export const loaderMajor = 1;
 
 /** The loader interface's minor version: what this source adds within the major. */
-export const loaderMinor = 10;
+export const loaderMinor = 11;
 
 /**
  * The meta element the client's build writes into its page's head naming loaderMajor, which the
@@ -180,6 +180,12 @@ export interface OrpheumLoader {
    * core answered none. Since minor 9: an older loader has none, and the client reads as before.
    */
   readonly firstRead?: string | undefined;
+  /**
+   * Where a page with nowhere else to go sends its person, Decline and a guest by link's ended
+   * session among them, as the core's start named it (D807 §2). Undefined where it named none.
+   * Since minor 11: an older loader has none, and the page says it can be closed (§4).
+   */
+  readonly deadEndSite?: string | undefined;
 }
 
 /** The window property the loader sets before it runs the client. */

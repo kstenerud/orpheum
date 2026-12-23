@@ -139,6 +139,12 @@ export interface Services {
    */
   readonly firstRead?: HandedFirstRead | undefined;
   /**
+   * Where a page with nowhere else to go sends its person, Decline and a guest by link's ended
+   * session among them (dead-end.tsx): the core's suggestion's site, handed once at the start (D807
+   * §2); undefined where none was named, and the page says it can be closed (§4).
+   */
+  readonly deadEndSite?: string | undefined;
+  /**
    * The tab's debug link, its cap and its drop, which a debug tool on the player sets (D380);
    * undefined where nothing shapes the page's link, as in a test that gives none.
    */

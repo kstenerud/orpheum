@@ -66,6 +66,7 @@ it("hands the app the first read its loader carries for the signed-in session, s
     setMediaCredentials: () => undefined,
     switchHousehold: () => undefined,
     firstRead: JSON.stringify({ me: admin }),
+    deadEndSite: "https://orpheum-app.com/",
   };
   Reflect.set(window, loaderProperty, loader);
   const root = document.createElement("div");
@@ -80,4 +81,6 @@ it("hands the app the first read its loader carries for the signed-in session, s
     startRefused: () => <p>refused</p>,
   });
   expect(handed?.firstRead?.me()).toEqual(admin);
+  // The page's dead ends go where the loader's start was told, once (D807 §2).
+  expect(handed?.deadEndSite).toBe("https://orpheum-app.com/");
 });

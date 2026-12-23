@@ -78,6 +78,7 @@ export function coreStarting(
   start: {
     readonly compat: Record<string, unknown>;
     readonly firstRead?: string;
+    readonly deadEndSite?: string;
     readonly asked: Request[];
   },
 ): FetchRequest {
@@ -94,6 +95,7 @@ export function coreStarting(
       clientManifest: served.manifestBody,
       clientPage: base64url(new TextEncoder().encode(served.page)),
       ...(start.firstRead === undefined ? {} : { firstRead: start.firstRead }),
+      ...(start.deadEndSite === undefined ? {} : { deadEndSite: start.deadEndSite }),
     });
   };
 }

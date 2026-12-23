@@ -4,6 +4,7 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
+import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
 import { TextField } from "./field.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
@@ -50,7 +51,8 @@ function otherSessionOf(cause: unknown): OtherSession | undefined {
 
 /**
  * Joining by a link: the name the others will see, and Join (watch-together.md: one Join), or Decline,
- * which leaves for the project's site, as the server names it (the owner, 2026-12-20). Someone
+ * which leaves by the page's dead end (useDeadEnd), for the project's site (the owner, 2026-12-20;
+ * D807 §3). Someone
  * signed in here is asked no name: the line says they join as their account's, which the join sends,
  * and Join waits, busy, while who they are is still being read (the owner, 2026-12-04: a field filled
  * in from the account came empty when the account loaded late).
@@ -73,6 +75,10 @@ export function JoinForm(props: {
   const link = useLinkState(props.secret, canFollow);
   const join = useJoin(props);
   const fields = useFormFields(join.failure, failedFields(join.failure, joinWords(t)));
+  const deadEnd = useDeadEnd();
+  if (deadEnd.isReached) {
+    return <PageCanClose />;
+  }
   if (!canFollow || link.state !== "admits") {
     return <NoFormYet canFollow={canFollow} linkState={link.state} />;
   }
@@ -102,7 +108,7 @@ export function JoinForm(props: {
         <JoinOrDecline
           isBusy={isBusy}
           isJoinBusy={isBusy || joinAs.kind === "waiting"}
-          declinedTo={link.declinedTo}
+          onDecline={deadEnd.go}
         />
       ) : (
         <LeaveOtherToJoin other={other} isBusy={isBusy} onStay={join.stay} />
@@ -137,28 +143,17 @@ function JoinExplain(props: {
   );
 }
 
-/**
- * Join, busy while isJoinBusy, and Decline under it, which leaves for declinedTo: the project's site,
- * or a search engine's where the server names none (D772 §3).
- */
+/** Join, busy while isJoinBusy, and Decline under it, which calls onDecline (the dead end). */
 function JoinOrDecline(props: {
   readonly isBusy: boolean;
   readonly isJoinBusy: boolean;
-  readonly declinedTo: string;
+  readonly onDecline: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
-  const { declinedTo } = props;
   return (
     <>
       <SubmitButton label={t("together.join")} isBusy={props.isJoinBusy} />
-      <button
-        type="button"
-        disabled={props.isBusy}
-        onClick={() => {
-          navigation.leave(declinedTo);
-        }}
-      >
+      <button type="button" disabled={props.isBusy} onClick={props.onDecline}>
         {t("together.decline")}
       </button>
     </>
@@ -311,20 +306,18 @@ function JoinNameField(props: {
 }
 
 /**
- * The membership a join's answer gives: its session, its credential, the locator a discovery finds it
- * by, and the site where its guest by link goes once the session ends (D781).
+ * The membership a join's answer gives: its session, its credential, and the locator a discovery
+ * finds it by.
  */
 function membershipOf(joined: {
   readonly sessionId: number;
   readonly membershipCredential: string;
   readonly locator: string;
-  readonly website?: string | undefined;
 }): Membership {
   return {
     sessionId: joined.sessionId,
     credential: joined.membershipCredential,
     locator: joined.locator,
-    ...(joined.website === undefined || joined.website === "" ? {} : { website: joined.website }),
   };
 }
 

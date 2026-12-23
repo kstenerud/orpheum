@@ -115,6 +115,17 @@ func TestStart_AnswersTheCompatibilityManifestAndPageAsTheirOwnEndpointsDo(t *te
 	}
 }
 
+// A start names the suggestion's site to anyone, signed in or not, for every dead end of the page it
+// starts to go to: a guest by link has no session at Decline (D807 §1, §2).
+func TestStart_NamesTheSuggestionsSiteForEveryDeadEnd(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.server.ServeCompat("v1.2.3", compat.Speaks{"loader": compat.RangeOf(1, 1)})
+	if _, body := harness.started(t, "", "/"); body.DeadEndSite != "https://orpheum-app.com/" {
+		t.Errorf("a start sends dead ends to %q; want the suggestion's https://orpheum-app.com/", body.DeadEndSite)
+	}
+}
+
 // A start answers its question in the version it asks, under that version's key alone: compat for
 // version 1, as a loader of v0.8.44 reads it, and compatibilityAnswer for version 2, for one naming
 // none and for one naming a version the core does not know, each as GET /compat answers it but for

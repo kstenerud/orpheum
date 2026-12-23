@@ -61,6 +61,8 @@ beforeEach(() => {
 async function endedFor(
   reason: TogetherEndReason,
   token: string | undefined,
+  // Where the page's dead ends go, as the core's start named it: none in a build that suggests none.
+  named: { readonly deadEndSite?: string } = { deadEndSite: "https://orpheum-app.com/" },
 ): Promise<{
   readonly mounted: Mounted;
   readonly services: Services;
@@ -76,6 +78,7 @@ async function endedFor(
     ...servedBy({ ...iceOfSessionOne, "GET /me/together": [200, { sessions: [] }] }, [], token),
     navigation: createNavigation(place),
     openTogetherSocket: server.openSocket,
+    deadEndSite: named.deadEndSite,
   };
   const mounted = await mount(
     withServices(token === undefined ? <GuestsWayIn /> : <GroupFilmPage {...viewer} />, services),
@@ -200,7 +203,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     ["ejected", "The host removed you from the session."],
     ["gone", "This session is over."],
   ])(
-    "tells a guest by link alone in a dialog that the session ended (%s), whose OK goes where every dead end goes (D778 §4)",
+    "tells a guest by link alone in a dialog that the session ended (%s), whose OK goes to exactly the site the core's start named (D778 §4, D807 §3)",
     async (reason, told) => {
       const { mounted, place } = await endedFor(reason, undefined);
       await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
@@ -209,15 +212,13 @@ describe("a Watch Together guest's page as their session ends", () => {
       expect(document.body.textContent).not.toContain("You can close this page");
       expect(window.sessionStorage.getItem("orpheum.together.endedHere")).not.toBeNull();
       await click(buttonWithText(document.body, "OK"));
-      expect(place.left).toEqual(["https://www.google.com"]);
+      expect(place.left).toEqual(["https://orpheum-app.com/"]);
       expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
       mounted.unmount();
     },
   );
 
-  it("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)", async () => {
-    // A guest joins by their link, whose join names the project's site; the check names an older one,
-    // as a browser kept from an earlier build's site would.
+  it("sends a guest who joined by their link, once the session ends, to the site the core's start named, as neither the check nor the join names one (D807 §2)", async () => {
     const server = fakeTogetherServer();
     const place = fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123");
     const mounted = await mount(
@@ -225,7 +226,7 @@ describe("a Watch Together guest's page as their session ends", () => {
         ...servedBy(
           {
             ...iceOfSessionOne,
-            "POST /together/join/check": [200, { website: "https://old.example" }],
+            "POST /together/join/check": [204, undefined],
             "POST /together/join": [
               200,
               {
@@ -233,7 +234,6 @@ describe("a Watch Together guest's page as their session ends", () => {
                 memberId: 2,
                 membershipCredential: "viewer-credential",
                 locator: "l",
-                website: "https://project.example",
               },
             ],
           },
@@ -242,6 +242,7 @@ describe("a Watch Together guest's page as their session ends", () => {
         ),
         navigation: createNavigation(place),
         openTogetherSocket: server.openSocket,
+        deadEndSite: "https://orpheum-app.com/",
       }),
     );
     await settleUntil(() => mounted.container.querySelector("input") !== null);
@@ -251,18 +252,21 @@ describe("a Watch Together guest's page as their session ends", () => {
     await server.say(welcome);
     await server.say({ type: "ended", reason: "hostEnded" });
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
-    // The membership is gone as the session ends; the site went with it into the ended note.
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     await click(buttonWithText(document.body, "OK"));
-    expect(place.left).toEqual(["https://project.example"]);
+    expect(place.left).toEqual(["https://orpheum-app.com/"]);
     mounted.unmount();
   });
 
-  it("sends a guest by link whose membership was kept before its join named a site to the dead ends' fallback (D781)", async () => {
-    const { mounted, place } = await endedFor("hostEnded", undefined);
+  // The owner, 2026-12-23: "some of those redirects end up in a URL that doesn't resolve" (D807 §4).
+  it("goes nowhere from a guest by link's OK where no site was named, and says the page can be closed", async () => {
+    const { mounted, place } = await endedFor("hostEnded", undefined, {});
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
     await click(buttonWithText(document.body, "OK"));
-    expect(place.left).toEqual(["https://www.google.com"]);
+    expect(place.left).toEqual([]);
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(mounted.container.textContent).toContain("You can close this page.");
+    expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
     mounted.unmount();
   });
 
@@ -270,7 +274,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     const { mounted, place } = await endedFor("hostEnded", undefined);
     await settleUntil(() => document.querySelector('[role="alertdialog"]') !== null);
     await fire(document.querySelector("dialog"), new Event("cancel", { cancelable: true }));
-    expect(place.left).toEqual(["https://www.google.com"]);
+    expect(place.left).toEqual(["https://orpheum-app.com/"]);
     expect(window.sessionStorage.getItem("orpheum.together.endedHere")).toBeNull();
     mounted.unmount();
   });

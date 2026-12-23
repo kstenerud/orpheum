@@ -15,7 +15,6 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
-	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -77,15 +76,8 @@ func TestTogether_ALinkSaysWhetherItAdmitsBeforeItsForm(t *testing.T) {
 		return harness.do(t, http.MethodPost, "/together/join/check", "", map[string]string{"secret": link.Body.Secret})
 	}
 	answer := check()
-	if answer.status != http.StatusOK {
-		t.Fatalf("a waiting link's check = %d %s; want 200", answer.status, answer.body)
-	}
-	var admits api.CheckTogetherLinkOutput
-	if err := json.Unmarshal([]byte(answer.body), &admits.Body); err != nil {
-		t.Fatal(err)
-	}
-	if admits.Body.Website != discovery.Suggested().Website {
-		t.Errorf("a waiting link's check sends a decline to %q; want the suggestion's site", admits.Body.Website)
+	if answer.status != http.StatusNoContent || answer.body != "" {
+		t.Fatalf("a waiting link's check = %d %s; want 204 and nothing more (D807 §2)", answer.status, answer.body)
 	}
 	if joined := harness.do(t, http.MethodPost, "/together/join", "",
 		map[string]any{"secret": link.Body.Secret, "name": "Kim"}); joined.status != http.StatusOK {
@@ -126,8 +118,8 @@ func TestTogether_ALinkTheCoreHoldsThatAdmitsNoOneIsNoWrongSecret(t *testing.T) 
 	}
 	wantAdmitted := func(why string) {
 		t.Helper()
-		if answer := check(makeLink("next").Body.Secret); answer.status != http.StatusOK {
-			t.Errorf("a live link's check after %s = %d %s; want 200, its address not made to wait", why,
+		if answer := check(makeLink("next").Body.Secret); answer.status != http.StatusNoContent {
+			t.Errorf("a live link's check after %s = %d %s; want 204, its address not made to wait", why,
 				answer.status, answer.body)
 		}
 	}

@@ -15,8 +15,9 @@ import "github.com/kstenerud/orpheum/discovery/trust"
 type Suggestion struct {
 	Issuer  string
 	Genesis trust.Signed
-	// Website is the project's site, where a guest who declines a Watch Together link is sent (the
-	// owner, 2026-12-20); empty for a build that suggests none.
+	// Website is the project's site, where every dead end sends its person: a guest who declines a
+	// Watch Together link, and a guest by link whose session ended (D807 §1). A core's start hands it
+	// to the client; empty for a build that suggests none, whose dead ends go nowhere.
 	Website string
 }
 
@@ -27,7 +28,7 @@ type Suggestion struct {
 func Suggested() Suggestion {
 	return Suggestion{
 		Issuer:  "https://orpheum.cc",
-		Website: "https://www.orpheum-app.com",
+		Website: "https://orpheum-app.com/",
 		//nolint:lll // a signed statement, verbatim: its key lines cannot be wrapped
 		Genesis: trust.Signed{
 			Payload: `orpheum-signed root 1

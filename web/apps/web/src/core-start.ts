@@ -32,6 +32,11 @@ export interface StartAnswered {
   readonly page: Uint8Array<ArrayBuffer> | undefined;
   /** The first read, the core's text, unread (D723 §2); undefined where the core answered none. */
   readonly firstRead: string | undefined;
+  /**
+   * Where a page with nowhere else to go sends its person, the suggestion's site (D807 §2);
+   * undefined where the core names none.
+   */
+  readonly deadEndSite: string | undefined;
 }
 
 /**
@@ -110,15 +115,17 @@ function startAnsweredOf(body: unknown): StartAnswered | undefined {
   const pageText = optionalText(Reflect.get(body, "clientPage"));
   const page = pageText === misshapen ? misshapen : pageOf(pageText);
   const firstRead = optionalText(Reflect.get(body, "firstRead"));
+  const deadEndSite = optionalText(Reflect.get(body, "deadEndSite"));
   if (
     compat === undefined ||
     manifest === misshapen ||
     page === misshapen ||
-    firstRead === misshapen
+    firstRead === misshapen ||
+    deadEndSite === misshapen
   ) {
     return undefined;
   }
-  return { compat, manifest, page, firstRead };
+  return { compat, manifest, page, firstRead, deadEndSite };
 }
 
 /**

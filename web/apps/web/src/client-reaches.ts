@@ -37,6 +37,8 @@ export interface Reaches {
   readonly onPathBack: (listener: () => void) => () => void;
   /** The first read the loader hands, the core's text, unread (OrpheumLoader.firstRead). */
   readonly firstRead?: string | undefined;
+  /** Where the page's dead ends go, as the loader hands it (OrpheumLoader.deadEndSite). */
+  readonly deadEndSite?: string | undefined;
 }
 
 /** Tells listener each time the browser comes back online; returns its removal. */
@@ -158,5 +160,7 @@ export function reachesUnderLoader(loader: OrpheumLoader, page: Document): Reach
     onPathBack: loader.onPathBack ?? onBrowserOnline,
     // An older loader hands none: the client reads as before.
     firstRead: loader.firstRead,
+    // An older loader hands none: the page's dead ends say it can be closed (D807 §4).
+    deadEndSite: loader.deadEndSite,
   };
 }

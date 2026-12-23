@@ -11,7 +11,6 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/link"
 	"github.com/kstenerud/orpheum/internal/core/api"
-	"github.com/kstenerud/orpheum/internal/core/discovery"
 )
 
 // Every link is its origin, one letter and its secret (D776 §1, §12): the discovery's client while one
@@ -40,19 +39,6 @@ func TestLink_IsMadeAtTheDiscoverysClientElseTheAskingPage(t *testing.T) {
 	client := "https://app.orpheum-app.com"
 	harness.server.NamedClientOrigin().Store(&client)
 	wantLink("while a discovery has claimed the core", harness.invite(t, admin, "user", "three").Link, client)
-}
-
-// A device that joins a Watch Together session is handed the project's site, where its session's
-// end sends a guest by link (D781).
-func TestTogether_AJoinNamesTheSiteItsSessionsEndGoesTo(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	opened := harness.openTogether(t, admin)
-	joined := harness.joinByLink(t, admin, opened.Body.SessionID, "my partner", "Pat")
-	if joined.Body.Website != discovery.Suggested().Website {
-		t.Errorf("a join names site %q; want the suggestion's", joined.Body.Website)
-	}
 }
 
 // A device that joins a Watch Together session is handed the locator a discovery finds the core by

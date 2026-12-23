@@ -302,10 +302,13 @@ describe("the kept path", () => {
           neededHidden.push(isNeeded);
         },
         firstRead: '{"the core\'s text": "unread"} ',
+        deadEndSite: "https://orpheum-app.com/",
       },
     );
     // The first read the core's start answered goes to the client as the core's text (D723 §2).
     expect(loader.firstRead).toBe('{"the core\'s text": "unread"} ');
+    // And where its dead ends go, as the core's start named it (D807 §2).
+    expect(loader.deadEndSite).toBe("https://orpheum-app.com/");
     // What the client's page needs while hidden reaches the loader's transport (D482).
     const isNeeded = (): boolean => true;
     loader.setNeededHidden?.(isNeeded);

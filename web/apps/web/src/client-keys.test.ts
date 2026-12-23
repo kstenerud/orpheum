@@ -72,6 +72,8 @@ it("clears what an older release kept, and nothing of another's", () => {
   expect(isClientKey("orpheum.discovery.core")).toBe(false);
   expect(isClientKey("orpheum.audioOutput")).toBe(false);
   expect(isClientKey("orpheum.together.audioOutput")).toBe(false);
+  // The site a check once named (D781 §4): the dead ends' is the start's alone now (D807 §5).
+  expect(isClientKey("orpheum.together.namedSite")).toBe(false);
   expect(isClientKey("orpheum.core.k7xq2.session")).toBe(true);
   expect(isClientKey("orpheum.loader.core")).toBe(true);
   expect(isClientKey("orpheum.together.viewer")).toBe(true);

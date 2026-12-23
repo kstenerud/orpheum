@@ -5,14 +5,14 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
+import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
 import { problemText } from "./problem.ts";
-import { useServices, useToken } from "./services.ts";
+import { useToken } from "./services.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import type { EndedSession } from "./together-ended-session.ts";
 import { NoLink } from "./together-join.tsx";
 import type { SessionsAsked } from "./together-session-end.ts";
-import { deadEndOf } from "./together-joining.ts";
-import { endedHereSite, forgetEndedHere } from "./together-storage.ts";
+import { forgetEndedHere } from "./together-storage.ts";
 import { ViewerPage } from "./together-viewer-tap.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -51,9 +51,8 @@ export function NoSessionHere(props: {
  * given, say why in place of the reason's own sentence (D675 §10). A guest by link alone, signed in
  * to nothing, is told it in the session's pop-up over this page (SessionEndedDialog): their host
  * ending it, as read when it ended (board 38), else why; its OK goes where every dead end goes
- * (deadEndOf): the site their join named, noted as the session ended (D781, amending D780 §6), else
- * deadEndsDestination, the session no longer noted as ended here (D778 §4, amending D774 §4's
- * sign-in). A signed-in guest has the shell's navigation around it, and goes home from it.
+ * (useDeadEnd): the site the core's start named, else nowhere, the page saying it can be closed
+ * (D807 §3, §4, amending D778 §4), the session no longer noted as ended here. A signed-in guest has the shell's navigation around it, and goes home from it.
  */
 export function SessionOver(props: {
   readonly reason: TogetherEndReason;
@@ -62,8 +61,8 @@ export function SessionOver(props: {
   readonly onAgain: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
   const token = useToken();
+  const deadEnd = useDeadEnd();
   const [isEndedShown, setIsEndedShown] = useState(true);
   const told = props.words ?? t(`together.over.${overReason(props.reason)}`);
   const isSentAway = props.reason === "uploadFull";
@@ -72,10 +71,12 @@ export function SessionOver(props: {
   // A guest by link's one way on: closed by Escape, Back or a press outside, the pop-up goes on as
   // its OK does, since the page under it has nowhere to go (D778 §4).
   const goOn = (): void => {
-    const website = endedHereSite(tabStorage());
     forgetEndedHere(tabStorage());
-    navigation.leave(deadEndOf(website));
+    deadEnd.go();
   };
+  if (deadEnd.isReached) {
+    return <PageCanClose />;
+  }
   return (
     <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
       <output>{told}</output>

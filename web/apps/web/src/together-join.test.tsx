@@ -23,12 +23,9 @@ import { fakePlace, withServices } from "./test-services.tsx";
 
 describe("joining by a link", () => {
   // The owner, 2026-12-20: "The watch together invite page should have a decline button as well. We
-  // can just make it go to [the project's site]." Only the server's suggestion names it (D391 §7).
-  it("declines by its Decline, which leaves for the site the server names and joins nothing", async () => {
-    const services = servedBy(
-      { "POST /together/join/check": [200, { website: "https://project.example" }] },
-      [],
-    );
+  // can just make it go to [the project's site]." The core's start names it, once (D807 §2, §3).
+  it("declines by its Decline, which leaves for exactly the site the core's start named and joins nothing", async () => {
+    const services = servedBy({ "POST /together/join/check": [204, undefined] }, []);
     const place = fakePlace("/together");
     let submitted = 0;
     const mounted = await mount(
@@ -40,18 +37,22 @@ describe("joining by a link", () => {
           }}
           onJoined={() => undefined}
         />,
-        { ...services, navigation: createNavigation(place) },
+        {
+          ...services,
+          navigation: createNavigation(place),
+          deadEndSite: "https://orpheum-app.com/",
+        },
       ),
     );
     await click(buttonWithText(mounted.container, "Decline"));
-    expect(place.left).toEqual(["https://project.example"]);
+    expect(place.left).toEqual(["https://orpheum-app.com/"]);
     expect(submitted).toBe(0);
     mounted.unmount();
   });
 
-  // The owner, 2026-12-21: "If there's no place to send them to, send them to google.com for now."
-  it("declines to a search engine's site where the server names no project site, as a build that suggests none", async () => {
-    const services = servedBy({ "POST /together/join/check": [200, {}] }, []);
+  // The owner, 2026-12-23: "some of those redirects end up in a URL that doesn't resolve" (D807 §4).
+  it("declines to nowhere where no site was named, as a build that suggests none, and says the page can be closed", async () => {
+    const services = servedBy({ "POST /together/join/check": [204, undefined] }, []);
     const place = fakePlace("/together");
     const mounted = await mount(
       withServices(
@@ -61,7 +62,9 @@ describe("joining by a link", () => {
     );
     expect(buttonWithText(mounted.container, "Join")).toBeDefined();
     await click(buttonWithText(mounted.container, "Decline"));
-    expect(place.left).toEqual(["https://www.google.com"]);
+    expect(place.left).toEqual([]);
+    expect(mounted.container.textContent).toContain("You can close this page.");
+    expect(mounted.container.querySelector("form")).toBeNull();
     mounted.unmount();
   });
 

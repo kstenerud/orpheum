@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -43,14 +42,6 @@ type CheckTogetherLinkInput struct {
 	ClientFacts
 }
 
-// CheckTogetherLinkOutput is what the join's page needs of the server beyond its link's admitting:
-// where Decline sends its guest.
-type CheckTogetherLinkOutput struct {
-	Body struct {
-		Website string `doc:"The project's site, where a guest who declines is sent; absent where this build suggests none" json:"website,omitempty"` //nolint:lll // one struct tag
-	}
-}
-
 // JoinTogetherOutput is the membership: its credential, which every device of the person says hello
 // with, and which their player plays by.
 type JoinTogetherOutput struct {
@@ -59,7 +50,6 @@ type JoinTogetherOutput struct {
 		MemberID             int64  `json:"memberId"`
 		MembershipCredential string `json:"membershipCredential"`
 		Locator              string `doc:"What this device finds the server by through a discovery" json:"locator"`
-		Website              string `doc:"The project's site, where a guest by link is sent once their session ends; absent where this build suggests none" json:"website,omitempty"` //nolint:lll // one struct tag
 	}
 }
 
@@ -114,19 +104,17 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	output := &JoinTogetherOutput{}
 	output.Body.SessionID, output.Body.MemberID = joined.SessionID, joined.MemberID
 	output.Body.MembershipCredential, output.Body.Locator = joined.MembershipCredential, joined.Locator
-	// Kept with the membership, so the session's end goes there without asking the server (D781).
-	output.Body.Website = discovery.Suggested().Website
 	return output, nil
 }
 
-// checkTogetherLink answers whether a link would admit its holder now, 200 with the website a guest
-// who declines is sent to, or refuses it as the join would, 404 notFound, a secret no link has alone
-// making its address wait (D780 §1): a guest opening a link used already in another browser was shown
-// the join's form, and told only once they had filled it in (the owner, 2026-10-30, VQ172(3)). It
-// tells the link's holder no more than the join's refusal does, and anyone without the link nothing.
+// checkTogetherLink answers whether a link would admit its holder now, 204, or refuses it as the join
+// would, 404 notFound, a secret no link has alone making its address wait (D780 §1): a guest opening
+// a link used already in another browser was shown the join's form, and told only once they had
+// filled it in (the owner, 2026-10-30, VQ172(3)). It tells the link's holder no more than the join's
+// refusal does, and anyone without the link nothing; and it names no site (D807 §2).
 func (server *Server) checkTogetherLink(
 	ctx context.Context, input *CheckTogetherLinkInput,
-) (*CheckTogetherLinkOutput, error) {
+) (*struct{}, error) {
 	dependencies, err := server.readyDependencies()
 	if err != nil {
 		return nil, err
@@ -144,9 +132,7 @@ func (server *Server) checkTogetherLink(
 		}
 		return nil, wrongLink()
 	}
-	output := &CheckTogetherLinkOutput{}
-	output.Body.Website = discovery.Suggested().Website
-	return output, nil
+	return &struct{}{}, nil
 }
 
 // logTogetherRefusal says a Watch Together link refused, by a check or a join (way), at debug and one

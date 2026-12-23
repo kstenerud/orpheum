@@ -56,6 +56,14 @@ describe("how the app reaches its core under a discovery's loader (D308)", () =>
     expect(reachesUnderLoader(loaderWith(), document).firstRead).toBeUndefined();
   });
 
+  it("takes the dead ends' site the loader hands, and none from an older loader, whose dead ends say the page can be closed (D807 §2, §4)", () => {
+    expect(
+      reachesUnderLoader({ ...loaderWith(), deadEndSite: "https://orpheum-app.com/" }, document)
+        .deadEndSite,
+    ).toBe("https://orpheum-app.com/");
+    expect(reachesUnderLoader(loaderWith(), document).deadEndSite).toBeUndefined();
+  });
+
   it("takes the loader's word on whether it leaves for the discovery's sign-in once signed out, and a realm's from an older loader (the owner, 2026-10-30)", () => {
     const linkAlone = { coreId: "k7xq2", fingerprint: "a-fingerprint", realm: undefined };
     expect(

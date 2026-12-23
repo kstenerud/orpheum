@@ -269,11 +269,14 @@ export function loaderOver(
     readonly setNeededHidden: (isNeeded: () => boolean) => void;
     /** The first read the core's start answered, its text, handed on unread (D723 §2). */
     readonly firstRead?: string | undefined;
+    /** Where the page's dead ends go, as the core's start named it, handed on (D807 §2). */
+    readonly deadEndSite?: string | undefined;
   },
 ): OrpheumLoader {
-  const { core, session, kept, reaching, setNeededHidden, firstRead } = reached;
+  const { core, session, kept, reaching, setNeededHidden, firstRead, deadEndSite } = reached;
   return {
     firstRead,
+    deadEndSite,
     major: loaderMajor,
     minor: loaderMinor,
     core,
@@ -476,6 +479,7 @@ async function runClient(
         reaching,
         setNeededHidden: ways.setNeededHidden,
         firstRead: checked.firstRead,
+        deadEndSite: checked.deadEndSite,
       }),
     );
   } catch (cause: unknown) {

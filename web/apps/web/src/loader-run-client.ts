@@ -294,11 +294,15 @@ function notRefused(manifest: ClientManifest, refused: readonly string[]): Clien
   return manifest;
 }
 
-/** The client's manifest and page, checked, and the first read the core handed with them. */
+/**
+ * The client's manifest and page, checked, and the first read and the dead ends' site the core
+ * handed with them.
+ */
 interface Checked {
   readonly manifest: ClientManifest;
   readonly page: string;
   readonly firstRead: string | undefined;
+  readonly deadEndSite: string | undefined;
 }
 
 /**
@@ -319,13 +323,14 @@ async function checkedFromStart(
     await refused,
   );
   const page = await verifiedPage(started.page?.buffer, manifest);
-  return { manifest, page, firstRead: started.firstRead };
+  return { manifest, page, firstRead: started.firstRead, deadEndSite: started.deadEndSite };
 }
 
 /**
  * The client checked from the core's answers asked apart, as a core before the start is asked (D723
  * §4): the question and the manifest together, not one after another, for on a slow link each is a
- * round trip or more the page waits on (D486); then the page. No first read comes this way.
+ * round trip or more the page waits on (D486); then the page. No first read comes this way, nor
+ * the dead ends' site: the page says it can be closed (D807 §4).
  */
 async function askedApart(
   parts: RunParts,
@@ -342,7 +347,7 @@ async function askedApart(
   refuseIncompatible(await asked);
   const manifest = notRefused(...(await checked));
   const page = await checkedPage(parts.send, manifest);
-  return { manifest, page, firstRead: undefined };
+  return { manifest, page, firstRead: undefined, deadEndSite: undefined };
 }
 
 /** The core's client, checked: the first read its core handed, and what runs it under a loader. */
@@ -357,6 +362,11 @@ export interface CheckedClient {
    * the client (OrpheumLoader.firstRead); undefined where the core answered none.
    */
   readonly firstRead: string | undefined;
+  /**
+   * Where a page with nowhere else to go sends its person, as the core's start named it (D807 §2),
+   * for the loader to hand the client (OrpheumLoader.deadEndSite); undefined where it named none.
+   */
+  readonly deadEndSite: string | undefined;
   /** Runs the client on this page under loader. */
   readonly run: (loader: OrpheumLoader) => void;
 }
@@ -391,7 +401,7 @@ export async function checkedClient(parts: RunParts): Promise<CheckedClient> {
     token: parts.token?.(),
     address: parts.location === undefined ? undefined : startAddressOf(parts.location),
   });
-  const { manifest, page, firstRead } =
+  const { manifest, page, firstRead, deadEndSite } =
     started === undefined
       ? await askedApart(proven, asker, refused)
       : await checkedFromStart(proven, started, refused);
@@ -401,6 +411,7 @@ export async function checkedClient(parts: RunParts): Promise<CheckedClient> {
   return {
     fingerprint,
     firstRead,
+    deadEndSite,
     run: (loader) => {
       parts.mount(loader, clientParts);
     },

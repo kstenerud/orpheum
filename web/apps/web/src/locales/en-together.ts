@@ -23,6 +23,8 @@ export const enTogether = {
       "You were invited to watch together. You'll join as {{name}}, the name the others will see.",
     joinWaitingExplain: "You were invited to watch together.",
     noLink: "This address has no invitation in it. Open the link you were given.",
+    // A dead end, Decline or the OK after a session ends, where no site is named to go to (D807 §4).
+    pageCanClose: "There is nothing more here. You can close this page.",
     checkingLink: "Checking your invitation…",
     // Asking the server for the person's sessions failed: asked again by its button.
     askAgain: "Try again",
@@ -30,7 +32,7 @@ export const enTogether = {
       "This browser cannot keep in step with the others. On an iPhone or iPad, update to iOS 17.1 or later, then open the link again.",
     name: "Your name",
     join: "Join",
-    // Under Join: not joining, which leaves for the product's site (the owner, 2026-12-20).
+    // Under Join: not joining, which leaves for the product's site (the owner, 2026-12-20; D807).
     decline: "Decline",
     leaveOtherToJoin: "Leave {{host}}'s session to join this one?",
     leaveOwnToJoin: "Leave your own session to join this one? It ends for everyone in it.",

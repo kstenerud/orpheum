@@ -249,13 +249,18 @@ function pathsOf(asked: readonly Request[]): readonly string[] {
 }
 
 describe("the core's client, from the core's one start (D723)", () => {
-  it("asks the core once, with the session's token, and hands on its first read as the core's text, unread (§1, §2)", async () => {
+  it("asks the core once, with the session's token, and hands on its first read as the core's text, unread, and the dead ends' site (§1, §2; D807 §2)", async () => {
     const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
     const served = await coreServing(clientPage);
     const asked: Request[] = [];
     // Not even JSON: the loader neither parses nor checks it; the client does (first-read.ts).
     const firstRead = '{"me":  {"id": 1},  "unread": true  ';
-    const send = coreStarting(served, { compat: compatAnswering("ok"), firstRead, asked });
+    const send = coreStarting(served, {
+      compat: compatAnswering("ok"),
+      firstRead,
+      deadEndSite: "https://orpheum-app.com/",
+      asked,
+    });
     const checked = await checkedClient({
       ...partsOf({ ...served, send }, heard),
       token: () => "the-session's-token",
@@ -270,6 +275,8 @@ describe("the core's client, from the core's one start (D723)", () => {
       "/titles/7",
     ]);
     expect(checked.firstRead).toBe(firstRead);
+    // Where every dead end of the page goes, named once (D807 §2).
+    expect(checked.deadEndSite).toBe("https://orpheum-app.com/");
     expect(heard.told.map((message) => message.files.map((file) => file.path))).toEqual([
       ["index.html"],
     ]);
@@ -332,11 +339,17 @@ describe("the core's client, from the core's one start (D723)", () => {
         ...partsOf({ ...served, send }, heard),
         token: () => "the-session's-token",
       });
-      outcomes[core] = { asked: pathsOf(asked), firstRead: checked.firstRead };
+      outcomes[core] = {
+        asked: pathsOf(asked),
+        firstRead: checked.firstRead,
+        deadEndSite: checked.deadEndSite,
+      };
     }
     const apart = {
       asked: [startPath, compatPath, "/api/v1/client-manifest", "/"],
       firstRead: undefined,
+      // No site: the page's dead ends say it can be closed (D807 §4).
+      deadEndSite: undefined,
     };
     expect(outcomes).toEqual({
       "a core before the start": apart,

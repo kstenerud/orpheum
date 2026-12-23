@@ -140,7 +140,7 @@ describe("a client origin whose server refused its way back for good", () => {
   });
 
   it("shows nothing over a guest by link whose session ended here, their spent membership refused as they asked (D774 §4)", async () => {
-    noteEndedHere(tabStorage(), undefined);
+    noteEndedHere(tabStorage());
     try {
       const { shown, close } = await refusedForGood();
       expect(shown).toHaveLength(0);

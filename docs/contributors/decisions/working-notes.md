@@ -42844,4 +42844,11 @@ Connect's link page, the loader's hand-off to a core's client origin and to http
 
 D391 §7 stands: the site is one more name of its one file.
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: internal/core/api/start_test.go ("TestStart_NamesTheSuggestionsSiteForEveryDeadEnd"), which wants exactly `https://orpheum-app.com/`; internal/core/discovery/suggested_test.go ("TestSuggested_IsTheOnlyShippedSourceThatNamesTheOwnersDomains") keeps it the one file that names it
+- 2: internal/core/api/together_link_test.go ("TestTogether_ALinkSaysWhetherItAdmitsBeforeItsForm"), whose check answers 204 and nothing more; web/apps/web/src/loader-run-client.test.ts ("asks the core once, with the session's token, and hands on its first read as the core's text, unread, and the dead ends' site (§1, §2; D807 §2)"), web/apps/web/src/kept-path.test.ts, web/apps/web/src/client-reaches.test.ts ("takes the dead ends' site the loader hands, and none from an older loader, whose dead ends say the page can be closed (D807 §2, §4)") and web/apps/web/src/client-start-first-read.test.tsx, from the start's answer to the client's services
+- 3: web/apps/web/src/together-join.test.tsx ("declines by its Decline, which leaves for exactly the site the core's start named and joins nothing"), web/apps/web/src/play-group-over.test.tsx ("tells a guest by link alone in a dialog that the session ended (%s), whose OK goes to exactly the site the core's start named (D778 §4, D807 §3)", "sends a guest who joined by their link, once the session ends, to the site the core's start named, as neither the check nor the join names one (D807 §2)")
+- 4: web/apps/web/src/together-join.test.tsx ("declines to nowhere where no site was named, as a build that suggests none, and says the page can be closed"), web/apps/web/src/play-group-over.test.tsx ("goes nowhere from a guest by link's OK where no site was named, and says the page can be closed"), web/apps/web/src/loader-run-client.test.ts ("asks each part apart, with no first read, where the core answers no start of its shape (§4)")
+- 5: web/apps/web/src/client-keys.test.ts ("clears what an older release kept, and nothing of another's")
+
+**Status:** decided; **built** (2026-12-23).

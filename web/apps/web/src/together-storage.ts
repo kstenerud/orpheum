@@ -8,15 +8,13 @@ import { emptyDeviceFilm } from "./device-film.ts";
  * guest's, the link it was joined by, so the same link opened again in this browser comes back as
  * the same member (D267 §1), and the locator a discovery finds the server by for it, so a guest's
  * page on a discovery's origin reaches the server again, after a reload or a lost connection, without
- * the spent link (the owner's guest, 2026-10-15); and the project's site the join named, where a guest
- * by link goes once their session ends (D781).
+ * the spent link (the owner's guest, 2026-10-15).
  */
 export interface Membership {
   readonly sessionId: number;
   readonly credential: string;
   readonly link?: string | undefined;
   readonly locator?: string | undefined;
-  readonly website?: string | undefined;
 }
 
 /**
@@ -45,7 +43,6 @@ function asMembership(kept: unknown): Membership | undefined {
   const credential: unknown = Reflect.get(kept, "credential");
   const link: unknown = Reflect.get(kept, "link");
   const locator: unknown = Reflect.get(kept, "locator");
-  const website: unknown = Reflect.get(kept, "website");
   if (typeof sessionId !== "number" || typeof credential !== "string" || credential === "") {
     return undefined;
   }
@@ -54,7 +51,6 @@ function asMembership(kept: unknown): Membership | undefined {
     credential,
     ...(typeof link === "string" ? { link } : {}),
     ...(isFilledText(locator) ? { locator } : {}),
-    ...(isFilledText(website) ? { website } : {}),
   };
 }
 
@@ -108,7 +104,6 @@ export function keepMembership(
       credential: membership.credential,
       link: membership.link,
       locator: membership.locator,
-      website: membership.website,
     }),
   );
   tellMembershipChanged();
@@ -141,25 +136,16 @@ export function membershipHeaders(credential: string): { readonly authorization:
 const endedHereKey = "orpheum.together.endedHere";
 
 /**
- * Notes, in the tab's storage, that the session this page's guest was in ended, with the site their
- * membership named, where they go on from it (D781); the membership itself is forgotten as it ends.
+ * Notes, in the tab's storage, that the session this page's guest was in ended; the membership itself
+ * is forgotten as it ends. Where they go on from it is the page's dead end's (D807 §2).
  */
-export function noteEndedHere(storage: StringStorage, website: string | undefined): void {
-  storage.setItem(endedHereKey, website ?? "");
+export function noteEndedHere(storage: StringStorage): void {
+  storage.setItem(endedHereKey, "1");
 }
 
 /** Whether the session this page's guest was in ended, as noted. */
 export function isEndedHere(storage: StringStorage): boolean {
   return storage.getItem(endedHereKey) !== null;
-}
-
-/**
- * The site noted as the session ended here, or undefined where none was: a membership kept before
- * the join named one (D781), or a note this tab did not write as a site.
- */
-export function endedHereSite(storage: StringStorage): string | undefined {
-  const noted = storage.getItem(endedHereKey) ?? "";
-  return noted.startsWith("https://") ? noted : undefined;
 }
 
 /** Forgets that a session ended here: the guest joins again, or joins another. */

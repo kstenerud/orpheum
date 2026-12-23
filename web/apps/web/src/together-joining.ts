@@ -23,7 +23,7 @@ type Joined = components["schemas"]["JoinTogetherOutputBody"];
 export interface JoinRequests {
   /**
    * Whether the link of secret would admit its holder now: false where the server has no such link
-   * (404), true otherwise, a failed asking too; and where the server sends a guest who declines.
+   * (404), true otherwise, a failed asking too.
    */
   readonly checkLink: (secret: string) => Promise<LinkAnswer>;
   /** Joins as asked, with the click's idempotency key; fails with why it was refused. */
@@ -38,11 +38,11 @@ export function useJoinRequests(): JoinRequests {
       checkLink: async (secret) => {
         try {
           // Keyed as every POST is (D244 §4), though asking twice changes nothing.
-          const { data, response } = await api.POST("/together/join/check", {
+          const { response } = await api.POST("/together/join/check", {
             body: { secret },
             ...idempotent(newIdempotencyKey()),
           });
-          return { isAdmitted: response.status !== 404, website: data?.website };
+          return { isAdmitted: response.status !== 404 };
         } catch {
           return { isAdmitted: true };
         }
@@ -56,35 +56,17 @@ export function useJoinRequests(): JoinRequests {
   );
 }
 
-/** The server's answer of a link: whether it admits, and the project's site where it names one. */
+/** The server's answer of a link: whether it admits. */
 interface LinkAnswer {
   readonly isAdmitted: boolean;
-  readonly website?: string | undefined;
 }
 
 /** What the server says of a link before its form shows: whether it admits, or "asking" meanwhile. */
 export type LinkState = "asking" | "admits" | "refused";
 
-/** A link's state, and where Decline sends its guest. */
+/** A link's state. */
 export interface LinkRead {
   readonly state: LinkState;
-  readonly declinedTo: string;
-}
-
-/**
- * Where every dead end sends its person where the server names no project site, until the Orpheum
- * home page is up to send them to (D778 §4, D772 §3).
- */
-const deadEndsDestination = "https://www.google.com";
-
-/**
- * Where a guest's dead end sends them, the one place that is chosen (D780 §6): Decline, by the site
- * the link's check names, and a guest by link's OK as their session ends (together-viewer-outside.tsx),
- * by the site their join named (D781). The site (website), where one is named, else
- * deadEndsDestination.
- */
-export function deadEndOf(website: string | undefined): string {
-  return website === undefined || website === "" ? deadEndsDestination : website;
 }
 
 /**
@@ -95,16 +77,14 @@ export function deadEndOf(website: string | undefined): string {
  * what is wrong. Its answer also tells a page older than the server's client so as the form shows, and
  * it reloads before its person types (ReloadWhenOutdated), not after the Join, whose tap the reload
  * loses: an iPhone that opened a new link in a tab of the last build joined, loaded again and asked
- * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false). The same
- * answer names where Decline sends its guest: the project's site, which only the server's suggestion
- * names (D391 §7), or where a build suggests none, a search engine's (D772 §3).
+ * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false). Where
+ * Decline sends its guest is the page's dead end's (dead-end.tsx), named once at the start (D807).
  */
 export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
   const { checkLink } = useJoinRequests();
   const [read, setRead] = useState<{ readonly secret: string } & LinkRead>({
     secret,
     state: "asking",
-    declinedTo: deadEndsDestination,
   });
   useEffect(() => {
     if (!isJoinShown) {
@@ -113,16 +93,12 @@ export function useLinkState(secret: string, isJoinShown: boolean): LinkRead {
     let isCurrent = true;
     void checkLink(secret).then((answer) => {
       if (isCurrent) {
-        setRead({
-          secret,
-          state: answer.isAdmitted ? "admits" : "refused",
-          declinedTo: deadEndOf(answer.website),
-        });
+        setRead({ secret, state: answer.isAdmitted ? "admits" : "refused" });
       }
     });
     return () => {
       isCurrent = false;
     };
   }, [checkLink, secret, isJoinShown]);
-  return read.secret === secret ? read : { state: "asking", declinedTo: deadEndsDestination };
+  return read.secret === secret ? read : { state: "asking" };
 }

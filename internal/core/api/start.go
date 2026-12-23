@@ -16,6 +16,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -61,6 +62,10 @@ type StartBody struct {
 	// FirstRead is a StartFirstReadBody's JSON, the bytes the loader hands on unread to the client
 	// (D723 §2); absent where the request carried no session the core knows.
 	FirstRead string `doc:"A StartFirstReadBody's JSON, which the loader hands on unread to the client (D723 §2); absent for no session the core knows" json:"firstRead,omitempty"` //nolint:lll // one struct tag
+	// DeadEndSite is where a page with nowhere else to go sends its person, Decline and a guest by
+	// link's ended session among them: the suggestion's site, which the loader hands on to the
+	// client (D807 §2); absent where this build suggests none, and the page says it can be closed.
+	DeadEndSite string `doc:"Where a page with nowhere else to go sends its person, which the loader hands on to the client (D807); absent where this build suggests none" json:"deadEndSite,omitempty"` //nolint:lll // one struct tag
 }
 
 // StartOutput is the start's answer, and the media cookie set as GET /me sets it.
@@ -146,6 +151,7 @@ func (server *Server) start(ctx context.Context, input *StartInput) (*StartOutpu
 		output.Body.ClientPage = base64.RawURLEncoding.EncodeToString(server.clientPage)
 	}
 	output.Body.FirstRead = server.firstRead(ctx, input.Authorization, input.Address)
+	output.Body.DeadEndSite = discovery.Suggested().Website
 	if output.Body.FirstRead != "" {
 		output.SetCookie = mediaCookies(bearerToken(input.Authorization), input.isOverTLS)
 	}
