@@ -509,6 +509,10 @@ func rebuildStep(t *testing.T, database *Database, table string, version int) St
 func fullScansAllowed() map[string]string {
 	return map[string]string{
 		"ListLibraries": "a household has a handful of libraries",
+		"ListSealedGrantLinks": "a rotation of secret.key re-seals every sealed link, so it reads them all, " +
+			"once, by the owner's hand (D194)",
+		"ListTraktLinkTokens": "a rotation of secret.key re-seals every Trakt link's tokens, so it reads them " +
+			"all, once, by the owner's hand (D194)",
 		"ListNodeFolders": "a household has a handful of folders on its nodes; an admin's download of a " +
 			"problem report lists each with its id",
 		"ListTraktLinksToRead": "a household has a handful of people, each with at most one Trakt link; the " +
