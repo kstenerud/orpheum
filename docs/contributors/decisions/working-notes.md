@@ -42773,8 +42773,9 @@ nothing can ever disagree."
    `DiscoveryUnanswered` is still waited out, now as `lost` by `timeout`.
 
 **Proven by:**
-- 1, 2: web/packages/sdk/src/failure-verdict.test.ts ("reads each kind of failure one way, whoever asks", "knows each of the sdk's lost kinds by the name its class gives it")
+- 1: web/packages/sdk/src/failure-verdict.test.ts ("reads each kind of failure one way, whoever asks")
+- 2: web/packages/sdk/src/failure-verdict.test.ts ("reads each kind of failure one way, whoever asks", "knows each of the sdk's lost kinds by the name its class gives it")
 - 3: web/packages/sdk/src/path-keeper.test.ts, web/packages/sdk/src/playback-report.test.ts ("Every way the one verdict reads as the path's loss passes"), web/apps/web/src/problem.test.ts ("tells every failure the one verdict reads as the path's loss as the server not reached (D805)")
 - 4: web/apps/web/src/dead-end-reason.test.ts ("whether the network is to blame for a reach that failed"), web/apps/web/src/loader-path-lost.test.tsx ("waits out no refusal: the client's, a hand-off's, or a page no worker controls")
 
-**Status:** decided; not built.
+**Status:** decided; **built** (2026-12-23).
