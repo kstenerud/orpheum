@@ -42,6 +42,9 @@
 //     holds any value under the pending key. Enforced by
 //     TestRotation_StoppedAnywhereLeavesEveryValueOpenUnderOneKey and
 //     TestRotation_AFailedTransactionKeepsTheOldKey.
+//   - A rotation never strands a value under the key it replaces: a user's secret sealed under it,
+//     which this release cannot re-seal, refuses the rotation, and nothing changes.
+//     TestRotation_RefusesWhileAUsersSecretIsSealedUnderTheKey.
 //   - Every table that keeps bound values is re-sealed by a rotation, through its BoundTable, which
 //     cmd/orpheum's sealedKeyFile lists: a package that seals a value for its row (SealBound,
 //     SealBoundValue) has its table there. TestArch_EveryValueSealedUnderTheKeyIsRotated.

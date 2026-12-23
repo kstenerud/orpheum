@@ -30,6 +30,12 @@ const PendingKeyFileName = "secret-pending.key"
 // being replaced and removed once it has been; a backup leaves it out unless asked for the keys.
 const PreviousKeyFileName = "secret-previous.key"
 
+// ErrUserSecret is a rotation refused because a value sealed under secret.key is a user's: no
+// release writes one (serverScope), so one is from a release later than this one, whose sealing this
+// one does not know; re-sealed, it would not open, and left, it would be stranded under a key gone.
+var ErrUserSecret = errors.New("a secret sealed under " + KeyFileName + " is a user's, which this release " +
+	"cannot re-seal: run the rotation with the release that wrote it; nothing was changed")
+
 // ErrNoKey is a rotation asked of an instance that has no secret.key yet.
 var ErrNoKey = errors.New("there is no " + KeyFileName + " to rotate; the server writes one at its first start")
 
@@ -229,8 +235,11 @@ func (change resealing) resealSecrets(ctx context.Context, queries *sqlcgen.Quer
 	}
 	rotated.Unopened += len(every) - len(rows)
 	for _, row := range rows {
+		if row.Scope != serverScope || row.UserID != nil {
+			return fmt.Errorf("%w: %s", ErrUserSecret, row.Name)
+		}
 		plain, openErr := change.from.open(row.Nonce, row.Ciphertext, associatedData(Name(row.Name)))
-		if row.Scope != serverScope || row.UserID != nil || openErr != nil {
+		if openErr != nil {
 			rotated.Unopened++
 			continue
 		}

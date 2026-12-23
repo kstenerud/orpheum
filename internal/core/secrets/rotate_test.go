@@ -232,6 +232,29 @@ func TestRotation_ResealsEveryValueUnderANewKey(t *testing.T) {
 	}
 }
 
+// A rotation refuses while a user's secret, which no release yet writes, is sealed under the key: it
+// would be left under a key gone. Nothing changes: secret.key is the old one and opens every value.
+func TestRotation_RefusesWhileAUsersSecretIsSealedUnderTheKey(t *testing.T) {
+	t.Parallel()
+	fixture := newRotationFixture(t)
+	userID := storetest.InsertUser(t, fixture.database, "alice", "admin")
+	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.UpsertSealedSecret(t.Context(), sqlcgen.UpsertSealedSecretParams{
+			Scope: "user", UserID: &userID, Name: "a_later_releases_secret", KeyID: fixture.old.ID(),
+			Nonce: make([]byte, 24), Ciphertext: []byte("sealed by a later release"), SetAtMs: 1,
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = fixture.keyFile().Rotate(t.Context(), rand.Reader); !errors.Is(err, secrets.ErrUserSecret) {
+		t.Fatalf("Rotate = %v; want ErrUserSecret", err)
+	}
+	if key := fixture.loadsAndOpensEvery(t); key.ID() != fixture.old.ID() {
+		t.Error("after a refused rotation secret.key is another key; want the old one")
+	}
+}
+
 func namesOf(files map[string][]byte) []string {
 	names := make([]string, 0, len(files))
 	for name := range files {
