@@ -69,7 +69,7 @@ function useWayBackForTheBar(
   const parent = upward === undefined ? undefined : parentOf(upward);
   const video = shown ?? undefined;
   useEffect(() => {
-    const info: Route | undefined = itemId === undefined ? undefined : { screen: "title", itemId };
+    const info = titlePageOf(itemId);
     const mine: PlayWayBack = { fileId, parent, info, video };
     set(mine);
     return () => {
@@ -78,6 +78,14 @@ function useWayBackForTheBar(
       }
     };
   }, [fileId, itemId, parent, video]);
+}
+
+/**
+ * The title's page the way back's poster and lines open (D789, D793), worked out here alone for the
+ * bar's and full screen's alike (ui-duplicates-audit-2026-12-23); undefined where the title is unknown.
+ */
+export function titlePageOf(itemId: number | undefined): Route | undefined {
+  return itemId === undefined ? undefined : { screen: "title", itemId };
 }
 
 function subscribe(listener: () => void): () => void {

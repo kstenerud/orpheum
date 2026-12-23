@@ -15,6 +15,7 @@ import {
 import type { WayBackFilm } from "./play-upward.ts";
 import { BackArrow, wayBackLine } from "./player-back.tsx";
 import { posterOf, useTitleReadIfAny } from "./title-read.ts";
+import { titlePageOf } from "./play-way-back.ts";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { useLibraryContext } from "./up-trail.tsx";
@@ -271,8 +272,7 @@ export function OverlayBack(props: {
   }
   // Its film named, in two as the bar's (D789, D793): ‹ goes back, the poster and lines open the
   // title's page.
-  const info: Route | undefined =
-    film === undefined || itemId === undefined ? undefined : { screen: "title", itemId };
+  const info = film === undefined ? undefined : titlePageOf(itemId);
   return <BackArrow parent={parent} isOverTheFilm film={film} info={info} />;
 }
 
