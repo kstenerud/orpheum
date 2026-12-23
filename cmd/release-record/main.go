@@ -40,6 +40,13 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	identity := flags.String("id", "", "the publisher's identity, op1-...: needed for a record made new")
 	rootVersion := flags.Int64("root-version", 0, "the publisher chain's version the record is signed under; "+
 		"omitted, the record's own")
+	var built release.Provenance
+	flags.StringVar(&built.Commit, "commit", "", "the git commit the release is built from, its 40 hexadecimal "+
+		"digits (D810 §2); omitted, the record's own")
+	flags.StringVar(&built.Build, "build", "", "the run that built the release's image, an https URL; omitted, "+
+		"the record's own")
+	flags.StringVar(&built.SBOM, "sbom", "", "the release's sbom.cdx.json's hash, sha256:..., as release-sbom "+
+		"prints it; omitted, the record's own")
 	var pulls, locations, needed []string
 	flags.Func("needs", "what the release needs of the discovery its core is enrolled with, "+
 		"<boundary>=<major>, discovery-core=2: a core is offered it only once its discovery speaks that "+
@@ -53,6 +60,7 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	if err := flags.Parse(arguments); err != nil || *path == "" || *tag == "" || *digest == "" || flags.NArg() != 0 {
 		return write(stderr, "usage: release-record --record <file> --version <tag> --digest <sha256:...> "+
 			"[--security <summary>] [--needs <boundary>=<major>]... [--needs-of-source] [--id <op1-...>] "+
+			"[--commit <sha>] [--build <url>] [--sbom <sha256:...>] "+
 			"[--root-version <n>] "+
 			"[--pull <repository>]... [--location <url>]...\n", exitUsage)
 	}
@@ -75,7 +83,7 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		if len(locations) > 0 {
 			record.Locations = locations
 		}
-		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed}, now)
+		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed, built}, now)
 	}
 	if err == nil {
 		err = release.Write(*path, record)
@@ -99,25 +107,33 @@ func sourceNeeds() []string {
 }
 
 // releasing is the release the flags name: its tag and digest, what it fixes, where it is pulled
-// from and what it needs of the discovery, as "<boundary>=<major>" pairs.
+// from, what it needs of the discovery, as "<boundary>=<major>" pairs, and where it came from.
 type releasing struct {
 	tag, digest, security string
 	pulls, needs          []string
+	built                 release.Provenance
 }
 
 // released is record once the release is in it, needing what it needs of the discovery, a security
-// release refused when it needs more than the release before it (D586 §8).
+// release refused when it needs more than the release before it (D586 §8), and naming where it came
+// from (D810 §2).
 func released(record release.Record, each releasing, now time.Time) (release.Record, error) {
 	needs, err := release.ParseNeeds(each.needs)
 	if err != nil {
 		return record, fmt.Errorf("--needs: %w", err)
+	}
+	if checkErr := each.built.Check(); checkErr != nil {
+		return record, checkErr
 	}
 	previous := record.Latest
 	next, err := record.Released(each.tag, each.digest, each.security, each.pulls, now)
 	if err != nil {
 		return record, err
 	}
-	return next.Needing(each.tag, needs, each.security != "", previous)
+	if next, err = next.Needing(each.tag, needs, each.security != "", previous); err != nil {
+		return record, err
+	}
+	return next.Built(each.tag, each.built)
 }
 
 // appendTo is a flag that appends each value it is given to values.

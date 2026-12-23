@@ -176,3 +176,43 @@ func mustRead(t *testing.T, path string) release.Record {
 	}
 	return record
 }
+
+// Where a release came from, its commit, build and SBOM hash, is written with it, each optional; one
+// given that is not well formed writes nothing and exits non-zero (D810 §2).
+func TestRun_WritesWhereAReleaseCameFrom(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "release")
+	digest := "sha256:" + strings.Repeat("e", 64)
+	sbom := "sha256:" + strings.Repeat("5", 64)
+	commit := strings.Repeat("c", 40)
+	now := time.UnixMilli(1_800_000_000_000)
+	var stdout, stderr bytes.Buffer
+	if status := run([]string{
+		"--record", path, "--version", "v0.3.1", "--digest", digest, "--id", "op1-x", "--root-version", "1",
+	}, now, &stdout, &stderr); status != exitSuccess {
+		t.Fatalf("a release without its provenance: %d %s", status, stderr.String())
+	}
+	later := "sha256:" + strings.Repeat("f", 64)
+	for _, refused := range [][]string{
+		{"--commit", "c0ffee"}, {"--build", "http://ci.example/runs/1"}, {"--sbom", "sha256:5"},
+	} {
+		arguments := append([]string{"--record", path, "--version", "v0.3.2", "--digest", later}, refused...)
+		if status := run(arguments, now, &stdout, &stderr); status != exitFailure {
+			t.Errorf("%v: status %d; want refused", refused, status)
+		}
+	}
+	if status := run([]string{
+		"--record", path, "--version", "v0.3.2", "--digest", later, "--commit", commit,
+		"--build", "https://ci.example/runs/2", "--sbom", sbom,
+	}, now, &stdout, &stderr); status != exitSuccess {
+		t.Fatalf("a release with its provenance: %d %s", status, stderr.String())
+	}
+	record, err := release.Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := release.Provenance{Commit: commit, Build: "https://ci.example/runs/2", SBOM: sbom}
+	if record.Sequence != 2 || record.Provenance["v0.3.2"] != want || !record.Provenance["v0.3.1"].IsEmpty() {
+		t.Errorf("the record is %+v; want v0.3.2's provenance %+v, sequence 2, v0.3.1 none", record, want)
+	}
+}

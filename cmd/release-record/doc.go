@@ -8,6 +8,8 @@
 //	  [--needs discovery-core=2]... [--needs-of-source]   (what the release needs of the discovery,
 //	  D586 §4; --needs-of-source, which the workflow passes, is the protocol major the source speaks)
 //	  [--id op1-… --root-version <n>]   (for a record made new, or after a rotation)
+//	  [--commit <40 hex>] [--build https://…] [--sbom sha256:…]   (where the release came from, D810 §2:
+//	  its source commit, the run that built it, and release-sbom's hash of its SBOM)
 //
 // and says how to sign it with an everyday key of the publisher root: `ssh-keygen -Y sign -n
 // orpheum-release-v1`, then `go run ./cmd/discovery-sign check --kind release`, which publishes it. It
@@ -28,10 +30,13 @@
 //   - With --needs-of-source a release needs a discovery that answers the protocol major its source
 //     speaks, so no person writes the number at a release (principles §17).
 //     TestRun_WritesTheProtocolMajorItsSourceSpeaksAsTheReleasesNeed.
+//   - Where a release came from, its --commit, --build and --sbom, is written with it, each optional;
+//     one given that is not well formed writes nothing and exits non-zero (D810 §2).
+//     TestRun_WritesWhereAReleaseCameFrom.
 //
 // # Read before changing
 //
-//   - docs/contributors/design/plans/security-updates.md; D393 §2.
+//   - docs/contributors/design/plans/security-updates.md; D393 §2; D810.
 //
 // # Where to change
 //
