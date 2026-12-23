@@ -38,6 +38,17 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-23: make check-browser
+
+- **Runs:** 22 in the day to 01:10 UTC, median 0 s (most found nothing to run), 5 failed; 1, 171 s,
+  again on a tree that had failed. The slowest, 377 s (2026-12-22 12:15), failed in the end-to-end
+  tier: the vitest browser tests took 203 s, and test-e2e-reached 174 s.
+- **Needed, or tossed?** The same widening as make check's entry above: test-e2e-reached ran every
+  spec because `web/apps/cast-receiver/src/device.ts` is in no chunk the browser map knows. The
+  failures that day include the cast spec's stale locators, a real red fixed since ("test(e2e): the
+  cast spec finds the castee's controls and the remote's film where D787 draws them"). No new
+  proposal; make check's (the browser map learns the receiver's chunks) covers it.
+
 ### 2026-12-23: make check-turn
 
 - **Runs:** 26 in the day to 01:05 UTC, median 103 s, 4 failed; 1, 99 s, on a tree an earlier run had
