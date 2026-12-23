@@ -6,7 +6,7 @@ import { useCallback, useEffect } from "react";
 // holds its time while one is, and the dialog a menu opened ended as full screen changes.
 
 /**
- * The menu open now, if one is: 🔊, Subtitles, Sound track, ⁝, or the dialog one opened (Find subtitles,
+ * The menu open now, if one is: 🔊, Subtitles, Sound track, ⚙, or the dialog one opened (Find subtitles,
  * For testers, Report a problem).
  */
 export type OpenMenu =

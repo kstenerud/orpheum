@@ -211,9 +211,9 @@ function TrackMenus(props: {
   readonly shown: readonly Control[];
   readonly toldOf: (menu: OpenMenu) => (isNowOpen: boolean) => void;
   readonly onFind: (() => void) | undefined;
-  /** Opens ⁝'s Report a problem, where the page plays a film of its own (D524 §2). */
+  /** Opens ⚙'s Report a problem, where the page plays a film of its own (D524 §2). */
   readonly onReport: (() => void) | undefined;
-  /** Opens ⁝'s For testers, where the player gives the panel (ForTestersContext). */
+  /** Opens ⚙'s For testers, where the player gives the panel (ForTestersContext). */
   readonly onTesters: (() => void) | undefined;
   /** Opens ⚙'s Data saver. */
   readonly onDataSaver: () => void;
@@ -388,8 +388,8 @@ function PlayerDebugToolsOf(props: { readonly ways: PlayerMenusWays }): JSX.Elem
 }
 
 /**
- * ⁝'s For testers: the player's notes and tools for testing (for-testers.tsx), in a dialog of its
- * own, as Find subtitles is, so ⁝ stays short and they read at full width.
+ * ⚙'s For testers: the player's notes and tools for testing (for-testers.tsx), in a dialog of its
+ * own, as Find subtitles is, so ⚙ stays short and they read at full width.
  */
 function ForTestersDialog(props: { readonly onClose: () => void }): JSX.Element {
   const { t } = useTranslation();

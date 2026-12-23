@@ -109,7 +109,7 @@ export interface TooSlowReads {
 
 /**
  * Reads the player's state for a report of the film in videoRef (playbackNow), converted where it
- * plays on its ladder, as ⁝'s Report a problem reads it; undefined where its file is not known.
+ * plays on its ladder, as ⚙'s Report a problem reads it; undefined where its file is not known.
  */
 function useReportedOf(
   videoRef: RefObject<HTMLVideoElement | null>,

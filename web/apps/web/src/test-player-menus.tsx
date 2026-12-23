@@ -198,7 +198,7 @@ export function videoOnTheLadder(
 }
 
 /**
- * ⁝ over a film on the core's default rungs, over services (by default a test's own), under the
+ * ⚙ over a film on the core's default rungs, over services (by default a test's own), under the
  * input layer: a test of it takes a TV's keys.
  */
 export async function drawnOnTheLadder(

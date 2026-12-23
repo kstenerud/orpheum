@@ -210,7 +210,7 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
     const reached = await reachedFrom(scrub ?? video, press);
     const overlay = document.querySelector(".player-overlay");
     const controls = focusTargetsIn(overlay ?? document.body);
-    // This film's: ‹ Film 3, the scrub bar, ⏪ ▶ ⏩, the subtitle and audio menus, ⁝ and ⤢.
+    // This film's: ‹ Film 3, the scrub bar, ⏪ ▶ ⏩, the Audio & subtitles menu, ⚙ and ⤢.
     expect(controls.map((control) => control.getAttribute("aria-label"))).toEqual(
       expect.arrayContaining(["Back 10 s", "Play", "Forward 10 s", "Full screen"]),
     );

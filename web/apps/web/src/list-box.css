@@ -30,7 +30,7 @@
 }
 
 /* An entry set in as a choice's text is (ListEntry's isInsetAsChoices): a stepper's text in line
-   with the choices' (⁝'s). */
+   with the choices' (⚙'s). */
 .list-box__entry--inset {
   padding-inline: var(--space-3);
 }
@@ -42,7 +42,7 @@
   margin: 0;
 }
 
-/* A note that is one line, setting the list's width (ListNote's isOneLine): ⁝'s How it plays. */
+/* A note that is one line, setting the list's width (ListNote's isOneLine): How it plays, once the settings menu's. */
 .list-box__note--one-line {
   contain: none;
   white-space: nowrap;

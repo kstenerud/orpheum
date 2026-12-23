@@ -114,7 +114,7 @@ export function GuestsCastPage(
  * play, pause and seeks sent through it (useRemoteSource) where the guest's rights give them, none
  * drawn where not (R24), the length the group's; its film's level
  * and its choices the guest's device's, as it says them in the session (ownCasteePlaybackIn). A range
- * chosen is kept first, and sent only once kept (useKeptFirst). ⁝'s Report a problem is a signed-in
+ * chosen is kept first, and sent only once kept (useKeptFirst). ⚙'s Report a problem is a signed-in
  * guest's alone: a guest by link is refused the person's routes (D469 §4).
  */
 function useGuestsCastTarget(cast: GuestsCast): {

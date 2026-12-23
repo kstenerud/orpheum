@@ -77,7 +77,7 @@ export function useFileSoundOffset(file: FileOffsetOf | undefined): FileOffsetNo
  * player counts Web Audio's own latency. A Watch Together viewer with no device of its own still
  * sets it, kept by the tab alone (the owner, 2026-11-06: "Put a control in watch together"). It is
  * typed, or stepped by − and +, in a stepper (SoundOffsetInput), its label "Sound on this device"
- * leading it. As an entry of ⁝'s list (isInAList, player-menus.tsx), it is a row of the list, not a
+ * leading it. As an entry of a menu's list (isInAList), it is a row of the list, not a
  * button that opens a pop-up (the owner, 2026-11-22).
  */
 export function SoundOffsetControl(props: {

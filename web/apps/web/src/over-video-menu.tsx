@@ -82,7 +82,7 @@ export function SoundMenuOf(props: {
   );
 }
 
-/** ⁝ Settings over its places: the player's (MoreMenu), or the receiver's. */
+/** ⚙ Settings over its places: the player's (MoreMenu), or the receiver's. */
 export function MoreMenuOf(props: {
   readonly onOpenChange: (isOpen: boolean) => void;
   readonly children: ReactNode;

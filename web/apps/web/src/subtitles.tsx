@@ -139,10 +139,10 @@ export const longestSubtitleOffsetMs = 600_000;
 const inSeconds = { scale: 1000, fractionDigits: 1 } as const;
 
 /**
- * The subtitles' timing, a stepper (stepper.tsx; D538 §9), under the film and in ⁝ alike: − earlier
+ * The subtitles' timing, a stepper (stepper.tsx; D538 §9), under the film and in the Audio & subtitles menu alike: − earlier
  * and + later by a tenth of a second, or typed in seconds, "+0.5" above zero, its caption saying
  * which way they show. A row of the stepper, not three buttons, so a remote's Left and Right move
- * along it and reach Later (the plan's "A video's own sound offset": in ⁝ a remote could not).
+ * along it and reach Later (the plan's "A video's own sound offset": in a menu of three buttons a remote could not).
  */
 export function OffsetControl(props: {
   readonly offsetMs: number;

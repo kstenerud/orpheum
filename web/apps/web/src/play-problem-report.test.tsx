@@ -119,7 +119,7 @@ describe("a problem reported from the Play page's ⁝", () => {
   });
 });
 
-// A report made from elsewhere on the page, its ⁝ or the problem button, names the playback the
+// A report made from elsewhere on the page, its ⚙ or the problem button, names the playback the
 // page plays (D524, the owner, 2026-12-01).
 describe("the Play page's playback", () => {
   it("is noted as the one playing here while the page is shown, and no longer after", async () => {

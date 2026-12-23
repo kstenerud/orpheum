@@ -118,7 +118,7 @@ describe("Report a problem from the cast's remote (D524 §2)", () => {
     return sockets;
   }
 
-  /** Opens ⁝ and chooses Report a problem. */
+  /** Opens ⚙ and chooses Report a problem. */
   async function chooseReport(): Promise<void> {
     const settings = [...mounted!.container.querySelectorAll("[aria-haspopup]")].find(
       (button) => button.getAttribute("aria-label") === "Settings",

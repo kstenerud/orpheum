@@ -24,7 +24,7 @@ export interface SwitchProps {
  * colour, so its state is never carried by colour alone. It is one `<button role="switch">`, a
  * single focus stop that a click, a tap, Space, Enter and a remote's OK all toggle; Left and Right
  * are its container's, as on any row. A setting and no choice, it never closes a pop-up holding it
- * (keepsOpenAttribute), so ⁝ stays open for the next. A choice a form's Save confirms is a Checkbox
+ * (keepsOpenAttribute), so ⚙ stays open for the next. A choice a form's Save confirms is a Checkbox
  * (checkbox.tsx) instead.
  */
 export function Switch(props: SwitchProps): JSX.Element {

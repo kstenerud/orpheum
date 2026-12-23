@@ -46,7 +46,7 @@ async function drawn(tracks: PlayerTracks, told: boolean[] = []): Promise<Mounte
   return mounted;
 }
 
-/** ⁝ over a film on the core's default rungs, the drawing this file's afterEach unmounts. */
+/** ⚙ over a film on the core's default rungs, the drawing this file's afterEach unmounts. */
 async function drawnLadder(services = testServices()): Promise<Mounted> {
   mounted = await drawnOnTheLadder(services);
   return mounted;

@@ -96,7 +96,7 @@ export interface CasteeChoices {
   readonly playback: PlaybackReport | undefined;
   /** The session's connection its choices are sent over; undefined while there is none. */
   readonly connection: (CarriesSoundChoices & CarriesPictureChoices) | undefined;
-  /** The film and session ⁝'s Report a problem takes the castee's playback from (D524 §2). */
+  /** The film and session ⚙'s Report a problem takes the castee's playback from (D524 §2). */
   readonly report: RemoteReport | undefined;
 }
 

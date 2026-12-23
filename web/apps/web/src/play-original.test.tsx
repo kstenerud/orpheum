@@ -291,7 +291,7 @@ function inTheDrawer(text: string): Element | undefined {
   );
 }
 
-/** The player's ⁝ (player-menus.tsx). */
+/** The player's ⚙ (player-menus.tsx). */
 function moreButton(on: Mounted): Element | null {
   return on.container.querySelector('[aria-haspopup][aria-label="Settings"]');
 }
@@ -306,7 +306,7 @@ function menuOpen(on: Mounted): Element {
 }
 
 // Item 9 of ui-audit-2026-11-04.md: the notes under the film, hidden once it fills the window
-// (D418 §1), are ⁝'s For testers, still kept as it plays, nothing removed for testers.
+// (D418 §1), are ⚙'s For testers, still kept as it plays, nothing removed for testers.
 describe("the player's For testers", () => {
   const quality = "Starting at 480p";
 

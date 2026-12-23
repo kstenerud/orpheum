@@ -12,7 +12,7 @@ import { rateText } from "./rate-text.ts";
 
 /**
  * How it plays (D444, amending D440 §5), the player's line in the Debug drawer (R70, R72: no codec or
- * Mb/s for a viewer), once ⁝'s last line (the menu spec of D538: "▶ Converted 12.1 Mb/s · 📶 69.2 Mb/s"): a play mark, then the file as it is, "Original", or
+ * Mb/s for a viewer), once ⚙'s last line (the menu spec of D538: "▶ Converted 12.1 Mb/s · 📶 69.2 Mb/s"): a play mark, then the file as it is, "Original", or
  * "Converted", with the quality it plays; a signal's bars, then the link it chose it on. Read-only,
  * one line that informs; the marks are the design's icons at the text's size, said to a
  * screen reader as "Playing" and "Connection". The owner: "The controller side should get information

@@ -65,7 +65,7 @@ describe("a phone held upright, whose player's controls lie under the picture (D
     vi.unstubAllGlobals();
   });
 
-  // The test phone, 2026-12-11: ⁝'s Report a problem focused its words, Chrome's keyboard came up and
+  // The test phone, 2026-12-11: ⚙'s Report a problem focused its words, Chrome's keyboard came up and
   // shrank the window (D566) to 392×383, wider than tall; the controls moved over the picture, the
   // menus were drawn again there, and the dialog they had opened went with them, 160 ms after it
   // opened.

@@ -8,7 +8,7 @@ import { Icon } from "./icon.tsx";
 
 /*
  * The player's icons (D369 §1), each drawn by Icon in the colour of where it is, for an IconButton:
- * in place of the text characters ▶, ❚❚, ⤢, ⤡, ×, ⏮, ⏭, 💬, 🎧, ⁝ and ‹, which a television's font
+ * in place of the text characters ▶, ❚❚, ⤢, ⤡, ×, ⏮, ⏭, 💬, 🔊, ⚙ and ‹, which a television's font
  * may lack (D407).
  */
 

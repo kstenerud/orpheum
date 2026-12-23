@@ -351,7 +351,7 @@ export const playerControlsAttribute = "data-player-controls";
  * Whether a key of the player's own (playersKeyOf) is the player's while focus is where it is: on the
  * film's picture (the video, whose browser controls, in its shadow, are focus on it, or a castee's
  * stage), on nothing, or on one of the player's own controls for it; never in a text field, nor in a
- * menu the overlay opened (⁝'s switches, D407 §8), nor on anything outside the player.
+ * menu the overlay opened (⚙'s switches, D407 §8), nor on anything outside the player.
  */
 function isKeyThePlayers(picture: HTMLElement): boolean {
   const focused = document.activeElement;

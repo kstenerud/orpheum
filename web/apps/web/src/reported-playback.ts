@@ -4,14 +4,14 @@ import { playerHistoryOf } from "@orpheum/player";
 import type { components } from "@orpheum/sdk/gen/api";
 import type { PlaybackReport } from "@orpheum/sdk/together";
 
-// The player's state as a problem report carries it (D524 §2), read from the video as ⁝'s Report a
+// The player's state as a problem report carries it (D524 §2), read from the video as ⚙'s Report a
 // problem opens (problem-report.tsx draws the report).
 
-/** The player's state as a report from ⁝ carries it (D524 §2). */
+/** The player's state as a report from ⚙ carries it (D524 §2). */
 export type ReportedPlayback = components["schemas"]["ProblemReportPlaybackBody"];
 
 /**
- * The player's state for a report from ⁝ (D524 §2): its file and its playback (by the number the
+ * The player's state for a report from ⚙ (D524 §2): its file and its playback (by the number the
  * core's log lines name it by, when the page holds it), where the film stands, how it plays (its own
  * file as it is, or converted, at what rate over what link), whether it plays, is paused or waits
  * for data, and the player's last ten minutes, where it played in chunks (D761 §2).

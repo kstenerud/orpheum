@@ -9,7 +9,7 @@ import { useKeepsThePanelAtHome, useShowsThePanelHere } from "./for-testers-pane
  * The player's For testers panel (item 9 of ui-audit-2026-11-04.md; D418 §1): the notes and tools a
  * tester reads, which sat under the film until the film filled the window and hid them. They are
  * kept here, drawn and running while the film plays, in the page but hidden (ForTestersHome), and
- * shown when ⁝'s For testers opens its dialog (player-menus.tsx). Undefined outside a player that
+ * shown when ⚙'s For testers opens its dialog (player-menus.tsx). Undefined outside a player that
  * gives one, or drawn with no document, where they show in place.
  */
 export const ForTestersContext: Context<HTMLElement | undefined> = createContext<

@@ -75,7 +75,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
   });
 
   // D407 §8: the timing's parts beside what they move, its label in line with the choices' text. The
-  // timing is the Subtitles menu's, no longer ⁝'s (the owner, 2026-11-23).
+  // timing is the Subtitles menu's, no longer the settings menu's (the owner, 2026-11-23).
   it("sets the Subtitles menu's timing in one row, its label in line with the choices' text", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
@@ -112,7 +112,7 @@ describe("the overlay's pop-ups, laid out by a real browser", () => {
     expect((field as HTMLInputElement).value).toBe("0.0");
   });
 
-  // The plan's "A video's own sound offset": ⁝'s Later was out of a remote's reach, three buttons
+  // The plan's "A video's own sound offset": ⚙'s Later was out of a remote's reach, three buttons
   // with no row; a stepper's row takes Left and Right along it (D538 §9). The timing is the
   // Subtitles menu's now (the owner, 2026-11-23).
   it("reaches the Subtitles menu's timing's Later by a remote's Right, and steps it by OK, at 360, 1280 and 1920 wide", async () => {
@@ -587,7 +587,7 @@ function LiveSubtitleOffset(): JSX.Element {
   );
 }
 
-/** The page's ways for ⁝: a file, no sound timing kept. */
+/** The page's ways for ⚙: a file, no sound timing kept. */
 const ways: PlayerMenusWays = { fileId: 3, soundOffsetMs: 0, onSubtitleFetched: () => undefined };
 
 /** An English subtitle track, its stream streamId. */

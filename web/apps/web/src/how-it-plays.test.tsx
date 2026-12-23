@@ -53,7 +53,7 @@ it("says how the film plays here from the local player's own playback: its deliv
 
 // The menu spec of D538, "▶ Converted 12.1 Mb/s · 📶 69.2 Mb/s", and the owner, 2026-11-23: "the
 // text about how it's playing was supposed to use shortened text and icons".
-// Once ⁝'s last row, it is a line of the Debug drawer of its own now (R72), no list's row.
+// Once ⚙'s last row, it is a line of the Debug drawer of its own now (R72), no list's row.
 it("marks each fact by its icon, its word said to a screen reader alone, in a line of its own", async () => {
   mounted = await mount(
     <HowItPlays playback={{ delivery: "direct", qualityKbps: 4200, linkKbps: 18_000 }} />,

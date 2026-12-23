@@ -189,7 +189,7 @@ test(
       // The remote has joined its session again, which says how the receiver plays: "On: ‹device›"
       // comes first, from the live connection, and a cast ended as the remote said hello was
       // only "over" to it, the server knowing the session no more (check-pr, 2026-10-29).
-      // The remote's ⁝ is drawn once the receiver has said how it plays, its Report a problem
+      // The remote's ⚙ is drawn once the receiver has said how it plays, its Report a problem
       // taking that playback (D524 §2); How it plays itself is no longer shown there (R44).
       await (await shownOverTheCastee(sender, "Settings")).click();
       await expect(sender.getByRole("button", { name: "Report a problem" })).toBeVisible({

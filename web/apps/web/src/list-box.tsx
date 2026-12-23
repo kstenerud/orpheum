@@ -164,7 +164,7 @@ function ListOptionControl(props: ListOptionTold & ListOptionDoes): JSX.Element 
  * a stepper, a switch, a line of text. Where isKeptOpen, pressing its buttons keeps the pop-up open,
  * for the next press, as a stepper's do (popover-closing.ts's keepsOpenAttribute). Where isInsetAsChoices,
  * what it holds is set in from the list's sides as a choice's text is, so a stepper's text lines up
- * with the choices' (⁝'s, player-menus.tsx). It takes no class from its user: a look a list needs
+ * with the choices' (⚙'s, player-menus.tsx). It takes no class from its user: a look a list needs
  * is a variant of its own (the 2026-10-05 architecture research's R5).
  */
 export function ListEntry(props: {
@@ -194,7 +194,7 @@ export function ListEntry(props: {
  */
 export function ListNote(props: {
   /**
-   * Whether it is one line that sets the list's width rather than wrapping to it: ⁝'s How it plays
+   * Whether it is one line that sets the list's width rather than wrapping to it: How it plays, once the settings menu's
    * (the owner, 2026-11-23: "The gear menu should be wider so that the status text will fit in 1
    * line").
    */

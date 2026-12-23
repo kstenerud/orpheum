@@ -201,7 +201,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     await session.say(shows({ canPlayOriginal: false }));
     expect(buttonWithText(document.body, "Play the original file")).toBeUndefined();
     await session.say(shows({ canPlayOriginal: true }));
-    // In the drawer, as the player's, never ⁝ (R72).
+    // In the drawer, as the player's, never ⚙ (R72).
     const settings = [...mounted!.container.querySelectorAll("[aria-haspopup]")].find(
       (button) => button.getAttribute("aria-label") === "Settings",
     );

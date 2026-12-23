@@ -122,7 +122,7 @@ describe("the overlay's menus (D407 §8)", () => {
     expect(shown.join(" ")).not.toContain("Level");
   });
 
-  // The owner, 2026-11-23: the subtitles' timing moved from ⁝ to Subtitles.
+  // The owner, 2026-11-23: the subtitles' timing moved from ⚙ to Subtitles.
   it("holds the rest under ⚙: For testers, then Report a problem last, no Start over nor any sound or subtitle setting (D754 §7)", async () => {
     mounted = await mount(
       withServices(

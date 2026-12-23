@@ -243,7 +243,7 @@ function PlayerView(
 
 /**
  * The player and its notes, with the player's For testers (for-testers.tsx): the notes and tools for
- * testing, which the film filling the window hides (D418 §1), kept in ⁝'s For testers. A cast's
+ * testing, which the film filling the window hides (D418 §1), kept in ⚙'s For testers. A cast's
  * receiver has none, its notes in place; nor the film's scrub-bar pictures (scrub-pictures.tsx),
  * which the player's timeline shows where the film plays here.
  */
@@ -436,7 +436,7 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
 
 /**
  * Gives the overlay's menus the page's ways (menusWaysOf), around children, with how the film plays
- * here for ⁝'s How it plays (D444): converted on its ladder, else its file as it is (deliveryOf); and
+ * here for the Debug drawer's How it plays (D444, R72): converted on its ladder, else its file as it is (deliveryOf); and
  * the rung the original waits at (waitsAtHeight), or that it moved up to it (isOnTheOriginal; D501 §3).
  */
 function MenusOfPage(props: {
@@ -507,7 +507,7 @@ function PlayUnder(props: PlayProps & FilmParts): JSX.Element {
 /**
  * What is heard of the film on its ladder: its lowest quality's word that it cannot keep up, which
  * goes to a host's session (D247 §8), and a cast's remote's choice of the original, carried out here
- * (D440 §5). Nothing is drawn: the original's offer is ⁝'s Quality's (player-menus.tsx).
+ * (D440 §5). Nothing is drawn: the original's offer is the Debug drawer's (debug-tools.tsx; R72).
  */
 function LadderHeard(
   props: PlayProps &

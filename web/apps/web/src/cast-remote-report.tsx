@@ -12,7 +12,7 @@ import { monotonicMs } from "./use-together.ts";
 import type { RemoteReport } from "./playback-target.ts";
 
 /**
- * The receiver's state for a report from the remote's ⁝ (D524 §2), the player's own report taken
+ * The receiver's state for a report from the remote's ⚙ (D524 §2), the player's own report taken
  * from the receiver as the cast's session says it: the film's file, where the group stands now,
  * how the receiver plays (its playback) and whether the group plays or is paused.
  */
@@ -35,7 +35,7 @@ export function receiverReportedNow(
 }
 
 /**
- * ⁝'s Report a problem on the cast's remote, as the player's (D524 §2): its entry for the menu, and
+ * ⚙'s Report a problem on the cast's remote, as the player's (D524 §2): its entry for the menu, and
  * the dialog, drawn outside the menu, which closes as the entry is chosen. The report carries the
  * receiver's playback in the player's place, taken as the entry is chosen.
  */

@@ -64,7 +64,7 @@ export function noOverlay(): void {
 export function RemoteMenus(props: {
   readonly playback: PlaybackReport | undefined;
   readonly connection: ReceiverChoices | undefined;
-  /** The film and session ⁝'s Report a problem takes the receiver's playback from (D524 §2). */
+  /** The film and session ⚙'s Report a problem takes the receiver's playback from (D524 §2). */
   readonly report?: RemoteReport | undefined;
   /** The castee's film level as this page sets it, which 🔊's volume sets beside the voices'. */
   readonly sound?: PlayerSound | undefined;
@@ -180,7 +180,7 @@ function useReceiverAudioChoices(
 function ReceiverMore(props: {
   readonly playback: PlaybackReport | undefined;
   readonly connection: ReceiverChoices | undefined;
-  /** ⁝'s Report a problem, in the menu where the receiver has said how it plays. */
+  /** ⚙'s Report a problem, in the menu where the receiver has said how it plays. */
   readonly report: JSX.Element | null;
 }): JSX.Element | null {
   const { playback, connection, report } = props;

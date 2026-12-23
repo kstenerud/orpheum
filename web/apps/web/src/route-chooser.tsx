@@ -55,7 +55,7 @@ interface ChooserTold {
    * 2026-10-30: "put the whole sort thing behind an icon"), its choice seen in the list it opens.
    */
   readonly openerIcon?: ReactNode;
-  /** Whether its icon is drawn over a film, as the player's overlay's 💬 and 🎧 are (D407 §8). */
+  /** Whether its icon is drawn over a film, as the player's overlay's 💬 and 🔊 are (D407 §8). */
   readonly isOverVideo?: boolean;
   /** Told each time its list opens or closes (DropDown's onOpenChange). */
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
