@@ -70,6 +70,13 @@ leaves none and does not spend the day's mark.
 - **Needed, or tossed?** No verdict was seen thrown away. `check-generated-sql` was kept by its pass,
   and `web-test` ran only what the changes reached. No proposal; spot's keep-by-tree (above) would
   cover the one repeat.
+- **Later that day:** the first run after the sandbox was remade, 19:53 UTC, took 258 s and passed.
+  Every step ran cold (`web-lint` 250 s, `web-test` 148 s with every test "no record of a pass",
+  `go-test` 130 s, `web-typecheck` 125 s), on a tree that differed from the last one gated only by a
+  docs commit and the owner's `deploy/bootstrap/` files. The remake threw these verdicts away, not a
+  step. **For the owner:** should a remade sandbox carry the last pass's record and the caches over?
+  `yoloai reset` is the owner's tool, outside the gates. It would save one full run, about 4 minutes,
+  per remake.
 
 ### 2026-12-23: make check-pr
 
