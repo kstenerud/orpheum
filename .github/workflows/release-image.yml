@@ -141,8 +141,10 @@ jobs:
           case "$digest" in sha256:*) ;; *) echo "no digest for $image:$TAG" >&2; exit 1 ;; esac
           echo "DIGEST=$digest" >> "$GITHUB_ENV"
       # The release's SBOM, CycloneDX (D810 §1): the Go modules built into the amd64 image's binary
-      # (arm64's are the same modules, built for the other machine) and the web client's npm packages
-      # from its lock file. It is written the same for the same inputs; its hash goes into the record.
+      # (arm64's are the same modules, built for the other machine), the web client's npm packages
+      # from its lock file, and the amd64 image's Debian packages from its dpkg status file (D812 §6;
+      # arm64's lack only the VA drivers). It is written the same for the same inputs; its hash goes
+      # into the record.
       - name: Write the release's SBOM
         id: sbom
         env:
@@ -153,12 +155,14 @@ jobs:
           image="ghcr.io/${REPOSITORY,,}"
           container="$(docker create --platform linux/amd64 "$image@$DIGEST")"
           docker cp "$container:/usr/local/bin/orpheum" "$RUNNER_TEMP/orpheum"
+          docker cp "$container:/var/lib/dpkg/status" "$RUNNER_TEMP/dpkg-status"
           docker rm "$container" > /dev/null
           # The last pull from the registry is done: its login, which can push the image, is not left on
           # disk while the Go tools this and the next step fetch and run.
           docker logout ghcr.io
           hash="$(GOTOOLCHAIN=auto go run ./cmd/release-sbom --binary "$RUNNER_TEMP/orpheum" \
-            --lock web/package-lock.json --version "$TAG" --out sbom.cdx.json)"
+            --lock web/package-lock.json --dpkg "$RUNNER_TEMP/dpkg-status" --version "$TAG" \
+            --out sbom.cdx.json)"
           case "$hash" in sha256:*) ;; *) echo "release-sbom said no hash: $hash" >&2; exit 1 ;; esac
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           # Compressed, as a job's outputs are bounded (1 MB for them all); release-files attaches it. One

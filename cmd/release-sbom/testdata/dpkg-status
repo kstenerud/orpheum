@@ -1,0 +1,24 @@
+Package: libva-drm2
+Status: install ok installed
+Priority: optional
+Architecture: amd64
+Multi-Arch: same
+Source: libva
+Version: 2.17.0-1
+Description: Video Acceleration (VA) API for Linux -- DRM runtime
+ A continuation line: Package: not-a-package
+
+Package: removed-kept
+Status: deinstall ok config-files
+Architecture: amd64
+Version: 1.0-1
+
+Package: tzdata
+Status: install ok installed
+Architecture: all
+Version: 2025b-0+deb12u1
+
+Package: libc6
+Status: install ok installed
+Architecture: amd64
+Version: 2:2.36-9+deb12u10

@@ -43004,7 +43004,10 @@ to: *"ok, go with your recommendations"*.
    the signed format's 64 KiB however many releases come. A core keeps every digest it has seen, so
    a release dropped is not equivocation; a version older than every release named is told the
    oldest's pending fix.
-6. **The SBOM says what it leaves out** (amends D810 §1): the image's Debian packages, FFmpeg and
-   the GPU drivers it installs are not in its Go modules and npm packages, and the SBOM's metadata
-   says so. The Debian packages are to be added, read from the image's `/var/lib/dpkg/status` and
-   listed as `pkg:deb/debian/<name>@<version>?arch=<arch>`.
+6. **The SBOM lists the image's Debian packages and says what it leaves out** (amends D810 §1).
+   The Debian packages, the GPU's VA drivers among them, are read from the amd64 image's
+   `/var/lib/dpkg/status` (release-sbom's `--dpkg`) and listed as
+   `pkg:deb/debian/<name>@<version>?arch=<arch>`. The metadata's `orpheum:sbom:not-listed`
+   properties name the rest: FFmpeg, a portable build `scripts/fetch_ffmpeg.py` pins by its SHA-256
+   and no package, with the libraries built into it; the host's kernel and GPU drivers, which the
+   image does not hold; and the Debian packages, when no status file is given.

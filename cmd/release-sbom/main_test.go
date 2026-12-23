@@ -212,6 +212,8 @@ func TestRun_RefusesWhatItCannotRead(t *testing.T) {
 		{[]string{"--binary", thisBinary(t), "--lock", fixtureLock, "--serial", "1234"}, exitUsage},
 		{[]string{"--binary", thisBinary(t), "--lock", fixtureLock, "--timestamp", "yesterday"}, exitUsage},
 		{[]string{"--binary", thisBinary(t), "--lock", fixtureLock, "--version", ""}, exitUsage},
+		{[]string{"--binary", thisBinary(t), "--lock", fixtureLock, "--dpkg", fixtureLock}, exitFailure},
+		{[]string{"--binary", thisBinary(t), "--lock", fixtureLock, "--dpkg", oldLock + ".absent"}, exitFailure},
 	} {
 		out := filepath.Join(directory, "sbom.cdx.json")
 		var stdout, stderr bytes.Buffer
@@ -221,6 +223,65 @@ func TestRun_RefusesWhatItCannotRead(t *testing.T) {
 		}
 		if _, err := os.Stat(out); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%v: wrote the SBOM; want nothing written", each.arguments)
+		}
+	}
+}
+
+const fixtureStatus = "testdata/dpkg-status"
+
+// Every package the status file says is installed is a component, its purl naming Debian and its
+// architecture, an epoch's colon and a plus encoded; one removed with its configuration kept and a
+// description's continuation line are none.
+func TestDebComponents_AreEveryPackageTheStatusFileSaysIsInstalled(t *testing.T) {
+	t.Parallel()
+	contents, err := os.ReadFile(fixtureStatus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := debComponents(contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []component{
+		library("libva-drm2", "2.17.0-1", "pkg:deb/debian/libva-drm2@2.17.0-1?arch=amd64"),
+		library("tzdata", "2025b-0+deb12u1", "pkg:deb/debian/tzdata@2025b-0%2Bdeb12u1?arch=all"),
+		library("libc6", "2:2.36-9+deb12u10", "pkg:deb/debian/libc6@2%3A2.36-9%2Bdeb12u10?arch=amd64"),
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("debComponents = %+v; want %+v", got, want)
+	}
+	if _, err := debComponents([]byte("Package: cut\nStatus: install ok installed\n")); !errors.Is(err,
+		ErrNotAStatusFile) {
+		t.Errorf("an installed package with no version: %v; want ErrNotAStatusFile", err)
+	}
+	if _, err := debComponents([]byte(`{"lockfileVersion": 3}`)); !errors.Is(err, ErrNotAStatusFile) {
+		t.Errorf("a file naming no installed package: %v; want ErrNotAStatusFile", err)
+	}
+}
+
+// The SBOM's metadata names what of the image its components leave out: FFmpeg and the host's
+// drivers always, and the Debian packages only when no status file is given, which lists them.
+func TestRun_SaysWhatOfTheImageItDoesNotList(t *testing.T) {
+	t.Parallel()
+	inputs := []string{"--binary", thisBinary(t), "--lock", fixtureLock, "--version", "v0.4.0"}
+	for _, each := range []struct {
+		arguments  []string
+		withDebian bool
+	}{{inputs, false}, {append(slices.Clone(inputs), "--dpkg", fixtureStatus), true}} {
+		contents, _ := written(t, each.arguments...)
+		document := readDocument(t, contents)
+		var parts []string
+		for _, described := range document.Metadata.Properties {
+			if described.Name == notListedProperty {
+				parts = append(parts, described.Value)
+			}
+		}
+		saysDebian := slices.Contains(parts, "the image's Debian packages")
+		listsDebian := slices.Contains(purlsOf(document), "pkg:deb/debian/tzdata@2025b-0%2Bdeb12u1?arch=all")
+		if len(parts) < 2 || !strings.HasPrefix(parts[0], "FFmpeg") || saysDebian == each.withDebian ||
+			listsDebian != each.withDebian {
+			t.Errorf("%v: not listed %q, Debian listed %v; want FFmpeg and the host's drivers said, and the Debian "+
+				"packages listed (%v) or said not listed", each.arguments, parts, listsDebian, each.withDebian)
 		}
 	}
 }

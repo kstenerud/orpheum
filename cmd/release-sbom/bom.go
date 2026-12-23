@@ -24,8 +24,9 @@ type (
 		Components   []component `json:"components"`
 	}
 	metadata struct {
-		Timestamp string    `json:"timestamp,omitempty"`
-		Component component `json:"component"`
+		Timestamp  string     `json:"timestamp,omitempty"`
+		Component  component  `json:"component"`
+		Properties []property `json:"properties,omitempty"`
 	}
 	component struct {
 		Type string `json:"type"`
@@ -56,17 +57,46 @@ const (
 	productName = "orpheum"
 )
 
-// document is the SBOM of release tag, its binary's main module mainPath, made of components: sorted
-// by purl, dated at timestamp when one is given, numbered serial, or by the content when none is.
-func document(tag, mainPath, timestamp, serial string, components []component) ([]byte, error) {
-	slices.SortFunc(components, func(one, other component) int { return strings.Compare(one.PURL, other.PURL) })
-	product := component{
-		Type: "application", Name: productName, Version: tag, PURL: golangPURL(mainPath, tag),
+// notListedProperty names, in the metadata, a part of the image the components do not list, so a
+// reader of the SBOM is told what it leaves out instead of taking it for the whole image (D812 §6).
+const notListedProperty = "orpheum:sbom:not-listed"
+
+// product is the release an SBOM is of: its tag, its binary's main module, and what of its image the
+// components do not list.
+type product struct {
+	tag, mainPath string
+	notListed     []string
+}
+
+// notListed is what of the image an SBOM's components leave out: always FFmpeg, which is no package,
+// and the host's kernel and drivers, which are no part of the image; the Debian packages too unless
+// withDebian.
+func notListed(withDebian bool) []string {
+	parts := []string{
+		"FFmpeg: the portable build scripts/fetch_ffmpeg.py pins by its SHA-256, and the libraries built into it",
+		"the host's kernel and its GPU drivers, which the image does not hold",
 	}
-	product.BOMRef = product.PURL
+	if !withDebian {
+		parts = append(parts, "the image's Debian packages")
+	}
+	return parts
+}
+
+// document is the SBOM of release, made of components: sorted by purl, dated at timestamp
+// when one is given, numbered serial, or by the content when none is.
+func document(release product, timestamp, serial string, components []component) ([]byte, error) {
+	slices.SortFunc(components, func(one, other component) int { return strings.Compare(one.PURL, other.PURL) })
+	application := component{
+		Type: "application", Name: productName, Version: release.tag, PURL: golangPURL(release.mainPath, release.tag),
+	}
+	application.BOMRef = application.PURL
+	described := metadata{Timestamp: timestamp, Component: application}
+	for _, part := range release.notListed {
+		described.Properties = append(described.Properties, property{Name: notListedProperty, Value: part})
+	}
 	document := bom{
 		Schema: schemaURL, BOMFormat: "CycloneDX", SpecVersion: specVersion, Version: 1,
-		Metadata: metadata{Timestamp: timestamp, Component: product}, Components: components,
+		Metadata: described, Components: components,
 	}
 	if serial == "" {
 		content, err := json.Marshal(document)
