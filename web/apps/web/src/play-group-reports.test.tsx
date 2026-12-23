@@ -24,6 +24,7 @@ import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
+import { opened, places } from "./test-player-menus.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 import { SessionSheet } from "./session-sheet.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
@@ -177,6 +178,43 @@ describe("a Watch Together viewer's play, reported as a person's own is (D191 §
 
   it("is reported by a guest's by link alone too, whose membership may be a person's by another device: the server decides", async () => {
     expectReportedAsOwnPlay(await watchedAlong(<GuestsWayIn />, undefined));
+  });
+});
+
+describe("a Watch Together guest's menus, as the Play page's (D754 §6)", () => {
+  /**
+   * What the ⚙ and Audio & subtitles menus of page list (none where it has nothing to), as
+   * places(). Data saver is listed only for a film on its ladder, which the direct one here is not.
+   */
+  async function menusOf(page: JSX.Element, token: string | undefined): Promise<string> {
+    const { mounted } = await playingTheGroupsFilm(page, token);
+    const listed = async (name: string): Promise<string> => {
+      const menu = mounted.container.querySelector(`[aria-haspopup][aria-label^="${name}"]`);
+      if (menu === null) {
+        return `no ${name}`;
+      }
+      await opened(mounted, name);
+      return places(mounted).join(" | ");
+    };
+    const settings = await listed("Settings");
+    const tracks = await listed("Audio & subtitles");
+    mounted.unmount();
+    return `${settings} || ${tracks}`;
+  }
+
+  it("gives a signed-in guest Report a problem and Find subtitles", async () => {
+    const shown = await menusOf(
+      <GroupFilmPage membership={{ sessionId: 1, credential: "viewer-credential" }} />,
+      "token",
+    );
+    expect(shown).toContain("Report a problem");
+    expect(shown).toContain("Find subtitles");
+  });
+
+  it("gives a guest by link no Report a problem nor Find subtitles: each is kept as a person's", async () => {
+    const shown = await menusOf(<GuestsWayIn />, undefined);
+    expect(shown).not.toContain("Report a problem");
+    expect(shown).not.toContain("Find subtitles");
   });
 });
 

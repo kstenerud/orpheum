@@ -23,11 +23,23 @@ interface CandidateChosen {
   readonly language: string;
 }
 
+/** The file a request is about, and the headers it is asked by where given. */
+interface AskedAbout {
+  readonly fileId: number;
+  readonly headers: RequestHeaders | undefined;
+}
+
 /** Lists the subtitles that can be fetched for a file in a language. */
-async function listCandidates(api: Api, fileId: number, language: string): Promise<SubtitleOffer> {
+async function listCandidates(
+  api: Api,
+  asked: AskedAbout,
+  language: string,
+): Promise<SubtitleOffer> {
+  const { fileId, headers } = asked;
   return dataOrThrow(
     await api.GET("/files/{id}/subtitle-candidates", {
       params: { path: { id: fileId }, query: { language } },
+      ...(headers === undefined ? {} : { headers }),
     }),
   );
 }
@@ -35,18 +47,21 @@ async function listCandidates(api: Api, fileId: number, language: string): Promi
 /** Fetches a candidate, which spends one of the account's downloads and becomes the file's choice. */
 async function fetchCandidate(
   api: Api,
-  chosen: CandidateChosen & { readonly fileId: number },
+  chosen: CandidateChosen & AskedAbout,
   idempotencyKey: string,
 ): Promise<void> {
-  const { fileId } = chosen;
+  const { fileId, headers } = chosen;
   dataOrThrow(
     await api.POST("/files/{id}/subtitles", {
       params: { path: { id: fileId } },
       body: { providerFileId: chosen.providerFileId, language: chosen.language },
-      ...idempotent(idempotencyKey),
+      headers: { ...headers, ...idempotent(idempotencyKey).headers },
     }),
   );
 }
+
+/** The headers a request is asked by beside the client's own: a Watch Together guest's membership's. */
+type RequestHeaders = Readonly<Record<string, string>>;
 
 /** The search's and the fetch's one request, and the ways to ask each. */
 export interface SubtitleFinding {
@@ -58,10 +73,14 @@ export interface SubtitleFinding {
   readonly fetch: (chosen: CandidateChosen, onFetched: () => void) => void;
 }
 
-/** Finding a subtitle for the file fileId, a failure told in describeFailure's words. */
+/**
+ * Finding a subtitle for the file fileId, a failure told in describeFailure's words, asked by
+ * headers where given (a Watch Together guest's membership's, D754 §6), else by the sign-in.
+ */
 export function useSubtitleFinding(
   fileId: number,
   describeFailure: (cause: unknown) => string,
+  headers?: RequestHeaders,
 ): SubtitleFinding {
   const { api } = useServices();
   const requestState = useRequest(describeFailure);
@@ -70,12 +89,12 @@ export function useSubtitleFinding(
     requestState,
     search: (language, onListed) => {
       runRequest(async () => {
-        onListed(await listCandidates(api, fileId, language));
+        onListed(await listCandidates(api, { fileId, headers }, language));
       });
     },
     fetch: (chosen, onFetched) => {
       runRequest(async (idempotencyKey) => {
-        await fetchCandidate(api, { fileId, ...chosen }, idempotencyKey);
+        await fetchCandidate(api, { fileId, headers, ...chosen }, idempotencyKey);
         onFetched();
       });
     },

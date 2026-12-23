@@ -23,6 +23,8 @@ export function FindSubtitlesOption(props: { readonly onFind: () => void }): JSX
  */
 export function FindSubtitlesDialog(props: {
   readonly fileId: number;
+  /** The headers it asks by: a Watch Together guest's membership's; undefined, the sign-in. */
+  readonly headers?: Readonly<Record<string, string>> | undefined;
   readonly onFetched: () => void;
   readonly onClose: () => void;
 }): JSX.Element {
@@ -32,6 +34,7 @@ export function FindSubtitlesDialog(props: {
     <ModalDialog label={t("play.findSubtitles.heading")} onClose={onClose}>
       <FindSubtitles
         fileId={fileId}
+        headers={props.headers}
         isOpenAtOnce
         onFetched={() => {
           onClose();

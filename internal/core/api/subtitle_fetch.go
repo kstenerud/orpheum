@@ -77,20 +77,20 @@ func (server *Server) registerSubtitleFetch() {
 		OperationID: "getSubtitleCandidates", Method: http.MethodGet, Path: "/files/{id}/subtitle-candidates",
 		Summary:    "The subtitles OpenSubtitles can give for a file, each unverified, and the downloads left (D224)",
 		Tags:       []string{tagPlayback},
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilitySignedIn, schemeSession, schemeMembership),
 	}, server.getSubtitleCandidates)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "fetchFileSubtitle", Method: http.MethodPost, Path: "/files/{id}/subtitles",
 		Summary:    "Fetch a subtitle for a file; spends one of the account's daily downloads (D224)",
 		Tags:       []string{tagPlayback},
-		Extensions: callableBy(capabilitySignedIn),
+		Extensions: callableBy(capabilitySignedIn, schemeSession, schemeMembership),
 	}, server.fetchFileSubtitle)
 }
 
 func (server *Server) getSubtitleCandidates(
 	ctx context.Context, input *SubtitleCandidatesInput,
 ) (*SubtitleCandidatesOutput, error) {
-	dependencies, _, err := server.requireSignedInReachingFile(ctx, input.Authorization, input.FileID)
+	dependencies, _, err := server.requireSignedInOrViewingFile(ctx, input.Authorization, input.FileID)
 	if err != nil {
 		return nil, err
 	}
@@ -118,13 +118,23 @@ func (server *Server) getSubtitleCandidates(
 }
 
 func (server *Server) fetchFileSubtitle(ctx context.Context, input *FetchSubtitleInput) (*FetchSubtitleOutput, error) {
-	dependencies, principal, err := server.requireSignedInReachingFile(ctx, input.Authorization, input.FileID)
+	dependencies, reader, err := server.requireSignedInOrViewingFile(ctx, input.Authorization, input.FileID)
 	if err != nil {
 		return nil, err
 	}
-	fetched, err := dependencies.Playback.FetchSubtitle(ctx, principal.UserID, input.FileID, subtitles.FetchRequest{
-		ProviderFileID: input.Body.ProviderFileID, Language: input.Body.Language,
-	})
+	request := subtitles.FetchRequest{ProviderFileID: input.Body.ProviderFileID, Language: input.Body.Language}
+	var fetched subtitles.Fetched
+	switch {
+	case reader.UserID == 0:
+		// A fetch is kept as the person who fetched it, and a guest by link is none.
+		return nil, newError(http.StatusForbidden, CodeForbidden, "a guest by link cannot fetch a subtitle")
+	case reader.IsViewer:
+		// A guest's fetch becomes no choice of theirs: a guest keeps none (D471), and their person may
+		// not reach the host's film.
+		fetched, err = dependencies.Subtitles.Fetch(ctx, reader.UserID, input.FileID, request)
+	default:
+		fetched, err = dependencies.Playback.FetchSubtitle(ctx, reader.UserID, input.FileID, request)
+	}
 	if err != nil {
 		return nil, server.playbackError(ctx, "fetch a subtitle", err)
 	}

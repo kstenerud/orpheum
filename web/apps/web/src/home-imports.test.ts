@@ -634,9 +634,8 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // modules (together-voice.tsx, use-voice.ts, volume-range.tsx and their SDK half, 12.5 kB gzipped)
 // in a chunk of their own beside the entry, which the entry still loads first, and the two compress
 // apart worse than as one. No module and no dependency came with it. Meant: the dialog's copies go.
-// Then, 2026-12-22, the loader 135 to 136 kB: the mover of the storage keys D783 renamed
-// (renamed-keys.ts, their old and new names), run at the loader's start before the magnification is
-// read, and removed after one release (D783 §5). No dependency came with it.
+// Then, 2026-12-22, the loader 135 to 136 kB: the mover of the storage keys D783 renamed (renamed-
+// keys.ts), run first in the loader, removed after one release (D783 §5). No dependency came with it.
 // Then, 2026-12-22, a page that plays 730 to 731 kB, by under 1 kB at its edge (the page that joins a
 // session the one over): the bar keeps the film this device played (device-film.ts,
 // now-playing-device-film.ts, play-way-back.ts), the way back carries its poster and two lines
@@ -654,10 +653,9 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // (talking-face-switch.tsx, talking-face-choice.ts, D798), the first switch that page draws, so the
 // switch (switch.tsx) comes with it. No dependency came with it. Meant: each browser may hide the
 // face of who talks.
-// Then, 2026-12-22, a page that plays 734 to 735 kB, by under 1 kB at its edge (the page that joins a
-// session the one over): a guest's full-screen way back names the film as the session names it
-// (play-group-film.tsx, its words from cast-words.ts) and is a × (D800), and the guest's question to
-// leave holds the overlay shown. No dependency came with it. Meant: a guest sees what they watch.
+// Then, 2026-12-22, a page that plays 734 to 735 kB, under 1 kB (joining a session the one over): a
+// guest's full-screen way back names the film as the session does and is a × (D800, play-group-
+// film.tsx, cast-words.ts), its question to leave holding the overlay. No dependency came with it.
 // Then, 2026-12-23, every other page 395 to 396 kB and a page that plays 735 to 736, each by under
 // 1 kB at its edge (the system page and the page that joins a session the ones over): the castee
 // page's end of the cast in full screen's place, asked first (cast-end-button.tsx, its struck Cast
@@ -673,6 +671,8 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // session the one over): a bootstrap token's end as the discovery says it (discovery-located.ts,
 // D806), past which the signaller sends nothing under it. No dependency came with it. Meant: the page
 // and the discovery never disagree on a token's life.
+// Then, 2026-12-23, every other page 396 to 397 kB, under 1 kB (System the one over): a guest's ⚙
+// is the Play page's (D754 §6; subtitle-finding.ts, player-menus.tsx). No dependency came with it.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 137,

@@ -53,7 +53,21 @@ export interface PlayerMenusWays {
   /** The film's own file's rate, kbit/s, which a data cap offers its original under (D491); 0 or absent where not known. */
   readonly fileBitRateKbps?: number | undefined;
   readonly playback?: PlaybackReport | undefined;
-  readonly onSubtitleFetched: () => void;
+  /**
+   * What follows a subtitle fetched; undefined where the page offers no Find subtitles: a Watch
+   * Together guest by link, a fetch being kept as the person who fetched it.
+   */
+  readonly onSubtitleFetched: (() => void) | undefined;
+  /**
+   * Whether ⚙ offers Report a problem; undefined is yes. A Watch Together guest by link is offered
+   * none, a report being kept as its person's and held to their hourly limit.
+   */
+  readonly isReportOffered?: boolean | undefined;
+  /**
+   * The headers Find subtitles asks by: a Watch Together guest's membership's, which reach the group's
+   * film whatever the guest's own person reaches (D754 §6); undefined, the page's sign-in.
+   */
+  readonly headers?: Readonly<Record<string, string>> | undefined;
   readonly onOriginalChosen?: (() => void) | undefined;
   /**
    * The height of the rung the film plays while the original chosen waits on the ladder for the link
@@ -111,7 +125,7 @@ export function PlayerMenus(props: {
   const opens = (menu: OpenMenu) => (): void => {
     setOpen(menu);
   };
-  const reportProblem = useReportOpeners(ways, props.videoRef, setOpen);
+  const reportProblem = useReportOpeners(reportedWaysOf(ways), props.videoRef, setOpen);
   const rows = useSoundRows(props.shown, tracks, ways);
   return (
     <>
@@ -129,7 +143,7 @@ export function PlayerMenus(props: {
           videoRef={props.videoRef}
           shown={props.shown}
           toldOf={toldOf}
-          onFind={ways === undefined ? undefined : opens("find")}
+          onFind={ways?.onSubtitleFetched === undefined ? undefined : opens("find")}
           onReport={reportProblem.open}
           onTesters={hasTesters ? opens("testers") : undefined}
           onDataSaver={opens("dataSaver")}
@@ -183,10 +197,11 @@ function MenuDialog(props: {
   readonly onClose: () => void;
 }): JSX.Element | null {
   const { open, ways, onClose } = props;
-  if (open === "find" && ways !== undefined) {
+  if (open === "find" && ways?.onSubtitleFetched !== undefined) {
     return (
       <FindSubtitlesDialog
         fileId={ways.fileId}
+        headers={ways.headers}
         onFetched={ways.onSubtitleFetched}
         onClose={onClose}
       />
@@ -402,4 +417,9 @@ function ForTestersDialog(props: { readonly onClose: () => void }): JSX.Element 
       <ForTestersShown />
     </ModalDialog>
   );
+}
+
+/** The ways a report is made by, none where the page offers no Report a problem. */
+function reportedWaysOf(ways: PlayerMenusWays | undefined): PlayerMenusWays | undefined {
+  return ways?.isReportOffered === false ? undefined : ways;
 }

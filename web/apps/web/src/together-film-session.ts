@@ -8,6 +8,7 @@ import {
   PlayerSeen,
 } from "@orpheum/player";
 import type { LadderOffer } from "@orpheum/sdk/moving-down";
+import type { OwnAskCause } from "@orpheum/sdk/playback-request";
 import type { SoundChoice } from "@orpheum/sdk/playback-sound";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import { tellsNoFilmHere } from "@orpheum/sdk/together-follow-group";
@@ -64,6 +65,11 @@ export interface GroupFilmPlayback {
   readonly player: PlayerSeen;
   /** Carries out a sound the guest kept: anew where it needs a playback of its own (D598 §2). */
   readonly chooseSound: (choice: SoundChoice) => void;
+  /**
+   * Asks for the group's film again, the cause the guest's page gives (a subtitle fetched), from
+   * where the group is (startOf): its tracks read again, the group's play changed in nothing.
+   */
+  readonly askAgain: (cause: OwnAskCause) => void;
 }
 
 /** What the group's film is played for: the membership, the session's video, and the guest's. */
@@ -137,13 +143,26 @@ export function useGroupFilmPlayback(film: GroupFilmOfTheGuest): GroupFilmPlayba
     movedTo,
     underTheMembership,
   ]);
+  return { shown, player, ...useSessionsWays(session) };
+}
+
+/** The guest's ways with their playback's session, each doing nothing until it is open. */
+function useSessionsWays(
+  session: PlaybackSession | undefined,
+): Pick<GroupFilmPlayback, "chooseSound" | "askAgain"> {
   const chooseSound = useCallback(
     (choice: SoundChoice) => {
       session?.chooseSound(choice);
     },
     [session],
   );
-  return { shown, player, chooseSound };
+  const askAgain = useCallback(
+    (cause: OwnAskCause) => {
+      session?.askAgainFor({ cause });
+    },
+    [session],
+  );
+  return { chooseSound, askAgain };
 }
 
 /**

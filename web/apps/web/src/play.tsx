@@ -54,8 +54,8 @@ import { usePanel } from "./for-testers-panel.ts";
 import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { soundOffsetsOf } from "./file-sound-offset.tsx";
 import { LadderTracks, OwnFileTracks } from "./player-tracks.tsx";
-import { PlayerDebugTools, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import { usePlaybackHere } from "./playback-here.ts";
+import type { PlayerMenusWays } from "./player-menus.tsx";
+import { PlayerMenusGiven } from "./player-menus-given.tsx";
 import {
   newPicturePanel,
   PicturePanelContext,
@@ -447,21 +447,18 @@ function MenusOfPage(props: {
   readonly children: ReactNode;
 }): JSX.Element {
   const { asked, isOnLadder, waitsAtHeight, isOnTheOriginal } = props;
-  const playback = usePlaybackHere(asked.videoRef, isOnLadder ? "converted" : "direct");
   const ways = useMemo(
     () => ({
       ...menusWaysOf(asked, isOnLadder),
-      playback,
       originalWaitsAtHeight: waitsAtHeight,
       isOnTheOriginal: isOnTheOriginal === true,
     }),
-    [asked, isOnLadder, playback, waitsAtHeight, isOnTheOriginal],
+    [asked, isOnLadder, waitsAtHeight, isOnTheOriginal],
   );
   return (
-    <PlayerMenusContext value={ways}>
+    <PlayerMenusGiven ways={ways} videoRef={asked.videoRef} isOnLadder={isOnLadder}>
       {props.children}
-      <PlayerDebugTools />
-    </PlayerMenusContext>
+    </PlayerMenusGiven>
   );
 }
 

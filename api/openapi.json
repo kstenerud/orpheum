@@ -14243,6 +14243,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "membership": []
           }
         ],
         "summary": "The subtitles OpenSubtitles can give for a file, each unverified, and the downloads left (D224)",
@@ -14302,6 +14305,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "membership": []
           }
         ],
         "summary": "Fetch a subtitle for a file; spends one of the account's daily downloads (D224)",

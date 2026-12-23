@@ -19,6 +19,7 @@ import type { CannotKeepUp } from "@orpheum/sdk/together";
 import type { TogetherConnection } from "@orpheum/sdk/together-connection";
 import type { TellsCannotKeepUp } from "@orpheum/sdk/together-connection-abilities";
 import type { PlayerSeen } from "@orpheum/player";
+import type { OwnAskCause } from "@orpheum/sdk/playback-request";
 import { createContext, use, useMemo, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -33,6 +34,8 @@ import { isOnTelevision } from "./input-mode.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
 import { Loaded } from "./loaded.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
+import { PlayerMenusGiven } from "./player-menus-given.tsx";
+import { useToken } from "./services.ts";
 import { IsGuestContext } from "./play-guest.ts";
 import { useFilmInTheBar } from "./play-way-back.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
@@ -112,6 +115,7 @@ export function GroupFilm(props: GroupFilmOf): JSX.Element {
           shown={shown}
           sound={sound}
           player={playback.player}
+          askAgain={playback.askAgain}
         />
       )}
     />
@@ -131,44 +135,13 @@ export interface GroupFilmOf {
   readonly isOnAReceiver?: boolean | undefined;
 }
 
-/** The guest's film, one object while its parts are the same (GuestFilmContext's value). */
-function useGuestFilmKept(parts: GuestFilm): GuestFilm {
-  const { isOnAReceiver, keptVideo, fileId, following, isVoiceWaiting } = parts;
-  const { decision, aheadStartPositionMs, headers, player, sound } = parts;
-  return useMemo<GuestFilm>(
-    () => ({
-      isOnAReceiver,
-      keptVideo,
-      fileId,
-      following,
-      isVoiceWaiting,
-      decision,
-      aheadStartPositionMs,
-      headers,
-      player,
-      sound,
-    }),
-    [
-      isOnAReceiver,
-      keptVideo,
-      fileId,
-      following,
-      isVoiceWaiting,
-      decision,
-      aheadStartPositionMs,
-      headers,
-      player,
-      sound,
-    ],
-  );
-}
-
 /** One playback of the group's film, as its session attached it (GroupFilm), in the guest's page. */
 function GroupFilmPlays(
   props: GroupFilmOf & {
     readonly shown: GroupFilmShown;
     readonly sound: GuestFilm["sound"];
     readonly player: PlayerSeen;
+    readonly askAgain: GuestFilm["askAgain"];
   },
 ): JSX.Element {
   const { connection } = props.following;
@@ -180,8 +153,9 @@ function GroupFilmPlays(
   // Its skips' and its Up next's (GuestsOffers); a commercial is skipped by the host's alone, which
   // the guest's follows.
   const segments = useMemo(() => segmentsOf(decision.segments), [decision.segments]);
-  const { keptVideo, fileId, following, isVoiceWaiting, player, sound, isOnAReceiver } = props;
-  const film = useGuestFilmKept({
+  const { keptVideo, fileId, following, isVoiceWaiting, player, sound, isOnAReceiver, askAgain } =
+    props;
+  const film = useKeptGuestFilm({
     isOnAReceiver,
     keptVideo,
     fileId,
@@ -192,6 +166,7 @@ function GroupFilmPlays(
     headers,
     player,
     sound,
+    askAgain,
   });
   return (
     <GuestFilmContext value={film}>
@@ -213,6 +188,40 @@ function GroupFilmPlays(
         </GuestsCommands>
       </GuestsPage>
     </GuestFilmContext>
+  );
+}
+
+/** film, the same object while none of its parts changes, so its context's readers draw again only then. */
+function useKeptGuestFilm(film: GuestFilm): GuestFilm {
+  const { isOnAReceiver, keptVideo, fileId, following, isVoiceWaiting, decision } = film;
+  const { aheadStartPositionMs, headers, player, sound, askAgain } = film;
+  return useMemo<GuestFilm>(
+    () => ({
+      isOnAReceiver,
+      keptVideo,
+      fileId,
+      following,
+      isVoiceWaiting,
+      decision,
+      aheadStartPositionMs,
+      headers,
+      player,
+      sound,
+      askAgain,
+    }),
+    [
+      isOnAReceiver,
+      keptVideo,
+      fileId,
+      following,
+      isVoiceWaiting,
+      decision,
+      aheadStartPositionMs,
+      headers,
+      player,
+      sound,
+      askAgain,
+    ],
   );
 }
 
@@ -334,6 +343,8 @@ interface GuestFilm {
   /** What the player tells its playback session: its link and its failure (PlayerSeen). */
   readonly player: PlayerSeen;
   readonly sound: GuestSoundOf; // the guest's range and boost (D598 §2)
+  /** Asks for the group's film again, from where the group is, for the cause given. */
+  readonly askAgain: (cause: OwnAskCause) => void;
 }
 
 /** Gives children the guest's leaving (PlayLeavingContext), where this browser keeps their membership. */
@@ -368,10 +379,61 @@ function useGuestFilm(): GuestFilm {
   return film;
 }
 
-/** Around the guest's stage: the guest's own tracks and timing, for its menus (GuestTracksProvider). */
+/**
+ * Around the guest's stage: the guest's own tracks and timing, for its menus (GuestTracksProvider),
+ * and the menus' ways as the Play page gives them (GuestsMenus), but where a cast's receiver takes the
+ * guest's part, whose remote holds its choices (D407 §12).
+ */
 function GuestsTracks(props: FilmParts & { readonly children: ReactNode }): JSX.Element {
   const film = useGuestFilm();
-  return <GuestTracksProvider {...props} {...film} />;
+  return (
+    <GuestTracksProvider {...props} {...film}>
+      {film.isOnAReceiver === true ? (
+        props.children
+      ) : (
+        <GuestsMenus videoRef={props.videoRef} isOnLadder={props.ladder !== undefined}>
+          {props.children}
+        </GuestsMenus>
+      )}
+    </GuestTracksProvider>
+  );
+}
+
+/**
+ * ⚙ and the Debug drawer's player tools on a guest's page, given as the Play page gives them
+ * (PlayerMenusGiven; D754 §6): Data saver, For testers, and How it plays to every guest; Find
+ * subtitles, asked by the membership over the group's film and asking for it again once one is
+ * fetched, and Report a problem to a guest signed in, a fetch and a report being kept as a person's;
+ * no original file nor bare player, which would leave the group's film.
+ */
+function GuestsMenus(props: {
+  readonly videoRef: FilmParts["videoRef"];
+  readonly isOnLadder: boolean;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const { fileId, decision, headers, askAgain } = useGuestFilm();
+  const isSignedIn = useToken() !== undefined;
+  const ways = useMemo(
+    () => ({
+      fileId,
+      playbackId: decision.playbackId,
+      soundOffsetMs: decision.soundOffsetMs,
+      fileBitRateKbps: decision.fileBitRateKbps,
+      headers,
+      onSubtitleFetched: isSignedIn
+        ? () => {
+            askAgain("subtitleFetched");
+          }
+        : undefined,
+      isReportOffered: isSignedIn,
+    }),
+    [fileId, decision, headers, askAgain, isSignedIn],
+  );
+  return (
+    <PlayerMenusGiven ways={ways} videoRef={props.videoRef} isOnLadder={props.isOnLadder}>
+      {props.children}
+    </PlayerMenusGiven>
+  );
 }
 
 /**

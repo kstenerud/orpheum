@@ -36,9 +36,12 @@ func (check callerCheck) String() string {
 var callerChecks = map[string]callerCheck{
 	"requireSignedIn": {"signedIn", []string{schemeSession}},
 	// A guest receiver too, held by its handler to its cast (D465 §2).
-	"requireSignedInOrGuest":        {"signedInOrGuest", []string{schemeSession}},
-	"requireSignedInReachingFile":   {"signedIn", []string{schemeSession}},
-	"requireSignedInReachingItem":   {"signedIn", []string{schemeSession}},
+	"requireSignedInOrGuest":      {"signedInOrGuest", []string{schemeSession}},
+	"requireSignedInReachingFile": {"signedIn", []string{schemeSession}},
+	"requireSignedInReachingItem": {"signedIn", []string{schemeSession}},
+	// A person reaching the file, or a Watch Together viewer of the session playing it by their
+	// membership (D754 §6).
+	"requireSignedInOrViewingFile":  {"signedIn", []string{schemeSession, schemeMembership}},
 	"requireAdmin":                  {"admin", []string{schemeSession}},
 	"requireAccountManager":         {"accountSecurity", []string{schemeSession}},
 	"requireMetadataEditor":         {"editMetadata", []string{schemeSession}},
