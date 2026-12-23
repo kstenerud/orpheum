@@ -5,7 +5,6 @@ import "./cast-words.ts";
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { AirPlayGrants } from "./airplay-types.ts";
 import { castFailedWords, tellsOfVersionStop } from "./cast-version-stop.ts";
 import {
   useTogetherCastGrantAsking,
@@ -16,7 +15,7 @@ import {
 } from "./google-cast.ts";
 import { GuestCastFailure } from "./google-cast-ready.ts";
 import { useMembershipAirPlayGrants } from "./membership-airplay-grants.ts";
-import { LinkGuestsCastContext } from "./play-guest.ts";
+import { LinkGuestsCastContext, type GuestsCast } from "./play-guest.ts";
 import { problemText } from "./problem.ts";
 import { castSoundRangeModeKept } from "./together-sound.ts";
 import type { Membership } from "./together-storage.ts";
@@ -42,22 +41,6 @@ import { useRequest } from "./use-request.ts";
  * the signed-in person's does. Each film the group plays is a playback of its own, whose AirPlay is a
  * grant of its own: the film's change ends AirPlay of the last one, revoking its grant.
  */
-
-/** A Watch Together guest's cast to a Chromecast, from their page. */
-export interface GuestsCast {
-  /** Whether this page may cast to a Chromecast: Chrome, on a page its loader serves (guestCastOf). */
-  readonly isOffered: boolean;
-  /** The name of the Chromecast that takes the guest's part, while one does. */
-  readonly castingTo: string | undefined;
-  readonly isBusy: boolean;
-  readonly problem: string | undefined;
-  /** Opens Chrome's picker and hands the device picked its grant; showsLog, its log on screen. */
-  readonly start: (showsLog: boolean) => void;
-  /** Ends the Cast session: the device lets go of the guest's part and goes home. */
-  readonly stop: () => void;
-  /** The membership's AirPlay grants, which the guest's player AirPlays by (D519 §1). */
-  readonly airPlayGrants: AirPlayGrants | undefined;
-}
 
 /**
  * The guest of membership's cast to a Chromecast, where isOffered: on the page of a guest by link

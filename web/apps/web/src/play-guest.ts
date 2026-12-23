@@ -4,7 +4,7 @@ import type { TogetherEndReason } from "@orpheum/sdk/together";
 import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
 import { createContext, useContext, type Context } from "react";
 
-import type { GuestsCast } from "./together-guest-cast.tsx";
+import type { AirPlayGrants } from "./airplay-types.ts";
 import type { KeptVideo } from "./together-tap.ts";
 
 // Who the Play page plays for when that is a guest: what its pieces, and the app's, read of it.
@@ -33,6 +33,25 @@ export interface LinkGuest {
 export const LinkGuestContext: Context<LinkGuest | undefined> = createContext<
   LinkGuest | undefined
 >(undefined);
+
+/**
+ * A Watch Together guest's cast to a Chromecast, from their page (together-guest-cast.tsx's
+ * useGuestsCast).
+ */
+export interface GuestsCast {
+  /** Whether this page may cast to a Chromecast: Chrome, on a page its loader serves (guestCastOf). */
+  readonly isOffered: boolean;
+  /** The name of the Chromecast that takes the guest's part, while one does. */
+  readonly castingTo: string | undefined;
+  readonly isBusy: boolean;
+  readonly problem: string | undefined;
+  /** Opens Chrome's picker and hands the device picked its grant; showsLog, its log on screen. */
+  readonly start: (showsLog: boolean) => void;
+  /** Ends the Cast session: the device lets go of the guest's part and goes home. */
+  readonly stop: () => void;
+  /** The membership's AirPlay grants, which the guest's player AirPlays by (D519 §1). */
+  readonly airPlayGrants: AirPlayGrants | undefined;
+}
 
 /**
  * A guest by link's cast to a Chromecast as their membership, and their AirPlay (D518, D519 §1), with
