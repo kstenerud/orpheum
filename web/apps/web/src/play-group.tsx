@@ -243,7 +243,6 @@ function ViewingArea(props: {
             fileId={fileId}
             credential={props.credential}
             following={{ connection }}
-            isOfferedToAirPlay={airPlayGrants === undefined ? undefined : true}
             isOnAReceiver={props.isOnAReceiver}
           />
         </AirPlayGrantsContext>

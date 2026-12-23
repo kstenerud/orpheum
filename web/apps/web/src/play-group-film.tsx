@@ -129,8 +129,6 @@ export interface GroupFilmOf {
   readonly fileId: number;
   readonly credential: string;
   readonly following: Following;
-  /** Whether the guest's player is offered to AirPlay whatever its controls (D519 §1). */
-  readonly isOfferedToAirPlay?: boolean | undefined;
   /** Whether a cast's receiver plays it, taking the guest's part (FollowsTheGroupHere). */
   readonly isOnAReceiver?: boolean | undefined;
 }
@@ -147,7 +145,7 @@ function GroupFilmPlays(
   const { connection } = props.following;
   const { decision, start, moved } = props.shown;
   const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
-  const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
+  const composition = guestsComposition(props.keptVideo);
   const place = viewersStartPlace(start, decision.resumePositionMs);
   const { aheadStartPositionMs } = place;
   // Its skips' and its Up next's (GuestsOffers); a commercial is skipped by the host's alone, which
@@ -227,15 +225,11 @@ function useKeptGuestFilm(film: GuestFilm): GuestFilm {
 
 /**
  * The guest's player, composed as the Play page's (D555 §8): its own controls, never the browser's
- * (D369 §2), following the group. AirPlay is offered where the guest's rights give any control, as
- * a player's with controls is (D473), or whatever they give where isOfferedToAirPlay (D519 §1).
+ * (D369 §2), following the group. AirPlay is offered whatever the guest's rights give, signed in or
+ * by link (D520 §2): the server refuses each control their rights do not give, and the page puts its
+ * player back where the group is when the AirPlay device's remote moves it without the right.
  */
-function guestsComposition(
-  keptVideo: HTMLVideoElement,
-  connection: TogetherConnection,
-  isOfferedToAirPlay: boolean | undefined,
-): FilmComposition {
-  const { canPlayPause, canSeek } = connection.snapshot().rights;
+function guestsComposition(keptVideo: HTMLVideoElement): FilmComposition {
   return {
     hasControls: false,
     isAutoPlay: false,
@@ -244,7 +238,7 @@ function guestsComposition(
     under: UnderTheGuestsFilm,
     around: GuestsTracks,
     keptVideo,
-    isOfferedToAirPlay: isOfferedToAirPlay ?? (canPlayPause || canSeek),
+    isOfferedToAirPlay: true,
   };
 }
 

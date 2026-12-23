@@ -5,7 +5,9 @@ import { noRight, startingTuning } from "@orpheum/sdk/together";
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { airPlayHere } from "./airplay-here.ts";
 
 import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
@@ -13,7 +15,7 @@ import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { TogetherLeft } from "./old-addresses.tsx";
 import { noteStartEntered, takeStartMarks } from "./start-marks.ts";
-import { buttonWithText, click, mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { buttonWithText, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
@@ -180,6 +182,61 @@ describe("the group's film on a guest's Play page (D384 §2)", () => {
       group: { state: "idle", positionMs: 0, rate: 1, fileId: 6 },
     });
     expect(services.navigation.route()).toEqual({ screen: "play", fileId: 6, start: resumes });
+    mounted.unmount();
+  });
+});
+
+describe("a signed-in guest's AirPlay, whatever their link's controls (D520 §2)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(HTMLMediaElement.prototype, "webkitShowPlaybackTargetPicker");
+  });
+
+  it("offers the group's film on its ladder to AirPlay though the guest's rights give no control", async () => {
+    // Safari's AirPlay, as the page finds it.
+    vi.stubGlobal("WebKitPlaybackTargetAvailabilityEvent", Event);
+    Object.defineProperty(HTMLMediaElement.prototype, "webkitShowPlaybackTargetPicker", {
+      value: () => undefined,
+      configurable: true,
+    });
+    const onLadder = {
+      url: "/api/v1/bytes/media/chunks/film-5/master.m3u8",
+      startBitRateKbps: 1_896,
+      qualityKbps: 1200,
+      height: 480,
+      isBelowTheLowest: false,
+      isStartHeldByNodeSpeed: false,
+      soundCarriedGainDb: 0,
+      isReady: true,
+      filmPictureKbps: 4000,
+      linkSharePercent: 70,
+      steadiness: 0,
+    };
+    const server = fakeTogetherServer();
+    const services = {
+      ...servedBy(
+        {
+          ...iceOfSessionOne,
+          "POST /together/playback": [200, directDecision({ mediaToken: "film-5", onLadder })],
+          "GET /me/preferences": [200, { soundRangeMode: "full", isDialogueBoostOn: false }],
+        },
+        [],
+        "token",
+      ),
+      navigation: createNavigation(fakePlace("/play/5")),
+      openTogetherSocket: server.openSocket,
+    };
+    const mounted = await mount(
+      withServices(
+        <GroupFilmPage membership={{ sessionId: 1, credential: "viewer-credential" }} />,
+        services,
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say(welcomePlaying(5)); // its rights noRight
+    await settleUntil(() => airPlayHere() !== undefined);
+    expect(airPlayHere()?.mediaToken).toBe("film-5");
     mounted.unmount();
   });
 });
