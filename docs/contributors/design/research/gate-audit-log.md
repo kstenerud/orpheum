@@ -107,6 +107,20 @@ leaves none and does not spend the day's mark.
   tier run, as code revert-red does stylesheets, and splits them only when that run goes red. A green
   batch, the usual case, then costs one tier, about 160 s, in place of one tier for each file. Here
   that would have saved about 650 s of the step's 828 s.
+- **Again at 21:28 UTC**, after the sandbox was remade: 1862 s against its 1740 s budget, failed in
+  code revert-red alone (1572 s); the rest passed. 33 of its 35 files had never been probed: the
+  batch landed after the reset, before the background probe reached it. Two causes ate the time:
+  - **One environmental failure, paid once per file.** Five web files went PROBE_BROKEN at 39 to
+    132 s each, about 370 s in all. Each ran its tests, failed, then ran its own "nothing reverted"
+    control, which failed on the same error: Vite refuses JASSUB's `?worker&url` import ("Denied
+    ID") in revert-red's worktrees, whose `node_modules` lies outside their root.
+  - **`scripts/in_dev_image.py` timed out at 901 s** with it reverted, so the probe could not tell.
+  - The browser tier ran in full for want of a complete browser map: a cold start, not a cost to fix.
+- **Proposal G, for the owner:** once one probe's "nothing reverted" control fails, revert-red runs
+  that control once for the tree and marks the files that share its test files broken without
+  probing them. Here that would have saved about 250 s. The fixes for the two failures themselves
+  (allow the real `node_modules` path in Vite's `server.fs.allow`; settle `in_dev_image.py`'s probe)
+  are gate changes, put to the owner the same night.
 
 ### 2026-12-23: make spot
 
