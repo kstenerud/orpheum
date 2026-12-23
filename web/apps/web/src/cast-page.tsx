@@ -185,7 +185,7 @@ function endOf(
 }
 
 /** The castee's film, as an offer over it reads it: no video here, no link measured. */
-export const notHere: FilmParts = {
+const notHere: FilmParts = {
   videoRef: noVideo,
   readLinkKbps: () => undefined,
   failure: undefined,
@@ -199,7 +199,7 @@ export const CasteeOfferContext: Context<ComponentProps<typeof RemoteOffers> | u
  * The castee's offer where the player's goes (P21), in the overlay's convenience area or over the
  * upright picture's corner: Up next or a skip (RemoteOffers).
  */
-export function CasteeOffer(): JSX.Element | null {
+function CasteeOffer(): JSX.Element | null {
   const told = use(CasteeOfferContext);
   return told === undefined ? null : <RemoteOffers {...told} />;
 }
