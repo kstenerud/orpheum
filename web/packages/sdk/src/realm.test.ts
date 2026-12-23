@@ -169,7 +169,7 @@ describe("a realm sign-in through a discovery", () => {
   it("ends the bootstrap token counted from when the sign-in was asked, not answered (D806)", async () => {
     const key = await realmKey("nas", "karl", "a password");
     const tag = await realmTag(key, "k7xq2", fromBase64(vectors.publicKey));
-    let clockMs = 1000;
+    let timeMs = 1000;
     const answering = discoveryAnswering(() => [
       200,
       { ...(coreAnswer(tag) as object), bootstrapEndsInSeconds: 30 },
@@ -177,11 +177,11 @@ describe("a realm sign-in through a discovery", () => {
     const found = await realmSignIn(
       {
         clientApi: "https://discovery.example/client/v1",
-        nowMs: () => clockMs,
+        nowMs: () => timeMs,
         // Each answer comes 4 s after its ask: the salt's at 1 s, the sign-in's asked at 5 s.
         fetch: async (url, init) => {
           const answer = await answering(url, init);
-          clockMs += 4000;
+          timeMs += 4000;
           return answer;
         },
       },
