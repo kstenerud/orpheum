@@ -44,6 +44,7 @@ import { followPressesForRefusals } from "./start-refused.ts";
 import { followPressesOfPlay } from "./video-pressed-for-play.ts";
 import { LinkDebug } from "./link-debug.ts";
 import { applyMagnificationHere } from "./magnification.ts";
+import { applyDisplayCalibrationHere } from "./display-calibration.ts";
 import { loaderFoundOn, sessionUnderLoader, type OrpheumLoader } from "./loader-interface.ts";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import { createHiddenNeed, type HiddenNeed } from "./hidden-need.ts";
@@ -313,6 +314,8 @@ function start(mountedOn: HTMLElement, views: ClientViews): void {
   ]);
   // The page is drawn at this device's magnification from its first drawing (magnification.ts, the owner, 2026-12-12).
   applyMagnificationHere();
+  // And at this device's display calibration (display-calibration.ts, the owner, 2026-12-23).
+  applyDisplayCalibrationHere();
   const found = loaderFoundOn(window);
   if (found.kind === "none") {
     startOnOwnOrigin(mountedOn, views);

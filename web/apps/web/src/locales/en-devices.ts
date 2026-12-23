@@ -31,6 +31,19 @@ export const enDevices = {
       explain:
         "How large this device draws posters and the text under them, and nothing else. Smaller posters fit more in a row. Kept in this browser.",
     },
+    display: {
+      heading: "Display",
+      explain:
+        "If this screen cuts off the edges of the picture, calibrate it so menus and subtitles stay in view.",
+      calibrate: "Calibrate display",
+      howTo: "Press Up or Down until the arrows' tips just touch the edges of your screen.",
+      atTheEdges: "At the edges",
+      inFromEachEdge: "{{percent}}% in from each edge",
+      arrowsOut: "Arrows out",
+      arrowsIn: "Arrows in",
+      reset: "Reset",
+      ok: "OK",
+    },
     subtitleStyle: {
       heading: "Subtitle style",
       explain:

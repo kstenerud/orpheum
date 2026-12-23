@@ -242,3 +242,10 @@
   inline-size: 1.5rem;
   block-size: 1.5rem;
 }
+
+/* The display calibration's arrows, one at each corner of its frame (display-calibration-view.css). */
+.display-calibration__arrow {
+  display: block;
+  width: var(--space-7);
+  height: var(--space-7);
+}

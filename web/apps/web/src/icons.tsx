@@ -618,6 +618,27 @@ export function VideoFileIcon(): JSX.Element {
   );
 }
 
+// ---- The display calibration ----
+
+/**
+ * An arrow pointing up and to the left, its tip at the drawing's top-left corner: one at each corner
+ * of the display calibration's frame (display-calibration-view.tsx), turned to point out at its own.
+ */
+export function CornerArrowIcon(): JSX.Element {
+  return (
+    <Icon className="display-calibration__arrow">
+      <path
+        d="M1 1 20 20M1 1h11M1 1v11"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Icon>
+  );
+}
+
 // ---- The navigation ----
 
 /*

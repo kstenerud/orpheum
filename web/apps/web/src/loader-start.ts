@@ -14,6 +14,7 @@ import { sendFailuresToConnect } from "./failure-reports.ts";
 import { loaderConfigOf, type AtLoaderOrigin, type LoaderConfig } from "./loader-config.ts";
 import { boundCoreIdAt, locatedByLinkAt } from "./loader-one-origin.ts";
 import { applyMagnificationHere, postersARowKey } from "./magnification.ts";
+import { applyDisplayCalibrationHere, displayInsetKey } from "./display-calibration.ts";
 import { moveRenamedKeysAtLoaderOrigin } from "./renamed-keys.ts";
 import { clearCookies } from "./loader-sweep.ts";
 import { importModuleAt, type PartLoadParts } from "./part-load.ts";
@@ -49,12 +50,14 @@ interface LoaderPage {
 
 /**
  * The keys the loader owns at its own origin: the household list, the remembered realm, and the
- * device's magnification it draws at (magnification.ts).
+ * device's magnification and display calibration it draws at (magnification.ts,
+ * display-calibration.ts).
  */
 const ownedAtLoaderOrigin = new Set([
   "orpheum.loader.households",
   "orpheum.discovery.realm",
   postersARowKey,
+  displayInsetKey,
 ]);
 
 /** Tells the service worker controlling the page the client's files, once it has kept them. */
@@ -234,6 +237,7 @@ export function startTheLoader(views: LoaderViews): void {
   // The loader's pages, the sign-in's among them, are drawn at this device's magnification
   // (magnification.ts, the owner, 2026-12-12), as the client's are.
   applyMagnificationHere();
+  applyDisplayCalibrationHere();
   const root = createRoot(rootElement);
   const roleLoadParts = roleLoadPartsOver(root, views.loading);
   // The loader's pages run no input layer: OK on its sign-in's "remember my realm" submitted the form

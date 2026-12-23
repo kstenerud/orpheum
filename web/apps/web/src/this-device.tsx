@@ -13,6 +13,8 @@ import { chooseOk, okChoices, useOkChoice } from "./controller-choice.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { useDeviceSubtitleStyle } from "./device-subtitle-style.ts";
 import { DeviceAudioDelay } from "./sound-offset-input.tsx";
+import { useDisplayInsetPercent } from "./display-calibration.ts";
+import { DisplayCalibrationView, useInsetWords } from "./display-calibration-view.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
 import { useMyDeviceChanges, useMyDevices } from "./my-devices.ts";
@@ -68,6 +70,41 @@ function MagnificationSection(): JSX.Element {
       <h2>{t("thisDevice.magnification.heading")}</h2>
       <p>{t("thisDevice.magnification.explain")}</p>
       <MagnificationSetting />
+    </>
+  );
+}
+
+/**
+ * How far in from each edge this device's screen shows its picture (display-calibration.ts; the
+ * owner, 2026-12-23), for a television that cuts off its edges: the value in words, and Calibrate
+ * display, which opens the calibration over the whole screen.
+ */
+function DisplaySection(): JSX.Element {
+  const { t } = useTranslation();
+  const insetWords = useInsetWords();
+  const inset = useDisplayInsetPercent();
+  const [isCalibrating, setIsCalibrating] = useState(false);
+  return (
+    <>
+      <h2>{t("thisDevice.display.heading")}</h2>
+      <p>{t("thisDevice.display.explain")}</p>
+      <Cluster space="3">
+        <ButtonByRole
+          onClick={() => {
+            setIsCalibrating(true);
+          }}
+        >
+          {t("thisDevice.display.calibrate")}
+        </ButtonByRole>
+        <span>{insetWords(inset)}</span>
+      </Cluster>
+      {isCalibrating ? (
+        <DisplayCalibrationView
+          onClose={() => {
+            setIsCalibrating(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -188,7 +225,7 @@ function SoundTimingLink(): JSX.Element {
 /**
  * The settings of the device the person is using, in one place, each kept at once with no Save
  * (ui-audit-2026-11-04.md Q5): its name, kept on Enter or on leaving its field and then said Saved,
- * Install Orpheum where the browser can install it (D715), how large it draws everything (the owner, 2026-12-12), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
+ * Install Orpheum where the browser can install it (D715), how large it draws everything (the owner, 2026-12-12), how far in from its screen's edges it shows its picture (the owner, 2026-12-23), its default subtitle style (D658 §2) and which button of a game controller is OK, each kept as it is
  * chosen. How it makes sound is asked of
  * no one (D336 §4); its sound offset is its Audio delay here (R62), for a device listed as the
  * person's. The person's other devices are on their account page.
@@ -220,6 +257,7 @@ export function ThisDevice(): JSX.Element {
         }}
       />
       <MagnificationSection />
+      <DisplaySection />
       <ControllerChoice />
       <SubtitleStyleChoice />
       <SoundTimingLink />
