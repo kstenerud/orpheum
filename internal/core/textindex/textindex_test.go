@@ -135,6 +135,20 @@ func TestClean_NothingShownCanLieOrSpill(t *testing.T) {
 	}
 }
 
+// A space or line breaks that fall at the bound count toward it: the text is cut before them, so it
+// is never longer than its bound.
+func TestClean_TheSpaceBeforeTheBoundCountsTowardIt(t *testing.T) {
+	t.Parallel()
+	if got := Line(strings.Repeat("x", MaxNameRunes-1) + " y"); got != strings.Repeat("x", MaxNameRunes-1) {
+		t.Errorf("a name whose space falls at the bound kept %d runes, want %d",
+			utf8.RuneCountInString(got), MaxNameRunes-1)
+	}
+	if got := Prose(strings.Repeat("x", MaxProseRunes-2) + "\n\ny"); got != strings.Repeat("x", MaxProseRunes-2) {
+		t.Errorf("an overview whose breaks fall at the bound kept %d runes, want %d",
+			utf8.RuneCountInString(got), MaxProseRunes-2)
+	}
+}
+
 func TestPath_MarksWhatWasHiddenAndChangesNothingElse(t *testing.T) {
 	t.Parallel()
 	for input, want := range map[string]string{

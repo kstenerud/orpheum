@@ -63,19 +63,33 @@ func clean(text string, isProse bool, maxRunes int) string {
 		default:
 			marks = 0
 		}
-		switch {
-		case pendingBreaks > 0 && runes > 0:
-			builder.WriteString(strings.Repeat("\n", min(pendingBreaks, 2)))
-			runes += min(pendingBreaks, 2)
-		case isSpacePending && runes > 0:
-			builder.WriteByte(' ')
-			runes++
+		separator := separatorOf(runes, isSpacePending, pendingBreaks)
+		// The space or breaks before a character count toward the bound with it: a text is cut
+		// before them, never after, so it neither passes the bound nor ends in a space.
+		if runes+len(separator)+1 > maxRunes {
+			break
 		}
+		builder.WriteString(separator)
+		runes += len(separator)
 		isSpacePending, pendingBreaks = false, 0
 		builder.WriteRune(character)
 		runes++
 	}
 	return builder.String()
+}
+
+// separatorOf is what clean writes before a character after runes written: the line breaks pending,
+// at most two, else the space pending; nothing at the start.
+func separatorOf(runes int, isSpacePending bool, pendingBreaks int) string {
+	switch {
+	case runes == 0:
+		return ""
+	case pendingBreaks > 0:
+		return strings.Repeat("\n", min(pendingBreaks, 2))
+	case isSpacePending:
+		return " "
+	}
+	return ""
 }
 
 // isNeverShown reports whether a character is one a display never shows: bidi embeddings,
