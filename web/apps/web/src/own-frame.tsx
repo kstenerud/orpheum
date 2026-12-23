@@ -7,7 +7,12 @@ import { useAccountRowsDrawn, type AccountRowDrawn } from "./account-menu.tsx";
 import { ListedPagesFrame } from "./listed-pages-frame.tsx";
 import { AttentionPlace, ListedPageRow } from "./listed-page.tsx";
 import type { NavigationProps } from "./navigation-parts.tsx";
-import { accountRows, isListedByManage, type NavigationForm } from "./navigation-places.ts";
+import {
+  accountRows,
+  isListedByManage,
+  underThisDevice,
+  type NavigationForm,
+} from "./navigation-places.ts";
 import type { Route } from "./router.ts";
 
 /**
@@ -65,7 +70,7 @@ function OwnRow(props: {
   if (props.drawn.row === "server") {
     return <AttentionPlace route={does.to} name={name} isCurrent={false} />;
   }
-  // The timing of sound is a page beneath This device.
-  const shown = props.currentScreen === "sound-timing" ? "this-device" : props.currentScreen;
+  // The timing of sound and Calibrate display are pages beneath This device.
+  const shown = underThisDevice.includes(props.currentScreen) ? "this-device" : props.currentScreen;
   return <ListedPageRow does={{ to: does.to, isCurrent: does.to.screen === shown }} name={name} />;
 }

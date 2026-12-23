@@ -197,6 +197,8 @@ export type Route =
   | { readonly screen: "your-libraries" }
   /** This device's sound timing test, which sets its sound offset (the owner, 2026-11-06). */
   | { readonly screen: "sound-timing" }
+  /** This television's Calibrate display, which sets its four margins (D814). */
+  | { readonly screen: "calibrate-display" }
   | { readonly screen: "register" }
   | { readonly screen: "together" }
   | { readonly screen: "watch-together" }
@@ -293,6 +295,10 @@ const shapes: readonly Shape[] = [
   {
     pattern: /^\/this-device\/sound-timing\/?$/u,
     toRoute: () => ({ screen: "sound-timing" }),
+  },
+  {
+    pattern: /^\/this-device\/calibrate-display\/?$/u,
+    toRoute: () => ({ screen: "calibrate-display" }),
   },
   // A link's path is one letter, in either case, as a QR in upper case holds it (D776 §1, §3): a
   // registration link's and a person's own link's register; a Watch Together invite's joins, at
@@ -542,16 +548,24 @@ function failedJobsHref(route: Route): string | undefined {
 }
 
 /**
- * The address of a first-time page, of Settings', of the failed jobs or of This device's sound
- * timing test, or undefined for another.
+ * The address of a first-time page, of Settings', of the failed jobs or of a page under This
+ * device, or undefined for another.
  */
 function pageRouteHref(route: Route): string | undefined {
   return (
     welcomeRouteHref(route) ??
     settingsRouteHref(route) ??
     failedJobsHref(route) ??
-    (route.screen === "sound-timing" ? "/this-device/sound-timing" : undefined)
+    thisDevicePageHref(route)
   );
+}
+
+/** The address of a page under This device: its sound timing test or Calibrate display. */
+function thisDevicePageHref(route: Route): string | undefined {
+  if (route.screen === "sound-timing") {
+    return "/this-device/sound-timing";
+  }
+  return route.screen === "calibrate-display" ? "/this-device/calibrate-display" : undefined;
 }
 
 /** The screens at the site's root: home, and an address that names nothing, which goes there. */

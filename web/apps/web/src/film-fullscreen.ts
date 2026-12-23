@@ -247,6 +247,11 @@ export async function askPageFullScreen(page: Document): Promise<boolean> {
   }
 }
 
+/** Asks for this page full screen, from a press (askPageFullScreen): for a view, which names no page. */
+export function askThisPageFullScreen(): Promise<boolean> {
+  return askPageFullScreen(document);
+}
+
 /** The pages that asked to leave full screen, until the browser says it changed. */
 const leavingAsked = new WeakSet<Document>();
 

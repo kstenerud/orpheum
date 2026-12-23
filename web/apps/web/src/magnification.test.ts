@@ -14,7 +14,7 @@ import {
   postersARowHere,
   postersARowOf,
   posterWidth,
-  televisionPageMargin,
+  televisionPageGap,
 } from "./magnification.ts";
 
 /** A Fire TV's Silk, a television's browser. */
@@ -156,9 +156,9 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
   it("draws a television's posters by its page's width, less a margin and the navigation's rail, each a share of it", () => {
     device({ screen: [1920, 1080], isTelevision: true, pageWidth: 960 });
     applyMagnificationHere();
-    expect(rootPosterWidth()).toBe("105px");
-    expect([posterWidth(8, "television", 16), posterWidth(11, "television", 16)]).toEqual([90, 62]);
-    expect(posterWidth(4, "television", 16)).toBe(193);
+    expect(rootPosterWidth()).toBe("101px");
+    expect([posterWidth(8, "television", 16), posterWidth(11, "television", 16)]).toEqual([87, 60]);
+    expect(posterWidth(4, "television", 16)).toBe(187);
   });
 
   it("draws the posters again as the window is resized", () => {
@@ -175,12 +175,12 @@ describe("a device's posters a row (the owner, 2026-12-13)", () => {
     device({ screen: [1920, 1080], isTelevision: true, pageWidth: 960 });
     applyMagnificationHere(root);
     expect(root.style.getPropertyValue("--space-page")).toBe("2.5vw");
-    expect(televisionPageMargin).toBe("2.5vw");
+    expect(televisionPageGap).toBe("2.5vw");
     expect(captionProperties.map((name) => root.style.getPropertyValue(name))).toEqual([
       "0.6875rem",
       "1.125rem",
       "1.5rem",
-      "0.1715",
+      "0.1783",
     ]);
     vi.restoreAllMocks();
     device({ screen: [1920, 1080] });

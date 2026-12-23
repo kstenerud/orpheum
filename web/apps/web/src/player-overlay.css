@@ -16,7 +16,13 @@
   --player-overlay-bottom-shade: 200px;
   --player-overlay-dim: var(--color-video-dim);
 
-  padding: var(--space-5) var(--space-6);
+  /* Inside a television's margins where they are more (display-calibration.ts, D814 C14): the film
+     itself always fills the screen (C18). */
+  --player-overlay-start: max(var(--space-6), var(--display-margin-left, 0px));
+  --player-overlay-end: max(var(--space-6), var(--display-margin-right, 0px));
+
+  padding: max(var(--space-5), var(--display-margin-top, 0px)) var(--player-overlay-end)
+    max(var(--space-5), var(--display-margin-bottom, 0px)) var(--player-overlay-start);
   /* Readable over any picture (R59): the picture dimmed under a shade at its top and a taller one at
      its bottom, each from 85% black through 50% to clear; a phone's shorter and its dim deeper. */
   background:
@@ -265,6 +271,10 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: var(--space-3);
   align-items: center;
+  /* The transport at the screen's centre where the margins at the sides differ (D814 C18): the row
+     padded by the difference at its narrower side. */
+  padding-inline: max(0px, var(--player-overlay-end) - var(--player-overlay-start))
+    max(0px, var(--player-overlay-start) - var(--player-overlay-end));
 }
 
 .player-controls__buttons--started > .player-controls__aside {

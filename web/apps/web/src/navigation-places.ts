@@ -242,9 +242,12 @@ export function isListedByAdmin(route: Route): boolean {
   return listedScreens.includes(route.screen);
 }
 
-/** Whether route is a page Manage's list names: not the timing of sound, beneath This device. */
+/** The pages beneath This device: the timing of sound and Calibrate display. */
+export const underThisDevice: readonly Route["screen"][] = ["sound-timing", "calibrate-display"];
+
+/** Whether route is a page Manage's list names: not one beneath This device. */
 export function isListedByManage(route: Route): boolean {
-  return route.screen !== "sound-timing" && route.screen !== "manage";
+  return !underThisDevice.includes(route.screen) && route.screen !== "manage";
 }
 
 /**
@@ -255,7 +258,7 @@ const ownScreens: readonly Route["screen"][] = [
   "manage",
   "account",
   "this-device",
-  "sound-timing",
+  ...underThisDevice,
   "your-libraries",
 ];
 

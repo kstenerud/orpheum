@@ -28,8 +28,16 @@
   /* The gap at each end, a share of the window's height, so it looks alike on a Fire TV's short page
      and a desktop's tall one (the owner, 2026-10-25: heavier on the Fire TV at a fixed 16 pixels). */
   --rail-gap: clamp(0.25rem, 1.6svh, 1.5rem);
+  /* Above and below, the gap, or more where a television's margins are more (display-calibration.ts,
+     D814 C19): the bottom one less the bar's height, which keeps it already. */
+  --rail-top: max(var(--rail-gap), var(--display-margin-top, 0px));
+  --rail-bottom: max(
+    var(--rail-gap),
+    calc(var(--display-margin-bottom, 0px) - var(--now-playing-room, 0px))
+  );
   --rail-height: calc(
-    100svh - var(--navigation-bottom-room, 0px) - var(--now-playing-room, 0px) - 2 * var(--rail-gap)
+    100svh - var(--navigation-bottom-room, 0px) - var(--now-playing-room, 0px) - var(--rail-top) -
+      var(--rail-bottom)
   );
   /* 27 letters at a line-height of 1.2, and the room at each end (twice --rail-end). */
   --rail-font: clamp(0.5rem, calc(var(--rail-height) / 33.1), 1.25rem);
@@ -37,27 +45,31 @@
      shows as much as the room at a letter's sides (the owner, 2026-10-25: twice as much showed). */
   --rail-end: calc(var(--rail-font) * 0.35);
   --rail-width: calc(var(--rail-font) * 2);
-  --gutter: calc(var(--rail-width) + 2 * var(--space-3));
+  /* The room at the rail's sides: at its right, more where a television's right margin is more
+     (D814 C19), the gutter widening by it. */
+  --rail-side-room: var(--space-3);
+  --rail-end-room: max(var(--rail-side-room), var(--display-margin-right, 0px));
+  --gutter: calc(var(--rail-width) + var(--rail-side-room) + var(--rail-end-room));
 }
 
 /* The shell's notes over a list with a rail (the plain-http note) keep clear of the rail's gutter:
    the rail is fixed from the page's top, beside them too. */
 .app-shell__main:has(> .browse__layout > .alphabet-rail) > :not(.browse__layout) {
-  margin-inline-end: calc(var(--gutter) - var(--space-page));
+  margin-inline-end: calc(var(--gutter) - var(--space-page-end));
 }
 
 .browse__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--gutter);
   align-items: start;
-  margin-inline-end: calc(-1 * var(--space-page));
+  margin-inline-end: calc(-1 * var(--space-page-end));
 }
 
 /* On a phone, three posters a row (the owner, 2026-10-27): the rail's gutter narrower, and posters
    down to 88 pixels with an 8-pixel gap between columns, which fits three down to 360 pixels wide. */
 :where([data-form="phone"]) .app-shell__main,
 :where([data-form="phone"]) .browse__layout {
-  --gutter: calc(var(--rail-width) + 2 * var(--space-2));
+  --rail-side-room: var(--space-2);
 }
 
 :where([data-form="phone"]) .browse__layout .poster-grid {
@@ -72,13 +84,13 @@
    should never scroll"). Centred in the gutter, which ends at the window's right edge. */
 .browse__layout > .alphabet-rail {
   position: fixed;
-  inset-inline-end: calc((var(--gutter) - var(--rail-width)) / 2);
+  inset-inline-end: var(--rail-end-room);
   width: var(--rail-width);
 }
 
 .alphabet-rail {
   position: sticky;
-  inset-block-start: var(--rail-gap);
+  inset-block-start: var(--rail-top);
   display: flex;
   flex-direction: column;
   justify-content: space-between;

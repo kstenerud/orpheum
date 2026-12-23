@@ -368,6 +368,28 @@ describe("the This device page", () => {
 
   // The sound timing test sets this device's sound offset, so it is a page of this one's (the owner,
   // 2026-11-06), for everyone now the device lab is gone (D555 §12; the owner, 2026-11-25).
+  it("offers a television alone to calibrate its display, asking for full screen as it goes (D814)", async () => {
+    const asked = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document.documentElement, "requestFullscreen", {
+      configurable: true,
+      value: asked,
+    });
+    const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
+    services.session.signIn("token", { deviceId: 5 });
+    mounted = await mount(withServices(<ThisDevice />, services));
+    expect(buttonWithText(mounted.container, "Calibrate display")).toBeUndefined();
+    mounted.unmount();
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36",
+    );
+    mounted = await mount(withServices(<ThisDevice />, services));
+    expect(mounted.container.textContent).toContain("Screen edges");
+    await click(buttonWithText(mounted.container, "Calibrate display"));
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(services.navigation.route()).toEqual({ screen: "calibrate-display" });
+    Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+  });
+
   it("leads to the sound timing test for everyone, and to no device lab", async () => {
     const services = servedBy({ ...me, "GET /me/devices": [200, { devices: [laptop] }] });
     services.session.signIn("token");

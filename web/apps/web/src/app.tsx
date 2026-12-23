@@ -44,6 +44,7 @@ import {
   Settings,
   SignIn,
   SoundTiming,
+  CalibrateDisplay,
   System,
   Network,
   ThisDevice,
@@ -418,8 +419,11 @@ function loadedAheadOn(route: Route): LoadedAhead | undefined {
   return listsFilmsAndSeries.includes(route.screen) ? "film-and-series" : undefined;
 }
 
-/** The screens full screen stays on, as the film's (Screen). */
-const holdsFullScreen: readonly Route["screen"][] = ["play", "cast-ready"];
+/**
+ * The screens full screen stays on: the film's (Screen), and Calibrate display's, which asks for it so
+ * that no bar of the browser hides an edge (D814 C7).
+ */
+const holdsFullScreen: readonly Route["screen"][] = ["play", "cast-ready", "calibrate-display"];
 
 /** The screen a route names. */
 export function Screen(props: { readonly route: Route }): JSX.Element {
@@ -512,6 +516,9 @@ function nonLibraryScreen(route: Route): JSX.Element | undefined {
   }
   if (route.screen === "sound-timing") {
     return <SoundTiming />;
+  }
+  if (route.screen === "calibrate-display") {
+    return <CalibrateDisplay />;
   }
   if (route.screen === "watch-together") {
     // Watch Together has no page (D384 §2, D722 §7): its old address goes to the group's film, or home.

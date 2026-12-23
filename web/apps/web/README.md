@@ -1382,10 +1382,21 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   loader, before either draws. Set on This device or from the gear of a page of posters (Home,
   a library; `src/magnification-setting.tsx`), it takes effect at once. A poster's
   img tells the browser the width drawn (`posterTileSizes`, `src/art-shown.ts`). A television's
-  page margin at each side is 2.5% of its screen's width (`televisionPageMargin`, D692 as D722
-  §11 amends it), and its posters give up the rail's share of the width too.
+  posters give up the rail's share of the width, the room between the rail and the page, 2.5% of
+  its screen's width (`televisionPageGap`), and the set's margins at the left and the right (D814).
   `src/magnification.test.ts`, `src/client-start-magnification.test.tsx`,
   `src/loader-main.test.tsx`, `src/this-device.test.tsx`, `src/poster.test.tsx`.
+- **A television's four margins are its person's to set** (D814, `src/display-calibration.ts`):
+  how far in from each edge the set still shows the picture, 0 to 8% in steps of 0.5 across and 1
+  up and down, 2, 2, 4 and 4 until set. Kept in this browser (`orpheum.display.margins`), with the
+  page's height while last full screen (`orpheum.display.fullScreenHeight`), so a browser's bar
+  above a page not full screen comes off the top margin. Set on a television alone as
+  `--display-margin-<edge>` on the root, in px, which the rail, the page, the bar, the alphabet, the
+  player's overlay and a page's caption over a film stand inside; elsewhere none is set. Set on
+  Calibrate display (`src/calibrate-display.tsx`), the whole screen, no rail nor bar, offered on This
+  device on a television alone; Accept keeps the trial, and Cancel, Back and full screen left
+  unasked keep nothing. `src/display-calibration.test.ts`, `src/calibrate-display.test.tsx`,
+  `src/this-device.test.tsx`, `src/app-shell.test.tsx`, `src/loader-main.test.tsx`.
 - **A television keeps its arrow keys** (D697 §7, `isTelevisionsDeadEnd` in
   `src/input-commands.ts`): the input layer prevents the default of every arrow on a television, a
   move found or not, since Silk's own spatial navigation lays out the whole page for one left to

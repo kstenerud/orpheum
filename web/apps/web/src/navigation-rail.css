@@ -41,8 +41,10 @@
   z-index: var(--layer-sticky);
   gap: var(--navigation-gap, var(--space-1));
   width: var(--navigation-rail-width);
-  padding: var(--navigation-edge, var(--space-3))
-    var(--navigation-rail-inset, calc(var(--space-1) * 1.5));
+  padding: var(--navigation-edge-top, var(--space-3))
+    var(--navigation-rail-end, calc(var(--space-1) * 1.5))
+    var(--navigation-edge-bottom, var(--space-3))
+    var(--navigation-rail-start, calc(var(--space-1) * 1.5));
   scrollbar-width: none;
 }
 
@@ -194,8 +196,8 @@
   gap: calc(var(--space-1) / 2);
   width: var(--navigation-panel-width);
   max-width: 100%;
-  padding: var(--navigation-edge, var(--space-3)) calc(var(--space-2) * 1.25)
-    var(--navigation-edge, var(--space-3))
+  padding: var(--navigation-edge-top, var(--space-3)) calc(var(--space-2) * 1.25)
+    var(--navigation-edge-bottom, var(--space-3))
     var(--navigation-panel-start, calc(var(--space-2) * 1.25));
   box-shadow: var(--shadow-raised);
 }
@@ -224,7 +226,7 @@
   align-items: center;
   gap: var(--space-3);
   box-sizing: content-box;
-  padding-block: var(--navigation-edge, var(--space-3)) var(--space-2);
+  padding-block: var(--navigation-edge-top, var(--space-3)) var(--space-2);
   background: var(--color-surface);
 }
 

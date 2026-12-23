@@ -219,31 +219,3 @@
 .modal-dialog--grown.modal-dialog--warning[data-grow="down"] > .modal-dialog__panel {
   border-block-end-color: var(--color-warning);
 }
-
-/* A dialog over the whole screen, black, edge to edge, with no box of its own, on a phone too: the
-   display calibration (display-calibration-view.css), whose frame is measured from the screen's
-   edges in its width's and height's shares. */
-.modal-dialog.modal-dialog--whole-screen {
-  inset: 0;
-  width: 100vw;
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  background: var(--color-video-background);
-  color: var(--color-on-video);
-  box-shadow: none;
-  animation: none;
-}
-
-.modal-dialog--whole-screen::backdrop {
-  background: var(--color-video-background);
-}
-
-.modal-dialog--whole-screen:focus-visible {
-  box-shadow: none;
-}

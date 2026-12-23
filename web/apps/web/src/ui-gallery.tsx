@@ -22,8 +22,8 @@ import {
   AccountIcon,
   CastIcon,
   ChevronDownIcon,
-  CornerArrowIcon,
   Clapperboard,
+  EdgeStepIcon,
   ExpandIcon,
   EyeIcon,
   FilmsIcon,
@@ -280,7 +280,7 @@ function Icons(): JSX.Element {
         <MachineIcon />
         <FolderIcon />
         <VideoFileIcon />
-        <CornerArrowIcon />
+        <EdgeStepIcon direction="up" />
       </p>
       <PlacesAndToolsIcons />
       <PlayerIcons />

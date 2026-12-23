@@ -5,11 +5,19 @@
  * (navigation-rail.css) as shares of the screen's width, since a television's panel is one picture
  * scaled and its CSS pixels vary by set (D692). Of a screen 1920 wide the handoff drew the rail 128
  * with items of 64, the panel 512 with rows at least 64 tall, and a margin of 48 at the left and 5%
- * of the height above and below, clear of what a set's edge may cut off.
+ * of the height above and below, clear of what a set's edge may cut off. The set's margins
+ * (display-calibration.ts, D814) move the rail's items at the left, top and bottom: each stands at the
+ * larger of 24 of 1920 and its margin, and the rail widens by what its left one adds (C16).
  */
 
 .app-shell--television {
-  --navigation-rail-width: 6.667vw;
+  /* An item's room at the rail's left, the larger of 24 of 1920 and the set's left margin; at its
+     right, 24 of 1920 always (D814 C14, C16). */
+  --navigation-rail-start: max(1.25vw, var(--display-margin-left, 0px));
+  --navigation-rail-end: 1.25vw;
+  --navigation-rail-width: calc(
+    var(--navigation-rail-start) + var(--navigation-item-width) + var(--navigation-rail-end)
+  );
   --navigation-panel-width: 26.667vw;
   /* Half of what the rail has beside an item, so its items stand in its middle (the owner,
      2026-12-16: "too much padding on the left"). */
@@ -31,9 +39,13 @@
      than the others"). */
   --navigation-gap: 0.417vw;
   --navigation-item-padding: 0;
-  --navigation-edge: 5vh;
-  --navigation-rail-inset: calc((var(--navigation-rail-width) - var(--navigation-item-width)) / 2);
-  --navigation-panel-start: var(--navigation-television-margin);
+  --navigation-edge-top: max(1.25vw, var(--display-margin-top, 0px));
+  --navigation-edge-bottom: max(1.25vw, var(--display-margin-bottom, 0px));
+  /* The panel's rows start where they did, moved right by what the left margin adds to the rail's
+     items, so its icons stay over the rail's (D814 C19). */
+  --navigation-panel-start: calc(
+    var(--navigation-television-margin) + var(--navigation-rail-start) - var(--navigation-rail-end)
+  );
   --navigation-row-height: var(--navigation-item-height);
   --navigation-wordmark-height: 2.708vw;
   /* The content stands clear of the rail, as beside a desktop's (app-shell.css). */

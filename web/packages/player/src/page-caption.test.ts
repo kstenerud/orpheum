@@ -65,7 +65,19 @@ describe("where the page's caption stands (D612)", () => {
   it("keeps the margin a page names under the caption, not its own twentieth", () => {
     const box = { width: 1920, height: 1080 };
     expect(captionPlaceIn(box, box).bottom).toBeCloseTo(1026, 6);
-    expect(captionPlaceIn(box, box, 0.03).bottom).toBeCloseTo(1047.6, 6);
+    expect(captionPlaceIn(box, box, { marginShare: 0.03 }).bottom).toBeCloseTo(1047.6, 6);
+  });
+
+  it("stands above a television's bottom margin where that is higher than its own (D814 C14)", () => {
+    const box = { width: 1920, height: 1080 };
+    expect(captionPlaceIn(box, box, { marginShare: 0.03, leastBelow: 54 }).bottom).toBeCloseTo(
+      1026,
+      6,
+    );
+    expect(captionPlaceIn(box, box, { marginShare: 0.05, leastBelow: 20 }).bottom).toBeCloseTo(
+      1026,
+      6,
+    );
   });
 });
 

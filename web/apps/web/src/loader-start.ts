@@ -14,7 +14,11 @@ import { sendFailuresToConnect } from "./failure-reports.ts";
 import { loaderConfigOf, type AtLoaderOrigin, type LoaderConfig } from "./loader-config.ts";
 import { boundCoreIdAt, locatedByLinkAt } from "./loader-one-origin.ts";
 import { applyMagnificationHere, postersARowKey } from "./magnification.ts";
-import { applyDisplayCalibrationHere, insetPercentKey } from "./display-calibration.ts";
+import {
+  applyDisplayCalibrationHere,
+  fullScreenHeightKey,
+  marginsKey,
+} from "./display-calibration.ts";
 import { moveRenamedKeysAtLoaderOrigin } from "./renamed-keys.ts";
 import { clearCookies } from "./loader-sweep.ts";
 import { importModuleAt, type PartLoadParts } from "./part-load.ts";
@@ -57,7 +61,8 @@ const ownedAtLoaderOrigin = new Set([
   "orpheum.loader.households",
   "orpheum.discovery.realm",
   postersARowKey,
-  insetPercentKey,
+  marginsKey,
+  fullScreenHeightKey,
 ]);
 
 /** Tells the service worker controlling the page the client's files, once it has kept them. */

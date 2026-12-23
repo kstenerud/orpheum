@@ -77,6 +77,12 @@ export interface CaptionLook {
    */
   readonly marginShare?: number | undefined;
   /**
+   * The least room kept under it from the box's bottom edge, in CSS px, read as it is placed: a
+   * television's bottom margin, where the set cuts off more than the picture's margin keeps clear
+   * (D814 C14); none when the page names none.
+   */
+  readonly leastRoomBelow?: (() => number) | undefined;
+  /**
    * A track drawn Simple (D616 §3): its lines placed by `\pos` and those left out; undefined for
    * every line at the foot.
    */
@@ -98,18 +104,22 @@ export interface CaptionPlace {
  * (D612): across the picture's width, its bottom a margin above the picture's bottom edge, so on a
  * phone held upright it is on the picture, not in the black under it. It stays there while the page's
  * controls show over it (D701 §4). The margin is marginShare of the picture's height, a twentieth
- * when none is named.
+ * when none is named, or leastBelow from the box's bottom where that is higher (D814 C14).
  */
 export function captionPlaceIn(
   box: Size,
   picture: Size,
-  marginShare: number = marginShareOfPicture,
+  room: {
+    readonly marginShare?: number | undefined;
+    readonly leastBelow?: number | undefined;
+  } = {},
 ): CaptionPlace {
+  const { marginShare = marginShareOfPicture, leastBelow = 0 } = room;
   const shown = pictureIn(box, picture);
   return {
     left: shown.left,
     width: shown.width,
-    bottom: shown.top + shown.height * (1 - marginShare),
+    bottom: Math.min(shown.top + shown.height * (1 - marginShare), box.height - leastBelow),
     fontSize: Math.min(shown.width, shown.height) * fontShareOfShortSide,
   };
 }
@@ -412,7 +422,10 @@ function captionPlacerOf(
   ): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
-    const at = captionPlaceIn(box, picture, look.marginShare);
+    const at = captionPlaceIn(box, picture, {
+      marginShare: look.marginShare,
+      leastBelow: look.leastRoomBelow?.(),
+    });
     placeFoot(element, video, at);
     const shown = { ...pictureIn(box, picture), fontSize: at.fontSize };
     const stacked = placeLines(placed, shown, {

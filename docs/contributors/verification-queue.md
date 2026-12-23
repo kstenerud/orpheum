@@ -6604,3 +6604,21 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Stop casting on the Mac: report whether the film plays nowhere but the Mac, the television
      still paused, and nothing comes back to it.
   (`web/apps/web/src/page-live.ts`, `web/apps/web/src/castee-cast-end.ts`)
+- [ ] **VQ543** — A television's person fits the app to what the set shows, one edge at a time, on
+  a whole-screen page, and everything drawn stands inside it after (D814). The tests fake the screen,
+  full screen and the remote; only a set says what it cuts off and what its browser's Back does. The
+  owner, on staging, on the Fire TV in Silk with its pointer, again with spatial navigation on, and on
+  the TCL in TV Bro:
+  1. Open You → This device: report whether "Screen edges" and its "Calibrate display" button show
+     (in TV Bro too: it is shown only where the app takes the browser for a television's).
+  2. Press it: report whether the page takes the whole screen, with no toolbar over an edge. Reload
+     it: report whether it says it needs the whole screen, and whether its Full screen button gets it.
+  3. At each edge, move it until the line goes and the arrow's tip is whole, seen from the couch:
+     report whether every button works by a click and by focus and OK, and whether any moves.
+  4. Press Back: report what it does in each browser (it should leave the page, keeping nothing).
+  5. Accept: report whether anything on Home, in the bar, over a film or in its subtitles is cut off,
+     and on the Fire TV whether the wide margins are gone.
+  6. Out of full screen, with the browser's bar showing: report whether the top of the page stands
+     just under the bar, not a bar's height further down (the bar is measured, D814 §6).
+  7. Restart the television: report whether the margins are still there.
+  (`web/apps/web/src/calibrate-display.tsx`, `web/apps/web/src/display-calibration.ts`)

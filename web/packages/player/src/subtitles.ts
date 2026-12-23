@@ -81,6 +81,8 @@ export function drawSubtitles(
     readonly captionClass: string;
     /** How the person chose it drawn (D616); Automatic when not named. */
     readonly style?: SubtitleStyle | undefined;
+    /** The least room the page's caption keeps under it, in CSS px (CaptionLook's). */
+    readonly leastRoomBelow?: (() => number) | undefined;
   },
   offsetMs: number,
 ): SubtitleLayer {
@@ -91,6 +93,7 @@ export function drawSubtitles(
     const caption = drawPageCaption(video, shown.track, {
       className: track.captionClass,
       simple: style === "simple" ? simpleLinesOf(track.assText) : undefined,
+      leastRoomBelow: track.leastRoomBelow,
     });
     return {
       setOffsetMs: (newOffsetMs) => {

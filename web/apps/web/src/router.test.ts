@@ -73,6 +73,7 @@ describe("parseRoute and routeHref", () => {
       { screen: "casting" },
       { screen: "cast-ready" },
       { screen: "sound-timing" },
+      { screen: "calibrate-display" },
     ];
     for (const route of routes) {
       const url = new URL(routeHref(route), "http://orpheum.test");
@@ -165,6 +166,10 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/this-device/sound-timing", "")).toEqual({ screen: "sound-timing" });
     expect(parseRoute("/this-device/sound-timing/", "")).toEqual({ screen: "sound-timing" });
     expect(parseRoute("/lab", "")).toEqual({ screen: "not-found" });
+    expect(routeHref({ screen: "calibrate-display" })).toBe("/this-device/calibrate-display");
+    expect(parseRoute("/this-device/calibrate-display/", "")).toEqual({
+      screen: "calibrate-display",
+    });
     expect(parseRoute("/lab/sound", "")).toEqual({ screen: "not-found" });
     expect(parseRoute("/lab/extend/player", "")).toEqual({ screen: "not-found" });
   });

@@ -54,11 +54,6 @@ interface ModalDialogProps {
    */
   readonly isSheet?: boolean;
   /**
-   * Whether it covers the whole screen, black and edge to edge, with no box of its own: the display
-   * calibration (display-calibration-view.tsx), which draws to the screen's edges.
-   */
-  readonly isWholeScreen?: boolean;
-  /**
    * Offered Back and Escape first, whether it took them: a file browser going up a folder, the
    * dialog closing only at its top (D539 §4).
    */
@@ -150,7 +145,6 @@ function classesOf(props: ModalDialogProps, isGrown: boolean): string {
     props.isWide === true ? "modal-dialog--wide" : "",
     props.isLarge === true ? "modal-dialog--large" : "",
     props.isSheet === true ? "modal-dialog--sheet" : "",
-    props.isWholeScreen === true ? "modal-dialog--whole-screen" : "",
     props.mark === "warning" ? "modal-dialog--warning" : "",
   ]
     .filter((name) => name !== "")

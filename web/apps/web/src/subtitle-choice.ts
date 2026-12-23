@@ -20,6 +20,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { displayMarginBelowHere } from "./display-calibration.ts";
 import { useSubtitlesShownToARemote } from "./picture-panel.ts";
 import { useIsGuest } from "./play-guest.ts";
 import { useFileSubtitleKeeping } from "./file-subtitle-keeping.ts";
@@ -256,7 +257,14 @@ function useSubtitleLayer(
           try {
             layerRef.current = drawSubtitles(
               video,
-              { assText: ass, captions, captionClass: "film-player__caption", style },
+              {
+                assText: ass,
+                captions,
+                captionClass: "film-player__caption",
+                style,
+                // On a television, above the set's bottom margin (D814 C14).
+                leastRoomBelow: displayMarginBelowHere,
+              },
               offsetRef.current,
             );
           } catch (cause: unknown) {

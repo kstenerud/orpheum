@@ -15,6 +15,12 @@
 import { useSyncExternalStore } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
+import {
+  displayMargins,
+  listenToDisplayMargins,
+  marginsPx,
+  type Edge,
+} from "./display-calibration.ts";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
 
 /** The kinds of device whose posters a row differ. */
@@ -95,18 +101,21 @@ export function magnificationInEffect(
 }
 
 /**
- * A television's page margin at each side (D692): a share of the screen's width, since a panel that
- * trims its picture's edges trims a share of it. 2.5%, the margin its navigation's rail keeps at
- * the left (D722 §11, answer 15), where it was the owner's 3%.
+ * The room between a television's rail and its page (D814 C16; D692, D722 §11 before): a share of
+ * the screen's width, 48 of 1920, which no margin moves, for it is at no edge of the screen.
  */
-export const televisionPageMargin = "2.5vw";
+export const televisionPageGap = "2.5vw";
 
 /**
- * What of a television's width a row of posters does not have, as shares of it: the page's margin
- * (televisionPageMargin) and the navigation's rail at the left (navigation-television.css's
- * `--navigation-rail-width`, a justified copy a stylesheet cannot share).
+ * What of a television's width a row of posters does not have besides its margins, as shares of it
+ * (navigation-television.css, app-shell.css, justified copies a stylesheet cannot share): the room
+ * between the rail and the page (televisionPageGap), the rail's item and the room at its right, and
+ * the least room at the rail's left and the page's right (D814 C14).
  */
-const televisionShares = { margin: 0.025, rail: 128 / 1920 };
+const televisionShares = { gap: 0.025, item: 80 / 1920, railEnd: 24 / 1920, least: 24 / 1920 };
+
+/** A television's margins in CSS px across a page width wide, as the stylesheets draw them. */
+type SideMargins = Readonly<Pick<Record<Edge, number>, "left" | "right">>;
 
 /**
  * What of a kind of device's screen a row of posters does not have, and the gap between two, in rem.
@@ -139,29 +148,51 @@ function referenceWidth(kind: DeviceKind): number {
   return kind === "desktop" ? width : Math.min(width, height);
 }
 
-/** A poster's width in CSS px where count of them cross a listing on the whole screen of kind. */
+/**
+ * What of a television's width the rail, its room beside the page and the set's margins take, in CSS
+ * px: the rail's items stand at the larger of the least room and the left margin, the alphabet's
+ * gutter widening by what the right margin is more than its own room at that side, 0.75 rem (D814
+ * C16, C17; browse.css).
+ */
+function televisionTaken(across: number, margins: SideMargins, rem: number): number {
+  const least = across * televisionShares.least;
+  const rail =
+    Math.max(least, margins.left) + across * (televisionShares.item + televisionShares.railEnd);
+  return rail + across * televisionShares.gap + Math.max(0, margins.right - 0.75 * rem);
+}
+
+/**
+ * A poster's width in CSS px where count of them cross a listing on the whole screen of kind, a
+ * television's inside this device's margins.
+ */
 export function posterWidth(count: number, kind: DeviceKind, rem: number): number {
   const across = referenceWidth(kind);
   const room = rowRoomOf[kind];
-  const isTelevision = kind === "television";
-  const margin = isTelevision ? across * televisionShares.margin : room.margin * rem;
-  const rail = isTelevision ? across * televisionShares.rail : room.rail * rem;
+  const sides =
+    kind === "television"
+      ? televisionTaken(across, televisionMarginsAcross(across), rem)
+      : (room.margin + room.rail) * rem;
   const taken = (room.gutter + (count - 1) * room.gap) * rem;
-  const free = across - margin - rail - taken;
+  const free = across - sides - taken;
   return Math.floor(free / count);
+}
+
+/** This television's margins at the sides across a page width wide, in CSS px. */
+function televisionMarginsAcross(across: number): SideMargins {
+  return marginsPx(displayMargins(), { width: across, height: 0 });
 }
 
 /**
  * A television's text under a poster (tokens.css): 18 px at its own seven a row and up to 24 at
  * fewer; from eight a row on it shrinks with the poster, by the share 18 px is of the poster's width
- * at seven a row on a 960-pixel page beside the navigation's rail (105 px, D722 §11), down to 11 px (the owner, 2026-12-13, on a 32-inch
- * television: "it needs to shrink some as the number of posters increases, starting at 8").
+ * at seven a row on a 960-pixel page beside the navigation's rail, inside C2's margins (101 px; D722
+ * §11, D814 C14), down to 11 px (the owner, 2026-12-13, on a 32-inch television: "it needs to shrink some as the number of posters increases, starting at 8").
  */
 const televisionCaption: readonly (readonly [string, string])[] = [
   ["--poster-caption-least", "0.6875rem"],
   ["--poster-caption-own", "1.125rem"],
   ["--poster-caption-most", "1.5rem"],
-  ["--poster-caption-share", "0.1715"],
+  ["--poster-caption-share", "0.1783"],
 ];
 
 /** Whether the window's resizing is listened to yet. */
@@ -169,8 +200,8 @@ let isWatchingResize = false;
 
 /**
  * Draws the page's posters at the width the count in effect gives (`--poster-width` on the root),
- * and on a television the page's side margin (`--space-page`, tokens.css) as a share of the screen
- * and its caption's larger sizes.
+ * and on a television the room between its rail and its page (`--space-page`, tokens.css) as a
+ * share of the screen and its caption's larger sizes.
  */
 export function applyMagnificationHere(
   root: HTMLElement = document.documentElement,
@@ -183,7 +214,7 @@ export function applyMagnificationHere(
   const width = posterWidth(magnificationInEffect(storage), kind, rem);
   root.style.setProperty("--poster-width", `${String(width)}px`);
   if (kind === "television") {
-    root.style.setProperty("--space-page", televisionPageMargin);
+    root.style.setProperty("--space-page", televisionPageGap);
     for (const [name, value] of televisionCaption) {
       root.style.setProperty(name, value);
     }
@@ -196,6 +227,10 @@ export function applyMagnificationHere(
   if (!isWatchingResize && root === document.documentElement) {
     isWatchingResize = true;
     globalThis.addEventListener("resize", () => {
+      applyMagnificationHere();
+    });
+    // A television's posters take the width its margins leave (D814 C17).
+    listenToDisplayMargins(() => {
       applyMagnificationHere();
     });
   }

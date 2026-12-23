@@ -46,7 +46,7 @@ const televisionCaption = {
   "--poster-caption-least": "0.6875rem",
   "--poster-caption-own": "1.125rem",
   "--poster-caption-most": "1.5rem",
-  "--poster-caption-share": "0.1715",
+  "--poster-caption-share": "0.1783",
 };
 
 /** How many posters the grid's first row has. */
@@ -89,10 +89,10 @@ describe("the text under a poster (tokens.css; the owner, 2026-12-13)", () => {
     probe.style.fontSize = "var(--font-size-poster-caption)";
     document.body.append(probe);
     // A poster's widths at seven, eight, eleven and four a row of a 960-pixel page (magnification.ts).
-    expect(captionAt(105, probe)).toBe(18);
-    expect(captionAt(90, probe)).toBeCloseTo(15.44, 1);
-    expect(captionAt(62, probe)).toBe(11);
-    expect(captionAt(193, probe)).toBeCloseTo(19.3, 1);
+    expect(captionAt(101, probe)).toBe(18);
+    expect(captionAt(87, probe)).toBeCloseTo(15.51, 1);
+    expect(captionAt(60, probe)).toBe(11);
+    expect(captionAt(187, probe)).toBeCloseTo(18.7, 1);
     expect(captionAt(300, probe)).toBe(24);
   });
 });

@@ -63,8 +63,12 @@ const clientKeys = new Set([
   "orpheum.settings.isAdvancedShown",
   // How many posters cross this device's screen in a row (magnification.ts, the owner, 2026-12-13).
   "orpheum.magnification.postersARow",
-  // How far in from each edge this device's screen shows its picture (display-calibration.ts).
-  "orpheum.display.insetPercent",
+  // How far in from each edge this television's screen shows its picture, as JSON
+  // (display-calibration.ts, D814).
+  "orpheum.display.margins",
+  // This television's page's height while it was last full screen, the screen's whole height
+  // (display-calibration.ts, D814).
+  "orpheum.display.fullScreenHeight",
   // This browser's copy of the person's quality for limited networks (data-cap.ts, D769).
   "orpheum.dataCap.limitedNetworkCapKbps",
   // The person's word on whether this device's network is limited, where the core cannot remember

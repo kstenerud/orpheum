@@ -145,6 +145,10 @@
   --space-6: 2rem;
   --space-7: 3rem;
   --space-page: var(--space-4);
+  /* The page's room at its right and above it: as at its left, and the shell's own above, but on a
+     television, where they follow the set's margins (app-shell.css, D814). */
+  --space-page-end: var(--space-page);
+  --space-page-top: var(--space-4);
 
   /* Slightly rounded (owner, 2026-10-06): one radius per kind of thing. */
   --radius-card: 6px;
@@ -229,13 +233,26 @@
    * The room at each edge of the screen that no pop-up covers (the owner, 2026-11-03: "a (very
    * small) margin at the edge of the screen that popups aren't allowed to cover"): a little, and the
    * device's own safe area beside it, a notch's or a rounded corner's. Placement (popover.tsx) and a
-   * pop-up's largest size (popover.css) both keep it.
+   * pop-up's largest size (popover.css) both keep it. On a television, a set's margin where it is
+   * more (display-calibration.ts, D814 C19).
    */
   --screen-edge-room: 0.5rem;
-  --screen-edge-room-top: calc(var(--screen-edge-room) + env(safe-area-inset-top, 0px));
-  --screen-edge-room-right: calc(var(--screen-edge-room) + env(safe-area-inset-right, 0px));
-  --screen-edge-room-bottom: calc(var(--screen-edge-room) + env(safe-area-inset-bottom, 0px));
-  --screen-edge-room-left: calc(var(--screen-edge-room) + env(safe-area-inset-left, 0px));
+  --screen-edge-room-top: max(
+    calc(var(--screen-edge-room) + env(safe-area-inset-top, 0px)),
+    var(--display-margin-top, 0px)
+  );
+  --screen-edge-room-right: max(
+    calc(var(--screen-edge-room) + env(safe-area-inset-right, 0px)),
+    var(--display-margin-right, 0px)
+  );
+  --screen-edge-room-bottom: max(
+    calc(var(--screen-edge-room) + env(safe-area-inset-bottom, 0px)),
+    var(--display-margin-bottom, 0px)
+  );
+  --screen-edge-room-left: max(
+    calc(var(--screen-edge-room) + env(safe-area-inset-left, 0px)),
+    var(--display-margin-left, 0px)
+  );
   /*
    * A menu's or a pop-up's width (D408 §7, D538): sized to what it holds between these, its longest
    * entry wrapping past the widest; the room above wins over both, on a screen too narrow for them.

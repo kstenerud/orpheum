@@ -5,7 +5,7 @@
    the window's (D538 §1). */
 .page {
   container-type: inline-size;
-  max-width: calc(var(--size-page) - 2 * var(--space-page));
+  max-width: calc(var(--size-page) - var(--space-page) - var(--space-page-end));
   margin-inline: auto;
 }
 

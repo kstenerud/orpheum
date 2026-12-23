@@ -283,7 +283,8 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   Reset and Accept. Ours would do the same for the app's margin, opened from the device's menu,
   kept by device. **To propose with the build**: the steps (none up to today's margin, which
   Reset restores), which menu is "the device submenu" today, and whether a cast receiver offers
-  it.
+  it. **Settled** (2026-12-23): the designer's slice, four margins each
+  set alone, from This device's Screen edges on a whole-screen page (D814); **Built** (VQ543).
 
 ## After the closed beta
 

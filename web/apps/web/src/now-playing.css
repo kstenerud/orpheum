@@ -25,14 +25,15 @@
   --now-playing-room: var(--size-bar-idle);
 }
 
-/* A television's bar reaches the screen's foot, what it holds standing above the safe margin, 5% of
-   its height (D722 §11, D788): the page keeps clear the bar with its margin. Its sizes are the computer's in a unit of a share of
+/* A television's bar reaches the screen's foot, what it holds standing above the set's bottom margin,
+   none at 0 (display-calibration.ts, D814 C14; 5% of the height before, D722 §11, D788), and its
+   right one at least 24 of 1920 from the right edge: the page keeps clear the bar with its margin. Its sizes are the computer's in a unit of a share of
    the width, not the rem (navigation-television.css): 20 of 1920. */
 :root:has(.now-playing--television) {
   --now-playing-television-unit: 1.042vw;
   --now-playing-television-height: calc(4 * var(--now-playing-television-unit));
   --now-playing-television-idle: calc(3 * var(--now-playing-television-unit));
-  --now-playing-television-below: 5vh;
+  --now-playing-television-below: var(--display-margin-bottom, 5vh);
   --now-playing-room: calc(
     var(--now-playing-television-height) + var(--now-playing-television-below)
   );
@@ -344,7 +345,8 @@
 
   inset: auto 0 0 var(--navigation-rail-width, 0px);
   height: calc(var(--now-playing-height) + var(--now-playing-television-below));
-  padding: 0 calc(2.5vw + var(--space-4)) var(--now-playing-television-below) var(--space-4);
+  padding: 0 calc(max(1.25vw, var(--display-margin-right, 0px)) + var(--space-4))
+    var(--now-playing-television-below) var(--space-4);
   font-size: var(--font-size-body);
 }
 

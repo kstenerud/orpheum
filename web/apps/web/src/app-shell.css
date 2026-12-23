@@ -21,7 +21,15 @@
 }
 
 .app-shell__main {
-  padding: var(--space-4) var(--space-page) var(--space-7);
+  padding: var(--space-page-top) var(--space-page-end) var(--space-7) var(--space-page);
+}
+
+/* A television's page stands inside the set's margins (display-calibration.ts, D814 C14, C16) at
+   its top and right, at least 24 of 1920 from the edge; at its left the rail is the edge's, and the
+   room between them is the page's own (--space-page). */
+.app-shell--television {
+  --space-page-top: max(1.25vw, var(--display-margin-top, 0px));
+  --space-page-end: max(1.25vw, var(--display-margin-right, 0px));
 }
 
 /* Beside the rail (navigation-rail.css, D722 §1), the screen stands clear of it. */

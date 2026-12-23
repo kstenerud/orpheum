@@ -232,6 +232,7 @@ describe("the place the person is at", () => {
       { screen: "account" },
       { screen: "this-device" },
       { screen: "sound-timing" },
+      { screen: "calibrate-display" },
       { screen: "ui-gallery" },
     ] as const) {
       expect(word(currentPlace(viewersRail, route)), route.screen).toBe("manage");

@@ -3,12 +3,13 @@
 // @vitest-environment happy-dom
 import "./i18n.ts";
 
-import { act, type JSX } from "react";
+import { act, use, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { isNoteDismissedKey } from "./local-network-note.tsx";
+import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import { ShellReadContext, type ShellBody } from "./shell-read.ts";
 import { buttonNamed, buttonWithText, click, mount, settleUntil } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
@@ -117,6 +118,30 @@ describe("AppShell", () => {
     expect(markup).toContain('href="/settings"');
     expect(markup).toContain('href="/jobs"');
     expect(markup).toContain('href="/system"');
+  });
+
+  it("gives Calibrate display the whole screen: no navigation beside it, no bar under it (D814 C7)", () => {
+    /** Says whether the shell draws the bar under it. */
+    function BarSaid(): JSX.Element {
+      return <p>{use(NowPlayingBarDrawnContext) ? "bar" : "no bar"}</p>;
+    }
+    const drawnAt = (screen: "this-device" | "calibrate-display"): string =>
+      renderToStaticMarkup(
+        withServices(
+          <AppShell
+            isAdmin={false}
+            currentScreen={screen}
+            onSignOut={ignore}
+            signedInAs={undefined}
+          >
+            <BarSaid />
+          </AppShell>,
+        ),
+      );
+    expect(drawnAt("this-device")).toContain('href="/browse"');
+    expect(drawnAt("this-device")).toContain("<p>bar</p>");
+    expect(drawnAt("calibrate-display")).not.toContain('href="/browse"');
+    expect(drawnAt("calibrate-display")).toContain("<p>no bar</p>");
   });
 
   it("offers Watch Together only to a person whose role may host it", () => {

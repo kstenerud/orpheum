@@ -36,6 +36,7 @@ import type {
 import type { Register as RegisterComponent } from "./register.tsx";
 import type { SignIn as SignInComponent } from "./sign-in.tsx";
 import type { SoundTiming as SoundTimingComponent } from "./sound-timing.tsx";
+import type { CalibrateDisplay as CalibrateDisplayComponent } from "./calibrate-display.tsx";
 import type { ThisDevice as ThisDeviceComponent } from "./this-device.tsx";
 import type { YourLibraries as YourLibrariesComponent } from "./your-libraries.tsx";
 
@@ -148,6 +149,9 @@ const loadYourLibraries = async (): Promise<{ default: typeof YourLibrariesCompo
 const loadSoundTiming = async (): Promise<{ default: typeof SoundTimingComponent }> => ({
   default: (await import("./sound-timing.tsx")).SoundTiming,
 });
+const loadCalibrateDisplay = async (): Promise<{ default: typeof CalibrateDisplayComponent }> => ({
+  default: (await import("./calibrate-display.tsx")).CalibrateDisplay,
+});
 
 /**
  * The screens whose code loads only when one is first shown, each with what only it needs: a
@@ -257,6 +261,10 @@ export let YourLibraries: LazyScreenOf<typeof YourLibrariesComponent> = lazyScre
 export let SoundTiming: LazyScreenOf<typeof SoundTimingComponent> = lazyScreen(
   "sound-timing",
   loadSoundTiming,
+);
+export let CalibrateDisplay: LazyScreenOf<typeof CalibrateDisplayComponent> = lazyScreen(
+  "calibrate-display",
+  loadCalibrateDisplay,
 );
 
 /**
@@ -379,6 +387,7 @@ export function resetLazyScreensForTests(): void {
   SignIn = signIn.component;
   ThisDevice = lazyScreen("this-device", loadThisDevice);
   SoundTiming = lazyScreen("sound-timing", loadSoundTiming);
+  CalibrateDisplay = lazyScreen("calibrate-display", loadCalibrateDisplay);
   YourLibraries = lazyScreen("your-libraries", loadYourLibraries);
 }
 resetOnEachTestMount(resetLazyScreensForTests);

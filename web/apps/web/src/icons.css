@@ -243,9 +243,10 @@
   block-size: 1.5rem;
 }
 
-/* The display calibration's arrows, one at each corner of its frame (display-calibration-view.css). */
-.display-calibration__arrow {
+/* A Calibrate display button's chevron (calibrate-display.css), a share of the screen's width as
+   its button is, never below an icon's least size where the page is narrow (the gallery's). */
+.calibrate-display__step-icon {
   display: block;
-  width: var(--space-7);
-  height: var(--space-7);
+  width: max(1rem, 1.875vw);
+  height: max(1rem, 1.875vw);
 }

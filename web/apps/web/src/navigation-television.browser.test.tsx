@@ -182,16 +182,16 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       // An admin, with something needing them.
       mounted = await mount(shell({ isAdmin: true }));
       await expect.poll(() => railItems().length).toBe(6);
-      // Of a screen 1920 wide: the rail 128, its items 80 by 64 in its middle, 24 from the left,
-      // their bars standing 13 clear of an icon of 48 (the owner, 2026-12-16: "too close to the
-      // icon").
+      // Of a screen 1920 wide, at the margins a set nobody has calibrated has: its items 80 by 64,
+      // 48 from the left (D814 C2, C4) and 24 from the rail's right, the rail 152 (C16), their bars
+      // standing 13 clear of an icon of 48 (the owner, 2026-12-16: "too close to the icon").
       const share = width / 1920;
       const rail = boxOf(".navigation__rail");
       expect(rail.left).toBe(0);
-      expect(rail.width).toBeCloseTo(128 * share, 0);
+      expect(rail.width).toBeCloseTo(152 * share, 0);
       for (const item of railItems()) {
         const box = boxOf(item);
-        expect(box.left, item.title).toBeCloseTo(24 * share, 0);
+        expect(box.left, item.title).toBeCloseTo(48 * share, 0);
         expect(box.width, item.title).toBeCloseTo(80 * share, 0);
         expect(box.height, item.title).toBeCloseTo(64 * share, 0);
         const icon = item.querySelector("svg");
@@ -233,7 +233,8 @@ describe("a television's navigation, laid out by a real browser (D722 §11)", ()
       let floor = head.bottom;
       for (const row of rows) {
         const box = boxOf(row);
-        expect(box.left, row.textContent).toBeCloseTo(32 * share, 0);
+        // Moved right by the 24 the left margin adds to the rail's items (D814 C19).
+        expect(box.left, row.textContent).toBeCloseTo(56 * share, 0);
         expect(box.right, row.textContent).toBeLessThanOrEqual(panel.right);
         expect(box.height, row.textContent).toBeGreaterThanOrEqual(64 * share - 0.5);
         expect(box.top, row.textContent).toBeGreaterThanOrEqual(floor - 0.5);

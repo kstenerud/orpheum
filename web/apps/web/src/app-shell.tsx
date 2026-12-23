@@ -200,10 +200,16 @@ function placesOf(shell: AppShellProps): (group: Destination["group"]) => JSX.El
       ));
 }
 
-/** Whether the screen has the navigation beside it: none on a Play page nor a guest's (/together). */
+/**
+ * Whether the screen has the navigation beside it: none on a Play page, a guest's (/together), nor
+ * Calibrate display, which has the whole screen (D814 C7).
+ */
 function hasNavigationAround(props: Pick<AppShellProps, "currentScreen" | "isAlone">): boolean {
   return (
-    props.currentScreen !== "play" && props.currentScreen !== "together" && props.isAlone !== true
+    props.currentScreen !== "play" &&
+    props.currentScreen !== "together" &&
+    props.currentScreen !== "calibrate-display" &&
+    props.isAlone !== true
   );
 }
 
@@ -211,13 +217,18 @@ function hasNavigationAround(props: Pick<AppShellProps, "currentScreen" | "isAlo
  * Whether the bar of what plays is left out under the screen. It is drawn on every page, the Play page's and a
  * guest's own among them (D752; the revamp's slice 2), a television's too but its Play page, whose
  * overlay draws the pill in its buttons row, as full screen's does (D792, D777 §2), the place
- * drawing the sheet that pill opens, and no bar (NowPlayingPlace's isBarDrawn); never under a screen standing alone:
+ * drawing the sheet that pill opens, and no bar (NowPlayingPlace's isBarDrawn); never under Calibrate
+ * display, which has the whole screen (D814 C7), nor a screen standing alone:
  * the page's one connection is the session's too (D759).
  */
 function isBarHiddenUnder(
   props: Pick<AppShellProps, "currentScreen" | "isAlone"> & { readonly form: NavigationForm },
 ): boolean {
-  return props.isAlone === true || (props.form === "television" && props.currentScreen === "play");
+  return (
+    props.isAlone === true ||
+    props.currentScreen === "calibrate-display" ||
+    (props.form === "television" && props.currentScreen === "play")
+  );
 }
 
 /**

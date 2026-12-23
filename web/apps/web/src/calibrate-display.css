@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/*
+ * Calibrate display (calibrate-display.tsx, D814 C8–C11), drawn as the designer's handoff drew it
+ * on a screen 1920 wide, each size a share of the width, as a television's page is one picture
+ * scaled (D692): the line 6, each arrow 72 across and 36 deep, an edge's buttons 10 px clear of its
+ * arrow at the largest margin, 8%, so the margins never reach them.
+ */
+
+.calibrate-display {
+  --calibrate-line: 0.3125vw;
+  --calibrate-arrow-across: 3.75vw;
+  --calibrate-arrow-deep: 1.875vw;
+  --calibrate-step-size: 4.688vw;
+  /* An edge's buttons stand clear of its arrow at the largest margin, 8%. */
+  --calibrate-steps-from-side: calc(8vw + var(--calibrate-arrow-deep) + 0.5vw);
+  --calibrate-steps-from-end: calc(8vh + var(--calibrate-arrow-deep) + 0.5vw);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-video-background);
+  color: var(--color-text);
+}
+
+/* Inside the margins: the page's dark grey, the line wholly outside it, so at a margin of 0 the
+   line is off the page. */
+.calibrate-display__inside {
+  position: absolute;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 var(--calibrate-line) var(--color-accent);
+}
+
+/* An arrow at the middle of each edge, inside the line, its tip on the margin. */
+.calibrate-display__arrow {
+  position: absolute;
+  background: var(--color-accent);
+}
+
+.calibrate-display__arrow--top,
+.calibrate-display__arrow--bottom {
+  left: calc(50% - var(--calibrate-arrow-across) / 2);
+  width: var(--calibrate-arrow-across);
+  height: var(--calibrate-arrow-deep);
+}
+
+.calibrate-display__arrow--left,
+.calibrate-display__arrow--right {
+  top: calc(50% - var(--calibrate-arrow-across) / 2);
+  width: var(--calibrate-arrow-deep);
+  height: var(--calibrate-arrow-across);
+}
+
+.calibrate-display__arrow--top {
+  top: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.calibrate-display__arrow--bottom {
+  bottom: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.calibrate-display__arrow--left {
+  left: 0;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+.calibrate-display__arrow--right {
+  right: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* An edge's two buttons, still while the edges move: one above the other at the top and the
+   bottom, side by side at the left and the right. */
+.calibrate-display__steps {
+  position: absolute;
+  display: flex;
+}
+
+.calibrate-display__steps--top,
+.calibrate-display__steps--bottom {
+  left: calc(50% - var(--calibrate-step-size) / 2);
+  flex-direction: column;
+}
+
+.calibrate-display__steps--left,
+.calibrate-display__steps--right {
+  top: calc(50% - var(--calibrate-step-size) / 2);
+}
+
+.calibrate-display__steps--top {
+  top: var(--calibrate-steps-from-end);
+}
+
+.calibrate-display__steps--bottom {
+  bottom: var(--calibrate-steps-from-end);
+}
+
+.calibrate-display__steps--left {
+  left: var(--calibrate-steps-from-side);
+}
+
+.calibrate-display__steps--right {
+  right: var(--calibrate-steps-from-side);
+}
+
+.calibrate-display__step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--calibrate-step-size);
+  min-width: 0;
+  height: var(--calibrate-step-size);
+  min-height: 0;
+  padding: 0;
+}
+
+/* A button at the end of its edge's range: grey, still focusable, doing nothing (C10). */
+.calibrate-display__step[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The heading, what to do and the three choices, in the middle of the page. */
+.calibrate-display__middle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 50vw;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.calibrate-display__middle h1,
+.calibrate-display__middle p {
+  margin: 0;
+}
+
+.calibrate-display__middle p {
+  color: var(--color-muted);
+}
+
+.calibrate-display__choices {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* Accept, the main choice, in the accent colour as a form's submit is (base.css). */
+.calibrate-display__accept {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}

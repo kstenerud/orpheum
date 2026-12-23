@@ -620,18 +620,25 @@ export function VideoFileIcon(): JSX.Element {
 
 // ---- The display calibration ----
 
-/**
- * An arrow pointing up and to the left, its tip at the drawing's top-left corner: one at each corner
- * of the display calibration's frame (display-calibration-view.tsx), turned to point out at its own.
- */
-export function CornerArrowIcon(): JSX.Element {
+/** The chevron each way an edge of the screen moves (D814 C10): where its button points. */
+const edgeStepPaths = {
+  up: "M4.5 15 12 7.5l7.5 7.5",
+  down: "M4.5 9 12 16.5 19.5 9",
+  left: "M15 4.5 7.5 12l7.5 7.5",
+  right: "M9 4.5 16.5 12 9 19.5",
+} as const;
+
+/** A chevron pointing the way a button of Calibrate display moves its edge (calibrate-display.tsx). */
+export function EdgeStepIcon(props: {
+  readonly direction: keyof typeof edgeStepPaths;
+}): JSX.Element {
   return (
-    <Icon className="display-calibration__arrow">
+    <Icon className="calibrate-display__step-icon">
       <path
-        d="M1 1 20 20M1 1h11M1 1v11"
+        d={edgeStepPaths[props.direction]}
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
