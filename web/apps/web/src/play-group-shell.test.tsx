@@ -251,14 +251,19 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       ...welcome,
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
-    expect(container.querySelector('[aria-label="The film"], .together-viewer')).not.toBeNull();
+    // The own Play page's frame, straight in the Play page's slot, as the own Play page's is
+    // (ui-duplicates-audit-2026-12-23.md): no frame of the guest's own between.
+    await settleUntil(
+      () => container.querySelector('.play-slot > section.play[aria-label="The film"]') !== null,
+    );
+    expect(container.querySelector(".together-viewer")).toBeNull();
     await sockets.session.say({ type: "ended", reason: "hostEnded" });
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(currentNotice()?.text).toBe("The host ended the Watch Together session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     expect(container.querySelector("nav.navigation")).not.toBeNull();
     expect(container.querySelectorAll("main")).toHaveLength(1);
-    expect(container.querySelector(".together-viewer")).toBeNull();
+    expect(container.querySelector('[aria-label="The film"]')).toBeNull();
     expect(container.querySelector("video")).toBeNull();
     mounted.unmount();
   });

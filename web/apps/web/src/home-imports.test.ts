@@ -679,7 +679,7 @@ const ceilingsInKilobytes = {
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 324,
   /** Every other page that plays nothing. */
-  other: 396,
+  other: 397, // from 396, 2026-12-23: a guest's Play page in the own one's frame, with play.css
   /** A page that plays: it carries hls.js and the player. */
   playing: 738,
 } as const;

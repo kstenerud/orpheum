@@ -33,7 +33,7 @@
   white-space: nowrap;
 }
 
-/* The film's name above the stage (film-player.css), which is black while nothing plays. */
+/* A cast's receiver's stage, following the group (play-group.tsx's FollowsTheGroupHere). */
 .together-viewer__viewing {
   display: grid;
   gap: var(--space-2);
@@ -57,7 +57,7 @@
   min-height: 60dvh;
 }
 
-/* The film's name, above the stage: over the picture it hid its top on Safari (the owner, 2026-10-11). */
+/* A receiver's film name, above the stage (play-group-film.tsx). */
 .together-viewer__title {
   margin: 0;
   font-weight: var(--font-weight-strong);
@@ -67,10 +67,4 @@
    top shade, it sits close under the way up; under the bar upright, it keeps the page's room. */
 .player-overlay__heading > .together-viewer__host-controls {
   margin: 0;
-}
-
-/* The controls under the film held upright close under it, the page's room between its parts not
-   between them (page-controls.css; the owner, 2026-11-26). */
-.together-viewer__viewing .film-player__stage + .page-controls {
-  margin-block-start: calc(-1 * var(--space-2));
 }

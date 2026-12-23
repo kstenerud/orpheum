@@ -9,6 +9,7 @@
 import "./tokens.css";
 import "./base.css";
 import "./player-overlay.css";
+import "./play.css";
 import "./together-viewer.css";
 import "./i18n.ts";
 
@@ -20,7 +21,7 @@ describe("a Watch Together guest's heading, laid out by a real browser", () => {
   it("sits close under the way up, the heading ending where the line does", async () => {
     // As the guest's player draws it (player-overlay.tsx, play-group-film.tsx).
     const mounted = await mount(
-      <div className="together-viewer" style={{ width: "900px" }}>
+      <div className="play" style={{ width: "900px" }}>
         <div className="player-overlay__heading">
           <a className="player-overlay__up" href="/">
             Back
@@ -51,7 +52,7 @@ describe("a Watch Together guest's heading, laid out by a real browser", () => {
   it("is no bar for a signed-in guest: the heading takes no room, and is still said (the owner, 2026-12-21)", async () => {
     // As GuestTopBar draws it for a guest the shell's banner and bar serve.
     const mounted = await mount(
-      <div className="together-viewer" style={{ width: "900px" }}>
+      <div className="play" style={{ width: "900px" }}>
         <h1 className="together-viewer__heading together-viewer__heading--said">
           Watching together
         </h1>

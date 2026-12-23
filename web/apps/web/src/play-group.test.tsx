@@ -327,12 +327,16 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "/api/v1/bytes/media/direct/abc",
     );
     expect(mounted.container.textContent).toContain("Karl paused at 41:12");
-    // The film's name is above the picture, outside the stage, where it hides none of the film.
-    const title = mounted.container.querySelector(".together-viewer__title");
-    expect(title?.textContent).toBe("Metropolis");
-    expect(title?.closest(".film-player__stage")).toBeNull();
-    // Directly under it the picture: no time the film ends (R42).
-    expect(title?.nextElementSibling?.querySelector("video")).not.toBeNull();
+    // In the own Play page's frame, its own main, the film and its controls straight in it, and no
+    // name drawn over the film, as the own Play page draws none off a television (P4,
+    // ui-duplicates-audit-2026-12-23.md): the page's heading is said and not shown.
+    const frame = mounted.container.querySelector("main.app-shell__main > section.play");
+    expect(frame?.querySelector(":scope > .film-player__stage video")).not.toBeNull();
+    expect(mounted.container.querySelector(".together-viewer")).toBeNull();
+    expect(mounted.container.querySelector(".together-viewer__title")).toBeNull();
+    expect(mounted.container.querySelector("main p")?.textContent ?? "").not.toContain(
+      "Metropolis",
+    );
     mounted.unmount();
   });
 

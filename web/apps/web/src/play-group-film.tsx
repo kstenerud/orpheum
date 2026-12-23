@@ -214,7 +214,9 @@ function guestsComposition(
 }
 
 /**
- * The guest's page: the film's name over its player; its sound and subtitles the guest's own (IsGuestContext), and
+ * The guest's page: no name over its player, as the own Play page draws none off a television (P4;
+ * ui-duplicates-audit-2026-12-23.md), the page's heading said and not shown, a receiver's name
+ * above its picture; its sound and subtitles the guest's own (IsGuestContext), and
  * its menus drawn (the owner, 2026-11-26: "put in their relative submenus") as the page's own, with no
  * page above it and so no Up (PlayUpwardContext), unless a cast's receiver takes the guest's part,
  * whose remote holds its choices (D407 §12): a receiver's page has no upward. Full screen's way back
@@ -240,28 +242,30 @@ function GuestsPage(props: {
     isPlayedHere: true,
   });
   const panel = usePanel("for-testers");
+  // A receiver, a television, keeps the film's name above its picture, as the own Play page does on
+  // one (play-up.tsx's PlayBack).
   const name =
-    titleName === undefined ? null : <p className="together-viewer__title">{titleName}</p>;
+    isOnAReceiver && titleName !== undefined ? (
+      <p className="together-viewer__title">{titleName}</p>
+    ) : null;
   return (
-    <>
+    <IsGuestContext value={true}>
       {name}
-      <IsGuestContext value={true}>
-        <PlayUpwardContext value={upward}>
-          {/* The notes for testing in ⚙'s For testers, as the Play page's own player keeps them
-              (play.tsx's PlayArea), none under the film; a receiver's in place (D774 §7). */}
-          <PlayItemContext value={props.decision.plays?.itemId}>
-            <PlayWayBackFilmContext value={film}>
-              <GuestsWayOut>
-                <ForTestersContext value={isOnAReceiver ? undefined : panel}>
-                  {props.children}
-                  <ForTestersHome />
-                </ForTestersContext>
-              </GuestsWayOut>
-            </PlayWayBackFilmContext>
-          </PlayItemContext>
-        </PlayUpwardContext>
-      </IsGuestContext>
-    </>
+      <PlayUpwardContext value={upward}>
+        {/* The notes for testing in ⚙'s For testers, as the Play page's own player keeps them
+            (play.tsx's PlayArea), none under the film; a receiver's in place (D774 §7). */}
+        <PlayItemContext value={props.decision.plays?.itemId}>
+          <PlayWayBackFilmContext value={film}>
+            <GuestsWayOut>
+              <ForTestersContext value={isOnAReceiver ? undefined : panel}>
+                {props.children}
+                <ForTestersHome />
+              </ForTestersContext>
+            </GuestsWayOut>
+          </PlayWayBackFilmContext>
+        </PlayItemContext>
+      </PlayUpwardContext>
+    </IsGuestContext>
   );
 }
 

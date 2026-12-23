@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { SessionVoiceContext } from "./session-voice.ts";
+import "./play.css";
 import "./together-viewer.css";
 import "./cast-words.ts";
 
@@ -27,7 +28,7 @@ import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { hasBeenPressed, useKeptVideo, type KeptVideo } from "./together-tap.ts";
 import { SessionOver } from "./together-viewer-outside.tsx";
-import { TapToContinue, ViewerPage } from "./together-viewer-tap.tsx";
+import { GuestsPlayPage, TapToContinue } from "./together-viewer-tap.tsx";
 import { GuestSessionHolder } from "./together-voice.tsx";
 import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
 import { useTogether, useToldStanding } from "./use-together.ts";
@@ -154,18 +155,19 @@ function ViewerSession(props: {
   // The player's overlay reaches the people's volumes and Talk from it (D440 §2, §3).
   return (
     <SessionVoiceContext value={voice}>
-      <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
+      <GuestsPlayPage>
         <GuestTopBar />
         <ViewingArea
           {...{ kept, connection, snapshot }}
           isVoiceWaiting={voice.tap.isWaiting}
           credential={membership.credential}
+          isPlayPage
         />
         <NewsOfOthers snapshot={snapshot} video={kept.video} />
         <TogetherDebug snapshot={snapshot} />
         {/* Every guest works the session from the bar's pill, its sheet (D752 §4): nothing of it
             stands on the page beside the film (R57; the owner, 2026-12-21). */}
-      </ViewerPage>
+      </GuestsPlayPage>
     </SessionVoiceContext>
   );
 }
@@ -208,9 +210,13 @@ function ViewingArea(props: {
   readonly credential: string;
   readonly connection: ReturnType<typeof useTogether>["connection"];
   readonly snapshot: TogetherSnapshot | undefined;
-  /** A guest by link's cast to a Chromecast, which takes their part (D518), and their AirPlay. */
   /** Whether a cast's receiver follows the group here, taking the guest's part (FollowsTheGroupHere). */
   readonly isOnAReceiver?: boolean;
+  /**
+   * Whether it is the guest's Play page, framed as the own Play page is (play.tsx's PlayArea, .play),
+   * not a receiver's ready page, which keeps its own.
+   */
+  readonly isPlayPage?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const fileId = props.snapshot?.group?.fileId ?? 0;
@@ -224,7 +230,7 @@ function ViewingArea(props: {
     return <CastingStage snapshot={props.snapshot} connection={connection} {...stage} />;
   }
   return (
-    <section className="together-viewer__viewing" aria-label={t("together.stage")}>
+    <section aria-label={t("together.stage")} {...stageFrameOf(props.isPlayPage === true)}>
       {fileId === 0 || connection === undefined ? (
         <NothingPlays snapshot={props.snapshot} isVoiceWaiting={props.isVoiceWaiting} />
       ) : (
@@ -244,6 +250,16 @@ function ViewingArea(props: {
       )}
     </section>
   );
+}
+
+/**
+ * The stage's frame: on the guest's Play page the own Play page's (play.tsx's PlayArea), whose
+ * remote's first arrow starts on the video (focus-navigation.ts); a receiver's, its own.
+ */
+function stageFrameOf(isPlayPage: boolean): Record<string, string> {
+  return isPlayPage
+    ? { className: "play", "data-focus-container": "", "data-focus-start": "" }
+    : { className: "together-viewer__viewing" };
 }
 
 /**

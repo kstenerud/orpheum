@@ -11,6 +11,7 @@ import "./base.css";
 import "./film-player.css";
 import "./route-chooser.css";
 import "./subtitles.css";
+import "./play.css";
 import "./together-viewer.css";
 import "./i18n.ts";
 
@@ -31,7 +32,7 @@ describe("a Watch Together guest's film and its subtitles, laid out by a real br
     // grew such that it ran off the screen".
     const mounted = await mount(
       <div style={{ width: phoneWidthPx }}>
-        <section className="together-viewer__viewing">
+        <section className="play">
           <div className="film-player__stage" style={{ aspectRatio: "16 / 9" }} />
           <div className="together-viewer__tracks">
             <div className="subtitles">
@@ -53,7 +54,7 @@ describe("a Watch Together guest's film and its subtitles, laid out by a real br
       </div>,
     );
     try {
-      const viewing = mounted.container.querySelector<HTMLElement>(".together-viewer__viewing");
+      const viewing = mounted.container.querySelector<HTMLElement>(".play");
       const stage = mounted.container.querySelector<HTMLElement>(".film-player__stage");
       const chooser = mounted.container.querySelector<HTMLElement>(".route-chooser__button");
       if (viewing === null || stage === null || chooser === null) {

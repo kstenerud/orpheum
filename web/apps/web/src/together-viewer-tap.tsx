@@ -58,3 +58,18 @@ export function ViewerPage(props: {
     <main className={props.className}>{props.children}</main>
   );
 }
+
+/**
+ * A guest's Play page, in the own Play page's frame (play.tsx's .play, ui-duplicates-audit-2026-12-23.md):
+ * in the shell, its film's frame straight in the Play page's slot, as the own Play page's is, so the
+ * page fits the screen as that one does (play.css); for a guest by link, who sees none of the app
+ * (D246 §3), its own main landmark, padded as the shell's main is.
+ */
+export function GuestsPlayPage(props: { readonly children: ReactNode }): JSX.Element {
+  const isInShell = use(InShellContext);
+  return isInShell ? (
+    <>{props.children}</>
+  ) : (
+    <main className="app-shell__main">{props.children}</main>
+  );
+}

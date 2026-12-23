@@ -240,7 +240,10 @@ describe("a guest by link and the bar's film (D787 §6)", () => {
       seq: 2,
       group: { state: "paused", positionMs: 0, rate: 1, fileId: 5, event: "paused", byMemberId: 1 },
     });
-    await settleUntil(() => mounted?.container.textContent.includes("Metropolis") === true);
+    // The group's film plays (its name is not drawn over it, as the own Play page's is not).
+    await settleUntil(
+      () => (mounted?.container.querySelector(".film-player__stage video") ?? null) !== null,
+    );
     expect(heard.some((each) => each.methodAndPath === "GET /items/20")).toBe(false);
     expect(window.localStorage.getItem("orpheum.film.thisDevice")).toBeNull();
     mounted.unmount();
