@@ -42889,3 +42889,29 @@ later if people complain."*
 **Proven by:**
 - 1: web/apps/web/src/continue-watching-menu.test.tsx ("has no "More for …" button where a mouse presses", "opens nothing at the Menu key or a long press of OK where a remote presses")
 - 2: web/apps/web/src/continue-watching-menu.test.tsx ("has no "More for …" button where a mouse presses"), the hide's only way in
+
+## D809 — A receiver that casts the film onward holds its sender's cast, and the film comes back to the sender as the onward cast ends, amending D385 for a cast cast onward
+
+**Date:** 2026-12-23. **Status:** decided; not built.
+
+The owner (2026-12-23), of a television that cast to a Mac's Chrome, the Mac then casting the film
+on to a Chromecast: *"When a receiver casts onward, the original caster should sit paused because
+the playback has moved to another device. If the cast ends (caster side presses stop casting,
+castee side presses stop receiving cast, castee disappears, etc), it's returning to the original
+device."* As built ("fix(web): a receiver that casts the film onward drops its Stop casting here"),
+the receiver forgets the cast it was handed, the server ends that cast as its receiver falls silent
+(`CastSilentAfter`, 20 s), and the original sender plays the film again itself (`castOver`) while
+the Chromecast plays it too.
+
+1. **The original sender sits paused while its receiver casts onward.** The cast it sent stays: it
+   is not ended by its receiver falling silent to it while that receiver's own cast onward is taken.
+2. **When the onward cast ends, the film comes back to the original sender**, however it ends: its
+   sender pressing Stop casting, its receiver pressing Stop receiving the cast, or its receiver
+   gone. **Amends D385** for a cast cast onward: there, a receiver taking control back ends the
+   cast and goes home while its sender plays on; here the one that plays on is the original
+   sender, the device the film was cast from first.
+
+Not yet settled, the lead's readings for the owner to confirm before the build: the original
+sender's screen while it sits paused names where the film plays now (the device at the chain's
+end) and its Stop casting ends the whole chain, the film back on it; the film comes back at the
+point the onward receiver reached; the middle device, its part done, goes home (D384 §1).

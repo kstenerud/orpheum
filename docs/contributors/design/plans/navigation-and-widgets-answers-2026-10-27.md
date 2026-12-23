@@ -9167,3 +9167,12 @@ the Pad is drawn by `phone-player.tsx` only; the remote's 🔊 (`cast-remote-cho
 and "never the film's level alone". So a computer's browser casting is offered no level at all.
 A Chromecast's own level needs the Cast SDK's path (D548 §6). The design of where a computer's
 volume for a castee stands is the owner's.
+
+### Next batch: the revamp's points left unbuilt at its release (the owner, 2026-12-23)
+
+The owner, of D773 §4–§5 and D774 §9–§10: "If not they can go in the next batch." Checked against
+the code at the revamp's close (2026-12-23): D773 §5, a guest's own screen, is built (its Proven by).
+Left: **D773 §4**, Name this screen (R22): a name per receiver the account keeps, asked once on the
+first accepted cast to a screen with none. **D774 §9**, a computer's player fills the space above
+the bar, the picture and its controls together. **D774 §10**, a phone held upright keeps the remote
+view, its pad filling down to the bar. D774 §3 and §11 keep what is built and need nothing.
