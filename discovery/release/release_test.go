@@ -298,6 +298,18 @@ func TestPayload_WritesANeedTheCoreCannotReadAsItWasRead(t *testing.T) {
 			t.Errorf("%q: written again as %q, %v; want it as it was read", line, written, writeErr)
 		}
 	}
+	// A boundary named again with no major after it was named with one keeps both, in the order the
+	// line is written in, not the second's text, the first's name, in place of the first.
+	unread := strings.Replace(string(payload), "needs v0.3.3 discovery-core=2",
+		"needs v0.3.3 discovery-core=2 discovery-core", 1)
+	read, err := release.Parse([]byte(unread))
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := read.Payload()
+	if err != nil || !strings.Contains(string(written), "\nneeds v0.3.3 discovery-core discovery-core=2\n") {
+		t.Errorf("a boundary named again: written again as %q, %v; want both pairs", written, err)
+	}
 }
 
 // readsAsAnOlderCore checks that the schema of format 1 as a core before D586 read it takes payload,
