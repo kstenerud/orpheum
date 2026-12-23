@@ -41582,9 +41582,21 @@ I'm in Berlin.").
   owner, 2026-12-20): `title.test.tsx`'s "names its Play Resume with the point its own read carries, its warm-up
   unanswered, and offers no From the start" and "names its Play Play, and offers no From the start,
   where nothing was watched"
+- 5: `google-cast.test.tsx` and the rest, R26's parts each by the batch's guest work. A guest by
+  link's Playing on, this device, then Chromecast and AirPlay: `google-cast.test.tsx`'s "asks its grant by the guest's membership, signed
+  in as no one, hands it over with the membership's locator, and asks for no route a guest is
+  refused" and `together-guest-airplay.test.tsx`'s "shows AirPlay alone in the guest's dialog while
+  the film plays on it, with AirPlay controls and no Stop (D523 §6, §7)". A signed-in guest's own
+  screens, through the one Playing on a person has (`cast-dialog.tsx`'s `PersonsPlayingOn`):
+  internal/core/together/cast_test.go's `TestCast_AHostsGuestDeviceCastsAsTheirGuest` and
+  `TestCast_AGuestsReceiverTakesTheirPartAsAFollower`. The guest's phone the remote of their
+  screen: `play-group-cast.test.tsx`'s "leaves the film to the device it casts to, which follows
+  the group in its place, holding the group's controls (D371 §4)". That the host sees and controls
+  none of it holds by absence (Watching with draws no guest's screen) and has no test of its own.
 - 6: not a behaviour; the check waits as VQ504
 
-**Status:** §1 built (2026-12-21); §2, §4 and §5 not built (§2 is the later redesign).
+**Status:** §1 built (2026-12-21); §5 built (2026-12-23, by the batch's guest work, checked against
+R26 then); §2 and §4 not built (§2 is the later redesign; §4, Name this screen, is the next batch's).
 
 ## D774 — The television has the bar, reached from its navigation panel; the revamp's Stage F findings answered; and Sound moves into 🔊, amending D722 §7, D766, D754 §3 and the plan's Copies to remove
 
