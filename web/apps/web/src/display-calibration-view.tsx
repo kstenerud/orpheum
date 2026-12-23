@@ -20,8 +20,16 @@ import { useCommandAnswered } from "./input-told.ts";
 import { Cluster, Stack } from "./layout.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 
-/** The four corners of the screen, each with an arrow pointing out at it. */
-const corners = ["top-left", "top-right", "bottom-right", "bottom-left"] as const;
+/**
+ * The four corners of the screen, each with an arrow pointing out at it, by its class: written whole,
+ * so shell.spec.ts's search of the code finds each one its stylesheet selects.
+ */
+const corners = [
+  "display-calibration__corner--top-left",
+  "display-calibration__corner--top-right",
+  "display-calibration__corner--bottom-right",
+  "display-calibration__corner--bottom-left",
+] as const;
 
 /** An inset in percent said in words: at the edges for none, else how far in from each. */
 export function useInsetWords(): (percent: number) => string {
@@ -42,10 +50,7 @@ function CornerArrows(): JSX.Element {
   return (
     <>
       {corners.map((corner) => (
-        <span
-          key={corner}
-          className={`display-calibration__corner display-calibration__corner--${corner}`}
-        >
+        <span key={corner} className={`display-calibration__corner ${corner}`}>
           <CornerArrowIcon />
         </span>
       ))}
