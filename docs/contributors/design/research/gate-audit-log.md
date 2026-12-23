@@ -134,6 +134,15 @@ leaves none and does not spend the day's mark.
   the receiver's build can give it the same manifest is not yet looked at), so a receiver change runs
   the specs that open it, not every spec. It saves most of the step's 178 s on a turn that touches
   only the receiver; how much depends on how many specs open the receiver, not yet counted.
+- **Again at 21:20 UTC,** asked once more after the sandbox was remade: 9 runs in the last day, median
+  89 s, 8 failed (D814's slice, each on a different step). The slowest, 461 s at a load of 4 to 7,
+  passed. test-e2e-reached ran everything (163 s) on "no complete browser map": the main checkout has
+  no `.dev/browser-map/` since the sandbox was remade, a cold start and not a map thrown away. The
+  browser-mode vitest ran every test (193 s) because a browser test file was deleted
+  (`display-calibration-view.browser.test.tsx`): a scope widened for want of knowledge, as a deleted
+  test file reaches no other test. **Proposal, for the owner:** a deleted test file narrows like any
+  other change, to the tests what it imported reaches, and alone reaches none. Saves most of 193 s on
+  a turn that deletes a browser test, which is rare: a small saving.
 
 ### 2026-12-21: make spot
 
