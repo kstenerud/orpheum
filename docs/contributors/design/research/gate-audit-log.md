@@ -59,6 +59,11 @@ leaves none and does not spend the day's mark.
   failures that day include the cast spec's stale locators, a real red fixed since ("test(e2e): the
   cast spec finds the castee's controls and the remote's film where D787 draws them"). No new
   proposal; make check's (the browser map learns the receiver's chunks) covers it.
+- **Later that day:** the first run after the sandbox was remade, 19:57 UTC, took 396 s and passed,
+  at a load of 7.8 falling to 5.8. `web-test-browser` ran every test in 207 s ("no record of a pass")
+  and `test-e2e-reached` every spec in 189 s ("no complete browser map"). Like check-turn's cold run
+  (below), the remake threw away the pass record and the map, not a step, and the same question to
+  the owner covers both: carry them over a remake, and this run would have been a few seconds.
 
 ### 2026-12-23: make check-turn
 
