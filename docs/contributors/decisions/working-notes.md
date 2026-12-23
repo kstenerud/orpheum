@@ -38623,7 +38623,7 @@ film's end nor a start gate's wait.
   playing), `web/apps/web/src/player-overlay-pause.test.tsx` (a paused film's overlay hides on
   its time)
 - 4: `web/apps/web/src/player-widgets.browser.test.tsx` (JASSUB's subtitles whole while the
-  overlay's rows show, and as it hides; "draws a plain subtitle's caption over the scrim, where it
+  overlay's rows show, and as it hides; "draws a plain subtitle's caption under the scrim, where it
   stood, while the rows show and as they hide")
 - 5: `web/apps/web/src/player-overlay-pause.test.tsx` (a move over the page's bar shows nothing; a
   move over the video shows it)

@@ -504,7 +504,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     );
   });
 
-  it("draws a plain subtitle's caption over the scrim, where it stood, while the rows show and as they hide (D612, D701 §4)", async () => {
+  it("draws a plain subtitle's caption under the scrim, where it stood, while the rows show and as they hide (D612, D701 §4)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     // The browser's text track, its one cue active and due from the video's 0 s: a <track> loads
     // none without a playing film.
@@ -582,13 +582,16 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
             .not.toBe("");
           expect(scrub.getBoundingClientRect().top).toBeLessThan(ownBottom());
           expect(caption.getBoundingClientRect().bottom).toBeCloseTo(ownBottom(), 0);
-          // Over the scrim: where the caption stands, a press meeting both would meet the caption,
-          // which is drawn over the overlay's ground, not under it.
+          // Under the scrim: where the caption stands, a press meeting both would meet the overlay,
+          // which is drawn over the caption, so the controls are never drawn under its letters
+          // (the owner, 2026-12-23, a television).
           overlay.style.pointerEvents = "auto";
           caption.style.pointerEvents = "auto";
           const box = caption.getBoundingClientRect();
           const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-          expect(hit !== null && caption.contains(hit)).toBe(true);
+          expect(hit).not.toBeNull();
+          expect(hit !== null && caption.contains(hit)).toBe(false);
+          expect(hit !== null && overlay.contains(hit)).toBe(true);
           caption.style.pointerEvents = "";
           overlay.style.pointerEvents = "";
           act(() => {

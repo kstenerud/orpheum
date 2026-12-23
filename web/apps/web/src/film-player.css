@@ -79,13 +79,16 @@
 
 /* The page's own caption (D612): page-caption.ts sets its place and size from the picture's, and
    subtitles.tsx names its class. Its bottom edge at the top it is given, its lines centred and
-   wrapping within the picture's width, a line each cue, the cue's own breaks kept. Over the
-   controls' scrim, so it does not dim with the picture; it takes no press, which falls through to
-   the film and the controls under it. Only its lines' own box, never a layer over the picture: a
+   wrapping within the picture's width, a line each cue, the cue's own breaks kept. Under the
+   overlay, as the picture is, so it dims under the scrim until the overlay hides (D701 §4: "if they
+   bring the overlay up, just wait for it to go away"): over it, a caption that stays where it stands
+   was drawn across the controls at the foot (the owner, 2026-12-23, a television). The base layer,
+   and the overlay later in the stage, paints the overlay over it. It takes no press, which falls
+   through to the film and the controls. Only its lines' own box, never a layer over the picture: a
    Fire TV stick drops frames under one. */
 .film-player__caption {
   position: absolute;
-  z-index: var(--layer-video-note);
+  z-index: var(--layer-base);
   box-sizing: border-box;
   padding-inline: 0.5em;
   font-family: var(--font-body);
