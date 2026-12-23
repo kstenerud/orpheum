@@ -2,9 +2,10 @@
 
 import "./player-icons.css";
 
-import type { JSX } from "react";
+import { useId, type JSX } from "react";
 
 import { Icon } from "./icon.tsx";
+import { castPath } from "./icons.tsx";
 
 /*
  * The player's icons (D369 §1), each drawn by Icon in the colour of where it is, for an IconButton:
@@ -214,6 +215,27 @@ export function BackIcon(): JSX.Element {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </Icon>
+  );
+}
+
+/**
+ * End the cast (D803): the Cast icon (castPath) struck through from its top left to its bottom right,
+ * the icon cut back either side of the stroke so the line stands clear of the screen and its waves,
+ * as sound off and the other struck-through icons people know. The cut is a clip, the band either side
+ * of the stroke left out, so the icon paints nothing but the text colour (icon.test.tsx); the clip's
+ * id is the icon's own, as one page may draw two.
+ */
+export function EndCastIcon(): JSX.Element {
+  const clipId = `end-cast-${useId().replace(/[^\w-]/g, "")}`;
+  const stroke = "M110-850 850-110";
+  return (
+    <Icon className="player-icons__icon" viewBox="0 -960 960 960">
+      <clipPath id={clipId}>
+        <path d="M141-960H960V-141ZM0-819V0H819Z" />
+      </clipPath>
+      <path d={castPath} clipPath={`url(#${clipId})`} />
+      <path d={stroke} fill="none" stroke="currentColor" strokeWidth="80" strokeLinecap="round" />
     </Icon>
   );
 }

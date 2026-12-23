@@ -33,6 +33,8 @@ import { useSideTapsOf } from "./side-taps.ts";
  * slider keeps Left and Right for itself and an arrow could not pass it to what came after; then the
  * timeline. The full-screen overlay's row (isOverlayRow, D407 §1) puts play between the steps, in a
  * leading group, and its menus, full screen and the sound in a trailing one, the aside between.
+ * Where there is no full screen, as casting, what the page gives in its place stands there
+ * (inFullScreensPlace: the castee page's end of the cast, D803).
  */
 export function PlayerControls(props: {
   readonly source: PlayerSource;
@@ -67,6 +69,8 @@ export function PlayerControls(props: {
   readonly start?: JSX.Element | null | undefined;
   /** The film's video, whose stage full screen puts full screen; none, the stage the bar is in. */
   readonly videoRef?: RefObject<HTMLVideoElement | null> | undefined;
+  /** What stands in full screen's place where the controls have none: a castee's end of the cast (D803). */
+  readonly inFullScreensPlace?: ReactNode;
 }): JSX.Element {
   const { source, controls, isOverVideo, playRef, aside, isOverlayRow, moves, menus } = props;
   return (
@@ -84,6 +88,7 @@ export function PlayerControls(props: {
         places={props.places}
         start={props.start ?? undefined}
         videoRef={props.videoRef}
+        inFullScreensPlace={props.inFullScreensPlace}
       />
       {controls.includes("timeline") ? (
         <TargetTimeline
@@ -110,6 +115,7 @@ interface ButtonsParts {
   readonly places: ReactNode;
   readonly start?: JSX.Element | undefined;
   readonly videoRef: RefObject<HTMLVideoElement | null> | undefined;
+  readonly inFullScreensPlace: ReactNode;
 }
 
 /**
@@ -173,14 +179,7 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
     has("steps") ? (
       <StepButton source={source} isOverVideo={isOverVideo} isForward={isForward} />
     ) : null;
-  const ending = (
-    <>
-      {has("fullScreen") ? <FullScreenButton inStageRef={props.videoRef} /> : null}
-      {has("sound") && source.sound !== undefined ? (
-        <SoundControls sound={source.sound} isOverVideo={isOverVideo} />
-      ) : null}
-    </>
-  );
+  const ending = <RowEnd {...props} />;
   const asideSpan = <span className="player-controls__aside">{aside}</span>;
   const { start } = props;
   return isOverlayRow === true ? (
@@ -212,13 +211,43 @@ function ControlButtons(props: ButtonsParts): JSX.Element {
 }
 
 /**
+ * What ends the bar's buttons: full screen, or what the page gives in its place where there is none
+ * (inFullScreensPlace, D803), then the sound.
+ */
+function RowEnd(
+  props: Pick<
+    ButtonsParts,
+    "source" | "controls" | "isOverVideo" | "videoRef" | "inFullScreensPlace"
+  >,
+): JSX.Element {
+  const { source, controls } = props;
+  return (
+    <>
+      {controls.includes("fullScreen") ? (
+        <FullScreenButton inStageRef={props.videoRef} />
+      ) : (
+        props.inFullScreensPlace
+      )}
+      {controls.includes("sound") && source.sound !== undefined ? (
+        <SoundControls sound={source.sound} isOverVideo={props.isOverVideo} />
+      ) : null}
+    </>
+  );
+}
+
+/**
  * The overlay row's trailing groups (D740's two groups, board 22): the film's menus, a line, then
  * where and with whom it plays (places) and what ends the row (children), full screen.
  */
 function TrailingGroups(
-  props: Pick<ButtonsParts, "menus" | "places" | "controls"> & { readonly children: ReactNode },
+  props: Pick<ButtonsParts, "menus" | "places" | "controls" | "inFullScreensPlace"> & {
+    readonly children: ReactNode;
+  },
 ): JSX.Element {
-  const hasLine = props.places !== undefined || props.controls.includes("fullScreen");
+  const hasLine =
+    props.places !== undefined ||
+    props.controls.includes("fullScreen") ||
+    props.inFullScreensPlace !== undefined;
   return (
     <span className="player-controls__trailing">
       {props.menus}

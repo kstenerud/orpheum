@@ -339,28 +339,31 @@ function PadButton(props: {
 
 /**
  * The buttons' row under the pad, on the pad's three columns (P13, D787 §8): with ⤢ (the player),
- * the menus given from under back 10 s and ⤢ under forward 10 s; without it (a castee's, casting
- * never full screen), the menus centred, the middle one under pause (remote-pad.css). A menu with
- * nothing in it is not drawn, the rest keeping the alignment. ⤢ puts the stage fullScreenOf holds,
- * or the one it is in, full screen, where the overlay is the controls (D555 §9). No sign of Cast
- * (R44).
+ * the menus given from under back 10 s and ⤢ under forward 10 s; a castee's, casting never full
+ * screen, has its end of the cast there in ⤢'s place (inFullScreensPlace, D803); with neither, the
+ * menus centred, the middle one under pause (remote-pad.css). A menu with nothing in it is not
+ * drawn, the rest keeping the alignment. ⤢ puts the stage fullScreenOf holds, or the one it is in,
+ * full screen, where the overlay is the controls (D555 §9). No sign of Cast (R44).
  */
 export function PadMenus(props: {
   readonly menus: ReactNode;
   readonly fullScreenOf?: RefObject<HTMLElement | null> | undefined;
+  readonly inFullScreensPlace?: ReactNode;
 }): JSX.Element {
-  const hasFullScreen = props.fullScreenOf !== undefined;
+  const end =
+    props.fullScreenOf === undefined ? (
+      props.inFullScreensPlace
+    ) : (
+      <FullScreenButton inStageRef={props.fullScreenOf} />
+    );
+  const hasEnd = end !== undefined && end !== null;
   return (
     <div
-      className={`remote-pad__menus ${hasFullScreen ? "remote-pad__menus--split" : "remote-pad__menus--centred"}`}
+      className={`remote-pad__menus ${hasEnd ? "remote-pad__menus--split" : "remote-pad__menus--centred"}`}
       data-focus-container=""
     >
       <div className="remote-pad__chips">{props.menus}</div>
-      {props.fullScreenOf === undefined ? null : (
-        <div className="remote-pad__cell remote-pad__end">
-          <FullScreenButton inStageRef={props.fullScreenOf} />
-        </div>
-      )}
+      {hasEnd ? <div className="remote-pad__cell remote-pad__end">{end}</div> : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import "./play-castee.css";
 import "./cast-words.ts";
 
 import type { CastSending } from "@orpheum/sdk/live-connection";
-import { use, useMemo, type JSX } from "react";
+import { use, useMemo, type ComponentProps, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -47,7 +47,13 @@ import { CasteeCentre } from "./castee-start.tsx";
 import { useFilmInTheBar } from "./play-way-back.ts";
 import { useHoldsRemote } from "./session-store.ts";
 import { useCasteeStart } from "./castee-starting.ts";
-import { holdsNoFilmIn, useCasteeTarget, type WorkedSession } from "./castee-target.ts";
+import {
+  holdsNoFilmIn,
+  useCasteeTarget,
+  type CasteeTarget,
+  type WorkedSession,
+} from "./castee-target.ts";
+import type { RemoteOffers } from "./cast-remote-offer.tsx";
 import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { useShowsARemote } from "./hidden-need.ts";
 import { VolumeShown } from "./over-the-picture.tsx";
@@ -187,7 +193,8 @@ function useCastTitlePlayed(
  * while it holds the cast for one (D564 §2), else the volume a moment after it was set. Held upright,
  * the phone's panel under it, its pad's target the castee (CasteePanel, R42, P12); else the player's
  * own overlay over it, shown throughout (TargetOverlay). Casting is never full screen (the owner,
- * 2026-11-26: "Never offer the fullscreen mode button when casting"). The castee is the target (D555
+ * 2026-11-26: "Never offer the fullscreen mode button when casting"): in full screen's place, upright
+ * and not, the end of the cast, asked first (EndCastButton, D803). The castee is the target (D555
  * §8); its session the one it is commanded in, the hosted session's while this tab hosts Watch
  * Together (D364 §11), its sound and choices the cast's. While the castee is not heard, nothing takes
  * a press (D555 §6); through the cast's start, from the choice of the TV until its first picture,
@@ -214,8 +221,7 @@ function CasteePlaying(props: {
   useShowsACasteesVolume(target.sound, volume.show);
   const pad = useCasteePad(target, moves, volume.show);
   const isOver = useHasControlsOverThePicture();
-  const upNext = around?.upNext;
-  const offered = useMemo(() => ({ sent, source: target, upNext }), [sent, target, upNext]);
+  const offered = useOffered(sent, target, around?.upNext);
   const stage = {
     stageRef,
     fileId: sent.fileId,
@@ -232,7 +238,7 @@ function CasteePlaying(props: {
       <CasteeOfferContext value={offered}>
         <CasteeSaid receiverName={sent.receiverName} />
         {isOver ? (
-          <CasteeWindow stage={stage} target={waited} moves={moves} start={start} />
+          <CasteeWindow stage={stage} target={waited} moves={moves} start={start} ending={sent} />
         ) : (
           <CasteePanel
             stage={
@@ -245,11 +251,21 @@ function CasteePlaying(props: {
             target={target}
             isDisabled={start.isDisabled}
             pad={{ ...pad, ...start.pad }}
+            ending={sent}
           />
         )}
       </CasteeOfferContext>
     </CasteeContexts>
   );
+}
+
+/** What the castee's offer reads (CasteeOfferContext): the cast, its target and the episode after it. */
+function useOffered(
+  sent: CastOn,
+  source: CasteeTarget,
+  upNext: ComponentProps<typeof RemoteOffers>["upNext"],
+): ComponentProps<typeof RemoteOffers> {
+  return useMemo(() => ({ sent, source, upNext }), [sent, source, upNext]);
 }
 
 /**

@@ -72,6 +72,7 @@ import {
   BackIcon,
   CloseIcon,
   ConnectionIcon,
+  EndCastIcon,
   FullScreenIcon,
   LeaveFullScreenIcon,
   SettingsIcon,
@@ -215,6 +216,33 @@ function IconsAndButtons(): JSX.Element {
   );
 }
 
+/** The player's icons (player-icons.tsx). */
+function PlayerIcons(): JSX.Element {
+  return (
+    <p className="ui-gallery__icons">
+      <PlayIcon />
+      <PauseIcon />
+      <SeekBackIcon />
+      <SeekForwardIcon />
+      <SoundIcon />
+      <MutedIcon />
+      <VolumeDownIcon />
+      <VolumeUpIcon />
+      <FullScreenIcon />
+      <LeaveFullScreenIcon />
+      <EndCastIcon />
+      <CloseIcon />
+      <PreviousIcon />
+      <NextIcon />
+      <SubtitlesIcon />
+      <AudioIcon />
+      <SettingsIcon />
+      <BackIcon />
+      <ConnectionIcon className="how-it-plays__icon" />
+    </p>
+  );
+}
+
 /** The icons alone, every one the app draws: icons.tsx's whole set, and the player's. */
 function Icons(): JSX.Element {
   const { t } = useTranslation();
@@ -253,26 +281,7 @@ function Icons(): JSX.Element {
         <VideoFileIcon />
       </p>
       <PlacesAndToolsIcons />
-      <p className="ui-gallery__icons">
-        <PlayIcon />
-        <PauseIcon />
-        <SeekBackIcon />
-        <SeekForwardIcon />
-        <SoundIcon />
-        <MutedIcon />
-        <VolumeDownIcon />
-        <VolumeUpIcon />
-        <FullScreenIcon />
-        <LeaveFullScreenIcon />
-        <CloseIcon />
-        <PreviousIcon />
-        <NextIcon />
-        <SubtitlesIcon />
-        <AudioIcon />
-        <SettingsIcon />
-        <BackIcon />
-        <ConnectionIcon className="how-it-plays__icon" />
-      </p>
+      <PlayerIcons />
     </section>
   );
 }

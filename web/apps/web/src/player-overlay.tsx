@@ -109,6 +109,8 @@ export function TargetOverlay(props: {
   readonly menusAround: (menus: JSX.Element) => ReactNode;
   /** Its ▶, which a cast's start focuses as the TV is ready paused (D569 §3). */
   readonly playRef: RefObject<HTMLDivElement | null>;
+  /** What stands in full screen's place (OverlayRows'): the castee page's end of the cast (D803). */
+  readonly inFullScreensPlace?: OverlayRowsProps["inFullScreensPlace"];
 }): JSX.Element {
   const { offer, moves, menusAround } = props;
   return (
@@ -127,6 +129,7 @@ export function TargetOverlay(props: {
           onMenuOpenChange={over.onMenuOpenChange}
           isBackAbove={over.isBackAbove}
           menusAround={menusAround}
+          inFullScreensPlace={props.inFullScreensPlace}
         />
       )}
     />
@@ -251,6 +254,28 @@ function UpTo(props: { readonly up: Route }): null {
   return null;
 }
 
+/** OverlayRows' props, each said there. */
+interface OverlayRowsProps {
+  readonly source: PlaybackTarget;
+  readonly isTv: boolean;
+  readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
+  readonly convenience: ComponentProps<typeof ConvenienceArea>;
+  readonly moves: SequenceMoves | undefined;
+  /** A line under the way up, drawn in the heading so it hides with it (player-overlay.css). */
+  readonly note?: ReactNode;
+  readonly onMenuOpenChange: (isOpen: boolean) => void;
+  /** Whether full screen's way back stands above the timeline, not in the buttons' row (P7, P8). */
+  readonly isBackAbove?: boolean | undefined;
+  /** What holds the menus, over a castee its start's wait (TargetOverlay); the menus alone if none. */
+  readonly menusAround?: ((menus: JSX.Element) => ReactNode) | undefined;
+  /**
+   * What stands in full screen's place where the row has none, told as a question it asks opens and
+   * closes, so the overlay stays shown while it is asked: the castee page's end of the cast (D803).
+   */
+  readonly inFullScreensPlace?:
+    ((onAskingChange: (isAsking: boolean) => void) => ReactNode) | undefined;
+}
+
 /**
  * The overlay's three rows (D407 §1): the top row, the convenience area (convenience-area.tsx) and
  * a guest's note; the way back is the bar's in the window, and in full screen, which a television's
@@ -275,20 +300,8 @@ export function OverlayRows({
   onMenuOpenChange,
   isBackAbove,
   menusAround,
-}: {
-  readonly source: PlaybackTarget;
-  readonly isTv: boolean;
-  readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
-  readonly convenience: ComponentProps<typeof ConvenienceArea>;
-  readonly moves: SequenceMoves | undefined;
-  /** A line under the way up, drawn in the heading so it hides with it (player-overlay.css). */
-  readonly note?: ReactNode;
-  readonly onMenuOpenChange: (isOpen: boolean) => void;
-  /** Whether full screen's way back stands above the timeline, not in the buttons' row (P7, P8). */
-  readonly isBackAbove?: boolean | undefined;
-  /** What holds the menus, over a castee its start's wait (TargetOverlay); the menus alone if none. */
-  readonly menusAround?: ((menus: JSX.Element) => ReactNode) | undefined;
-}): JSX.Element {
+  inFullScreensPlace,
+}: OverlayRowsProps): JSX.Element {
   const shown = useControlSet({ source, isTv, moves, form: "overlay" });
   // In the window the bar carries the pill and the way back (D766 §B9, P1, P4); full screen hides the
   // bar, so the overlay does, the way back at its bottom (P6–P8). A television's player fills its
@@ -325,6 +338,7 @@ export function OverlayRows({
       back={back}
       isBackAbove={isBackAbove === true}
       isOverTheFilm
+      inFullScreensPlace={inFullScreensPlace?.(onMenuOpenChange)}
     />
   );
 }
@@ -337,15 +351,8 @@ function alone(menus: JSX.Element): ReactNode {
 /** The rows' parts held by no ref, as on the cast's remote, which has no overlay to work them. */
 const noRefs: Partial<Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">> = {};
 
-/**
- * The overlay's three rows as laid out (D407 §1), whatever fills them: the top row's pieces (top);
- * the scrub bar over source; the buttons, the bar's controls (controls) with previous and next where
- * moves has them, and the menus' openers. The overlay's (OverlayRows), and the cast's remote's, which
- * takes the overlay's set and layout for its film on the receiver (D444): over the film
- * (isOverTheFilm) the scrub bar's arrows are the overlay's commands, on the remote's page the
- * slider's own.
- */
-function OverlayRowsOf(props: {
+/** OverlayRowsOf's props, each said there. */
+interface RowsOfProps {
   readonly top: ReactNode;
   readonly source: PlayerSource;
   readonly refs?: Partial<Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">>;
@@ -361,7 +368,19 @@ function OverlayRowsOf(props: {
   readonly back?: JSX.Element | undefined;
   readonly isBackAbove?: boolean | undefined;
   readonly isOverTheFilm: boolean;
-}): JSX.Element {
+  /** What stands in full screen's place where the row has none (PlayerControls'). */
+  readonly inFullScreensPlace?: ReactNode;
+}
+
+/**
+ * The overlay's three rows as laid out (D407 §1), whatever fills them: the top row's pieces (top);
+ * the scrub bar over source; the buttons, the bar's controls (controls) with previous and next where
+ * moves has them, and the menus' openers. The overlay's (OverlayRows), and the cast's remote's, which
+ * takes the overlay's set and layout for its film on the receiver (D444): over the film
+ * (isOverTheFilm) the scrub bar's arrows are the overlay's commands, on the remote's page the
+ * slider's own.
+ */
+function OverlayRowsOf(props: RowsOfProps): JSX.Element {
   const { source, back } = props;
   const { playRef, scrubRef, buttonsRef, videoRef } = props.refs ?? noRefs;
   const backAbove = back !== undefined && props.isBackAbove === true ? back : undefined;
@@ -406,6 +425,7 @@ function OverlayRowsOf(props: {
           places={props.places}
           start={backInRow}
           videoRef={videoRef}
+          inFullScreensPlace={props.inFullScreensPlace}
         />
       </div>
     </>

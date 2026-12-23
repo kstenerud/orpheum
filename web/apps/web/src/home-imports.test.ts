@@ -658,15 +658,20 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // session the one over): a guest's full-screen way back names the film as the session names it
 // (play-group-film.tsx, its words from cast-words.ts) and is a × (D800), and the guest's question to
 // leave holds the overlay shown. No dependency came with it. Meant: a guest sees what they watch.
+// Then, 2026-12-23, every other page 395 to 396 kB and a page that plays 735 to 736, each by under
+// 1 kB at its edge (the system page and the page that joins a session the ones over): the castee
+// page's end of the cast in full screen's place, asked first (cast-end-button.tsx, its struck Cast
+// icon in player-icons.tsx and its words, D803), which the player's row and the remote pad take as
+// a slot. No dependency came with it. Meant: a cast ends from where full screen stands.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 136,
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 323,
   /** Every other page that plays nothing. */
-  other: 395,
+  other: 396,
   /** A page that plays: it carries hls.js and the player. */
-  playing: 735,
+  playing: 736,
 } as const;
 
 /** The ceiling of a page, by its path from web/. */

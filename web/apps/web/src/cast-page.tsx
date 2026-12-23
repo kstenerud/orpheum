@@ -23,6 +23,7 @@ import {
  * (CasteeWindow), each with the castee the target.
  */
 
+import { EndCastButton } from "./cast-end-button.tsx";
 import { RemoteOffers, RemotePicture } from "./cast-remote-offer.tsx";
 import { RemoteButtons } from "./castee-session.tsx";
 import type { CasteeStart } from "./castee-starting.ts";
@@ -74,7 +75,8 @@ function casteeSoundMovesOf(
 /**
  * Off a phone held upright, the castee's stage in the window with the player's own overlay over it
  * (TargetOverlay, P20), its target the castee as it waits through the start (waited), its menus
- * taking no press until the start is done, its ▶ the start's (D569 §2, §3).
+ * taking no press until the start is done, its ▶ the start's (D569 §2, §3), in full screen's place
+ * what the page gives there (the end of the cast, D803).
  */
 export function CasteeWindow(props: {
   readonly stage: Omit<ComponentProps<typeof CasteeStage>, "over">;
@@ -84,6 +86,8 @@ export function CasteeWindow(props: {
   readonly start: Pick<CasteeStart, "isDisabled"> & {
     readonly pad: Pick<CasteeStart["pad"], "playRef">;
   };
+  /** The cast its end ends, in full screen's place (D803); none, nothing there. */
+  readonly ending?: CastEnded | undefined;
 }): JSX.Element {
   const { stage, start } = props;
   return (
@@ -100,6 +104,7 @@ export function CasteeWindow(props: {
             menusAround={(menus) => (
               <RemoteButtons isDisabled={start.isDisabled}>{menus}</RemoteButtons>
             )}
+            inFullScreensPlace={endOf(props.ending)}
           />
         }
       />
@@ -109,7 +114,8 @@ export function CasteeWindow(props: {
 
 /**
  * Held upright, the phone's player over the castee (PhonePlayer, R42, P12): its stage, then the
- * panel, the timeline, the pad and the menus. It is the player's own controls for the castee's stage
+ * panel, the timeline, the pad and the menus, in ⤢'s place what the page gives there (the end of
+ * the cast, D803). It is the player's own controls for the castee's stage
  * (usePlayersControls), so Space and M are the player's on it.
  */
 export function CasteePanel(props: {
@@ -118,6 +124,8 @@ export function CasteePanel(props: {
   readonly target: CasteeTarget;
   readonly isDisabled: boolean;
   readonly pad: ComponentProps<typeof PhonePlayer>["pad"];
+  /** The cast its end ends, in ⤢'s place (D803); none, nothing there. */
+  readonly ending?: CastEnded | undefined;
 }): JSX.Element {
   const { target, isDisabled } = props;
   const pageRef = useRef<HTMLDivElement>(null);
@@ -132,6 +140,7 @@ export function CasteePanel(props: {
       isDisabled={isDisabled}
       hasArrowsAsCommands={false}
       pad={props.pad}
+      inFullScreensPlace={endOf(props.ending)?.()}
       chips={
         <RemoteButtons isDisabled={isDisabled}>
           <TargetMenus target={target} />
@@ -139,6 +148,28 @@ export function CasteePanel(props: {
       }
     />
   );
+}
+
+/** The cast the castee page's end ends (EndCastButton): its id, and the device it plays on. */
+type CastEnded = Pick<ComponentProps<typeof EndCastButton>, "castId" | "receiverName">;
+
+/**
+ * The end of the cast where full screen stands in a film played here, casting never full screen
+ * (D803), told as its question opens and closes (onAskingChange), so an overlay that draws it stays
+ * shown; none where the page gives no cast to end.
+ */
+function endOf(
+  cast: CastEnded | undefined,
+): ((onAskingChange?: (isAsking: boolean) => void) => JSX.Element) | undefined {
+  return cast === undefined
+    ? undefined
+    : (onAskingChange) => (
+        <EndCastButton
+          castId={cast.castId}
+          receiverName={cast.receiverName}
+          onAskingChange={onAskingChange}
+        />
+      );
 }
 
 /** The castee's film, as an offer over it reads it: no video here, no link measured. */

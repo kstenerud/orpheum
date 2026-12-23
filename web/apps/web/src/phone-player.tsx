@@ -47,6 +47,8 @@ export function PhonePlayer(props: {
   readonly chips: ReactNode;
   /** The stage ⤢ puts full screen; none on a remote, casting never full screen. */
   readonly fullScreenOf?: RefObject<HTMLElement | null> | undefined;
+  /** What a remote has in ⤢'s place (PadMenus'): the castee page's end of the cast (D803). */
+  readonly inFullScreensPlace?: ReactNode;
   readonly children?: ReactNode;
 }): JSX.Element {
   const { rootRef, className, isFocusContainer, above, top, target, isDisabled } = props;
@@ -70,7 +72,11 @@ export function PhonePlayer(props: {
           shows="waiting"
           otherwise={<RemotePad source={target} isDisabled={isDisabled} {...pad} />}
         />
-        <PadMenus menus={chips} fullScreenOf={fullScreenOf} />
+        <PadMenus
+          menus={chips}
+          fullScreenOf={fullScreenOf}
+          inFullScreensPlace={props.inFullScreensPlace}
+        />
       </div>
       {children}
     </div>
