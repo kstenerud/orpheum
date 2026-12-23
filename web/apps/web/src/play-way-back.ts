@@ -32,14 +32,17 @@ function set(next: PlayWayBack | undefined): void {
   }
 }
 
-/** Hands the bar the Play page's way back while the page plays film's file, of its title (PlayerView). */
+/**
+ * Hands the bar the Play page's way back while the page plays film's file, of its title, here
+ * (PlayerView) or on a cast's receiver (CasteePlaying), its parent none while the page above is unread.
+ */
 export function useWayBackForTheBar(
   film: { readonly fileId: number; readonly itemId: number | undefined },
-  upward: Upward,
+  upward: Upward | undefined,
   shown: HTMLVideoElement | null | undefined,
 ): void {
   const { fileId, itemId } = film;
-  const parent = parentOf(upward);
+  const parent = upward === undefined ? undefined : parentOf(upward);
   const video = shown ?? undefined;
   useEffect(() => {
     const info: Route | undefined = itemId === undefined ? undefined : { screen: "title", itemId };
