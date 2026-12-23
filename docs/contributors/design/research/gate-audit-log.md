@@ -38,6 +38,27 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-23: make check-pr
+
+- **Runs:** 4 in the day to 00:55 UTC, median 708 s, 2 failed. The slowest, 2560 s against its 750 s
+  budget (2026-12-22 22:57, the UI batch's first, 82 commits): code revert-red 1583 s, browser
+  revert-red 828 s. Both failed on real gaps, since filled; the run after the fixes passed in 941 s.
+- **Needed, or tossed?**
+  - **Code revert-red:** 95 files, 57 of them stale. The "changed since" lists name
+    `scripts/layout_repeats.allow` and web files the stale files' tests do not load. This is 12-22's
+    Proposal E (a green web verdict kept by the whole `web/` tree), still not decided.
+  - **Browser revert-red:** 5 files, each its own browser tier of about 160 s, one at a time: 1600 s
+    of probe-tree time went to waiting for the tier. Three of the files (`navigation-rail.tsx`,
+    `navigation-tabs.tsx`, `navigation-television.tsx`) came from one commit and the same two-line
+    change. Code revert-red reverts stylesheets together and splits them only on a red; browser
+    revert-red does not group files that way.
+  - **Integration:** "Makefile is in no Go package, so it may reach any": a scope widened for want of a
+    map from the Makefile's targets to packages. That cost 49 s, so it is not worth a map.
+- **Proposal F, for the owner:** browser revert-red reverts the files still owed together in one
+  tier run, as code revert-red does stylesheets, and splits them only when that run goes red. A green
+  batch, the usual case, then costs one tier, about 160 s, in place of one tier for each file. Here
+  that would have saved about 650 s of the step's 828 s.
+
 ### 2026-12-23: make spot
 
 - **Runs:** 210 in the day to 00:10 UTC, median 43 s, 75 failed. The slowest, 234 s (2026-12-22
