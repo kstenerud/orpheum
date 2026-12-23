@@ -1,18 +1,25 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-/** A Continue Watching card's "…": Go to title, then Hide (D755 §3). */
+/**
+ * A card of Home's Continue watching and Next up has no "…" (D808): no badge where a mouse
+ * presses, and nothing at a long press of OK or the Menu key where a remote presses.
+ */
 
 import "./i18n.ts";
 
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { cardHoldOpensAfterMs } from "./card-hold.ts";
 import { ContinueWatchingView, type ContinueWatchingRow } from "./continue-watching.tsx";
-import { mount, type Mounted } from "./test-dom.tsx";
-import { testServices, withServices } from "./test-services.tsx";
+import { keyEvent, mount, type KeyEventInit, type Mounted } from "./test-dom.tsx";
+import { withInputLayer } from "./test-input-layer.tsx";
+import { testServices } from "./test-services.tsx";
 
-const nothing = (): void => undefined;
+/** A Fire TV's Silk, whose remote's arrows move focus. */
+const fireTvSilk =
+  "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
 
 const metropolis: ContinueWatchingRow = {
   id: 10,
@@ -24,35 +31,57 @@ const metropolis: ContinueWatchingRow = {
   fileName: "Metropolis (1927) - 720p.mkv",
 };
 
+/** Sends a key's event at what has focus, as a keyboard's or a remote's reaches the page. */
+function key(type: "keydown" | "keyup", init: KeyEventInit): void {
+  act(() => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      keyEvent(type, { ...init, bubbles: true, cancelable: true }),
+    );
+  });
+}
+
+/** Whether a menu is open on the page: a card's "…" opens a dialog of choices. */
+function isDialogOpen(): boolean {
+  return document.querySelector("dialog [role='button']") !== null;
+}
+
 let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-describe("Continue Watching's card menu", () => {
-  it("leads by Go to title, before Hide, to the title's page, the card itself playing it", async () => {
+describe.each(["continueWatching", "nextUp"] as const)("a %s card on Home (D808)", (kind) => {
+  it('has no "More for …" button where a mouse presses', async () => {
+    mounted = await mount(
+      withInputLayer(<ContinueWatchingView kind={kind} rows={[metropolis]} />, testServices()),
+    );
+    const { container } = mounted;
+    expect(container.querySelector(".poster-card__link")).not.toBeNull();
+    expect(container.querySelector('[aria-label^="More for"]')).toBeNull();
+    expect(container.querySelector(".poster-card__more")).toBeNull();
+  });
+
+  it("opens nothing at the Menu key or a long press of OK where a remote presses", async () => {
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     const services = testServices(undefined, "/");
     mounted = await mount(
-      withServices(
-        <ContinueWatchingView
-          kind="continueWatching"
-          rows={[metropolis]}
-          hiddenName={undefined}
-          onHide={nothing}
-          onUndo={nothing}
-        />,
-        services,
-      ),
+      withInputLayer(<ContinueWatchingView kind={kind} rows={[metropolis]} />, services),
     );
+    const link = mounted.container.querySelector<HTMLElement>(".poster-card__link");
+    expect(link?.hasAttribute("aria-haspopup")).toBe(false);
     act(() => {
-      mounted?.container.querySelector<HTMLElement>(".poster-card__more")?.click();
+      link?.focus();
     });
-    const choices = [...document.querySelectorAll<HTMLElement>("dialog [role='button']")];
-    expect(choices.map((each) => each.textContent)).toEqual(["Go to title", "Hide"]);
+    key("keydown", { key: "ContextMenu", code: "ContextMenu" });
+    expect(isDialogOpen()).toBe(false);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    key("keydown", { key: "Enter", code: "Enter", keyCode: 13 });
     act(() => {
-      choices[0]?.click();
+      vi.advanceTimersByTime(cardHoldOpensAfterMs + 100);
     });
-    expect(services.navigation.route()).toEqual({ screen: "title", itemId: 10 });
+    expect(isDialogOpen()).toBe(false);
   });
 });

@@ -12,15 +12,12 @@ import {
   type EpisodeNaming,
   type ContinueWatchingRow,
 } from "./continue-watching.tsx";
-import { setItemHidden } from "./home-read.ts";
-import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
+import { failOnUnexpectedRequests } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
 // This file never mounts, so it owns the check unmount() would otherwise do for it (finding 2,
 // test-architecture-2026-10-26.md; test-dom.tsx's servedBy doc).
 afterEach(failOnUnexpectedRequests);
-
-const nothing = (): void => undefined;
 
 const metropolis: ContinueWatchingRow = {
   id: 10,
@@ -39,9 +36,6 @@ describe("Continue Watching", () => {
         <ContinueWatchingView
           kind="continueWatching"
           rows={[{ ...metropolis, unavailable: { reason: "nodeAway", nodeName: "devnas" } }]}
-          hiddenName={undefined}
-          onHide={nothing}
-          onUndo={nothing}
         />,
       ),
     );
@@ -50,65 +44,25 @@ describe("Continue Watching", () => {
     expect(markup).toContain("Cannot be played now");
   });
 
-  it("plays each work's file at once, says how far along, which copy, and offers to hide it", () => {
+  it("plays each work's file at once, says how far along and which copy", () => {
     const markup = renderToStaticMarkup(
-      withServices(
-        <ContinueWatchingView
-          kind="continueWatching"
-          rows={[metropolis]}
-          hiddenName={undefined}
-          onHide={nothing}
-          onUndo={nothing}
-        />,
-      ),
+      withServices(<ContinueWatchingView kind="continueWatching" rows={[metropolis]} />),
     );
     expect(markup).toContain('href="/play/3?item=10"');
     expect(markup).toContain("Metropolis (1927) - 720p.mkv");
     expect(markup).toContain('value="50"');
-    expect(markup).toContain('aria-label="More for Metropolis"');
   });
 
   it("resumes a Continue Watching row and plays a Next Up row from its beginning (D743 §4)", () => {
     const rowOf = (kind: "continueWatching" | "nextUp"): string =>
-      renderToStaticMarkup(
-        withServices(
-          <ContinueWatchingView
-            kind={kind}
-            rows={[metropolis]}
-            hiddenName={undefined}
-            onHide={nothing}
-            onUndo={nothing}
-          />,
-        ),
-      );
+      renderToStaticMarkup(withServices(<ContinueWatchingView kind={kind} rows={[metropolis]} />));
     expect(rowOf("continueWatching")).toContain('href="/play/3?item=10"');
     expect(rowOf("nextUp")).toContain('href="/play/3?item=10&amp;at=0"');
   });
 
-  it("offers to undo a hide, and shows nothing when there is nothing", () => {
-    const hidden = renderToStaticMarkup(
-      withServices(
-        <ContinueWatchingView
-          kind="continueWatching"
-          rows={[]}
-          hiddenName="Metropolis"
-          onHide={nothing}
-          onUndo={nothing}
-        />,
-      ),
-    );
-    expect(hidden).toContain("Metropolis is hidden until you watch it again.");
-    expect(hidden).toContain("Undo");
+  it("shows nothing when there is nothing", () => {
     const empty = renderToStaticMarkup(
-      withServices(
-        <ContinueWatchingView
-          kind="continueWatching"
-          rows={[]}
-          hiddenName={undefined}
-          onHide={nothing}
-          onUndo={nothing}
-        />,
-      ),
+      withServices(<ContinueWatchingView kind="continueWatching" rows={[]} />),
     );
     expect(empty).toBe("");
   });
@@ -131,19 +85,5 @@ describe("Continue Watching", () => {
   it("gives no percentage for a file of unknown length", () => {
     expect(watchedPercent({ positionMs: 60_000, durationMs: 0 })).toBeUndefined();
     expect(watchedPercent({ positionMs: 250, durationMs: 1000 })).toBe(25);
-  });
-
-  it("hides with PUT and undoes with DELETE", async () => {
-    const heard: Heard[] = [];
-    const { api } = servedBy(
-      { "PUT /items/10/hidden": [204, undefined], "DELETE /items/10/hidden": [204, undefined] },
-      heard,
-    );
-    await setItemHidden(api, { itemId: 10, isHidden: true }, "click-1");
-    await setItemHidden(api, { itemId: 10, isHidden: false }, "click-2");
-    expect(heard.map((request) => request.methodAndPath)).toEqual([
-      "PUT /items/10/hidden",
-      "DELETE /items/10/hidden",
-    ]);
   });
 });

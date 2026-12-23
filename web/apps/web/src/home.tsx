@@ -32,7 +32,7 @@ import { IsAdminContext } from "./is-admin.ts";
  */
 export function Home(): JSX.Element {
   const { t } = useTranslation();
-  const [home, readHomeAgain] = useHomeRead({
+  const [home] = useHomeRead({
     poller: useBackgroundChangesPoller(),
   });
   const rowsShownBefore = useRememberedRowsShown(home);
@@ -52,8 +52,8 @@ export function Home(): JSX.Element {
         rowsShownBefore.map((kind) => <WaitingRow key={kind} kind={kind} />)
       ) : (
         <>
-          <ContinueWatching kind="continueWatching" home={home} reload={readHomeAgain} />
-          <ContinueWatching kind="nextUp" home={home} reload={readHomeAgain} />
+          <ContinueWatching kind="continueWatching" home={home} />
+          <ContinueWatching kind="nextUp" home={home} />
           <NewestRow kind="film" home={home} />
           <NewestRow kind="series" home={home} />
         </>

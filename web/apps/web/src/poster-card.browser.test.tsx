@@ -259,3 +259,38 @@ describe("a poster card's status cues, over its poster (the owner, 2026-11-11)",
     expect(under?.closest("a.poster-card__link")).not.toBeNull();
   });
 });
+
+describe("a poster card's … (D597 §2)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("is drawn over its poster's top trailing corner, a control's size, where a mouse presses", async () => {
+    mounted = await mount(
+      withServices(
+        <ul style={{ width: "12rem" }}>
+          <PosterCard
+            to={{ screen: "home" }}
+            posterSha256={undefined}
+            name="Metropolis"
+            more={{
+              label: "More for Metropolis",
+              actions: [{ key: "hide", label: "Hide", onChoose: () => undefined }],
+            }}
+          />
+        </ul>,
+        servedBy({}),
+      ),
+    );
+    const boxOf = (selector: string): DOMRect =>
+      mounted?.container.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+    const badge = boxOf(".poster-card__more");
+    const poster = boxOf(".poster-card__art");
+    expect(badge.width).toBeGreaterThanOrEqual(44);
+    expect(badge.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(badge.top - poster.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(badge.right - poster.right)).toBeLessThanOrEqual(1);
+  });
+});

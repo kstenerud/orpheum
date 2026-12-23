@@ -35,7 +35,7 @@ const screens = [
   { name: "a desktop's window", width: 1280, height: 800 },
 ] as const;
 
-/** A Fire TV's Silk, whose remote's arrows move focus: its "…" undrawn (D597 §2). */
+/** A Fire TV's Silk, whose remote's arrows move focus. */
 const fireTvSilk =
   "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
 
@@ -68,23 +68,6 @@ const withContinueWatching: WalkAnswers = {
     ...newestRows,
   },
 };
-
-/**
- * Home as the server has it once it has heard each hide: Continue Watching's rows less those whose
- * PUT /items/<id>/hidden is in heard, over the newest rows. Read at each request, so a background poll
- * before the hide still finds the row, and its card's open "…" stays.
- */
-function homeLessHidden(
-  rows: readonly Record<string, unknown>[],
-  heard: readonly string[],
-): object {
-  return {
-    get continueWatching() {
-      return rows.filter((row) => !heard.includes(`PUT /items/${String(row["id"])}/hidden`));
-    },
-    ...newestRows,
-  };
-}
 
 /** An episode of season 1 of series 20. */
 function episode(number: number): Record<string, unknown> {
@@ -213,12 +196,6 @@ function ringOutside(selector: string): string[] {
   return sides.filter(([, isClipped]) => isClipped).map(([side]) => side);
 }
 
-/** The name of the "…" of the Continue Watching card that has focus; "" for none. */
-function focusedCardMore(): string {
-  const card = document.activeElement?.closest(".continue-watching .poster-card");
-  return card?.querySelector(".poster-card__more")?.getAttribute("aria-label") ?? "";
-}
-
 /** Where the first element selector names is drawn. */
 function rectOf(selector: string): DOMRect {
   const element = document.querySelector(selector);
@@ -249,7 +226,7 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(() => isDrawn(`${newestFilms} .poster-card__link`)).toBe(true);
     await expect.poll(() => isDrawn(".continue-watching .poster-card__link")).toBe(true);
-    // The page's arrival (R3): Down from it would leave the row now that Hide is in the card's "…".
+    // The page's arrival (R3).
     await expect.poll(focusedCard).toBe("Metropolis");
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedCard()).toBe("Nosferatu");
@@ -264,18 +241,9 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     expect(focusedCard()).toBe("Metropolis");
   });
 
-  it("leaves Continue Watching by one Down, and hides a film from the card's own …, opened by the Menu key (D597)", async () => {
+  it("leaves Continue Watching by one Down, and comes back up to the card it left (ui-audit-2026-11-04.md §3, Home)", async () => {
     await page.viewport(width, height);
-    const heard: string[] = [];
-    const answers: WalkAnswers = {
-      ...withContinueWatching,
-      "GET /home": homeLessHidden(
-        [partway(201, "Metropolis"), partway(202, "Nosferatu"), partway(203, "Sunrise")],
-        heard,
-      ),
-      "PUT /items/202/hidden": null,
-    };
-    walking = await mountAfterTheOpening(walkServices(answers, "/", heard));
+    walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(() => isDrawn(`${newestFilms} .poster-card__link`)).toBe(true);
     await expect.poll(focusedCard).toBe("Metropolis");
     await userEvent.keyboard("{ArrowRight}");
@@ -283,71 +251,16 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     // Out of the row in one press: to the newest films.
     await userEvent.keyboard("{ArrowDown}");
     expect(isFocusIn(newestFilms)).toBe(true);
-    // Up again into the row at Nosferatu, where it was, whose Menu key opens its card's "…" (D597 §1).
+    // Up again into the row at Nosferatu, where it was, on its card's link.
     expect(await pressUntil("{ArrowUp}", () => focusedCard() === "Nosferatu")).toBe(true);
     expect(document.activeElement?.classList.contains("poster-card__link")).toBe(true);
-    expect(focusedCardMore()).toBe("More for Nosferatu");
-    await userEvent.keyboard("{ContextMenu}");
-    await expect.poll(() => isDrawn('dialog .list-box [role="button"]')).toBe(true);
-    // Go to title leads the card's menu, Hide under it.
-    expect(document.activeElement?.textContent).toBe("Go to title");
-    await userEvent.keyboard("{ArrowDown}");
-    expect(document.activeElement?.textContent).toBe("Hide");
-    await userEvent.keyboard("{Enter}");
-    await expect.poll(() => heard).toContain("PUT /items/202/hidden");
-    // Focus goes to the card after the one hidden, not to the page's body (D419 §3).
-    await expect.poll(() => isDrawn(".continue-watching__hidden")).toBe(true);
-    await expect.poll(focusedCard).toBe("Sunrise");
-    expect(document.activeElement?.classList.contains("poster-card__link")).toBe(true);
   });
 
-  it("puts focus on the card before a hidden last one, and on Undo when none is left (D419 §3)", async () => {
-    await page.viewport(width, height);
-    const heard: string[] = [];
-    const answers: WalkAnswers = {
-      ...withContinueWatching,
-      "GET /home": homeLessHidden([partway(201, "Metropolis"), partway(203, "Sunrise")], heard),
-      "PUT /items/203/hidden": null,
-      "PUT /items/201/hidden": null,
-    };
-    walking = await mountAfterTheOpening(walkServices(answers, "/", heard));
-    await expect.poll(focusedCard).toBe("Metropolis");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(focusedCard()).toBe("Sunrise");
-    expect(focusedCardMore()).toBe("More for Sunrise");
-    await userEvent.keyboard("{ContextMenu}");
-    await expect.poll(() => isDrawn('dialog .list-box [role="button"]')).toBe(true);
-    await userEvent.keyboard("{ArrowDown}");
-    await userEvent.keyboard("{Enter}");
-    await expect.poll(focusedCard).toBe("Metropolis");
-    expect(focusedCardMore()).toBe("More for Metropolis");
-    await userEvent.keyboard("{ContextMenu}");
-    await expect.poll(() => isDrawn('dialog .list-box [role="button"]')).toBe(true);
-    await userEvent.keyboard("{ArrowDown}");
-    await userEvent.keyboard("{Enter}");
-    await expect.poll(() => document.activeElement?.textContent).toBe("Undo");
-    expect(document.activeElement?.closest(".continue-watching__hidden")).not.toBeNull();
-  });
-
-  it("draws a card's … over its poster's top trailing corner, a control's size, where a mouse presses (D597 §2)", async () => {
-    await page.viewport(width, height);
-    walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
-    await expect.poll(() => isDrawn(".continue-watching .poster-card__more")).toBe(true);
-    const badge = rectOf(".continue-watching .poster-card__more");
-    const poster = rectOf(".continue-watching .poster-card__art");
-    expect(badge.width).toBeGreaterThanOrEqual(44);
-    expect(badge.height).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(badge.top - poster.top)).toBeLessThanOrEqual(1);
-    expect(Math.abs(badge.right - poster.right)).toBeLessThanOrEqual(1);
-  });
-
-  it("lands on the poster at Down from above Continue Watching where a remote presses, its … no stop (D597 §2)", async () => {
+  it("lands on the poster at Down from above Continue Watching where a remote presses (D808)", async () => {
     vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(focusedCard).toBe("Metropolis");
-    const more = document.querySelector(".continue-watching .poster-card__more");
-    expect(more?.checkVisibility({ visibilityProperty: true })).toBe(false);
     expect(await pressUntil("{ArrowUp}", () => !isFocusIn(".continue-watching"))).toBe(true);
     await userEvent.keyboard("{ArrowDown}");
     expect(focusedCard()).toBe("Metropolis");
@@ -442,7 +355,7 @@ describe.each(screens)("rows and lists by a remote's keys, on $name", ({ width, 
     await page.viewport(width, height);
     walking = await mountAfterTheOpening(walkServices(withContinueWatching, "/"));
     await expect.poll(() => isDrawn(".continue-watching .poster-card__link")).toBe(true);
-    // The page's arrival (R3): Down from it would leave the row now that Hide is in the card's "…".
+    // The page's arrival (R3).
     await expect.poll(focusedCard).toBe("Metropolis");
     expect(ringOutside(".continue-watching .poster-row")).toEqual([]);
     // The rail's places, the first and the last of them, which stand nearest its edges (D722).

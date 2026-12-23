@@ -192,8 +192,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/title-starts.tsx`, `src/play-goes.ts`; `src/title-starts.test.tsx`). Where it plays and
   with whom are chosen in the session sheet the bar's pill opens. A cast this device sends ending
   reads the page again, so Play says where it stood (`src/read-again-as-cast-ends.ts`;
-  `src/read-again-as-cast-ends.test.tsx`). Continue watching's and Next up's "…" hold Go to title
-  before Hide (`src/continue-watching-menu.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
+  `src/read-again-as-cast-ends.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
   drawn on every page, a guest by link's too (none while the join is asked, `src/app.tsx`), but a
   screen standing alone and a television's Play page, whose overlay holds the pill (D752 §14, D777
   §2; `src/app-shell.tsx`); on the Play page of the film it plays, Talk and the pill alone: the
@@ -999,9 +998,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   series'), else the full-size "No poster" card with its 16:9 picture in the top half, else that
   card bare** (D498 §1): a row mixing kinds keeps one shape, an other video's card too.
   `src/continue-watching-art.test.tsx`.
-- **Next Up is Home's second row, Continue Watching's card with its own heading and hidden
-  message** (plans/b1.md §A): each card plays its episode from the start at once when chosen, and
-  hides with undo as Continue Watching's do (D188). `src/home.test.tsx`.
+- **Next Up is Home's second row, Continue Watching's card with its own heading** (plans/b1.md
+  §A): each card plays its episode from the start at once when chosen. `src/home.test.tsx`.
+- **A card of Continue Watching or Next Up has no "…"** (D808, the owner, 2026-12-23): no badge
+  where a mouse or a finger presses, and nothing at OK held or the Menu key where a remote does, so
+  Home offers no hide; the server's hide and the SDK stay for when it comes back.
+  `src/continue-watching-menu.test.tsx`.
 - **A card's "…" opens by OK held on the card (`cardHoldOpensAfterMs`), the Menu key or
   Shift+F10, and a held OK never also opens the card; a short OK opens it at its release** (D597
   §1, `src/card-hold.ts`). The "…" is a badge over the poster's top trailing corner where a mouse
@@ -1009,8 +1011,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   menu; there a focused card shows "Hold OK for more" in its first three tabs, never once a hold
   was used (D597 §2–4, `src/card-menu-hint.ts`). Drawn, the badge is Tab's and a pointer's, and no
   arrow stops on it (`data-focus-tab-only`, `src/focus-engine.ts`). `src/poster-card-menu.test.tsx`,
-  `src/page-walk.browser.test.tsx`,
-  `src/input-rows.browser.test.tsx`.
+  `src/page-walk.browser.test.tsx`, `src/poster-card.browser.test.tsx`.
 - **A grid's tiles in view say so** (`PUT /tiles/interest`) once they settle, again while the tab
   shows, and that none is shown when the grid goes, so the work their pictures need comes first
   (D362 §4, `src/tile-interest.ts`). `src/tile-interest.test.tsx`.

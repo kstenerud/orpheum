@@ -15,8 +15,6 @@ import { describe, expect, it } from "vitest";
 import { ContinueWatchingView, type ContinueWatchingRow } from "./continue-watching.tsx";
 import { withServices } from "./test-services.tsx";
 
-const nothing = (): void => undefined;
-
 const row = (
   id: number,
   kind: ContinueWatchingRow["kind"],
@@ -33,15 +31,7 @@ const row = (
 
 function rendered(rows: readonly ContinueWatchingRow[]): string {
   return renderToStaticMarkup(
-    withServices(
-      <ContinueWatchingView
-        kind="continueWatching"
-        rows={rows}
-        hiddenName={undefined}
-        onHide={nothing}
-        onUndo={nothing}
-      />,
-    ),
+    withServices(<ContinueWatchingView kind="continueWatching" rows={rows} />),
   );
 }
 
