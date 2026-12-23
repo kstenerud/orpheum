@@ -113,8 +113,10 @@ jobs:
     outputs:
       # The unsigned record, base64, for release-files to attach; empty when no record is written.
       record: ${{ steps.record.outputs.record }}
-      # The SBOM, gzipped and base64, for release-files to attach as sbom.cdx.json.
+      # The SBOM, gzipped and base64, for release-files to attach as sbom.cdx.json, and its hash, which
+      # the record names: release-files checks the file it attaches is the one the record names.
       sbom: ${{ steps.sbom.outputs.sbom }}
+      sbom-hash: ${{ steps.sbom.outputs.hash }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,7 +128,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -eu
+          set -euo pipefail
           image="ghcr.io/${REPOSITORY,,}"
           echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
           docker buildx imagetools create --tag "$image:$TAG" --tag "$image:latest" \
@@ -147,17 +149,26 @@ jobs:
           TAG: ${{ github.ref_name }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          set -eu
+          set -euo pipefail
           image="ghcr.io/${REPOSITORY,,}"
           container="$(docker create --platform linux/amd64 "$image@$DIGEST")"
           docker cp "$container:/usr/local/bin/orpheum" "$RUNNER_TEMP/orpheum"
           docker rm "$container" > /dev/null
+          # The last pull from the registry is done: its login, which can push the image, is not left on
+          # disk while the Go tools this and the next step fetch and run.
+          docker logout ghcr.io
           hash="$(GOTOOLCHAIN=auto go run ./cmd/release-sbom --binary "$RUNNER_TEMP/orpheum" \
             --lock web/package-lock.json --version "$TAG" --out sbom.cdx.json)"
           case "$hash" in sha256:*) ;; *) echo "release-sbom said no hash: $hash" >&2; exit 1 ;; esac
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
-          # Compressed, as a job's outputs are bounded; release-files attaches it.
-          echo "sbom=$(gzip -9 -n -c sbom.cdx.json | base64 -w0)" >> "$GITHUB_OUTPUT"
+          # Compressed, as a job's outputs are bounded (1 MB for them all); release-files attaches it. One
+          # too large would be cut short, so the release stops here instead.
+          sbom="$(gzip -9 -n -c sbom.cdx.json | base64 -w0)"
+          if [ "${#sbom}" -gt 900000 ]; then
+            echo "the SBOM is ${#sbom} bytes compressed, past what a job's outputs carry" >&2
+            exit 1
+          fi
+          echo "sbom=$sbom" >> "$GITHUB_OUTPUT"
       - name: Write the release into the unsigned release record
         id: record
         if: vars.PUBLISHER_PLACE != ''
@@ -238,11 +249,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RECORD: ${{ needs.publish.outputs.record }}
           SBOM: ${{ needs.publish.outputs.sbom }}
+          SBOM_HASH: ${{ needs.publish.outputs.sbom-hash }}
         run: |
-          set -eu
+          set -euo pipefail
           mkdir files
           if [ -n "$RECORD" ]; then printf '%s' "$RECORD" | base64 -d > files/release-record; fi
           printf '%s' "$SBOM" | base64 -d | gunzip > files/sbom.cdx.json
+          # The SBOM attached is the one the record names, not one cut short or changed on its way here.
+          attached="sha256:$(sha256sum files/sbom.cdx.json | cut -d ' ' -f 1)"
+          if [ "$attached" != "$SBOM_HASH" ]; then
+            echo "the SBOM to attach hashes to $attached; the record names $SBOM_HASH" >&2
+            exit 1
+          fi
           # The install script households fetch as releases/latest/download/orpheum-install.sh (D811):
           # the owner commits the ceremony's after each change to the publisher chain, and
           # cmd/discovery-sign's TestPublishedBootstrap_IsTheTemplateFilledIn keeps it the template's.
