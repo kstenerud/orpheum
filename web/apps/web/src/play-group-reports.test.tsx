@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createNavigation } from "./navigation.ts";
 import {
   bodyField,
+  buttonNamed,
   buttonWithText,
   leaveAsAGuest,
   click,
@@ -28,6 +29,7 @@ import { opened, places } from "./test-player-menus.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 import { SessionSheet } from "./session-sheet.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
+import { IsAdminContext } from "./is-admin.ts";
 
 /** The session's welcome to a device of member 2, the group playing nothing yet. */
 const welcome = {
@@ -209,6 +211,18 @@ describe("a Watch Together guest's menus, as the Play page's (D754 §6)", () => 
     );
     expect(shown).toContain("Report a problem");
     expect(shown).toContain("Find subtitles");
+  });
+
+  it("gives an admin who is a signed-in guest the file's Sound timing in 🔊, an admin's for every film (D754 §3)", async () => {
+    const { mounted } = await playingTheGroupsFilm(
+      <IsAdminContext value>
+        <GroupFilmPage membership={{ sessionId: 1, credential: "viewer-credential" }} />
+      </IsAdminContext>,
+      "token",
+    );
+    await opened(mounted, "Sound");
+    expect(buttonNamed(mounted.container, "This file later")).toBeDefined();
+    mounted.unmount();
   });
 
   it("gives a guest by link no Report a problem nor Find subtitles: each is kept as a person's", async () => {

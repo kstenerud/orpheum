@@ -412,6 +412,8 @@ function GuestsMenus(props: {
       fileId,
       playbackId: decision.playbackId,
       soundOffsetMs: decision.soundOffsetMs,
+      // The file's timing too, which the Sound menu shows an admin alone (D754 §3).
+      fileSoundOffsetMs: decision.fileSoundOffsetMs,
       fileBitRateKbps: decision.fileBitRateKbps,
       headers,
       onSubtitleFetched: isSignedIn
