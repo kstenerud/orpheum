@@ -42019,10 +42019,10 @@ owner, 2026-12-21: "requiring users to clear the browser's storage is not great 
    `deadEndsDestination` once (the owner, 2026-12-21: "go with the variant").
 
 **Proven by:**
-- 1: `TestTogether_AJoinNamesTheSiteItsSessionsEndGoesTo`
-- 2: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)")
-- 3: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose session ended to the site their join named, the link's check naming another (D781)"), whose membership is gone before its OK
-- 4: web/apps/web/src/play-group-over.test.tsx ("sends a guest by link whose membership was kept before its join named a site to the dead ends' fallback (D781)"); web/apps/web/src/client-keys.test.ts
+- 1: amended by D807 §1–§2, the join naming no site and the core's start naming one: internal/core/api/start_test.go ("TestStart_NamesTheSuggestionsSiteForEveryDeadEnd")
+- 2: amended by D807 §3: web/apps/web/src/play-group-over.test.tsx ("sends a guest who joined by their link, once the session ends, to the site the core's start named, as neither the check nor the join names one (D807 §2)")
+- 3: amended by D807 §3: web/apps/web/src/play-group-over.test.tsx ("tells a guest by link alone in a dialog that the session ended (%s), whose OK goes to exactly the site the core's start named (D778 §4, D807 §3)")
+- 4: amended by D807 §4–§5: web/apps/web/src/play-group-over.test.tsx ("goes nowhere from a guest by link's OK where no site was named, and says the page can be closed"); web/apps/web/src/client-keys.test.ts ("clears what an older release kept, and nothing of another's")
 
 **Status:** built (2026-12-21), "fix(together): a guest's ended session goes to the site their join named, kept with the membership (D781)".
 
