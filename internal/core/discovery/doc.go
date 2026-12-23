@@ -61,8 +61,10 @@
 //     the core's addresses, its API included, which it then calls under the same identity; a forged
 //     one or none keeps the last good one and says why.
 //     TestDocument_ANewerSignedDocumentFromAnyPlaceMovesTheCoreAndAForgedOneDoesNot.
-//   - No shipped source but suggested.go names the owner's domains, and the suggestion is an issuer
-//     with genesis statements that hold. TestSuggested_IsTheOnlyShippedSourceThatNamesTheOwnersDomains,
+//   - No shipped source but suggested.go, and the install script rendered from the ledger, which a
+//     test holds to the binary's places (D812 §3), names the owner's domains, and the suggestion is an
+//     issuer with genesis statements that hold. TestSuggested_IsTheOnlyShippedSourceThatNamesTheOwnersDomains,
+//     TestSourcesNamingTheOwnersDomains_PassOnlyTheSuggestionAndTheRenderedScript,
 //     TestSuggested_IsAnIssuerAndItsRootKeysAreKeys.
 //   - A pending core asks whether it is claimed; a claimed one sends its addresses when they change
 //     and every five minutes otherwise, each time with a new nonce for the outside probe.

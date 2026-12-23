@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,6 +22,12 @@ var ownersDomains = regexp.MustCompile(`orpheum\.(cc|dev|mov)\b|` +
 
 // The one shipped source that may name them: this package's suggestion.
 const suggestionFile = "internal/core/discovery/suggested.go"
+
+// renderedInstallScript is the install script each release attaches (D811): rendered from the
+// security records' ledger by `make install-script`, not written, so the places it names are the
+// publisher chain's, and TestPublishedBootstrap_TrustsThePublisherChainTheBinaryTrusts holds them to
+// include the binary's, which are the suggestion's. A name still changes in one place (D812 §3).
+const renderedInstallScript = "deploy/bootstrap/orpheum-install.sh"
 
 // shippedSourceExtensions are the sources a build ships: Go, the web client's TypeScript and
 // JavaScript, and the templates and scripts the binary carries or a deployment runs, the install
@@ -65,7 +72,7 @@ func sourcesNamingTheOwnersDomains(root string) ([]string, error) {
 			return nil
 		}
 		relative, relErr := filepath.Rel(root, path)
-		if relErr != nil || !isShippedSource(entry.Name()) || filepath.ToSlash(relative) == suggestionFile {
+		if relErr != nil || !isShippedSource(entry.Name()) || mayNameTheOwnersDomains(filepath.ToSlash(relative)) {
 			return relErr
 		}
 		contents, readErr := os.ReadFile(path) //nolint:gosec // the repository's own sources
@@ -75,6 +82,35 @@ func sourcesNamingTheOwnersDomains(root string) ([]string, error) {
 		return readErr
 	})
 	return naming, err
+}
+
+// mayNameTheOwnersDomains is whether the shipped source at relative, from the repository's root, is
+// the suggestion or the install script rendered from the ledger.
+func mayNameTheOwnersDomains(relative string) bool {
+	return relative == suggestionFile || relative == renderedInstallScript
+}
+
+// The scan passes the suggestion and the rendered install script, and still finds a script beside it
+// that names one of the owner's domains.
+func TestSourcesNamingTheOwnersDomains_PassOnlyTheSuggestionAndTheRenderedScript(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for _, relative := range []string{suggestionFile, renderedInstallScript, "deploy/bootstrap/other.sh"} {
+		path := filepath.Join(root, filepath.FromSlash(relative))
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("locations='https://orpheum.cc'\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	naming, err := sourcesNamingTheOwnersDomains(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"deploy/bootstrap/other.sh: orpheum.cc"}; !slices.Equal(naming, want) {
+		t.Errorf("the scan found %q, want %q", naming, want)
+	}
 }
 
 // isUnshippedDirectory is whether the directory at path holds nothing a build ships: a hidden one,
