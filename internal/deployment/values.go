@@ -140,7 +140,7 @@ type Installation struct {
 // with any change to a published file but its comments, which ComposeFileChanges says, and each
 // version is frozen in cmd/orpheum/testdata/released/compose-v<n>/ (`make freeze-compose`), where
 // TestReleasedCompose_EveryReleasedFileStillStartsThisServer holds every later start to it (D462 §6).
-const ComposeFileVersion = 4
+const ComposeFileVersion = 5
 
 // ComposeFileChanges says what each compose file version after the first brings, by its version, for
 // the System page to tell a household whose file is older, in a sentence each.
@@ -152,6 +152,8 @@ func ComposeFileChanges() map[int]string {
 			"the oldest: before, the log grew for as long as the container lived. Synology's file is as it was.",
 		4: "On Windows, a copy of each backup, with the server's keys, is kept in the backups folder beside " +
 			"the compose file, which deleting Docker's volume leaves. Every other file is as it was.",
+		5: "The server's own files can no longer be changed while it runs, and nothing written to its " +
+			"temporary folder can be run, as was already so for the media node.",
 	}
 }
 

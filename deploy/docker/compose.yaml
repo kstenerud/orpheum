@@ -58,7 +58,7 @@ services:
       - start
       # Which file this is, so the Update page shows its own steps.
       - --compose-version
-      - "4"
+      - "5"
       - --compose-file
       - docker
       - --image-tag
