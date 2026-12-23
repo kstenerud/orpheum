@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { base64url, fromBase64, NotFound } from "./discovery.ts";
+import { verdictOf } from "./failure-verdict.ts";
 import {
   isRealm,
   masterRealm,
@@ -150,6 +151,43 @@ describe("a realm sign-in through a discovery", () => {
     await expect(
       realmSignIn(refusing, { realm: "nas", name: "karl", password: "a guess" }),
     ).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("reads an answer whose tag does not hold as not the server's own, not as the path's loss (D805)", async () => {
+    const posing = {
+      clientApi: "https://discovery.example/client/v1",
+      fetch: discoveryAnswering(() => [200, coreAnswer("made up")]),
+    };
+    const failure: unknown = await realmSignIn(posing, {
+      realm: "nas",
+      name: "karl",
+      password: "a password",
+    }).catch((problem: unknown) => problem);
+    expect(verdictOf(failure)).toEqual({ kind: "notItsOwn" });
+  });
+
+  it("ends the bootstrap token counted from when the sign-in was asked, not answered (D806)", async () => {
+    const key = await realmKey("nas", "karl", "a password");
+    const tag = await realmTag(key, "k7xq2", fromBase64(vectors.publicKey));
+    let clockMs = 1000;
+    const answering = discoveryAnswering(() => [
+      200,
+      { ...(coreAnswer(tag) as object), bootstrapEndsInSeconds: 30 },
+    ]);
+    const found = await realmSignIn(
+      {
+        clientApi: "https://discovery.example/client/v1",
+        nowMs: () => clockMs,
+        // Each answer comes 4 s after its ask: the salt's at 1 s, the sign-in's asked at 5 s.
+        fetch: async (url, init) => {
+          const answer = await answering(url, init);
+          clockMs += 4000;
+          return answer;
+        },
+      },
+      { realm: "nas", name: "karl", password: "a password" },
+    );
+    expect(found.located.bootstrapEndsAtMs).toBe(5000 + 30_000);
   });
 
   it("signs in under the version-2 key first, salted as the discovery says, and derives no other", async () => {
