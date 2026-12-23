@@ -814,7 +814,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D806](working-notes.md#d806--a-bootstrap-tokens-life-is-the-discoverys-to-say-and-the-page-stops-using-it-at-its-end-amending-the-protocols-31) A bootstrap token's life is the discovery's to say, and the page stops using it at its end, amending the protocol's §3.1
 - [D807](working-notes.md#d807--every-dead-end-goes-to-the-one-site-the-cores-suggestion-names-handed-to-the-client-once-at-the-start-and-where-none-is-named-the-page-says-it-can-be-closed-amending-d772-3-d778-4-d780-6-and-d781) Every dead end goes to the one site the core's suggestion names, handed to the client once at the start, and where none is named the page says it can be closed, amending D772 §3, D778 §4, D780 §6 and D781
 - [D808](working-notes.md#d808--homes-continue-watching-and-next-up-cards-have-no--amending-d755-3-d597-and-d188) Home's Continue watching and Next up cards have no "…", amending D755 §3, D597 and D188
-- [D809](working-notes.md#d809--a-receiver-that-casts-the-film-onward-holds-its-senders-cast-and-the-film-comes-back-to-the-sender-as-the-onward-cast-ends-amending-d385-for-a-cast-cast-onward) A receiver that casts the film onward holds its sender's cast, and the film comes back to the sender as the onward cast ends, amending D385 for a cast cast onward
+- [D809](working-notes.md#d809--a-receiver-that-casts-the-film-onward-ends-its-senders-part-the-film-comes-back-to-the-sender-paused-and-the-sender-has-no-part-in-the-onward-cast-amending-d385-for-a-cast-cast-onward) A receiver that casts the film onward ends its sender's part: the film comes back to the sender paused, and the sender has no part in the onward cast, amending D385 for a cast cast onward
 
 ## Archived
 

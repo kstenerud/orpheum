@@ -9176,3 +9176,11 @@ Left: **D773 §4**, Name this screen (R22): a name per receiver the account keep
 first accepted cast to a screen with none. **D774 §9**, a computer's player fills the space above
 the bar, the picture and its controls together. **D774 §10**, a phone held upright keeps the remote
 view, its pad filling down to the bar. D774 §3 and §11 keep what is built and need nothing.
+
+### Next batch: a receiver that casts the film onward leaves its sender out (the owner, 2026-12-23)
+
+D809, decided at the release and left to this batch by the owner ("Next batch"). As built, a Mac
+that took a television's cast and cast the film on to a Chromecast left the television to play the
+film again itself about 20 s later (`CastSilentAfter`, `internal/core/together/cast.go`; the
+sender's `castOver`), beside the Chromecast. D809: the television's cast ends as the Mac casts on,
+the film back on it paused, and the television has no part in the onward cast after.
