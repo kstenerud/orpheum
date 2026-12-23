@@ -8386,6 +8386,13 @@ removed from the folder while their rows wait on root 1's withheld removals) log
 directory". A file that is gone is an expected failure of the look, to be kept as one and said
 below ERROR. Not started.
 
+**Fixed (2026-12-23):** the node refuses such a look `RefusedGone`. The core retried it as any
+refusal, and at the attempt limit the runner gave it up as a failure of unknown cause. Now a field
+sample refused `RefusedGone` ends its job, said at Info (`fieldSampleFileGone`;
+`TestSampleOutcome_AFileGoneEndsTheLook`). It is not kept as looked at by its bytes, as this item
+first said, because a file moved keeps its bytes and would never be looked at; while the row stands,
+a later sweep may queue the look again, which ends the same way.
+
 ## Next batch: the films the look at fields found, for the owner to judge (the owner, 2026-12-14)
 
 Carried from the 12-14 batch at its close (the owner: it goes "into whatever batch is open"). The
@@ -8480,6 +8487,20 @@ ending a session under an open page. It costs a request every 30 seconds and sto
 watching, so it is filed, not started (the batching rule).
 
 Still asking at 20:03 UTC: 77 more of the same request, each answered 401, from 19:25 to 20:03.
+
+**Read, not yet reproduced (2026-12-23):** the asker is almost surely `useArtShown`
+(`web/apps/web/src/art-shown.ts`). A poster whose image failed is asked for again on the
+background changes' schedule, which backs off to `backgroundChangeWaits.longestMs`, 30 s, and asks
+until the image loads or the poster leaves the page. Its ask is an `Image`, which cannot see the
+answer's status, so a 401 is retried as a size not yet made would be. A page signed in to an account
+goes to sign in within a minute of its session ending (`checkSessionWhileShown`, `watchForSignOut`).
+The art endpoint also takes a Watch Together membership (the viewer cookie or `Orpheum-Viewer`,
+`media_cookie.go`), and a membership ends with its session without signing anything out. That fits
+"no account's connection was open": a guest's page, or the television's left-over receiver tab with
+the cast's poster on it (`now-playing-idle.tsx`, `player-back.tsx`). The fix waits on the owner's
+answer: should a poster's retry stop at a 401 (it would need to `fetch` the image to see the status,
+and a page on the discovery's origin would need CORS for that), or should the page whose membership
+ended leave the screen showing the poster? Staging had no such 401 in the 4 hours before this note.
 
 ## Next batch: a failed read of the libraries empties the rail (found 2026-12-14)
 

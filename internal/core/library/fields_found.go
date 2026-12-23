@@ -171,23 +171,34 @@ func (samples *FieldSamples) assignSample(
 }
 
 // Assignee is how a field sample given to a node is resolved: a refusal or a stall is the job's to
-// try again; a finding, or the failure that is the sample's, was kept before the job heard of it
-// (Record), and ends the job.
+// try again, but for a file gone, which ends it; a finding, or the failure that is the sample's, was
+// kept before the job heard of it (Record), and ends the job.
 func (samples *FieldSamples) Assignee(runner nodes.Resolver) nodes.Assignee {
 	return nodes.Assignee{
-		Runner: runner, Answer: fieldSampleOutcome,
+		Runner: runner, Answer: samples.sampleOutcome,
 		Unanswered: func(_ context.Context, job jobs.Job, _ nodes.Attempt, err error) error {
 			return nodes.UnansweredOutcome(job, err, nil)
 		},
 	}
 }
 
-// fieldSampleOutcome is what a node's answer to a field sample makes of its job.
-func fieldSampleOutcome(_ context.Context, job jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
+// sampleOutcome is what a node's answer to a field sample makes of its job. A file gone from its
+// disk ends the job, said below ERROR: there is nothing of it to look at, and trying again until the
+// attempts ran out made it a failure of unknown cause at ERROR (staging, 2026-12-14, files whose rows
+// waited on their root's withheld removals). Nothing is kept of it by its bytes, which a file moved
+// keeps: while its row stands, a later sweep may queue it again (D721).
+func (samples *FieldSamples) sampleOutcome(
+	ctx context.Context, job jobs.Job, attempt nodes.Attempt, result nodeproto.Result,
+) error {
 	about := fmt.Sprintf("sampling file %d's picture for fields", job.FileID)
 	answer := result.FieldsSampled
 	if answer == nil {
 		return fmt.Errorf("node %d answered %s with something other than a sample", attempt.NodeID, about)
+	}
+	if answer.RefusalCode == nodeproto.RefusedGone {
+		samples.parts.Logger.InfoContext(ctx, "a file's picture was not sampled for fields: the file is gone",
+			slogx.EventKey, "fieldSampleFileGone", "fileId", job.FileID, "kind", job.Kind)
+		return nil
 	}
 	if answer.Refusal != "" {
 		return nodes.RefusalError(attempt.NodeID, about, answer.Refusal, answer.RefusalCode)

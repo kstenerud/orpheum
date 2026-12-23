@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
@@ -160,5 +161,25 @@ func TestRecord_ALookThatFindsFieldsRecordsThemAndConvertsNothing(t *testing.T) 
 	}
 	if owed := bench.queuedFiles(); len(owed) != 0 {
 		t.Errorf("bytes looked at once were queued to be looked at again: %v", owed)
+	}
+}
+
+// A look at a file gone from its disk ends its job, rather than being tried again until it is a
+// failure of unknown cause at ERROR (staging, 2026-12-14); a refusal of any other cause is still the
+// job's to try again.
+func TestSampleOutcome_AFileGoneEndsTheLook(t *testing.T) {
+	t.Parallel()
+	bench := newLookBench(t)
+	job := jobs.Job{Kind: jobs.KindLookAtFields, Target: jobs.Target{FileID: 7}}
+	outcome := func(answer nodeproto.FieldsSampled) error {
+		return bench.samples.Assignee(nil).Answer(t.Context(), job, nodes.Attempt{NodeID: bench.nodeID},
+			nodeproto.Result{FieldsSampled: &answer})
+	}
+	gone := nodeproto.FieldsSampled{Refusal: "open: no such file or directory", RefusalCode: nodeproto.RefusedGone}
+	if err := outcome(gone); err != nil {
+		t.Errorf("a look at a file gone answered %v; want its job ended", err)
+	}
+	if err := outcome(nodeproto.FieldsSampled{Refusal: "busy"}); err == nil {
+		t.Error("a look refused as busy ended its job; want it tried again")
 	}
 }
