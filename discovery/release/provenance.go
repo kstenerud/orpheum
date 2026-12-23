@@ -67,8 +67,13 @@ func (provenance Provenance) IsEmpty() bool {
 }
 
 // parseProvenanceLines reads the commit, build and sbom lines, "<tag> <value>", each tag once a key;
-// none is nil.
-func parseProvenanceLines(commits, builds, sboms []string) (map[string]Provenance, error) {
+// none is nil. It refuses none: a core decides nothing from them (D810 §3), so a line it cannot read
+// must not cost it the record, and with it every update after (the audit of 2026-12-23, finding 2).
+// A value is kept as it was written, whatever its form, so a record read and written again keeps it
+// as its publisher signed it, and a later form (a commit's 64-digit hash) reads as itself; a line
+// naming no release, with no value, or naming a release a second time is dropped. Provenance.Check,
+// which the writer applies, says whether a value is well formed.
+func parseProvenanceLines(commits, builds, sboms []string) map[string]Provenance {
 	var byTag map[string]Provenance
 	for _, each := range []struct {
 		key   string
@@ -82,10 +87,8 @@ func parseProvenanceLines(commits, builds, sboms []string) (map[string]Provenanc
 		seen := map[string]bool{}
 		for _, line := range each.lines {
 			tag, value, _ := strings.Cut(line, " ")
-			var part Provenance
-			each.set(&part, value)
-			if _, isRelease := parse(tag); !isRelease || value == "" || seen[tag] || part.Check() != nil {
-				return nil, fmt.Errorf("%w: %s %q", ErrNotARecord, each.key, line)
+			if _, isRelease := parse(tag); !isRelease || value == "" || seen[tag] {
+				continue
 			}
 			seen[tag] = true
 			if byTag == nil {
@@ -96,7 +99,7 @@ func parseProvenanceLines(commits, builds, sboms []string) (map[string]Provenanc
 			byTag[tag] = provenance
 		}
 	}
-	return byTag, nil
+	return byTag
 }
 
 // provenanceLines are the record's commit, build and sbom lines, by key, newest release first.

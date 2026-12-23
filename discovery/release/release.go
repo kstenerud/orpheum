@@ -152,9 +152,7 @@ func Parse(payload []byte) (Record, error) {
 	if record.Needs, err = parseNeedsLines(lines["needs"]); err != nil {
 		return Record{}, err
 	}
-	if record.Provenance, err = parseProvenanceLines(lines[commitKey], lines[buildKey], lines[sbomKey]); err != nil {
-		return Record{}, err
-	}
+	record.Provenance = parseProvenanceLines(lines[commitKey], lines[buildKey], lines[sbomKey])
 	if record.Images[record.Latest] == "" {
 		return Record{}, fmt.Errorf("%w: the latest, %s, has no image", ErrNotARecord, record.Latest)
 	}

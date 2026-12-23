@@ -49,9 +49,11 @@
 //   - A security release never needs more of the discovery than the release before it (D586 §8).
 //     TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt.
 //   - A release's provenance, its source commit, build and SBOM hash (D810 §2), is plain lines, the
-//     format staying 1, so a core that predates them skips them; a line not well formed refuses the
-//     record, and the writer refuses a part not well formed. A core decides nothing from them (D810
-//     §3). TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
+//     format staying 1, so a core that predates them skips them. A core decides nothing from them
+//     (D810 §3), so a line it cannot read never refuses the record: a value is kept as written, and a
+//     line naming no release, with no value, or a release again is dropped; the writer refuses a part
+//     not well formed. TestProvenance_IsWrittenAsPlainLinesThatAnOlderCoreSkips,
+//     TestProvenance_ALineNotReadIsKeptOrDroppedNeverRefused,
 //     TestBuilt_KeepsWhatIsNotGivenAndRefusesWhatIsNotWellFormed.
 //   - Versions are compared as semantic versions, a pre-release before its release.
 //     TestCompare_OrdersAsSemanticVersions.
