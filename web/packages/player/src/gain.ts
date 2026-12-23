@@ -154,7 +154,11 @@ class ElementLevelling {
       return;
     }
     const { destination } = this.context;
-    destination.channelCount = Math.max(destination.maxChannelCount, destination.channelCount);
+    // Raised to all the output has, never set past it: a machine with no sound output says a maximum
+    // of 0, and setting a count above the maximum throws.
+    if (destination.maxChannelCount > destination.channelCount) {
+      destination.channelCount = destination.maxChannelCount;
+    }
     const gainNode = this.context.createGain();
     gainNode.gain.value = dbToGainFactor(this.wantedDb);
     const source = this.context.createMediaElementSource(this.element);

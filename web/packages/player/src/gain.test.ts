@@ -20,6 +20,7 @@ interface FakeGainNode {
 function fakeAudio(
   permission: { isGranted: boolean },
   latencies: { readonly baseLatency?: number; readonly outputLatency?: number } = {},
+  maxChannelCount = 6,
 ): {
   createAudioContext: () => GainAudio;
   contextsMade: () => number;
@@ -29,7 +30,20 @@ function fakeAudio(
   let contextsMade = 0;
   const routed: string[] = [];
   const gainNodes: FakeGainNode[] = [];
-  const destination = { channelCount: 2, maxChannelCount: 6 };
+  // As a browser's: a count set past the output's maximum throws.
+  let channelCount = 2;
+  const destination = {
+    maxChannelCount,
+    get channelCount(): number {
+      return channelCount;
+    },
+    set channelCount(count: number) {
+      if (count > maxChannelCount) {
+        throw new DOMException("Channel count exceeds maximum limit", "IndexSizeError");
+      }
+      channelCount = count;
+    },
+  };
   const createAudioContext = (): GainAudio => {
     contextsMade++;
     const faked = {
@@ -80,6 +94,15 @@ describe("a gain after the element's volume (D226 §4)", () => {
     gainAfterVolume(video, fake.createAudioContext).setDb(0);
     expect(fake.contextsMade()).toBe(1);
     expect(fake.gainNodes[0]?.gain.value).toBe(1);
+  });
+
+  it("routes a sound on a machine with no sound output, its channels left as they are", async () => {
+    const video = document.createElement("video");
+    const fake = fakeAudio({ isGranted: true }, {}, 0);
+    const gain = gainAfterVolume(video, fake.createAudioContext);
+    gain.setDb(12);
+    await settled();
+    expect(fake.routed).toEqual(["element → gain", "gain → 2 channels"]);
   });
 
   it("says whether the sound goes through Web Audio, with its context's latencies (2026-10-24)", async () => {
