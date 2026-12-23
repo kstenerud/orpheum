@@ -14,6 +14,7 @@ import (
 // The document's form: CycloneDX 1.6 JSON. Fields are in a fixed order, so the bytes are too.
 type (
 	bom struct {
+		// Wire name: CycloneDX's own key, the JSON Schema the document follows.
 		Schema       string      `json:"$schema"`
 		BOMFormat    string      `json:"bomFormat"`
 		SpecVersion  string      `json:"specVersion"`
@@ -28,6 +29,7 @@ type (
 	}
 	component struct {
 		Type string `json:"type"`
+		// Wire name: CycloneDX's own key, the component's reference within the document.
 		//nolint:tagliatelle // CycloneDX's own key
 		BOMRef     string     `json:"bom-ref"`
 		Name       string     `json:"name"`

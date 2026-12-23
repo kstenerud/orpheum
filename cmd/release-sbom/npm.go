@@ -33,8 +33,10 @@ type lockPackage struct {
 	Name      string `json:"name"`
 	Version   string `json:"version"`
 	Integrity string `json:"integrity"`
-	IsLink    bool   `json:"link"`
-	IsDev     bool   `json:"dev"`
+	// Wire name: npm's own key, true of a package linked from the workspace; in Go, a yes or no.
+	IsLink bool `json:"link"`
+	// Wire name: npm's own key, true of a package only development needs.
+	IsDev bool `json:"dev"`
 }
 
 // lockReading is how a lock file is read: as npm reads it, JSON.parse's last value of a key said
