@@ -42703,3 +42703,33 @@ answered the next chunk's start, ~9.5 s ahead, where the phone waited paused for
 - 3: web/apps/web/src/together-start.test.ts (the same test)
 
 **Status:** decided; **built** (2026-12-22).
+
+## D803 — While casting, an end-cast button stands where full screen's would, and asks first
+
+**Decided by the owner** (2026-12-23): "While casting, let's put a cast icon with a line through it,
+which brings up a requestor asking if they want to end the cast. Put this in the same place the
+fullscreen button would be in a local playback."
+
+1. **The castee page draws an end-cast button in full screen's place in local playback**: a Cast
+   icon with a line through it, named "End the cast".
+2. **Pressed, it asks whether to end the cast**; only the answer that ends it does, through the one
+   way a press ends a cast (cast-ending.ts, D446 §1). The other answer ends nothing.
+
+**Status:** decided; not built.
+
+## D804 — A receiver taken by another sender ends the cast it leaves at once, amending D555 §3
+
+**Decided by the owner** (2026-12-23), told that a cast taken from the phone by the Mac played on
+the TV within 2 s but the phone's cast ended only 20 s later, by D555 §3's silence ("When I take
+the cast away from another device (such as my phone), it takes quite a long time to recover"), and
+the lead's proposal that the TV end the old cast itself as it takes the new one: "Yes, as proposed".
+
+1. **A receiver that takes a cast in place of the one it takes now ends that one at the core at
+   once**, with where its film stood, as it does when refused for its version (D675 §9): its own end,
+   under a reason of its own that no sender may give.
+2. **Its sender is told at once**, says that another device took the TV over, naming the TV, and
+   keeps the film's place, as a cast's end keeps it.
+3. **D555 §3's silence stays** the end of a cast whose receiver could not say so (switched off,
+   its page closed).
+
+**Status:** decided; not built.
