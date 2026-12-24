@@ -439,4 +439,6 @@
 //   - lifetimes.go: how long a link admits, and when an idle session ends (D346).
 //   - cast.go: a cast, alone a session of one (D337; plans/cast-to-device.md §3), in a Watch Together
 //     session its person's part (D555 §2).
+//   - cast_ends.go: the hub's own ends of a cast, its castee silent (D555 §3), its guest receiver's
+//     page shut (D826 §1), a guest's cast unanswered or idle (D358 §4, D469 §3).
 package together
