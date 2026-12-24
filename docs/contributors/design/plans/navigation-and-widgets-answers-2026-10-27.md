@@ -9277,3 +9277,5 @@ bar's foot, where it looks odd beside the bar's own edge (the owner's screenshot
 owner: "Let's make the highlight come from the bottom instead". The bar moves to the tab's foot
 (above the safe-area padding), its rounding flipped; the focus bar with it. Amends D722 §12: a new
 decision.
+
+**Built** (D827, 2026-12-24): "fix(web): a phone's current tab carries its bar at its foot, clear of the bar of what plays".

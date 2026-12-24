@@ -170,9 +170,24 @@ describe("a phone's bar of tabs, laid out by a real browser (D722 §1)", () => {
     }
   });
 
+  // D827: at the tab's top the bar met the foot of the bar of what plays, just over the tabs.
+  it("draws the current tab's bar at the tab's foot, above the safe area, rounded at its top", async () => {
+    await page.viewport(phone.width, phone.height);
+    mounted = await mount(shell());
+    await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();
+    const current = document.querySelector(".navigation__tab--current");
+    if (current === null) {
+      throw new Error("no current tab");
+    }
+    const bar = getComputedStyle(current, "::before");
+    expect(bar.bottom).toBe("0px");
+    expect(bar.borderTopLeftRadius).toBe("3px");
+    expect(bar.borderBottomLeftRadius).toBe("0px");
+  });
+
   // The audit of the forms' differences, N7: a tab took the browser's ring where a rail's item and
   // a television's draw their white bar.
-  it("draws a tab with focus as a rail's item: no ring, its ground raised and the bar at its top white, the current tab's bar staying the accent", async () => {
+  it("draws a tab with focus as a rail's item: no ring, its ground raised and the bar at its foot white, the current tab's bar staying the accent", async () => {
     await page.viewport(phone.width, phone.height);
     mounted = await mount(shell());
     await expect.poll(() => document.querySelector(".navigation__tabs")).not.toBeNull();

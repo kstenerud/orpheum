@@ -24,8 +24,9 @@
   color: var(--color-muted);
 }
 
-/* Where the person is: the accent, and a short bar of it at the tab's top (D722 §12). A tab with focus has the bar too, white, in place of the ring, as a
-   rail's item has (navigation-rail.css). */
+/* Where the person is: the accent, and a short bar of it at the tab's foot, above the safe area
+   (D722 §12, D827): at its top it met the edge of the bar of what plays, just over it. A tab with
+   focus has the bar too, white, in place of the ring, as a rail's item has (navigation-rail.css). */
 .navigation__tab--current {
   --navigation-bar-color: var(--color-accent);
 
@@ -35,10 +36,10 @@
 .navigation__tab--current::before,
 .navigation__tab:focus-visible::before {
   position: absolute;
-  inset-block-start: 0;
+  inset-block-end: 0;
   inset-inline: calc(50% - var(--space-3));
   height: 3px;
-  border-radius: 0 0 3px 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--navigation-bar-color);
   content: "";
 }

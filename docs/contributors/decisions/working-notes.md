@@ -43466,3 +43466,21 @@ changes below.
 - 2: web/packages/sdk/src/together-connection-ping.test.ts ("pings each pingEveryMs it is given, and each pingEveryMs when given none"); web/apps/cast-receiver/src/device.test.ts ("pings its cast's session each castReceiverPingEveryMs, not each pingEveryMs"); VQ549 step 4
 
 **Status:** decided; **built** (2026-12-24).
+
+## D827 — A phone's current tab carries its short bar at its foot, amending D722 §12
+
+**Date:** 2026-12-24. **Amends:** D722 §12.
+
+D722 §12 gave the current tab a short bar of the accent, which the build drew at the tab's top. Since
+D752 §2 the bar of what plays stands just over the tabs, and the tab's bar met its foot edge, which
+looked odd (the owner's screenshot, 2026-12-24). The owner: "Let's make the highlight come from the
+bottom instead".
+
+1. **The current tab's bar stands at the tab's foot**, above the safe area the tabs keep clear of
+   (`navigation-tabs.css`), rounded at its top where it was at its foot. A tab with focus draws its
+   white bar there too. The rail's items keep theirs where they are.
+
+**Proven by:**
+- 1: web/apps/web/src/navigation-tabs.browser.test.tsx ("draws the current tab's bar at the tab's foot, above the safe area, rounded at its top")
+
+**Status:** decided.
