@@ -66,3 +66,41 @@ func TestFilingReport_IsMarkdownOnTheServersDiskThatTheAdminReadsBack(t *testing
 		t.Errorf("a report asked for by a person who is not an admin = %d, want 403", got.status)
 	}
 }
+
+// An admin deletes a report once dealt with, and it is gone from the disk and the list; a name that
+// is not a report's is refused, and no one else may delete (D306 §3, D832 §6).
+func TestFilingReport_AnAdminDeletesAReportDealtWith(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelve(t)
+	made := harness.do(t, http.MethodPost, "/items/20/filing-report", admin, nil)
+	var report api.FilingReportBody
+	if err := json.Unmarshal([]byte(made.body), &report); err != nil || made.status != http.StatusCreated {
+		t.Fatalf("POST /items/20/filing-report = %d %s", made.status, made.body)
+	}
+	if _, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
+		t.Fatal(err)
+	}
+	person := harness.signIn(t, "partner", "partner-password")
+	if got := harness.do(t, http.MethodDelete, "/filing-reports/"+report.Name, person, nil); got.status !=
+		http.StatusForbidden {
+		t.Errorf("a delete by a person who is not an admin = %d, want 403", got.status)
+	}
+	if got := harness.do(t, http.MethodDelete, "/filing-reports/"+report.Name, admin, nil); got.status !=
+		http.StatusNoContent {
+		t.Fatalf("DELETE /filing-reports/%s = %d %s, want 204", report.Name, got.status, got.body)
+	}
+	if _, err := os.Stat(report.Path); !os.IsNotExist(err) {
+		t.Errorf("the report on the disk after the delete: %v; want it gone", err)
+	}
+	if listed := harness.do(t, http.MethodGet, "/filing-reports", admin, nil); strings.Contains(listed.body,
+		report.Name) {
+		t.Errorf("GET /filing-reports after the delete = %s; want it unlisted", listed.body)
+	}
+	wantError(t, harness.do(t, http.MethodDelete, "/filing-reports/"+report.Name, admin, nil),
+		http.StatusNotFound, api.CodeNotFound)
+	wantError(t, harness.do(t, http.MethodDelete, "/filing-reports/..%2Fsecret.key", admin, nil),
+		http.StatusUnprocessableEntity, api.CodeInvalidRequest)
+}

@@ -5626,39 +5626,6 @@
         ],
         "type": "object"
       },
-      "OfflineBody": {
-        "properties": {
-          "libraryId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "libraryName": {
-            "type": "string"
-          },
-          "mountPath": {
-            "description": "The missing disk's mount point inside the root; absent when the root itself is offline",
-            "type": "string"
-          },
-          "nodeName": {
-            "type": "string"
-          },
-          "offlineAtMs": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "rootPath": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "libraryId",
-          "libraryName",
-          "nodeName",
-          "rootPath",
-          "offlineAtMs"
-        ],
-        "type": "object"
-      },
       "OpenTogetherOutputBody": {
         "properties": {
           "details": {
@@ -8273,14 +8240,43 @@
               "null"
             ]
           },
+          "nodeGid": {
+            "format": "int64",
+            "type": "integer"
+          },
           "nodeName": {
             "type": "string"
+          },
+          "nodeUid": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "offline": {
+            "items": {
+              "$ref": "#/components/schemas/RootOfflineBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "rootPath": {
             "type": "string"
           },
           "scan": {
             "$ref": "#/components/schemas/RootScanBody"
+          },
+          "unread": {
+            "items": {
+              "$ref": "#/components/schemas/UnreadBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/RootWaitingBody"
           },
           "watch": {
             "$ref": "#/components/schemas/RootWatchBody"
@@ -8295,6 +8291,22 @@
           "rootPath",
           "lastScanOutcome",
           "missingMountPaths"
+        ],
+        "type": "object"
+      },
+      "RootOfflineBody": {
+        "properties": {
+          "mountPath": {
+            "description": "The missing disk's mount point inside the folder; absent when the folder itself is offline",
+            "type": "string"
+          },
+          "offlineAtMs": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offlineAtMs"
         ],
         "type": "object"
       },
@@ -8330,6 +8342,34 @@
           "toExamineCount",
           "examinedCount",
           "isAnotherScanQueued"
+        ],
+        "type": "object"
+      },
+      "RootWaitingBody": {
+        "properties": {
+          "fileCount": {
+            "description": "How many files the scan would remove",
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstPaths": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "waitingAtMs": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "waitingAtMs",
+          "fileCount",
+          "firstPaths"
         ],
         "type": "object"
       },
@@ -10525,15 +10565,6 @@
               "null"
             ]
           },
-          "offline": {
-            "items": {
-              "$ref": "#/components/schemas/OfflineBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "providers": {
             "items": {
               "$ref": "#/components/schemas/ProviderBody"
@@ -10557,24 +10588,6 @@
           },
           "server": {
             "$ref": "#/components/schemas/ServerBody"
-          },
-          "unread": {
-            "items": {
-              "$ref": "#/components/schemas/UnreadBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "waiting": {
-            "items": {
-              "$ref": "#/components/schemas/WaitingBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
           }
         },
         "required": [
@@ -10583,9 +10596,6 @@
           "nodes",
           "destinations",
           "providers",
-          "offline",
-          "waiting",
-          "unread",
           "queue"
         ],
         "type": "object"
@@ -10594,9 +10604,6 @@
         "properties": {
           "backups": {
             "$ref": "#/components/schemas/BackupsOutputBody"
-          },
-          "filingReports": {
-            "$ref": "#/components/schemas/FilingReportsOutputBody"
           },
           "network": {
             "$ref": "#/components/schemas/NetworkStateBody"
@@ -10615,7 +10622,6 @@
           "resourceUse",
           "backups",
           "unusedSettings",
-          "filingReports",
           "problemReports"
         ],
         "type": "object"
@@ -11513,24 +11519,11 @@
             "format": "int64",
             "type": "integer"
           },
-          "libraryId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "libraryName": {
-            "type": "string"
-          },
-          "nodeName": {
-            "type": "string"
-          },
           "path": {
             "type": "string"
           }
         },
         "required": [
-          "libraryId",
-          "libraryName",
-          "nodeName",
           "path",
           "code",
           "errorDetail",
@@ -11948,55 +11941,6 @@
         },
         "required": [
           "isRunning"
-        ],
-        "type": "object"
-      },
-      "WaitingBody": {
-        "properties": {
-          "fileCount": {
-            "description": "How many files the scan would remove",
-            "format": "int64",
-            "type": "integer"
-          },
-          "firstPaths": {
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "libraryId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "libraryName": {
-            "type": "string"
-          },
-          "nodeName": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "rootPath": {
-            "type": "string"
-          },
-          "waitingAtMs": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "libraryId",
-          "libraryName",
-          "nodeName",
-          "rootPath",
-          "reason",
-          "waitingAtMs",
-          "fileCount",
-          "firstPaths"
         ],
         "type": "object"
       },
@@ -14549,6 +14493,44 @@
       }
     },
     "/filing-reports/{name}": {
+      "delete": {
+        "operationId": "deleteFilingReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete one report of a work filed wrongly, once the admin has dealt with it (D306 §3, D832 §6)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      },
       "get": {
         "operationId": "getFilingReport",
         "parameters": [

@@ -201,7 +201,7 @@ type attentionPlaces struct {
 }
 
 // libraryAttention is Library setup's items: each folder and disk offline, each folder whose scan
-// waits, what could not be read by library, and each rescan given up.
+// waits, what could not be read by library, each rescan given up, and the files that failed.
 func libraryAttention(body *NeedsAttentionBody, places attentionPlaces) attentionPage {
 	var page attentionPage
 	for _, missing := range places.offline {
@@ -229,7 +229,7 @@ func libraryAttention(body *NeedsAttentionBody, places attentionPlaces) attentio
 			LibraryID: given.LibraryID, LibraryName: given.Name,
 		})
 	}
-	return page
+	return append(page, failedFilesItems(body)...)
 }
 
 // unreadByLibrary is one item a library and machine for what scans could not read, counted: the
@@ -370,9 +370,8 @@ func traktAttention(dependencies *Dependencies) attentionPage {
 	return page
 }
 
-// failureItems is the item of the failures of unknown cause alerting, a problem, and the item of the
-// files that failed since the admin last looked, a notice: the list is where they are looked at
-// (D583 §3).
+// failureItems is the item of the failures of unknown cause alerting, a problem. The files that
+// failed are Library setup's (failedFilesItems, D832 §3).
 func failureItems(body *NeedsAttentionBody) attentionPage {
 	var page attentionPage
 	if body.UnknownFailureAlertCount > 0 {
@@ -380,10 +379,17 @@ func failureItems(body *NeedsAttentionBody) attentionPage {
 			Kind: attentionUnknownFailures, IsProblem: true, Count: int64(body.UnknownFailureAlertCount),
 		})
 	}
-	if body.FailedFilesUnseenCount > 0 {
-		page = append(page, AttentionItemBody{Kind: attentionFailedFiles, Count: int64(body.FailedFilesUnseenCount)})
-	}
 	return page
+}
+
+// failedFilesItems is the item of the files that failed since the admin last looked, a notice in
+// Library setup, since Files with problems stands beneath Libraries (D832 §3): the list is where they
+// are looked at (D583 §3).
+func failedFilesItems(body *NeedsAttentionBody) attentionPage {
+	if body.FailedFilesUnseenCount == 0 {
+		return nil
+	}
+	return attentionPage{{Kind: attentionFailedFiles, Count: int64(body.FailedFilesUnseenCount)}}
 }
 
 // machineAttentionKind is the item a machine's connection makes, and false for one that needs no

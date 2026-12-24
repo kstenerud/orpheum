@@ -78,6 +78,12 @@ func (server *Server) registerFilingReports() {
 		Summary:    "One report of a work filed wrongly (D306 §3)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.getFilingReport)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "deleteFilingReport", Method: http.MethodDelete, Path: "/filing-reports/{name}", Tags: tags,
+		DefaultStatus: http.StatusNoContent,
+		Summary:       "Delete one report of a work filed wrongly, once the admin has dealt with it (D306 §3, D832 §6)",
+		Extensions:    callableBy(capabilityAdmin),
+	}, server.deleteFilingReport)
 }
 
 func (server *Server) writeFilingReport(ctx context.Context, input *ItemInput) (*FilingReportOutput, error) {
@@ -157,4 +163,21 @@ func (server *Server) getFilingReport(ctx context.Context, input *FilingReportIn
 	output := &FilingReportOutput{Status: http.StatusOK}
 	output.Body = FilingReportBody{Name: input.Name, Markdown: markdown}
 	return output, nil
+}
+
+func (server *Server) deleteFilingReport(ctx context.Context, input *FilingReportInput) (*struct{}, error) {
+	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	err = dependencies.FilingReports.Delete(input.Name)
+	switch {
+	case errors.Is(err, instancedir.ErrNotFound):
+		return nil, newError(http.StatusNotFound, CodeNotFound, "no such report")
+	case errors.Is(err, instancedir.ErrBadReportName):
+		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "path.name", "not a report's name")
+	case err != nil:
+		return nil, server.logInternalError(ctx, "delete a filing report", err)
+	}
+	return &struct{}{}, nil
 }

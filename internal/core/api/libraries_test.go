@@ -596,7 +596,7 @@ func TestLibraries_AnAdminCreatesOneOverTheNodesRoots(t *testing.T) {
 		http.StatusConflict, api.CodeConflict)
 	listed := harness.do(t, http.MethodGet, "/libraries", admin, nil)
 	if !strings.Contains(listed.body, `"roots":[{"nodeName":"local","rootPath":"/media/shows","lastScanOutcome":"",`+
-		`"missingMountPaths":[],"watch":{"isWatching":false,"cause":"watchLimit"}}]`) {
+		`"missingMountPaths":[],"watch":{"isWatching":false,"cause":"watchLimit"},"nodeUid":1000,"nodeGid":1000}]`) {
 		// The node's own words for why are its log's, not the page's (D671 §11).
 		t.Errorf("an admin's GET /libraries = %s", listed.body)
 	}

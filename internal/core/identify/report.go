@@ -23,6 +23,7 @@ type ReportStore interface {
 	WriteReport(name string, contents []byte) (string, error)
 	ListReports() ([]instancedir.ReportFile, error)
 	ReadReport(name string) ([]byte, error)
+	DeleteReport(name string) error
 }
 
 // FilingReports are the reports an admin asks for of a work filed wrongly (D306 §3): a Markdown file
@@ -97,6 +98,15 @@ func (reports *FilingReports) Read(name string) (string, error) {
 		return "", fmt.Errorf("read report %s: %w", name, err)
 	}
 	return string(contents), nil
+}
+
+// Delete removes a report the admin has dealt with; instancedir.ErrNotFound when there is none of
+// that name.
+func (reports *FilingReports) Delete(name string) error {
+	if err := reports.reports.DeleteReport(name); err != nil {
+		return fmt.Errorf("delete report %s: %w", name, err)
+	}
+	return nil
 }
 
 // reportedWork is what a report says of the work it is about: its name and year, how it was

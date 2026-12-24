@@ -48,7 +48,7 @@ func failedFilesOf(t *testing.T, harness *testHarness, session string) []api.Fai
 	return body.Files
 }
 
-// failedFilesLine is the System page's line of files that failed in session's GET /needs-attention,
+// failedFilesLine is Library setup's line of files that failed in session's GET /needs-attention,
 // and the count beside it.
 func failedFilesLine(t *testing.T, harness *testHarness, session string) (count int, line *api.AttentionItemBody) {
 	t.Helper()
@@ -57,8 +57,8 @@ func failedFilesLine(t *testing.T, harness *testHarness, session string) (count 
 	if err := json.Unmarshal([]byte(got.body), &body); err != nil || got.status != http.StatusOK {
 		t.Fatalf("GET /needs-attention = %d %s", got.status, got.body)
 	}
-	if body.Pages != nil && body.Pages.System != nil {
-		for _, item := range body.Pages.System.Items {
+	if body.Pages != nil && body.Pages.LibrarySetup != nil {
+		for _, item := range body.Pages.LibrarySetup.Items {
 			if item.Kind == "failedFiles" {
 				line = &item
 			}
@@ -125,7 +125,7 @@ func wantNoLine(t *testing.T, harness *testHarness, session, when string) {
 }
 
 // D583 §2 and §3: what needs an admin counts the files that failed since that admin last looked, as
-// a notice on the System page; looking clears it for that admin alone, until a file fails again.
+// a notice beneath Libraries (D832 §7); looking clears it for that admin alone, until a file fails again.
 func TestFailedFiles_WhatNeedsAnAdminCountsThoseFailedSinceTheirOwnLastLook(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)

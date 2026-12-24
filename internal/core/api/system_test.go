@@ -23,7 +23,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/build"
-	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 func TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings(t *testing.T) {
@@ -214,38 +213,6 @@ func TestSystem_ListsWhatIsDownAndEachOutsideHostsProvider(t *testing.T) {
 	}
 	if subtitles.RatePerSecond != 5 || subtitles.Down != nil || subtitles.Quota != nil {
 		t.Errorf("OpenSubtitles is %+v; want 5 a second, up, its quota not said yet", subtitles)
-	}
-}
-
-func TestSystem_SaysSinceWhenEachRootAndDiskHasBeenOffline(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	harness.shelveFilms(t)
-	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms)
-		 VALUES (1, '/media', 'unreadable', 9000)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
-		 VALUES (1, '/media', '/media', 5000, 'unread')`,
-		`INSERT INTO root_mount (node_id, root_path, mount_path, filesystem_device, is_present)
-		 VALUES (1, '/media', '/media/disk1', 21, 0)`,
-		`INSERT INTO unavailable_place (node_id, path, root_path, unavailable_since_at_ms, cause)
-		 VALUES (1, '/media/disk1', '/media', 3000, 'missing')`)
-	got := harness.do(t, http.MethodGet, "/system", admin, nil)
-	var system api.SystemOutput
-	if err := json.Unmarshal([]byte(got.body), &system.Body); err != nil || got.status != http.StatusOK {
-		t.Fatalf("GET /system = %d %s", got.status, got.body)
-	}
-	want := []api.OfflineBody{
-		{
-			LibraryID: 1, LibraryName: "Films", NodeName: "local", RootPath: "/media", MountPath: "/media/disk1",
-			OfflineAtMs: 3000,
-		},
-		{LibraryID: 1, LibraryName: "Films", NodeName: "local", RootPath: "/media", OfflineAtMs: 5000},
-	}
-	if !slices.Equal(system.Body.Offline, want) {
-		t.Errorf("offline = %+v, want the disk since 3000 and the root since its first missing scan, 5000 (D41)",
-			system.Body.Offline)
 	}
 }
 
@@ -466,70 +433,6 @@ func TestSystem_NotesAMachineWhoseKernelHasMPTCPOn(t *testing.T) {
 		if err != nil || facts.IsMultipathTCPOn != want {
 			t.Errorf("the switch saying %q: MPTCP on %v (%v); want %v", contents, facts.IsMultipathTCPOn, err, want)
 		}
-	}
-}
-
-// How many of a held-back scan's removals are named is a setting (the constants sweep, 2026-10-20):
-// at two, two are, and all three counted.
-func TestSystem_NamesAsManyOfAHeldBackScansRemovalsAsTheSettingSays(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	harness.shelveFilms(t)
-	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms,
-		 withheld_reason) VALUES (1, '/media', 'withheld', 9000, 5000, 'the scan would remove 3 of 5 files')`)
-	harness.setSetting(t, string(settings.ScanWithheldRemovalsNamed), "2")
-	got := harness.do(t, http.MethodGet, "/system", admin, nil)
-	var system api.SystemOutput
-	if err := json.Unmarshal([]byte(got.body), &system.Body); err != nil || got.status != http.StatusOK {
-		t.Fatalf("GET /system = %d %s", got.status, got.body)
-	}
-	want := []string{"/media/Film (2001).mp4", "/media/Film (2002).mkv"}
-	if len(system.Body.Waiting) != 1 || !slices.Equal(system.Body.Waiting[0].FirstPaths, want) ||
-		system.Body.Waiting[0].FileCount != 3 {
-		t.Errorf("waiting, two named = %+v; want the first two of three", system.Body.Waiting)
-	}
-}
-
-func TestSystem_SaysWhatAHeldBackScanWouldRemoveAndWhatCouldNotBeRead(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	harness.shelveFilms(t)
-	librarytest.File(t, harness.database, librarytest.FileSpec{
-		ID: 4, LibraryID: 1, NodeID: 1, Path: "/media/Locked", Filing: "errored", FilingReason: "permissionDenied",
-		ErrorDetailJSON: `{"text":"permission denied","ownerUid":0,"groupGid":0,"modeText":"drwxr-x---",` +
-			`"occurrenceCount":1}`,
-		FirstSeenAtMs: 7000, LastSeenAtMs: 9000,
-	})
-	librarytest.File(t, harness.database, librarytest.FileSpec{
-		ID: 5, LibraryID: 1, NodeID: 1, Path: "/media/Locked/Inside.mkv", Filing: "listed",
-	})
-	storetest.ExecRaw(t, harness.databasePath,
-		`INSERT INTO root_state (node_id, root_path, last_scan_outcome, last_scan_at_ms, withheld_scan_started_at_ms,
-		 withheld_reason) VALUES (1, '/media', 'withheld', 9000, 5000, 'the scan would remove 3 of 5 files')`)
-	got := harness.do(t, http.MethodGet, "/system", admin, nil)
-	var system api.SystemOutput
-	if err := json.Unmarshal([]byte(got.body), &system.Body); err != nil || got.status != http.StatusOK {
-		t.Fatalf("GET /system = %d %s", got.status, got.body)
-	}
-	if len(system.Body.Offline) != 0 {
-		t.Errorf("offline = %+v while only removals wait; want nothing (D277 §1)", system.Body.Offline)
-	}
-	wantPaths := []string{"/media/Film (2001).mp4", "/media/Film (2002).mkv", "/media/notes.txt"}
-	if len(system.Body.Waiting) != 1 || system.Body.Waiting[0].FileCount != 3 ||
-		!slices.Equal(system.Body.Waiting[0].FirstPaths, wantPaths) || system.Body.Waiting[0].WaitingAtMs != 5000 {
-		t.Errorf("waiting = %+v; want /media's 3 unseen files, not what is under the folder it could not read",
-			system.Body.Waiting)
-	}
-	if len(system.Body.Unread) != 1 || system.Body.Unread[0].Path != "/media/Locked" ||
-		system.Body.Unread[0].ErrorDetail.ModeText != "drwxr-x---" || system.Body.Unread[0].FoundAtMs != 7000 {
-		t.Errorf("unread = %+v; want /media/Locked with its mode", system.Body.Unread)
-	}
-	counted := harness.do(t, http.MethodGet, "/needs-attention", admin, nil)
-	if !strings.Contains(counted.body, `"waitingRootCount":1`) || !strings.Contains(counted.body, `"unreadCount":1`) {
-		t.Errorf("GET /needs-attention = %s; want one folder waiting and one path unread", counted.body)
 	}
 }
 

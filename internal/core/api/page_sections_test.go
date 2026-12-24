@@ -72,7 +72,7 @@ func (harness testHarness) signInPartner(t *testing.T) string {
 // audit's finding 10): the reachability check, asked for as the admin asks, and the discovery, whose
 // credentials a gzipped answer never carries (D342), are not among them, and on a server keeping no
 // network settings, neither is the network. Nor is what anyone plays: the page shows it no more
-// (D643 §2).
+// (D643 §2); nor the filing reports, which Libraries reads (D832 §6).
 func TestSystem_ThePagesFirstReadCarriesWhatItsSectionsReadApart(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -82,7 +82,6 @@ func TestSystem_ThePagesFirstReadCarriesWhatItsSectionsReadApart(t *testing.T) {
 		"resourceUse":    "/system/resource-use",
 		"backups":        "/backups",
 		"unusedSettings": "/config/unused",
-		"filingReports":  "/filing-reports?limit=500",
 		"problemReports": "/problem-reports",
 	})
 }

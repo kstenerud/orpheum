@@ -581,7 +581,8 @@ export interface paths {
         get: operations["getFilingReport"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete one report of a work filed wrongly, once the admin has dealt with it (D306 §3, D832 §6) */
+        delete: operations["deleteFilingReport"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5129,17 +5130,6 @@ export interface components {
             /** Format: int64 */
             waitingCount: number;
         };
-        OfflineBody: {
-            /** Format: int64 */
-            libraryId: number;
-            libraryName: string;
-            /** @description The missing disk's mount point inside the root; absent when the root itself is offline */
-            mountPath?: string;
-            nodeName: string;
-            /** Format: int64 */
-            offlineAtMs: number;
-            rootPath: string;
-        };
         OpenTogetherOutputBody: {
             details: components["schemas"]["TogetherDetailsOutputBody"];
             membershipCredential: string;
@@ -6037,12 +6027,25 @@ export interface components {
             lastScanOutcome: "complete" | "partial" | "unreadable" | "withheld" | "";
             /** @description Mount points inside the root whose disk a scan found missing; each is what POST /libraries/{id}/mounts/gone takes (D208) */
             missingMountPaths: string[] | null;
+            /** Format: int64 */
+            nodeGid?: number;
             nodeName: string;
+            /** Format: int64 */
+            nodeUid?: number;
+            offline?: components["schemas"]["RootOfflineBody"][] | null;
             rootPath: string;
             scan?: components["schemas"]["RootScanBody"];
+            unread?: components["schemas"]["UnreadBody"][] | null;
+            waiting?: components["schemas"]["RootWaitingBody"];
             watch?: components["schemas"]["RootWatchBody"];
             /** @description Why the last scan's removals wait for an admin */
             withheldReason?: string;
+        };
+        RootOfflineBody: {
+            /** @description The missing disk's mount point inside the folder; absent when the folder itself is offline */
+            mountPath?: string;
+            /** Format: int64 */
+            offlineAtMs: number;
         };
         RootScanBody: {
             /**
@@ -6064,6 +6067,16 @@ export interface components {
              * @description Of them, those new or changed, to read
              */
             toExamineCount: number;
+        };
+        RootWaitingBody: {
+            /**
+             * Format: int64
+             * @description How many files the scan would remove
+             */
+            fileCount: number;
+            firstPaths: string[] | null;
+            /** Format: int64 */
+            waitingAtMs: number;
         };
         RootWatchBody: {
             /** @enum {string} */
@@ -6828,17 +6841,13 @@ export interface components {
             destinations: components["schemas"]["DestinationBody"][] | null;
             findings: components["schemas"]["FindingBody"][] | null;
             nodes: components["schemas"]["SystemNodeBody"][] | null;
-            offline: components["schemas"]["OfflineBody"][] | null;
             providers: components["schemas"]["ProviderBody"][] | null;
             queue: components["schemas"]["QueueKindBody"][] | null;
             sections?: components["schemas"]["SystemSectionsBody"];
             server: components["schemas"]["ServerBody"];
-            unread: components["schemas"]["UnreadBody"][] | null;
-            waiting: components["schemas"]["WaitingBody"][] | null;
         };
         SystemSectionsBody: {
             backups: components["schemas"]["BackupsOutputBody"];
-            filingReports: components["schemas"]["FilingReportsOutputBody"];
             network?: components["schemas"]["NetworkStateBody"];
             problemReports: components["schemas"]["ProblemReportsOutputBody"];
             resourceUse: components["schemas"]["ResourceUseOutputBody"];
@@ -7212,10 +7221,6 @@ export interface components {
             errorDetail: components["schemas"]["ErrorDetailBody"];
             /** Format: int64 */
             foundAtMs: number;
-            /** Format: int64 */
-            libraryId: number;
-            libraryName: string;
-            nodeName: string;
             path: string;
         };
         UnusedBody: {
@@ -7373,22 +7378,6 @@ export interface components {
              * @description About how long until it is done; absent when nothing says
              */
             secondsLeft?: number;
-        };
-        WaitingBody: {
-            /**
-             * Format: int64
-             * @description How many files the scan would remove
-             */
-            fileCount: number;
-            firstPaths: string[] | null;
-            /** Format: int64 */
-            libraryId: number;
-            libraryName: string;
-            nodeName: string;
-            reason: string;
-            rootPath: string;
-            /** Format: int64 */
-            waitingAtMs: number;
         };
         WatchedMarkOutputBody: {
             /** @description Each title's mark as it stood before; PUT /me/watched with them undoes the mark */
@@ -8871,6 +8860,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FilingReportBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteFilingReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

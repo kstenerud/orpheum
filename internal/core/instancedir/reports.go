@@ -116,6 +116,29 @@ func (directories *Directories) ReadReport(name string) (contents []byte, err er
 	return contents, nil
 }
 
+// DeleteReport removes a report the admin has dealt with; ErrNotFound when there is none of that name.
+func (directories *Directories) DeleteReport(name string) (err error) {
+	if !reportNamePattern.MatchString(name) {
+		return fmt.Errorf("%q: %w", name, ErrBadReportName)
+	}
+	reports, err := directories.openReports(false)
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("report %s: %w", name, ErrNotFound)
+	}
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, errs.WrapIf("close the reports directory", reports.Close())) }()
+	err = reports.Remove(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("report %s: %w", name, ErrNotFound)
+	}
+	if err != nil {
+		return fmt.Errorf("delete report %s: %w", name, err)
+	}
+	return nil
+}
+
 // openReports opens the reports directory under the backups directory, creating it when asked,
 // through os.Root, so no name can reach outside it.
 func (directories *Directories) openReports(shouldCreate bool) (*os.Root, error) {

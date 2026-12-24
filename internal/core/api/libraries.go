@@ -39,6 +39,16 @@ type RootBody struct {
 	// IsNotGivenToNode is a folder its node was not given: no root the node names holds it, so it is
 	// not scanned until one does (D241 §2).
 	IsNotGivenToNode bool `doc:"Whether the folder's node was not given it: no root the node names holds it, so it is not scanned until one does (D241 §2)" json:"isNotGivenToNode,omitempty"` //nolint:lll // one struct tag
+	// Waiting is the removals its last scan holds back for the admin, absent when none wait; Offline
+	// the folder and disks inside it scans found missing, the longest offline first; Unread what its
+	// scans could not read (D277, D832 §4–5).
+	Waiting *RootWaitingBody  `json:"waiting,omitempty"`
+	Offline []RootOfflineBody `json:"offline,omitempty"`
+	Unread  []UnreadBody      `json:"unread,omitempty"`
+	// NodeUID and NodeGID are the account its node reads as, absent until the node has said: whom to
+	// make an unread file readable to.
+	NodeUID *int `json:"nodeUid,omitempty"`
+	NodeGID *int `json:"nodeGid,omitempty"`
 }
 
 // RootWatchBody is whether a node watches a root's folders for changes, and when it does not, why;
@@ -451,9 +461,13 @@ func (server *Server) librariesBody(
 		return nil, server.libraryError(ctx, "list libraries", err)
 	}
 	var rescans map[int64]identify.RescanProgress
+	var states rootStates
 	if administersHere(ctx, principal) {
 		if rescans, err = dependencies.Rescans.Progress(ctx); err != nil {
 			return nil, server.logInternalError(ctx, "list the rescans", err)
+		}
+		if states, err = server.readRootStates(ctx, dependencies); err != nil {
+			return nil, err
 		}
 	}
 	libraries := make([]LibraryBody, 0, len(summaries))
@@ -487,6 +501,7 @@ func (server *Server) librariesBody(
 					IsNotGivenToNode: root.IsNotGivenToNode,
 				})
 			}
+			states.fill(dependencies, summary.ID, body.Roots)
 		}
 		libraries = append(libraries, body)
 	}

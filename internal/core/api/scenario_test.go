@@ -329,7 +329,7 @@ func (harness testHarness) checkAllCancelled(t *testing.T, admin string, forgott
 	}
 }
 
-// S22: the disk under a root dies for good. The System page says since when it is offline; the
+// S22: the disk under a root dies for good. The library's page says since when it is offline; the
 // admin retires the root; its files are left to no library, kept to be found again or reaped
 // (D363 §10), their jobs, parked on the root, are cancelled, the root is forgotten, the sweeps
 // queue nothing for them again, and the history stays on the title (D41, D173, D231 §7).
@@ -350,8 +350,9 @@ func TestScenario_S22_ARetiredRootsFilesAreLeftToNoLibraryItsWorkIsCancelledAndI
 		{Kind: jobs.KindReadThrough, Target: jobs.Target{FileID: 1}, Destination: root},
 		{Kind: jobs.KindFetchMetadata, Target: jobs.Target{ItemID: 30}},
 	}, root)
-	if system := harness.system(t, admin); len(system.Body.Offline) != 1 || system.Body.Offline[0].OfflineAtMs != 5000 {
-		t.Fatalf("the System page's offline list = %+v; want /media since 5000 (D41)", system.Body.Offline)
+	if roots := harness.rootsOf(t, admin); len(roots) != 1 || len(roots[0].Offline) != 1 ||
+		roots[0].Offline[0].OfflineAtMs != 5000 {
+		t.Fatalf("the library's folders = %+v; want /media offline since 5000 (D41)", roots)
 	}
 	retired := harness.retire(t, admin, http.MethodPost, "/libraries/1/roots/retire",
 		map[string]string{"nodeName": "local", "path": "/media"})
@@ -365,8 +366,10 @@ func TestScenario_S22_ARetiredRootsFilesAreLeftToNoLibraryItsWorkIsCancelledAndI
 		t.Errorf("the loudness sweep after the retire queued %d, %v; want nothing for a retired root's files",
 			queued, err)
 	}
-	if system := harness.system(t, admin); len(system.Body.Offline) != 0 {
-		t.Errorf("the offline list after the retire = %+v; want it empty: the admin ended it", system.Body.Offline)
+	for _, root := range harness.rootsOf(t, admin) {
+		if len(root.Offline) != 0 {
+			t.Errorf("the folder after the retire = %+v; want nothing offline: the admin ended it", root)
+		}
 	}
 	harness.checkHistoryKept(t)
 }

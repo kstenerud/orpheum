@@ -109,14 +109,6 @@ type SystemOutput struct {
 		// at next (D231 §12); Providers each outside host's provider service (D231 §5).
 		Destinations []DestinationBody `json:"destinations"`
 		Providers    []ProviderBody    `json:"providers"`
-		// Offline are the roots and disks scans have found missing, the longest offline first:
-		// offline never ends without an admin, who retires one, or a scan that finds it (D41,
-		// D231 §7).
-		Offline []OfflineBody `json:"offline"`
-		// Waiting are the library folders whose scans wait for the admin before removing files, the
-		// longest waiting first; Unread what scans could not read (D277).
-		Waiting []WaitingBody `json:"waiting"`
-		Unread  []UnreadBody  `json:"unread"`
 		// Queue is how each kind of job is doing: queued, the oldest waiting, and failed in the last
 		// day (D233 §8).
 		Queue []QueueKindBody `json:"queue"`
@@ -153,18 +145,6 @@ type NodeWorkBody struct {
 	// GivenUpForLossesCount is how many jobs since the server started were given up once the node
 	// lost their work five times in a row (D640).
 	GivenUpForLossesCount int `json:"givenUpForLossesCount"`
-}
-
-// OfflineBody is a root, or a disk mounted inside one, that scans have found missing, and since
-// when.
-type OfflineBody struct {
-	LibraryID   int64  `json:"libraryId"`
-	LibraryName string `json:"libraryName"`
-	NodeName    string `json:"nodeName"`
-	RootPath    string `json:"rootPath"`
-	MountPath   string `doc:"The missing disk's mount point inside the root; absent when the root itself is offline" json:"mountPath,omitempty"` //nolint:lll // one struct tag
-	// OfflineAtMs is when the first scan that found it missing ran, in Unix milliseconds.
-	OfflineAtMs int64 `json:"offlineAtMs"`
 }
 
 // ServerBody is the server's own facts.
@@ -479,20 +459,6 @@ func (server *Server) getSystem(ctx context.Context, input *SystemInput) (*Syste
 	output.Body.Destinations = make([]DestinationBody, 0)
 	for _, state := range dependencies.Jobs.ParkedDestinations() {
 		output.Body.Destinations = append(output.Body.Destinations, destinationBody(state, nodeName))
-	}
-	offline, err := dependencies.Libraries.Offline(ctx)
-	if err != nil {
-		return nil, server.libraryError(ctx, "list what is offline", err)
-	}
-	output.Body.Offline = make([]OfflineBody, 0, len(offline))
-	for _, missing := range offline {
-		output.Body.Offline = append(output.Body.Offline, OfflineBody{
-			LibraryID: missing.LibraryID, LibraryName: missing.LibraryName, NodeName: missing.NodeName,
-			RootPath: missing.RootPath, MountPath: missing.MountPath, OfflineAtMs: missing.Since.UnixMilli(),
-		})
-	}
-	if waitsErr := server.fillWhatWaits(ctx, dependencies, output); waitsErr != nil {
-		return nil, waitsErr
 	}
 	health, err := dependencies.Jobs.Health(ctx)
 	if err != nil {

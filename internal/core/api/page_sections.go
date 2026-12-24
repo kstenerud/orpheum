@@ -24,10 +24,6 @@ type SectionsInput struct {
 	IsSections bool `doc:"Also what the page's other sections read, each as its own endpoint answers it (sections): the page's first read, not their polls" query:"sections"` //nolint:lll // one struct tag
 }
 
-// sectionsPageLimit is the page of a list a first read carries: the client's allPages asks for its
-// pages at PageInput's most, so the page carried stands for the first it would ask.
-const sectionsPageLimit = 500
-
 // SystemInput asks for the System page's facts, and, for its first read, its sections'.
 type SystemInput struct {
 	AuthorizationHeader
@@ -44,8 +40,6 @@ type SystemSectionsBody struct {
 	Backups BackupsOutputBody `json:"backups"`
 	// UnusedSettings is GET /config/unused's answer.
 	UnusedSettings UnusedOutputBody `json:"unusedSettings"`
-	// FilingReports is GET /filing-reports' first page of 500, its nextCursor the rest's.
-	FilingReports FilingReportsOutputBody `json:"filingReports"`
 	// ProblemReports is GET /problem-reports' answer.
 	ProblemReports ProblemReportsOutputBody `json:"problemReports"`
 	// Network is GET /system/network's answer; absent where the server keeps no network settings,
@@ -67,16 +61,12 @@ func (server *Server) systemSections(ctx context.Context, dependencies *Dependen
 	if err != nil {
 		return nil, err
 	}
-	reports, err := server.filingReportsPage(ctx, dependencies, PageInput{Limit: sectionsPageLimit})
-	if err != nil {
-		return nil, err
-	}
 	problems, err := server.problemReportsListed(ctx, dependencies)
 	if err != nil {
 		return nil, err
 	}
 	sections := &SystemSectionsBody{
-		ResourceUse: use.Body, Backups: backups.Body, UnusedSettings: unused.Body, FilingReports: reports.Body,
+		ResourceUse: use.Body, Backups: backups.Body, UnusedSettings: unused.Body,
 		ProblemReports: problems.Body,
 	}
 	network, err := server.networkState(ctx, dependencies)

@@ -74,16 +74,16 @@ var credentialField = regexp.MustCompile(`(?i)token|secret|password|credential|c
 // no credential, by operation, each with what it holds.
 var notCredentials = map[string]map[string]string{
 	"getSystem": { //nolint:gosec // G101: fields' names, and no credential
-		"code":        "a scan's error code for what it could not read: permissionDenied, say",
 		"causeCode":   "why a node's confinement is off: disabled_at_boot, say",
 		"credentials": "whether a provider's credentials are accepted: unknown, accepted, missing or refused",
 		"key":         "a setting's name",
 		"wrongLinkSecretsLastHour": "how many wrong secrets for links were tried in the last hour, " +
 			"never a secret (D778 §2)",
 	},
-	"getConfig": {"key": "a setting's name", "configFileKeys": "the config file's keys and values"},
-	"listUsers": {"hasPassword": "whether a person has a password, never the password"},
-	"getItem":   {"isTraktLinked": "whether the person has linked their Trakt, never the link (D622)"},
+	"listLibraries": {"code": "a scan's error code for what it could not read: permissionDenied, say"},
+	"getConfig":     {"key": "a setting's name", "configFileKeys": "the config file's keys and values"},
+	"listUsers":     {"hasPassword": "whether a person has a password, never the password"},
+	"getItem":       {"isTraktLinked": "whether the person has linked their Trakt, never the link (D622)"},
 }
 
 // No operation compressedOperations names answers with a field that is or holds a credential, found
