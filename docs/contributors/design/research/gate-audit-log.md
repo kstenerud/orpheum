@@ -38,6 +38,19 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-24: make spot
+
+- **Runs:** 23 in the day, median 25 s, 10 failed. The slowest, 154 s (2026-12-23 22:07) in an
+  agent's worktree at a load of 6.6 to 13.2, failed: go test of 7 packages 117 s, vitest on 218 test
+  files 76 s, the web type check 33 s, go vet of 31 importing packages 21 s, golangci-lint 20 s, the
+  reference-scale test 17 s. It was the D773 §4 work, a migration and the device's name through the
+  store, core and web, so each step tested what the change touched.
+- **Needed, or tossed?** Needed: the slowest run's steps each read what changed. 3 runs, 48 s, ran
+  on a tree an earlier run had passed, where the kept pass (2026-12-22's build) did not match. Its key
+  also covers the commit compared against and the runs chosen, so a commit's spot after a working
+  run compares against a different base. That is the agreed design, and 48 s a day is too little to
+  ask for a change. No proposal.
+
 ### 2026-12-23: make spot
 
 - **Runs:** 1 in the record (the sandbox was remade that day, so the record is the host's run alone),
