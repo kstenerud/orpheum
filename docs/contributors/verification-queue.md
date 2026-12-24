@@ -6708,7 +6708,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
      wordmark and the words come back.
   (`web/apps/cast-receiver/src/idle-screen.ts`, `web/apps/cast-receiver/index.html`) — done 2026-12-24
   by the owner, on staging: "Chromecast idle screen looks good."
-- [ ] **VQ552** — A Chromecast's idle screen starts in the centre of the TV, then drifts, and covers
+- [x] **VQ552** — A Chromecast's idle screen starts in the centre of the TV, then drifts, and covers
   a film left at its end 30 s on (D821 §4, §5; the owner, 2026-12-24). Verify:
   the owner, on staging, from a computer's Chrome to the Chromecast: connect to it from Orpheum's
   cast button without playing anything, and report whether the wordmark and "Waiting for something
@@ -6717,6 +6717,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   whether, about 30 s after the end, the idle screen covers the TV, Up next with it, and whether
   choosing Up next on the computer then plays the next episode (D821 §5).
   (`web/apps/cast-receiver/index.html`, `web/apps/cast-receiver/src/idle-screen.ts`)
+  — done 2026-12-24 by the owner, on staging, from the Mac's Chrome to the Attic TV: the wordmark
+  started in the centre and drifted away; about 30 s after an episode ended the idle screen covered
+  the TV, Up next with it; Up next then played the next episode ("all worked as expected"; the core
+  logged the cast moving along its sequence at 11:55:14).
 - [ ] **VQ549** — A Chromecast that loses its connection while it plays a cast takes its film off
   and shows its idle screen, and one back within 20 s plays on (D823, D826; a beta tester,
   2026-12-24).
@@ -6741,7 +6745,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
      the film paused where the TV left it (D826 §1).
   (`web/apps/cast-receiver/src/lost-cast.ts`, `web/apps/cast-receiver/src/idle.ts`,
   `web/packages/sdk/src/together-connection.ts`, `internal/core/api/together_socket.go`)
-- [ ] **VQ550** — Orpheum's Cast button still works after Chrome's own Stop casting ends a cast
+  Step 5 walked 2026-12-24 by the owner, on staging: the computer went straight to "On this device",
+  no "Connecting to" between, the film paused where the TV left it (the core logged the cast ended
+  `castStoppedWithItsReceiver`, 11:55:40). Steps 1–4 wait: the Chromecast is on Wi-Fi, with no easy
+  way to cut its network for a set time (the owner: "we can figure this part out later").
+- [x] **VQ550** — Orpheum's Cast button still works after Chrome's own Stop casting ends a cast
   (D824; a beta tester, 2026-12-24). Verify: the owner, on staging, from a computer's Chrome to the
   Chromecast:
   1. Cast a film from Orpheum's cast button and let it play.
@@ -6750,6 +6758,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
      the film casts, without a reload. Where a press does nothing, press once more and report
      whether the second works, and send Show cast log's lines.
   (`web/apps/web/src/cast-sdk.ts`)
+  — done 2026-12-24 by the owner, on staging, the Mac's Chrome to the Attic TV: after Chrome's own
+  Stop casting, Orpheum's cast button opened Chrome's picker at the first press and the film cast
+  without a reload (the core logged the next cast taken 19 s after the stop).
 - [ ] **VQ551** — On a phone and a television the player's picture takes all the room the page
   leaves it, with no margin and no rounded corners (D825). The browser test lays out a film that
   never loads; only a real film on the devices says how it looks. Verify: the owner, on staging:
