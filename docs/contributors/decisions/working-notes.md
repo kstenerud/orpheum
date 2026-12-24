@@ -43850,3 +43850,25 @@ recommendations").
 **Amends** nothing; it is how the work is done, not a behaviour.
 
 **Status:** decided.
+
+---
+
+## D840 — A device alone in its own session pauses and plays as its person, amending D630 §2 and D829 §9
+
+**Decided by the owner** (2026-12-24, "agreed"), taking the lead's proposal from VQ555's Pixel
+leg. Since D829 the Play page plays a film alone through the device's own session. D630 §2 then
+undid any pause or play the device made on a visible page: on the Pixel a script's `pause()` was put
+back within about 17 ms. Before D829 such a pause stuck, so Android's pause as headphones are
+unplugged or another app takes the sound would now be undone.
+
+1. **While a device is alone in its own session,** with no other player in its roster, a pause or a
+   play nothing marked is its person's (D630 §1), and the session takes it as their command.
+2. **Once another player is in the session,** D630 §2 holds again: a pause or play the device made
+   is undone.
+3. **Watch Together sessions keep D630 as it is,** even with one device left in them.
+
+**Amends** D630 §2, which no longer covers a device alone in its own session; and D829 §9, whose
+case, the iPhone's pause as its screen locks, becomes one case of point 1. Whether the lock pause
+reaches the page as a pause on a visible page is still to confirm on the iPhone.
+
+**Status:** decided.

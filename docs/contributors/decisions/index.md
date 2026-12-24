@@ -635,7 +635,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D627](working-notes.md#d627--a-playbacks-first-chunks-are-asked-for-as-its-start-is-answered) A playback's first chunks are asked for as its start is answered
 - [D628](working-notes.md#d628--a-start-asks-for-a-window-and-the-core-chooses-the-chunk-in-it) A start asks for a window, and the core chooses the chunk in it — *revisited by D631, D633, D802*
 - [D629](working-notes.md#d629--a-picture-the-browser-refused-to-append-is-reported-as-one-given-up) A picture the browser refused to append is reported as one given up
-- [D630](working-notes.md#d630--a-pause-or-a-play-in-a-session-is-its-persons-only-when-its-person-made-it) A pause or a play in a session is its person's only when its person made it
+- [D630](working-notes.md#d630--a-pause-or-a-play-in-a-session-is-its-persons-only-when-its-person-made-it) A pause or a play in a session is its person's only when its person made it — *revisited by D840*
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed
 - [D632](working-notes.md#d632--a-paused-players-ask-for-a-chunk-behind-its-place-moves-its-stream-back-there) A paused player's ask for a chunk behind its place moves its stream back there
 - [D633](working-notes.md#d633--a-persons-start-asks-a-window-by-what-caused-it) A person's start asks a window by what caused it
@@ -845,6 +845,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D837](working-notes.md#d837--diagnostics-is-an-index-of-pages-with-copy-details-its-one-main-button-amending-d225-1-2-and-5-d755-4-and-d231-12) Diagnostics is an index of pages, with Copy details its one main button, amending D225 §1, §2 and §5, D755 §4 and D231 §12
 - [D838](working-notes.md#d838--each-page-under-you-has-one-job-amending-d725-2-d726-2-and-d288-2) Each page under You has one job, amending D725 §2, D726 §2 and D288 §2
 - [D839](working-notes.md#d839--server-and-you-is-built-in-nine-slices-its-weakened-tests-approved-once-and-its-look-taken-once-at-the-end) Server and You is built in nine slices, its weakened tests approved once and its look taken once at the end
+- [D840](working-notes.md#d840--a-device-alone-in-its-own-session-pauses-and-plays-as-its-person-amending-d630-2-and-d829-9) A device alone in its own session pauses and plays as its person, amending D630 §2 and D829 §9
 
 ## Archived
 
