@@ -9,39 +9,14 @@ import { useTranslation } from "react-i18next";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { UnreadSetting, UnreadSettings } from "./unread-settings.ts";
-import { openFoldInstead } from "./in-page-link.ts";
 
-/** The fold's id on Settings' index, which its Needs you line leads to. */
+/** The fold's id at the foot of Advanced settings. */
 const unreadFoldId = "settings-unread";
 
 /**
- * Needs you's line for the settings this release does not read (pages-spec-3), leading to their
- * fold on the index, which it opens: nothing while there are none.
- */
-export function UnreadLine(props: { readonly count: number }): JSX.Element | null {
-  const { t } = useTranslation();
-  if (props.count === 0) {
-    return null;
-  }
-  return (
-    <li>
-      <a
-        href={`#${unreadFoldId}`}
-        onClick={(event) => {
-          openFoldInstead(event, unreadFoldId);
-        }}
-      >
-        {props.count === 1
-          ? t("settings.unread.lineOne")
-          : t("settings.unread.line", { count: props.count })}
-      </a>
-    </li>
-  );
-}
-
-/**
- * The settings this release does not read, folded on Settings' index, each with its value and why,
- * and deleting one only once confirmed (D202 §2). Nothing shows while there are none.
+ * The settings this release does not read, folded at the foot of Advanced settings, each with its
+ * value and why, and deleting one only once confirmed (D202 §2). They need no one, so Needs you never
+ * lists them (ruling K57). Nothing shows while there are none.
  */
 export function UnreadSettingsFold(props: { readonly unread: UnreadSettings }): JSX.Element | null {
   const { t } = useTranslation();

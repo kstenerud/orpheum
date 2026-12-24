@@ -15,12 +15,21 @@ import { withMember } from "./server-config.ts";
 import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
-/** The keys and passwords, in the server's order, as the tab last read them. */
-export function useSecrets(): readonly [Resource<readonly Secret[]>, () => void] {
+/** An outside provider's state: whether its key or login works, its day's count, a wait, down. */
+export type Provider = components["schemas"]["ProviderBody"];
+
+/** The keys and passwords, in the server's order, and each outside provider's state (D836). */
+export interface Secrets {
+  readonly secrets: readonly Secret[];
+  readonly providers: readonly Provider[];
+}
+
+/** The keys and passwords and the providers, as the tab last read them. */
+export function useSecrets(): readonly [Resource<Secrets>, () => void] {
   const { api } = useServices();
   return useResource("secrets", async () => {
     const secretsBody = dataOrThrow(await api.GET("/secrets"));
-    return secretsBody.secrets ?? [];
+    return { secrets: secretsBody.secrets ?? [], providers: secretsBody.providers ?? [] };
   });
 }
 

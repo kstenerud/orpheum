@@ -241,7 +241,7 @@ describe("Admin on a phone (D722 §9)", () => {
   it("leaves a page beneath one of its list's to that page's own trail: no second way up", async () => {
     for (const [path, screen] of [
       ["/libraries/1", "library"],
-      ["/settings/keys", "settings"],
+      ["/settings/advanced", "settings"],
     ] as const) {
       const mounted = await mount(shellAt(path, screen).tree);
       expect(mounted.container.querySelector("main .screen"), path).not.toBeNull();

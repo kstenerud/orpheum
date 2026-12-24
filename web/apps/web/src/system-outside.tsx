@@ -6,16 +6,15 @@ import type { components } from "@orpheum/sdk/gen/api";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { waitingText } from "./jobs.tsx";
 
 type Destination = components["schemas"]["DestinationBody"];
-type Provider = components["schemas"]["ProviderBody"];
 
 /**
  * What work needs that is down now, each with why, since when and when it is looked at next
  * (D231 §12): an outside host, a machine, a folder, the server's own storage. Nothing while all is up.
+ * Each outside provider's own state is on Settings' Services (D836).
  */
 export function DownDestinations(props: {
   readonly destinations: readonly Destination[];
@@ -33,53 +32,5 @@ export function DownDestinations(props: {
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * Each outside provider (D231 §5): whether its key or login works, what is left of its day's count and when it starts again, a wait it asked
- * for, and whether it is answering.
- */
-export function OutsideServices(props: { readonly providers: readonly Provider[] }): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="system-outside">
-      <h2 id="system-outside">{t("system.outside")}</h2>
-      <ul>
-        {props.providers.map((provider) => (
-          <li key={provider.destination}>
-            <strong>{provider.name}</strong> {t(`system.credentials.${provider.credentials}`)}
-            <ProviderStatus provider={provider} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** A provider's day's count, a wait it asked for, and whether it is down. */
-function ProviderStatus(props: { readonly provider: Provider }): JSX.Element {
-  const { t } = useTranslation();
-  const { quota, waitUntil, down } = props.provider;
-  return (
-    <>
-      {quota === undefined ? null : (
-        <>
-          {" "}
-          {t("system.quota", { remaining: quota.remaining, allowed: quota.allowed })}
-          {quota.resetAtMs === undefined
-            ? null
-            : ` ${t("system.quotaResets", { at: dateTimeText(quota.resetAtMs, i18n.language) })}`}
-        </>
-      )}
-      {waitUntil === undefined
-        ? null
-        : ` ${t("system.waitUntil", { at: dateTimeText(waitUntil, i18n.language) })}`}
-      {down === undefined ? null : (
-        <p className="needs-fixing">
-          <output>{waitingText(t, down, i18n.language)}</output>
-        </p>
-      )}
-    </>
   );
 }

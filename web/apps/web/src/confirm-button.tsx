@@ -113,8 +113,10 @@ export function ConfirmDialog(
      * cannot say it: a folder's move, its dry run's report (repoint-root.tsx).
      */
     readonly children?: ReactNode;
-    /** A choice to tick with the action, unticked as the dialog opens: the box's words. */
+    /** A choice to tick with the action, unticked as the dialog opens unless said: the box's words. */
     readonly option?: string;
+    /** Whether the option is ticked as the dialog opens: Advanced settings' "Ask me each time". */
+    readonly isOptionTickedAtFirst?: boolean;
     /** What the safe choice says where "Cancel" is not it: the bar's "Keep watching" (D766 §B12). */
     readonly cancelLabel?: string;
     /** The action, told whether the option was ticked. */
@@ -123,7 +125,7 @@ export function ConfirmDialog(
   },
 ): JSX.Element {
   const { t } = useTranslation();
-  const [isOptionTicked, setIsOptionTicked] = useState(false);
+  const [isOptionTicked, setIsOptionTicked] = useState(props.isOptionTickedAtFirst === true);
   const isHarmless = props.isHarmless === true;
   return (
     <ModalDialog

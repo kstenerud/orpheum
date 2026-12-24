@@ -56,16 +56,6 @@ export const enSystem = {
       "Waiting on a disk that does not answer: each ends when its disk answers, and the machine's other work goes on.",
     stuckWork: "{{program}}, reading {{path}}, since {{since}}",
     down: "Not answering",
-    outside: "Outside services",
-    credentials: {
-      unknown: "its key or login not tried yet.",
-      accepted: "its key or login works.",
-      missing: "no key or login is set: an admin can set it in Settings.",
-      refused: "it refused its key or login: an admin can change it in Settings.",
-    },
-    quota: "{{remaining}} of {{allowed}} left today.",
-    quotaResets: "The count starts again at {{at}}.",
-    waitUntil: "It asked us to wait until {{at}}.",
     stuckProgram: {
       ffmpeg: "FFmpeg",
       ffprobe: "FFprobe",

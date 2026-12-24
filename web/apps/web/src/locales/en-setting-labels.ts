@@ -12,6 +12,8 @@ export const enSettingLabels = {
     opensubtitlesPassword: "OpenSubtitles password",
     opensubtitlesUsername: "OpenSubtitles username",
     tmdbApiKey: "TMDB API key",
+    turnSecret: "Watch Together relay's secret",
+    ownRelaySecret: "Own relay's secret",
   },
   labels: {
     addressAtHome: "Address in the home",

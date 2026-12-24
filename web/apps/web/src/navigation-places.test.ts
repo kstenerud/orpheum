@@ -275,7 +275,7 @@ describe("Admin's pages (D722 §9, D725 §1)", () => {
     expect(isListedByAdmin({ screen: "system" })).toBe(true);
     expect(isListedByAdmin({ screen: "ui-gallery" })).toBe(true);
     expect(isListedByAdmin({ screen: "settings" })).toBe(true);
-    expect(isListedByAdmin({ screen: "settings", page: "keys" })).toBe(false);
+    expect(isListedByAdmin({ screen: "settings", page: "advanced" })).toBe(false);
     expect(isListedByAdmin({ screen: "library", libraryId: 1 })).toBe(false);
     expect(isListedByAdmin({ screen: "admin" })).toBe(false);
   });

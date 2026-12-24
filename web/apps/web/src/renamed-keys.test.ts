@@ -45,17 +45,6 @@ it("keeps a session signed in before its keys were renamed signed in", () => {
   expect(localStorage.getItem("orpheum.session.kind")).toBe("person");
 });
 
-it("writes a boolean once kept as true as 1, and drops a value it never held", () => {
-  localStorage.setItem("orpheum.settings.advancedShown", "true");
-  removeLeftOverKeys([localStorage]);
-  expect(localStorage.getItem("orpheum.settings.isAdvancedShown")).toBe("1");
-  localStorage.setItem("orpheum.settings.advancedShown", "false");
-  localStorage.removeItem("orpheum.settings.isAdvancedShown");
-  removeLeftOverKeys([localStorage]);
-  expect(localStorage.getItem("orpheum.settings.isAdvancedShown")).toBeNull();
-  expect(localStorage.getItem("orpheum.settings.advancedShown")).toBeNull();
-});
-
 it("leaves a value kept under the new name as it is, and removes the old", () => {
   localStorage.setItem("orpheum.postersARow", "12");
   localStorage.setItem("orpheum.magnification.postersARow", "6");

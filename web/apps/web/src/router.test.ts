@@ -65,9 +65,9 @@ describe("parseRoute and routeHref", () => {
       { screen: "welcome", step: "discovery" },
       { screen: "this-device" },
       { screen: "settings" },
-      { screen: "settings", page: "keys" },
-      { screen: "settings", page: "slowLinks" },
-      { screen: "settings", page: "remoteAccess", setting: "shouldMapPorts" },
+      { screen: "settings", setting: "tmdbApiKey" },
+      { screen: "settings", page: "advanced" },
+      { screen: "settings", page: "advanced", setting: "shouldMapPorts" },
       { screen: "register" },
       { screen: "together" },
       { screen: "watch-together" },
@@ -82,14 +82,16 @@ describe("parseRoute and routeHref", () => {
     }
   });
 
-  it("gives each of Settings' pages its own address, landing on a setting where one is named (D538 §11)", () => {
-    expect(routeHref({ screen: "settings", page: "keys" })).toBe("/settings/keys");
-    expect(routeHref({ screen: "settings", page: "slowLinks", setting: "maxBitrate" })).toBe(
-      "/settings/slow-links?setting=maxBitrate",
+  it("gives Settings' two pages their addresses, landing on a setting where one is named (D836)", () => {
+    expect(routeHref({ screen: "settings", setting: "tmdbApiKey" })).toBe(
+      "/settings?setting=tmdbApiKey",
     );
-    expect(parseRoute("/settings/remote-access/", "?setting=")).toEqual({
+    expect(routeHref({ screen: "settings", page: "advanced", setting: "chunkHoldSeconds" })).toBe(
+      "/settings/advanced?setting=chunkHoldSeconds",
+    );
+    expect(parseRoute("/settings/advanced/", "?setting=")).toEqual({
       screen: "settings",
-      page: "remoteAccess",
+      page: "advanced",
     });
     expect(parseRoute("/settings/elsewhere", "")).toEqual({ screen: "not-found" });
   });
@@ -103,6 +105,20 @@ describe("parseRoute and routeHref", () => {
     expect(routeHref(route)).toBe("/system?check=disk-srv");
     expect(parseRoute("/system", "?check=disk-srv")).toEqual(route);
     expect(parseRoute("/system/", "?check=")).toEqual({ screen: "system" });
+  });
+
+  it("leads a section's old page to Advanced settings and the keys' to the short page, keeping the setting (D836)", () => {
+    expect(movedPath("/settings/slow-links", "?setting=chunkHoldSeconds")).toBe(
+      "/settings/advanced?setting=chunkHoldSeconds",
+    );
+    expect(parseRoute("/settings/remote-access/", "")).toEqual({
+      screen: "settings",
+      page: "advanced",
+    });
+    expect(parseRoute("/settings/keys", "?setting=tmdbApiKey")).toEqual({
+      screen: "settings",
+      setting: "tmdbApiKey",
+    });
   });
 
   it("routes a link's one letter in either case, as an upper-case QR opens it (D776 §1, §3)", () => {

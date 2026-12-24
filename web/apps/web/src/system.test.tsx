@@ -8,7 +8,6 @@ import { afterEach, expect, it } from "vitest";
 import { System, type SystemNode, type SystemReport } from "./system.tsx";
 import {
   mount,
-  politeNotices,
   servedBy,
   settleUntil,
   type Answer,
@@ -565,7 +564,7 @@ it("the System page says a machine on another version of Orpheum needs updating 
   expect(older).not.toContain("Not heard from since the server started.");
 });
 
-it("the System page says what is not answering, and each outside service's limits and state (D231 §5, §12)", async () => {
+it("the System page says what is not answering, each outside service's limits and state left to Settings (D231 §12, D836)", async () => {
   const down = {
     destination: "tmdbApi",
     name: "TMDB",
@@ -620,16 +619,10 @@ it("the System page says what is not answering, and each outside service's limit
   );
   const text = mounted.container.textContent;
   expect(text).toMatch(/Not answering.*Waiting for TMDB: unreachable since .+, next check/u);
-  expect(text).toContain("TMDB its key or login works.");
+  // Each service's limits, login and count are Settings' Services' now (the plan's answer 2.5).
+  expect(mounted.container.querySelector("#system-outside")).toBeNull();
   expect(text).not.toContain("times a second");
-  expect(text).toContain("no key or login is set: an admin can set it in Settings.");
-  expect(text).toContain("12 of 20 left today.");
-  // A service not answering is how things stand, told on each refresh: politely, in the yellow.
-  const outside = mounted.container.querySelector('[aria-labelledby="system-outside"]');
-  expect(outside === null ? [] : politeNotices(outside)).toEqual([
-    expect.stringMatching(/^Waiting for TMDB: unreachable since .+, next check/u),
-  ]);
-  expect(outside?.querySelector('[role="alert"]')).toBeNull();
+  expect(text).not.toContain("left today");
 });
 
 it("the System page says when the public name's certificate expires, or that there is none yet (D243 §6)", async () => {

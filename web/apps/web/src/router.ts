@@ -2,7 +2,7 @@
 
 import { linkKinds } from "@orpheum/sdk/link";
 
-import { settingsPagePath, settingsPages, type SettingsPage } from "./settings-pages.ts";
+import { sectionOrder, settingsSectionPath } from "./settings-pages.ts";
 
 /** A device's QR code as the phone scanned it: its code and its key's hash (D321). */
 export interface Scanned {
@@ -155,11 +155,11 @@ export type Route =
   | { readonly screen: "welcome"; readonly step?: WelcomeStep }
   | {
       /**
-       * Settings (D538 §11): its index, or one of its pages beneath, landing on one setting or key
-       * where one is named, as a search's result or a Needs you line leads to it.
+       * Settings (D836): the short page, or Advanced settings beneath it, landing on one setting or
+       * key where one is named, as a Needs you line or a link to a setting leads to it.
        */
       readonly screen: "settings";
-      readonly page?: SettingsPage;
+      readonly page?: "advanced";
       readonly setting?: string;
     }
   /** The jobs, or arrived at the ended ones with State set to Failed (pages-spec-3). */
@@ -264,14 +264,8 @@ const shapes: readonly Shape[] = [
     pattern: new RegExp(`^/welcome/${step}/?$`, "u"),
     toRoute: (): Route => ({ screen: "welcome", step }),
   })),
-  { pattern: /^\/settings\/?$/u, toRoute: () => ({ screen: "settings" }) },
-  ...settingsPages.map((page) => ({
-    pattern: new RegExp(`^/settings/${settingsPagePath(page)}/?$`, "u"),
-    toRoute: (_: number, search: URLSearchParams): Route => {
-      const setting = search.get("setting") ?? "";
-      return setting === "" ? { screen: "settings", page } : { screen: "settings", page, setting };
-    },
-  })),
+  { pattern: /^\/settings\/?$/u, toRoute: settingsRoute(undefined) },
+  { pattern: /^\/settings\/advanced\/?$/u, toRoute: settingsRoute("advanced") },
   {
     pattern: /^\/jobs\/?$/u,
     toRoute: (_: number, search: URLSearchParams): Route =>
@@ -399,6 +393,18 @@ function accountRoute(search: URLSearchParams): Route {
     : { screen: "account", scanned: { code, keyHash } };
 }
 
+/** What reads a Settings page's address: the page, landing on the setting its query names. */
+function settingsRoute(page: "advanced" | undefined): Shape["toRoute"] {
+  return (_: number, search: URLSearchParams): Route => {
+    const setting = search.get("setting") ?? "";
+    return {
+      screen: "settings",
+      ...(page === undefined ? {} : { page }),
+      ...(setting === "" ? {} : { setting }),
+    };
+  };
+}
+
 /** An address a page had before it moved, where it is now, and whether its query goes along. */
 interface Move {
   readonly pattern: RegExp;
@@ -418,6 +424,14 @@ const moves: readonly Move[] = [
   // lines some weeks after D722 (2026-12-14), when no bookmark of them is left to meet.
   { pattern: /^\/films\/?$/u, to: "/", hasItsQuery: false },
   { pattern: /^\/series\/?$/u, to: "/", hasItsQuery: false },
+  // D836: Keys and passwords are the short page's Services; a section's page is its heading in
+  // Advanced settings, an old link landing on the setting it names.
+  { pattern: /^\/settings\/keys\/?$/u, to: "/settings", hasItsQuery: true },
+  ...sectionOrder.map((section) => ({
+    pattern: new RegExp(`^/settings/${settingsSectionPath(section)}/?$`, "u"),
+    to: "/settings/advanced",
+    hasItsQuery: true,
+  })),
 ];
 
 /**
@@ -541,12 +555,12 @@ function welcomeRouteHref(route: Route): string | undefined {
   return route.step === undefined ? "/welcome" : `/welcome/${route.step}`;
 }
 
-/** The address of one of Settings' pages, or undefined for another route or its index. */
+/** The address of one of Settings' pages, or undefined for another route or Settings alone. */
 function settingsRouteHref(route: Route): string | undefined {
-  if (route.screen !== "settings" || route.page === undefined) {
+  if (route.screen !== "settings" || (route.page === undefined && route.setting === undefined)) {
     return undefined;
   }
-  const path = `/settings/${settingsPagePath(route.page)}`;
+  const path = route.page === undefined ? "/settings" : `/settings/${route.page}`;
   return route.setting === undefined
     ? path
     : `${path}?${new URLSearchParams({ setting: route.setting }).toString()}`;

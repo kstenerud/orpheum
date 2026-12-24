@@ -3,9 +3,10 @@
 
 import "./i18n.ts";
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { Settings } from "./settings.tsx";
+import { isAdvancedWarningSkippedKey } from "./settings-advanced.tsx";
 import {
   buttonWithText,
   click,
@@ -20,9 +21,15 @@ import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
 
+// Advanced settings' warning is past: these tests are of what lies behind it (settings-advanced.test.tsx).
+beforeEach(() => {
+  localStorage.setItem(isAdvancedWarningSkippedKey, "1");
+});
+
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  localStorage.clear();
 });
 
 const retired = {
@@ -33,40 +40,59 @@ const retired = {
 };
 const typo = { key: "reader_limt", value: 3 };
 
-/** The index's other reads, answered with nothing to say. */
-const indexAnswers: Answers = {
+/** Settings' other reads, answered with nothing to say. */
+const pageAnswers: Answers = {
   "GET /config": [200, { settings: [] }],
   "GET /secrets": [200, { secrets: [] }],
   "GET /needs-attention": [200, { items: [] }],
 };
 
-it("says on Settings' index how many settings this release does not read, its line opening their fold (pages-spec-3)", async () => {
+it("keeps the settings this release does not read at Advanced settings' foot, folded, and out of Needs you (ruling K57)", async () => {
   const services = servedBy({
-    ...indexAnswers,
+    ...pageAnswers,
+    "GET /config": [
+      200,
+      {
+        settings: [
+          {
+            key: "logLevel",
+            kind: "string",
+            description: "",
+            value: "info",
+            startingValue: "info",
+            isModified: false,
+            isImportant: true,
+            section: "diagnostics",
+            setAtMs: 0,
+          },
+        ],
+      },
+    ],
     "GET /config/unused": [200, { unusedSettings: [retired, typo] }],
   });
-  mounted = await mount(withServices(<Settings />, services));
+  mounted = await mount(withServices(<Settings page="advanced" />, services));
   const container = mounted.container;
   await settleUntil(() => container.querySelector("#settings-unread") !== null);
-  const line = container.querySelector<HTMLAnchorElement>('a[href="#settings-unread"]');
-  expect(line?.textContent).toBe("2 settings are not read by this release.");
   const fold = container.querySelector<HTMLDetailsElement>("details#settings-unread");
   expect(fold?.open).toBe(false);
-  const focus = vi.spyOn(HTMLElement.prototype, "focus");
-  await click(line);
-  expect(fold?.open).toBe(true);
-  expect(document.activeElement).toBe(fold?.querySelector("summary"));
-  // The page opened the fold and moved focus to it, not the person's key: no ring (the owner,
-  // 2026-12-07).
-  expect(focus.mock.calls).toEqual([[{ focusVisible: false }]]);
-  focus.mockRestore();
+  const folds = [...container.querySelectorAll("details")];
+  expect(folds.at(-1)).toBe(fold);
+  expect(folds.length).toBeGreaterThan(1);
+  expect(container.querySelector('a[href="#settings-unread"]')).toBeNull();
+  expect(container.textContent).not.toContain("Needs you");
+  mounted.unmount();
+  mounted = await mount(withServices(<Settings />, services));
+  const short = mounted.container;
+  await settleUntil(() => short.querySelector("#settings-household") !== null);
+  expect(short.querySelector("#settings-unread")).toBeNull();
+  expect(short.textContent).not.toContain("not read by this release");
 });
 
 it("lists the settings this release does not read with why, and deletes one only once confirmed (D202 §2)", async () => {
   const heard: Heard[] = [];
   const services = servedBy(
     {
-      ...indexAnswers,
+      ...pageAnswers,
       "GET /config/unused": [
         [200, { unusedSettings: [retired, typo] }],
         [200, { unusedSettings: [typo] }],
@@ -75,7 +101,7 @@ it("lists the settings this release does not read with why, and deletes one only
     },
     heard,
   );
-  mounted = await mount(withServices(<Settings />, services));
+  mounted = await mount(withServices(<Settings page="advanced" />, services));
   const container = mounted.container;
   await settleUntil(() => container.querySelector("#settings-unread") !== null);
   expect(container.textContent).toContain(
@@ -95,17 +121,17 @@ it("lists the settings this release does not read with why, and deletes one only
       .map((each) => each.methodAndPath),
   ).toEqual(["DELETE /config/unused/resumeMinPercent"]);
   expect(container.textContent).not.toContain("resumeMinPercent");
-  expect(container.textContent).toContain("1 setting is not read by this release.");
+  expect(container.textContent).toContain("reader_limt = 3: no release has read it");
 });
 
 it("says nothing of them while every setting is one this release reads", async () => {
   const services = servedBy({
-    ...indexAnswers,
+    ...pageAnswers,
     "GET /config/unused": [200, { unusedSettings: [] }],
   });
-  mounted = await mount(withServices(<Settings />, services));
+  mounted = await mount(withServices(<Settings page="advanced" />, services));
   const container = mounted.container;
-  await settleUntil(() => container.querySelector(".settings-index") !== null);
+  await settleUntil(() => container.querySelector("search input") !== null);
   expect(container.querySelector("#settings-unread")).toBeNull();
   expect(container.textContent).not.toContain("Needs you");
 });

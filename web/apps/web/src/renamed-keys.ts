@@ -24,11 +24,6 @@ interface RenamedKey {
   readonly convert?: (stored: string) => string | undefined;
 }
 
-/** A boolean kept as "true" before, as "1" now, and nothing for any other value. */
-function trueAsOne(stored: string): string | undefined {
-  return stored === "true" ? "1" : undefined;
-}
-
 /** The keys D783 renamed (the naming audit's A1, A2, A5, K1–K4). */
 export const renamedKeys: readonly RenamedKey[] = [
   { from: "orpheum.limitedKbps", to: "orpheum.dataCap.limitedNetworkCapKbps" },
@@ -36,11 +31,6 @@ export const renamedKeys: readonly RenamedKey[] = [
   { from: "orpheum.debug.toolsShown", to: "orpheum.debug.isToolsShown" },
   { from: "orpheum.debug.castLogTicked", to: "orpheum.debug.isCastLogTicked" },
   { from: "orpheum.debug.startOnFilmsPicture", to: "orpheum.debug.shouldStartOnFilmsPicture" },
-  {
-    from: "orpheum.settings.advancedShown",
-    to: "orpheum.settings.isAdvancedShown",
-    convert: trueAsOne,
-  },
   { from: "orpheum.localNetwork.noteDismissed", to: "orpheum.localNetwork.isNoteDismissed" },
   { from: "orpheum.plainHttp.noteDismissed", to: "orpheum.plainHttp.isNoteDismissed" },
   { from: "orpheum.cardMenu.hintCounted", to: "orpheum.cardMenu.isHintCounted" },

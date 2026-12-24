@@ -29,7 +29,7 @@ import { SystemFilingReports } from "./filing-report.tsx";
 import { SystemNetwork } from "./system-network.tsx";
 import { SystemReachability } from "./system-reachability.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
-import { DownDestinations, OutsideServices } from "./system-outside.tsx";
+import { DownDestinations } from "./system-outside.tsx";
 import { Findings } from "./system-findings.tsx";
 import { byteSizeText, tenthsText } from "./number-text.ts";
 import { Link } from "./link.tsx";
@@ -116,7 +116,6 @@ export function SystemView(props: {
       <Findings findings={props.report.findings ?? []} arrival={props.check} />
       <QueueHealth queue={props.report.queue ?? []} />
       <DownDestinations destinations={props.report.destinations ?? []} />
-      <OutsideServices providers={props.report.providers ?? []} />
       <OfflineStorage offline={props.report.offline ?? []} />
       <WhatWaits report={props.report} onChanged={props.onChanged} />
       {nodes.map((node) => (

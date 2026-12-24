@@ -223,14 +223,21 @@ it("removes a stored secret only when asked again", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
     withServices(
-      <Settings page="keys" />,
+      <Settings />,
       servedBy(
         {
           "GET /secrets": [
             200,
             {
               secrets: [
-                { name: "tmdbApiKey", description: "TMDB", isSet: true, needsReentry: false },
+                {
+                  name: "tmdbApiKey",
+                  description: "TMDB",
+                  isSet: true,
+                  needsReentry: false,
+                  isMadeByServer: false,
+                  isInUse: true,
+                },
               ],
             },
           ],
@@ -401,7 +408,6 @@ it("returns a setting to its default only when its row's Use the default is conf
     withServices(
       <SectionSettingsView
         section="together"
-        isAdvanced={false}
         problems={new Map()}
         onSave={() => undefined}
         onReset={(key) => {

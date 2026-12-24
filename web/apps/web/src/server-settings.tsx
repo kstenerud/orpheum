@@ -3,7 +3,7 @@
 import "./settings.css";
 import "./settings-words.ts";
 
-import { memo, useCallback, useRef, type JSX } from "react";
+import { memo, useCallback, useMemo, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
@@ -154,6 +154,57 @@ export function SettingControl(props: {
 }
 
 /**
+ * A setting shown in a larger unit than the one it is kept in, the short page's sign-in lapse in days
+ * where it is kept in hours (the plan's answer 2.3, D836): its label's key, naming the unit, and how
+ * many of the kept unit make one shown.
+ */
+export interface SettingScale {
+  readonly label: string;
+  readonly per: number;
+}
+
+/** The setting in the larger unit: its value and start rounded, its bounds kept inside its own. */
+function scaledSetting(setting: Setting, per: number): Setting {
+  const shown = (value: unknown): unknown =>
+    typeof value === "number" ? Math.round(value / per) : value;
+  return {
+    ...setting,
+    value: shown(setting.value),
+    startingValue: shown(setting.startingValue),
+    ...(setting.minimum === undefined ? {} : { minimum: Math.ceil(setting.minimum / per) }),
+    ...(setting.maximum === undefined ? {} : { maximum: Math.floor(setting.maximum / per) }),
+  };
+}
+
+/** The setting in the unit it is shown in, and what saves a value shown in that unit. */
+function useScaled(
+  kept: Setting,
+  scale: SettingScale | undefined,
+  onSave: (key: string, value: SettingValue) => void,
+): { setting: Setting; save: (key: string, value: SettingValue) => void } {
+  const setting = useMemo(
+    () => (scale === undefined ? kept : scaledSetting(kept, scale.per)),
+    [kept, scale],
+  );
+  const save = useCallback(
+    (key: string, value: SettingValue): void => {
+      onSave(key, scale !== undefined && typeof value === "number" ? value * scale.per : value);
+    },
+    [onSave, scale],
+  );
+  return { setting, save };
+}
+
+/** A number or text not yet answered says so; a switch says so itself (SettingSwitch). */
+function UnansweredLine(props: { readonly setting: Setting }): JSX.Element | null {
+  const { t } = useTranslation();
+  if (props.setting.value !== null || props.setting.kind === "bool") {
+    return null;
+  }
+  return <p className="settings__unanswered">{t("settings.unansweredLine")}</p>;
+}
+
+/**
  * One setting's row (D538 §1, pages-spec-3): its control, labelled in plain words, the raw key left
  * to What it is for; its info button; then how its last change went, "Saved" or the refusal. A
  * change is saved without a button (the owner, 2026-11-04, Q5; 2026-11-22): a switch and a stepper
@@ -162,6 +213,8 @@ export function SettingControl(props: {
  */
 const SettingRow = memo(function SettingRow(props: {
   readonly setting: Setting;
+  /** The unit it is shown in where that is not the one it is kept in: undefined, the one it is kept in. */
+  readonly scale?: SettingScale | undefined;
   /** Why the server refused this setting's last change; "" when it did not. */
   readonly problem: string;
   /** Whether its last change was saved, so it says so. */
@@ -171,8 +224,9 @@ const SettingRow = memo(function SettingRow(props: {
   readonly onReset: (key: string) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { setting, onReset } = props;
-  const label = settingLabel(t, "labels", setting.key);
+  const { onReset, scale } = props;
+  const { setting, save } = useScaled(props.setting, scale, props.onSave);
+  const label = scale === undefined ? settingLabel(t, "labels", setting.key) : t(scale.label);
   const start = startText(t, setting.startingValue);
   const rowRef = useRef<HTMLDivElement>(null);
   useFocusKeptAtTheDefault(rowRef, setting.isModified);
@@ -184,7 +238,7 @@ const SettingRow = memo(function SettingRow(props: {
       {...(props.isArrival ? arrivalMark : {})}
     >
       <Cluster space="2" align="end">
-        <SettingControl setting={setting} label={label} onSave={props.onSave} />
+        <SettingControl setting={setting} label={label} onSave={save} />
         <SettingInfo
           label={label}
           configName={setting.key}
@@ -208,6 +262,7 @@ const SettingRow = memo(function SettingRow(props: {
           />
         ) : null}
       </Cluster>
+      <UnansweredLine setting={setting} />
       <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
     </div>
   );
@@ -222,53 +277,46 @@ export const networkSettingKeys: ReadonlySet<string> = new Set([
   "addressAtHomeLearnedFrom",
 ]);
 
-/** The settings a section's page shows: its own, the important ones or with advanced every one. */
-function sectionSettings(
+/** A section's settings, by key, the address in the home left to Network. */
+export function sectionSettings(
   settings: readonly Setting[],
   section: Section,
-  isAdvanced: boolean,
 ): readonly Setting[] {
   return [...settings]
-    .filter(
-      (setting) =>
-        setting.section === section &&
-        (isAdvanced || setting.isImportant) &&
-        !networkSettingKeys.has(setting.key),
-    )
+    .filter((setting) => setting.section === section && !networkSettingKeys.has(setting.key))
     .sort((first, second) => first.key.localeCompare(second.key));
 }
 
-/**
- * One section's settings, one to a row (D200, D538 §11): the important ones, or with advanced every
- * one; with none to show, that every one here is advanced.
- */
-export function SectionSettingsView(props: {
-  readonly settings: readonly Setting[];
-  readonly section: Section;
-  /** Whether every setting shows, not only the important ones ("Show advanced settings"). */
-  readonly isAdvanced: boolean;
+/** What a list of settings' rows is given: each one's refusal and "Saved", and what saves it. */
+interface RowsProps {
   /**
    * The setting the page's address names, where focus arrives; undefined, focus arrives on the first
    * setting shown, so a remote's first press acts on a setting (the owner, 2026-11-23, revamp
-   * question 20).
+   * question 20); "", on none of these.
    */
   readonly arrival?: string | undefined;
   /** Why the server refused a setting's last change, by key. */
   readonly problems: ReadonlyMap<string, string>;
   /** The settings whose last change was saved, which say so. */
-  readonly saved?: ReadonlySet<string>;
+  readonly saved?: ReadonlySet<string> | undefined;
   readonly onSave: (key: string, value: SettingValue) => void;
   readonly onReset: (key: string) => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const shown = sectionSettings(props.settings, props.section, props.isAdvanced);
+}
+
+/** Settings one to a row (D200, D538 §11), in the order given, each in its unit where scales names one. */
+export function SettingRowsView(
+  props: RowsProps & {
+    readonly settings: readonly Setting[];
+    readonly scales?: ReadonlyMap<string, SettingScale>;
+  },
+): JSX.Element {
   return (
     <>
-      {shown.length === 0 ? <p>{t("settings.allAdvanced")}</p> : null}
-      {shown.map((setting, index) => (
+      {props.settings.map((setting, index) => (
         <SettingRow
           key={setting.key}
           setting={setting}
+          scale={props.scales?.get(setting.key)}
           problem={props.problems.get(setting.key) ?? ""}
           isSaved={props.saved?.has(setting.key) ?? false}
           isArrival={isArrivalRow(props.arrival, setting.key, index)}
@@ -278,4 +326,11 @@ export function SectionSettingsView(props: {
       ))}
     </>
   );
+}
+
+/** One section's settings, one to a row, every one of them (D836). */
+export function SectionSettingsView(
+  props: RowsProps & { readonly settings: readonly Setting[]; readonly section: Section },
+): JSX.Element {
+  return <SettingRowsView {...props} settings={sectionSettings(props.settings, props.section)} />;
 }

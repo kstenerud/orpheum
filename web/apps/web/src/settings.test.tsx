@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SectionSettingsView } from "./server-settings.tsx";
 import { KeysView } from "./settings-keys.tsx";
 import type { Secret } from "./server-secrets.ts";
-import { isAdvancedShownKey, foundBySearch, Settings } from "./settings.tsx";
+import { Settings } from "./settings.tsx";
 import {
   buttonNamed,
   buttonWithText,
@@ -23,7 +23,6 @@ import {
   settleAnswers,
   settleUntil,
   submit,
-  switchNamed,
   type Mounted,
 } from "./test-dom.tsx";
 import { withInputLayer } from "./test-input-layer.tsx";
@@ -100,7 +99,6 @@ async function paragraphsFor(key: string): Promise<readonly (string | null)[]> {
     withInputLayer(
       <SectionSettingsView
         section="together"
-        isAdvanced={false}
         problems={new Map()}
         onSave={ignore}
         onReset={ignore}
@@ -127,7 +125,6 @@ describe("settings' saving (D538 §9)", () => {
         <>
           <SectionSettingsView
             section="diagnostics"
-            isAdvanced
             problems={new Map()}
             onSave={record}
             onReset={ignore}
@@ -168,7 +165,6 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
       withInputLayer(
         <SectionSettingsView
           section="general"
-          isAdvanced={false}
           problems={new Map()}
           onSave={(key, value) => {
             saved.push([key, value]);
@@ -201,7 +197,6 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
       withInputLayer(
         <SectionSettingsView
           section="general"
-          isAdvanced={false}
           problems={new Map()}
           onSave={(key, value) => {
             saved.push([key, value]);
@@ -264,7 +259,6 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
       withInputLayer(
         <SectionSettingsView
           section="diagnostics"
-          isAdvanced={false}
           problems={new Map()}
           onSave={(key, value) => {
             saved.push([key, value]);
@@ -298,7 +292,6 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
       withInputLayer(
         <SectionSettingsView
           section="metadata"
-          isAdvanced={false}
           problems={new Map()}
           onSave={ignore}
           onReset={(key) => {
@@ -373,50 +366,10 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
   });
 });
 
-describe("a section's page (pages-spec-3)", () => {
-  it("lists the important settings, the rest behind Show advanced settings, remembered in this browser", async () => {
+describe("Advanced settings (D836)", () => {
+  it("shows a setting the address names, for focus to arrive at", async () => {
     const services = servedBy({
-      "GET /config": [
-        200,
-        {
-          settings: [
-            setting({
-              key: "shouldCheckForUpdates",
-              kind: "bool",
-              value: true,
-              section: "general",
-            }),
-            setting({
-              key: "shouldScanOnNodeHello",
-              kind: "bool",
-              value: true,
-              isImportant: false,
-              section: "general",
-            }),
-            setting({ key: "logLevel", kind: "string", value: "info", section: "diagnostics" }),
-          ],
-        },
-      ],
-    });
-    mounted = await mount(withInputLayer(<Settings page="general" />, services));
-    const first = mounted;
-    await settleUntil(
-      () => first.container.querySelector("#setting-shouldCheckForUpdates") !== null,
-    );
-    expect(first.container.querySelector("h1")?.textContent).toBe("General");
-    expect(first.container.querySelector("#setting-shouldScanOnNodeHello")).toBeNull();
-    // Another section's settings are on its own page.
-    expect(first.container.querySelector("#setting-logLevel")).toBeNull();
-    await click(switchNamed(first.container, "Show advanced settings"));
-    expect(first.container.querySelector("#setting-shouldScanOnNodeHello")).not.toBeNull();
-    expect(localStorage.getItem(isAdvancedShownKey)).toBe("1");
-    first.unmount();
-    mounted = await mount(withInputLayer(<Settings page="diagnostics" />, services));
-    expect(isSwitchOn(switchNamed(mounted.container, "Show advanced settings"))).toBe(true);
-  });
-
-  it("shows an advanced setting the address names, for focus to arrive at", async () => {
-    const services = servedBy({
+      "GET /config/unused": [200, { unusedSettings: [] }],
       "GET /config": [
         200,
         {
@@ -433,7 +386,7 @@ describe("a section's page (pages-spec-3)", () => {
       ],
     });
     mounted = await mount(
-      withInputLayer(<Settings page="libraries" setting="shouldScanOnNodeHello" />, services),
+      withInputLayer(<Settings page="advanced" setting="shouldScanOnNodeHello" />, services),
     );
     const shown = mounted;
     await settleUntil(
@@ -444,37 +397,6 @@ describe("a section's page (pages-spec-3)", () => {
         .querySelector("#setting-shouldScanOnNodeHello")
         ?.getAttribute("data-focus-start"),
     ).toBe("arrival");
-  });
-
-  it("leads Remote access to Network for the address in the home, which it does not list", async () => {
-    const services = servedBy({
-      "GET /config": [
-        200,
-        {
-          settings: [
-            setting({
-              key: "addressAtHome",
-              kind: "string",
-              value: "",
-              section: "remoteAccess",
-            }),
-            setting({
-              key: "shouldMapPorts",
-              kind: "bool",
-              value: true,
-              section: "remoteAccess",
-            }),
-          ],
-        },
-      ],
-    });
-    mounted = await mount(withInputLayer(<Settings page="remoteAccess" />, services));
-    const shown = mounted;
-    await settleUntil(() => shown.container.querySelector("#setting-shouldMapPorts") !== null);
-    expect(shown.container.querySelector('a[href="/network"]')?.textContent).toBe(
-      "The home address and ports are set on Network",
-    );
-    expect(shown.container.querySelector("#setting-addressAtHome")).toBeNull();
   });
 
   // ui-audit-2026-11-04.md §3, Settings; the owner, 2026-11-04, Q5: every setting saves at once.
@@ -488,9 +410,12 @@ describe("a section's page (pages-spec-3)", () => {
     });
     const services = servedBy({
       "GET /config": [200, { settings: [logLevel] }],
+      "GET /config/unused": [200, { unusedSettings: [] }],
       "PUT /config": [200, { settings: [{ ...logLevel, value: "debug", isModified: true }] }],
     });
-    mounted = await mount(withInputLayer(<Settings page="diagnostics" />, services));
+    mounted = await mount(
+      withInputLayer(<Settings page="advanced" setting="logLevel" />, services),
+    );
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector("#setting-logLevel") !== null);
     const row = rowOf(shown.container, "logLevel");
@@ -505,38 +430,8 @@ describe("a section's page (pages-spec-3)", () => {
   });
 });
 
-describe("Settings' index (pages-spec-3)", () => {
-  it("lists Keys and passwords with its keys' states, then each section with its line, under a search landmark", async () => {
-    const services = servedBy({
-      "GET /config": [200, { settings: [] }],
-      "GET /needs-attention": [200, { items: [] }],
-      "GET /config/unused": [200, { unusedSettings: [] }],
-      "GET /secrets": [
-        200,
-        {
-          secrets: [
-            secret({ name: "tmdbApiKey", isSet: true, lastChars: "a1b2" }),
-            secret({ name: "opensubtitlesPassword", description: "p" }),
-          ],
-        },
-      ],
-    });
-    mounted = await mount(withInputLayer(<Settings />, services));
-    const shown = mounted;
-    await settleUntil(() => shown.container.textContent.includes("TMDB API key set"));
-    expect(
-      shown.container.querySelector("search.settings__filters input[type=search]"),
-    ).not.toBeNull();
-    const rows = [...shown.container.querySelectorAll(".settings-index__row")];
-    expect(rows[0]?.getAttribute("href")).toBe("/settings/keys");
-    expect(rows[0]?.textContent).toContain("TMDB API key set · OpenSubtitles password not set");
-    expect(rows[1]?.querySelector(".settings-index__name")?.textContent).toBe("General");
-    expect(rows[1]?.querySelector(".settings-index__summary")?.textContent).not.toBe("");
-    // Updates and How to update are the Update page's now (pages-spec-3).
-    expect(shown.container.querySelector('a[href="/update"]')).toBeNull();
-  });
-
-  it("leads each key's Needs you line to Keys and passwords, at the key a line names (D538 §11)", async () => {
+describe("Settings' short page (D836)", () => {
+  it("leads each key's Needs you line to Settings, at the key a line names (D538 §11)", async () => {
     const services = servedBy({
       "GET /config": [200, { settings: [] }],
       "GET /secrets": [200, { secrets: [] }],
@@ -566,41 +461,9 @@ describe("Settings' index (pages-spec-3)", () => {
       link.getAttribute("href"),
     ]);
     expect(lines).toEqual([
-      ["TMDB refused its key or login.", "/settings/keys"],
-      ["TMDB API key must be entered again.", "/settings/keys?setting=tmdbApiKey"],
-      ["OpenSubtitles has no key or login set, so the server can't use it.", "/settings/keys"],
-    ]);
-  });
-
-  it("finds settings and keys by every word, advanced ones too, each leading to its row, the address in the home to Network", () => {
-    const t = wordsOf();
-    const settings = [
-      setting({ key: "logLevel", kind: "string", value: "info", section: "diagnostics" }),
-      setting({ key: "backupEveryHours", isImportant: false, section: "general" }),
-      setting({ key: "addressAtHome", kind: "string", value: "", section: "remoteAccess" }),
-    ];
-    const secrets = [secret({ name: "tmdbApiKey" })];
-    expect(foundBySearch(t, "back up", { settings, secrets }).map((found) => found.to)).toEqual([
-      { screen: "settings", page: "general", setting: "backupEveryHours" },
-    ]);
-    expect(foundBySearch(t, "TMDB", { settings, secrets })[0]?.to).toEqual({
-      screen: "settings",
-      page: "keys",
-      setting: "tmdbApiKey",
-    });
-    expect(foundBySearch(t, "address in the home", { settings, secrets })).toEqual([
-      {
-        key: "addressAtHome",
-        label: "Address in the home",
-        pageName: "Network",
-        to: { screen: "network" },
-      },
-    ]);
-    expect(foundBySearch(t, "", { settings, secrets }).map((found) => found.key)).toEqual([
-      "tmdbApiKey",
-      "backupEveryHours",
-      "addressAtHome",
-      "logLevel",
+      ["TMDB refused its key or login.", "/settings"],
+      ["TMDB API key must be entered again.", "/settings?setting=tmdbApiKey"],
+      ["OpenSubtitles has no key or login set, so the server can't use it.", "/settings"],
     ]);
   });
 

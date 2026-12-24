@@ -160,17 +160,20 @@ describe("a screen the server refuses tells the viewer in their words (cut-a §5
       "GET /secrets": [200, { secrets: [secret] }],
       "GET /needs-attention": [200, { items: [] }],
       "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
+      "GET /config/unused": [200, { unusedSettings: [] }],
       "GET /config": [200, { settings: [setting] }],
       "PUT /secrets/tmdbApiKey": refusal(409, "conflict"),
       "POST /config/shouldScanOnNodeHello/reset": refusal(404, "notFound"),
     });
-    mounted = await mount(withServices(<Settings page="keys" />, services));
+    mounted = await mount(withServices(<Settings />, services));
     const secretForm = 'section[aria-labelledby="secret-tmdbApiKey"] form';
     await enter(mounted.container.querySelector(`${secretForm} input`), "a new key");
     await submit(mounted.container.querySelector(secretForm));
     expectSays(conflict);
     mounted.unmount();
-    mounted = await mount(withServices(<Settings page="libraries" />, services));
+    mounted = await mount(
+      withServices(<Settings page="advanced" setting="shouldScanOnNodeHello" />, services),
+    );
     await click(buttonNamed(mounted.container, "Use the default for Scan when a machine connects"));
     await click(
       buttonWithText(
@@ -188,6 +191,7 @@ describe("a refused setting is named beside it, in the form's words", () => {
       "GET /secrets": [200, { secrets: [secret] }],
       "GET /needs-attention": [200, { items: [] }],
       "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
+      "GET /config/unused": [200, { unusedSettings: [] }],
       "GET /config": [200, { settings: [setting, libraryCheck] }],
       "PUT /config": [
         422,
@@ -207,7 +211,12 @@ describe("a refused setting is named beside it, in the form's words", () => {
         },
       ],
     });
-    mounted = await mount(withServices(<Settings page="libraries" />, services));
+    mounted = await mount(
+      withServices(
+        <Settings page="advanced" setting="newLibraryDefaultScanEveryHours" />,
+        services,
+      ),
+    );
     const form = "#setting-newLibraryDefaultScanEveryHours";
     await enter(mounted.container.querySelector(`${form} input`), "100000");
     await submit(mounted.container.querySelector(`${form} form`));
@@ -263,10 +272,13 @@ describe("a request that never reaches the server says so, rather than nothing",
       "GET /secrets": [200, { secrets: [secret] }],
       "GET /needs-attention": [200, { items: [] }],
       "GET /system/update": [200, { version: "v0.3.1", checkedAtMs: 0 }],
+      "GET /config/unused": [200, { unusedSettings: [] }],
       "GET /config": [200, { settings: [setting] }],
       "POST /config/shouldScanOnNodeHello/reset": unreachable,
     });
-    mounted = await mount(withServices(<Settings page="libraries" />, services));
+    mounted = await mount(
+      withServices(<Settings page="advanced" setting="shouldScanOnNodeHello" />, services),
+    );
     await click(buttonNamed(mounted.container, "Use the default for Scan when a machine connects"));
     await click(
       buttonWithText(

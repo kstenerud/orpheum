@@ -59,8 +59,9 @@ const clientKeys = new Set([
   "orpheum.discovery.realm",
   // Which face button of a game controller is OK on this browser (controller-choice.ts).
   "orpheum.controller.okButton",
-  // Whether Settings' section pages show the advanced settings too (settings.tsx isAdvancedShownKey).
-  "orpheum.settings.isAdvancedShown",
+  // Whether Advanced settings opens without its warning, the person having unticked "Ask me each
+  // time": "1" or absent, absent asking (settings-advanced.tsx, D836).
+  "orpheum.settings.isAdvancedWarningSkipped",
   // How many posters cross this device's screen in a row (magnification.ts, the owner, 2026-12-13).
   "orpheum.magnification.postersARow",
   // How far in from each edge this television's screen shows its picture, as JSON
