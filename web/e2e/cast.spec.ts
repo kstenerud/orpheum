@@ -252,6 +252,11 @@ test(
             .toBeGreaterThan(4);
           const receiverWasAt = await secondsIntoTheFilm(receiver);
           await stop.click();
+          // Asked first (D822): its confirm's Stop casting ends the cast.
+          await sender
+            .getByRole("alertdialog")
+            .getByRole("button", { name: "Stop casting" })
+            .click();
           await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
             timeout: 10_000,
           });
@@ -284,6 +289,11 @@ test(
       // The overlay's first row, reached by Up, heads with it (D446 §3).
       const stopHere = await shownOverTheFilm(receiver, "Stop casting here");
       await stopHere.click();
+      // Asked first (D822): its confirm's Stop casting here ends the cast.
+      await receiver
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Stop casting here" })
+        .click();
       await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
       await expect(barPill(sender)).not.toHaveClass(/session-chip--lit/u, {
         timeout: 10_000,
