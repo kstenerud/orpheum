@@ -9,7 +9,7 @@ import type { TFunction } from "i18next";
 
 import type { AttentionItem } from "./attention-pages.ts";
 import { dateTimeText } from "./date-time-text.ts";
-import type { Route } from "./router.ts";
+import { systemCheckSlug, type Route } from "./router.ts";
 import { settingLabel } from "./setting-values.ts";
 
 /** One item's line: its words, and the exact place it is fixed at. */
@@ -32,6 +32,10 @@ interface KindLine {
   readonly isCounted?: true;
   /** Values its words name that the item's own fields do not say as they are. */
   readonly values?: (t: TFunction, item: AttentionItem) => Values;
+  /** The catalogue's words for an item of the kind that says less, by their key's ending. */
+  readonly ending?: (item: AttentionItem) => string;
+  /** Where an item of the kind leads, more exactly than its place's page. */
+  readonly to?: (item: AttentionItem) => Route;
 }
 
 /** Every kind the server sends (D538 §12), by the kind: the type checks that none is missing. */
@@ -44,12 +48,19 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   needsMatch: { place: "identify", isCounted: true },
   seriesReadWrongly: { place: "identify", isCounted: true },
   filmsWithoutSound: { place: "identify", isCounted: true },
+  // Its check and what to do, never its detail, which may hold a path (K15, D831 §5); leading to
+  // the check itself.
   finding: {
     place: "system",
     values: (_t, item) => ({
       check: item.finding?.check ?? "",
-      detail: item.finding?.detail ?? "",
+      action: item.finding?.action ?? "",
     }),
+    ending: (item) => (item.finding?.action === undefined ? "Unsaid" : ""),
+    to: (item) =>
+      item.finding === undefined
+        ? { screen: "system" }
+        : { screen: "system", check: systemCheckSlug(item.finding.check) },
   },
   workFailing: {
     place: "jobs",
@@ -155,13 +166,14 @@ export function attentionLine(
   }
   const kind = kindLines[item.kind];
   const values = { ...valuesOf(item, language), ...kind.values?.(t, item) };
-  const key = `attention.${item.kind}`;
+  const key = `attention.${item.kind}${kind.ending?.(item) ?? ""}`;
+  const to = kind.to === undefined ? placeOf(kind.place, item) : kind.to(item);
   const count = item.count ?? 0;
   if (kind.isCounted !== true) {
-    return { text: t(key, values), to: placeOf(kind.place, item) };
+    return { text: t(key, values), to };
   }
   const text = count === 1 ? t(`${key}One`, values) : t(key, { ...values, count });
-  return { text, to: placeOf(kind.place, item) };
+  return { text, to };
 }
 
 /** GiB in bytes, and a size in it to a tenth. */

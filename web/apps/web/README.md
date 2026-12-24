@@ -300,8 +300,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Needs attention lists what needs the admin by the page it is fixed on** (D538 §12;
   `src/needs-attention.tsx`, `src/attention-lines.ts`): GET /needs-attention's `pages`, one
   section to a page in the menu's order, named as the menu names it, with the way to it, then one
-  line to each item, a link to the exact place, a problem with the warning icon. A kind this app
-  does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
+  line to each item, a link to the exact place, a problem with the warning icon. A doctor's
+  finding says its check and what to do, never its detail, and leads to the check on System
+  (D831 §5). Titles to check names up to five titles of a kind, without the kind's count line;
+  above five, the count line alone (D831 §8). A kind this app does not know is skipped; with nothing, it says "Nothing needs your attention." The navigation's
   Attention counts from the pages where the server sends them, and each place in Admin's list is marked
   while its page has anything, the icon at its end and ", needs attention" in its name, no number
   (`src/listed-page.tsx`). `src/cast-start-sign.test.tsx`, `src/listed-page.test.tsx`.
@@ -1842,7 +1844,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
 - The screens: `browse.tsx` (films and series), `title.tsx`, `series.tsx`, `library-browse.tsx`
   (the Libraries page, D349, with `alphabet-rail.tsx`; a list's Sort and filter is
   `listing-tools.tsx`, D417), `identify.tsx` (needs a match), `libraries.tsx` (the admin's list of libraries and "Rescan everything", D361 §1, D357), `library-manage.tsx` (one library's page: its folders, scans, its "Rescan", retiring a folder and deleting the library, each confirmed by `confirm-button.tsx`, D361 §2), `create-library.tsx` (the page creating one; its form's fields and defaults are `library-draft.ts`'s), `welcome.tsx` (the first admin's first-time pages after being made, at /welcome and /welcome/discovery: libraries, then what a discovery gives, ending in a link home and one to Remote access, D528 §1; posters have no page, Orpheum ships its own TMDB key, D527 §1.3, §3), `library-offer.tsx` and `library-offer-kinds.ts` (the first of them offers a library for each folder of a media folder, its kind guessed from the folder's name), `file-browser.tsx` (the file browser's rows, path bar and states, D539 §1) with `file-browser-choose.tsx` (its Choose dialog, D539 §2) and `library-folders.tsx` (its Browse of a library's folders, D539 §3), `match-correction.tsx` (an admin's "Identified incorrectly" on a film's, an episode's or a series' page, and its dialog of Enter manually and Report this, D301 §2, D306 §3), `rescan-action.tsx` (an admin's Rescan in a video page's "…", D535 §3, §5), `more-actions.tsx` (a page's "…" of rarely used actions), `files.tsx` (what
-  the scanner saw), `settings.tsx` (keys, passwords and server settings), `jobs.tsx` (the job view), `system.tsx` (the System page: the server's facts, doctor's findings, and each machine's software, sandbox, hardware encoding, disks and recent prepares, D225), `network.tsx` (the Network page, `system-discovery.tsx`'s section on a page of its own, which System links to, D528 §1), `node-confinement.tsx` (a machine's FFmpeg sandbox, on the System page), `about.tsx`,
+  the scanner saw), `settings.tsx` (keys, passwords and server settings), `jobs.tsx` (the job view), `system.tsx` (the System page: the server's facts, doctor's findings, and each machine's software, sandbox, hardware encoding, disks and recent prepares, D225; what works is folded or left out, D831), `system-findings.tsx` (doctor's findings: a check not ok open and first, those that passed in one closed fold, `/system?check=` opening and focusing one), `network.tsx` (the Network page, `system-discovery.tsx`'s section on a page of its own, which System links to, D528 §1), `node-confinement.tsx` (a machine's FFmpeg sandbox, on the System page), `about.tsx`,
   `sign-in.tsx`, `play.tsx` (the player, with `play-opened.ts`, how it opens its playback,
   `player-tracks.tsx`, the track and sound choices every piece over or under the film reads,
   `player-commands.ts`, its answers to a remote, and
@@ -1866,7 +1868,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   dialogs that make an account or an invitation), `invitations-section.tsx` (the invitations and
   their dialog), `roles-section.tsx` (the roles' rows),
   `role-dialog.tsx` (the one dialog that makes a role and shows one, each change saved at once, D403), `system-reachability.tsx` and `system-work.tsx`
-  (the System page's reachability check and its queue's health), and `busy-group.tsx` (controls
+  (the System page's reachability check and its queue's health, only the kinds with work waiting or failed), and `busy-group.tsx` (controls
   held while a request is answered).
 - A remote's, a keyboard's and a controller's input (controller-input-2026-10-25.md §6.1):
   `input-buttons.ts` (which button and command a press is), `input-commands.ts` (keys and pads to

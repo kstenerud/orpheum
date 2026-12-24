@@ -55,6 +55,25 @@ describe("an outside tool's requests for scans (D619 §6)", () => {
   });
 });
 
+describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
+  it("says the check and what to do, never its detail, and leads to the check on System", () => {
+    const t = i18n.t.bind(i18n);
+    const finding = {
+      check: "Disk space on node attic",
+      verdict: "warn",
+      detail: "/srv/media/films is 97% full",
+      action: "free some space on the disk",
+    } as const;
+    const line = attentionLine(t, { kind: "finding", isProblem: true, finding }, "en");
+    expect(line?.text).toBe("Disk space on node attic: free some space on the disk");
+    expect(line?.text).not.toContain("/srv");
+    expect(line?.to).toEqual({ screen: "system", check: "disk-space-on-node-attic" });
+    const unsaid = { check: finding.check, verdict: finding.verdict, detail: finding.detail };
+    const bare = attentionLine(t, { kind: "finding", isProblem: true, finding: unsaid }, "en");
+    expect(bare?.text).toBe("Disk space on node attic");
+  });
+});
+
 describe("Trakt down for the whole server", () => {
   it("says Trakt refuses this server's app once, on System", () => {
     const t = i18n.t.bind(i18n);

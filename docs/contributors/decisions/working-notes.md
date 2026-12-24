@@ -26614,6 +26614,8 @@ writing per 1,000 scanned files).
 
 ## D432 — The expansion and relocation audits' answers: kinds named by list, open responses, profiles as users
 
+> **Amended by [D831](#d831--needs-attention-becomes-overview-one-flat-list-over-five-lines-at-a-glance-amending-d538-12-d278-d85-d509-4-d511-6-d583-7-d454-4-and-d450-1)** (2026-12-24): §5's titles are named only while there are at most five of a kind, the count line alone saying more, and how many more there are is never said after them.
+
 **Decided** (2026-11-05), by the owner, on the expansion audit
 ([expansion-audit-2026-11-05.md](../design/research/expansion-audit-2026-11-05.md)) and the relocation
 audit ([relocation-audit-2026-11-05.md](../design/research/relocation-audit-2026-11-05.md)), amending
@@ -43601,6 +43603,10 @@ recommendations").
    page, by a route for one machine (slice 6a), which shows all D450 §1 shows: what is missing, the
    risk, the safe fix, "Run without confinement…" and its confirmation, and who accepted it and
    when. The leave is never offered on Overview itself.
+8. **A title is said once** (K3): up to five titles of a kind (the series read wrongly, the films
+   without sound) are named, each leading to its page, with no count line; above five the kind's
+   count line alone says them, and no "And N more" line follows (the owner, 2026-12-24, the plan's
+   answer 1.1).
 
 **Amends:**
 
@@ -43613,6 +43619,8 @@ recommendations").
 - D583 §7 is amended: the failed files' notice is a line of the flat list.
 - D454 §4 is amended: there is no MPTCP line on any page.
 - D450 §1 is amended: the locked machine is shown on Overview and on its own page, not on System.
+- D432 §5 is amended: the titles `/needs-attention` lists are named only while there are at most
+  five of the kind, and how many more there are is never said after them (point 8).
 
 **Status:** decided.
 

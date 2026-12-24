@@ -316,7 +316,7 @@ it("reads what needs the admin once for the navigation's count and the page of i
   expect(heard.filter((each) => each.methodAndPath === "GET /needs-attention")).toHaveLength(1);
 });
 
-it("tells an admin of a series whose episodes were likely read wrongly, by name, leading to it (D306 §6)", async () => {
+it("tells an admin of a series whose episodes were likely read wrongly, by name, leading to it, and once (D306 §6, D831 §8)", async () => {
   const readWrongly = {
     ...nothingWrong,
     seriesReadWrongly: [{ seriesId: 606, name: "Greywolf", unplacedCount: 24 }],
@@ -326,14 +326,14 @@ it("tells an admin of a series whose episodes were likely read wrongly, by name,
   mounted = await mount(
     withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, readWrongly] })),
   );
-  expect(mounted.container.textContent).toContain(
+  expect(mounted.container.textContent).not.toContain(
     "1 series may have had its file names read wrongly.",
   );
   expect(mounted.container.querySelector('a[href="/series/606"]')?.textContent).toBe("Greywolf");
   expect(mounted.container.textContent).toContain(": 24 of its episodes have no number");
 });
 
-it("tells an admin of a film whose video has no sound, by name, leading to it (the owner, 2026-11-02)", async () => {
+it("tells an admin of a film whose video has no sound, by name, leading to it, and once (the owner, 2026-11-02; D831 §8)", async () => {
   const silent = {
     ...nothingWrong,
     filmsWithoutSound: [{ itemId: 880, name: "Mister 517" }],
@@ -343,7 +343,7 @@ it("tells an admin of a film whose video has no sound, by name, leading to it (t
   mounted = await mount(
     withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, silent] })),
   );
-  expect(mounted.container.textContent).toContain(
+  expect(mounted.container.textContent).not.toContain(
     "1 film has no sound track, so it plays in silence.",
   );
   expect(mounted.container.querySelector('a[href="/titles/880"]')?.textContent).toBe("Mister 517");
@@ -375,27 +375,29 @@ it("tells an admin of a library whose rescan gave up, leading to the library (th
   expect(mounted.container.textContent).not.toContain("Nothing needs your attention.");
 });
 
-it("says how many more there are than Needs attention lists by name (D432 §4)", async () => {
-  const many = {
+it("names up to five titles of a kind, and above five says only how many (D831 §8)", async () => {
+  const films = (count: number): readonly { itemId: number; name: string }[] =>
+    Array.from({ length: count }, (_, index) => ({ itemId: 880 + index, name: "Mister 517" }));
+  const withFilms = (count: number): object => ({
     ...nothingWrong,
-    seriesReadWrongly: [{ seriesId: 606, name: "Greywolf", unplacedCount: 24 }],
-    seriesReadWronglyCount: 3,
-    filmsWithoutSound: [{ itemId: 880, name: "Mister 517" }],
-    filmsWithoutSoundCount: 101,
-    pages: pagesOf({
-      titlesToCheck: [
-        { kind: "seriesReadWrongly", isProblem: true, count: 3 },
-        { kind: "filmsWithoutSound", isProblem: true, count: 101 },
-      ],
-    }),
-  };
+    filmsWithoutSound: films(count),
+    filmsWithoutSoundCount: count,
+    pages: pagesOf({ titlesToCheck: [{ kind: "filmsWithoutSound", isProblem: true, count }] }),
+  });
   mounted = await mount(
-    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, many] })),
+    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, withFilms(5)] })),
   );
+  expect(mounted.container.querySelectorAll('a[href^="/titles/"]')).toHaveLength(5);
+  expect(mounted.container.textContent).not.toContain("films have no sound track");
+  mounted.unmount();
+  mounted = await mount(
+    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, withFilms(6)] })),
+  );
+  expect(mounted.container.querySelectorAll('a[href^="/titles/"]')).toHaveLength(0);
   expect(mounted.container.textContent).toContain(
-    "And 2 more series whose file names may have been read wrongly.",
+    "6 films have no sound track, so they play in silence.",
   );
-  expect(mounted.container.textContent).toContain("And 100 more films with no sound track.");
+  expect(mounted.container.textContent).not.toContain("And ");
   mounted.unmount();
   // A server before the pages is counted from its counts.
   const countedOnly = { ...nothingWrong, filmsWithoutSoundCount: 1 };
