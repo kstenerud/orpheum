@@ -8,3 +8,10 @@ export type CastState = "starting" | "waitingForOK" | "running";
 
 /** The cast states this client knows, which a roster device's is read as one of, or as none. */
 export const castStates: readonly CastState[] = ["starting", "waitingForOK", "running"];
+
+/**
+ * How long a cast's castee may say nothing before the server ends its cast, its devices told
+ * receiverGone (D555 §3): the core's together.CastSilentAfter, which a test holds this to. A castee
+ * whose connection is lost this long has had its cast ended without hearing so (D823 §1).
+ */
+export const castSilentAfterMs = 20_000;

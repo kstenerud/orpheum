@@ -43301,7 +43301,11 @@ release."*
 2. **A stalled film, playing but its time not moving on, counts toward the idle close as a paused
    one does** (`pausedClosesAfterMs`, 20 minutes), timed from the stall.
 
-**Status:** not built.
+**Proven by:**
+- 1: web/apps/cast-receiver/src/device-lost.test.ts ("takes its film off once the loss has lasted as long as the core ends a cast after, and not before"); VQ549
+- 2: web/apps/cast-receiver/src/idle.test.ts ("closes 20 minutes after its playing film stalled, timed from the stall, as a paused one"); VQ549 step 3
+
+**Status:** decided; **built** (2026-12-24).
 
 ## D824 — A Cast request that fails sets the Cast context up afresh for the next press, and a failure taken as the picker closed is logged
 

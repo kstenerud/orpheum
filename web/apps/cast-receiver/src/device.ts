@@ -43,6 +43,7 @@ import { browserPlayableFormats } from "@orpheum/sdk-web";
 
 import { systemVolumeOf } from "./caf.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
+import { LostCastWatch } from "./lost-cast.ts";
 import { ReceiverPicturePanel } from "./picture-panel.ts";
 import type { Reached } from "./reach.ts";
 import { ReceiverSoundPanel, type SoundAudio } from "./sound-panel.ts";
@@ -214,6 +215,11 @@ export class CastDevice {
   private readonly upNext: UpNextCard;
   /** The next episode's decision, asked as its Up next shows, until it plays (warmUpNext). */
   private readonly nextWarm: NextWarmUp<PlaybackDecision>;
+  /** The wait after which a cast whose session's connection is lost is taken as ended (D823 §1). */
+  private readonly lostCast = new LostCastWatch(() => {
+    this.options.note("the cast's session was lost as long as the core ends a cast: taking it off");
+    this.endCast("left");
+  });
 
   constructor(private readonly options: CastDeviceOptions) {
     this.nextWarm = new NextWarmUp({
@@ -444,6 +450,7 @@ export class CastDevice {
   /** Connects to the session the cast is handed in, by its credential, as the cast's session. */
   private connect(handed: CastToReceive): CastSession {
     const { token, reached } = this.options;
+    this.lostCast.stop();
     this.credential = handed.membershipCredential;
     this.sessionId = handed.sessionId;
     const together = createTogetherConnection({
@@ -523,6 +530,7 @@ export class CastDevice {
       this.endCast("left");
       return;
     }
+    this.lostCast.heard(snapshot.status);
     this.putOn();
     const expectedMs = expectedGroupPositionMs(snapshot, performance.now());
     const group = groupToFollow(snapshot.group, this.handedFileId);
@@ -767,6 +775,7 @@ export class CastDevice {
     const together = this.together;
     this.together = undefined;
     together?.close();
+    this.lostCast.stop();
     this.credential = "";
     this.sessionId = undefined;
     this.handedFileId = 0;

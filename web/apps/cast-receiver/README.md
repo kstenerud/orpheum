@@ -23,7 +23,14 @@ answered is gone (D555 §12).
   only a device shows it: VQ58.
 - **Closes itself, by CAF's stop, after 20 minutes not playing, its film paused, ended or taken off
   at its end, or 5 with no film ever put on it** (the owner, 2026-11-17 and 2026-11-18), timed by its video from when it came to stand so; playing,
-  it stays. `src/idle.test.ts`, `src/main.test.ts`; only a device shows the whole: VQ359.
+  it stays, but a film stalled, playing with its time not moving on since the video's `waiting`,
+  counts as paused (D823 §2). `src/idle.test.ts`, `src/main.test.ts`; only a device shows the
+  whole: VQ359, VQ549.
+- **Takes its film off once its cast's session's connection has been lost as long as the core ends
+  a cast after** (`castSilentAfterMs`, the core's `CastSilentAfter`, D555 §3; D823 §1): the core has
+  ended the cast unheard, so the receiver ends it too and its idle screen shows; a connection back
+  within it changes nothing. `src/lost-cast.ts`, `src/device-lost.test.ts`, the SDK's
+  `src/cast-state.test.ts`; only a device shows the whole: VQ549.
 - **Shows Orpheum's wordmark and "Waiting for something to play" while nothing is on its video**
   (D821): as it starts with no film, and once one is taken off at its end; drifting slowly, so that
   nothing stands still on a TV. The wordmark is `@orpheum/sdk-web`'s, the web app's own.
