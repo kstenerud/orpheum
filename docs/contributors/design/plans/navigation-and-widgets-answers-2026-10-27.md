@@ -9251,11 +9251,20 @@ A beta tester's four reports, with the owner's word on each:
    nothing on it shows Orpheum's wordmark and that it waits for something to play"; VQ548.
 2. **The remote's ✕ stopped the film and disconnected the Chromecast.** Intended (D446), but the
    owner (2026-12-24): *"The confirmation dialog I want in this release. Anything that would cause a
-   cast to end should have a confirmation."* Being built, with its own decision and VQ547.
+   cast to end should have a confirmation."* **Built** (2026-12-24): D822, "feat(web): every press that
+   ends a running cast asks first, Stop casting? naming the screen", its confirm red ("fix(web): a
+   confirm that ends a cast confirms by a red button"). Owed: VQ547.
 3. **The bar at the foot changes height as a film is chosen**: the idle pill is `--size-bar-idle`
    (3rem) and a film's bar `--size-bar-desktop` (4rem), as the revamp drew them (tokens.css). A
    design choice, not a fault; the owner's to say whether the two should match.
 4. **The cast stopped and did not restart**: the remote said "On this device" and Play played in the
    browser, while Chrome still said it was casting and the TV held a still frame with its subtitle;
-   after Chrome's own Stop casting, Orpheum's cast button did nothing until a reload. Under diagnosis;
-   the tester's server log around the time is wanted.
+   after Chrome's own Stop casting, Orpheum's cast button did nothing until a reload. **Built**
+   (2026-12-24): D823 and D824, "fix(cast): a Chromecast that loses its cast's connection takes its
+   film off, and a stalled film counts toward its idle close", "fix(cast): a Chromecast times its
+   lost cast from the last it heard, and reads a stall by its film's clock" and "fix(web): a Cast
+   request that fails sets the Cast context up afresh for the next press, and is logged"; D826, "fix(core):
+   a guest receiver whose cast's connection closes cleanly ends its cast at once, stopped" (narrowed by
+   "fix(core): only a guest receiver's page shut down, going away, ends its cast at once") and "fix(cast-receiver):
+   a cast receiver pings every 5 s, so a dropped connection is noticed inside its cast's 20 s". Owed:
+   VQ549 and VQ550. Item 3 stays the owner's to say, not in this release.

@@ -6632,7 +6632,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
      then Volume down. Report whether the sound comes back a step quieter, Mute no longer drawn
      pressed, and whether Volume down and up go on working at each press, nothing sticking.
   (`web/apps/web/src/calibrate-display.tsx`, `web/apps/web/src/display-calibration.ts`;
-  step 8: `web/apps/web/src/receiver-film-sound.ts`, `web/apps/web/src/volume-step.ts`)
+  step 8: `web/apps/web/src/receiver-film-sound.ts`, `web/apps/web/src/volume-step.ts`) — step 8 is walked after
+  the release, not before it (the owner, 2026-12-24: "We can't test TCL before release, so it will
+  happen after").
 - [ ] **VQ544** — A computer's player fills the space above the bar, the picture and its controls
   together, with no frame and no band between it and the bar (D774 §9). The browser test lays out a
   film that never loads; only a real film in real browsers says how it looks. The owner, on staging,
