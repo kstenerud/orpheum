@@ -6695,7 +6695,22 @@ item, and the owner is given only the steps that table says the lead cannot do (
      while it asks.
   5. Press Stop casting here on its question: report whether the film goes back to the iPhone.
   (`web/apps/web/src/now-playing-close.tsx`, `web/apps/web/src/cast-dialog.tsx`,
-  `web/apps/web/src/stop-casting-here.tsx`)
+  `web/apps/web/src/stop-casting-here.tsx`) — the Fire TV leg walked 2026-12-24 by the lead, on
+  staging, from the test iPhone to the stick (both signed in as lead-tests), every step passing:
+  1. The bar's × asked "Stop casting? The film stops playing on Silk on Fire TV, and Silk on Fire TV
+     disconnects.", focus on Keep casting; Keep casting left the film playing on the stick.
+  2. × then Stop casting stopped it, and the stick went home (castEnded, stopped).
+  3. The cast sheet's Stop casting asked the same, and did the same.
+  4. The player's overlay: "Stop casting here?" asked with focus on Cancel; the overlay stayed shown
+     through 7 s of asking; Back and Cancel each closed it, focus back on its button, the cast still
+     running. The ready page, a cast with nothing playing: the same. Its first walk found the cast
+     ended by the core 20 s after its Use, the ready page never counted as heard; fixed by "fix(core):
+     a cast's ready page keeps its cast, the device it was sent to heard by whatever it says", after
+     which it held a minute and more.
+  5. Confirming ended the cast, takenBack: from the overlay the iPhone took the film back at the
+     stick's place, paused as it was there; from the ready page both went home.
+  Owed: the Chromecast leg, from the Pixel. Seen on the way: with nothing playing, the ready page's
+  question still says "The film stops playing here".
 - [x] **VQ548** — A Chromecast cast to with nothing playing shows Orpheum's wordmark and "Waiting
   for something to play", not black (D821; a beta tester, 2026-12-24). Verify: the owner, on staging,
   from a computer's Chrome to the Chromecast:
