@@ -9,7 +9,8 @@ import { TextField } from "./field.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { missingText, useFormFields, type FormFields } from "./form-fields.ts";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
-import { useServices, useToken } from "./services.ts";
+import { useServices } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { useMe } from "./signed-in-me.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useJoinRequests, useLinkState, type LinkState } from "./together-joining.ts";
@@ -332,7 +333,7 @@ type JoinAs =
 
 /** Who the person joining joins as (JoinAs), from who the shell read is signed in. */
 function useJoinAs(): JoinAs {
-  const isSignedIn = useToken() !== undefined;
+  const isSignedIn = useWhoIsHere() === "signedIn";
   // Signed out, no one is asked about; signed in, the shell has read who (D478).
   const { me } = useMe(isSignedIn);
   if (!isSignedIn || me.state === "failed") {

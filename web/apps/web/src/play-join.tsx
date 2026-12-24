@@ -8,7 +8,8 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { LinkGuestContext, type LinkGuest } from "./play-guest.ts";
 import { useHeldLinkGuest } from "./play-join-guest.ts";
 import { Play } from "./play.tsx";
-import { useRoute, useServices, useToken } from "./services.ts";
+import { useRoute, useServices } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { JoinForm } from "./together-join.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -45,13 +46,12 @@ export function GuestsWayIn(props: {
   readonly bar?: ReactNode;
 }): JSX.Element {
   const { navigation } = useServices();
-  const token = useToken();
   const [secret, setSecret] = useState(() => secretFromHash(navigation.fragment()));
   const kept = useMembership(browserStorage, "viewer");
   // The membership this browser keeps, unless a link other than the one it joined by was opened:
   // the same link opened again comes back as the same member (D267 §1).
   const membership = secret === undefined || kept?.link === secret ? kept : undefined;
-  const isSignedIn = token !== undefined;
+  const isSignedIn = useWhoIsHere() === "signedIn";
   const { endReason, endWords, ended, over } = useSessionEnd(isSignedIn, secret);
   // Made before the Join, so its tap, and any tap after, lets the film and the voices play with
   // sound: one tap gives a guest both, whichever starts first (the owner, 2026-10-13).

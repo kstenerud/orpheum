@@ -78,7 +78,7 @@ import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts
 import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import { GuestHeld } from "./together-guest-held.tsx";
-import { forgetMembership, type Membership } from "./together-storage.ts";
+import { forgetMembership } from "./together-storage.ts";
 import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
@@ -96,6 +96,7 @@ import { useSignOut } from "./sign-out.ts";
 import { forgetTheSession } from "./session-forgetting.ts";
 import { rememberAnswer, type Resource } from "./use-resource.ts";
 import { IsAdminContext } from "./is-admin.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 
 /**
  * The client: sign-in until there is a session, then the shell and the route's screen, every one
@@ -116,11 +117,10 @@ export function App(): JSX.Element {
 
 /** The screen route names, signed in or not. */
 function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.Element {
-  const token = useToken();
-  useTheSessionForgottenAsItChanges(token);
-  const isLeavingForTheDiscovery = useIsLeavingForTheDiscovery(token);
-  usePreloadsSignIn(token === undefined);
-  const viewing = useMembership(browserStorage, "viewer");
+  useTheSessionForgottenAsItChanges(useToken());
+  const whoIsHere = useWhoIsHere();
+  const isLeavingForTheDiscovery = useIsLeavingForTheDiscovery(whoIsHere === "signedIn");
+  usePreloadsSignIn(whoIsHere !== "signedIn");
   if (props.route.screen === "register") {
     return (
       <LaterScreen resetKey={props.route.screen}>
@@ -128,7 +128,7 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       </LaterScreen>
     );
   }
-  if (isLinkGuestsPage(props.route, token, viewing)) {
+  if (whoIsHere === "linkGuest") {
     // A guest by link alone sees none of the app (D246 §3): a page of its own, no debug tools, around
     // their Play page too (D740's slice 8), kept as they go between the two. A signed-in guest's is a
     // screen in the shell (D372 §9; Screen).
@@ -146,7 +146,7 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       </LaterScreen>
     );
   }
-  if (props.route.screen === "privacy" && token === undefined) {
+  if (props.route.screen === "privacy" && whoIsHere === "signedOut") {
     // Readable by anyone, a reviewer with no server among them (trakt.md): a page of its own.
     return (
       <LaterScreen resetKey={props.route.screen}>
@@ -154,7 +154,7 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
       </LaterScreen>
     );
   }
-  if (token !== undefined) {
+  if (whoIsHere === "signedIn") {
     return <SignedIn />;
   }
   return isLeavingForTheDiscovery ? (
@@ -182,22 +182,6 @@ function LinkGuestsBar(): JSX.Element | null {
 }
 
 /**
- * Whether the route is a guest by link's, signed in to nothing (GuestsWayIn): their page
- * (/together), or, kept a membership by this browser, any page, held to the Play page of the group's
- * film while in the session (D740's slice 8; GuestHeld, P16, D787 §7).
- */
-function isLinkGuestsPage(
-  route: Route,
-  token: string | undefined,
-  viewing: Membership | undefined,
-): boolean {
-  if (token !== undefined) {
-    return false;
-  }
-  return route.screen === "together" || viewing !== undefined;
-}
-
-/**
  * Has the tab forget everything it holds of the session as it changes, signed out or signed in anew,
  * in the one place that does (session-forgetting.ts), so no one's page draws what an earlier session
  * read: drawn in the same render, before any page under it reads what it remembers. A sign-in ended
@@ -222,13 +206,13 @@ function useTheSessionForgottenAsItChanges(token: string | undefined): void {
  * (the owner's Fire TV, 2026-10-29: "That would be confusing for a user"). A page that opened signed
  * out shows the server's sign-in as before, the loader going nowhere.
  */
-function useIsLeavingForTheDiscovery(token: string | undefined): boolean {
+function useIsLeavingForTheDiscovery(isSignedIn: boolean): boolean {
   const { realm, willLeaveWhenSignedOut } = useServices();
-  const [wasSignedIn, setWasSignedIn] = useState(token !== undefined);
-  if (token !== undefined && !wasSignedIn) {
+  const [wasSignedIn, setWasSignedIn] = useState(isSignedIn);
+  if (isSignedIn && !wasSignedIn) {
     setWasSignedIn(true);
   }
-  return (willLeaveWhenSignedOut ?? realm !== undefined) && wasSignedIn && token === undefined;
+  return (willLeaveWhenSignedOut ?? realm !== undefined) && wasSignedIn && !isSignedIn;
 }
 
 /** What a page signed out shows while the loader takes it to the discovery's sign-in. */

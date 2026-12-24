@@ -12,7 +12,8 @@ import { Link } from "./link.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { ProblemCode } from "@orpheum/sdk/problem";
-import { useServices, useToken } from "./services.ts";
+import { useServices } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { useGoesHomeInTheLinksPlace, useLinkKind, useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";
@@ -49,7 +50,7 @@ export function Register(): JSX.Element {
 function RegisterLink(props: { readonly secret: string }): JSX.Element {
   const { t } = useTranslation();
   const link = useLinkKind(props.secret);
-  const isSignedIn = useToken() !== undefined;
+  const isSignedIn = useWhoIsHere() === "signedIn";
   if (link.state === "loading") {
     return <CredentialsNotice heading={t("common.loading")}>{null}</CredentialsNotice>;
   }

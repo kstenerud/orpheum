@@ -14,7 +14,8 @@ import { isOnTelevision } from "./input-mode.ts";
 import type { CastFilm } from "./cast.ts";
 import { resumes, startAtOrResume } from "./router.ts";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
-import { useRoute, useServices, useToken } from "./services.ts";
+import { useRoute, useServices } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./cast-ending.ts";
 import { useLive } from "./page-live.ts";
@@ -31,13 +32,13 @@ export function PlayingOn(props: {
 }): JSX.Element {
   const linkGuests = use(LinkGuestsCastContext);
   const route = useRoute();
-  const token = useToken();
+  const isSignedIn = useWhoIsHere() === "signedIn";
   if (linkGuests !== undefined) {
     return <LinkGuestsPlayingOn {...linkGuests} onClose={props.onClose} />;
   }
   // Signed in to nothing and in no session, as a guest by link whose session ended with the sheet
   // open: this device alone, a person's screens needing a sign-in (D515 §2).
-  return token === undefined ? (
+  return !isSignedIn ? (
     <ThisDevice isPlayingHere={route.screen === "play"} onPick={props.onClose} />
   ) : (
     <PersonsPlayingOn {...props} />

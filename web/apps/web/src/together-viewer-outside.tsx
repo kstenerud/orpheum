@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { tabStorage } from "./browser-storage.ts";
 import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
 import { problemText } from "./problem.ts";
-import { useToken } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { SessionEndedDialog } from "./together-ended-code.tsx";
 import type { EndedSession } from "./together-ended-session.ts";
 import { NoLink } from "./together-join.tsx";
@@ -61,12 +61,11 @@ export function SessionOver(props: {
   readonly onAgain: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const token = useToken();
   const deadEnd = useDeadEnd();
   const [isEndedShown, setIsEndedShown] = useState(true);
   const told = props.words ?? t(`together.over.${overReason(props.reason)}`);
   const isSentAway = props.reason === "uploadFull";
-  const isLinkGuest = token === undefined;
+  const isLinkGuest = useWhoIsHere() === "linkGuest";
   const isDialogShown = isEndedShown && !isSentAway && (isLinkGuest || props.ended !== undefined);
   // A guest by link's one way on: closed by Escape, Back or a press outside, the pop-up goes on as
   // its OK does, since the page under it has nowhere to go (D778 §4).

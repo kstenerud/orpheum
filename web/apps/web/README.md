@@ -13,6 +13,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   tab's answer showing meanwhile, and an unchanged answer draws nothing again (`useResource`). A
   series' page is not kept (D367 §9), nor any account, Watch Together, cast or administrator's
   page. `kept-page.test.tsx`, `kept-page.browser.test.tsx`.
+- **Who is here is decided in one place** (`src/who-is-here.ts`, D246 §3): someone signed in, a
+  guest by link, or no one, one value from the session's token, the route and the membership this
+  browser keeps (`whoIsHereOf`, `useWhoIsHere`). The app routes by it and every component asking
+  reads it; a check written by hand, whether there is a token or a guest by link to play for, fails,
+  but in the files listed beside it, each with why it needs the token itself or runs outside React.
+  `who-is-here.test.ts`.
 - **No picture-in-picture in any browser, until it is redesigned** (D773 §1): every video a film
   plays in carries `disablePictureInPicture` (`src/film-stage-video.ts`, `src/film-player.tsx`,
   `src/bare-player.tsx`); the player's ← leaves the player, the film stopped and its place kept;

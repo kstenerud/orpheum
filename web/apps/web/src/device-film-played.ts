@@ -10,7 +10,7 @@ import { useEffect } from "react";
 
 import { putDeviceFilm, readDeviceFilm } from "./device-film.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
-import { useLinkGuest } from "./play-guest.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { useServices } from "./services.ts";
 import { handAnswer } from "./use-resource.ts";
 
@@ -24,7 +24,7 @@ export function useDeviceFilmPlayed(
   isPlayedHere: boolean,
 ): void {
   const { api } = useServices();
-  const isALinkGuest = useLinkGuest() !== undefined;
+  const isALinkGuest = useWhoIsHere() === "linkGuest";
   const isPut = isPlayedHere && !isALinkGuest;
   useEffect(() => {
     if (!isPut || itemId === undefined) {

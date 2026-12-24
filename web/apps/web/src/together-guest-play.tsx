@@ -3,7 +3,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-import { useLinkGuest } from "./play-guest.ts";
 import { useMembership } from "./together-membership.ts";
 import { useToTheGuestsPage } from "./together-viewer-address.ts";
 import { GroupFilmPage } from "./play-group.tsx";
@@ -11,6 +10,7 @@ import { useHeldGuestSession } from "./together-voice-hold.ts";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { AsksWhatPlays } from "./together-what-plays.tsx";
 import { useStartMounted } from "./start-marks.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 
 /**
  * Whose a Play page's film is (D384 §2, D372 §9): for a signed-in guest in a Watch Together session
@@ -31,7 +31,7 @@ export function WhoseFilm(props: { readonly fileId: number; readonly own: ReactN
   useStartMounted(); // the Play page mounted, for its start's report
   const isHosting = useMembership(tabStorage, "host") !== undefined;
   const viewing = useMembership(browserStorage, "viewer");
-  const isByLink = useLinkGuest() !== undefined;
+  const isByLink = useWhoIsHere() === "linkGuest";
   const { fileId } = props;
   const held = groupPlaysOf(useHeldGuestSession(viewing)?.snapshot);
   const [whose, setWhose] = useState<Whose | undefined>(() =>

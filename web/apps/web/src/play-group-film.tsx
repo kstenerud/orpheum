@@ -35,7 +35,7 @@ import { ownTrackPlaying } from "./ladder-sound.ts";
 import { Loaded } from "./loaded.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import { PlayerMenusGiven } from "./player-menus-given.tsx";
-import { useToken } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { IsGuestContext } from "./play-guest.ts";
 import { useFilmInTheBar } from "./play-way-back.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
@@ -406,7 +406,7 @@ function GuestsMenus(props: {
   readonly children: ReactNode;
 }): JSX.Element {
   const { fileId, decision, headers, askAgain } = useGuestFilm();
-  const isSignedIn = useToken() !== undefined;
+  const isSignedIn = useWhoIsHere() === "signedIn";
   const ways = useMemo(
     () => ({
       fileId,

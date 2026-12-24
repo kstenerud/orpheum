@@ -7,7 +7,8 @@ import { useMemo } from "react";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { dataOrThrow } from "./problem.ts";
 import { putMyPreferences } from "./my-preferences.ts";
-import { useServices, useToken } from "./services.ts";
+import { useServices } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { type SoundRangeMode, soundRangeModes } from "./own-sound-keeping.ts";
 
 /**
@@ -191,7 +192,7 @@ export interface GuestSoundOf {
  */
 export function useGuestSound(): GuestSoundKeeper {
   const { api } = useServices();
-  const isSignedIn = useToken() !== undefined;
+  const isSignedIn = useWhoIsHere() === "signedIn";
   return useMemo(
     () => (isSignedIn ? preferencesKeptSound(api) : browserKeptSound()),
     [api, isSignedIn],

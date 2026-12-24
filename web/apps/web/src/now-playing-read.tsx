@@ -21,6 +21,7 @@ import { useLive } from "./page-live.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { useRemoteSource } from "./remote-source.ts";
 import { useToken } from "./services.ts";
+import { useWhoIsHere } from "./who-is-here.ts";
 import { useOverWhenEnded } from "./together-group-plays.ts";
 import { useSessionEnd } from "./together-session-end.ts";
 import {
@@ -223,6 +224,7 @@ export function useHostPlaying(membership: Membership): Playing {
 export function useGuestPlaying(membership: Membership): Playing {
   const { t } = useTranslation();
   const token = useToken();
+  const isSignedIn = useWhoIsHere() === "signedIn";
   const { snapshot, connection } = useTogether({
     credential: membership.credential,
     sessionToken: token,
@@ -231,7 +233,7 @@ export function useGuestPlaying(membership: Membership): Playing {
   const { over } = useSessionEnd(true, undefined);
   // A guest by link alone's own page says why it ended (GuestsWayIn): the bar beside it ending it too
   // forgot the membership first, and their Play page, a guest's no more, asked for the sign-in.
-  useOverWhenEnded(token === undefined ? undefined : snapshot, over.end, "gone");
+  useOverWhenEnded(isSignedIn ? snapshot : undefined, over.end, "gone");
   const session = useSessionState(membership.credential);
   const film = useSessionFilm(session);
   const source = useRemoteSource({ snapshot, connection, durationMs: film.durationMs });
