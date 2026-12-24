@@ -275,7 +275,12 @@
 //     by TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute. A cast whose castee has said nothing
 //     for CastSilentAfter, from its first word or its taking the cast on, ends by its own deadline,
 //     receiverGone, the hub's end alone, no sender's (D555 §3), enforced by
-//     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; a receiver the core refused for its version
+//     TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds; a guest receiver's connection shut with a
+//     close frame, its page shut down, ends the cast it plays at once, stopped, on the same end path,
+//     where one lost waits out the silence and a signed-in receiver's page keeps its cast (Detach's
+//     GoneShut, D826 §1), enforced by TestGuestReceiver_ItsConnectionShutCleanlyEndsItsCastAtOnceStopped,
+//     TestGuestReceiver_ItsConnectionLostKeepsItsCast and
+//     TestCast_ASignedInReceiversConnectionShutCleanlyKeepsItsCast; a receiver the core refused for its version
 //     ends its cast itself at once, CastReceiverRefusedForVersion, on the same end path (D675 §9),
 //     as does one taking another sender's cast in its place, CastReceiverTakenByAnother (D804),
 //     and one casting the film onward, CastReceiverCastOnward (D809 §1),

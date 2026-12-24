@@ -144,8 +144,13 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	ended := server.readInto(ctx, connection, dependencies.Together, attachment, send,
 		time.Duration(server.togetherSilence.Load()))
 	gone := together.GoneClosed
-	if errors.Is(ended, errSilent) {
+	switch {
+	case errors.Is(ended, errSilent):
 		gone = together.GoneSilent
+	case isGuestReceiver && websocket.CloseStatus(ended) != -1:
+		// Its page shut down and said so, as Chrome's own Stop leaves it: its cast ends now, where a
+		// connection lost with no close frame waits out the hub's CastSilentAfter (D826 §1).
+		gone = together.GoneShut
 	}
 	dependencies.Together.Detach(ctx, attachment, gone) // nothing is sent to it after this
 	server.logger.InfoContext(ctx, "watch together: a device disconnected",

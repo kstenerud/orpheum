@@ -210,6 +210,26 @@ func (hub *Hub) EndSilentCasts(ctx context.Context) []EndedCast {
 	return ended
 }
 
+// endShutCast ends, stopped, the cast gone played, its guest receiver's connection shut cleanly
+// (GoneShut): its page shut down, as Chrome's own Stop leaves it, and nothing is waited for (D826 §1).
+// A device that played no cast, or a cast another of the session's devices still plays, or one that
+// has left the session gone was in (a receiver moved on), is left as it is. The caller holds the
+// mutex.
+func (hub *Hub) endShutCast(where *session, left *member, gone *device) {
+	cast := gone.cast
+	if cast == nil || !gone.role.plays() || hub.casts[cast.id] != cast || cast.sessionID != where.id {
+		return
+	}
+	for _, other := range left.devices {
+		if other.cast == cast && other.role.plays() {
+			return
+		}
+	}
+	hub.logger.Info("watch together: a cast's guest receiver shut its connection, so the cast ended",
+		slogx.EventKey, "castShut", "castId", cast.id, sessionIDAttribute, where.id)
+	hub.endCast(cast, CastStopped)
+}
+
 // EndGuestCasts ends each guest's cast by link (GuestCastPart) whose castee has not said hello
 // within unansweredAfter of the cast's start, as unanswered (D358 §4), or whose session has played
 // nothing for idleAfter, as idle (D469 §3): each by the one end a cast has, its devices told why and

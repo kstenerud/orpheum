@@ -698,7 +698,8 @@ func (hub *Hub) Attach(
 
 // Detach removes a device whose connection ended, because it closed or went silent. The group never
 // stops for it (D371 §2): its member stays, and it catches up once it is back, its run ended (D377 §2).
-// The leader leaving hands the lead on at once (leaderGone, D372 §5).
+// The leader leaving hands the lead on at once (leaderGone, D372 §5). A guest receiver's connection
+// shut cleanly ends the cast it played at once (GoneShut, endShutCast, D826 §1).
 func (hub *Hub) Detach(ctx context.Context, attachment Attachment, because GoneBecause) {
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
@@ -721,6 +722,9 @@ func (hub *Hub) Detach(ctx context.Context, attachment Attachment, because GoneB
 		detached.leaderGone(hub.clock.Now(), left.isHost, because)
 	}
 	detached.sendRoster()
+	if because == GoneShut {
+		hub.endShutCast(detached, left, gone)
+	}
 }
 
 // memberByCredential is the session and member a membership credential names, or nils.

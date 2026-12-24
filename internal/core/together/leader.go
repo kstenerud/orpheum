@@ -57,6 +57,10 @@ const (
 	GoneClosed GoneBecause = "closed"
 	// GoneSilent: its connection silent past the server's limit, and dropped for it.
 	GoneSilent GoneBecause = "silent"
+	// GoneShut: a guest receiver's connection shut by a close frame, as its page shuts down when the
+	// person stops the cast from Chrome's own Cast menu; the cast it plays ends at once, stopped,
+	// where a connection only lost waits out CastSilentAfter (D826 §1).
+	GoneShut GoneBecause = "shut"
 	// Its page hidden by its browser, its film paused: a locked phone (D372 §5).
 	goneHidden GoneBecause = "hidden"
 	// Its member out of the session: removed by the host, left, or their place taken.

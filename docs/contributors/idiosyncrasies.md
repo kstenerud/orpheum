@@ -2301,7 +2301,14 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   sender's (a cast that failed after joining, a session no cast's), and for a cast stopped in the
   moment its receiver's connection was down (D686 §4); and, after a takeover, the entry of a cast
   stopped from the page however it stops, which one press of Chrome's "Stop casting" clears. The
-  owner, 2026-12-14: it is left as it is, and reported to Chromium.
+  owner, 2026-12-14: it is left as it is, and reported to Chromium. That press now ends the cast
+  at once too (D826 §1): it shuts the receiver application down, whose page closes its together
+  connection with a close frame (Going Away, 1001), and the core ends a guest receiver's cast
+  `stopped` when that connection closes so, which takes the page home with the film paused here,
+  where before it waited out the 20 s of silence (`CastSilentAfter`) saying "Connecting" all that
+  while; a connection lost without a close frame still waits them out
+  (`internal/core/api/together_socket.go`'s `GoneShut`, the hub's `endShutCast`; their test
+  `guest_receiver_shut_test.go`).
 - **Evidence:** the owner's report on staging, 2026-12-09 (the plan
   `navigation-and-widgets-answers-2026-10-27.md`, "a second person's cast to a Chromecast already
   casting never starts", item 5); VQ482's rounds 2 and 3 (2026-12-12), with Chrome's
