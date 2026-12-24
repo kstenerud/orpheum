@@ -10,6 +10,7 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { GridList } from "./grid-list.tsx";
 import type { FormWords } from "./problem.ts";
 import { isWithoutLibrary, roleLabel, type Role } from "./roles.ts";
+import { Section } from "./section.tsx";
 import { WarningSign } from "./warning-sign.tsx";
 
 /** How many people hold a role, "1 person" for one (the catalogue has no plural forms: en.ts). */
@@ -33,13 +34,23 @@ export function roleWords(t: TFunction): FormWords {
 export function RolesSection(props: {
   readonly roles: readonly Role[];
   readonly onOpen: (role: Role) => void;
+  /** Opens the dialog that makes a role: the section's one action. */
+  readonly onCreate: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   return (
-    <section className="roles" aria-labelledby="roles-heading">
-      <h2 id="roles-heading">{t("roles.heading")}</h2>
+    <Section
+      id="people-roles"
+      heading={t("roles.heading")}
+      actions={
+        <button type="button" onClick={props.onCreate}>
+          {t("people.createRole")}
+        </button>
+      }
+    >
       <p>{t("roles.explain")}</p>
       <GridList
+        isStacked
         rows={props.roles}
         rowKey={(role) => String(role.id)}
         columns={[
@@ -57,14 +68,17 @@ export function RolesSection(props: {
         )}
         aside={(role) =>
           isWithoutLibrary(role) ? (
-            <WarningSign
-              summary={t("warning.roleWithoutLibrary")}
-              forAdmin={t("roles.noLibrary")}
-            />
+            <>
+              {t("roles.reachesNoLibrary")}{" "}
+              <WarningSign
+                summary={t("warning.roleWithoutLibrary")}
+                forAdmin={t("roles.noLibrary")}
+              />
+            </>
           ) : null
         }
       />
-    </section>
+    </Section>
   );
 }
 

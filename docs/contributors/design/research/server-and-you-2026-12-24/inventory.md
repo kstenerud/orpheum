@@ -85,9 +85,9 @@ the API keeps it. Paths are under `web/apps/web/src/`.
 | --- | --- | --- |
 | Create a library, Rescan everything, rescan progress | Libraries | 5 |
 | A card a library: path, counts by filing, how it is watched | A row: name, count, how it is watched. Path and counts on the library's page | 5 |
-| Three buttons over the page | K30 | 7 |
-| Accounts, invitations, roles and their dialogs | As now (D399, D403) | 7 |
-| A person's page: name, note, role, reset link with Cancel and Renew, own link, add a device, devices, Remove | As now | 7 |
+| Three buttons over the page | K30 | 7, done |
+| Accounts, invitations, roles and their dialogs | As now (D399, D403) | 7, done |
+| A person's page: name, note, role, reset link with Cancel and Renew, own link, add a device, devices, Remove | As now | 7, done |
 
 ## You
 

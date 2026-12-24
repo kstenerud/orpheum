@@ -123,7 +123,7 @@ it("warns when the role chosen for someone new, or ticked for nobody, reaches no
     "GET /invitations": [200, { invitations: [] }],
   } as const;
   mounted = await mount(withServices(<Users />, servedBy(answers)));
-  await click(buttonWithText(mounted.container, "Invite Someone"));
+  await click(buttonWithText(mounted.container, "Invite someone"));
   const invitation = buttonWithText(mounted.container, "Make their link")?.closest("form");
   expect(invitation?.textContent).toContain(noLibraryChosen);
   await chooseIn(invitation ?? document.body, "Role", "family");

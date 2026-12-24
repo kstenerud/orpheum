@@ -2,13 +2,6 @@
 
 /* The People page's lists (invitations, accounts, roles) are grid lists (grid-list.tsx). */
 
-.people__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-block-end: var(--space-4);
-}
-
 .people__details {
   display: grid;
   grid-template-columns: max-content 1fr;

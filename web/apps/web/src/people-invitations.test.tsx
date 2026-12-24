@@ -115,9 +115,7 @@ it("lists the waiting invitations by note, role and date, with nothing to send a
     ),
   );
   const page = mounted.container;
-  const rows = [
-    ...(page.querySelector("#people-invitations")?.parentElement?.querySelectorAll("li") ?? []),
-  ];
+  const rows = [...(page.querySelector("#people-invitations")?.querySelectorAll("li") ?? [])];
   expect(rows).toHaveLength(1);
   expect(rows[0]?.textContent).toContain("my cousin");
   expect(rows[0]?.textContent).toContain("Can watch");
@@ -152,7 +150,7 @@ it("draws the invitations after the accounts, their Loading there while they are
   );
   let page = mounted.container;
   await settleUntil(() => page.textContent.includes("Gran"));
-  const accounts = page.querySelector("#people-accounts")?.parentElement;
+  const accounts = page.querySelector("#people-accounts");
   const loading = [...page.querySelectorAll(".status-line--loading")];
   expect(loading.length).toBeGreaterThan(0);
   expect(loading.every((line) => after(accounts, line))).toBe(true);
@@ -192,5 +190,5 @@ it("shows no invitations section once the server lists none, a used one's accoun
   );
   const page = mounted.container;
   expect(page.querySelector("#people-invitations")).toBeNull();
-  expect(page.querySelector("#people-accounts")?.parentElement?.textContent).toContain("Gran");
+  expect(page.querySelector("#people-accounts")?.textContent).toContain("Gran");
 });

@@ -138,6 +138,18 @@ button[type="submit"] {
   background: var(--color-accent-hover);
 }
 
+/* The page's one main action, set apart from its other buttons (ui.md, rule 9; D833): a submit's
+   look, on a button that is not a form's. */
+button.main {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:where(:root:not([data-input="touch"])) button.main:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;

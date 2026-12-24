@@ -54,7 +54,8 @@ function gridTemplate(texts: readonly GridText[], hasAside: boolean): string {
  * aside draws what sits beside a row's target and is not part of it (a role's warning), in a column
  * of its own. isAcross flows the rows several to a line, each as wide as the others, for a list of
  * short entries (a title's cast); there a "fit" column's cells must be one size, as each row lays
- * out its own columns. isArrival marks the list as its page's arrival; isFocusContainer as a place
+ * out its own columns. isStacked puts each row's cells one under another where the list's container
+ * (a Section) is narrower than 36rem, none hidden. isArrival marks the list as its page's arrival; isFocusContainer as a place
  * the focus engine walks within first.
  */
 export function GridList<Row>(props: {
@@ -64,6 +65,7 @@ export function GridList<Row>(props: {
   readonly target: (row: Row, drawn: GridTargetDrawn) => JSX.Element;
   readonly aside?: (row: Row) => ReactNode;
   readonly isAcross?: boolean;
+  readonly isStacked?: boolean;
   readonly isArrival?: boolean;
   readonly isFocusContainer?: boolean;
 }): JSX.Element {
@@ -73,6 +75,7 @@ export function GridList<Row>(props: {
       texts={columns.map((column) => column.text)}
       hasAside={aside !== undefined}
       isAcross={props.isAcross}
+      isStacked={props.isStacked}
       isArrival={props.isArrival}
       isFocusContainer={props.isFocusContainer}
     >
@@ -104,6 +107,7 @@ export function GridFrame(props: {
   readonly texts: readonly GridText[];
   readonly hasAside?: boolean | undefined;
   readonly isAcross?: boolean | undefined;
+  readonly isStacked?: boolean | undefined;
   readonly isArrival?: boolean | undefined;
   readonly isFocusContainer?: boolean | undefined;
   readonly children: ReactNode;
@@ -116,6 +120,7 @@ export function GridFrame(props: {
   const className = [
     "grid-list",
     props.isAcross === true ? "grid-list--across" : "",
+    props.isStacked === true ? "grid-list--stacked" : "",
     hasAside ? "grid-list--aside" : "",
   ]
     .filter((name) => name !== "")

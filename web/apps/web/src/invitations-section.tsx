@@ -16,6 +16,7 @@ import { ModalDialog } from "./modal-dialog.tsx";
 import { usePeopleChanges } from "./people-changes.ts";
 import { personWords } from "./person-words.ts";
 import { fieldProblemText } from "./problem.ts";
+import { Section } from "./section.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { roleLabel } from "./roles.ts";
 import { useServices } from "./services.ts";
@@ -38,9 +39,9 @@ export function InvitationsSection(props: {
     return null;
   }
   return (
-    <section aria-labelledby="people-invitations">
-      <h2 id="people-invitations">{t("people.invitations")}</h2>
+    <Section id="people-invitations" heading={t("people.invitations")}>
       <GridList
+        isStacked
         rows={props.invitations}
         rowKey={(invitation) => String(invitation.id)}
         columns={[
@@ -63,7 +64,7 @@ export function InvitationsSection(props: {
           />
         )}
       />
-    </section>
+    </Section>
   );
 }
 

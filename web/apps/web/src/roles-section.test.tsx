@@ -140,7 +140,7 @@ const rowNames: Record<number, string> = { 1: "Administrator", 2: "Can watch", 3
 /** Opens the dialog of the role with id roleId by clicking its row in Roles. */
 async function openRole(page: Mounted, roleId: number): Promise<void> {
   const row = [
-    ...page.container.querySelectorAll("#roles-heading + p + ul button.grid-list__target"),
+    ...page.container.querySelectorAll("#people-roles ul button.grid-list__target"),
   ].find((each) => each.textContent.startsWith(rowNames[roleId] ?? ""));
   await click(row ?? null);
 }
@@ -150,17 +150,42 @@ function changesTo(heard: Heard[], methodAndPath: string): unknown[] {
   return heard.filter((each) => each.methodAndPath === methodAndPath).map((each) => each.body);
 }
 
-it("offers Create Role, Create Account and Invite Someone side by side above the sections (D399)", async () => {
+/** The buttons in the heading of the section with the given id, by their words. */
+function buttonsOf(page: Mounted, sectionId: string): string[] {
+  const actions = page.container.querySelector(`#${sectionId} .section__header .section__actions`);
+  return [...(actions?.querySelectorAll("button") ?? [])].map((each) => each.textContent);
+}
+
+it("puts each section's buttons in its heading: Invite someone then Create account in Accounts, Create role in Roles (D833)", async () => {
   mounted = await mountPeople([]);
-  const actions = mounted.container.querySelector(".people__actions");
-  expect([...(actions?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual([
-    "Create Role",
-    "Create Account",
-    "Invite Someone",
-  ]);
+  expect(buttonsOf(mounted, "people-accounts")).toEqual(["Invite someone", "Create account"]);
+  expect(buttonsOf(mounted, "people-roles")).toEqual(["Create role"]);
+  expect(mounted.container.querySelector(".people__actions")).toBeNull();
   expect(mounted.container.querySelector("dialog")).toBeNull();
   const sections = [...mounted.container.querySelectorAll("h2")].map((each) => each.textContent);
   expect(sections).toEqual(["Accounts", "Roles"]);
+});
+
+it("makes Invite someone the page's main button and no other (D833, ui.md rule 9)", async () => {
+  mounted = await mountPeople([]);
+  const main = [...mounted.container.querySelectorAll("button.main")].map(
+    (each) => each.textContent,
+  );
+  expect(main).toEqual(["Invite someone"]);
+});
+
+it("heads the page People, its address still /users (D833)", async () => {
+  mounted = await mountPeople([]);
+  expect(mounted.container.querySelector("h1")?.textContent).toBe("People");
+});
+
+it("says on a role's row, without a press, that it reaches no library (D833, answer 7.3)", async () => {
+  mounted = await mountPeople([]);
+  const rows = [...mounted.container.querySelectorAll("#people-roles li")];
+  const said = rows
+    .filter((row) => row.textContent.includes("Reaches no library"))
+    .map((row) => row.textContent.replace("Reaches no library", "").trim().slice(0, 7));
+  expect(said).toEqual(["friends"]);
 });
 
 it("lists accounts by name, note and role leading to their pages, and roles by name and holders opening a dialog (D399, D403)", async () => {
@@ -180,7 +205,7 @@ it("lists accounts by name, note and role leading to their pages, and roles by n
 
 it("opens the same dialog to make a role and to look at one, which has no Add button (D403)", async () => {
   mounted = await mountPeople([]);
-  await click(buttonWithText(mounted.container, "Create Role"));
+  await click(buttonWithText(mounted.container, "Create role"));
   const making = mounted.container.querySelector("dialog");
   expect(making?.querySelector("h2")?.textContent).toBe("New role");
   expect(buttonWithText(making as HTMLElement, "Add the role")).toBeDefined();
@@ -217,7 +242,7 @@ it("opens a role's dialog from the roles the page read, asking for them no more 
 it("makes a role with the capabilities and libraries ticked in the same dialog (D403)", async () => {
   const heard: Heard[] = [];
   mounted = await mountPeople(heard);
-  await click(buttonWithText(mounted.container, "Create Role"));
+  await click(buttonWithText(mounted.container, "Create role"));
   const dialog = mounted.container.querySelector("dialog");
   const box = (text: string): Element | null | undefined =>
     [...(dialog?.querySelectorAll("label") ?? [])]
@@ -237,7 +262,7 @@ it("makes a role with the capabilities and libraries ticked in the same dialog (
 it("makes a role in a dialog that closes and opens nothing, as the admin asks (D243 §4, D399)", async () => {
   const heard: Heard[] = [];
   mounted = await mountPeople(heard);
-  await click(buttonWithText(mounted.container, "Create Role"));
+  await click(buttonWithText(mounted.container, "Create role"));
   const newRole = buttonWithText(mounted.container, "Add the role")?.closest("form");
   await enter(newRole?.querySelector("input"), "cousins");
   await submit(newRole);
@@ -250,7 +275,7 @@ it("makes a role in a dialog that closes and opens nothing, as the admin asks (D
 it("makes an account in a dialog that closes and opens nothing (D246 §2, D399)", async () => {
   const heard: Heard[] = [];
   mounted = await mountPeople(heard);
-  await click(buttonWithText(mounted.container, "Create Account"));
+  await click(buttonWithText(mounted.container, "Create account"));
   const form = buttonWithText(mounted.container, "Add the account")?.closest("form");
   const [name, password] = [...(form?.querySelectorAll("input") ?? [])];
   await enter(name, "Eve");
@@ -342,7 +367,7 @@ it("offers Delete only while no one has the role, and never for a built-in one (
 it("invites someone into a role with a note of who it is for, and opens the invitation at once with its link (D246 §2, D399)", async () => {
   const heard: Heard[] = [];
   mounted = await mountPeople(heard);
-  await click(buttonWithText(mounted.container, "Invite Someone"));
+  await click(buttonWithText(mounted.container, "Invite someone"));
   const invitation = buttonWithText(mounted.container, "Make their link")?.closest("form");
   await enter(invitation?.querySelector("input"), "my cousin");
   await chooseIn(invitation ?? document.body, "Role", "friends");

@@ -38,7 +38,7 @@ const enOwn = {
     attentionCount: "{{count}} issues",
     attentionCountOne: "1 issue",
     adminAccount: "Go to your Orpheum account",
-    users: "Users",
+    users: "People",
     thisDevice: "This device",
     account: "Your account",
     logoToAbout: "About {{product}}",

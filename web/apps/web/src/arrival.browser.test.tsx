@@ -327,7 +327,7 @@ describe("a page's arrival", () => {
   it("is the People page's first person", async () => {
     await page.viewport(1280, 800);
     walking = await mountAfterTheOpening(walkServices(anAdmin, "/users"));
-    await arrivesIn('[aria-labelledby="people-accounts"] .grid-list');
+    await arrivesIn("#people-accounts .grid-list");
     expect(focusedName()).toContain("Karl");
   });
 

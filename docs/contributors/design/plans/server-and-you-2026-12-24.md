@@ -347,7 +347,7 @@ role on Roles), the three sections made `Section`s; the people list stacks in a 
 | 5 Libraries | not started |
 | 6a Overview and Diagnostics, server | not started |
 | 6b Overview and Diagnostics, client | not started |
-| 7 People | not started |
+| 7 People | built, unmerged |
 | 8 You | not started |
 
 ### Slice reports

@@ -29,7 +29,7 @@ export const enPeople = {
     alreadySetUp: "This server already has an admin. Go back and sign in.",
   },
   people: {
-    heading: "Users",
+    heading: "People",
     nameTaken: "Someone already has that name. Choose another.",
     qrLabel: "{{name}}'s link as a QR code",
     add: "Add a person",
@@ -47,9 +47,9 @@ export const enPeople = {
     adminNote: "Note",
     adminNoteHint: "Who it is for. Only you see this.",
     makeLink: "Make their link",
-    createRole: "Create Role",
-    createAccount: "Create Account",
-    inviteSomeone: "Invite Someone",
+    createRole: "Create role",
+    createAccount: "Create account",
+    inviteSomeone: "Invite someone",
     invitations: "Invitations",
     accounts: "Accounts",
     issuedOn: "Issued {{at}}",
@@ -121,6 +121,7 @@ export const enPeople = {
     capabilities: "What its people may do",
     libraries: "The libraries its people see",
     everyLibrary: "Every library: administrators see everything.",
+    reachesNoLibrary: "Reaches no library",
     noLibrary:
       "No library is ticked for this role, so its people see no films or series. Tick the libraries they may watch.",
     noLibraryChosen:

@@ -1178,7 +1178,7 @@ Any device with a current browser can watch: **Chrome or Edge 120, Firefox 140, 
   Scan the code it shows with a phone that is signed in, and tap **Activate**. Or enter the code on
   a signed-in phone or computer under **Your account**, **Activate a device**.
 
-To add someone, open the menu, then under **Manage**, **Users**, press **Invite someone**: it makes
+To add someone, open the menu, then under **Manage**, **People**, press **Invite someone**: it makes
 a link for them. Each person signs in once at home, or through their own link, before signing in by
 the household works for them
 ([why](setup-problems.md#signing-in-by-household-says-the-household-name-or-password-is-wrong-just-after-the-household-was-given-or-changed)).

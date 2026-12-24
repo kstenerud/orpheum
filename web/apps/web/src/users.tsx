@@ -22,6 +22,7 @@ import { roleLabel, type RolesListed } from "./roles.ts";
 import { RoleDialog } from "./role-dialog.tsx";
 import { RolesSection } from "./roles-section.tsx";
 import { useServices } from "./services.ts";
+import { Section } from "./section.tsx";
 import { Share } from "./share.tsx";
 import type { Resource } from "./use-resource.ts";
 
@@ -46,38 +47,48 @@ type DialogState =
       readonly link: components["schemas"]["IssuedSecretBody"] | undefined;
     };
 
-/** The three things the buttons make. */
-const makers = [
-  { kind: "role", label: "people.createRole" },
-  { kind: "account", label: "people.createAccount" },
-  { kind: "inviting", label: "people.inviteSomeone" },
-] as const;
-
-/** The buttons above the sections, each opening the dialog that makes one thing. */
-function Makers(props: { readonly onOpen: (open: DialogState) => void }): JSX.Element {
+/** The accounts, with the buttons that make a person: Invite someone, the main one, then Create account. */
+function AccountsSection(props: {
+  readonly accounts: Resource<Account[]>;
+  readonly onOpen: (open: DialogState) => void;
+}): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="people__actions">
-      {makers.map((maker) => (
-        <button
-          key={maker.kind}
-          type="button"
-          onClick={() => {
-            props.onOpen({ kind: maker.kind });
-          }}
-        >
-          {t(maker.label)}
-        </button>
-      ))}
-    </div>
+    <Section
+      id="people-accounts"
+      heading={t("people.accounts")}
+      actions={
+        <>
+          <button
+            type="button"
+            className="main"
+            onClick={() => {
+              props.onOpen({ kind: "inviting" });
+            }}
+          >
+            {t("people.inviteSomeone")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              props.onOpen({ kind: "account" });
+            }}
+          >
+            {t("people.createAccount")}
+          </button>
+        </>
+      }
+    >
+      <Loaded resource={props.accounts} render={(list) => <UsersList accounts={list} />} />
+    </Section>
   );
 }
 
 /**
- * The household, for the admin (D399, revising D218 and D246 §2): three buttons, Create Role,
- * Create Account and Invite Someone, each opening a dialog with its controls; then three sections:
- * the accounts, each leading to the person's page; the invitations, each opening its dialog; and
- * the roles, each leading to the role's page. The invitations are read apart from the page's read
+ * The household, for the admin (D399, revising D218 and D246 §2; D833): three sections, each with
+ * its buttons in its heading, each opening a dialog with its controls: the accounts, each leading to
+ * the person's page, with Invite someone (the main one) and Create account; the invitations, each
+ * opening its dialog; and the roles, each leading to the role's page, with Create role. The invitations are read apart from the page's read
  * (usePeopleReads), so they come after the accounts, their Loading there: above them, they pushed
  * the accounts down as they answered, or let them up (the owner, 2026-11-28). A new invitation opens its own dialog at once, with
  * the link to pass on; a new account or role opens nothing.
@@ -94,11 +105,7 @@ export function Users(): JSX.Element {
   };
   return (
     <Page heading={t("people.heading")}>
-      <Makers onOpen={setOpen} />
-      <section aria-labelledby="people-accounts">
-        <h2 id="people-accounts">{t("people.accounts")}</h2>
-        <Loaded resource={accounts} render={(list) => <UsersList accounts={list} />} />
-      </section>
+      <AccountsSection accounts={accounts} onOpen={setOpen} />
       <Loaded
         resource={invitations}
         render={(list) => (
@@ -115,6 +122,9 @@ export function Users(): JSX.Element {
         render={(listed) => (
           <RolesSection
             roles={listed.roles}
+            onCreate={() => {
+              setOpen({ kind: "role" });
+            }}
             onOpen={(role) => {
               setOpen({ kind: "role", roleId: role.id });
             }}
@@ -224,6 +234,7 @@ export function UsersList(props: { readonly accounts: readonly Account[] }): JSX
   const { t } = useTranslation();
   return (
     <GridList
+      isStacked
       rows={props.accounts}
       rowKey={(account) => String(account.id)}
       columns={[

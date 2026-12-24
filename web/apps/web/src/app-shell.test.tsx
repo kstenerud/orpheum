@@ -191,6 +191,21 @@ describe("AppShell", () => {
     );
   });
 
+  it("calls the Users address People in the rail, the address unchanged (D833)", async () => {
+    const menu = await drawnOnAdmin(
+      <AppShell
+        isAdmin={true}
+        currentScreen="jobs"
+        onSignOut={ignore}
+        signedInAs={{ name: "karl", deviceName: undefined }}
+      >
+        <p>screen</p>
+      </AppShell>,
+    );
+    expect(menu).toMatch(/<a href="\/users"[^>]*>[^]*?People/u);
+    expect(menu).not.toMatch(/<a href="\/users"[^>]*>[^<]*Users/u);
+  });
+
   it("marks Libraries under Admin on the screens beneath it: a library's own page, creating one, its files", async () => {
     const drawnAt = (
       currentScreen: "library" | "new-library" | "files" | "users",
