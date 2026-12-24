@@ -10,7 +10,6 @@ import type { Api } from "@orpheum/sdk/client";
 
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.ts";
 
 /** Where an answer goes and what it sends: the folder's node, and the path the answer names. */
 export interface RootAnswerRequest {
@@ -27,9 +26,6 @@ interface RootAnswerSent {
   readonly request: RootAnswerRequest;
 }
 
-/** Sends an answer with the click's idempotency key; fails with why it was refused. */
-export type SendRootAnswer = (answer: RootAnswerSent, idempotencyKey: string) => Promise<void>;
-
 /** Sends answer through api with the click's idempotency key; fails with why it was refused. */
 export async function sendRootAnswer(
   api: Api,
@@ -43,10 +39,4 @@ export async function sendRootAnswer(
       ...idempotent(idempotencyKey),
     }),
   );
-}
-
-/** Sending an admin's answer about a library's folder. */
-export function useRootAnswerSending(): SendRootAnswer {
-  const { api } = useServices();
-  return (answer, idempotencyKey) => sendRootAnswer(api, answer, idempotencyKey);
 }
