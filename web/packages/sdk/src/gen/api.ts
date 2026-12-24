@@ -2270,7 +2270,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Which secrets are set; never their values */
+        /** Which secrets are set, never their values, and each provider's state */
         get: operations["listSecrets"];
         put?: never;
         post?: never;
@@ -6108,6 +6108,8 @@ export interface components {
         };
         SecretBody: {
             description: string;
+            isInUse: boolean;
+            isMadeByServer: boolean;
             isSet: boolean;
             /** @description An API key's last characters, secretLastCharsShown of them */
             lastChars?: string;
@@ -6120,6 +6122,7 @@ export interface components {
             setByUserId?: number;
         };
         SecretsOutputBody: {
+            providers: components["schemas"]["ProviderBody"][] | null;
             secrets: components["schemas"]["SecretBody"][] | null;
         };
         SecurityFixBody: {

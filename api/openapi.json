@@ -8457,6 +8457,12 @@
           "description": {
             "type": "string"
           },
+          "isInUse": {
+            "type": "boolean"
+          },
+          "isMadeByServer": {
+            "type": "boolean"
+          },
           "isSet": {
             "type": "boolean"
           },
@@ -8484,12 +8490,23 @@
           "name",
           "description",
           "isSet",
-          "needsReentry"
+          "needsReentry",
+          "isMadeByServer",
+          "isInUse"
         ],
         "type": "object"
       },
       "SecretsOutputBody": {
         "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "secrets": {
             "items": {
               "$ref": "#/components/schemas/SecretBody"
@@ -8501,7 +8518,8 @@
           }
         },
         "required": [
-          "secrets"
+          "secrets",
+          "providers"
         ],
         "type": "object"
       },
@@ -20525,7 +20543,7 @@
             "session": []
           }
         ],
-        "summary": "Which secrets are set; never their values",
+        "summary": "Which secrets are set, never their values, and each provider's state",
         "tags": [
           "Settings"
         ],

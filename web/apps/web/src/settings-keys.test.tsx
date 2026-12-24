@@ -13,7 +13,14 @@ import { withServices } from "./test-services.tsx";
 const ignore = (): void => undefined;
 
 function key(name: string): Secret {
-  return { name, description: "k", isSet: false, needsReentry: false };
+  return {
+    name,
+    description: "k",
+    isSet: false,
+    needsReentry: false,
+    isMadeByServer: false,
+    isInUse: true,
+  };
 }
 
 /** Each key's row in order: whether it is marked as where focus arrives. */

@@ -75,7 +75,7 @@ describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
 });
 
 describe("Trakt down for the whole server", () => {
-  it("says Trakt refuses this server's app once, on System", () => {
+  it("says Trakt refuses this server's app once, on Settings", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(
       t,
@@ -84,19 +84,19 @@ describe("Trakt down for the whole server", () => {
     );
     expect(line?.text).toContain("Trakt refuses this server's app");
     expect(line?.text).toContain("until an update of Orpheum carries a new one");
-    expect(line?.to.screen).toBe("system");
+    expect(line?.to.screen).toBe("settings");
   });
 
-  it("says how far this server's clock is off Trakt's, in minutes, on System (D622)", () => {
+  it("says how far this server's clock is off Trakt's, in minutes, on Settings (D622, D836)", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(t, { kind: "traktClockApart", isProblem: true, count: 600 }, "en");
     expect(line?.text).toBe(
       "This server's clock is about 10 minutes off Trakt's. A play sent to Trakt late carries this server's time, so set its clock right.",
     );
-    expect(line?.to.screen).toBe("system");
+    expect(line?.to.screen).toBe("settings");
   });
 
-  it("says since when Trakt has not answered, on System", () => {
+  it("says since when Trakt has not answered, on Settings", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(
       t,
@@ -106,7 +106,7 @@ describe("Trakt down for the whole server", () => {
     expect(line?.text).toMatch(
       /^Trakt has not answered since .+\. What people finish watching is sent/u,
     );
-    expect(line?.to.screen).toBe("system");
+    expect(line?.to.screen).toBe("settings");
   });
 });
 

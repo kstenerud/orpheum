@@ -59,6 +59,8 @@ const secret: components["schemas"]["SecretBody"] = {
   description: "TMDB",
   isSet: true,
   needsReentry: false,
+  isMadeByServer: false,
+  isInUse: true,
 };
 
 const setting = {

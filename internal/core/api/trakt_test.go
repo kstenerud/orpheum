@@ -411,8 +411,9 @@ func TestTrakt_AWatchTogetherViewersWatchingGoesToTheirOwnTrakt(t *testing.T) {
 }
 
 // This server's clock more than two minutes from the Date of Trakt's answers is one admin problem on
-// System, with the seconds apart; back within two minutes, it is gone (D622, the clock warning).
-func TestTrakt_TheClockApartFromTraktsIsOneItemOnSystem(t *testing.T) {
+// Settings, never on System, with the seconds apart; back within two minutes, it is gone (D622, the
+// clock warning; D836, the plan's answer 2).
+func TestTrakt_TheClockApartFromTraktsIsOneItemOnSettings(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -420,12 +421,15 @@ func TestTrakt_TheClockApartFromTraktsIsOneItemOnSystem(t *testing.T) {
 	clockApart := func() []api.AttentionItemBody {
 		harness.clock.Advance(time.Hour)
 		harness.trakt.Tick(t.Context())
-		system := attentionPages(t, harness, admin).System
-		if system == nil {
+		pages := attentionPages(t, harness, admin)
+		if kindsIn(pages.System, "traktClockApart") != 0 {
+			t.Errorf("System lists %+v; want Trakt's clock on Settings alone", pages.System)
+		}
+		if pages.Settings == nil {
 			return nil
 		}
 		var found []api.AttentionItemBody
-		for _, item := range system.Items {
+		for _, item := range pages.Settings.Items {
 			if item.Kind == "traktClockApart" {
 				found = append(found, item)
 			}
@@ -436,18 +440,33 @@ func TestTrakt_TheClockApartFromTraktsIsOneItemOnSystem(t *testing.T) {
 	harness.traktFake.date = harness.clock.Now().Add(time.Hour + 10*time.Minute).UTC().Format(http.TimeFormat)
 	harness.traktFake.mutex.Unlock()
 	if found := clockApart(); len(found) != 1 || !found[0].IsProblem || found[0].Count != 600 {
-		t.Errorf("Trakt's clock ten minutes ahead lists %+v on System; want one problem, 600 seconds apart", found)
+		t.Errorf("Trakt's clock ten minutes ahead lists %+v on Settings; want one problem, 600 seconds apart", found)
 	}
 	harness.traktFake.mutex.Lock()
 	harness.traktFake.date = harness.clock.Now().Add(time.Hour).UTC().Format(http.TimeFormat)
 	harness.traktFake.mutex.Unlock()
 	if found := clockApart(); len(found) != 0 {
-		t.Errorf("back on Trakt's time, System lists %+v; want no clock apart", found)
+		t.Errorf("back on Trakt's time, Settings lists %+v; want no clock apart", found)
 	}
 }
 
-// Trakt refusing this server's app is one admin item on System and the person's card says it; a
-// start is refused without asking Trakt, the person stays linked, and Unlink ends the link here.
+// kindsIn is how many of a page's items are of the kind; none for a page that is absent.
+func kindsIn(page *api.AttentionPageBody, kind string) int {
+	if page == nil {
+		return 0
+	}
+	count := 0
+	for _, item := range page.Items {
+		if item.Kind == kind {
+			count++
+		}
+	}
+	return count
+}
+
+// Trakt refusing this server's app is one admin item on Settings, never on System, and the person's
+// card says it; a start is refused without asking Trakt, the person stays linked, and Unlink ends
+// the link here (D836, the plan's answer 2).
 func TestTrakt_ARefusedAppIsOneItemAndTheLinkStays(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -461,18 +480,12 @@ func TestTrakt_ARefusedAppIsOneItemAndTheLinkStays(t *testing.T) {
 	if link := harness.traktLink(t, admin); link.State != "linked" || link.Problem != "appRefused" {
 		t.Fatalf("with the app refused the link is %+v; want linked, appRefused", link)
 	}
-	system := attentionPages(t, harness, admin).System
-	if system == nil {
-		t.Fatal("System lists nothing; want one traktAppRefused")
+	pages := attentionPages(t, harness, admin)
+	if refused := kindsIn(pages.Settings, "traktAppRefused"); refused != 1 {
+		t.Errorf("Settings lists %+v; want one traktAppRefused", pages.Settings)
 	}
-	refused := 0
-	for _, item := range system.Items {
-		if item.Kind == "traktAppRefused" {
-			refused++
-		}
-	}
-	if refused != 1 {
-		t.Errorf("System lists %+v; want one traktAppRefused", system)
+	if refused := kindsIn(pages.System, "traktAppRefused"); refused != 0 {
+		t.Errorf("System lists %+v; want Trakt's refusal on Settings alone", pages.System)
 	}
 	before, _ := harness.traktFake.counts()
 	if started := harness.do(t, http.MethodPost, "/me/trakt/link", admin, nil); started.status != http.StatusConflict {

@@ -32,7 +32,8 @@ type AttentionPagesBody struct {
 	// System: a doctor's problem or check, work failing, a destination not answering, the
 	// certificate not obtained, failures of unknown cause, a machine locked, outdated or silent.
 	System *AttentionPageBody `json:"system,omitempty"`
-	// Settings: an outside service refusing its key or missing it, a secret to enter again.
+	// Settings: an outside service refusing its key or missing it, a secret to enter again, Trakt
+	// refusing this server's app, not answering or its clock far from this server's (D836).
 	Settings *AttentionPageBody `json:"settings,omitempty"`
 	// Update: a newer version, a security fix this one lacks, the check failing, a pinned tag, a
 	// newer compose file.
@@ -333,7 +334,6 @@ func (server *Server) systemAttention(
 		}
 	}
 	page = append(page, failureItems(body)...)
-	page = append(page, traktAttention(dependencies)...)
 	machines, err := machinesAttention(ctx, dependencies)
 	if err != nil {
 		return nil, err
@@ -424,8 +424,9 @@ func machinesAttention(ctx context.Context, dependencies *Dependencies) (attenti
 	return page, nil
 }
 
-// settingsAttention is Keys and passwords' items: each outside service whose key was refused, or
-// missing when a request needed it, and each secret sealed under a key this server no longer has.
+// settingsAttention is Settings' items: each outside service whose key was refused, or missing when
+// a request needed it, each secret sealed under a key this server no longer has, then Trakt's,
+// which Services shows beside Trakt's switch (D836).
 func settingsAttention(ctx context.Context, dependencies *Dependencies) (attentionPage, error) {
 	var page attentionPage
 	for _, provider := range dependencies.Providers {
@@ -439,7 +440,7 @@ func settingsAttention(ctx context.Context, dependencies *Dependencies) (attenti
 		}
 	}
 	if dependencies.Secrets == nil {
-		return page, nil
+		return append(page, traktAttention(dependencies)...), nil
 	}
 	statuses, err := dependencies.Secrets.Statuses(ctx)
 	if err != nil {
@@ -452,7 +453,7 @@ func settingsAttention(ctx context.Context, dependencies *Dependencies) (attenti
 			})
 		}
 	}
-	return page, nil
+	return append(page, traktAttention(dependencies)...), nil
 }
 
 // updateAttention is Update's items, from what the Update page reads: a newer version, or one held

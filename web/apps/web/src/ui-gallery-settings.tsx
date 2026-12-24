@@ -43,9 +43,31 @@ const gallerySettings: readonly Setting[] = [
 
 /** The keys and passwords: one set, with its last four; one not; one to be entered again. */
 const gallerySecrets: readonly Secret[] = [
-  { name: "tmdbApiKey", description: "", isSet: true, lastChars: "4f2a", needsReentry: false },
-  { name: "opensubtitlesUsername", description: "", isSet: false, needsReentry: false },
-  { name: "opensubtitlesPassword", description: "", isSet: true, needsReentry: true },
+  {
+    name: "tmdbApiKey",
+    description: "",
+    isSet: true,
+    lastChars: "4f2a",
+    needsReentry: false,
+    isMadeByServer: false,
+    isInUse: true,
+  },
+  {
+    name: "opensubtitlesUsername",
+    description: "",
+    isSet: false,
+    needsReentry: false,
+    isMadeByServer: false,
+    isInUse: true,
+  },
+  {
+    name: "opensubtitlesPassword",
+    description: "",
+    isSet: true,
+    needsReentry: true,
+    isMadeByServer: false,
+    isInUse: true,
+  },
 ];
 
 const ignore = (): void => undefined;

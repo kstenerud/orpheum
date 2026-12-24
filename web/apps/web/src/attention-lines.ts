@@ -103,10 +103,10 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   homePortExposed: { place: "network" },
   scansLimited: { place: "library" },
   scansUnmatched: { place: "library" },
-  traktNotAnswering: { place: "system" },
-  traktAppRefused: { place: "system" },
+  traktNotAnswering: { place: "settings" },
+  traktAppRefused: { place: "settings" },
   traktClockApart: {
-    place: "system",
+    place: "settings",
     values: (_t, item) => ({ minutes: Math.round((item.count ?? 0) / 60) }),
   },
 };

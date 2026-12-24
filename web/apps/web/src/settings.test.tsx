@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { SectionSettingsView } from "./server-settings.tsx";
 import { KeysView } from "./settings-keys.tsx";
+import type { Secret } from "./server-secrets.ts";
 import { isAdvancedShownKey, foundBySearch, Settings } from "./settings.tsx";
 import {
   buttonNamed,
@@ -58,6 +59,18 @@ function setting(changed: Partial<Setting> & Pick<Setting, "key">): Setting {
     isImportant: true,
     section: "together",
     setAtMs: 1,
+    ...changed,
+  };
+}
+
+/** A key as the server sends it, one a person sets, in use, unset unless changed. */
+function secret(changed: Partial<Secret> & Pick<Secret, "name">): Secret {
+  return {
+    description: "k",
+    isSet: false,
+    needsReentry: false,
+    isMadeByServer: false,
+    isInUse: true,
     ...changed,
   };
 }
@@ -132,9 +145,7 @@ describe("settings' saving (D538 §9)", () => {
             problems={new Map()}
             onSave={record}
             onRemove={ignore}
-            secrets={[
-              { name: "tmdbApiKey", description: "key", isSet: false, needsReentry: false },
-            ]}
+            secrets={[secret({ name: "tmdbApiKey", description: "key" })]}
           />
         </>,
       ),
@@ -504,14 +515,8 @@ describe("Settings' index (pages-spec-3)", () => {
         200,
         {
           secrets: [
-            {
-              name: "tmdbApiKey",
-              description: "k",
-              isSet: true,
-              lastChars: "a1b2",
-              needsReentry: false,
-            },
-            { name: "opensubtitlesPassword", description: "p", isSet: false, needsReentry: false },
+            secret({ name: "tmdbApiKey", isSet: true, lastChars: "a1b2" }),
+            secret({ name: "opensubtitlesPassword", description: "p" }),
           ],
         },
       ],
@@ -574,7 +579,7 @@ describe("Settings' index (pages-spec-3)", () => {
       setting({ key: "backupEveryHours", isImportant: false, section: "general" }),
       setting({ key: "addressAtHome", kind: "string", value: "", section: "remoteAccess" }),
     ];
-    const secrets = [{ name: "tmdbApiKey", description: "k", isSet: false, needsReentry: false }];
+    const secrets = [secret({ name: "tmdbApiKey" })];
     expect(foundBySearch(t, "back up", { settings, secrets }).map((found) => found.to)).toEqual([
       { screen: "settings", page: "general", setting: "backupEveryHours" },
     ]);
@@ -617,19 +622,17 @@ describe("Keys and passwords (pages-spec-3)", () => {
           onSave={ignore}
           onRemove={ignore}
           secrets={[
-            {
+            secret({
               name: "tmdbApiKey",
               description: "TMDB's API key",
               isSet: true,
               lastChars: "a1b2",
-              needsReentry: false,
-            },
-            {
+            }),
+            secret({
               name: "opensubtitlesPassword",
               description: "OpenSubtitles",
-              isSet: false,
               needsReentry: true,
-            },
+            }),
           ]}
         />,
       ),
@@ -658,15 +661,7 @@ describe("Keys and passwords (pages-spec-3)", () => {
           onRemove={(name) => {
             removed.push(name);
           }}
-          secrets={[
-            {
-              name: "tmdbApiKey",
-              description: "k",
-              isSet: true,
-              lastChars: "a1b2",
-              needsReentry: false,
-            },
-          ]}
+          secrets={[secret({ name: "tmdbApiKey", isSet: true, lastChars: "a1b2" })]}
         />,
       ),
     );
@@ -688,7 +683,7 @@ describe("Keys and passwords (pages-spec-3)", () => {
             saved.push([name, value]);
           }}
           onRemove={ignore}
-          secrets={[{ name: "tmdbApiKey", description: "k", isSet: false, needsReentry: false }]}
+          secrets={[secret({ name: "tmdbApiKey" })]}
         />,
       ),
     );
@@ -776,9 +771,7 @@ describe("settings' words", () => {
           problems={new Map()}
           onSave={ignore}
           onRemove={ignore}
-          secrets={[
-            { name: "dnsProviderToken", description: "Short.", isSet: false, needsReentry: false },
-          ]}
+          secrets={[secret({ name: "dnsProviderToken", description: "Short." })]}
         />,
       ),
     );

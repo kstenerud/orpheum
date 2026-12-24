@@ -642,14 +642,6 @@ func TestSecrets_AreWriteOnly(t *testing.T) {
 	if strings.Contains(malformed.body, "CANARY") || !strings.Contains(malformed.body, "body.value") {
 		t.Errorf("a malformed secret's error must name where, not echo the value: %s", malformed.body)
 	}
-	// The voice relay's secret is the server's own: not listed, and neither set nor removed by anyone.
-	if strings.Contains(listed.body, "turnSecret") {
-		t.Errorf("GET /secrets = %s; it lists the secret the server makes for itself", listed.body)
-	}
-	wantError(t, harness.do(t, http.MethodPut, "/secrets/turnSecret", admin, map[string]string{"value": canary}),
-		http.StatusNotFound, api.CodeNotFound)
-	wantError(t, harness.do(t, http.MethodDelete, "/secrets/turnSecret", admin, nil), http.StatusNotFound,
-		api.CodeNotFound)
 	cleared := harness.do(t, http.MethodDelete, "/secrets/tmdbApiKey", admin, nil)
 	if cleared.status != http.StatusNoContent {
 		t.Errorf("DELETE /secrets/tmdbApiKey = %d %s", cleared.status, cleared.body)
@@ -661,6 +653,39 @@ func TestSecrets_AreWriteOnly(t *testing.T) {
 	}
 	if strings.Contains(harness.logs.String(), "CANARY") {
 		t.Errorf("the log shows the secret:\n%s", harness.logs.String())
+	}
+}
+
+// The voice relay's and the own relay's secrets are the server's own: listed as made by it, read
+// only, and neither set nor removed by anyone; each provider's state is listed beside the keys
+// (D836 §1).
+func TestSecrets_TheServersOwnAreListedButNeverSetOrRemoved(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	listed := harness.do(t, http.MethodGet, "/secrets", admin, nil)
+	var listing api.SecretsOutput
+	if err := json.Unmarshal([]byte(listed.body), &listing.Body); err != nil {
+		t.Fatal(err)
+	}
+	madeByServer := map[string]bool{}
+	for _, secret := range listing.Body.Secrets {
+		madeByServer[secret.Name] = secret.IsMadeByServer
+	}
+	if madeByServer["tmdbApiKey"] {
+		t.Errorf("GET /secrets = %s; want the TMDB key a person's", listed.body)
+	}
+	for _, name := range []string{"turnSecret", "ownRelaySecret"} {
+		if isMade, isListed := madeByServer[name]; !isListed || !isMade {
+			t.Errorf("GET /secrets = %s; want %s listed as made by the server", listed.body, name)
+		}
+		wantError(t, harness.do(t, http.MethodPut, "/secrets/"+name, admin, map[string]string{"value": canary}),
+			http.StatusNotFound, api.CodeNotFound)
+		wantError(t, harness.do(t, http.MethodDelete, "/secrets/"+name, admin, nil), http.StatusNotFound,
+			api.CodeNotFound)
+	}
+	if len(listing.Body.Providers) != 3 {
+		t.Errorf("GET /secrets = %s; want the three providers' states beside the keys", listed.body)
 	}
 }
 
