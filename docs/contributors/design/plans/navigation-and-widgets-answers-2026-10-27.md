@@ -9241,8 +9241,14 @@ naming Monitor, or a wait on a pid the command itself started, as the route.
 Found walking VQ553 on staging: the owner had a film's Play page open in Chrome, and the lead
 restarted staging's core (09:15:15 UTC). The bar kept its way back, but the film, which was not
 playing, started playing again as the server came back. A reconnect must leave the film as it
-stood. The owner: "We'll put the fix for that in a later batch". Not started; first find which
-reconnect path (the play session's reopen, or the live connection's resync) resumes it.
+stood. The owner: "We'll put the fix for that in a later batch". Built (2026-12-24): neither reconnect path. The
+core's restart failed the film's loads, the player rebuilt its media in place (hls.js
+`recoverMediaError`), and the fresh `loadstart` had the start gate (`useStartsWithEnoughAhead`)
+play the film without asking whether its person had paused it. The gate now holds off while the
+person's pause stands ("fix(web): a film its person paused stays paused as its player rebuilds its
+media, so a server restart no longer plays it"). Two edges left as they are: a pause pressed
+before the gate's first start cancels the gate without a `pause` event, and AirPlay's hand-back
+keeps its own paused rule in `ladder-playback.ts`.
 
 ### This release: a beta tester's casting feedback (2026-12-24)
 
