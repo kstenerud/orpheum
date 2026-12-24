@@ -288,6 +288,8 @@ func checkSecrets(
 	}
 }
 
+// checkBackups judges the newest backup as the server's Needs attention does: through
+// backup.NewestOf and IsOld, so the two never disagree about whether it is old (D835 §3).
 func checkBackups(directories *instancedir.Directories, now time.Time, oldBackupAge *time.Duration) finding {
 	files, err := directories.ListBackups()
 	if err != nil {
