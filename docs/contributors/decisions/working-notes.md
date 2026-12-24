@@ -43872,3 +43872,24 @@ case, the iPhone's pause as its screen locks, becomes one case of point 1. Wheth
 reaches the page as a pause on a visible page is still to confirm on the iPhone.
 
 **Status:** decided.
+
+## D841 — A cast joins its controller's own session, and Watch Together opens and closes that session, built as one step, amending D771's order and D829 §5 and §11
+
+**Decided by the owner** (2026-12-24), answering the lead's two questions on D771's step 2. Until
+step 3, Start Watch Together opens a new session (D829 §11), so a cast in its controller's own
+session would be left behind at Start unless the moves stayed.
+
+1. **D771's steps 2 and 3 are built as one batch.** A cast attaches its receiver to the casting
+   device's own session. Start opens that session to others and End closes it again (the
+   proposal's points 4 and 5), so nothing moves at Start. Joining someone else's session takes the
+   device and its cast along (the proposal's question 1).
+2. **An own session holds paused only when no player is left in it.** A cast plays on when the
+   phone that started it locks or closes (D555). The session reaches its idle end only when nothing
+   at all is attached (the proposal's point 6).
+3. **D840 follows the session, not the step:** an own session opened to others is Watch Together
+   for D840 §3, and D630 holds in it again.
+
+**Amends** D771's build order (steps 2 and 3 become one); D829 §5, which no longer holds a session
+paused while a cast plays in it; and D829 §11, whose separate Watch Together session goes.
+
+**Status:** decided.
