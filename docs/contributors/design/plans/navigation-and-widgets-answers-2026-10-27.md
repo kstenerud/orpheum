@@ -9234,6 +9234,14 @@ wait for `make spot`, which outlived the agent by two hours; the stopped-agent s
 its `sleep` each time, not the loop. The hook is to refuse a command that waits on `pgrep -f`,
 naming Monitor, or a wait on a pid the command itself started, as the route.
 
+### Next batch: a server restart starts a paused film playing again (the owner, 2026-12-24)
+
+Found walking VQ553 on staging: the owner had a film's Play page open in Chrome, and the lead
+restarted staging's core (09:15:15 UTC). The bar kept its way back, but the film, which was not
+playing, started playing again as the server came back. A reconnect must leave the film as it
+stood. The owner: "We'll put the fix for that in a later batch". Not started; first find which
+reconnect path (the play session's reopen, or the live connection's resync) resumes it.
+
 ### This release: a beta tester's casting feedback (2026-12-24)
 
 A beta tester's four reports, with the owner's word on each:
