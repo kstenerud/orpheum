@@ -203,6 +203,25 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it"
+
+**Seen as:** `expect.poll(() => isDrawn(`${NEXT_UP} .poster-card__link`)).toBe(true)` timing out,
+in Chromium and Firefox, alone too; the screenshot shows Home with "No libraries have been made
+yet" over Continue watching, and Next up's posters below the screen's edge.
+
+**Occurrences:**
+- 2026-12-24 ~20:57 UTC, revert-red's probe of `base.css` with nothing reverted, then every run in
+  the main tree; `make check-pr`'s test-browser step had passed it at ~20:30 UTC.
+
+**Cause, read:** Home's walk (`homeOf`) answered no library, so Home drew its no-libraries note
+(60 px). At the test's 960×480 viewport that put Next up's posters at 492 px, under the screen, and
+`isDrawn` reads `content-visibility: auto`'s skipping as not drawn. The test passed only where its
+poll saw Next up before the libraries' read settled and the note came; what made that order change
+at 20:30–20:57 was not found, and need not be: the fixture was wrong for a Home with rows.
+
+**Fixed 2026-12-24** (`test(web): Home's walk between its rows gives the person a library, so no
+note pushes Next up off a Fire TV's screen`): `homeOf` answers `GET /libraries` with one library.
+
 ### F21 — `internal/core/together/credentials_test.go`, `TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone`
 
 **Seen as:** `a link's, one character off: Join = <nil>, want ErrNoSession`, then `the waiting

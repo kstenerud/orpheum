@@ -15,7 +15,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { measuredAtRest } from "./test-at-rest.ts";
-import { films, isDrawn, isFocusIn, mountApp, viewer, walkServices } from "./test-walk.tsx";
+import {
+  films,
+  filmsLibrary,
+  isDrawn,
+  isFocusIn,
+  mountApp,
+  viewer,
+  walkServices,
+} from "./test-walk.tsx";
 import type { Walking, WalkAnswers } from "./test-walk.tsx";
 
 /**
@@ -55,6 +63,7 @@ function homeOf(rows: Readonly<Record<string, unknown>>): WalkAnswers {
   return {
     "GET /me": viewer,
     "GET /client-settings": {},
+    "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
     "GET /home": { newestSeries: [], ...rows },
   };
 }
