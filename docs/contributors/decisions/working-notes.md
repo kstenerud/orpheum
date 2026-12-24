@@ -43111,3 +43111,17 @@ and nothing more be built: *"Go with your recommendation"*.
 1. **D774 §10 is replaced by D787 P12–P14**, as built. Nothing is built for §10.
 
 **Status:** nothing to build; P12–P14 are proven under D787 (its §11).
+
+## D816 — A guest by link's player fills the window above the bar, as D774 §9 has the others'
+
+**Date:** 2026-12-24. **Amends:** D774 §9.
+
+The owner (2026-12-24), asked whether D774 §9's player, built for the own Play page and a signed-in
+guest's, should reach a guest by link's page too, which still drew the film as a card in the page's
+margins: *"go with (a)"*, (a) being that it should.
+
+1. **On a computer, a guest by link's player fills the space above the bar** as the own Play page's
+   does: the picture and its controls together, with no frame round it and no band between it and
+   the bar. What the page draws after the film stands past the screen's foot, as on the own page.
+
+**Status:** not built.
