@@ -73,7 +73,7 @@ func (hub *Hub) partsChanged() []int64 {
 	changed := hub.partsEnded
 	hub.partsEnded = nil
 	for _, each := range hub.sessions {
-		if each.isCast {
+		if !each.isParty() {
 			continue
 		}
 		now := each.parts()
@@ -158,7 +158,7 @@ func (hub *Hub) untold() string {
 		return "partEnded"
 	}
 	for _, each := range hub.sessions {
-		if !each.isCast && len(each.partsNotTold(each.parts())) > 0 {
+		if each.isParty() && len(each.partsNotTold(each.parts())) > 0 {
 			return "partChanged"
 		}
 	}

@@ -105,7 +105,7 @@ func (hub *Hub) replaceGuestsCastLocked(
 	sessionID, memberID int64, sender [sha256.Size]byte, made madeCredential, isCastee bool,
 ) error {
 	where, found := hub.sessions[sessionID]
-	if !found || where.isCast {
+	if !found || !where.isParty() {
 		return ErrNoSession
 	}
 	guest, found := where.members[memberID]

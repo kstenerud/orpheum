@@ -56,7 +56,7 @@ func (hub *Hub) placesOf(person *Person, held string, except int64) []place {
 	}
 	var places []place
 	for _, each := range hub.sessions {
-		if each.isCast || each.id == except {
+		if !each.isParty() || each.id == except {
 			continue
 		}
 		for _, candidate := range each.members {

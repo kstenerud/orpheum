@@ -56,7 +56,7 @@ func (current *session) stopsAtItsLeadersEnd(now time.Time, from *device, messag
 // own session is left as it is: its receiver's page moves it on or waits ready for the next video
 // (D364 §5).
 func (current *session) atItsLeadersEnd(deviceID int64, message Inbound) bool {
-	return message.Type == MessageState && message.IsAtTheEnd && !current.isCast &&
+	return message.Type == MessageState && message.IsAtTheEnd && current.isParty() &&
 		deviceID != 0 && deviceID == current.leaderID &&
 		current.group.fileID != 0 && message.FileID == current.group.fileID
 }

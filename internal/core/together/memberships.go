@@ -168,7 +168,7 @@ func (hub *Hub) Mine(ctx context.Context, userID int64) ([]Membership, error) {
 	mine := []Membership{}
 	isMade := false
 	for _, each := range hub.sessions {
-		if each.isCast {
+		if !each.isParty() {
 			continue // a cast is had back through its receiver and remote, never as a session (cast.go)
 		}
 		for _, candidate := range each.members {
@@ -263,7 +263,7 @@ func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID int64) (Joined,
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	joined, found := hub.sessions[sessionID]
-	if !found || joined.isCast {
+	if !found || !joined.isParty() {
 		return Joined{}, nil, ErrNoSession
 	}
 	for _, guest := range joined.members {

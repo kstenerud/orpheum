@@ -209,6 +209,13 @@ type session struct {
 	leaderReports leaderReports
 }
 
+// isParty is whether the session is one people take part in, Watch Together's: its places, parts,
+// memberships and host's management are found. A cast's session of one is none; it is reached only
+// through the cast's own calls (cast.go).
+func (current *session) isParty() bool {
+	return !current.isCast
+}
+
 // group is the group's state: Position is where it was at At, moving at Rate while it plays.
 type group struct {
 	seq      int64
@@ -787,7 +794,7 @@ func (hub *Hub) hostOf(sessionID int64) int64 {
 // hostedSession is the session hostUserID hosts by sessionID.
 func (hub *Hub) hostedSession(sessionID, hostUserID int64) (*session, error) {
 	hosted, found := hub.sessions[sessionID]
-	if !found || hosted.isCast {
+	if !found || !hosted.isParty() {
 		return nil, ErrNoSession
 	}
 	if hosted.hostUserID != hostUserID {
