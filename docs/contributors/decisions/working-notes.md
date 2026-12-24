@@ -43254,3 +43254,31 @@ release for sure"*.
 - 3: web/apps/web/src/logo.test.tsx ("gives the sign-in page's wordmark its viewBox's size")
 
 **Status:** decided; **built** (2026-12-24).
+
+## D822 — Every press that ends a running cast asks first, extending D803's ask to the sender's and the receiver's Stop casting
+
+**Date:** 2026-12-24.
+
+A beta tester stopped a film by the × at the left of the bar while casting and was surprised that it
+also disconnected the Chromecast. The owner (2026-12-24): *"I explained that this is intentional, but
+we should probably put a confirmation dialog here."* And: *"The confirmation dialog I want in this
+release. Anything that would cause a cast to end should have a confirmation."*
+
+1. **Each press of the web client that ends a running cast acts only from a confirm**
+   (`confirm-button.tsx`, ui.md rule 8): the bar's × over a cast, the cast sheet's Stop casting
+   (Playing on and Ready on), a guest by link's Stop casting of their Chromecast, and the receiver's
+   Stop casting here (its ready page and its player). The castee page's End the cast already asked
+   (D803).
+2. **The sender's question is "Stop casting?"**, its consequence that the film stops playing on the
+   screen, named, and that the screen disconnects; its choices Keep casting and Stop casting. The
+   receiver's is "Stop casting here?", the film going back to the device that cast it. Both are plain,
+   not red (`isHarmless`): the film can be cast again, and stands where it stopped.
+3. **Focus starts on the safe choice, and Escape, a remote's Back, the browser's Back or a press
+   outside close the question ending nothing**, as every confirm does (D538 §4); the player's overlay
+   stays shown while it is open.
+4. **A cast's request or start is not asked**: its Cancel (the cast's request, a castee's start, a
+   hand-over waiting) ends nothing running.
+5. **What the page cannot see is not asked**: Chrome's own Stop casting, a tab or browser closed, the
+   Chromecast's own remote or app, the television leaving the app.
+
+**Status:** decided; not built.

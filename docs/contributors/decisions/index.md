@@ -543,7 +543,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D535](working-notes.md#d535--a-file-read-by-an-older-probe-is-read-again-on-its-own-and-every-videos-page-and-every-library-offers-a-rescan) A file read by an older probe is read again on its own, and every video's page and every library offers a rescan
 - [D536](working-notes.md#d536--each-thing-the-node-makes-carries-the-version-of-its-recipe-in-its-key-raised-with-any-change-to-its-ffmpeg-arguments) Each thing the node makes carries the version of its recipe in its key, raised with any change to its FFmpeg arguments — *revisited by D649*
 - [D537](working-notes.md#d537--a-file-has-a-sound-offset-for-every-person-an-admins-which-a-persons-own-overrides-for-them) A file has a sound offset for every person, an admin's, which a person's own overrides for them — *revisited by D666, D754*
-- [D538](working-notes.md#d538--the-interface-follows-one-standard-and-one-set-of-parts-amending-d408-d410-d421-d422-d423-and-d528) The interface follows one standard and one set of parts, amending D408, D410, D421, D422, D423 and D528 — *revisited by D539, D548, D643*
+- [D538](working-notes.md#d538--the-interface-follows-one-standard-and-one-set-of-parts-amending-d408-d410-d421-d422-d423-and-d528) The interface follows one standard and one set of parts, amending D408, D410, D421, D422, D423 and D528 — *revisited by D539, D548, D643, D822*
 - [D539](working-notes.md#d539--one-file-browser-chooses-a-folder-and-browses-every-library-by-its-folders) One file browser chooses a folder and browses every library by its folders
 - [D540](working-notes.md#d540--a-claimed-job-is-never-left-running-a-record-that-wrote-nothing-is-a-cancel-and-any-failure-gives-the-job-back) A claimed job is never left running: a record that wrote nothing is a cancel, and any failure gives the job back
 - [D541](working-notes.md#d541--every-library-keeps-its-hours-between-checks-from-1-to-a-week-and-a-periodic-scan-due-while-its-roots-scan-runs-is-dropped) Every library keeps its hours between checks, from 1 to a week, and a periodic scan due while its root's scan runs is dropped
@@ -808,7 +808,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D800](working-notes.md#d800--a-watch-together-guests-way-back-is--for-it-leaves-the-session-amending-d787-7) A Watch Together guest's way back is ×, for it leaves the session, amending D787 §7
 - [D801](working-notes.md#d801--full-screen-turns-a-phone-to-landscape-for-a-film-wider-than-tall-amending-d787-10) Full screen turns a phone to landscape for a film wider than tall, amending D787 §10
 - [D802](working-notes.md#d802--a-viewers-start-waits-ahead-of-its-group-no-longer-than-a-seek-takes-on-its-device-amending-d628-4) A viewer's start waits ahead of its group no longer than a seek takes on its device, amending D628 §4
-- [D803](working-notes.md#d803--while-casting-an-end-cast-button-stands-where-full-screens-would-and-asks-first) While casting, an end-cast button stands where full screen's would, and asks first
+- [D803](working-notes.md#d803--while-casting-an-end-cast-button-stands-where-full-screens-would-and-asks-first) While casting, an end-cast button stands where full screen's would, and asks first — *revisited by D822*
 - [D804](working-notes.md#d804--a-receiver-taken-by-another-sender-ends-the-cast-it-leaves-at-once-amending-d555-3) A receiver taken by another sender ends the cast it leaves at once, amending D555 §3
 - [D805](working-notes.md#d805--one-verdict-on-a-failure-says-whether-the-path-is-lost-for-every-caller-amending-d779-1-3-and-d551-3) One verdict on a failure says whether the path is lost, for every caller, amending D779 §1, §3 and D551 §3
 - [D806](working-notes.md#d806--a-bootstrap-tokens-life-is-the-discoverys-to-say-and-the-page-stops-using-it-at-its-end-amending-the-protocols-31) A bootstrap token's life is the discovery's to say, and the page stops using it at its end, amending the protocol's §3.1
@@ -827,6 +827,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D819](working-notes.md#d819--a-choice-of-a-casts-film-sound-the-receiver-never-answers-is-let-go-and-volume-down-from-muted-turns-the-sound-on-a-step-quieter) A choice of a cast's film sound the receiver never answers is let go, and Volume down from muted turns the sound on a step quieter
 - [D820](working-notes.md#d820--the-cast-remotes--always-holds-the-films-level-on-the-receiver-on-every-device-amending-d548-6-and-d774-12) The cast remote's 🔊 always holds the film's level on the receiver, on every device, amending D548 §6 and D774 §12
 - [D821](working-notes.md#d821--a-chromecast-with-nothing-on-it-shows-orpheums-wordmark-and-that-it-waits-for-something-to-play) A Chromecast with nothing on it shows Orpheum's wordmark and that it waits for something to play
+- [D822](working-notes.md#d822--every-press-that-ends-a-running-cast-asks-first-extending-d803s-ask-to-the-senders-and-the-receivers-stop-casting) Every press that ends a running cast asks first, extending D803's ask to the sender's and the receiver's Stop casting
 
 ## Archived
 
