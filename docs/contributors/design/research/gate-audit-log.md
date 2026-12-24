@@ -38,6 +38,16 @@ leaves none and does not spend the day's mark.
 
 ## Entries
 
+### 2026-12-24: make check-turn
+
+- **Runs:** 4 in the day, median 122 s, none failed. The slowest, 258 s against a budget of 90 s
+  (2026-12-23 19:53, main checkout), at a load of 0.6 rising to 7.8: web-lint 250 s, web-test 148 s,
+  go-test 130 s, web-typecheck 125 s, web-format-check 116 s, generate-sql 113 s, check-scripts 60 s.
+- **Needed, or tossed?** web-test ran every test because it found "no record of a pass": the sandbox
+  had been remade that day, and its pass records and caches went with it. That made the first turn
+  after the remake a cold run, and each step built from nothing. It is the cost of a new sandbox, not a
+  verdict the gate had and dropped. The other runs that day were near the median. No proposal.
+
 ### 2026-12-24: make spot
 
 - **Runs:** 23 in the day, median 25 s, 10 failed. The slowest, 154 s (2026-12-23 22:07) in an
