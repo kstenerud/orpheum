@@ -6762,6 +6762,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. On the Fire TV in Silk, then the TCL in TV Bro, play a widescreen film: report whether the
      picture fills the screen to its edges, with no rounded corners and no margin round it.
   (`web/apps/web/src/play.css`)
+  **Partly walked 2026-12-24** by the lead, on staging (a lead-tests account), measured from each
+  page's script, the client v0.9.1-8. Step 1, the iPhone upright in Safari (a 4:3 film; 414×718 points
+  of page): the picture's box runs from the top and sides, 414×425, its border radius, margin and
+  padding 0 up to the page; the grey controls below it, 414 wide from 0, square; the page 718 high,
+  nothing scrolled. Step 3, the Fire TV's Silk (a 1800×1080 film): the picture fills the 960×480 page
+  from 0,0, its radius, margin and padding 0. Left to the owner: step 2, the iPhone on its side, and the
+  TCL in TV Bro.
 - [x] **VQ553** — A film playing while the server restarts keeps the bar's way back on its Play page,
   ‹ with its poster and title, and the page is never left with no way out (D787 §12; the owner,
   2026-12-24). The test stands in for the core's answers as it restarts; only a real restart shows
