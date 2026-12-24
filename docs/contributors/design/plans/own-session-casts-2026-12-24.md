@@ -148,4 +148,5 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   (the owner, 2026-12-24: "Agreed").
 - Commit 9: `doc.go` has an invariant for a device's one session at a time and its suspension, and
   one for End closing an own session, never ending it, pinned by
-  `TestArch_ClosingAnOwnSessionNeverEndsIt`.
+  `TestOwnClose_EndClosesItAndItsDevicePlaysOn` (an arch test reading `own_close.go` was refused by
+  `check-tests-read-code`, D642, and dropped).

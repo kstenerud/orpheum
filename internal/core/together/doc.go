@@ -264,7 +264,7 @@
 //     TestCast_AJoinTakesAlongTheCastsOfItsDeviceAlone.
 //   - End on a device's own session opened to others closes it (closeOwn), never ends it (D841 §1):
 //     the others leave, and the host's devices and their casts play on in it. Enforced by
-//     TestArch_ClosingAnOwnSessionNeverEndsIt.
+//     TestOwnClose_EndClosesItAndItsDevicePlaysOn.
 //   - A Watch Together invitation is short-term (D346): a link admits its person for its lifetime
 //     from when it was made, then no one, and leaves the host's list and the discovery's links; a
 //     session idle for its idle end, neither played to a player nor acted in by a member, is ended
