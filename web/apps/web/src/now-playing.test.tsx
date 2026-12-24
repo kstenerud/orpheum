@@ -165,6 +165,8 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       },
     ],
   });
+  const cannotPlay = (reason: string): Answers =>
+    titleServed({ unavailable: { nodeName: "nas", reason } });
   /** This device played file 3 of title 10, its play count 1 as it started. */
   const playedHere = (): void => {
     putDeviceFilm({ fileId: 3, itemId: 10, playCountAtStart: 1 });
@@ -237,7 +239,7 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
   });
 
   it.each([
-    ["can no longer play", titleServed({ unavailable: { nodeName: "nas", reason: "nodeAway" } })],
+    ["can no longer play, its folder missing", cannotPlay("rootMissing")],
     ["was finished since it started, here or elsewhere", titleServed({ playCount: 2 })],
     ["is gone", { "GET /items/10": refusal(404, "notFound") }],
   ] as const)(
@@ -250,6 +252,13 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
       expect(within().querySelector(".now-playing__title")).toBeNull();
     },
   );
+
+  it("keeps the device's film in the bar where the server says only that its node is away, as one just restarted does (D787 §13)", async () => {
+    playedHere();
+    await place(cannotPlay("nodeAway"), "rail", { hasFilm: true });
+    await settleUntil(() => playOfIdle() !== null);
+    expect(readDeviceFilm()?.fileId).toBe(3);
+  });
 
   it("shows no film where this device played none, whatever the server played last elsewhere (D787 §1)", async () => {
     const { heard } = await place(titleServed(), "rail", { hasFilm: true });
@@ -306,12 +315,10 @@ describe("the bar of what plays, idle or playing, its four parts and its pill (D
     expect(buttonNamed(within(), "Close")).toBeUndefined();
   });
 
-  // The owner, 2026-12-24: the server reloading under the Play page took the bar's film, and the
-  // page's one way back with it. A core just started says every node is away until it reconnects.
-  it("keeps its way back on the Play page, ‹, poster and title, as a server just restarted says the film's node is away (D787 §12)", async () => {
+  // The owner, 2026-12-24: a server restart dropped the bar's film and the page's one way back.
+  it("keeps its way back on the Play page, ‹, poster and title, as the server says the film cannot play and the bar drops it (D787 §12)", async () => {
     playedHere();
-    const restarted = titleServed({ unavailable: { nodeName: "nas", reason: "nodeAway" } });
-    await place(restarted, "rail", { hasFilm: true, page: <PlayPageOfFile3 /> });
+    await place(cannotPlay("diskMissing"), "rail", { hasFilm: true, page: <PlayPageOfFile3 /> });
     await settleUntil(() => readDeviceFilm() === undefined);
     await settleUntil(() => within().querySelector(".player-back--film") !== null);
     const wayBack = within().querySelector(".now-playing__film-row > .player-back--film");

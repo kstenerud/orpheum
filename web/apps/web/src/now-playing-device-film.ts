@@ -3,7 +3,7 @@
 /**
  * The idle bar's film: the one this device played (device-film.ts, D787 §1–§2), with its title as
  * the server reads it. Dropped when drawn once the server says it was finished, here or elsewhere,
- * or that it can no longer play (D787 §1); kept after a failed start, × emptying it (D787 §5). On a
+ * or that it can no longer play (D787 §1), but kept while its node is away (D787 §13); kept after a failed start, × emptying it (D787 §5). On a
  * Play page the page's way back stands in its place (P1–P3), whatever the server says of the film
  * (usePageWayBack); elsewhere ×, the film and ▶.
  */
@@ -52,9 +52,12 @@ export function usePageWayBack(isWanted: boolean): ShownPageWayBack | undefined 
   return { wayBack, title: isRead ? title.value : undefined };
 }
 
-/** Whether the server's answer on film's title says the bar drops it: finished, or unplayable. */
+/**
+ * Whether the server's answer on film's title says the bar drops it: finished, or unplayable for any
+ * reason but its node away, which a server just restarted says of every node (D787 §13).
+ */
 function isDroppedBy(film: DeviceFilm, title: TitleDetail): boolean {
-  if (title.unavailable !== undefined) {
+  if (title.unavailable !== undefined && title.unavailable.reason !== "nodeAway") {
     return true;
   }
   return film.playCountAtStart !== undefined && (title.playCount ?? 0) > film.playCountAtStart;

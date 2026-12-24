@@ -42389,8 +42389,9 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
 - 9: internal/core/api/together_second_line_test.go (TestTogether_AGuestByLinkIsToldTheSecondLineOfWhatPlays), web/packages/sdk/src/together-second-line.test.ts ("reads the second line of what plays, an episode's show and numbers and a film's year and genres (D787 §9)"), web/apps/web/src/player-back-film.test.tsx ("is an episode's show and place"; "is a film's year and first two genres"), web/apps/web/src/play-group-way-back.test.tsx ("is a × with the poster, the session's name for the episode and its show and place")
 - 11: web/apps/web/src/play-layout.browser.test.tsx ("says the time the film ends once, in the bar, on a phone held upright (P10)"; "fit a phone 360 wide with its browser's bars, nothing scrolled, no button under 44 px, the pad's 44 and its play 52, its rows 8 apart (P14)"), web/apps/web/src/player-overlay.test.tsx ("says when the film ends by its times in full screen, and in no line of its own, whatever is on offer (P10)")
 - 12: web/apps/web/src/play-opening.test.tsx ("names the film and its way up from the title the tab holds, not a lone Loading…"), web/apps/web/src/play.test.tsx ("draws no ← and no name above the picture on a computer, the film's name its h1 for a screen reader alone (P4)")
+- 13: web/apps/web/src/now-playing.test.tsx ("keeps the device's film in the bar where the server says only that its node is away, as one just restarted does (D787 §13)"; "drops the device's film from the bar as it is next drawn where the server says it %s (D787 §1)")
 
-**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone); §13 is not built yet (decided 2026-12-24).
+**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone); §13 built 2026-12-24.
 
 ## D788 — A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
 
