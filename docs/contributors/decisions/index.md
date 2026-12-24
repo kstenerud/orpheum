@@ -826,6 +826,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D818](working-notes.md#d818--a-page-whose-watch-together-membership-ended-leaves-the-screen-it-was-on-and-a-poster-stops-asking-once-nothing-on-the-page-may-see-it) A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
 - [D819](working-notes.md#d819--a-choice-of-a-casts-film-sound-the-receiver-never-answers-is-let-go-and-volume-down-from-muted-turns-the-sound-on-a-step-quieter) A choice of a cast's film sound the receiver never answers is let go, and Volume down from muted turns the sound on a step quieter
 - [D820](working-notes.md#d820--the-cast-remotes--always-holds-the-films-level-on-the-receiver-on-every-device-amending-d548-6-and-d774-12) The cast remote's 🔊 always holds the film's level on the receiver, on every device, amending D548 §6 and D774 §12
+- [D821](working-notes.md#d821--a-chromecast-with-nothing-on-it-shows-orpheums-wordmark-and-that-it-waits-for-something-to-play) A Chromecast with nothing on it shows Orpheum's wordmark and that it waits for something to play
 
 ## Archived
 

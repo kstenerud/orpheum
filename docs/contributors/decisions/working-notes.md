@@ -43229,3 +43229,23 @@ is drawn, the owner (2026-12-24): *"go with option a"*.
    (`stepSound`); checked as it is built.
 
 **Status:** not built; after the release, with the next batch (the owner, 2026-12-23).
+
+## D821 — A Chromecast with nothing on it shows Orpheum's wordmark and that it waits for something to play
+
+**Date:** 2026-12-24.
+
+A beta tester (2026-12-24): connected to a Chromecast with nothing played, the receiver showed only
+black, *"so it looks like its off"*. The owner: *"We could put an orpheum logo, and have it say it's
+waiting for the next playback or something"*, and *"the chromecast idle screen one should go in this
+release for sure"*.
+
+1. **While nothing is on its video, the receiver shows Orpheum's wordmark and, under it, "Waiting
+   for something to play"**: as it starts with no film, and once a film is taken off at its end with
+   nothing next. With a film on it, playing or paused, it shows the film alone.
+2. **The screen drifts slowly about the TV**, so that nothing stands still for the 20 minutes before
+   the receiver closes itself (the README's idle close; the owner, 2026-11-17 and 2026-11-18). Its
+   colours are muted, not white.
+3. **The wordmark is the web app's own**, kept in `@orpheum/sdk-web` so that both apps draw the one
+   file.
+
+**Status:** not built.
