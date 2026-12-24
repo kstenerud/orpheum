@@ -43398,4 +43398,8 @@ the video, so no margins or rounded corners."*
    screen's sides. Its grey, its place 12 px above the bar and its last buttons 24 px clear of the
    bar are P12's still. The remote's panel (the castee's page), which has no picture, keeps P12's.
 
-**Status:** decided; not built.
+**Proven by:**
+- 1: web/apps/web/src/play-layout-controls-under.browser.test.tsx ("gives the picture all the room above the controls, edge to edge and square, the controls from side to side and square, on a phone held upright"); web/apps/web/src/play-layout-controls-under.browser.test.tsx ("gives the picture all the room above the controls, edge to edge and square, the controls from side to side and square, on a computer's window 420 px wide, under a mouse"); web/apps/web/src/play-layout-television.browser.test.tsx ("fills the window with the picture, edge to edge, its corners square, the film drawn whole"); VQ544; VQ551
+- 2: web/apps/web/src/play-layout.browser.test.tsx ("are one grey panel at the page's foot, from side to side and square, 12 above the bar, its last buttons 24 px clear of it, on a black page (D825 §2)"); VQ551
+
+**Status:** decided; **built** (2026-12-24).
