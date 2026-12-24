@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { OwnSession } from "@orpheum/sdk/live-connection";
+import type { OwnSession } from "@orpheum/sdk/live-messages";
 import type { PlaybackReport } from "@orpheum/sdk/together";
-import type { TogetherSnapshot } from "@orpheum/sdk/together-connection-snapshot";
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 import { useLive } from "./page-live.ts";
 import { useToken } from "./services.ts";
 import { useLeadingPlayer } from "./together-leading.ts";
+import { useLetsGoAsAnotherTabReplacesIt, usePausesOnceLetGo } from "./together-own-let-go.ts";
 import { useTogether } from "./use-together.ts";
 
 /** What the device's own session's player is given: the film, its video, and where it starts. */
@@ -36,13 +36,7 @@ export function OwnPlays(props: OwnPlayer): JSX.Element | null {
   const { ownSession } = useLive();
   const [letGo, setLetGo] = useState<number | undefined>(undefined);
   const { video } = props;
-  // Paused once the session is let go. The session is told nothing of it: its group plays another
-  // film by then, whose events a leader never sends (followGroup).
-  useEffect(() => {
-    if (letGo !== undefined) {
-      video?.pause();
-    }
-  }, [letGo, video]);
+  usePausesOnceLetGo(letGo, video);
   if (ownSession === undefined || letGo === ownSession.sessionId) {
     return null;
   }
@@ -81,28 +75,4 @@ function OwnLeading(
   });
   useLetsGoAsAnotherTabReplacesIt({ snapshot, fileId, onLetGo: props.onLetGo });
   return null;
-}
-
-/**
- * Lets the session go, its video then paused (OwnPlays), once another tab of the device has put
- * another film on in its place (D829 §3): only a session seen playing this page's film and then
- * another, so a page opened on a film the session does not play yet puts its own on
- * (useLeadingPlayer).
- */
-function useLetsGoAsAnotherTabReplacesIt(seen: {
-  readonly snapshot: TogetherSnapshot | undefined;
-  readonly fileId: number;
-  readonly onLetGo: () => void;
-}): void {
-  const { snapshot, fileId, onLetGo } = seen;
-  const sessionsFileId = snapshot?.status === "connected" ? (snapshot.group?.fileId ?? 0) : 0;
-  const hasPlayedOursRef = useRef(false);
-  useEffect(() => {
-    if (sessionsFileId === fileId) {
-      hasPlayedOursRef.current = true;
-    } else if (sessionsFileId !== 0 && hasPlayedOursRef.current) {
-      hasPlayedOursRef.current = false;
-      onLetGo();
-    }
-  }, [sessionsFileId, fileId, onLetGo]);
 }
