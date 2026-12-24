@@ -261,7 +261,7 @@ Kept current at every gate of the playbook; the session's own state is the lead'
 - **Stage (2026-12-24):** the package filed, the decisions recorded, preflight run, the plans of
   slices 1, 2 and 7 drafted (below) and agreed (the owner: "Go with your recommendations"), built,
   merged, gated and on staging. The reconciles of slices 3, 4 and 5 are done (below); their
-  the owner took every recommendation of 3.1–5.5 and 8.1–8.6. Now: slices 3 and 5 build, slice 6's reconcile runs; 4 follows 3, and 8 follows 3.
+  the owner took every recommendation of 3.1–5.5 and 8.1–8.6. Now: slices 3 and 5 build; 4 and 8 follow 3; slice 6's questions 6.1–6.6 wait on the owner.
 
 ### Decisions recorded
 
@@ -342,6 +342,12 @@ batch (Preflight).
 | 8.4 | K75 | One row at phone width undoes the 12-15 fix (VQ501, Pixel 3a: a 16-letter name folded to three lines) | One row while the name fits, the name on its own line when it does not: K75 amended, no name cut | The recommendation (the owner, 2026-12-24: "Yes") |
 | 8.5 | Rule 12 | None of the 14 poster titles is in `scripts/media_names.allow` | Tests read the names from the locale file and never write them; no allow lines | The recommendation (the owner, 2026-12-24: "Yes") |
 | 8.6 | Rule 11 | `DeviceList` is shared with a person's page, which slice 7 kept as it was | The same "…" for Remove, Rename and the dates in both | The recommendation (the owner, 2026-12-24: "Yes") |
+| 6.1 | D834 §6 | The wrong-links threshold is the owner's; an address waits 5 s after a wrong secret, so one tries at most ~720 an hour, and nothing limits by count | A fixed 30 in an hour, not a setting; the count on Network's own read beside the discovery, not `GET /system` | Waiting |
+| 6.2 | K10 | The count adds every item, notices included, so standing notices (`composePinned`, `updateAvailable`, `deadEnds`, `protocolEnding`, `tooSlowToConvert`) keep "Nothing needs you" from ever showing | Count problems and the notices that end when an admin looks (failed files, a new report); the other notices shown, not counted | Waiting |
+| 6.3 | addresses.md | Diagnostics' parts and the one-machine route have no address; the stranger report's patterns take only fixed paths and numeric ids, so a machine's name in a path is refused and would leak | Fixed slugs under `/diagnostics/`, and `/system?node=`; every pattern added in 6a | Waiting |
+| 6.4 | K12 | Queue health, down destinations and node work are only on `GET /system`; `jobs-read.ts` reads only `GET /jobs` | 6a puts them on `GET /jobs`'s first read, as sections, so Activity does not lean on what is left of System | Waiting |
+| 6.5 | Rule 2, K15 | Database sizes, the Go version and started-at have no named home; inventory row 18 puts disks on Overview, against K15 unless by id and role; a node on the core's machine sees the same disk under two ids | Database sizes and started-at on This machine (the Go version in Copy details); Overview a figure per real disk, no path; the server joins one disk by device number | Waiting |
+| 6.6 | D837 §2, K14, K61 | A node takes up to 5 s; a stored report needs words and would raise the new-report notice | One server route making the shareable text without storing a report (no notice, no words); Unexplained failures' Copy report stays raw JSON | Waiting |
 | 5.5 | One way (rule 11) | Two confirms send the same removal: `libraries.approveRemovals` and the waiting folder's `system.waitingRemove`, with the count | Keep the waiting folder's count-aware words beside the names; delete `approveRemovals` | The recommendation (the owner, 2026-12-24: "Yes") |
 
 ### Slice plans (2026-12-24, for the owner's plan gate)
@@ -424,6 +430,30 @@ link beside the audio delay, the controller choice conditional (question 8.3); L
 sections, `thisDevice.elsewhere`. Beyond §4's table: every Switch user test reference, the `/account?code=`
 tests, `this-device.test.tsx` and `your-libraries.browser.test.tsx` (answer 7). The inventory's UI
 gallery row moves from slice 6 to slice 8 (K1 puts it in You's list).
+
+**Slice 6a.** Server, no shim (D831 §3): the attention pages regroup to Libraries (titles to check and
+library setup), Network, Settings, Update (`backupOld` and `backupCopyFailed` final there) and
+Diagnostics in place of System; the count follows question 6.2. New kinds per problems.md:
+`problemReportNew` (reports gain a seen state), `workStuck` (no paths), `tooSlowToConvert`, `wrongLinks`
+(question 6.1). Each check's finding gains a sentence; the actions naming "the System page" and the one
+holding a device path are reworded (K15). Disks carry an id and a role (D831 §4), from the node's
+devices by the longest mount, no protocol change (question 6.5). A one-machine route (D831 §7); Copy
+details' route (question 6.6); System's sections lose the unread `UnusedSettings`, and resource use
+and problem reports move to Diagnostics' read; Activity's parts onto `GET /jobs` (question 6.4); the new
+addresses in the stranger report's patterns (question 6.3).
+
+**Slice 6b.** Client: Overview at `/overview`, one flat list (K11) from Needs attention, up to five
+titles and no "And N more" (D831 §8), its count on the entry and the rail; every line's place moves
+(findings to Checks, a down destination to Activity, machines and a full disk to This machine, unknown
+failures to Unexplained failures); the lines printing a path or raw text rewritten (K15). Diagnostics:
+an index, Checks (`?check=` moves here), Activity (Jobs with queue health, down destinations and node
+work), Problem reports, Unexplained failures, Resource use as a chart (K66), Debug tools (Developer and
+the system videos), the admin's UI gallery. This machine at `/system`: the node facts and parts
+(confinement, the unconfined leave K17, the card K64, readers, stuck work, not connected, retire, the
+folded trials, the host's one line, database sizes). Deleted: System's page body, `developer.tsx`, Needs
+attention's sections. The old addresses lead to the new ones. Beyond §4's table: tests that every kind
+has a place, that no Overview line prints a path or raw text, that old addresses move, and "Nothing
+needs you".
 
 ### Slices
 
