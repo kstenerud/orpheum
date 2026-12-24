@@ -18,7 +18,7 @@ function PlayingHere(props: {
   readonly fileId: number;
   readonly video: { currentMs: number; isPaused: boolean };
 }): JSX.Element {
-  useNotesPlayingHere(true, props.fileId, {
+  useNotesPlayingHere(props.fileId, {
     positionMs: () => props.video.currentMs,
     isPaused: () => props.video.isPaused,
   });

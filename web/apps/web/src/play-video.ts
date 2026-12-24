@@ -94,11 +94,12 @@ function useFullscreenAsTheBrowserIs(video: HTMLVideoElement | null): void {
 }
 
 /**
- * Notes where this device's own film stands, for a cast started on the casting page to move it to
- * the receiver at its position (D364 §1; playing-here.ts).
+ * Notes where the film this device plays stands, for a cast started on the casting page to move it
+ * to the receiver at its position (D364 §1; playing-here.ts): its own, or a cast's it receives, which
+ * a cast onward from it carries as it plays here, playing or paused (D809; the owner's walk of
+ * VQ542, staging, 2026-12-24: a Mac receiving a film it played cast it on to a Chromecast paused).
  */
 export function useNotesWhereItPlays(
-  isOwn: boolean,
   played: {
     readonly fileId: number;
     readonly video: HTMLVideoElement | null;
@@ -113,7 +114,7 @@ export function useNotesWhereItPlays(
     [video, startPositionMs],
   );
   const isPausedNow = usePersonsPause(video, isStartPaused === true);
-  useNotesPlayingHere(isOwn, fileId, { positionMs: positionNow, isPaused: isPausedNow });
+  useNotesPlayingHere(fileId, { positionMs: positionNow, isPaused: isPausedNow });
 }
 
 /**

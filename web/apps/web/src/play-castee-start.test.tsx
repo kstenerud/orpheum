@@ -320,7 +320,7 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
   // 0:00, the server's answer read from the cast's session before the TV had put the film on.
   it("plays the film here again where it stood here, as the person had it, as Cancel ends the start before the TV put the film on (§5)", async () => {
     function PlayedHere(): null {
-      useNotesPlayingHere(true, 4, { positionMs: () => 141_000, isPaused: () => false });
+      useNotesPlayingHere(4, { positionMs: () => 141_000, isPaused: () => false });
       return null;
     }
     const here = await mount(<PlayedHere />);

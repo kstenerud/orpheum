@@ -6603,7 +6603,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
      plays it again by itself.
   2. Stop casting on the Mac: report whether the film plays nowhere but the Mac, the television
      still paused, and nothing comes back to it.
-  (`web/apps/web/src/page-live.ts`, `web/apps/web/src/castee-cast-end.ts`)
+  3. Cast on from the Mac while the film plays there, then again with it paused there: report
+     whether the Chromecast starts it playing the first time and paused the second, each from about
+     where the Mac stood (the owner's walk, 2026-12-24: it started paused though the Mac played it).
+  (`web/apps/web/src/page-live.ts`, `web/apps/web/src/castee-cast-end.ts`,
+  `web/apps/web/src/play.tsx`)
 - [ ] **VQ543** — A television's person fits the app to what the set shows, one edge at a time, on
   a whole-screen page, and everything drawn stands inside it after (D814). The tests fake the screen,
   full screen and the remote; only a set says what it cuts off and what its browser's Back does. The

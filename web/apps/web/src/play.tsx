@@ -206,9 +206,10 @@ function PlayerView(
     [fileId, decision, onDecideAgain, session, refusal, onBare, setVideo],
   );
   const { titleName, resumePositionMs, plays } = props.decision;
+  // Noted on a cast's receiver too: a cast it starts onward carries how it plays here (D809).
+  useNotesWhereItPlays({ fileId, video, startPositionMs: resumePositionMs }, isStartPaused);
   // A cast's receiver shows the film and nothing else (D337 §3).
   const isOwn = receiving === undefined;
-  useNotesWhereItPlays(isOwn, { fileId, video, startPositionMs: resumePositionMs }, isStartPaused);
   usePlayedMediaMetadata(isOwn ? plays?.itemId : undefined, isOwn ? titleName : undefined);
   // The bar's film is the one this device plays, each episode as it comes (D787 §1).
   const upward = usePlayUpward(plays, titleName);

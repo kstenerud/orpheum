@@ -17,27 +17,23 @@ interface PlayedHere {
 let played: PlayedHere | undefined;
 
 /**
- * Notes, while the calling Play page plays fileId on this device (isOwn), where it stands, by
- * positionMs, and whether it is paused, by isPaused, asked as they are needed; as the page goes, the
- * position it was left at stays, and whether it was paused there.
+ * Notes, while the calling Play page plays fileId on this device, its own or a cast's it receives,
+ * where it stands, by positionMs, and whether it is paused, by isPaused, asked as they are needed; as
+ * the page goes, the position it was left at stays, and whether it was paused there.
  */
 export function useNotesPlayingHere(
-  isOwn: boolean,
   fileId: number,
   stands: { readonly positionMs: () => number; readonly isPaused: () => boolean },
 ): void {
   const { positionMs, isPaused } = stands;
   useEffect(() => {
-    if (!isOwn) {
-      return undefined;
-    }
     played = { fileId, positionMs, isPaused };
     return () => {
       const leftAtMs = positionMs();
       const wasPaused = isPaused();
       played = { fileId, positionMs: () => leftAtMs, isPaused: () => wasPaused };
     };
-  }, [isOwn, fileId, positionMs, isPaused]);
+  }, [fileId, positionMs, isPaused]);
 }
 
 /** How many pages of this tab show a Watch Together guest's group's film (GroupFilmPage). */
