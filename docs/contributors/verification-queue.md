@@ -6540,30 +6540,33 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. From the fifth poster of a row, press Up to the tools above it and Down again: report whether
      focus is back on the fifth poster.
   (`web/apps/web/src/navigation-behaviour.ts`, `web/apps/web/src/focus-run.ts`)
-- [ ] **VQ536** — A television's remote reaches 🔊 and its OK opens it on the Sound rows (D774 §8,
+- [x] **VQ536** — A television's remote reaches 🔊 and its OK opens it on the Sound rows (D774 §8,
   §12). The tests drive the menus by arrow keys in a headless browser; only Silk on a real stick says
   a remote's keys reach the button and open it. The lead, on staging, the Fire TV stick .150:
   1. Play a film, and press the remote's Down until the overlay's buttons show.
   2. Walk by Left and Right to 🔊: report whether it is drawn and takes focus with its ring.
   3. Press OK: report whether 🔊 opens, focus on its first row, and holds Dialogue boost and Dynamic
      range with no volume slider, and whether ⚙ holds no Sound.
-  (`web/apps/web/src/player-menus.tsx`, `web/apps/web/src/control-set.ts`)
-- [ ] **VQ537** — A phone's 🔊 holds its sliders lying across, dragged by a finger (D774 §8). The
+  (`web/apps/web/src/player-menus.tsx`, `web/apps/web/src/control-set.ts`) — done 2026-12-24 by the owner,
+  on staging: "confirmed ok."
+- [x] **VQ537** — A phone's 🔊 holds its sliders lying across, dragged by a finger (D774 §8). The
   tests lay it out in a desktop browser's touch emulation; only a real phone says a finger drags
   it. The lead, on staging, the Pixel 3a's Chrome, in a Watch Together session with another person
   whose voice plays:
   1. Play the session's film, upright, and tap 🔊.
   2. Report whether its film slider and its Voices ↔ Film slider lie across, mute before the film's.
   3. Drag each slider by a finger: report whether it follows the finger and nothing scrolls.
-  (`web/apps/web/src/volume-row.tsx`, `web/apps/web/src/volume-range.tsx`)
-- [ ] **VQ538** — A cast's remote has its 🔊, holding the receiver's Sound rows, and its ⚙ no Sound
+  (`web/apps/web/src/volume-row.tsx`, `web/apps/web/src/volume-range.tsx`) — done 2026-12-24 by the owner,
+  on staging: "confirmed ok."
+- [x] **VQ538** — A cast's remote has its 🔊, holding the receiver's Sound rows, and its ⚙ no Sound
   (D774 §12). The tests fake the receiver; only a real cast says what it offers. The lead, on
   staging, the Pixel 3a's Chrome casting to the Chromecast "Attic TV":
   1. Cast a film from the Pixel, and on the Pixel's remote page tap 🔊.
   2. Report whether it opens with the receiver's Dynamic range, and no film volume slider (D548 §6).
   3. Choose Night mode: report whether staging's log has the receiver asking for the film again with
      it. Then open ⚙: report whether it holds no Sound.
-  (`web/apps/web/src/target-menus.tsx`, `web/apps/web/src/cast-remote-choices.tsx`)
+  (`web/apps/web/src/target-menus.tsx`, `web/apps/web/src/cast-remote-choices.tsx`) — done 2026-12-24 by the owner,
+  on staging: "confirmed ok."
 - [ ] **VQ539** — A phone's camera opens a link QR written in upper case, `HTTPS://…/T#…` in QR's
   alphanumeric mode (D776 §3, §6). The tests read the QR back in a browser; only a real camera says
   it offers to open the address, and that the address opened works. A camera cannot be pointed by

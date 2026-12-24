@@ -9,15 +9,21 @@ interface FileReading {
   readonly readFileSync: (file: URL, encoding: "utf8") => string;
 }
 
-const hubSource = (await vi.importActual<FileReading>("node:fs")).readFileSync(
-  new URL("../../../../internal/core/together/cast.go", import.meta.url),
-  "utf8",
-);
+/** The span the core's together.CastSilentAfter is too, held to it by its Go test. */
+interface CastSilence {
+  readonly castSilentAfterMs: number;
+}
+
+const vectors = JSON.parse(
+  (await vi.importActual<FileReading>("node:fs")).readFileSync(
+    new URL("../../../../internal/core/together/testdata/cast-silence.json", import.meta.url),
+    "utf8",
+  ),
+) as CastSilence;
 
 describe("a cast's castee's silence, as the core times it", () => {
   it("is the core's CastSilentAfter", () => {
-    const seconds = /^const CastSilentAfter = (\d+) \* time\.Second$/mu.exec(hubSource)?.[1];
-    expect(seconds).toBeDefined();
-    expect(castSilentAfterMs).toBe(Number(seconds) * 1000);
+    expect(vectors.castSilentAfterMs % 1000 === 0 && vectors.castSilentAfterMs > 0).toBe(true);
+    expect(castSilentAfterMs).toBe(vectors.castSilentAfterMs);
   });
 });
