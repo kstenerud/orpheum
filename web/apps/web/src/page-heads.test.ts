@@ -38,8 +38,8 @@ const ownHeadings: Readonly<Record<string, number>> = {
   // The development gallery; code-debt.md has it for Page.
   "ui-gallery.tsx": 1,
   // Calibrate display has the whole screen, no shell, rail nor bar, its heading in the middle of
-  // the edges it sets (D814 C7, C11).
-  "calibrate-display.tsx": 1,
+  // the edges it sets (D814 C7, C11); and out of full screen, over its note alone (§8).
+  "calibrate-display.tsx": 2,
 };
 
 /**

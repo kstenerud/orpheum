@@ -587,7 +587,13 @@ export function moveFocus(
 ): boolean {
   const region = focusRegion();
   const from = document.activeElement;
-  if (from instanceof HTMLElement && from !== region && region.contains(from)) {
+  // The body is focus on nothing even inside the region: the whole page full screen holds it.
+  if (
+    from instanceof HTMLElement &&
+    from !== region &&
+    from !== document.body &&
+    region.contains(from)
+  ) {
     return moveFocusFrom(from, direction, { region, moving, isFromAController });
   }
   const start = startIn(region);

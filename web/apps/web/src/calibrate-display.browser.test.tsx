@@ -148,6 +148,18 @@ describe("Calibrate display on a television's page", () => {
     expect([...lines].sort()).toEqual([...inFullScreen].sort());
   });
 
+  // Full screen pressed, its button goes with the note and focus is on nothing; the whole page full
+  // screen, the body is inside the focus region, and an arrow found no way from it (staging, 2026-12-24).
+  it("in full screen with focus on nothing, takes the first arrow to Accept", async () => {
+    inFullScreenNow();
+    await drawn();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    await userEvent.keyboard("{ArrowDown}");
+    expect(shortNameOf(document.activeElement)).toBe("accept");
+  });
+
   it("out of full screen, moves between Full screen and Back alone", async () => {
     const lines = await arrowsFromEach(await drawn());
     expect([...lines].sort()).toEqual([...outOfFullScreen].sort());
