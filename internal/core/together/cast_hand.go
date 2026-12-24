@@ -38,9 +38,6 @@ func (hub *Hub) HandCast(castID, userID int64, kept CastHand) (CastHand, error) 
 	if err != nil {
 		return CastHand{}, err
 	}
-	if place.cast.isOwn && hub.moveIntoPart(place.cast) {
-		place.where, place.caster = hub.castersPart(place.cast)
-	}
 	now := place.session()
 	if kept.Credential != "" && kept.SessionID == now.SessionID &&
 		place.caster.admitsForCast(sha256.Sum256([]byte(kept.Credential)), castID) {

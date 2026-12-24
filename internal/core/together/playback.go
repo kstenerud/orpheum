@@ -275,12 +275,12 @@ func (current *session) relaySound(ctx context.Context, who *member, from *devic
 }
 
 // relayToOwnPlayers sends a remote's choice, relayed, to its member's other devices that play the
-// film: in a cast, to its receiver from its remote, whatever its part there, as the receiver that
-// leads its person's Watch Together session is only a panel in the cast's (D364 §11); another
+// film, and to a cast's receiver from its remote whatever its part, as a receiver is only a panel in a
+// Watch Together session it does not lead (D364 §11); another
 // member's devices are never told.
 func (current *session) relayToOwnPlayers(who *member, from *device, relayed Outbound) {
 	for _, each := range who.devices {
-		if each.id != from.id && (each.role.plays() || current.isCast) {
+		if each.id != from.id && (each.role.plays() || who.castOf(each.credentialHash) != 0) {
 			each.send(relayed)
 		}
 	}

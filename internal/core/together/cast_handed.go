@@ -168,7 +168,7 @@ func (hub *Hub) castsMoveAlong(where *session, wasOn int64, message Inbound) []E
 	now := hub.clock.Now()
 	var moved []EndedCast
 	for _, each := range hub.casts {
-		if each.isOwn || each.sessionID != where.id || each.handed.video.FileID != message.movedFrom {
+		if each.sessionID != where.id || each.handed.video.FileID != message.movedFrom {
 			continue
 		}
 		if _, caster := hub.castersPart(each); caster == nil || !caster.isHost {
@@ -181,7 +181,7 @@ func (hub *Hub) castsMoveAlong(where *session, wasOn int64, message Inbound) []E
 	return moved
 }
 
-// leave has the film handed be the one from plays as the cast leaves it for its own session of one,
+// leave has the film handed be the one from plays as the cast leaves it for its sender device's own session,
 // from where from stands (D555 §5, §7: every move keeps the position), asked before the cast's
 // devices leave from, whose going may pause it: a castee that followed the session, or led it on to
 // another film, plays on with that film, never the one it was handed before, nor from where that

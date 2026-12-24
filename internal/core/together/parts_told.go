@@ -71,7 +71,7 @@ func (current *session) partsGone() []int64 {
 
 // partsChanged are the people, each once, whose part in a session changed since onPartChanged was
 // last told: of a session ended (partsEnded), or not as last told (toldParts), which is told them
-// now. A cast's session of one has no parts. The caller holds the mutex.
+// now. A cast at home, its session not opened, is no part. The caller holds the mutex.
 func (hub *Hub) partsChanged() []int64 {
 	changed := hub.partsEnded
 	hub.partsEnded = nil

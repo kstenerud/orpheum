@@ -151,8 +151,8 @@ func ownPlaying(t *testing.T, onFilm int64) ownStage {
 }
 
 // A device's own session ends by the idle end alone (D829 §4), as a party does (D346): playing to its
-// player keeps it on, and idle for the idle end it is ended, said as an own session's (D829 §10); the
-// device opens a new one after.
+// player keeps it on, and so does any device attached, paused or not (D841 §2); with none, idle for
+// the idle end it is ended, said as an own session's (D829 §10); the device opens a new one after.
 func TestOwn_EndsByItsIdleEndAloneAndOpensAfresh(t *testing.T) {
 	t.Parallel()
 	stage := ownPlaying(t, 7)
@@ -163,8 +163,13 @@ func TestOwn_EndsByItsIdleEndAloneAndOpensAfresh(t *testing.T) {
 	}
 	stage.command(t, stage.player, CommandPause, 0)
 	stage.clock.Advance(6 * time.Hour)
+	if ended := stage.hub.EndStale(t.Context(), lifetimes); slices.Contains(ended, stage.own.SessionID) {
+		t.Fatalf("the device's own session paused for 6 hours, its player attached, was ended: %v", ended)
+	}
+	stage.hub.Detach(t.Context(), stage.player, GoneClosed)
+	stage.clock.Advance(6 * time.Hour)
 	if ended := stage.hub.EndStale(t.Context(), lifetimes); !slices.Contains(ended, stage.own.SessionID) {
-		t.Fatalf("after 6 hours paused, EndStale ended %v; want the device's own session, %d",
+		t.Fatalf("after 6 hours with nothing attached, EndStale ended %v; want the device's own session, %d",
 			ended, stage.own.SessionID)
 	}
 	if line := logLineWith(stage.logs.String(), "logEvent=ownSessionEndedIdle"); !strings.Contains(line,

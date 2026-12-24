@@ -179,7 +179,7 @@ type OwnSession struct {
 	MembershipCredential string `json:"membershipCredential"`
 }
 
-// Receive is a cast as its receiver is handed it: the session of one it leads, by a credential of
+// Receive is a cast as its receiver is handed it: the session it plays in, by a credential of
 // its own, the film, its name and where it starts, and the device that cast it, whose name it shows
 // as it asks whether to play it (D358 §1).
 type Receive struct {

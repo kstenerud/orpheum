@@ -102,7 +102,7 @@
 //     (D373 §1): neither its leader's nor a follower's moves it to Waiting, and each stall is logged
 //     as it ends, who and how long (stallNotWaitedFor). The only contender's stall its group stands
 //     for, where it stalled, its clock still, as a film played alone waits (D374 §3); a cast's
-//     receiver, a session of one, is that case, one rule. Enforced by
+//     receiver at home, its only contender, is that case, one rule. Enforced by
 //     TestHub_TheGroupIsWhereItsLeaderIsAndAFollowersStallChangesNothing,
 //     TestHub_ALeaderStalledPastItsGracePassesTheLeadAndTheGroupPlaysOn,
 //     TestHub_TheOnlyContendersStallIsWaitedFor and TestCast_AReceiversStallStandsItsGroupForIt.
@@ -227,16 +227,17 @@
 //     (togetherUntold) and leaves it for the next to tell. Enforced by
 //     TestArch_TheHubsMutexIsLetGoInOnePlace, and, for each test whose hub newStage made, by its
 //     check of the log.
-//   - The castee goes where its member goes (D555 §7): a signed-in person's cast that is a part in a
-//     session plays on alone, in a session of one, as the session ends or they leave it (castsLeave),
-//     whoever registered (OnCastMoved) told once the lock is let go, to hand it again or end it where
-//     the film is not the caster's by right without the session; a guest's by link ends with it.
+//   - The castee goes where its member goes (D555 §7): a signed-in person's cast that is a part in
+//     a session plays on at home, in its sender device's own session (D841 §1), as the session ends
+//     or they leave it (castsLeave), whoever registered (OnCastMoved) told once the lock is let go,
+//     to hand it again or end it where the film is not the caster's by right without the session; a
+//     guest's by link ends with it.
 //     Opening a session takes a running cast into the new part (HandCast, which
 //     makes its receiver and its remote a new credential as it moves and keeps the one each holds
 //     while it stays: the receiver's kept by the registry, the remote's by its page), leading with its
 //     film; joining one by link takes it in at the join (Joined.CastsMoved), following the session's
 //     film from where the session stands; leaving, it plays on with the session's film from where the
-//     session stood as they left. A cast moving into a part lets its own session of one go, each
+//     session stood as they left. A cast moving into a part leaves its device's own session, each
 //     of its devices told castMoved (CastMoved), no reason a cast ends, and a hello by that
 //     session's credential within endedCastKept told so too, so each reads its credential anew and
 //     its remote shows the cast live (TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved).
@@ -262,8 +263,9 @@
 //     TestHub_AGroupPlayingToNoPlayerIsIdle.
 //   - A cast is a relation in the hub (casting, D555 §2): a member's playing device, the castee, and
 //     its remote, the caster's page, in one session under the one membership. By a person in no
-//     Watch Together session it is a session of one (D88, D337): its host is the person who cast,
-//     its receiver leads, playing as the device plays a film alone, and its remote, a device with no
+//     Watch Together session it plays at home, in its sender device's own session (D841 §1): its host is
+//     the person who cast, its receiver plays beside that device's own players, taking the film off
+//     the session only while no other player plays it, and its remote, a device with no
 //     player, commands it, each command standing for the receiver to carry out (D371 §4, §5); it has
 //     no links and is never among the person's sessions; a party they start takes it in as their
 //     part. By a person in a Watch Together session it is their part in it, no second session
@@ -459,7 +461,7 @@
 //   - leader.go: who contends for the lead, who leads, and how the lead passes (D371, D372, D374).
 //   - places.go: a person in one session at most (D372 §8).
 //   - lifetimes.go: how long a link admits, and when an idle session ends (D346).
-//   - cast.go: a cast, alone a session of one (D337; plans/cast-to-device.md §3), in a Watch Together
+//   - cast.go: a cast, at home in its sender device's own session (D841), in a Watch Together
 //     session its person's part (D555 §2).
 //   - cast_ends.go: the hub's own ends of a cast, its castee silent (D555 §3), its guest receiver's
 //     page shut (D826 §1), a guest's cast unanswered or idle (D358 §4, D469 §3).

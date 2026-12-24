@@ -6,7 +6,7 @@
 // person's every connection is told when the set of their connected devices, or of those with a tab
 // in front, changes, and a cast's hand-off reaches the receiver's tab in front (D338 §2), again after
 // the page that held it is loaded again. A cast's control is not here: it travels through Watch
-// Together's hub, a cast being a session of one (D88; internal/core/together's cast.go). Everything
+// Together's hub, a cast playing in a session there (D841; internal/core/together's cast.go). Everything
 // lives in memory and ends with the process; this package holds no connection.
 //
 // # Invariants

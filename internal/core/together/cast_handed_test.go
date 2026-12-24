@@ -15,7 +15,7 @@ import (
 func TestCast_ACastHandsItsCasteeTheFilmFromWhereItsGroupStands(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func (stage sessionStage) wantHanded(t *testing.T, castID int64, what string, wa
 func TestCast_ACastMovingIntoItsCastersPartPlaysOnFromWhereItStood(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	stage.command(t, host, CommandChangeItem, 9)
 	stage.ready(t, host, false)
 	stage.clock.Advance(40 * time.Second)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,13 +153,14 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	}
 }
 
-// A host whose cast is their session's only player ends the session: the cast plays on alone from
-// where the session stood, playing, though its castee's leaving paused the session it left (D555 §5,
-// §7; the walk on staging, 2026-11-25: the Chromecast loaded its film again paused).
+// A host whose cast is their session's only player ends the session, their device's own opened by
+// Start: the cast plays on in it, from where it stood, the session closed to others about it rather
+// than ended (D841 §1; D555 §5, §7; the walk on staging, 2026-11-25: the Chromecast loaded its film
+// again paused).
 func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +168,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 	if err = stage.hub.CastPuts(t.Context(), cast.CastID, alone.UserID, film, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	party, err := stage.hub.Open(t.Context(), alone, 0)
+	party, err := stage.hub.Open(t.Context(), alone, castingFrom(alone))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +184,15 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 	if err = stage.hub.End(t.Context(), party.SessionID, alone.UserID); err != nil {
 		t.Fatal(err)
 	}
-	stage.wantPlaying(t, cast.CastID, "a cast whose host ended the session it alone played in", film.FileID, stoodMs)
+	stage.clock.Advance(5 * time.Second)
+	if state, atMs := stage.groupStateOf(party.SessionID), stage.groupPositionMs(party.SessionID); state !=
+		GroupPlaying || atMs != stoodMs+5_000 || stage.filmOn(party.SessionID) != film.FileID {
+		t.Errorf("a cast whose host ended the session it alone played in plays %q at %d ms; want film %d on, "+
+			"playing from %d ms", state, atMs, film.FileID, stoodMs)
+	}
+	if _, castErr := stage.hub.CastCredential(cast.CastID, alone.UserID); castErr != nil {
+		t.Errorf("the cast after its session's end: %v; want it on", castErr)
+	}
 }
 
 // A device that said hello in the Watch Together session its cast then left, its connection ended
@@ -193,7 +202,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 func TestCast_ADeviceGoneSinceItsCastLeftTheSessionIsSentNothingAtTheCastsEnd(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,11 +250,11 @@ func (stage sessionStage) wantPlaying(t *testing.T, castID int64, what string, f
 func TestCast_ACastNeverAnsweredEndsAndOneAcceptedGoesOn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	unanswered, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	unanswered, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	accepted, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	accepted, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +300,7 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 		}
 		moved = append(moved, each)
 	})
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +343,7 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 func TestCast_ACastStandsWhereItWasHandedOrWhereItsStopLeftIt(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -378,7 +387,7 @@ func TestCast_TheHostCastingTheSessionsFilmJoinsTheGroupNeitherMovingItNorHoldin
 	stage := withGuests(t, 1)
 	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
 	stage.clock.Advance(30 * time.Second)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

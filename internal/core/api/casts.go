@@ -283,7 +283,7 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 	}
 	opened, err := dependencies.Together.OpenCast(ctx,
 		together.Person{UserID: principal.UserID, Name: principal.Name}, input.Body.TogetherCredential,
-		input.Body.ToDeviceID)
+		principal.DeviceID, input.Body.ToDeviceID)
 	if err != nil {
 		return nil, server.logInternalError(ctx, "open a cast", err)
 	}

@@ -112,7 +112,7 @@ func TestGuestHere_MakesTheAskingDeviceTheGuestsOneAndEndsTheirCast(t *testing.T
 	partner := Person{UserID: 2, Name: "partner"}
 	joined := stage.joinSignedIn(t, &partner)
 	_, laptop := stage.attach(t, joined.MembershipCredential, RoleBoth)
-	cast, err := stage.hub.OpenCast(t.Context(), partner, joined.MembershipCredential, 0)
+	cast, err := stage.hub.OpenCast(t.Context(), partner, joined.MembershipCredential, castingFrom(partner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestHostHere_TellsTheGuestsAndTheOldDeviceWhereTheHostMoved(t *testing.T) {
 func TestHostHere_EndsTheHostsCast(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

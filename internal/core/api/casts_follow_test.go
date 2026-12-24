@@ -50,8 +50,8 @@ func TestCast_ACastPlaysOnAloneAsTheSessionItTookAPartInEnds(t *testing.T) {
 		return message.Receive.CastID == cast.CastID && message.Receive.TogetherCredential == ""
 	}).Receive
 	alone := harness.dialCast(t, again.MembershipCredential, together.RoleVideo)
-	if welcome := alone.awaitWelcome(); !welcome.IsHost || welcome.SessionID == hosted.Body.SessionID {
-		t.Errorf("the TV's welcome = %+v; want the cast's own session, its castee leading", welcome)
+	if welcome := alone.awaitWelcome(); !welcome.IsHost || welcome.IsOpen {
+		t.Errorf("the TV's welcome = %+v; want the cast at home, its castee leading, not opened", welcome)
 	}
 	if listed := harness.do(t, http.MethodGet, "/me/casts", phoneToken, nil); !strings.Contains(listed.body,
 		fmt.Sprintf(`"castId":%d`, cast.CastID)) {

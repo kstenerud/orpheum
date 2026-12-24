@@ -36,7 +36,7 @@ func (hub *Hub) OpenOwn(ctx context.Context, owner Person, deviceID int64) (Open
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
-	own := hub.ownSessionOf(ctx, owner, deviceID)
+	own := hub.ownSessionOf(owner, deviceID)
 	for _, each := range own.members {
 		if each.isHost {
 			each.addCredential(madeCredential{credential: credential})
@@ -48,12 +48,12 @@ func (hub *Hub) OpenOwn(ctx context.Context, owner Person, deviceID int64) (Open
 
 // ownSessionOf is deviceID's own session, owner's: the one it has, else one opened. The caller holds
 // the mutex.
-func (hub *Hub) ownSessionOf(ctx context.Context, owner Person, deviceID int64) *session {
+func (hub *Hub) ownSessionOf(owner Person, deviceID int64) *session {
 	if held, found := hub.sessions[hub.own[deviceID]]; found && held.ownDevice == deviceID {
 		if held.hostUserID == owner.UserID {
 			return held
 		}
-		held.logger.InfoContext(ctx, "own session: ended, its device signed in as another",
+		held.logger.Info("own session: ended, its device signed in as another",
 			slogx.EventKey, "ownSessionEndedOtherPerson", sessionIDAttribute, held.id)
 		hub.endSession(held, "ended")
 	}
@@ -72,7 +72,7 @@ func (hub *Hub) ownSessionOf(ctx context.Context, owner Person, deviceID int64) 
 	}, opened.nextJoinOrder())
 	hub.sessions[opened.id] = opened
 	hub.own[deviceID] = opened.id
-	opened.logger.InfoContext(ctx, "own session: opened", slogx.EventKey, "ownSessionOpened",
+	opened.logger.Info("own session: opened", slogx.EventKey, "ownSessionOpened",
 		sessionIDAttribute, opened.id)
 	return opened
 }

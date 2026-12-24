@@ -14,13 +14,14 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
-// A cast is a session of one (D88, D337; plans/cast-to-device.md §3, A): the person who casts is its
-// host and only member, one member on two devices (D338 §4). The device that receives is attached
-// as their video viewer (RoleVideo) and leads; the device that cast is their control panel with
-// voice (RolePanel), their remote, which plays nothing (D120). It has no links, no locators and no
-// place among the person's Watch Together sessions: Open, Mine and a host's endpoints never find
-// it, so a host keeps their party beside it. It lasts while the person plays one video after another
-// on the receiver (D364): its group goes back to nothing on between them (CastReady).
+// A cast plays in the session of the device it was sent from, its home (D841 §1): that device's own
+// (own.go), the person who casts its host, one member on several devices (D338 §4), or the Watch
+// Together part they are in. The device that receives is attached as their video viewer (RoleVideo)
+// and leads; the device that cast is their control panel with voice (RolePanel), their remote, which
+// plays nothing (D120). At home it has no links and no place among the person's Watch Together
+// sessions until Start opens the session (own_open.go). It lasts while the person plays one video
+// after another on the receiver (D364): its group goes back to nothing on between them (CastReady),
+// and its end lets its devices go, the session living on.
 
 // The reasons a cast ends, which each of its devices is told as it ends (MessageEnded).
 const (
@@ -64,13 +65,11 @@ const (
 	CastReceiverCastOnward = "receiverCastOnward"
 )
 
-// CastMoved is no end of a cast but what the devices of its own session of one are told as the cast
-// moves into its caster's part in the Watch Together session they are in, that session let go
-// (moveIntoPart, D555 §2, §7): the cast plays on there, and each device says hello again by a
-// credential read anew for it (HandCast), its remote showing the cast
-// live throughout. Distinct
-// from every reason a cast ends (the walk on staging, 2026-11-25: a remote told nothing took the
-// session's loss for the cast's end).
+// CastMoved is no end of a cast but what its devices at home are told as the cast moves into its
+// caster's part in the Watch Together session they are in (moveIntoPart, D555 §2, §7): the cast
+// plays on there, and each device says hello again by a credential read anew for it (HandCast), its
+// remote showing the cast live throughout. Distinct from every reason a cast ends (the walk on
+// staging, 2026-11-25: a remote told nothing took the session's loss for the cast's end).
 const CastMoved = "castMoved"
 
 // CastSilentAfter is how long a cast's castee may say nothing before the hub ends its cast, its
@@ -85,8 +84,8 @@ const CastSilentAfter = 20 * time.Second
 // slow phone's read and hello, many times over.
 const endedCastKept = time.Minute
 
-// endedCast is one credential of a cast that ended, why, and when; or of a cast's own session of one
-// let go as the cast moved into a Watch Together part, CastMoved.
+// endedCast is one credential of a cast that ended, why, and when; or of a cast that moved from home
+// into a Watch Together part, CastMoved.
 type endedCast struct {
 	hash    [sha256.Size]byte
 	reason  string
@@ -94,8 +93,8 @@ type endedCast struct {
 }
 
 // CastEndedError is a hello whose credential was a cast's that ended within endedCastKept: why it
-// ended, a cast's reason; or CastMoved, the cast's own session of one let go as it moved, to read the
-// cast's credential anew. It is ErrNoSession too, to every caller that asks only that.
+// ended, a cast's reason; or CastMoved, the cast moved from home into a part, to read the cast's
+// credential anew. It is ErrNoSession too, to every caller that asks only that.
 type CastEndedError struct {
 	Reason string
 }
@@ -108,17 +107,20 @@ func (ended *CastEndedError) Error() string {
 func (ended *CastEndedError) Unwrap() error { return ErrNoSession }
 
 // casting is one cast in the hub (D555 §2): a member's playing device, the castee, and its remote,
-// the caster's page, in one session under the one membership. Alone it is a session of one, the
-// cast's own (D88), whose id it shares; in a Watch Together session it is the caster's part in that
-// session, no second session beside it. Its credentials are the member's, each marked with the
+// the caster's page, in one session under the one membership: at home, its sender device's own
+// session (D841 §1); in a Watch Together session, the caster's part in that session, no second
+// session beside it. Its credentials are the member's, each marked with the
 // cast's id (credential.castID), and its end takes them back.
 type casting struct {
 	id     int64
 	userID int64
 	// sessionID is the session the cast is in, and memberID its caster's membership there.
 	sessionID, memberID int64
-	// isOwn is whether the session is the cast's own, of one, which ends with it.
-	isOwn bool
+	// isHome is whether the session is its sender device's own, not a part in another's (D841 §1).
+	isHome bool
+	// senderDevice is the person's device the cast was sent from (its SignedIn.DeviceID), whose own
+	// session is the cast's home; 0 for a guest's by link.
+	senderDevice int64
 	// held is the membership the casting page holds as a guest, whose part the cast takes (a host
 	// who joined their own session as a guest from another device casts as that guest); "" for the
 	// person's own. A secret: never logged.
@@ -138,7 +140,7 @@ type casting struct {
 	// from then ends it (EndGuestCasts).
 	openedAt time.Time
 	// movedDevices are the devices that said hello by its credentials in the Watch Together part it
-	// left to play alone (moveCastAlone), handed it again on their live connections: its end tells
+	// left for home (moveCastHome), handed it again on their live connections: its end tells
 	// them, as a page not yet back on the cast's own session still listens on them.
 	movedDevices []*device
 	// movedFrom is the Watch Together session movedDevices said hello in, by which one of them gone
@@ -162,7 +164,7 @@ func (of *casting) isGuests() bool {
 const castCredentialsKept = 8
 
 // CastOpened is a new cast: its id, a credential each for the device that cast and the one that
-// receives, the Watch Together session it is the caster's part in, 0 for its own of one, and the
+// receives, the Watch Together session it is the caster's part in, 0 at a home not opened, and the
 // session it is in, which its credentials were made for (Receiver, the hand its receiver keeps
 // while the cast stays in it, HandCast).
 type CastOpened struct {
@@ -174,12 +176,15 @@ type CastOpened struct {
 	Receiver CastHand
 }
 
-// OpenCast starts a cast by host to their device receiverDevice (0 where not known), the casting page
-// holding the guest's membership held, or "" for the person's own part (D555 §2): in the Watch
-// Together session they are in, the caster's part in it, the castee to attach as their playing device
-// and the remote as their panel, no session opened beside it; else a hidden session of one with
-// nothing playing (D88, D337), beside any party.
-func (hub *Hub) OpenCast(ctx context.Context, host Person, held string, receiverDevice int64) (CastOpened, error) {
+// OpenCast starts a cast by host from their device senderDevice to their device receiverDevice (0
+// where not known), the casting page holding the guest's membership held, or "" for the person's own
+// part (D555 §2): in the Watch Together session they are in, the caster's part in it, the castee to
+// attach as their playing device and the remote as their panel, no session opened beside it; else at
+// home, in senderDevice's own session, opened if it has none (D841 §1). One with neither is
+// ErrNoOwnDevice.
+func (hub *Hub) OpenCast(
+	ctx context.Context, host Person, held string, senderDevice, receiverDevice int64,
+) (CastOpened, error) {
 	sender, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
 		return CastOpened{}, fmt.Errorf("make a cast's credential: %w", err)
@@ -190,23 +195,26 @@ func (hub *Hub) OpenCast(ctx context.Context, host Person, held string, receiver
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
-	opened := &casting{userID: host.UserID, held: held, receiverDevice: receiverDevice, openedAt: hub.clock.Now()}
-	if hub.castIntoPart(opened) {
-		hub.lastID++
-		opened.id = hub.lastID
-	} else {
-		hub.castAlone(opened, host)
+	opened := &casting{
+		userID: host.UserID, held: held, senderDevice: senderDevice, receiverDevice: receiverDevice,
+		openedAt: hub.clock.Now(),
 	}
+	if !hub.castIntoPart(opened) {
+		if senderDevice == 0 {
+			return CastOpened{}, ErrNoOwnDevice
+		}
+		hub.castHome(opened, host)
+	}
+	hub.lastID++
+	opened.id = hub.lastID
 	hub.casts[opened.id] = opened
 	where, caster := hub.castersPart(opened)
 	caster.addCastPart(sender, opened.id)
 	caster.addCastPart(receiver, opened.id)
+	in := castPlace{cast: opened, where: where, caster: caster}.session()
 	return CastOpened{
 		CastID: opened.id, SenderCredential: sender, ReceiverCredential: receiver,
-		TogetherSessionID: opened.togetherSessionID(),
-		Receiver: CastHand{
-			Credential: receiver, CastSession: castPlace{cast: opened, where: where, caster: caster}.session(),
-		},
+		TogetherSessionID: in.partID(), Receiver: CastHand{Credential: receiver, CastSession: in},
 	}, nil
 }
 
@@ -227,33 +235,18 @@ func (hub *Hub) castIntoPart(into *casting) bool {
 			}
 		}
 	}
-	into.sessionID, into.memberID, into.isOwn = taken.in.id, taken.as.id, false
+	into.sessionID, into.memberID = taken.in.id, taken.as.id
+	into.isHome = into.senderDevice != 0 && hub.own[into.senderDevice] == taken.in.id && taken.as.isHost
 	return true
 }
 
-// castAlone opens the cast's own session of one, hosted by host, nothing playing (D88), the cast
-// taking its id. The caller holds the mutex.
-func (hub *Hub) castAlone(into *casting, host Person) {
-	hub.lastID++
-	hub.openAlone(into, host, hub.lastID)
-}
-
-// openAlone opens the cast's own session of one, id, hosted by host, nothing playing. The caller
-// holds the mutex.
-func (hub *Hub) openAlone(into *casting, host Person, id int64) {
-	alone := &session{
-		id: id, hostUserID: host.UserID, isCast: true, links: map[int64]*link{},
-		members: map[int64]*member{}, group: group{state: GroupIdle, rate: 1, at: hub.clock.Now()},
-		logger: hub.logger, snapSeeksBeyond: StartingSnapSeeksBeyond,
-	}
-	hub.lastID++
-	hostPerson := host
-	caster := &member{
-		id: hub.lastID, name: host.Name, isHost: true, person: &hostPerson, devices: map[int64]*device{},
-	}
-	alone.admit(caster, alone.nextJoinOrder())
-	hub.sessions[alone.id] = alone
-	into.id, into.sessionID, into.memberID, into.isOwn = alone.id, alone.id, caster.id, true
+// castHome puts the cast at home, in its sender device's own session, hosted by host, opened if the
+// device has none (D841 §1). The caller holds the mutex.
+func (hub *Hub) castHome(into *casting, host Person) *session {
+	home := hub.ownSessionOf(host, into.senderDevice)
+	into.sessionID, into.memberID, into.isHome = home.id, home.hostMember().id, true
+	home.touch(hub.clock.Now())
+	return home
 }
 
 // castersPart is the session the cast is in and its caster's membership there; nil for none, its
@@ -270,17 +263,10 @@ func (hub *Hub) castersPart(cast *casting) (*session, *member) {
 	return where, caster
 }
 
-// togetherSessionID is the Watch Together session the cast is a part in, 0 for its own of one.
-func (of *casting) togetherSessionID() int64 {
-	if of.isOwn {
-		return 0
-	}
-	return of.sessionID
-}
-
-// CastPart is the Watch Together session the cast castID that userID cast is their part in, 0 for its
-// own of one, and whether they host it: its castee leads that session as their player if so, and
-// follows it as any guest's player does if not (D555 §1, §2). CastIn says the session either way.
+// CastPart is the Watch Together session the cast castID that userID cast is their part in, 0 at a
+// home not opened to others, and whether they host it: its castee leads that session as their
+// player if so, and follows it as any guest's player does if not (D555 §1, §2). CastIn says the
+// session either way.
 func (hub *Hub) CastPart(castID, userID int64) (sessionID int64, isHost bool) {
 	in := hub.CastIn(castID, userID)
 	if !in.IsPart {
@@ -289,18 +275,26 @@ func (hub *Hub) CastPart(castID, userID int64) (sessionID int64, isHost bool) {
 	return in.SessionID, in.IsHost
 }
 
-// CastSession is the session a cast is in now, as the session itself says: its own of one, alone,
-// or the Watch Together session its person's part is in (D555 §2, §7). A cast's receiver tells a
-// move by it; nothing outside the hub reads a cast's id for its session's.
+// CastSession is the session a cast is in now, as the session itself says: its home, its sender
+// device's own session, or the Watch Together session its person's part is in (D555 §2, §7). A
+// cast's receiver tells a move by it; nothing outside the hub reads a cast's id for its session's.
 type CastSession struct {
 	// SessionID is the session's id; 0 for a cast the hub does not hold.
 	SessionID int64
-	// IsPart is whether it is a Watch Together session, the cast its person's part in it; false for
-	// its own of one.
+	// IsPart is whether it is a Watch Together session, the cast its person's part in it: another's,
+	// or its home opened by Start (D841 §1); false at a home not opened.
 	IsPart bool
 	// IsHost is whether, a part, its person hosts that session, its castee then leading it as their
 	// player, else following it (D555 §1).
 	IsHost bool
+}
+
+// partID is the Watch Together session the cast is a part in, 0 for one not opened to others.
+func (in CastSession) partID() int64 {
+	if !in.IsPart {
+		return 0
+	}
+	return in.SessionID
 }
 
 // CastIn is the session the cast castID that userID cast is in now; the zero CastSession for a cast
@@ -315,13 +309,13 @@ func (hub *Hub) CastIn(castID, userID int64) CastSession {
 	return place.session()
 }
 
-// castsIntoPart moves each cast alone of userID's into their part in the Watch Together session
+// castsIntoPart moves each cast at home of userID's into their part in the Watch Together session
 // they are in now, as they join it (D555 §7): the castee goes where its member goes at the join, not
 // once a page of theirs comes back. It returns the casts moved. The caller holds the mutex.
 func (hub *Hub) castsIntoPart(userID int64) []int64 {
 	var moved []int64
 	for _, each := range hub.casts {
-		if each.userID == userID && each.isOwn && !each.isGuests() && hub.moveIntoPart(each) {
+		if each.userID == userID && each.isHome && hub.moveIntoPart(each) {
 			moved = append(moved, each.id)
 		}
 	}
@@ -334,22 +328,26 @@ func (hub *Hub) castsIntoPart(userID int64) []int64 {
 	return moved
 }
 
-// moveIntoPart moves the cast, alone in its own session of one, into its person's part in the Watch
-// Together session they are in, its own session let go, its devices told so to say hello again by
-// the credential handed them (letMovedGo, D555 §2): whether they are in one. As the host's player it leads that
+// moveIntoPart moves the cast, at home, into its person's part in the Watch Together session they are
+// in, its devices at home let go, told so to say hello again by the credential handed them
+// (letMovedGo, D555 §2): whether they are in one other than its home. As the host's player it leads that
 // session with the film it plays, from where it stood; as a guest's it follows the session, handed
 // the session's film from where the session stands, its own film left behind (§1, §7). The caller
 // holds the mutex.
 func (hub *Hub) moveIntoPart(cast *casting) bool {
-	alone, aloneCaster := hub.castersPart(cast)
-	if alone == nil || !hub.castIntoPart(cast) {
+	home, homeCaster := hub.castersPart(cast)
+	if home == nil || !hub.castIntoPart(cast) {
+		return false
+	}
+	if cast.isHome { // its home is open, and the session they are in
+		cast.sessionID, cast.memberID = home.id, homeCaster.id
 		return false
 	}
 	now := hub.clock.Now()
-	hub.letMovedGo(alone, aloneCaster, now)
+	hub.letMovedGo(home, homeCaster, cast.id, now)
 	into, caster := hub.castersPart(cast)
 	if caster.isHost {
-		cast.handed.anchor(alone, into, now) // it plays on from where it stood
+		cast.handed.anchor(home, into, now) // it plays on from where it stood
 	} else {
 		cast.handed.follow(into, now)
 	}
@@ -359,23 +357,22 @@ func (hub *Hub) moveIntoPart(cast *casting) bool {
 	return true
 }
 
-// letMovedGo lets go the cast's own session of one, alone, as the cast moved out of it into a Watch
-// Together part: each of its devices is told CastMoved, and a device saying hello by one of its
-// caster's credentials within endedCastKept is told so too, so each reads the cast's credential anew
+// letMovedGo lets the cast castID's devices at home go as the cast moved into a Watch Together part,
+// the session living on: each is told CastMoved, and a device saying hello by one of the cast's
+// credentials there within endedCastKept is told so too, so each reads the cast's credential anew
 // rather than take the cast for ended (D555 §2). The caller holds the mutex.
-func (hub *Hub) letMovedGo(alone *session, caster *member, now time.Time) {
-	alone.broadcast(Outbound{Type: MessageEnded, Reason: CastMoved})
+func (hub *Hub) letMovedGo(home *session, caster *member, castID int64, now time.Time) {
+	taken, _ := home.takeCastOut(now, caster, castID, &Outbound{Type: MessageEnded, Reason: CastMoved})
 	hub.endedCasts = hub.endedCastsKeptAt(now)
-	for _, held := range caster.credentials {
+	for _, held := range taken {
 		hub.endedCasts = append(hub.endedCasts, endedCast{hash: held.hash, reason: CastMoved, endedAt: now})
 	}
-	delete(hub.sessions, alone.id)
 }
 
 // EndCast ends the cast castID that userID cast: each of its devices is told why and let go, and its
-// credentials admit nothing more, its own session of one ended with it; a device saying hello with
-// one within endedCastKept is told why too (Attach's *CastEndedError). In a Watch Together session
-// the session goes on, with the caster's other devices in it (D555 §2).
+// credentials admit nothing more; a device saying hello with one within endedCastKept is told why too
+// (Attach's *CastEndedError). The session goes on, at home or Watch Together's, with the caster's
+// other devices in it (D555 §2, D841 §1).
 func (hub *Hub) EndCast(ctx context.Context, castID, userID int64, reason string) error {
 	return hub.EndCastAt(ctx, castID, userID, reason, nil)
 }
@@ -424,13 +421,8 @@ func (hub *Hub) endCastAt(ended *casting, reason string, place *CastPlace) {
 		}
 	}
 	told := Outbound{Type: MessageEnded, Reason: reason, Place: place}
-	if ended.isOwn {
-		where.broadcast(told)
-		for _, moved := range ended.movedDevices {
-			moved.send(told)
-		}
-		delete(hub.sessions, where.id)
-		return
+	for _, moved := range ended.movedDevices {
+		moved.send(told)
 	}
 	where.letCastGo(now, caster, ended.id, told)
 }
@@ -451,31 +443,31 @@ func (hub *Hub) forgetMoved(gone Attachment) {
 
 // castsLeave takes each cast that is a part in the Watch Together session from as it ends, or as its
 // caster gone leaves it (nil for every member's), out of it: the castee goes where its member goes
-// (D555 §7). A signed-in person's moves to a session of one, playing on (moveCastAlone), whose
-// caster's right to its film without the session is weighed once the lock is let go (OnCastMoved);
-// a guest's by link, whose rights came from the session, ends, told reason. The caller holds the
-// mutex.
+// (D555 §7). A signed-in person's goes home, playing on (moveCastHome), whose caster's right to its
+// film without the session is weighed once the lock is let go (OnCastMoved); a guest's by link,
+// whose rights came from the session, ends, told reason; and one at home ends with its home, ended
+// (gone nil). The caller holds the mutex.
 func (hub *Hub) castsLeave(from *session, gone *member, reason string) {
 	for _, each := range hub.casts {
-		if each.isOwn || each.sessionID != from.id || (gone != nil && each.memberID != gone.id) {
+		if each.sessionID != from.id || (gone != nil && each.memberID != gone.id) {
 			continue
 		}
-		if each.isGuests() {
+		if each.isGuests() || each.isHome {
 			hub.endCast(each, reason)
 			continue
 		}
-		hub.moveCastAlone(each)
+		hub.moveCastHome(each)
 	}
 }
 
-// moveCastAlone moves the cast, a part in a Watch Together session, to a session of one of its own,
-// whose id it takes, playing what it played from where it stood (D88, D555 §7): its devices leave
-// the session told nothing yet, to be handed their new part (onCastMoved) and then told it moved
+// moveCastHome moves the cast, a part in a Watch Together session, home to its sender device's own
+// session, playing what it played from where it stood (D555 §7, D841 §1): its devices leave the
+// session told nothing yet, to be handed their new part (onCastMoved) and then told it moved
 // (tellMovedDevices); and its credentials go with it, so a device saying hello by one comes to the
 // cast where it is now. The caller holds the mutex.
-func (hub *Hub) moveCastAlone(cast *casting) {
+func (hub *Hub) moveCastHome(cast *casting) {
 	where, caster := hub.castersPart(cast)
-	if where == nil {
+	if where == nil || cast.senderDevice == 0 {
 		hub.endCast(cast, CastSessionEnded)
 		return
 	}
@@ -487,15 +479,14 @@ func (hub *Hub) moveCastAlone(cast *casting) {
 	taken, devices := where.takeCastOut(now, caster, cast.id, nil)
 	cast.movedDevices = devices
 	cast.movedFrom = where.id
-	hub.openAlone(cast, Person{UserID: cast.userID, Name: caster.name}, cast.id)
-	alone, own := hub.castersPart(cast)
-	alone.group = playing
-	cast.handed.putSeq = alone.group.seq
-	own.credentials = append(own.credentials, taken...)
+	home := hub.castHome(cast, Person{UserID: cast.userID, Name: caster.name})
+	home.takeUp(now, playing)
+	cast.handed.putSeq = home.group.seq
+	home.hostMember().credentials = append(home.hostMember().credentials, taken...)
 	cast.held = ""
 	hub.movedToTell = append(hub.movedToTell, EndedCast{CastID: cast.id, UserID: cast.userID})
-	hub.logger.Info("watch together: a cast left its caster's part, to play alone", slogx.EventKey, "togetherCastLeft",
-		"castId", cast.id, sessionIDAttribute, where.id)
+	hub.logger.Info("watch together: a cast left its caster's part, to play at home",
+		slogx.EventKey, "togetherCastLeft", "castId", cast.id, sessionIDAttribute, where.id, "homeId", home.id)
 }
 
 // tellMovedDevices tells each device the cast moved left behind in the session it took a part in
@@ -642,7 +633,8 @@ func (hub *Hub) CastIdleFor(castID, userID int64) (time.Duration, error) {
 
 // CastReady has the cast castID that userID cast play nothing, its receiver ready between videos
 // (D364 §5): the next video is put on afresh, from where it is asked to start, even the one that
-// played before. A cast in a Watch Together session leaves the session's film to the session.
+// played before. A cast in a Watch Together session leaves the session's film to the session, and one
+// at home to another player of it that plays it (D841 §1).
 func (hub *Hub) CastReady(castID, userID int64) error {
 	hub.mutex.Lock()
 	defer hub.unlockNothingToTell()
@@ -651,7 +643,7 @@ func (hub *Hub) CastReady(castID, userID int64) error {
 		return err
 	}
 	where := place.where
-	if !place.cast.isOwn || where.group.fileID == 0 {
+	if !place.cast.isHome || where.group.fileID == 0 || where.anotherPlaysThan(place.cast.id) {
 		return nil
 	}
 	where.takeOff(hub.clock.Now()) // nothing on, no one leads (D374 §1)
@@ -682,6 +674,6 @@ type castPlace struct {
 
 // session is the session the cast is in, read from that session. The caller holds the mutex.
 func (place castPlace) session() CastSession {
-	isPart := !place.cast.isOwn
+	isPart := place.where.isParty()
 	return CastSession{SessionID: place.where.id, IsPart: isPart, IsHost: isPart && place.caster.isHost}
 }

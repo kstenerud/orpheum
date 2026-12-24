@@ -404,8 +404,8 @@ func TestHub_TheHostsStalledPlayerTakesTheLeadBackInStepAndAGuestsFollows(t *tes
 }
 
 // With everyone gone, no player left who can lead, a Watch Together group pauses where it stands,
-// and the session ends by its idle end as before (D372 §7, D346); a cast, a session of one, is left
-// to its receiver's return.
+// and the session ends by its idle end as before (D372 §7, D346); a cast at home, its receiver gone,
+// is held so too, to play on at its return (D841 §2).
 func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.T) {
 	t.Parallel()
 	stage := withGuests(t, 1)
@@ -423,7 +423,7 @@ func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.
 		t.Errorf("everyone gone for the idle end: EndStale ended %v; want the session", ended)
 	}
 
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -432,8 +432,8 @@ func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.
 	stage.command(t, receiver, CommandChangeItem, 12)
 	stage.report(t, receiver, 0, true, false)
 	stage.hub.Detach(t.Context(), receiver, GoneClosed)
-	if group := remoteBox.last(MessageGroup).Group; group.State != GroupPlaying {
-		t.Errorf("a cast as its receiver went: %+v; want Playing on, for its return", group)
+	if group := remoteBox.last(MessageGroup).Group; group.State != GroupPaused || !group.IsHeldPlaying {
+		t.Errorf("a cast as its receiver went: %+v; want held Paused, to play on at its return (D841 §2)", group)
 	}
 }
 
@@ -467,7 +467,7 @@ func TestHub_LogsALeadingGuestsUndoneMove(t *testing.T) {
 func TestCast_AReceiversStallStandsItsGroupForIt(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

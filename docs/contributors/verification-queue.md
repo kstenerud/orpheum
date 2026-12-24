@@ -6889,3 +6889,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   `groupChanged paused`, with no `devicesMove`. A script's `video.play()` played on, logged as the
   leader's `play` command and `groupChanged playing`. Still to walk: the headphones' unplug in step
   1, which needs a hand at the Pixel, and step 3, which needs a guest link made in the invite dialog.
+- [ ] **VQ557** — A cast plays in its sender device's own session (D841 §1), beside that device's
+  own players, through Start and End. The tests stand in for the receiver and the remote; only a
+  device shows a Chromecast playing a phone's cast in that session, commanded from its remote.
+  Verify: the lead, on staging, signed in as lead-tests, on the Pixel's Chrome with the Chromecast:
+  1. Cast a film from its title's page to the Chromecast. From the phone's cast bar, pause, play and
+     seek: report whether the TV follows each, and whether staging's core log shows the cast in the
+     Pixel's own session (`homeId`), with no session of its own.
+  2. Press Start on the Pixel: report whether the cast plays on, uninterrupted, and the bar still
+     commands it.
+  3. Press End: report whether the cast plays on, the bar still commands it, and the TV says
+     nothing about an end.
+  (`internal/core/together/cast.go`, `internal/core/together/cast_home.go`)

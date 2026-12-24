@@ -17,7 +17,7 @@ import (
 // started it, which closing it takes back (credential.opened): the device's own stay. The caller
 // holds the mutex.
 func (hub *Hub) openOwn(ctx context.Context, host Person, deviceID int64, credential string) Opened {
-	own := hub.ownSessionOf(ctx, host, deviceID)
+	own := hub.ownSessionOf(host, deviceID)
 	own.isOpen = true
 	for _, each := range own.members {
 		if each.isHost {

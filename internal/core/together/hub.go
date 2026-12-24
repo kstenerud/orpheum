@@ -116,7 +116,7 @@ type Hub struct {
 	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); unset,
 	// tellNoLinksChanged.
 	onLinksChanged func()
-	// onCastMoved is told each cast that moved to a session of one as its caster's part ended, after
+	// onCastMoved is told each cast that moved home as its caster's part ended, after
 	// the hub's lock is let go (OnCastMoved); unset, tellNoCastMoved.
 	onCastMoved func(ctx context.Context, moved EndedCast)
 	// onCastMovedAlong is told each cast moved along with its session's film by another member's
@@ -139,7 +139,7 @@ type Hub struct {
 	// endedCasts are the credentials of the casts that ended within endedCastKept, the oldest
 	// first, each with why (cast.go); guarded by mutex.
 	endedCasts []endedCast
-	// movedToTell are the casts moved to a session of one since the lock was taken (moveCastAlone),
+	// movedToTell are the casts moved home since the lock was taken (moveCastHome),
 	// which onCastMoved is told as it is let go; guarded by mutex.
 	movedToTell []EndedCast
 	// castsEndedToTell are the casts ended since the lock was taken (endCast), which castEnded is
@@ -171,8 +171,6 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 type session struct {
 	id         int64
 	hostUserID int64
-	// isCast is a cast's session of one (cast.go), which only the cast's own calls find.
-	isCast bool
 	// ownDevice is the registered device whose own session this is (own.go, D771 §1), 0 for none.
 	ownDevice int64
 	// isOpen is whether a device's own session is opened to others, Watch Together's (own_open.go,
@@ -218,11 +216,10 @@ type session struct {
 }
 
 // isParty is whether the session is one people take part in, Watch Together's: its places, parts,
-// memberships and host's management are found. A cast's session of one is none, reached only through
-// the cast's own calls (cast.go), and neither is a device's own, reached by its device (own.go),
-// until it is opened to others (own_open.go).
+// memberships and host's management are found. A device's own is none, reached by its device and the
+// casts sent from it (own.go, cast.go), until it is opened to others (own_open.go).
 func (current *session) isParty() bool {
-	return !current.isCast && (current.ownDevice == 0 || current.isOpen)
+	return current.ownDevice == 0 || current.isOpen
 }
 
 // group is the group's state: Position is where it was at At, moving at Rate while it plays.
@@ -544,7 +541,7 @@ func (hub *Hub) hostEnds(ctx context.Context, hosted *session) {
 	hub.endSession(hosted, "hostEnded")
 }
 
-// OnCastMoved has moved called with each cast that moved to a session of one as its caster's part
+// OnCastMoved has moved called with each cast that moved home, to its sender device's own session, as its caster's part
 // in a Watch Together session ended, the session ended or the caster gone from it (D555 §7): its
 // castee is to be handed its new part, or the cast ended where its caster has no right to the film
 // without the session. Called before the hub is used; moved is called once the hub's lock is let go,

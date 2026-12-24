@@ -23,12 +23,13 @@ func TestCastEnded_AListenerEndingAnotherCastHasItsEndToldAfterTheOneUnderWay(t 
 	hub := NewHub(clocktest.NewFake(time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)), rand.Reader,
 		func(context.Context, int64, int64) bool { return true }, quiet)
 	bus := events.New(quiet, events.InSubscriptionOrder)
+	owner := Person{UserID: 1, Name: "owner"}
 	hub.TellsCastsEndedTo(bus.CastEnded)
-	first, err := hub.OpenCast(t.Context(), Person{UserID: 1, Name: "owner"}, "", 0)
+	first, err := hub.OpenCast(t.Context(), owner, "", castingFrom(owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := hub.OpenCast(t.Context(), Person{UserID: 1, Name: "owner"}, "", 0)
+	second, err := hub.OpenCast(t.Context(), owner, "", castingFrom(owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

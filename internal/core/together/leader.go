@@ -402,14 +402,13 @@ func (current *session) inStep(now time.Time, from *device, message Inbound) (in
 // a Watch Together group with a film on is held Paused where it stands, its clock stopped as the last
 // contender went, keeping whether it was playing or standing to play (isHeldPlaying) or a person had
 // paused it (D372 §7, D375 §1): the hold is no person's pause, and the first contender back carries it
-// on (resumeOnReturn). A cast is a session of one, its receiver's return taking up where it stood, and
-// is not held.
+// on (resumeOnReturn): a cast's receiver too, coming back (D841 §1).
 func (current *session) leaderGone(now time.Time, wasHost bool, because GoneBecause) {
 	if current.handOn(now, wasHost, because) {
 		return
 	}
 	state := current.group.state
-	if current.isCast || current.group.fileID == 0 || state == GroupIdle {
+	if current.group.fileID == 0 || state == GroupIdle {
 		return
 	}
 	current.group.isHeldPlaying = state == GroupPlaying || state == GroupWaiting

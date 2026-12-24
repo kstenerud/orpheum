@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package together
+
+import (
+	"errors"
+	"testing"
+)
+
+// A cast by a person in no Watch Together session plays at home, in the own session of the device it
+// was sent from, beside that device's own player (D841 §1): its receiver standing ready takes no film
+// off that player, and its end lets its devices go, the session and its player playing on.
+func TestCast_PlaysAtHomeAndItsEndLeavesTheSessionOn(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	own := ownOf(t, stage.hub, alone, castingFrom(alone))
+	tabBox := &inbox{}
+	tab, err := stage.hub.Attach(t.Context(), Inbound{Credential: own.MembershipCredential, Role: RoleVideo},
+		&SignedIn{Person: alone, DeviceID: castingFrom(alone)}, testTuning, tabBox.send)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.command(t, tab, CommandChangeItem, 7)
+	stage.ready(t, tab, false)
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sessionID, _, isMember := stage.hub.MemberOf(cast.ReceiverCredential); !isMember ||
+		sessionID != own.SessionID || cast.TogetherSessionID != 0 {
+		t.Fatalf("the cast is in session %d (%v), Watch Together's %d; want its sender device's own, %d, alone",
+			sessionID, isMember, cast.TogetherSessionID, own.SessionID)
+	}
+	_, receiverBox := stage.attach(t, cast.ReceiverCredential, RoleVideo)
+	if err = stage.hub.CastReady(cast.CastID, alone.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if film := stage.filmOn(own.SessionID); film != 7 {
+		t.Errorf("the cast standing ready left film %d on; want the device's player's, 7", film)
+	}
+	if err = stage.hub.EndCast(t.Context(), cast.CastID, alone.UserID, CastStopped); err != nil {
+		t.Fatal(err)
+	}
+	if count := receiverBox.count(MessageEnded); count != 1 {
+		t.Errorf("the receiver was told %d ends; want one, the cast's", count)
+	}
+	if count := tabBox.count(MessageEnded); count != 0 {
+		t.Errorf("the device's own player was told %d ends; want none, its session on", count)
+	}
+	if again := ownOf(t, stage.hub, alone, castingFrom(alone)); again.SessionID != own.SessionID ||
+		stage.groupStateOf(own.SessionID) != GroupPlaying {
+		t.Errorf("after the cast's end the device's own session is %d, %q; want %d, playing on",
+			again.SessionID, stage.groupStateOf(own.SessionID), own.SessionID)
+	}
+}
+
+// A cast from a page with no registered device, and no Watch Together part to play in, has no home
+// and is refused (D841 §1).
+func TestCast_FromNoDeviceAndNoPartIsRefused(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	if _, err := stage.hub.OpenCast(t.Context(), alone, "", 0, 0); !errors.Is(err, ErrNoOwnDevice) {
+		t.Errorf("a cast from no device = %v; want ErrNoOwnDevice", err)
+	}
+}

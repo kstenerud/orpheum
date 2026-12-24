@@ -14,7 +14,7 @@ func TestCast_ACastIsHeardByAnythingTheDeviceItWasSentToSays(t *testing.T) {
 	t.Parallel()
 	const sendingDevice, receivingDevice = 7, 8
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", receivingDevice)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), receivingDevice)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 		CastReceiverCastOnward,
 	} {
 		stage := newStage(t)
-		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -85,11 +85,11 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 func TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	waiting, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	waiting, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -40,9 +40,9 @@ func startingLifetimes() Lifetimes {
 // "idle" (D346). Idle is neither playing, a playing group with a player attached, nor anything a
 // member does: a command, a join, a leave, a link made or withdrawn, a member removed, or the host
 // opening their session. What a device's page sends by itself (its state, pings, notes, voice
-// signalling) is not something a member does. A cast is not a party and is left to its own end; a
-// device's own session ends here alone, its device gone or not (D829 §4, §5), said as its own. It
-// returns the sessions it ended.
+// signalling) is not something a member does. A device's own session ends here alone, said as its
+// own (D829 §4, §5), and not while any device of any role is attached to it (D841 §2): a cast's
+// receiver standing ready between videos keeps it. It returns the sessions it ended.
 func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 	now := hub.clock.Now()
 	hub.mutex.Lock()
@@ -50,11 +50,8 @@ func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 	hub.lifetimes = lifetimes
 	var ended []int64
 	for id, each := range hub.sessions {
-		if each.isCast {
-			continue
-		}
 		each.dropExpiredLinks(now)
-		if each.isPlayedNow() {
+		if each.isPlayedNow() || (each.ownDevice != 0 && each.hasAttached()) {
 			each.lastActiveAt = now
 			continue
 		}

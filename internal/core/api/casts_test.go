@@ -244,7 +244,8 @@ func TestCast_AFilmCastPausedOpensPausedOnItsReceiver(t *testing.T) {
 }
 
 // A device casts only to another of its person's devices connected now; the receiver is handed the
-// cast on its live socket and leads its session of one, and the sender commands it (D337 §1, §2, §5).
+// cast on its live socket and leads at its home, the sending device's own session, not opened to
+// others, and the sender commands it (D337 §1, §2, §5, D841 §1).
 func TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -265,11 +266,14 @@ func TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow(t *testing.T) {
 			received, started.CastID, testDevice.Name)
 	}
 	receiver := harness.dialCast(t, received.MembershipCredential, together.RoleVideo)
-	if welcome := receiver.awaitWelcome(); !welcome.IsHost || welcome.SessionID != started.CastID {
-		t.Fatalf("the receiver's welcome = %+v; want the cast's host", welcome)
+	home := receiver.awaitWelcome()
+	if !home.IsHost || home.IsOpen {
+		t.Fatalf("the receiver's welcome = %+v; want the cast's host at home, not opened", home)
 	}
 	remote := harness.dialCast(t, started.MembershipCredential, together.RolePanel)
-	remote.awaitWelcome()
+	if welcome := remote.awaitWelcome(); welcome.SessionID != home.SessionID {
+		t.Fatalf("the remote's welcome is of session %d; want the receiver's, %d", welcome.SessionID, home.SessionID)
+	}
 	putOn(receiver, remote, 1)
 	remote.send(together.Inbound{
 		Type: together.MessageCommand, Command: together.CommandPause,

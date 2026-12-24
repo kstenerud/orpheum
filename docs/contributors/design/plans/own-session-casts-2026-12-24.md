@@ -118,3 +118,10 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
 - Commit 4: the together welcome and roster carry `isOpen` (the session's `isParty`), the SDK's
   snapshot keeps it, and D840's lone pause asks it, so a device's own session opened by Start is
   Watch Together's again.
+- Commit 5: a cast plays in its sender device's own session (`castHome`, `cast_home.go`); a page
+  with no registered device and no part is refused it (`ErrNoOwnDevice`). A cast's end lets its
+  devices go and the session lives on; a cast leaving a part moves home (`moveCastHome`). Three things
+  follow, folded in: `IsPart` follows `isParty`, so a home opened by Start is a part; `castsMoveAlong`
+  takes home casts too, as an opened home's guests may put a film on; and a receiver's going holds a
+  home cast paused, as any session's last player (commit 6's hold, in part). VQ557 is the device
+  check.

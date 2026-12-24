@@ -6,19 +6,19 @@ import (
 	"testing"
 )
 
-// A cast alone is in a session of one whose id is the cast's, as it opens and as it moves out of its
-// person's part to play on alone (D555 §7): the live registry hands its receiver that id as the
-// session the cast is in (live.Receive.SessionID), so a receiver tells a cast moved by it.
-func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
+// A cast alone is at home, in its sender device's own session, as it opens and as it moves out of its
+// person's part to play on alone (D555 §7, D841 §1): the live registry hands its receiver that id as
+// the session the cast is in (live.Receive.SessionID), so a receiver tells a cast moved by it.
+func TestCast_ACastAloneIsAtHome(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	opened, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if sessionID, _, isMember := stage.hub.MemberOf(opened.ReceiverCredential); !isMember ||
-		sessionID != opened.CastID {
-		t.Errorf("a cast alone is in session %d (%v); want its own, %d", sessionID, isMember, opened.CastID)
+		sessionID != stage.homeOf(alone) || sessionID == 0 {
+		t.Errorf("a cast alone is in session %d (%v); want its home, %d", sessionID, isMember, stage.homeOf(alone))
 	}
 	friend := Person{UserID: 2, Name: "friend"}
 	made, err := stage.hub.AddLink(t.Context(),
@@ -30,7 +30,7 @@ func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, 0)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,9 +41,10 @@ func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sessionID, _, isMember := stage.hub.MemberOf(again); !isMember || sessionID != cast.CastID {
-		t.Errorf("a cast moved out to play alone is in session %d (%v); want its own, %d",
-			sessionID, isMember, cast.CastID)
+	if sessionID, _, isMember := stage.hub.MemberOf(again); !isMember || sessionID != stage.homeOf(friend) ||
+		sessionID == 0 {
+		t.Errorf("a cast moved out to play alone is in session %d (%v); want its home, %d",
+			sessionID, isMember, stage.homeOf(friend))
 	}
 }
 
@@ -54,7 +55,7 @@ func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
 func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	opened, err := stage.hub.OpenCast(t.Context(), alone, "", 0)
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "", castingFrom(alone), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +66,7 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	if in := stage.hub.CastIn(opened.CastID, stage.owner.UserID); in != (CastSession{}) {
 		t.Errorf("another person's cast is in %+v for them; want nothing", in)
 	}
-	hosts, err := stage.hub.OpenCast(t.Context(), stage.owner, "", 0)
+	hosts, err := stage.hub.OpenCast(t.Context(), stage.owner, "", castingFrom(stage.owner), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +84,7 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, 0)
+	cast, err := stage.hub.OpenCast(t.Context(), friend, joined.MembershipCredential, castingFrom(friend), 0)
 	if err != nil {
 		t.Fatal(err)
 	}

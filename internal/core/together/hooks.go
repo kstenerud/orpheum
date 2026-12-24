@@ -25,7 +25,7 @@ func nameNoFilm(context.Context, int64, Played) FilmName { return FilmName{} }
 // tellNoLinksChanged tells no one a link or a locator was made (OnLinksChanged).
 func tellNoLinksChanged() {}
 
-// tellNoCastMoved tells no one a cast moved to a session of one (OnCastMoved).
+// tellNoCastMoved tells no one a cast moved home (OnCastMoved).
 func tellNoCastMoved(context.Context, EndedCast) {}
 
 // tellNoCastMovedAlong tells no one a cast moved along with its session's film (OnCastMovedAlong).

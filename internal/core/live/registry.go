@@ -72,7 +72,7 @@ const UnansweredAfter = 90 * time.Second
 // Cast is one device of a person casting to another of theirs: a session with that device, in which
 // whatever the person plays on the sender plays on the receiver, until it ends (D337, D364).
 type Cast struct {
-	// ID is the cast's session of one in Watch Together's hub (together.OpenCast).
+	// ID is the cast's in Watch Together's hub (together.OpenCast).
 	ID               int64
 	UserID           int64
 	SenderDeviceID   int64
@@ -503,8 +503,8 @@ func (registry *Registry) PartChanged(userID int64) []Cast {
 }
 
 // HandAgain hands userID's cast castID again to its receiver, by the connection that holds it, as
-// its part moved: its caster's Watch Together session ended or they left it, and it plays on in a
-// session of one of its own (D555 §7), from where the hub says it stands. Whether it was handed:
+// its part moved: its caster's Watch Together session ended or they left it, and it plays on at home,
+// in its sender device's own session (D555 §7, D841 §1), from where the hub says it stands. Whether it was handed:
 // false where the cast is not the registry's, or its receiver holds no connection now,
 // whose next is handed it with the part as it is then.
 func (registry *Registry) HandAgain(userID, castID int64) bool {
