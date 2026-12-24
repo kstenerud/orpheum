@@ -314,6 +314,15 @@
 //     TestAttentionPages_NetworkListsWhatTheDiscoverySaysNeedsTheAdmin,
 //     TestAttentionPages_UpdateNoticesAPinnedTag.
 //
+//   - Updates and backups has a problem while the newest backup the server made is older than
+//     backupAgeWarningHours, judged as orpheum doctor judges it (backup.Newest.IsOld), and while the
+//     last copy into the backup copies folder was not written, said without its text (D835 §3–4,
+//     K15); GET /backups says when that newest backup was made, never a copy kept before a restore
+//     or a migration. TestNeedsAttention_UpdateSaysTheNewestBackupIsOld,
+//     TestNeedsAttention_UpdateSaysABackupsCopyFailedUntilOneIsWritten,
+//     TestBackups_SayWhenTheNewestBackupTheServerMadeWasMade,
+//     TestAttentionPages_BackupsSayNothingWithoutABackupsService.
+//
 //   - The Jobs view counts the jobs failed within the job health window, and says the window
 //     (D538 §12, D233 §8). TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow.
 //

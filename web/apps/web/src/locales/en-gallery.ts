@@ -179,7 +179,7 @@ export const enGallery = {
     waitingArrived: "Come over the link:",
     waitingByServer: "None, the server prepares",
     settings: "Settings' pages",
-    settingsShort: "The short page: an update check unanswered, a provider's count",
+    settingsShort: "The short page: a provider's count",
     settingsWall: "Advanced settings' warning",
     settingsWallOpen: "Show the warning",
     settingsAdvanced: "Advanced settings, every section open",
@@ -200,5 +200,13 @@ export const enGallery = {
     networkAwayHomeReady: "Administering from away, seen away from home, the home address ready",
     networkAwayNoHome: "Administering from away, seen away from home, no home address yet",
     networkSettings: "Network's settings: the upload speed unanswered",
+    backups: {
+      title: "Updates and backups' Backups part",
+      copyFailed: "A copy that could not be written, its copies folder named",
+      old: "The newest backup old, a backup asked for",
+      none: "No backup yet, a refusal said",
+      reason: "the folder is read-only",
+      refusal: "The server is making a backup already.",
+    },
   },
 };

@@ -3299,7 +3299,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused" | "traktClockApart";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused" | "traktClockApart" | "backupOld" | "backupCopyFailed";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -3367,6 +3367,11 @@ export interface components {
             copiesDirectory?: string;
             /** @description Where the backups are, on the server's machine */
             directory: string;
+            /**
+             * Format: int64
+             * @description The newest backup the server made, Unix milliseconds
+             */
+            lastBackupAtMs?: number;
             /** @description Why the last copy was not written (D595 §8) */
             lastCopyFailure?: string;
         };
@@ -6846,7 +6851,6 @@ export interface components {
             server: components["schemas"]["ServerBody"];
         };
         SystemSectionsBody: {
-            backups: components["schemas"]["BackupsOutputBody"];
             network?: components["schemas"]["NetworkStateBody"];
             problemReports: components["schemas"]["ProblemReportsOutputBody"];
             resourceUse: components["schemas"]["ResourceUseOutputBody"];

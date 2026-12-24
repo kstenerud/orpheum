@@ -99,7 +99,7 @@ it("opens What it is for in a pop-up with nothing to press, its default named (t
   );
   const infoButtons = [
     ...(settings?.querySelectorAll(
-      '[role="button"][aria-label="What Back up every (hours) is for"]',
+      '[role="button"][aria-label="What Watched once past (%) is for"]',
     ) ?? []),
   ];
   expect(infoButtons).toHaveLength(1);
@@ -112,8 +112,8 @@ it("opens What it is for in a pop-up with nothing to press, its default named (t
     const foot = [...(dialog?.querySelectorAll('button, [role="button"]') ?? [])].map((button) =>
       button.textContent.trim(),
     );
-    expect(dialog?.textContent).toContain("backupEveryHours");
-    expect(dialog?.textContent).toContain("The default is 6");
+    expect(dialog?.textContent).toContain("finishedAfterPercent");
+    expect(dialog?.textContent).toContain("The default is 90");
     await fire(opener, new MouseEvent("click", { bubbles: true }));
     return foot;
   };

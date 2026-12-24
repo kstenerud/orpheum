@@ -93,6 +93,10 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   updateCheckFailed: { place: "update" },
   composePinned: { place: "update" },
   composeNewer: { place: "update" },
+  // At Updates and backups' Backups part (K11); a failed copy never says why, which may hold a path
+  // (K15).
+  backupOld: { place: "update", to: () => ({ screen: "update", part: "backups" }) },
+  backupCopyFailed: { place: "update", to: () => ({ screen: "update", part: "backups" }) },
   stoodAside: { place: "network" },
   copyRefused: { place: "network" },
   rekeyEquivocated: { place: "network" },

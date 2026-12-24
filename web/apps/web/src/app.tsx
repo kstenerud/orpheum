@@ -563,7 +563,7 @@ function adminScreen(route: Route): JSX.Element | undefined {
     return <Network />;
   }
   if (route.screen === "update") {
-    return <HowToUpdate />;
+    return <HowToUpdate part={route.part} />;
   }
   if (route.screen === "developer") {
     return <Developer />;

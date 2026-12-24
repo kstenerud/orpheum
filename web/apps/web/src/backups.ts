@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The server's backups, as the System page shows and asks for them (D242 §5): the list (GET
- * /backups), read again on the background's changes and given by the page's own read where it holds
- * it, and asking for one now (POST /backups), a job.
+ * The server's backups, as Updates and backups shows and asks for them (D242 §5, D835 §3): the list
+ * (GET /backups), read again on the background's changes, and asking for one now (POST /backups), a
+ * job.
  */
 
 import type { components } from "@orpheum/sdk/gen/api";
 
 import { idempotent } from "./idempotent.ts";
-import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.ts";
@@ -24,7 +23,6 @@ export function useBackupsRead(): readonly [Resource<Backups>, () => void] {
   const { api } = useServices();
   return useResource("backups", async () => dataOrThrow(await api.GET("/backups")), {
     poller: useBackgroundChangesPoller(),
-    given: useSectionGiven(SystemSectionsContext, (sections) => ({ value: sections.backups })),
   });
 }
 

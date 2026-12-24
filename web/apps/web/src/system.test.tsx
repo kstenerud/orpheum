@@ -18,8 +18,6 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
-/** The backups section's answer when there are none (D242 §5). */
-const noBackups = [200, { directory: "/srv/orpheum/backups", backups: [] }] as const;
 const noResourceUse = [200, { summaries: [], hours: [] }] as const;
 
 /** A server that keeps no network settings, as most of these tests' do not ask after (D462 §2). */
@@ -136,7 +134,6 @@ async function shownOf(
       <System check={check} />,
       servedBy({
         "GET /system": [200, answer],
-        "GET /backups": noBackups,
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
@@ -158,7 +155,6 @@ it("the System page says how many links did not work in the last hour (D778 §2)
           200,
           { ...counted, server: { ...counted.server, wrongLinkSecretsLastHour: 7 } },
         ],
-        "GET /backups": noBackups,
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
@@ -259,7 +255,6 @@ it("the app opens System at a check's address with that check open (ruling K3, D
       <Screen route={parseRoute("/system", "?check=hardware-encoding-on-node-local")} />,
       servedBy({
         "GET /system": [200, report(connected)],
-        "GET /backups": noBackups,
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
@@ -321,7 +316,7 @@ it("the System page leaves the house's network, the address at home and reaching
   ]);
   const headings = (): string[] =>
     [...(mounted?.container.querySelectorAll("h2, h3") ?? [])].map((each) => each.textContent);
-  await settleUntil(() => headings().includes("Backups"));
+  await settleUntil(() => headings().includes("Resource use"));
   expect(headings()).not.toContain("The house's network");
   expect(headings()).not.toContain("Address in your home");
   expect(headings()).not.toContain("Reached from outside");
@@ -597,7 +592,6 @@ it("the System page says what is not answering, each outside service's limits an
     withServices(
       <System />,
       servedBy({
-        "GET /backups": noBackups,
         "GET /problem-reports": [200, { reports: [] }],
         "GET /system/resource-use": noResourceUse,
         "GET /config/unused": [200, { unusedSettings: [] }],
@@ -658,9 +652,13 @@ it("the System page's first read carries what its sections read, so it asks for 
       ),
     ),
   );
-  await settleUntil(() => mounted?.container.textContent.includes("kept-backups") === true);
+  await settleUntil(
+    () =>
+      [...(mounted?.container.querySelectorAll("h2") ?? [])].some(
+        (each) => each.textContent === "Resource use",
+      ) && mounted?.container.querySelector('[aria-busy="true"]') === null,
+  );
   const headings = [...mounted.container.querySelectorAll("h2")].map((each) => each.textContent);
-  expect(headings).toContain("Backups");
   expect(headings).toContain("Resource use");
   // Nor does it show what anyone plays, nor read it (D643 §2).
   expect(headings).not.toContain("Now playing");
@@ -679,7 +677,6 @@ function systemPage(query: URLSearchParams): Answer {
           ...report(connected),
           sections: {
             resourceUse: noResourceUse[1],
-            backups: { directory: "/srv/orpheum/kept-backups", backups: [] },
             unusedSettings: { unusedSettings: [] },
             problemReports: { reports: [] },
             network: {

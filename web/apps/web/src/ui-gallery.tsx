@@ -95,6 +95,7 @@ import { GalleryFileBrowser } from "./ui-gallery-files.tsx";
 import { GalleryFolderStates } from "./ui-gallery-folders.tsx";
 import { GalleryNetwork } from "./ui-gallery-network.tsx";
 import { GallerySettings } from "./ui-gallery-settings.tsx";
+import { GalleryBackups } from "./ui-gallery-backups.tsx";
 import { Stepper } from "./stepper.tsx";
 import { Timeline } from "./timeline.tsx";
 import { GalleryLayoutParts } from "./ui-gallery-layout.tsx";
@@ -175,6 +176,7 @@ export function UiGallery(): JSX.Element {
       <GalleryFileBrowser />
       <GalleryFolderStates />
       <GallerySettings />
+      <GalleryBackups />
       <OverlayParts />
       <GalleryPeople />
       <GallerySessionParts />

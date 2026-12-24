@@ -56,6 +56,9 @@ export const enAttention = {
     updateCheckFailed: "The last check for updates failed: {{detail}}",
     composePinned: "Your compose file pins version {{version}}, so it does not update.",
     composeNewer: "A newer compose file is available.",
+    backupOld: "The newest backup was made {{since}}. Backups may have stopped.",
+    backupCopyFailed:
+      "The last backup's copy could not be written to the backups folder. The backup itself was made.",
     stoodAside:
       "Another copy of this server serves. This one stopped asking and serves only at home. Asking again takes over only once the other copy has stopped.",
     copyRefused:

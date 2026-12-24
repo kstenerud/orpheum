@@ -78,6 +78,15 @@ func TestAttentionPages_UpdateNoticesAPinnedTag(t *testing.T) {
 	}
 }
 
+// A server without a backups service, as a test's, has no backup's item to say (D835 §4).
+func TestAttentionPages_BackupsSayNothingWithoutABackupsService(t *testing.T) {
+	t.Parallel()
+	items, err := backupAttention(t.Context(), &Dependencies{})
+	if err != nil || len(items) != 0 {
+		t.Errorf("without a backups service: %+v, %v; want nothing", items, err)
+	}
+}
+
 // The count an admin's shell carries is the items of every page (D723 §5); where the pages could not
 // be read, the counts beside them, a warning of a copy as one more, as the navigation counted them
 // before the pages (attention-count.ts).

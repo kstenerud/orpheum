@@ -215,7 +215,7 @@ func buildRegistry() []Definition {
 			"trailing characters of an API key shown, to tell which key is set; a password shows none (D194 §3)"),
 			"D194 §3: the last four characters of an API key"),
 		sourced(durationSetting(BackupAgeWarningHours, time.Hour, "168", 1, 365*24,
-			"hours after which doctor says the newest backup is old"),
+			"hours after which the newest backup is said to be old: on Updates and backups, and by doctor"),
 			"best guess (M1): a week, as a nightly backup that stopped would show"),
 		{
 			Key: ShouldServeDebugPProf, Kind: KindBool, StartJSON: json.RawMessage("false"),

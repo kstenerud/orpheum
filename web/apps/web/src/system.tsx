@@ -20,7 +20,6 @@ import { NodeConfinementView } from "./node-confinement.tsx";
 import { NodeCardChoice, chosenEncoderText, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
-import { SystemBackups } from "./system-backups.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
 import { SystemResourceUse } from "./system-resource-use.tsx";
 import { NodeDevices, NodeWorkView, QueueHealth } from "./system-work.tsx";
@@ -73,7 +72,6 @@ export function System(props: { readonly check?: string | undefined }): JSX.Elem
         />
       </BusyGroup>
       <SystemResourceUse />
-      <SystemBackups />
       <SystemProblemReports />
       <InDebugDrawer>
         <SystemVideos />

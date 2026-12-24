@@ -236,6 +236,14 @@ it("draws a library folder offline, with removals held back, and with files it c
   expect(states).toContain("/tank/media/films/d.mkv");
 });
 
+it("draws Updates and backups' Backups part by its own view: a failed copy, the newest backup old and none yet (D835 §3, K47)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const states = markup.slice(markup.indexOf('id="gallery-backups"'));
+  expect(states).toContain("The last copy could not be written to the backups folder");
+  expect(states).toContain('class="needs-fixing"');
+  expect(states).toContain("There is no backup yet.");
+});
+
 it("draws the player's new Pills and every shell Banner in each state (D538 §1)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const overFilm = markup.slice(markup.indexOf('id="gallery-layout-parts"'));

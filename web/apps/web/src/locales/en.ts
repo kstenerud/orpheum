@@ -31,7 +31,7 @@ const enOwn = {
     failedFiles: "Files with problems",
     system: "System",
     network: "Network",
-    update: "Update",
+    update: "Updates and backups",
     updatePill: "Update",
     updateWaits: "{{name}}, an update is waiting",
     needsAttention: "Needs attention",
@@ -611,7 +611,6 @@ const enOwn = {
     job: "How the server behaves.",
     household: "Household",
     sessionIdleExpiryDays: "A sign-in lapses unused after (days)",
-    interim: "Network, backups and updates",
     services: "Services",
     servicesJob:
       "The outside services the server reaches, and the keys and passwords it reaches them with. A key is never shown again once saved.",

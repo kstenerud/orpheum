@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
@@ -36,7 +37,7 @@ type AttentionPagesBody struct {
 	// refusing this server's app, not answering or its clock far from this server's (D836).
 	Settings *AttentionPageBody `json:"settings,omitempty"`
 	// Update: a newer version, a security fix this one lacks, the check failing, a pinned tag, a
-	// newer compose file.
+	// newer compose file; the newest backup old, a backup's copy not written (D835 §4).
 	Update *AttentionPageBody `json:"update,omitempty"`
 	// Network: this server stood aside as a copy or a copy of it refused, the addresses expired,
 	// another server enrolled in its place, dead ends in the last week, the protocol ending, the
@@ -55,7 +56,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart,backupOld,backupCopyFailed" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -63,7 +64,8 @@ type AttentionItemBody struct {
 	// Trakt's (traktClockApart).
 	Count int64 `json:"count,omitempty"`
 	// ProblemBeganAtMs is when its problem began: offline, waiting, given up, down, last heard, stood aside,
-	// refused, expired, removed, last refused for its limit (scansLimited).
+	// refused, expired, removed, last refused for its limit (scansLimited), the newest backup made
+	// (backupOld).
 	ProblemBeganAtMs int64 `json:"problemBeganAtMs,omitempty"`
 	// LibraryID and LibraryName name its library; NodeName its machine; RootPath its library
 	// folder; MountPath the disk inside it (diskOffline). A folder's anchor is its machine and path.
@@ -137,6 +139,8 @@ const (
 	attentionTraktNotAnswering  = "traktNotAnswering"
 	attentionTraktAppRefused    = "traktAppRefused"
 	attentionTraktClockApart    = "traktClockApart"
+	attentionBackupOld          = "backupOld"
+	attentionBackupCopyFailed   = "backupCopyFailed"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -181,13 +185,17 @@ func (server *Server) attentionPages(
 		keys, err = settingsAttention(ctx, dependencies)
 		pages.Settings = keys.body()
 	}
+	if err == nil {
+		var backups attentionPage
+		backups, err = backupAttention(ctx, dependencies)
+		pages.Update = append(updateAttention(dependencies), backups...).body()
+	}
 	if err != nil {
 		server.logger.WarnContext(ctx, "what needs an admin by page was left out; the counts still answer",
 			slogx.EventKey, "needsAttentionByPageOmitted",
 			"err", err)
 		return nil
 	}
-	pages.Update = updateAttention(dependencies).body()
 	var network attentionPage
 	if dependencies.Discovery != nil {
 		network = append(networkAttention(dependencies.Discovery.Status()), server.homePortAttention()...)
@@ -487,6 +495,37 @@ func updateAttention(dependencies *Dependencies) attentionPage {
 		page = append(page, AttentionItemBody{Kind: attentionComposeNewer})
 	}
 	return page
+}
+
+// backupAttention is the backups' items on Updates and backups, both problems (D835 §3–4): the newest
+// backup the server made older than backupAgeWarningHours, judged as orpheum doctor judges it, and the
+// last copy into the backup copies folder not written (D595 §8). The copy's failure is said without
+// its text, which may hold a path (K15); the page shows it. Nothing without a backups service, and no
+// age judged while there is no backup yet, which the page says.
+func backupAttention(ctx context.Context, dependencies *Dependencies) (attentionPage, error) {
+	var page attentionPage
+	if dependencies.Backups == nil {
+		return page, nil
+	}
+	files, err := dependencies.Backups.List()
+	if err != nil {
+		return nil, fmt.Errorf("list the backups: %w", err)
+	}
+	if newest, isAny := backup.NewestOf(files); isAny {
+		warnAfter, readErr := dependencies.Settings.Duration(ctx, settings.BackupAgeWarningHours)
+		if readErr != nil {
+			return nil, fmt.Errorf("read %s: %w", settings.BackupAgeWarningHours, readErr)
+		}
+		if newest.IsOld(dependencies.Clock.Now(), warnAfter) {
+			page = append(page, AttentionItemBody{
+				Kind: attentionBackupOld, IsProblem: true, ProblemBeganAtMs: newest.MadeAt.UnixMilli(),
+			})
+		}
+	}
+	if dependencies.Backups.CopyFailure() != "" {
+		page = append(page, AttentionItemBody{Kind: attentionBackupCopyFailed, IsProblem: true})
+	}
+	return page, nil
 }
 
 // networkAttention is Network's items, from the discovery's status as the Network page reads it.

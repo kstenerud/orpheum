@@ -30,6 +30,9 @@ type BackupsOutput struct {
 type BackupsOutputBody struct {
 	Directory string       `doc:"Where the backups are, on the server's machine" json:"directory"`
 	Backups   []BackupBody `json:"backups"`
+	// LastBackupAtMs is when the newest backup the server made was made, as its name says: not a copy
+	// kept before a restore or a migration, which the list holds too; absent while there is none.
+	LastBackupAtMs int64 `doc:"The newest backup the server made, Unix milliseconds" json:"lastBackupAtMs,omitempty"`
 	// CopiesDirectory is where each backup is also written, with the server's keys, and
 	// LastCopyFailure why the last copy there was not, while it was not; both absent without a
 	// backup copies folder (D595 §8).
@@ -85,6 +88,9 @@ func (server *Server) backupsListed(ctx context.Context, dependencies *Dependenc
 	}
 	output := &BackupsOutput{}
 	output.Body.Directory = dependencies.Backups.Directory()
+	if newest, isAny := backup.NewestOf(files); isAny {
+		output.Body.LastBackupAtMs = newest.MadeAt.UnixMilli()
+	}
 	if copies := dependencies.Backups.CopiesDirectory(); copies != "" {
 		output.Body.CopiesDirectory, output.Body.LastCopyFailure = copies, dependencies.Backups.CopyFailure()
 	}

@@ -107,6 +107,14 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/system/", "?check=")).toEqual({ screen: "system" });
   });
 
+  it("gives Updates and backups' Backups part an address of its own (K11)", () => {
+    const route = { screen: "update", part: "backups" } as const;
+    expect(routeHref(route)).toBe("/update?part=backups");
+    expect(parseRoute("/update", "?part=backups")).toEqual(route);
+    expect(parseRoute("/update/", "?part=other")).toEqual({ screen: "update" });
+    expect(routeHref({ screen: "update" })).toBe("/update");
+  });
+
   it("leads a section's old page to Advanced settings and the keys' to the short page, keeping the setting (D836)", () => {
     expect(movedPath("/settings/slow-links", "?setting=chunkHoldSeconds")).toBe(
       "/settings/advanced?setting=chunkHoldSeconds",

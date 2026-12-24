@@ -175,8 +175,11 @@ export type Route =
    */
   | { readonly screen: "network" }
   | { readonly screen: "developer" }
-  /** How to update the server, for an admin (security-updates.md Part B). */
-  | { readonly screen: "update" }
+  /**
+   * Updates and backups, for an admin (security-updates.md Part B, D835 §4): arrived at its Backups
+   * part, its Back up now focused, where a Needs attention line of a backup leads (K11).
+   */
+  | { readonly screen: "update"; readonly part?: "backups" }
   | { readonly screen: "needs-attention" }
   /**
    * Admin, an admin's (D722 §9, at its own address by D725 §1): on a phone the list of its pages,
@@ -283,7 +286,13 @@ const shapes: readonly Shape[] = [
   },
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
   { pattern: /^\/developer\/?$/u, toRoute: () => ({ screen: "developer" }) },
-  { pattern: /^\/update\/?$/u, toRoute: () => ({ screen: "update" }) },
+  {
+    pattern: /^\/update\/?$/u,
+    toRoute: (_: number, search: URLSearchParams): Route =>
+      search.get("part") === "backups"
+        ? { screen: "update", part: "backups" }
+        : { screen: "update" },
+  },
   { pattern: /^\/needs-attention\/?$/u, toRoute: () => ({ screen: "needs-attention" }) },
   { pattern: /^\/admin\/?$/u, toRoute: () => ({ screen: "admin" }) },
   { pattern: /^\/manage\/?$/u, toRoute: () => ({ screen: "manage" }) },
@@ -578,6 +587,11 @@ function systemCheckHref(route: Route): string | undefined {
     : undefined;
 }
 
+/** The address of Updates and backups at its Backups part, or undefined for another route. */
+function updateBackupsHref(route: Route): string | undefined {
+  return route.screen === "update" && route.part === "backups" ? "/update?part=backups" : undefined;
+}
+
 /**
  * The name of one of doctor's checks as an address and an element's id carry it: its words in
  * lower case, each run of anything else one hyphen.
@@ -599,6 +613,7 @@ function pageRouteHref(route: Route): string | undefined {
     settingsRouteHref(route) ??
     failedJobsHref(route) ??
     systemCheckHref(route) ??
+    updateBackupsHref(route) ??
     thisDevicePageHref(route)
   );
 }

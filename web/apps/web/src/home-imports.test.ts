@@ -675,7 +675,7 @@ async function builtPageKilobytes(): Promise<Record<string, number>> {
 // (page-live.ts's useLetsGoOnceItCastsOnward). No dependency came with it.
 const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
-  "apps/web/src/loader-main.tsx": 138, // from 137, 2026-12-23: a TV's four margins (D814), <1 kB
+  "apps/web/src/loader-main.tsx": 139, // from 138, 2026-12-24: the Backups part's words (D835), <1 kB
   /** The client's entry, which Home draws from. */
   "apps/web/src/client-main.tsx": 326, // from 325, 2026-12-24: arrows by hand (D814 §7), <1 kB
   /** Every other page that plays nothing. */

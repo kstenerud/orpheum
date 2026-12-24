@@ -106,13 +106,15 @@ function rowOf(container: HTMLElement, key: string): HTMLElement {
   return row;
 }
 
-it("shows the update check unanswered, where it is answered, and leaves the upload speed to Network (ruling K44, D834 §5)", async () => {
+it("leaves the upload speed to Network, and the update check and the backups' schedule to Updates and backups (ruling K44, D834 §5, D835 §3)", async () => {
   const container = await mountShortPage([
     setting({ key: "serverUploadMbps", minimum: 0, maximum: 10000 }),
     setting({ key: "shouldCheckForUpdates", kind: "bool" }),
+    setting({ key: "backupEveryHours", minimum: 1, maximum: 168 }),
   ]);
   expect(container.querySelector("#setting-serverUploadMbps")).toBeNull();
-  expect(rowOf(container, "shouldCheckForUpdates").textContent).toContain("unanswered");
+  expect(container.querySelector("#setting-shouldCheckForUpdates")).toBeNull();
+  expect(container.querySelector("#setting-backupEveryHours")).toBeNull();
 });
 
 it("shows the sign-in lapse in days and saves it in hours (ruling K50)", async () => {

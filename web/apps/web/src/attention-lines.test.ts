@@ -74,6 +74,24 @@ describe("a doctor's check that warns or fails (K15, D831 §5)", () => {
   });
 });
 
+describe("a backup old or its copy failed (D835 §3, K11, K15)", () => {
+  it("says since when the newest backup was made, or that the copy failed without why, at Updates and backups' Backups part", () => {
+    const t = i18n.t.bind(i18n);
+    const old = attentionLine(
+      t,
+      { kind: "backupOld", isProblem: true, problemBeganAtMs: 1_790_000_000_000 },
+      "en",
+    );
+    expect(old?.text).toMatch(/^The newest backup was made .+\. Backups may have stopped\.$/u);
+    expect(old?.to).toEqual({ screen: "update", part: "backups" });
+    const failed = attentionLine(t, { kind: "backupCopyFailed", isProblem: true }, "en");
+    expect(failed?.text).toBe(
+      "The last backup's copy could not be written to the backups folder. The backup itself was made.",
+    );
+    expect(failed?.to).toEqual({ screen: "update", part: "backups" });
+  });
+});
+
 describe("Trakt down for the whole server", () => {
   it("says Trakt refuses this server's app once, on Settings", () => {
     const t = i18n.t.bind(i18n);

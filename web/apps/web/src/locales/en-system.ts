@@ -169,25 +169,6 @@ export const enSystem = {
         applied: "Applied: everyone hears the file this way, unless they set their own.",
       },
     },
-    backups: {
-      heading: "Backups",
-      what: "A backup keeps everything that cannot be made again: the database, with what everyone watched and chose, and the server's settings. The media is not in it. The server makes one on its own each day, without the server's keys, and keeps the newest; the backup settings say when and how many.",
-      asked: "A backup is on its way: the jobs list shows it, and it appears here once it is made.",
-      includeKey: "Put the server's keys in it, to move the server to another machine",
-      includeKeyWarning:
-        "Whoever has a backup with the keys can read the passwords kept on the server and pass for the server itself. Keep it somewhere safe.",
-      make: "Back up now",
-      create: "Create backup",
-      where:
-        "Backups are kept in {{directory}} on the server's machine. A backup on the same disk does not survive that disk: copy them elsewhere.",
-      copies:
-        "A copy of each backup, with the server's keys, is also written to the backups folder beside the compose file (inside the server it is {{folder}}). Keep that folder as private as the PC.",
-      copyFailed:
-        "The last copy could not be written to the backups folder: {{reason}}. The backup itself was made.",
-      none: "There is no backup yet.",
-      list: "The backups kept ({{count}})",
-      backup: "{{name}}, {{size}}, made {{at}}",
-    },
     resourceUse: {
       heading: "Resource use",
       what: "What the server and each media node used of their machines, measured each minute and kept for a month, beside what they were doing. A node's use counts the FFmpeg it starts. CPU is a share of one core, so a node using four cores shows 400%.",

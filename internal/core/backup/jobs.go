@@ -104,8 +104,8 @@ func (service *Service) QueueScheduled(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	newest, isAny := newestBackup(files)
-	if isAny && (service.clock.Now().Sub(newest) < every || service.isUnchangedSinceLastBackup()) {
+	newest, isAny := NewestOf(files)
+	if isAny && (service.clock.Now().Sub(newest.MadeAt) < every || service.isUnchangedSinceLastBackup()) {
 		return 0, nil
 	}
 	if enqueueErr := service.enqueue(ctx, JobArgs{IsScheduled: true}, jobs.PriorityBackground,
@@ -297,15 +297,28 @@ func isMadeByTheServer(name string) bool {
 	return isMade && strings.HasPrefix(name, backupStemPrefix) && strings.HasSuffix(name, archiveSuffix)
 }
 
-// newestBackup is when the newest backup the server made was made, as its name says.
-func newestBackup(files []instancedir.BackupFile) (time.Time, bool) {
-	var newest time.Time
+// Newest is the newest backup the server made, as its name says: never a copy kept before a restore
+// or a migration, which is not a backup of the server's running.
+type Newest struct {
+	Name   string
+	MadeAt time.Time
+}
+
+// NewestOf is the newest backup the server made among files, and false when it made none.
+func NewestOf(files []instancedir.BackupFile) (Newest, bool) {
+	var newest Newest
 	for _, name := range backupNames(files) {
-		if madeAt, isMade := madeAtOf(name); isMade && madeAt.After(newest) {
-			newest = madeAt
+		if madeAt, isMade := madeAtOf(name); isMade && madeAt.After(newest.MadeAt) {
+			newest = Newest{Name: name, MadeAt: madeAt}
 		}
 	}
-	return newest, !newest.IsZero()
+	return newest, !newest.MadeAt.IsZero()
+}
+
+// IsOld says whether the backup is older at now than warnAfter, backupAgeWarningHours: the one
+// judgement orpheum doctor and the server's backupOld problem both make (D835 §3).
+func (newest Newest) IsOld(now time.Time, warnAfter time.Duration) bool {
+	return now.Sub(newest.MadeAt) > warnAfter
 }
 
 // madeAtOf is when a backup was made, as its name says.

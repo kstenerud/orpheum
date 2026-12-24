@@ -56,7 +56,7 @@ function galleryNumber(key: string, value: number | null, maximum: number): Sett
   });
 }
 
-/** The short page's settings: Household's, the update check unanswered, and Trakt's switch. */
+/** The short page's settings: Household's and Trakt's switch. */
 const shortPageSettings: readonly Setting[] = [
   gallerySetting({ key: "timeZone", kind: "string", value: "Europe/Berlin", isModified: true }),
   gallerySetting({ key: "sortLocale", kind: "string", value: "en" }),
@@ -64,8 +64,6 @@ const shortPageSettings: readonly Setting[] = [
   galleryNumber("inProgressAfterPercent", 5, 100),
   galleryNumber("sessionIdleExpiryHours", 2160, 87_600),
   galleryNumber("artworkCacheCeilingGib", 20, 1000),
-  galleryNumber("backupEveryHours", 6, 168),
-  gallerySetting({ key: "shouldCheckForUpdates", kind: "bool", value: null, startingValue: null }),
   gallerySetting({ key: "shouldUseTrakt", kind: "bool", value: false, startingValue: false }),
 ];
 

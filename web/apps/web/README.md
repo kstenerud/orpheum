@@ -280,11 +280,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/discovery-gate-hidden.test.tsx`.
 - **A security fix the server's version lacks is a banner above every page, an admin's alone**
   (security-updates.md Part B; `src/security-update-note.tsx`): what it fixes, the command that
-  installs it and the way to How to update (`/update`). It is never dismissed while pending; Snooze
-  for a day hides that fix's banner in this browser for a day (`update.tsx`, its storage wrapped so a
-  browser that refuses it keeps the snooze for the page's life), and a new fix shows at once.
-  Nobody else is shown it, nor is the server asked for them. A newer release with no security fix
-  is no banner, only the settings page's Updates row. `src/security-update-note.test.tsx`.
+  installs it and the way to Updates and backups (`/update`). It is never dismissed while pending;
+  Snooze for a day hides that fix's banner in this browser for a day (`update.tsx`, its storage
+  wrapped so a browser that refuses it keeps the snooze for the page's life), and a new fix shows at
+  once. Nobody else is shown it, nor is the server asked for them. A newer release with no security
+  fix is no banner, only Manage's Updates and backups entry and its pill.
+  `src/security-update-note.test.tsx`.
+- **Backups are Updates and backups' second part** (D835 §3, K47; `src/update-backups.tsx`): the
+  newest backup the server made (`lastBackupAtMs`), said as needing fixing where Needs attention
+  has `backupOld`; Back up now, which asks for one at once without the keys; the settings of how
+  often and how many; that backups stay on the server; and Move to another machine, the backup with
+  the server's keys behind its warning. `/update?part=backups`, where the attention lines lead, has
+  focus arrive on Back up now (K11). `src/update-backups.test.tsx`.
 - **Failures of unknown cause piling up raise an admin's Attention and have no banner** (D517,
   D722 §8; `useAttentionCount`, `src/attention-count.ts`): while any kind's alert is raised,
   GET /needs-attention says `unknownFailureAlertCount` above 0 and the navigation's Attention

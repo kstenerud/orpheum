@@ -45,6 +45,68 @@ async function mountView(update: Update): Promise<HTMLElement> {
 const codes = (container: HTMLElement): (string | null)[] =>
   [...container.querySelectorAll("pre code")].map((each) => each.textContent);
 
+/** What the page's Backups part reads: no backup yet, and nothing needing the admin. */
+const backupsPart = {
+  "GET /backups": [200, { directory: "/srv/orpheum/backups", backups: [] }],
+  "GET /needs-attention": [
+    200,
+    {
+      rootCount: 0,
+      diskCount: 0,
+      waitingRootCount: 0,
+      unreadCount: 0,
+      matchCount: 0,
+      seriesReadWronglyCount: 0,
+      filmsWithoutSoundCount: 0,
+      unknownFailureAlertCount: 0,
+    },
+  ],
+} as const;
+
+// D835 §3, K47: Updates and backups, its Updates part first with the update check's switch in it,
+// then Backups; a page arrived at the Backups part has focus start on Back up now (K11).
+describe("Updates and backups", () => {
+  it("is headed Updates and backups, the switch in the Updates part, the Backups part after it", async () => {
+    mounted = await mount(
+      withServices(
+        <HowToUpdate />,
+        servedBy({
+          ...backupsPart,
+          "GET /config": [200, { settings: [] }],
+          "GET /system/update": [200, latest],
+        }),
+      ),
+    );
+    const shown = mounted.container;
+    await settleUntil(() => buttonWithText(shown, "Back up now") !== undefined);
+    expect(shown.querySelector("h1")?.textContent).toBe("Updates and backups");
+    expect([...shown.querySelectorAll("h2")].map((each) => each.textContent)).toEqual([
+      "Updates",
+      "Backups",
+    ]);
+    const updates = shown.querySelector("h2")?.closest("section");
+    expect(updates?.textContent).toContain("Check now");
+    expect(updates?.textContent).not.toContain("Back up now");
+    expect(buttonWithText(shown, "Back up now")?.hasAttribute("data-focus-start")).toBe(false);
+  });
+
+  it("starts focus on Back up now when the address names the Backups part", async () => {
+    mounted = await mount(
+      withServices(
+        <HowToUpdate part="backups" />,
+        servedBy({
+          ...backupsPart,
+          "GET /config": [200, { settings: [] }],
+          "GET /system/update": [200, latest],
+        }),
+      ),
+    );
+    const shown = mounted.container;
+    await settleUntil(() => buttonWithText(shown, "Back up now") !== undefined);
+    expect(buttonWithText(shown, "Back up now")?.getAttribute("data-focus-start")).toBe("arrival");
+  });
+});
+
 // D462 §8, §10.9: the page's Check now has the server read the release record at once and shows
 // what it found; one sooner than a minute after the last is told so; a failed reading says when one
 // last succeeded.
@@ -56,6 +118,7 @@ describe("Check now", () => {
         <HowToUpdate />,
         servedBy(
           {
+            ...backupsPart,
             "GET /config": [200, { settings: [] }],
             "GET /system/update": [200, latest],
             "POST /system/update/check": [200, newer],
@@ -88,6 +151,7 @@ describe("Check now", () => {
         withServices(
           <HowToUpdate />,
           servedBy({
+            ...backupsPart,
             "GET /config": [200, { settings: [] }],
             "GET /system/update": [200, latest],
             "POST /system/update/check": answer,
@@ -123,6 +187,7 @@ describe("Check now", () => {
       withServices(
         <HowToUpdate />,
         servedBy({
+          ...backupsPart,
           "GET /config": [200, { settings: [] }],
           "GET /system/update": [200, { version: "dev", checkedAtMs: 0 }],
         }),

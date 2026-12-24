@@ -28,18 +28,8 @@ const householdKeys = [
   "artworkCacheCeilingGib",
 ] as const;
 
-/**
- * The settings that stay on the short page beneath their own heading until their homes are built
- * (the plan's slice 2), in its order.
- */
-const interimKeys = ["backupEveryHours", "shouldCheckForUpdates"] as const;
-
 /** The settings the short page shows; an address naming another leads to Advanced settings. */
-const shortPageKeys: ReadonlySet<string> = new Set([
-  ...householdKeys,
-  ...interimKeys,
-  "shouldUseTrakt",
-]);
+const shortPageKeys: ReadonlySet<string> = new Set([...householdKeys, "shouldUseTrakt"]);
 
 /** The sign-in lapse in days on the short page, kept in hours (the plan's answer 2.2). */
 const shortPageScales: ReadonlyMap<string, SettingScale> = new Map([
@@ -94,14 +84,6 @@ export function ShortPageView(props: {
           settings={picked(props.settings, householdKeys)}
           scales={shortPageScales}
           arrival={props.arrival}
-        />
-      </section>
-      <section aria-labelledby="settings-interim" className="settings__part">
-        <h2 id="settings-interim">{t("settings.interim")}</h2>
-        <SettingRowsView
-          {...rows}
-          settings={picked(props.settings, interimKeys)}
-          arrival={props.arrival ?? ""}
         />
       </section>
       <ServicesView

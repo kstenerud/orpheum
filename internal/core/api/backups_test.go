@@ -164,3 +164,96 @@ func (harness testHarness) backupCount(t *testing.T, admin string) int {
 	t.Helper()
 	return len(harness.listBackups(t, admin).Backups)
 }
+
+// GET /backups says when the newest backup the server made was made, as its name says, and not a
+// copy kept before a restore or a migration, which the list holds too; nothing while there is none
+// (the plan's question 4.2).
+func TestBackups_SayWhenTheNewestBackupTheServerMadeWasMade(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	if none := harness.listBackups(t, admin); none.LastBackupAtMs != 0 {
+		t.Errorf("GET /backups with no backup says the last at %d; want none", none.LastBackupAtMs)
+	}
+	madeAt := harness.clock.Now().Truncate(time.Second)
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	listed := harness.listBackups(t, admin)
+	kept := filepath.Join(listed.Directory, "pre-restore-20991231T000000Z.tar.gz")
+	if err := os.WriteFile(kept, []byte("kept"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := harness.listBackups(t, admin); got.LastBackupAtMs != madeAt.UnixMilli() || len(got.Backups) != 2 {
+		t.Errorf("GET /backups = %+v; want the last at %d, the backup's, and the copy kept listed too", got,
+			madeAt.UnixMilli())
+	}
+}
+
+// Updates and backups has a problem while the newest backup the server made is older than
+// backupAgeWarningHours, since that backup, and none before it is or while there is none (D835 §3,
+// the plan's question 4.1).
+func TestNeedsAttention_UpdateSaysTheNewestBackupIsOld(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.clock.Advance(200 * time.Hour)
+	if none := backupItem(t, harness, admin, "backupOld"); none != nil {
+		t.Errorf("with no backup yet, Updates and backups says %+v; want no old backup", none)
+	}
+	madeAt := harness.clock.Now().Truncate(time.Second)
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	harness.clock.Advance(168 * time.Hour)
+	if young := backupItem(t, harness, admin, "backupOld"); young != nil {
+		t.Errorf("a backup the default 168 hours old is said %+v; want it not yet old", young)
+	}
+	harness.clock.Advance(time.Hour)
+	want := api.AttentionItemBody{Kind: "backupOld", IsProblem: true, ProblemBeganAtMs: madeAt.UnixMilli()}
+	if old := backupItem(t, harness, admin, "backupOld"); old == nil || *old != want {
+		t.Errorf("a backup 169 hours old is said %+v; want %+v", old, want)
+	}
+}
+
+// Updates and backups has a problem while the last copy into the backup copies folder was not
+// written, without its text, which may hold a path (K15); a copy written after clears it (D835 §4).
+func TestNeedsAttention_UpdateSaysABackupsCopyFailedUntilOneIsWritten(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	folder := filepath.Join(t.TempDir(), "backups")
+	copies, err := instancedir.OpenBackupCopies(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness.backups.KeepCopiesIn(copies, nil, nil)
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	want := api.AttentionItemBody{Kind: "backupCopyFailed", IsProblem: true}
+	if failed := backupItem(t, harness, admin, "backupCopyFailed"); failed == nil || *failed != want {
+		t.Errorf("after a copy into a missing folder, Updates and backups says %+v; want %+v", failed, want)
+	}
+	if err = os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	harness.clock.Advance(time.Hour)
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	if written := backupItem(t, harness, admin, "backupCopyFailed"); written != nil {
+		t.Errorf("after a copy was written, Updates and backups says %+v; want nothing of copies", written)
+	}
+}
+
+// backupItem is Updates and backups' item of kind, nil when it has none.
+func backupItem(t *testing.T, harness testHarness, admin, kind string) *api.AttentionItemBody {
+	t.Helper()
+	page := attentionPages(t, harness, admin).Update
+	if page == nil {
+		return nil
+	}
+	for index := range page.Items {
+		if page.Items[index].Kind == kind {
+			return &page.Items[index]
+		}
+	}
+	return nil
+}

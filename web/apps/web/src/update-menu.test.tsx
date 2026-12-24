@@ -90,27 +90,27 @@ async function waitOn(ms: number): Promise<void> {
 const updateReads = (heard: readonly Heard[]): number =>
   heard.filter((each) => each.methodAndPath === "GET /system/update").length;
 
-// D462 §8, §10.9, D722 §9: Update is always in Manage's list, with the pill "Update" after its name
-// while an update is known (the row's text then "UpdateUpdate", said "Update, an update is waiting"), and the
-// shell reads the update state again when the page is shown again and every ten minutes, so the mark
-// comes without a page change.
+// D462 §8, §10.9, D722 §9: Updates and backups is always in Manage's list, with the pill "Update"
+// after its name while an update is known (the row's text then "Updates and backupsUpdate", said
+// "Updates and backups, an update is waiting"), and the shell reads the update state again when the
+// page is shown again and every ten minutes, so the mark comes without a page change.
 describe("Manage's Update", () => {
   it("is always there for an admin, marked once a read finds an update, read again when the page is shown", async () => {
     const heard: Heard[] = [];
     mounted = await mountShell([latest, newer], heard);
     const shown = mounted;
     await settleUntil(() => updateEntry(shown) !== undefined && updateReads(heard) === 1);
-    expect(updateEntry(shown)).toBe("Update");
+    expect(updateEntry(shown)).toBe("Updates and backups");
     expect(updateSaid(shown)).toBeNull();
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await Promise.resolve();
     });
-    await settleUntil(() => updateEntry(shown) === "UpdateUpdate");
+    await settleUntil(() => updateEntry(shown) === "Updates and backupsUpdate");
     expect(
       shown.container.querySelector('a[href="/update"] .listed-pages__pill')?.textContent,
     ).toBe("Update");
-    expect(updateSaid(shown)).toBe("Update, an update is waiting");
+    expect(updateSaid(shown)).toBe("Updates and backups, an update is waiting");
     expect(updateReads(heard)).toBe(2);
   });
 
@@ -141,14 +141,14 @@ describe("Manage's Update", () => {
       ),
     );
     const shown = mounted;
-    await settleUntil(() => updateEntry(shown) === "UpdateUpdate");
+    await settleUntil(() => updateEntry(shown) === "Updates and backupsUpdate");
     await waitOn(updateReadEveryMs - 1);
     expect(updateReads(heard)).toBe(1);
     await waitOn(1);
     await settleUntil(() => updateReads(heard) === 2);
-    expect(updateEntry(shown)).toBe("UpdateUpdate");
+    expect(updateEntry(shown)).toBe("Updates and backupsUpdate");
     await waitOn(updateReadEveryMs);
-    await settleUntil(() => updateEntry(shown) === "Update");
+    await settleUntil(() => updateEntry(shown) === "Updates and backups");
     expect(updateReads(heard)).toBe(3);
   });
 });

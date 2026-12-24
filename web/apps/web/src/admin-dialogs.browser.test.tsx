@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The People and System pages' dialogs as a real browser runs them, by the dialogs' rules
- * (dialogs-spec, D538 §2–§4): Invite someone starts on its one field, Back up now on its main action,
- * Create backup, not the box above it; Escape, a press outside and Cancel close each, focus back on
+ * The People and Updates and backups pages' dialogs as a real browser runs them, by the dialogs'
+ * rules (dialogs-spec, D538 §2–§4): Invite someone starts on its one field, Move to another machine
+ * on its main action, Create backup, after its warning; Escape, a press outside and Cancel close each, focus back on
  * the button that opened it; a click, a tap, the keyboard and a remote's arrows and OK reach them
  * alike, the ring showing; and each stays inside the screen at each width.
  */
@@ -18,10 +18,10 @@ import { page, userEvent } from "vitest/browser";
 
 import { startInput, type Input } from "./input-commands.ts";
 import { InviteDialog } from "./people-dialogs.tsx";
-import { SystemBackups } from "./system-backups.tsx";
 import { mount, servedBy, settleAnswers, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
 import { withInputLayer } from "./test-input-layer.tsx";
+import { UpdateBackups } from "./update-backups.tsx";
 
 let input: Input | undefined;
 let mounted: Mounted | undefined;
@@ -140,19 +140,35 @@ describe("People's Invite someone", () => {
   });
 });
 
-describe("System's Back up now", () => {
+describe("Updates and backups' Move to another machine", () => {
   beforeEach(async () => {
     mounted = await mount(
       withInputLayer(
-        <SystemBackups />,
-        servedBy({ "GET /backups": [200, { directory: "/srv/orpheum/backups", backups: [] }] }),
+        <UpdateBackups isArrival={false} />,
+        servedBy({
+          "GET /backups": [200, { directory: "/srv/orpheum/backups", backups: [] }],
+          "GET /config": [200, { settings: [] }],
+          "GET /needs-attention": [
+            200,
+            {
+              rootCount: 0,
+              diskCount: 0,
+              waitingRootCount: 0,
+              unreadCount: 0,
+              matchCount: 0,
+              seriesReadWronglyCount: 0,
+              filmsWithoutSoundCount: 0,
+              unknownFailureAlertCount: 0,
+            },
+          ],
+        }),
       ),
     );
     await settleAnswers();
   });
 
   it("starts on Create backup at a click, Cancel at its foot before it, and Cancel gives focus back", async () => {
-    await userEvent.click(button("Back up now"));
+    await userEvent.click(button("Move to another machine"));
     expect(focusedName()).toBe("Create backup");
     expect(
       [...(dialog()?.querySelectorAll(".modal-dialog__foot button") ?? [])].map(
@@ -161,34 +177,34 @@ describe("System's Back up now", () => {
     ).toEqual(["Cancel", "Create backup"]);
     await userEvent.click(button("Cancel"));
     expect(dialog()).toBeNull();
-    expect(document.activeElement).toBe(button("Back up now"));
+    expect(document.activeElement).toBe(button("Move to another machine"));
   });
 
   it("opens at a tap and closes at a press outside", async () => {
-    tapOn(button("Back up now"));
+    tapOn(button("Move to another machine"));
     await expect.poll(dialog).not.toBeNull();
     pressOutside();
     await expect.poll(dialog).toBeNull();
   });
 
-  it("is walked by a remote: OK opens it on Create backup, Up reaches the box, ringed, Escape leaves it", async () => {
-    button("Back up now").focus();
+  it("is walked by a remote: OK opens it on Create backup, Left reaches Cancel, ringed, Escape leaves it", async () => {
+    button("Move to another machine").focus();
     await userEvent.keyboard("{Enter}");
     expect(focusedName()).toBe("Create backup");
-    await userEvent.keyboard("{ArrowUp}");
-    expect(document.activeElement?.getAttribute("type")).toBe("checkbox");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedName()).toBe("Cancel");
     // The ring shows once an arrow has moved focus; Firefox does not draw it on Create backup as the
     // dialog opens on it, Chromium does (a question for the owner).
     expect(isRingShown()).toBe(true);
     await userEvent.keyboard("{Escape}");
     expect(dialog()).toBeNull();
-    expect(document.activeElement).toBe(button("Back up now"));
+    expect(document.activeElement).toBe(button("Move to another machine"));
   });
 
   it("stays inside the screen at each width", async () => {
     for (const width of partWidths) {
       await page.viewport(width, 800);
-      button("Back up now").focus();
+      button("Move to another machine").focus();
       await userEvent.keyboard("{Enter}");
       // Below 36rem the sheet rises as it opens; measured mid-rise, a 44 px button's top and bottom
       // are fractions apart by a rounding error, so the sizes are read once it has risen.

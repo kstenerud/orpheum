@@ -300,7 +300,8 @@ describe("UpdateChecking", () => {
     );
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector('[role="switch"]') !== null);
-    expect(shown.container.querySelector("h2")?.textContent).toBe("Checking");
+    // Its heading is now Updates and backups' Updates part's (update-page.test.tsx).
+    expect(shown.container.textContent).toContain("Check for updates by itself");
     const checking = shown.container.querySelector('[role="switch"]');
     expect(isSwitchOn(checking)).toBe(false);
     expect(shown.container.textContent).toContain("unanswered");

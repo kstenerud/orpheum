@@ -36,8 +36,6 @@ type SystemInput struct {
 type SystemSectionsBody struct {
 	// ResourceUse is GET /system/resource-use's answer.
 	ResourceUse ResourceUseOutputBody `json:"resourceUse"`
-	// Backups is GET /backups' answer.
-	Backups BackupsOutputBody `json:"backups"`
 	// UnusedSettings is GET /config/unused's answer.
 	UnusedSettings UnusedOutputBody `json:"unusedSettings"`
 	// ProblemReports is GET /problem-reports' answer.
@@ -53,10 +51,6 @@ func (server *Server) systemSections(ctx context.Context, dependencies *Dependen
 	if err != nil {
 		return nil, err
 	}
-	backups, err := server.backupsListed(ctx, dependencies)
-	if err != nil {
-		return nil, err
-	}
 	unused, err := server.unusedSettings(ctx, dependencies)
 	if err != nil {
 		return nil, err
@@ -66,7 +60,7 @@ func (server *Server) systemSections(ctx context.Context, dependencies *Dependen
 		return nil, err
 	}
 	sections := &SystemSectionsBody{
-		ResourceUse: use.Body, Backups: backups.Body, UnusedSettings: unused.Body,
+		ResourceUse: use.Body, UnusedSettings: unused.Body,
 		ProblemReports: problems.Body,
 	}
 	network, err := server.networkState(ctx, dependencies)

@@ -2,7 +2,7 @@
 
 /**
  * The English catalogue's update part: the banner an admin sees while a security fix is pending, the
- * How to update page and the settings page's row (security-updates.md Part B), kept apart so the
+ * Updates and backups page (security-updates.md Part B, K45), kept apart so the
  * catalogue fits in one read (en.ts).
  */
 export const enUpdate = {
@@ -11,7 +11,8 @@ export const enUpdate = {
     updateNow: "Update now",
     runOnServer: "On the server's machine, run:",
 
-    heading: "How to update",
+    heading: "Updates and backups",
+    updatesHeading: "Updates",
     runs: "This server runs {{version}}.",
     latestKnown: "It is the latest version its discovery knows of.",
     nothingKnown: "Its discovery has said nothing of newer versions yet.",
@@ -69,8 +70,33 @@ export const enUpdate = {
     checkFailed: "The last check for updates failed: {{problem}}.",
     lastSucceeded: "The last one that succeeded was {{at}}.",
     noneSucceeded: "None has succeeded yet.",
-    checkingHeading: "Checking",
     checkingSwitch: "Check for updates by itself",
+    // Backups (D242 §5, K47), from System: the server makes one on its own as often as
+    // backupEveryHours says, an hour by default, and never says they are on the same disk (K48).
+    backups: {
+      heading: "Backups",
+      what: "A backup keeps what everyone watched and chose, and the server's settings. Not your media.",
+      last: "The newest backup was made {{at}}.",
+      old: "The newest backup was made {{at}}, longer ago than the server expects: backups may have stopped. The jobs list says why a backup failed.",
+      none: "There is no backup yet.",
+      schedule:
+        "The server makes one on its own as often as the setting below says, without the server's keys, and skips one when nothing has changed.",
+      make: "Back up now",
+      asked: "A backup is on its way: the jobs list shows it, and it appears here once it is made.",
+      stay: "Backups stay on this server. If its disk fails, they go with it: copy them somewhere else too.",
+      where: "They are kept in {{directory}} on the server's machine.",
+      copies:
+        "A copy of each backup, with the server's keys, is also written to the backups folder beside the compose file (inside the server it is {{folder}}). Keep that folder as private as the PC.",
+      copyFailed:
+        "The last copy could not be written to the backups folder: {{reason}}. The backup itself was made.",
+      list: "The backups kept ({{count}})",
+      backup: "{{name}}, {{size}}, made {{at}}",
+      move: "Move to another machine",
+      moveWhat: "Makes a backup with the server's keys in it, to restore on the new machine.",
+      keysWarning:
+        "Whoever has a backup with the keys can read the passwords kept on the server and pass for the server itself. Keep it somewhere safe.",
+      create: "Create backup",
+    },
     // A page the core refused for its version where no reload mends it (D675 §10–11): which side to
     // update is said in D586's words where the core gives them; these say the rest.
     versionsDiffer:

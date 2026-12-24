@@ -51,14 +51,20 @@
 //     and TestMake_WritesNoCopyWhileTheServerHasNoOne.
 //   - A copy that fails costs nothing else: the backup stands, and the failure is logged once for
 //     each cause. Enforced by TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce.
-//   - The last copy's failure is kept in memory, its whole text, for the System page (CopyFailure,
-//     D595 §8), until a copy is written again. Enforced by TestCopyFailure_IsKeptUntilACopyIsWrittenAgain.
+//   - The last copy's failure is kept in memory, its whole text, for Updates and backups
+//     (CopyFailure, D595 §8, D835 §4), until a copy is written again. Enforced by
+//     TestCopyFailure_IsKeptUntilACopyIsWrittenAgain.
 //   - At start, the hidden temporary a copy cut short by a crash left in the folder is removed, and
 //     no other file of it. Enforced by TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile.
 //   - Thinning removes the copy of each backup it prunes and no other file of the folder, which is the
 //     user's. Enforced by TestPrune_RemovesAPrunedBackupsCopyAndLeavesEveryOtherFile.
 //   - At start, a folder without a copy of the newest backup asks for a backup, copied with the keys.
 //     Enforced by TestCatchUpCopies_AsksForABackupWhenTheNewestHasNoCopy.
+//   - The newest backup the server made is judged by its name's time, never a copy kept before a
+//     restore or a migration, and is old past backupAgeWarningHours: one judgement for orpheum
+//     doctor and the server's attention (Newest.IsOld, D835 §3). Enforced by the API's
+//     TestNeedsAttention_UpdateSaysTheNewestBackupIsOld and
+//     TestBackups_SayWhenTheNewestBackupTheServerMadeWasMade.
 //   - A restore from a folder takes its newest backup by its name's time, and its plan names the file.
 //     Enforced by TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt.
 //

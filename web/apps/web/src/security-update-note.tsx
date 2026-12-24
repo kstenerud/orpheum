@@ -11,7 +11,7 @@ import type { BannerNotice } from "./banner-notice.ts";
 /**
  * The banner above every page while the server's version has a security fix pending, for its admins
  * alone (security-updates.md Part B), a warning Banner (D538 §1): what the fix is and Update now, the
- * way to the How to update page, whose steps give the command that installs it. It cannot be
+ * way to Updates and backups, whose steps give the command that installs it. It cannot be
  * dismissed while the fix is pending; Remind me tomorrow hides it, that version's, in this browser
  * for a day, kept in its storage, which a browser that refuses storage keeps for the page's life
  * alone. A newer release with no security fix is no banner: the settings page says it. Everyone else

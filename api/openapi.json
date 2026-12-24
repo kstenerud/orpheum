@@ -415,7 +415,9 @@
               "scansUnmatched",
               "traktNotAnswering",
               "traktAppRefused",
-              "traktClockApart"
+              "traktClockApart",
+              "backupOld",
+              "backupCopyFailed"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -458,7 +460,9 @@
               "scansUnmatched",
               "traktNotAnswering",
               "traktAppRefused",
-              "traktClockApart"
+              "traktClockApart",
+              "backupOld",
+              "backupCopyFailed"
             ]
           },
           "libraryId": {
@@ -650,6 +654,11 @@
           "directory": {
             "description": "Where the backups are, on the server's machine",
             "type": "string"
+          },
+          "lastBackupAtMs": {
+            "description": "The newest backup the server made, Unix milliseconds",
+            "format": "int64",
+            "type": "integer"
           },
           "lastCopyFailure": {
             "description": "Why the last copy was not written (D595 §8)",
@@ -10595,9 +10604,6 @@
       },
       "SystemSectionsBody": {
         "properties": {
-          "backups": {
-            "$ref": "#/components/schemas/BackupsOutputBody"
-          },
           "network": {
             "$ref": "#/components/schemas/NetworkStateBody"
           },
@@ -10613,7 +10619,6 @@
         },
         "required": [
           "resourceUse",
-          "backups",
           "unusedSettings",
           "problemReports"
         ],

@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -292,21 +293,19 @@ func checkBackups(directories *instancedir.Directories, now time.Time, oldBackup
 	if err != nil {
 		return finding{api.VerdictFailure, "the backup directory cannot be read", err.Error()}
 	}
-	for _, file := range files {
-		if strings.HasPrefix(file.Name, "backup-") && strings.HasSuffix(file.Name, ".tar.gz") {
-			age := now.Sub(file.ModifiedAt).Round(time.Hour)
-			if oldBackupAge == nil {
-				return finding{api.VerdictOK, fmt.Sprintf("the newest backup, %s, is %s old; not judged without the "+
-					"backupAgeWarningHours setting", file.Name, age), ""}
-			}
-			if age > *oldBackupAge {
-				return finding{
-					api.VerdictWarning, fmt.Sprintf("the newest backup, %s, is %s old", file.Name, age),
-					"run `orpheum backup`",
-				}
-			}
-			return finding{api.VerdictOK, fmt.Sprintf("the newest backup is %s", file.Name), ""}
+	if newest, isAny := backup.NewestOf(files); isAny {
+		age := now.Sub(newest.MadeAt).Round(time.Hour)
+		if oldBackupAge == nil {
+			return finding{api.VerdictOK, fmt.Sprintf("the newest backup, %s, is %s old; not judged without the "+
+				"backupAgeWarningHours setting", newest.Name, age), ""}
 		}
+		if newest.IsOld(now, *oldBackupAge) {
+			return finding{
+				api.VerdictWarning, fmt.Sprintf("the newest backup, %s, is %s old", newest.Name, age),
+				"run `orpheum backup`",
+			}
+		}
+		return finding{api.VerdictOK, fmt.Sprintf("the newest backup is %s", newest.Name), ""}
 	}
 	return finding{
 		api.VerdictWarning, "there is no backup yet in " + directories.BackupDirectory(),

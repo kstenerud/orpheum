@@ -20,6 +20,7 @@ import {
   useReadUpdateAgain,
   useUpdate,
 } from "./update.tsx";
+import { UpdateBackups } from "./update-backups.tsx";
 import { useUpdateCheck, type Update } from "./update-read.ts";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 import type { Setting } from "./setting-values.ts";
@@ -34,39 +35,50 @@ const exampleFolder = "/srv/orpheum";
 type InstallRoute = Update["installRoute"];
 
 /**
- * How to update, for an admin (security-updates.md Part B), the one place for updating, which the
- * menu's Update opens (D462 §8): the version the server runs, the newer one and the security fix it
- * lacks when there are, Check now, and the steps of the way the server was installed, with the
- * filled-in compose file when it changed (D462 §4).
+ * Updates and backups, for an admin (security-updates.md Part B, K45), the one place for updating,
+ * which the menu's entry opens (D462 §8). Updates: the version the server runs, the newer one and the
+ * security fix it lacks when there are, Check now, the steps of the way the server was installed,
+ * with the filled-in compose file when it changed (D462 §4), and the update check's switch. Then
+ * Backups (UpdateBackups), where focus arrives when the address names that part.
  */
-export function HowToUpdate(): JSX.Element {
+export function HowToUpdate(props: { readonly part?: "backups" | undefined }): JSX.Element {
   const { t } = useTranslation();
+  return (
+    <Page heading={t("update.heading")}>
+      <Section heading={t("update.updatesHeading")}>
+        <UpdateStandingAndSteps />
+        <UpdateChecking />
+      </Section>
+      <UpdateBackups isArrival={props.part === "backups"} />
+    </Page>
+  );
+}
+
+/** What the server knows of an update and Check now, over the shell's read of it. */
+function UpdateStandingAndSteps(): JSX.Element {
   const update = useUpdate(true);
   // What Check now answered, over the update read it was pressed on: shown until the next read.
   const [checked, setChecked] = useState<{ readonly over: Update; readonly answer: Update }>();
   return (
-    <Page heading={t("update.heading")}>
-      <Loaded
-        resource={update}
-        render={(value) => {
-          const shown = checked !== undefined && checked.over === value ? checked.answer : value;
-          return (
-            <>
-              <HowToUpdateView update={shown} />
-              <CheckNow
-                update={shown}
-                onChecked={(answer) => {
-                  if (value !== undefined) {
-                    setChecked({ over: value, answer });
-                  }
-                }}
-              />
-            </>
-          );
-        }}
-      />
-      <UpdateChecking />
-    </Page>
+    <Loaded
+      resource={update}
+      render={(value) => {
+        const shown = checked !== undefined && checked.over === value ? checked.answer : value;
+        return (
+          <>
+            <HowToUpdateView update={shown} />
+            <CheckNow
+              update={shown}
+              onChecked={(answer) => {
+                if (value !== undefined) {
+                  setChecked({ over: value, answer });
+                }
+              }}
+            />
+          </>
+        );
+      }}
+    />
   );
 }
 
@@ -409,15 +421,10 @@ function CheckingSwitch(props: { readonly loaded: readonly Setting[] }): JSX.Ele
 }
 
 /**
- * Checking (pages-spec-3), moved here from Settings: whether the server checks for updates by
- * itself, the setting shouldCheckForUpdates, a question until an admin answers it (D184).
+ * The update check's switch (pages-spec-3), moved here from Settings: whether the server checks for
+ * updates by itself, the setting shouldCheckForUpdates, a question until an admin answers it (D184).
  */
 export function UpdateChecking(): JSX.Element {
-  const { t } = useTranslation();
   const settings = useServerSettings();
-  return (
-    <Section heading={t("update.checkingHeading")}>
-      <Loaded resource={settings} render={(loaded) => <CheckingSwitch loaded={loaded} />} />
-    </Section>
-  );
+  return <Loaded resource={settings} render={(loaded) => <CheckingSwitch loaded={loaded} />} />;
 }
