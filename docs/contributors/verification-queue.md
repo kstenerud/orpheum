@@ -6761,4 +6761,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Report whether the bar under the film keeps ‹ throughout, at least ‹ alone while the server is
      down, and whether its poster and title are there once the film plays again.
   4. Press ‹: report whether it goes back to the title's page.
-  (`web/apps/web/src/now-playing-idle.tsx`, `web/apps/web/src/now-playing-device-film.ts`)
+  (`web/apps/web/src/now-playing-idle.tsx`, `web/apps/web/src/now-playing-device-film.ts`) — steps 1–3 walked 2026-12-24 by the owner, on staging, the film
+  paused (core restarted 09:15:15 UTC): "The back button and poster stayed on this restart as they
+  should." Step 4 owed. The film started playing as the server came back: the plan file's "Next
+  batch: a server restart starts a paused film playing again".
