@@ -6837,3 +6837,26 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Leave a film paused for a minute with no tab open: report that the log ends no session (D829 §5).
   The iPhone's lock pause (D829 §9) is not built and is not part of this item.
   (`web/apps/web/src/together-own.tsx`, `web/apps/web/src/cast-receiver.tsx`, `web/apps/web/src/page-live.ts`)
+  **Pixel leg walked 2026-12-24** by the lead, on staging (client v0.9.1-31), the Pixel's Chrome 159
+  driven over CDP from the NUC7, as lead-tests (user 15, device 1762); the iPhone and the stick are
+  still to walk. Every line of session 7 below carries `ownSession=true` (D829 §10). The session
+  opened as the page connected, before any play (`ownSessionOpened`, §1). Steps 1–2, film 206 opened
+  at its play link rather than from its title page, sought to 20 s by script: it played at 1080p and
+  dropped no frames, and the seek landed. The log shows `deviceConnected`, `leaderChanged` `putOn`,
+  `changedItem` 206, `leaderPlays`, `seeked` 20000. A tap on Pause and then Play stuck (`paused`,
+  `played`). A script's bare `video.pause()` did not stick: it is a device's move, undone at once
+  (`devicesMove`, D630 §2). That is a finding for the owner: see below. Step 3: the reload kept session
+  7, with no new open. It logged `everyoneLeft` paused at 164 s (§5), then `resumedOnReturn`. The page
+  started the film again from its start: 164 s is under the 5% a position must pass to resume (here
+  289 s), so this is the resume rule and not a fault. Step 4: a second tab opened on film 207 from the
+  first (`window.open`). Session 7 logged `changedItem` 207 and `putOn` for the new tab, which played
+  on. The first tab paused and stayed paused. An earlier run, its second tab hidden behind the first,
+  saw the first tab pause while still visible, so the pause was the let-go (`usePausesOnceLetGo`) and
+  not Chrome's pause of a background tab. Step 5: film 207 was paused by a tap at 74 s
+  (`groupChanged paused`) and every tab closed. `everyoneLeft` was logged at 74 s and nothing more in
+  the next 90 s: no session ended. One tab made over CDP stayed behind as a hidden target with no video
+  loaded.
+  **Finding, for the owner:** on a film played alone, a pause the device makes on a visible page is
+  now undone (D630 §2), where before D829 it stuck. Android's pause when headphones are unplugged, or
+  when another app takes the sound, would be undone as well. To propose: while a device is alone in
+  its own session, its device's moves count as the person's, which widens §9 to every device pause.
