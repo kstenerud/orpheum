@@ -6642,7 +6642,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. Move the mouse over it: report whether the controls stand along the picture's foot just above
      the bar, readable, and whether anything of the page shows under or beside them.
   3. Play a film of another shape (4:3, or a widescreen one in the narrow window): report whether the
-     room round the picture is black and the controls still span the whole width.
+     room round the picture is black and the controls still span the whole width. In a window under
+     600 px wide (D825), the controls stand under the picture: report whether the picture runs from
+     the window's top and sides down to them, and the controls from side to side, with no margin
+     and no rounded corners on either.
   4. Put it full screen and leave: report whether the page comes back as in step 1.
   5. Open a guest link to a session playing a film in another browser on the computer, and tap in:
      report the same as steps 1–3 for the guest's page (D816).
@@ -6737,3 +6740,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
      the film casts, without a reload. Where a press does nothing, press once more and report
      whether the second works, and send Show cast log's lines.
   (`web/apps/web/src/cast-sdk.ts`)
+- [ ] **VQ551** — On a phone and a television the player's picture takes all the room the page
+  leaves it, with no margin and no rounded corners (D825). The browser test lays out a film that
+  never loads; only a real film on the devices says how it looks. Verify: the owner, on staging:
+  1. On the iPhone, held upright, play a widescreen film: report whether the picture runs from the
+     screen's top and sides down to the controls, black above and below the film, with no margin and
+     no rounded corners, and whether the grey controls run from side to side, square, every button
+     reached by a thumb and nothing scrolled.
+  2. Turn the iPhone on its side: report whether the picture fills the screen with square corners,
+     the controls over it.
+  3. On the Fire TV in Silk, then the TCL in TV Bro, play a widescreen film: report whether the
+     picture fills the screen to its edges, with no rounded corners and no margin round it.
+  (`web/apps/web/src/play.css`)

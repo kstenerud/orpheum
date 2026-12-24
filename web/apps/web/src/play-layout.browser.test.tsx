@@ -251,7 +251,9 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     heldByAFinger();
     const stage = await playPageAt(390, 720);
     const page = document.documentElement;
-    await expect.poll(() => boxOf("video").height).toBeLessThan(200);
+    await expect
+      .poll(() => boxOf("video").height - (boxOf("video").width * 9) / 16)
+      .toBeLessThan(-1);
     expect(page.scrollHeight).toBe(page.clientHeight);
     expect(boxOf(".page-controls").bottom).toBeLessThanOrEqual(page.clientHeight);
     const video = boxOf("video");
@@ -262,20 +264,23 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     );
   });
 
-  it("keeps the film's shape where the screen has room for it, on a phone held upright", async () => {
+  // D825: before, the box kept the film's shape at the top, the spare room under it.
+  it("gives the picture's box all the room above the controls where the screen has more than the film's shape needs, the film drawn whole in it, on a phone held upright (D825)", async () => {
     heldByAFinger();
     await playPageAt(390, 1100);
     const page = document.documentElement;
     expect(page.scrollHeight).toBe(page.clientHeight);
     const video = boxOf("video");
-    expect(video.height).toBeCloseTo((video.width * 9) / 16, 0);
+    expect(video.height).toBeGreaterThan((video.width * 9) / 16 + 1);
+    expect(video.bottom).toBeCloseTo(boxOf(".page-controls").top, 0);
+    expect(getComputedStyle(document.querySelector("video")!).objectFit).toBe("contain");
   });
 
   // The owner, 2026-11-28: "If there really isn't enough room, the page should be scrolled to the
   // bottom so that all of the controls are present."
   it("arrives at its foot, every control in sight, where the screen is too short even so", async () => {
     heldByAFinger();
-    await playPageAt(390, 420);
+    await playPageAt(390, 360);
     const page = document.documentElement;
     expect(page.scrollHeight).toBeGreaterThan(page.clientHeight);
     // Above the bar of what plays, its pill alone here, fixed over the page's foot (D766).
@@ -486,12 +491,14 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
     });
   }
 
-  it("are one grey panel at the page's foot, 16 px from the sides and 12 above the bar, its last buttons 24 px clear of it, on a black page", async () => {
+  // D825 §2 amends P12's panel, whose corners were round and which stood 16 px in from the sides.
+  it("are one grey panel at the page's foot, from side to side and square, 12 above the bar, its last buttons 24 px clear of it, on a black page (D825 §2)", async () => {
     await playingUprightAt(360, 587);
     const panel = document.querySelector<HTMLElement>(".page-controls .phone-player__panel")!;
     const box = panel.getBoundingClientRect();
-    expect(box.left).toBeCloseTo(16, 0);
-    expect(360 - box.right).toBeCloseTo(16, 0);
+    expect(box.left).toBe(0);
+    expect(box.right).toBe(360);
+    expect(getComputedStyle(panel).borderRadius).toBe("0px");
     expect(getComputedStyle(panel).backgroundColor).toBe("rgb(38, 38, 44)");
     expect(getComputedStyle(document.querySelector(".app-shell")!).backgroundColor).toBe(
       "rgb(0, 0, 0)",
@@ -522,8 +529,8 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
     expect(getComputedStyle(document.querySelector(".page-controls .remote-pad")!).rowGap).toBe(
       "8px",
     );
-    const video = boxOf("video");
-    expect(video.height).toBeCloseTo((video.width * 9) / 16, 0);
+    // The picture's box reaches the panel, the room above it all the picture's (D825).
+    expect(boxOf("video").bottom).toBeCloseTo(boxOf(".page-controls").top, 0);
   });
 
   it("keep the pad's usual sizes on a taller screen (P14)", async () => {
@@ -540,7 +547,8 @@ describe("the controls under the film on a phone held upright (P12–P14, D787)"
       .poll(() => boxOf(".now-playing").top - boxOf(".page-controls .phone-player__panel").bottom)
       .toBeCloseTo(12, 0);
     const video = boxOf("video");
-    expect(video.height).toBeLessThan((360 - 32) * (9 / 16) - 1);
+    // Shorter than the film's shape at the screen's width, which the picture now spans (D825).
+    expect(video.height).toBeLessThan(360 * (9 / 16) - 1);
     // The box gives way, and the picture in it is drawn whole in its shape.
     expect(getComputedStyle(document.querySelector("video")!).objectFit).toBe("contain");
   });

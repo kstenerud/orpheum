@@ -128,28 +128,94 @@
   background: var(--color-video-background);
 }
 
-/* The controls under the film held upright at the page's foot, by the thumb, the picture at its top
-   and the room to spare between them (P12). */
-.play .film-player__stage + .page-controls {
-  margin-block-start: auto;
-}
-
-/* The page of a film held upright fits the screen, its controls all in sight without a scroll (the
-   owner, 2026-11-28: "Ideally the page should not scroll"): the page is the screen's height, a
-   column, and of all in it the film's box alone gives way, the picture kept whole in what is left
-   of it. Before, the box took the film's shape at the page's width, up to 80vh whatever lay under
-   it, and a 4:3 film on a phone put the menus' row under the screen's foot. The page's foot is a
-   step, not the room a page that scrolls ends on. Where the screen is too short even with the box
-   at its least, the page scrolls, and arrives at its foot (page-controls.tsx). */
-.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) {
+/* The player takes all the room the page leaves it (D774 §9, D825), on every device and at every
+   width: the picture from the window's top and sides down to the bar, or down to the controls where
+   they stand under it (held upright, or under 600 px: page-controls.tsx, R42), black round a film of
+   another shape, which is drawn whole, with no frame round it (no page margin, no rounded corners,
+   no 80vh cap) and no band of the page's ground between it and what is under it. Before, the
+   picture was a card inside the page's margins on all but a computer's wide window, and held upright
+   it kept the film's shape at the top, the spare room under it. The page is the screen's height, a
+   column, and of all in it the stage alone gives way. A television's and a phone's on its side fill
+   the window (player-overlay.css), the page under them hidden. */
+.app-shell:has(.play-slot .play > .film-player__stage) {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   background: var(--color-video-background);
 }
 
-.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) > * {
+.app-shell:has(.play-slot .play > .film-player__stage) > * {
   flex: none;
+}
+
+.app-shell:has(.play-slot .play > .film-player__stage) > .app-shell__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+.app-shell__main > :not(.play),
+.app-shell__main > .play-slot > :not(.play) {
+  flex: none;
+}
+
+/* Through its place (.play-slot, kept-page.css) and its playback's (.play-layer), both display:
+   contents, which leave .play the flex item. */
+.app-shell:has(.play-slot .play > .film-player__stage)
+  :is(.app-shell__main > .play-slot > .play, .app-shell__main > .play-slot > .play-layer > .play) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+}
+
+.app-shell:has(.play-slot .play > .film-player__stage) .play > .film-player__stage {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: var(--color-video-background);
+}
+
+.app-shell:has(.play-slot .play > .film-player__stage)
+  .play
+  > .film-player__stage
+  .film-player__video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  object-fit: contain;
+}
+
+.play > .film-player__stage ~ * {
+  flex: none;
+}
+
+/* Where the controls stand under the picture, they fit the screen too, all in sight without a
+   scroll (the owner, 2026-11-28: "Ideally the page should not scroll"), the stage giving way to
+   them down to its least. Where the screen is too short even with the stage at its least, the page
+   scrolls, and arrives at its foot (page-controls.tsx). Their panel runs from side to side, square
+   (D825 §2), 12 px above the bar, its last buttons 24 px clear of it (P12). */
+.app-shell:has(.play-slot .play > .film-player__stage + .page-controls)
+  .play
+  > .film-player__stage {
+  min-height: var(--size-film-least);
+}
+
+.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) > .app-shell__main {
+  padding-block-end: var(--space-3);
+}
+
+.play > .film-player__stage + .page-controls .phone-player__panel {
+  border-radius: 0;
 }
 
 /* The bar of what plays, drawn on this page too (D766), keeps its room at the page's foot as the
@@ -162,34 +228,10 @@
 
 .play:has(> .film-player__stage + .page-controls)::after {
   flex: none;
-  /* The bar's room and the line over its top (now-playing.css), and no gap of the column's before
-     it: the controls' foot is the main's step above the bar, 12 px (P12). */
+  /* The bar's room and the line over its top (now-playing.css): the controls' foot is the main's
+     step above the bar, 12 px (P12). */
   block-size: calc(var(--now-playing-room, 0px) + 1px);
-  margin-block-start: calc(-1 * var(--space-4));
   content: "";
-}
-
-.app-shell:has(.play-slot .play > .film-player__stage + .page-controls) > .app-shell__main {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  padding-block-end: var(--space-3);
-}
-
-.app-shell__main > :not(.play),
-.app-shell__main > .play-slot > :not(.play) {
-  flex: none;
-}
-
-/* Through its place (.play-slot, kept-page.css) and its playback's (.play-layer), both display:
-   contents, which leave .play the flex item. */
-.app-shell__main > .play-slot > .play:has(> .film-player__stage + .page-controls),
-.app-shell__main > .play-slot > .play-layer > .play:has(> .film-player__stage + .page-controls) {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
 }
 
 /* What the page draws after the film and its controls, a Watch Together host's panel
@@ -208,97 +250,11 @@
   min-height: 0;
 }
 
-.play > .film-player__stage:has(+ .page-controls) {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: var(--size-film-least);
-}
-
-.play > .film-player__stage:has(+ .page-controls) > .film-player__video {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-.play > .film-player__stage ~ * {
-  flex: none;
-}
-
-/* A computer's player fills the space above the bar (D774 §9): the picture and the overlay over it
-   from the window's top and sides down to the bar's top, black round a film of another shape, with
-   no frame round it (no page margin, no rounded corners, no 80vh cap) and no band of the page's
-   ground between it and the bar. Before, the picture was a card inside the page's margins with the
-   ground under it. The page is the screen's height, a column, the bar's room its frame's padding
-   (now-playing.css); the stage takes what the column leaves, and what the page draws after the
-   film stands past the screen's foot, the page scrolling to it, as held upright. A computer's form
-   is the root's (device-on-root.ts), and its controls over the picture are the page with no
-   controls under it (page-controls.tsx): a tablet held upright, whose controls are under the
-   picture, keeps the upright layout above. */
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls)) {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  background: var(--color-video-background);
-}
-
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
-  > * {
-  flex: none;
-}
-
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
-  > .app-shell__main {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0;
-}
-
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
-  :is(.app-shell__main > .play-slot > .play, .app-shell__main > .play-slot > .play-layer > .play) {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0;
-  min-height: 0;
-}
-
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
-  .play
-  > .film-player__stage {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  min-height: 0;
-  max-height: none;
-  aspect-ratio: auto;
-  border-radius: 0;
-  background: var(--color-video-background);
-}
-
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
-  .play
-  > .film-player__stage
-  .film-player__video {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  border-radius: 0;
-  object-fit: contain;
-}
-
-/* What the page draws after the film, inside the page and after it, takes none of the height the
-   stage fills, standing past the screen's foot. */
-:root[data-form="desk"]
-  .app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
+/* Where the controls lie over the picture, the stage reaches the bar, the bar's room the frame's
+   padding (now-playing.css), and what the page draws after the film, inside the page and after it,
+   takes none of the height the stage fills, standing past the screen's foot, the page scrolling to
+   it. */
+.app-shell:has(.play-slot .play > .film-player__stage):not(:has(.page-controls))
   :is(.play > .film-player__stage ~ *, .app-shell__main > .play-slot > .play ~ *) {
   flex: 0 0 0;
   min-height: 0;
