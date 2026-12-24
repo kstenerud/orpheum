@@ -94,7 +94,12 @@ function ConfirmLines(props: {
  * action, filled red and marked a dangerous action, so a remote's OK pressed once too often, or a held
  * Enter, does nothing (the owner, 2026-11-22: "the confirmation defaults to not doing it"). Cancel,
  * Escape, Back or a press outside close it, sending nothing. ConfirmButton opens it; an action under
- * a "…" (more-actions.tsx) opens it itself.
+ * a "…" (more-actions.tsx) opens it itself. It is the one component for every confirm (the owner,
+ * 2026-12-24: "confirm destructive action. It has one normal button that aborts the operation, and
+ * one red button that confirms the operation"; "Make all destructive confirm dialogs the same
+ * component, and have a test for that"): confirm-button.test.tsx holds its two buttons, and
+ * dangerous-actions.test.ts that no other part uses the Dialog's confirm, the irreversible red, or a
+ * dangerous action's mark in a dialog.
  */
 export function ConfirmDialog(
   props: ConfirmWords & {

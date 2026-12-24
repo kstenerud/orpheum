@@ -31,7 +31,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   dangerous action; only that acts. One disruptive but harmless (a restart, a new link, signing out,
   a rescan) is plain, and starts on Cancel too. Deleting, removing, revoking, withdrawing, ending,
   resetting, signing out, stopping a job and removing what a scan did not find all go through it,
-  and the irreversible red is drawn nowhere else. `dangerous-actions.test.ts` lists every one,
+  and the irreversible red is drawn nowhere else. It is the one component for every confirm (the
+  owner, 2026-12-24: "confirm destructive action. It has one normal button that aborts the
+  operation, and one red button that confirms the operation"; "Make all destructive confirm dialogs
+  the same component, and have a test for that"): `confirm-button.test.tsx`, "draws Cancel, plain
+  and first, then its action, red and marked a dangerous action, and nothing else", holds its two
+  buttons, and `dangerous-actions.test.ts`, "asks with the Dialog's confirm only in the confirm",
+  "marks a dangerous action in a dialog only in the confirm" and "draws an alert dialog outside the
+  confirm only as a notice, with no dangerous action", that no part makes one by hand.
+  `dangerous-actions.test.ts` lists every one,
   `confirmed-actions.test.tsx` presses them, `dialog-parts.browser.test.tsx` and
   `confirm-button.browser.test.tsx` drive the confirm by every input; `your-devices.test.tsx`,
   `system-waiting.test.tsx`, `watch-together.test.tsx`.

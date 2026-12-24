@@ -143,7 +143,9 @@ invariant); a control that is not a button of its own, as a bin or a "…" entry
 `ConfirmDialog` itself.
 
 *Enforced by:* `src/dangerous-actions.test.ts` (every dangerous action listed and drawn through the
-confirm, the irreversible red nowhere else), `src/confirmed-actions.test.tsx`,
+confirm, the irreversible red nowhere else, the Dialog's confirm and a dialog's dangerous action
+in the confirm alone), `src/confirm-button.test.tsx` (its one plain Cancel and one red action),
+`src/confirmed-actions.test.tsx`,
 `src/confirm-button.browser.test.tsx`; review.
 
 ### 9. Layout follows its container

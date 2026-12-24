@@ -75,6 +75,14 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
 /** The gallery's confirms, which only show the part. */
 const galleryFiles = new Set(["./ui-gallery.tsx", "./ui-gallery-overlays.tsx"]);
 
+/** A dangerous action's mark (focus-navigation.ts's dangerousMark, an ActionPill's isDangerous). */
+const dangerousMarkIn = /\b(dangerousMark|isDangerous)\b/;
+
+/** A source's code without its comments, so a rule is read from what runs alone. */
+function codeOf(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/gm, "$1");
+}
+
 /** Two confirms in order: by file, then by their action's words. */
 function byFileThenLabel(
   [file, label]: readonly [string, string],
@@ -108,6 +116,37 @@ describe("every dangerous action asks first, in the one confirm (ui.md rule 8, D
       .filter(([, text]) => /"irreversible(-outline|-words)?"/.test(text))
       .map(([file]) => file);
     expect(red).toEqual(["./confirm-button.tsx"]);
+  });
+
+  // The owner, 2026-12-24: "Make all destructive confirm dialogs the same component, and have a test
+  // for that." A confirm made by hand is caught by what it must reach for: the Dialog's confirm, or
+  // a dangerous action's mark in a dialog.
+  it("asks with the Dialog's confirm only in the confirm", () => {
+    const asking = Object.entries(sources)
+      .filter(([file]) => file !== "./modal-dialog.tsx")
+      .filter(([, text]) => /\bisConfirm\b/.test(codeOf(text)))
+      .map(([file]) => file);
+    expect(asking).toEqual(["./confirm-button.tsx"]);
+  });
+
+  it("marks a dangerous action in a dialog only in the confirm", () => {
+    const marking = Object.entries(sources)
+      .filter(([file]) => !galleryFiles.has(file))
+      .filter(([, text]) => /<ModalDialog\b/.test(text) && dangerousMarkIn.test(codeOf(text)))
+      .map(([file]) => file);
+    // repoint-root.tsx: its Move, after the dry run, waits on the owner's call whether it is a
+    // destructive confirm to draw as the confirm (2026-12-24).
+    expect(marking).toEqual(["./confirm-button.tsx", "./repoint-root.tsx"]);
+  });
+
+  it("draws an alert dialog outside the confirm only as a notice, with no dangerous action", () => {
+    const alerts = Object.entries(sources).filter(([, text]) =>
+      codeOf(text).includes('role="alertdialog"'),
+    );
+    expect(alerts.length).toBeGreaterThan(0);
+    expect(
+      alerts.filter(([, text]) => dangerousMarkIn.test(codeOf(text))).map(([file]) => file),
+    ).toEqual([]);
   });
 
   it("names Cancel as a confirm's safe choice, no Keep it left", () => {
