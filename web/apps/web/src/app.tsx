@@ -5,13 +5,10 @@ import { useCallback, useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
-import { AppShell } from "./app-shell.tsx";
-import { NoticeNote } from "./notice-note.tsx";
+import { AppShell, linkGuestsFrame } from "./app-shell.tsx";
 import { NameThisScreen } from "./name-this-screen-code.tsx";
 import { useLibraryOrderWrite } from "./library-order-moving.ts";
-import { navigationFormOf, type LibraryOrder } from "./navigation-places.ts";
-import { useDeviceForm } from "./device-on-root.ts";
-import { NowPlayingPlace } from "./now-playing-place-code.tsx";
+import type { LibraryOrder } from "./navigation-places.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { Home } from "./home.tsx";
 import { IsGuestContext } from "./play-guest.ts";
@@ -130,18 +127,13 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
   }
   if (whoIsHere === "linkGuest") {
     // A guest by link alone sees none of the app (D246 §3): a page of its own, no debug tools, around
-    // their Play page too (D740's slice 8), kept as they go between the two. A signed-in guest's is a
-    // screen in the shell (D372 §9; Screen).
+    // their Play page too (D740's slice 8), kept as they go between the two, in the shell's frame with
+    // none of the app in it (linkGuestsFrame, D816). A signed-in guest's is a screen in
+    // the shell (D372 §9; Screen).
     return (
       <LaterScreen resetKey="together">
         <LiveProvider>
-          <div className="now-playing-frame">
-            {/* The bar inside the page, with the guest by link it holds, so its ‹ leaves as the
-                pop-up's Leave does (P17). */}
-            <GuestsWayIn bar={<LinkGuestsBar />} />
-            {/* What failed that should have worked is said here as in the shell (D758). */}
-            <NoticeNote />
-          </div>
+          <GuestsWayIn frame={linkGuestsFrame} />
         </LiveProvider>
       </LaterScreen>
     );
@@ -163,21 +155,6 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
     <LaterScreen resetKey={props.route.screen}>
       <SignIn />
     </LaterScreen>
-  );
-}
-
-/**
- * The bar on a guest by link's page as on every page in the shell (D752; the revamp's slice 2), with
- * no last played, a guest by link having no history of their own; never on a television.
- */
-function LinkGuestsBar(): JSX.Element | null {
-  const form = navigationFormOf[useDeviceForm()];
-  // None while the page asks them to answer their link (useIsTheJoinAsked).
-  const isTheJoinAsked = useIsTheJoinAsked();
-  // A television's has no bar, its player's overlay holding the pill; the place draws the sheet that
-  // pill opens.
-  return isTheJoinAsked ? null : (
-    <NowPlayingPlace form={form} hasFilm={false} isBarDrawn={form !== "television"} />
   );
 }
 
@@ -526,7 +503,7 @@ function nonLibraryScreen(route: Route): JSX.Element | undefined {
     // A signed-in guest's page, in the shell: the navigation and Your account stay theirs while they
     // are in a session, and they may go anywhere and come back by the bar (D372 §9, D722 §6). Its live
     // connection, the shell's, says whether this device casts the film to another (D371 §4).
-    return <GuestsWayIn />;
+    return <GuestsWayIn frame={linkGuestsFrame} />;
   }
   const casting = castingScreen(route);
   if (casting !== undefined) {

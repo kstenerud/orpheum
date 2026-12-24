@@ -24,6 +24,7 @@ import {
 import type { Services } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
 
@@ -81,7 +82,10 @@ async function endedFor(
     deadEndSite: named.deadEndSite,
   };
   const mounted = await mount(
-    withServices(token === undefined ? <GuestsWayIn /> : <GroupFilmPage {...viewer} />, services),
+    withServices(
+      token === undefined ? <GuestsWayIn frame={linkGuestsFrame} /> : <GroupFilmPage {...viewer} />,
+      services,
+    ),
   );
   // A guest back in the session taps through its first page (TapToContinue).
   await click(buttonWithText(mounted.container, "Tap to continue"));
@@ -114,7 +118,7 @@ describe("a Watch Together guest's page as their session ends", () => {
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await settleUntil(() => services.navigation.route().screen === "home");
     expect(services.navigation.route()).toEqual({ screen: "home" });
     expect(currentNotice()?.text).toBe("The Watch Together session is no longer there.");
@@ -137,7 +141,7 @@ describe("a Watch Together guest's page as their session ends", () => {
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await settleUntil(() => mounted.container.querySelector("[role=alert]") !== null);
     expect(services.navigation.route().screen).toBe("together");
     expect(currentNotice()).toBeUndefined();
@@ -161,7 +165,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     mounted.unmount();
     // The page loaded again, as an update reloads it: the membership is forgotten, the link spent.
     const again = await mount(
-      withServices(<GuestsWayIn />, {
+      withServices(<GuestsWayIn frame={linkGuestsFrame} />, {
         ...servedBy({ ...iceOfSessionOne }, [], undefined),
         navigation: createNavigation(fakePlace("/together")),
         openTogetherSocket: fakeTogetherServer().openSocket,
@@ -176,7 +180,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     const { mounted } = await endedFor("gone", undefined);
     mounted.unmount();
     const again = await mount(
-      withServices(<GuestsWayIn />, {
+      withServices(<GuestsWayIn frame={linkGuestsFrame} />, {
         ...servedBy(
           { ...iceOfSessionOne, "POST /together/join/check": [204, undefined] },
           [],
@@ -222,7 +226,7 @@ describe("a Watch Together guest's page as their session ends", () => {
     const server = fakeTogetherServer();
     const place = fakePlace("/t#789abcdefghjkmnpqrstvwxyz0123");
     const mounted = await mount(
-      withServices(<GuestsWayIn />, {
+      withServices(<GuestsWayIn frame={linkGuestsFrame} />, {
         ...servedBy(
           {
             ...iceOfSessionOne,

@@ -11,6 +11,7 @@ import { currentNotice, dismissNotice } from "./notice.ts";
 import { buttonWithText, click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const membership = JSON.stringify({ sessionId: 1, credential: "viewer-credential" });
@@ -66,7 +67,7 @@ async function guestRefusedAKey(): Promise<{
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };
-  const mounted = await mount(withServices(<GuestsWayIn />, services));
+  const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
   await server.say(refused);

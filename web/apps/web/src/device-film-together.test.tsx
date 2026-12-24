@@ -32,6 +32,7 @@ import {
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne, theSheetsDevices } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { haveBackSessionsListed, moveGuestPartHere } from "./together-mine.ts";
@@ -206,7 +207,7 @@ describe("a guest by link and the bar's film (D787 §6)", () => {
     const plays = { itemId: 20, kind: "film", libraryId: 1 } as const;
     const heard: Heard[] = [];
     mounted = await mount(
-      withServices(<GuestsWayIn />, {
+      withServices(<GuestsWayIn frame={linkGuestsFrame} />, {
         ...servedBy(
           {
             ...iceOfSessionOne,

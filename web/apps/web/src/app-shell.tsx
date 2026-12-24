@@ -3,7 +3,7 @@
 import { NowPlayingBarDrawnContext } from "./now-playing-bar-drawn.ts";
 import "./app-shell.css";
 
-import { createContext, useState, type Context, type JSX, type ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CastsKeptOnEveryPage } from "./cast-start-sign.tsx";
@@ -38,13 +38,14 @@ import { NavigationTelevision } from "./navigation-television.tsx";
 import { NowPlayingPlace } from "./now-playing-place-code.tsx";
 import { NoticeNote } from "./notice-note.tsx";
 import { usePhoneWindow } from "./phone-width.ts";
-import { ShellBanners } from "./shell-banners.tsx";
+import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { signOutQuestion } from "./sign-out-question.ts";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
 import { SwitchUser } from "./switch-user-code.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { useShellPart } from "./shell-read.ts";
+import { useIsTheJoinAsked } from "./together-viewer-address.ts";
 import { UpdateProvider } from "./update.tsx";
 
 /** A place Admin leads to, and whether this person may go there. */
@@ -184,6 +185,46 @@ export function AppShell(props: AppShellProps): JSX.Element {
   );
 }
 
+/**
+ * A guest by link's frame, signed in to nothing (D246 §3): the shell's, so their Play page stands
+ * where everyone's does and fills the space above the bar as theirs does (D816, D774 §9), but with no
+ * navigation, of the banners only the local network's (LinkGuestsBanners), nothing of an account, and the bar with no last played, a guest by link
+ * having no history of their own; never a bar on a television, whose player's overlay holds the pill,
+ * the place drawing the sheet it opens; none while the page asks them to answer their link
+ * (useIsTheJoinAsked). Inside their session and its cast, so the bar's sheet works them as a
+ * signed-in guest's does, and its back arrow leaves as the pop-up's Leave does (P17, D752 §4).
+ */
+function LinkGuestsShell(props: { readonly children: ReactNode }): JSX.Element {
+  const form = navigationFormOf[useDeviceForm()];
+  const isTheJoinAsked = useIsTheJoinAsked();
+  return (
+    <div className="app-shell">
+      <ShellMain banners={<LinkGuestsBanners />} under={undefined}>
+        {props.children}
+      </ShellMain>
+      {isTheJoinAsked ? null : (
+        <NowPlayingPlace form={form} hasFilm={false} isBarDrawn={form !== "television"} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The frame a guest by link's page is drawn in, the app's (linkGuestsFrame): the shell, with none of
+ * the app (D816), and the tab's notice the join, a page of its own, sets beside it (D758).
+ */
+export interface LinkGuestsFrame {
+  readonly shell: (props: { readonly children: ReactNode }) => JSX.Element;
+  readonly notice: () => JSX.Element | null;
+}
+
+/**
+ * A guest by link's frame as the app hands it to their page (GuestsWayIn): the shell, and the tab's
+ * notice their join, a page of its own, sets beside it (D758). Handed in, not imported there, so
+ * neither leaves the client's entry for that page's chunk, which every page would then load apart.
+ */
+export const linkGuestsFrame: LinkGuestsFrame = { shell: LinkGuestsShell, notice: NoticeNote };
+
 /** A group's places as they are drawn for the person, each a row of Admin's list. */
 function placesOf(shell: AppShellProps): (group: Destination["group"]) => JSX.Element[] {
   return (group) =>
@@ -273,7 +314,7 @@ function NavigationFrame(props: AppShellProps & { readonly form: NavigationForm 
       {props.isAlone === true ? null : <CastsKeptOnEveryPage />}
       {hasNavigation ? <NavigationOf form={props.form} navigation={navigation} /> : null}
       <ShellMain
-        isAdmin={props.isAdmin}
+        banners={<ShellBanners isAdmin={props.isAdmin} />}
         under={hasNavigation && partOpen !== undefined ? underOf[props.form] : undefined}
       >
         <LibraryOrderMovingContext value={moving}>
@@ -458,12 +499,6 @@ function isShownTo(audience: Destination["audience"], shell: AppShellProps): boo
 }
 
 /**
- * Whether a screen renders in the shell, beside its navigation and in its one main landmark: a screen that
- * is also a page of its own (a Watch Together guest's, D372 §9) draws no second landmark or logo.
- */
-export const InShellContext: Context<boolean> = createContext(false);
-
-/**
  * How the screen stands under the navigation's open panel: inert, or on a television hidden from
  * what reads the page aloud and no more. Making a page inert restyles every element of it, which
  * was near half of what opening the panel cost on a page of posters and more on a television's
@@ -484,7 +519,7 @@ const underOf: Readonly<Record<NavigationForm, UnderThePanel>> = {
  * pending) and the tab's notice.
  */
 function ShellMain(props: {
-  readonly isAdmin: boolean;
+  readonly banners: ReactNode;
   /** How it stands under the navigation's open panel, a key and a press kept out (D722 §1). */
   readonly under: UnderThePanel | undefined;
   readonly children: ReactNode;
@@ -498,9 +533,9 @@ function ShellMain(props: {
       aria-hidden={props.under === "hidden" ? true : undefined}
       onClickCapture={readsAhead}
     >
-      <ShellBanners isAdmin={props.isAdmin} />
+      {props.banners}
       <NoticeNote />
-      <InShellContext value={true}>{props.children}</InShellContext>
+      {props.children}
     </main>
   );
 }

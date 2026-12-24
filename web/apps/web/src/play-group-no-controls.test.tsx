@@ -14,6 +14,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { heldUpright } from "./test-castee.tsx";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
@@ -60,7 +61,7 @@ async function playedFromOutside(rights: {
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };
-  const mounted = await mount(withServices(<GuestsWayIn />, services));
+  const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
   await server.say({ ...welcome, rights: { canNext: false, ...rights } });
@@ -129,7 +130,7 @@ describe("a Watch Together guest given control as they watch (R24, D752 §7)", (
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -176,7 +177,7 @@ async function onTheGuestsFilm(rights: {
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };
-  const mounted = await mount(withServices(<GuestsWayIn />, services));
+  const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
   await server.say({ ...welcome, rights: { canNext: false, ...rights } });

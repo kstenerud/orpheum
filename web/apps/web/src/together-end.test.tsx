@@ -14,6 +14,7 @@ import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 
 beforeEach(() => {
@@ -108,7 +109,7 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say({

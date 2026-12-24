@@ -199,7 +199,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   with whom are chosen in the session sheet the bar's pill opens. A cast this device sends ending
   reads the page again, so Play says where it stood (`src/read-again-as-cast-ends.ts`;
   `src/read-again-as-cast-ends.test.tsx`). **The bar of what plays elsewhere** (`src/now-playing.tsx`, which places it; `src/now-playing-bar.tsx`) is
-  drawn on every page, a guest by link's too (none while the join is asked, `src/app.tsx`), but a
+  drawn on every page, a guest by link's too, drawn in the shell's frame with none of its navigation and of its banners only the local network's (none while the join is asked; D816, `src/app-shell.tsx` linkGuestsFrame, `src/shell-banners.tsx`), but a
   screen standing alone and a television's Play page, whose overlay holds the pill (D752 §14, D777
   §2; `src/app-shell.tsx`); on the Play page of the film it plays, Talk and the pill alone: the
   player's controls are the bar expanded, R40. A television's is the computer's, inside
@@ -1560,7 +1560,7 @@ S1E1 Pilot`, each part an Up, a Play page's last part, what plays, a link to its
   it (D555 §9, `src/play-layout.browser.test.tsx`). Out of it a computer's player fills the space
   above the bar, the picture and the overlay over it from the window's top and sides to the bar's
   top, black round a film of another shape, with no frame and no band of the page between it and
-  the bar (D774 §9, `src/play.css`; `src/play-layout.browser.test.tsx`; VQ544). On a phone held upright out of full screen
+  the bar (D774 §9, `src/play.css`; `src/play-layout.browser.test.tsx`; VQ544), a guest by link's as everyone's, their page being in the shell's frame (D816, `src/play-layout-link-guest.browser.test.tsx`). On a phone held upright out of full screen
   (`src/upright.ts`) nothing lies over the film (D407 §9, D555 §8, `src/page-controls.tsx`): the
   controls are under it, never hidden, the timeline, the same buttons but the menus, which stay under
   them on the page, and the offers as ordinary buttons after a television's ‹; Down on the video goes

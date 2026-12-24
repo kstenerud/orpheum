@@ -28,7 +28,7 @@ import { useSessionEnd } from "./together-session-end.ts";
 import type { Membership } from "./together-storage.ts";
 import { hasBeenPressed, useKeptVideo, type KeptVideo } from "./together-tap.ts";
 import { SessionOver } from "./together-viewer-outside.tsx";
-import { GuestsPlayPage, TapToContinue } from "./together-viewer-tap.tsx";
+import { TapToContinue } from "./together-viewer-tap.tsx";
 import { GuestSessionHolder } from "./together-voice.tsx";
 import { useGuestSession, useHasGuestSessionHolder } from "./together-voice-hold.ts";
 import { useTogether, useToldStanding } from "./use-together.ts";
@@ -155,19 +155,17 @@ function ViewerSession(props: {
   // The player's overlay reaches the people's volumes and Talk from it (D440 §2, §3).
   return (
     <SessionVoiceContext value={voice}>
-      <GuestsPlayPage>
-        <GuestTopBar />
-        <ViewingArea
-          {...{ kept, connection, snapshot }}
-          isVoiceWaiting={voice.tap.isWaiting}
-          credential={membership.credential}
-          isPlayPage
-        />
-        <NewsOfOthers snapshot={snapshot} video={kept.video} />
-        <TogetherDebug snapshot={snapshot} />
-        {/* Every guest works the session from the bar's pill, its sheet (D752 §4): nothing of it
-            stands on the page beside the film (R57; the owner, 2026-12-21). */}
-      </GuestsPlayPage>
+      <GuestTopBar />
+      <ViewingArea
+        {...{ kept, connection, snapshot }}
+        isVoiceWaiting={voice.tap.isWaiting}
+        credential={membership.credential}
+        isPlayPage
+      />
+      <NewsOfOthers snapshot={snapshot} video={kept.video} />
+      <TogetherDebug snapshot={snapshot} />
+      {/* Every guest works the session from the bar's pill, its sheet (D752 §4): nothing of it
+          stands on the page beside the film (R57; the owner, 2026-12-21). */}
     </SessionVoiceContext>
   );
 }

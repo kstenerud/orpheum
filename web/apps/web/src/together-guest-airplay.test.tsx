@@ -9,7 +9,7 @@ import path from "node:path";
 import { stallAfterMs } from "@orpheum/player";
 import { apiPrefix } from "@orpheum/sdk/client";
 import { startingTuning } from "@orpheum/sdk/together";
-import { act, useState, type JSX } from "react";
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
@@ -19,6 +19,7 @@ import {
   fire,
   leaveAsAGuest,
   mount,
+  openTheSessionSheet,
   settleUntil,
   type Mounted,
 } from "./test-dom.tsx";
@@ -27,36 +28,8 @@ import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
-import { SessionSheet } from "./session-sheet.tsx";
-
-/**
- * The bar's way to the session sheet's Playing on, which a guest by link casts from (D752 §4): a
- * stand-in for the pill, opening the sheet there.
- */
-function PlayingOnOpener(): JSX.Element {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setIsOpen(true);
-        }}
-      >
-        Cast
-      </button>
-      {isOpen ? (
-        <SessionSheet
-          section="playingOn"
-          onClose={() => {
-            setIsOpen(false);
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
 
 // A Watch Together guest by link, signed in to nothing, AirPlays the group's film from their page's
 // Cast (D519 §1), in Safari, against a server that refuses the guest every route its membership
@@ -317,7 +290,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
       ...testServices(undefined, "/together", guestsServer()),
       openTogetherSocket: server.openSocket,
     };
-    mounted = await mount(withServices(<GuestsWayIn bar={<PlayingOnOpener />} />, services));
+    mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     const { container } = mounted;
     await click(buttonWithText(container, "Tap to continue"));
     await server.accept();
@@ -341,9 +314,9 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     return buttonWithText(document.body, text);
   }
 
-  /** Cast, then AirPlay once its grant is had. */
+  /** The bar's session sheet, opened by its pill, then its AirPlay once its grant is had. */
   async function airPlays(): Promise<void> {
-    await click(button("Cast"));
+    await openTheSessionSheet();
     await settleUntil(() => button("AirPlay…")?.hasAttribute("disabled") === false);
     await click(button("AirPlay…"));
   }
@@ -444,7 +417,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     await joinedAsTheFilmPlays();
     await airPlays();
     await goWireless(true);
-    await click(button("Cast"));
+    await openTheSessionSheet();
     const dialog = document.querySelector("dialog");
     expect(dialog?.textContent).toContain("Playing on AirPlay");
     expect(dialog?.textContent).not.toContain("Chromecast");
@@ -460,7 +433,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     await joinedAsTheFilmPlays();
     await airPlays();
     // Leave is the session sheet's, the AirPlay pick having closed it.
-    await click(button("Cast"));
+    await openTheSessionSheet();
     await leaveAsAGuest(button("Leave"));
     await settleUntil(() => grantsAsked().length >= 3);
     // The first grant, the reopened sheet's, then the revocation as the guest left.
@@ -475,7 +448,7 @@ describe("a Watch Together guest by link's AirPlay (D519 §1)", () => {
     await joinedAsTheFilmPlays();
     await airPlays();
     // The dialog open as the film changes: it offers the new film's AirPlay.
-    await click(button("Cast"));
+    await openTheSessionSheet();
     await settleUntil(() => button("AirPlay…") !== undefined);
     isRevokeHeld = true;
     await playsTheGroupsFilm(6);

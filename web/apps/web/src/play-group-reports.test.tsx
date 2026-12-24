@@ -16,6 +16,7 @@ import {
   leaveAsAGuest,
   click,
   mount,
+  openTheSessionSheet,
   servedBy,
   settleUntil,
   type Heard,
@@ -26,8 +27,8 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { opened, places } from "./test-player-menus.tsx";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
-import { SessionSheet } from "./session-sheet.tsx";
 import { GroupFilmPage } from "./play-group.tsx";
 import { IsAdminContext } from "./is-admin.ts";
 
@@ -179,7 +180,7 @@ describe("a Watch Together viewer's play, reported as a person's own is (D191 §
   });
 
   it("is reported by a guest's by link alone too, whose membership may be a person's by another device: the server decides", async () => {
-    expectReportedAsOwnPlay(await watchedAlong(<GuestsWayIn />, undefined));
+    expectReportedAsOwnPlay(await watchedAlong(<GuestsWayIn frame={linkGuestsFrame} />, undefined));
   });
 });
 
@@ -226,7 +227,7 @@ describe("a Watch Together guest's menus, as the Play page's (D754 §6)", () => 
   });
 
   it("gives a guest by link no Report a problem nor Find subtitles: each is kept as a person's", async () => {
-    const shown = await menusOf(<GuestsWayIn />, undefined);
+    const shown = await menusOf(<GuestsWayIn frame={linkGuestsFrame} />, undefined);
     expect(shown).not.toContain("Report a problem");
     expect(shown).not.toContain("Find subtitles");
   });
@@ -237,9 +238,12 @@ describe("a Watch Together guest's Leave, which spends the membership their repo
   // could no longer open, and the page said it had lost its server, not that the guest left
   // (staging at 390×844, 2026-12-20).
   it("reports where the film stands before it leaves, and nothing after", async () => {
-    // Its Leave is the bar's session sheet's (D752 §4), drawn here open.
-    const sheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
-    const { heard, mounted } = await playingTheGroupsFilm(<GuestsWayIn bar={sheet} />, undefined);
+    const { heard, mounted } = await playingTheGroupsFilm(
+      <GuestsWayIn frame={linkGuestsFrame} />,
+      undefined,
+    );
+    // Its Leave is the bar's session sheet's (D752 §4), opened by its pill.
+    await openTheSessionSheet();
     const pressedAt = heard.length;
     await leaveAsAGuest(buttonWithText(document.body, "Leave"));
     await settleUntil(() => mounted.container.textContent.includes("You left the session."));
@@ -260,7 +264,10 @@ describe("a Watch Together guest's Leave, which spends the membership their repo
 
 describe("a Watch Together guest's page whose player failed (playback-assembled-once.md §1.2 item 4, §4 B8)", () => {
   it("a failed guest page reports no stall", async () => {
-    const { heard, mounted, video } = await playingTheGroupsFilm(<GuestsWayIn />, undefined);
+    const { heard, mounted, video } = await playingTheGroupsFilm(
+      <GuestsWayIn frame={linkGuestsFrame} />,
+      undefined,
+    );
     await act(async () => {
       video.dispatchEvent(new Event("error"));
       await Promise.resolve();
@@ -317,7 +324,7 @@ describe("a Watch Together viewer's stall, reported by the membership (D247 §2)
       navigation: createNavigation(fakePlace("/together")),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();

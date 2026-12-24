@@ -15,6 +15,7 @@ import {
   click,
   enter,
   mount,
+  openTheSessionSheet,
   politeNotices,
   servedBy,
   settleUntil,
@@ -24,11 +25,8 @@ import {
 } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
-import { SessionSheet } from "./session-sheet.tsx";
-
-/** The bar's session sheet, drawn open beside the page: a guest's Leave is its (D752 §4). */
-const theSheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
 
 const joined = {
   sessionId: 1,
@@ -94,7 +92,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       }),
     );
     const { services, heard, server } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {});
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -124,7 +122,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       },
       "signed-in-token",
     );
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await server.accept();
     expect(server.heard[0]).toMatchObject({ type: "hello", credential: "phone-credential" });
     mounted.unmount();
@@ -138,12 +136,14 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, heard, server } = viewerServices("/together", {
       "POST /together/leave": [204, undefined],
     });
-    const mounted = await mount(withServices(<GuestsWayIn bar={theSheet} />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
-    // The sheet offers Leave once the session is connected.
+    // The bar's session sheet, opened by its pill, offers Leave once the session is connected: a
+    // guest's Leave is its (D752 §4).
     await server.accept();
     await server.say(welcome);
+    await openTheSessionSheet();
     const pressedAt = heard.length;
     await leaveAsAGuest(buttonWithText(document.body, "Leave"));
     expect(heard.slice(pressedAt).map((each) => each.methodAndPath)).toEqual([
@@ -160,7 +160,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
     const { services, server } = viewerServices("/together", {});
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -178,7 +178,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
     const { services, server } = viewerServices("/together", {});
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -201,7 +201,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
     const { services, server } = viewerServices("/together", {});
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -218,7 +218,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
     );
     const { services, server } = viewerServices("/together", {});
-    const mounted = await mount(withServices(<GuestsWayIn bar={theSheet} />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -232,6 +232,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(mounted.container.textContent).not.toContain("can't carry everyone");
     await server.accept();
     await server.say(welcome);
+    await openTheSessionSheet();
     expect(buttonWithText(document.body, "Leave")).toBeDefined();
     mounted.unmount();
   });
@@ -245,7 +246,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "POST /together/join/check": [204, undefined],
       "POST /together/join": [200, { ...joined, sessionId: 2, membershipCredential: "second" }],
     });
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
@@ -286,7 +287,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       },
       "partner-token",
     );
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     expect(mounted.container.querySelector("input")).toBeNull();
     expect(mounted.container.textContent).toContain("You'll join as Partner");
     await submit(mounted.container.querySelector("form"));
@@ -318,7 +319,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         return undefined;
       },
     });
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     expect(mounted.container.querySelector("input")).toBeNull();
     expect(buttonWithText(mounted.container, "Join")?.getAttribute("aria-busy")).toBe("true");
     answerMe();
@@ -334,7 +335,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     const { services, heard } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {
       "POST /together/join/check": [204, undefined],
     });
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     expect(mounted.container.querySelector("input")?.value).toBe("");
     expect(heard.map((h) => h.methodAndPath)).not.toContain("GET /me");
     mounted.unmount();
@@ -342,7 +343,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
 
   it("with no link in the address and no session, says so and offers nothing to fill in", async () => {
     const { services } = viewerServices("/together", {});
-    const mounted = await mount(withServices(<GuestsWayIn />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     expect(mounted.container.textContent).toContain("This address has no invitation in it.");
     expect(mounted.container.querySelector("input")).toBeNull();
     expect(mounted.container.querySelector("button")).toBeNull();
@@ -352,7 +353,10 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
   it("tells a browser that cannot keep in step to update, before anyone joins (D250 §7)", async () => {
     const { services, heard } = viewerServices("/t#89abcdefghjkmnpqrstvwxyz01234", {});
     const mounted = await mount(
-      withServices(<GuestsWayIn />, { ...services, canFollowAGroup: () => false }),
+      withServices(<GuestsWayIn frame={linkGuestsFrame} />, {
+        ...services,
+        canFollowAGroup: () => false,
+      }),
     );
     // Told as the page opens, not the failure of anything done: politely, in the yellow.
     expect(politeNotices(mounted.container).join(" ")).toContain("update to iOS 17.1 or later");

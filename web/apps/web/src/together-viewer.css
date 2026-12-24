@@ -1,21 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
+/* A guest's page, a screen in the shell, a guest by link's as a signed-in guest's (D372 §9, D816):
+   the shell's main pads it. */
 .together-viewer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   max-width: 60rem;
-  min-height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-4) var(--space-page) var(--space-6);
   align-content: start;
-}
-
-/* A signed-in guest's page, a screen in the shell (D372 §9): the shell's main pads it and fills
-   the window below the banner. */
-.together-viewer--in-shell {
-  min-height: auto;
-  padding: 0;
 }
 
 .together-viewer__heading {
@@ -39,9 +32,10 @@
   gap: var(--space-2);
 }
 
-/* The whole page until its first tap: the invitation and Tap to continue alone. */
+/* The page until its first tap: the invitation and Tap to continue alone, under the shell's banner
+   as tall as the window leaves it, not the whole window. */
 .together-viewer__continue {
-  min-height: 100dvh;
+  min-height: 60dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -50,11 +44,6 @@
   padding: var(--space-4);
   text-align: center;
   background: var(--color-background);
-}
-
-/* Its first page under the shell's banner: as tall as the window leaves it, not the whole window. */
-.together-viewer__continue--in-shell {
-  min-height: 60dvh;
 }
 
 /* A receiver's film name, above the stage (play-group-film.tsx). */

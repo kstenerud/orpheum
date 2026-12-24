@@ -35,6 +35,7 @@ import {
   click,
   enter,
   mount,
+  openTheSessionSheet,
   servedBy,
   type Heard,
 } from "./test-dom.tsx";
@@ -42,8 +43,8 @@ import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
 import { noteHostedElsewhere, readHostedElsewhere } from "./session-store.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
-import { SessionSheet } from "./session-sheet.tsx";
 import {
   HostVoiceControls,
   SessionVoiceProvider,
@@ -485,14 +486,13 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     window.localStorage.setItem("orpheum.together.viewer", JSON.stringify(membership));
     const hostMembership = { sessionId: 1, credential: "host-credential" };
     const { services, server } = voiceServices(fakeDevices());
-    // The bar's session sheet, drawn open beside the page.
-    const sheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
-    const viewer = await mount(withServices(<GuestsWayIn bar={sheet} />, services));
+    const viewer = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     // A guest back in the session taps through its first page (TapToContinue).
     await click(buttonWithText(viewer.container, "Tap to continue"));
-    // The sheet draws the session once it is connected.
+    // The bar's session sheet, opened by its pill, draws the session once it is connected.
     await server.accept();
     await server.say(welcome);
+    await openTheSessionSheet();
     // One voice section, the sheet's: none on the page beside the film.
     expect(
       [...document.querySelectorAll('section[aria-label="Voice"]')].map(

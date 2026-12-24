@@ -7,12 +7,20 @@ import "./i18n.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
-import { buttonWithText, click, leaveAsAGuest, mount, servedBy, settleUntil } from "./test-dom.tsx";
+import {
+  buttonWithText,
+  click,
+  leaveAsAGuest,
+  mount,
+  openTheSessionSheet,
+  servedBy,
+  settleUntil,
+} from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
-import { SessionSheet } from "./session-sheet.tsx";
 
 const welcome = {
   type: "welcome",
@@ -55,9 +63,7 @@ describe("a Watch Together guest by link's page, the revamped one (D752 §4)", (
       navigation: createNavigation(place),
       openTogetherSocket: server.openSocket,
     };
-    // The bar's sheet, drawn open beside the page as the pill opens it.
-    const sheet = <SessionSheet section="watchingWith" onClose={() => undefined} />;
-    const mounted = await mount(withServices(<GuestsWayIn bar={sheet} />, services));
+    const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcome);
@@ -72,7 +78,8 @@ describe("a Watch Together guest by link's page, the revamped one (D752 §4)", (
     const heading = mounted.container.querySelector("h1");
     expect(heading?.textContent).toBe("Watching together");
     expect(heading?.classList.contains("together-viewer__heading--said")).toBe(true);
-    // One Leave, the sheet's.
+    // One Leave, the sheet's, opened by the bar's pill.
+    await openTheSessionSheet();
     const leaves = [...document.querySelectorAll("button")].filter(
       (each) => each.textContent === "Leave",
     );

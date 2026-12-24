@@ -19,12 +19,27 @@ import type { BannerNotice } from "./banner-notice.ts";
  * the loader's Lost the connection is the one that shows over a film (loader-path-refused.css).
  */
 export function ShellBanners(props: { readonly isAdmin: boolean }): JSX.Element | null {
-  const notices = [
+  return bannersOf([
     useSecurityUpdateNotice(props.isAdmin),
     useWorkerBypassedNotice(),
     useLinkCapNotice(),
     usePlainHttpNotice(),
     useLocalNetworkNotice(),
-  ].filter((notice): notice is BannerNotice => notice !== undefined);
-  return <Banners notices={notices} />;
+  ]);
+}
+
+/**
+ * A guest by link's banners, in the same place in the same shell (D816): only the browser asking
+ * for the local network, which a guest can answer; the server's security update, the testers' and
+ * the plain http notice are for those who run it or sign in to it (the owner, 2026-12-24).
+ */
+export function LinkGuestsBanners(): JSX.Element | null {
+  return bannersOf([useLocalNetworkNotice()]);
+}
+
+/** The notices the page has, the absent dropped, drawn as the shell's banners. */
+function bannersOf(notices: readonly (BannerNotice | undefined)[]): JSX.Element {
+  return (
+    <Banners notices={notices.filter((notice): notice is BannerNotice => notice !== undefined)} />
+  );
 }

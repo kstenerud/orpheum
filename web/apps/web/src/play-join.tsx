@@ -7,9 +7,12 @@ import { secretFromHash } from "./accounts.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { LinkGuestContext, type LinkGuest } from "./play-guest.ts";
 import { useHeldLinkGuest } from "./play-join-guest.ts";
+import { WithKeptPage } from "./kept-page.tsx";
 import { Play } from "./play.tsx";
+import type { Route } from "./router.ts";
 import { useRoute, useServices } from "./services.ts";
 import { useWhoIsHere } from "./who-is-here.ts";
+import type { LinkGuestsFrame } from "./app-shell.tsx";
 import { groupPlaysOf, type GroupPlays } from "./together-group-plays.ts";
 import { JoinForm } from "./together-join.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -35,16 +38,11 @@ import { AsksWhatPlays } from "./together-what-plays.tsx";
  * asked nothing of how their device makes sound (D336 §4), and are taken to the Play page of the
  * film the group plays (ToTheGroupsFilm), or wait here, black, while it plays none. The link's secret
  * is after #, and leaves the address once used. A guest by link alone, signed in to nothing, has this
- * page around their Play page too (the app's RoutedApp), bare, with the app's shell nowhere (D372
- * §10): it holds their session, their kept video and their end across the films the group plays.
+ * page around their Play page too (the app's RoutedApp), in the frame the app hands it (its
+ * linkGuestsFrame, D816, handed in so the shell and its notice stay out of this page's chunk): it holds their
+ * session, their kept video and their end across the films the group plays.
  */
-export function GuestsWayIn(props: {
-  /**
-   * The bar beside the page (app.tsx), drawn with the guest by link the page holds, so its ‹ leaves
-   * as the pop-up's Leave does (P17, D787 §6).
-   */
-  readonly bar?: ReactNode;
-}): JSX.Element {
+export function GuestsWayIn(props: { readonly frame: LinkGuestsFrame }): JSX.Element {
   const { navigation } = useServices();
   const [secret, setSecret] = useState(() => secretFromHash(navigation.fragment()));
   const kept = useMembership(browserStorage, "viewer");
@@ -65,93 +63,115 @@ export function GuestsWayIn(props: {
   usePastedLinks(setSecret, over.again);
   const linkGuest = useHeldLinkGuest(keptVideo, hasJoinedHere, over);
   if (endReason !== undefined) {
-    return withBar(
-      <SessionOver reason={endReason} words={endWords} ended={ended} onAgain={over.again} />,
-      props.bar,
+    return (
+      <FramedUnless isSignedIn={isSignedIn} frame={props.frame}>
+        <SessionOver reason={endReason} words={endWords} ended={ended} onAgain={over.again} />
+      </FramedUnless>
     );
   }
   if (membership === undefined) {
     if (secret === undefined) {
-      return withBar(<NoSessionHere isSignedIn={isSignedIn} asked={sessionsAsked} />, props.bar);
+      return (
+        <FramedUnless isSignedIn={isSignedIn} frame={props.frame}>
+          <NoSessionHere isSignedIn={isSignedIn} asked={sessionsAsked} />
+        </FramedUnless>
+      );
     }
+    // The join is a page of its own (credentials-form.tsx), its own main landmark, in no frame: the
+    // tab's notice, the frame's, beside it as in the shell (D758).
     return (
-      <JoinForm
-        secret={secret}
-        heldCredential={kept?.credential}
-        onSubmitted={() => {
-          setHasJoinedHere(true);
-          // The Join's tap, however the browser submitted it: an iPhone's guest who had just joined
-          // was asked to Tap to continue (the owner's test, 2026-10-13).
-          keptVideo.tapped();
-          devices.prepareToHear();
-        }}
-        onJoined={(joined) => {
-          // Kept with its link in this browser: closing the page does not lose it (D267 §1).
-          keepMembership(browserStorage(), "viewer", { ...joined, link: secret });
-          forgetEndedHere(tabStorage());
-          // The secret is spent: it stays in neither the address nor the history (D243 §3).
-          navigation.replace({ screen: "together" });
-          setSecret(undefined);
-        }}
-      />
+      <>
+        <JoinForm
+          secret={secret}
+          heldCredential={kept?.credential}
+          onSubmitted={() => {
+            setHasJoinedHere(true);
+            // The Join's tap, however the browser submitted it: an iPhone's guest who had just joined
+            // was asked to Tap to continue (the owner's test, 2026-10-13).
+            keptVideo.tapped();
+            devices.prepareToHear();
+          }}
+          onJoined={(joined) => {
+            // Kept with its link in this browser: closing the page does not lose it (D267 §1).
+            keepMembership(browserStorage(), "viewer", { ...joined, link: secret });
+            forgetEndedHere(tabStorage());
+            // The secret is spent: it stays in neither the address nor the history (D243 §3).
+            navigation.replace({ screen: "together" });
+            setSecret(undefined);
+          }}
+        />
+        {isSignedIn ? null : <props.frame.notice />}
+      </>
     );
   }
   if (isSignedIn) {
     // A signed-in guest's film plays on its Play page in the shell (D384 §2, D372 §9).
     return <ToTheGroupsFilm membership={membership} />;
   }
-  return <LinkGuestsSession {...{ linkGuest, devices, membership }} bar={props.bar} />;
+  return <LinkGuestsSession {...{ linkGuest, devices, membership }} frame={props.frame} />;
 }
 
 /**
- * A guest by link's session around their page, and the bar beside it under the session and its cast,
- * so the bar's sheet works them as a signed-in guest's does: who is here, voice, volume, Leave and
- * Playing on (D752 §4).
+ * A guest by link's session around their page in their frame (the app's linkGuestsFrame), its bar under the
+ * session and its cast, so the bar's sheet works them as a signed-in guest's does: who is here, voice,
+ * volume, Leave and Playing on (D752 §4).
  */
 function LinkGuestsSession(props: {
   readonly linkGuest: LinkGuest;
   readonly devices: BrowserVoiceDevices;
   readonly membership: Membership;
-  readonly bar: ReactNode;
+  readonly frame: LinkGuestsFrame;
 }): JSX.Element {
+  const Shell = props.frame.shell;
   return (
     <LinkGuestContext value={props.linkGuest}>
       <GuestSessionHolder devices={props.devices}>
         <LinkGuestsCastHolder membership={props.membership}>
-          <GuestHeld>
-            <LinkGuestsPage membership={props.membership} />
-          </GuestHeld>
-          {props.bar}
+          <Shell>
+            <GuestHeld>
+              <LinkGuestsPage membership={props.membership} />
+            </GuestHeld>
+          </Shell>
         </LinkGuestsCastHolder>
       </GuestSessionHolder>
     </LinkGuestContext>
   );
 }
 
-/** The page with the bar beside it (GuestsWayIn's bar). */
-function withBar(page: JSX.Element, bar: ReactNode): JSX.Element {
-  return (
-    <>
-      {page}
-      {bar}
-    </>
-  );
+/**
+ * The page, in a guest by link's frame (the app's linkGuestsFrame); a signed-in guest's is in the
+ * shell already (D372 §9).
+ */
+function FramedUnless(props: {
+  readonly isSignedIn: boolean;
+  readonly frame: LinkGuestsFrame;
+  readonly children: ReactNode;
+}): ReactNode {
+  const Shell = props.frame.shell;
+  return props.isSignedIn ? props.children : <Shell>{props.children}</Shell>;
 }
 
 /**
  * A guest by link's page as the address says: the Play page of a film (/play/<id>), the group's
- * played there (WhoseFilm), or this one (/together), the session's page at once, its Tap to continue
- * asked as it connects, which moves to the Play page of the group's film as the session says one
- * plays (GroupFilmPage), the session held across the move (GuestSessionHolder).
+ * played there (WhoseFilm), in the Play page's slot as everyone's (WithKeptPage), so it fills the
+ * space above the bar as theirs does (D816); or this one (/together), the session's page at once, its
+ * Tap to continue asked as it connects, which moves to the Play page of the group's film as the
+ * session says one plays (GroupFilmPage), the session held across the move (GuestSessionHolder).
  */
 function LinkGuestsPage(props: { readonly membership: Membership }): JSX.Element {
-  const route = useRoute();
-  if (route.screen === "play") {
-    // One page across the films the group plays, as their page was: it follows the group to the
-    // next in place, its player and dialogs going on, the address following it (GroupFilmPage).
-    return <Play fileId={route.fileId} start={route.start} />;
-  }
-  return <GroupFilmPage membership={props.membership} />;
+  const { membership } = props;
+  const screenOf = useCallback(
+    (route: Route) =>
+      // One page across the films the group plays, as their page was: it follows the group to the
+      // next in place, its player and dialogs going on, the address following it (GroupFilmPage).
+      route.screen === "play" ? (
+        <Play fileId={route.fileId} start={route.start} />
+      ) : (
+        <GroupFilmPage membership={membership} />
+      ),
+    [membership],
+  );
+  return <WithKeptPage route={useRoute()} screenOf={screenOf} />;
 }
 
 /**

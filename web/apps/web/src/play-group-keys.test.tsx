@@ -15,6 +15,7 @@ import { withInputLayer } from "./test-input-layer.tsx";
 import { fakePlace } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { playingVideo } from "./test-hidden.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
@@ -85,7 +86,7 @@ async function guestsFilm(rights: {
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };
-  mounted = await mount(withInputLayer(<GuestsWayIn />, services));
+  mounted = await mount(withInputLayer(<GuestsWayIn frame={linkGuestsFrame} />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
   await server.say({ ...welcome, rights: { canNext: false, ...rights } });

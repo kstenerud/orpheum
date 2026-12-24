@@ -6637,7 +6637,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Play a film of another shape (4:3, or a widescreen one in the narrow window): report whether the
      room round the picture is black and the controls still span the whole width.
   4. Put it full screen and leave: report whether the page comes back as in step 1.
-  (`web/apps/web/src/play.css`)
+  5. Open a guest link to a session playing a film in another browser on the computer, and tap in:
+     report the same as steps 1–3 for the guest's page (D816).
+  (`web/apps/web/src/play.css`, `web/apps/web/src/app-shell.tsx`)
 - [ ] **VQ545** — Name this screen is asked once, on the phone, as a cast is taken by a screen of the
   person's own they never named (D773 §4, R22). Verify: the owner, on staging, from the iPhone to the
   Fire TV in Silk, then to a Chromecast:

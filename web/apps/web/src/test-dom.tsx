@@ -488,6 +488,23 @@ export async function leaveAsAGuest(opener: Element | null | undefined): Promise
   await click(buttonWithText(question, "Leave"));
 }
 
+/**
+ * Opens a guest's session sheet as they do, by the bar's pill (D766 §3, D752 §4), once the bar draws
+ * it: the bar's code comes in a chunk of its own, after the page.
+ */
+export async function openTheSessionSheet(): Promise<HTMLDialogElement> {
+  const pill = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>('.session-chip[aria-label^="Playing and watching: "]');
+  await settleUntil(() => pill() !== null);
+  await click(pill());
+  await settleUntil(() => document.querySelector("dialog[open]") !== null);
+  const sheet = document.querySelector<HTMLDialogElement>("dialog[open]");
+  if (sheet === null) {
+    throw new Error("no session sheet opened");
+  }
+  return sheet;
+}
+
 /** The button whose text is text, in container (anyButton). */
 
 export function buttonWithText(container: HTMLElement, text: string): HTMLElement | undefined {

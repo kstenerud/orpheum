@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { isNoteDismissedKey as isLocalNetworkNoteDismissedKey } from "./local-network-note.tsx";
 import { isNoteDismissedKey as isPlainHttpNoteDismissedKey } from "./plain-http-note.tsx";
-import { ShellBanners } from "./shell-banners.tsx";
+import { LinkGuestsBanners, ShellBanners } from "./shell-banners.tsx";
 import { buttonNamed, click, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { snoozedKey } from "./update.tsx";
 import { withServices } from "./test-services.tsx";
@@ -64,5 +64,22 @@ describe("the shell's banners (D538 §1)", () => {
     await click(buttonNamed(banners[1] ?? current.container, "Dismiss"));
     expect(shown()).toHaveLength(2);
     expect(shown()[1]).toContain("Your browser is asking to reach devices on your network.");
+  });
+
+  it("shows a guest by link only the local network's, none of the server's, the testers' or plain http's (D816)", async () => {
+    Reflect.set(globalThis, "isSecureContext", false);
+    mounted = await mount(
+      withServices(<LinkGuestsBanners />, {
+        ...servedBy({ "GET /system/update": [200, pending] }),
+        onLocalNetworkAsking: (listener) => {
+          listener(true);
+          return () => undefined;
+        },
+      }),
+    );
+    const current = mounted;
+    await settleUntil(() => current.container.textContent.includes("Your browser is asking"));
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0]).toContain("Your browser is asking to reach devices on your network.");
   });
 });

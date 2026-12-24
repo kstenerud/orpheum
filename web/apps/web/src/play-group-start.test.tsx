@@ -14,6 +14,7 @@ import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, iceOfSessionOne } from "./test-together.ts";
 import { neededMsKey, seekNeededMsKey } from "./start-needed.ts";
 import { firstJoinLeadMs, startAheadOfPointMs } from "./together-start.ts";
+import { linkGuestsFrame } from "./app-shell.tsx";
 import { GuestsWayIn } from "./play-join.tsx";
 
 const welcome = {
@@ -51,7 +52,7 @@ async function startsAsTheGroup(state: "playing" | "paused"): Promise<Record<str
     navigation: createNavigation(fakePlace("/together")),
     openTogetherSocket: server.openSocket,
   };
-  const mounted = await mount(withServices(<GuestsWayIn />, services));
+  const mounted = await mount(withServices(<GuestsWayIn frame={linkGuestsFrame} />, services));
   await click(buttonWithText(mounted.container, "Tap to continue"));
   await server.accept();
   await server.say(welcome);

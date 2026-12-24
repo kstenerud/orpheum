@@ -45,8 +45,8 @@
   );
 }
 
-/* The frame round the bar: the shell, the Play page's own, and a guest by link's page (app.tsx). */
-:is(.app-shell, .now-playing-frame):has(> .now-playing) {
+/* The frame round the bar: the shell, every page's, a guest by link's too (D816). */
+.app-shell:has(> .now-playing) {
   box-sizing: border-box;
   padding-block-end: calc(var(--navigation-bottom-room, 0px) + var(--now-playing-room));
 }

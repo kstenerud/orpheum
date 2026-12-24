@@ -43123,8 +43123,19 @@ margins: *"go with (a)"*, (a) being that it should.
 1. **On a computer, a guest by link's player fills the space above the bar** as the own Play page's
    does: the picture and its controls together, with no frame round it and no band between it and
    the bar. What the page draws after the film stands past the screen's foot, as on the own page.
+   Their page is drawn in the shell's frame, with none of its navigation, so play.css's rules for a
+   computer's player reach it as they reach everyone's, with no second copy of them.
+2. **A guest by link is shown, of the shell's banners, only the browser asking for the local
+   network.** The owner (2026-12-24), asked which of the shell's banners a guest by link, now in its
+   frame, should see, and recommended that only the local network's, which a guest answers in their
+   own browser, should show, the security update, the testers' and the plain http notice being for
+   those who run the server or sign in to it: *"Go with your recommendation"*.
 
-**Status:** not built.
+**Proven by:**
+- 1: web/apps/web/src/play-layout-link-guest.browser.test.tsx ("fills the space above the bar with the picture, edge to edge, no frame and no band, as everyone's does"); VQ544 step 5
+- 2: web/apps/web/src/shell-banners.test.tsx ("shows a guest by link only the local network's, none of the server's, the testers' or plain http's (D816)")
+
+**Status:** built (2026-12-24), "feat(web): a guest by link's Play page fills the window above the bar, in the shell's frame (D816)".
 
 ## D817 — A screen is renamed from its cast's ⚙, Rename this screen; nothing asks for a name as a cast starts
 

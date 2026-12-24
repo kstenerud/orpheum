@@ -77,7 +77,7 @@ export function SessionOver(props: {
     return <PageCanClose />;
   }
   return (
-    <ViewerPage className="together-viewer" inShellClassName="together-viewer--in-shell">
+    <ViewerPage className="together-viewer">
       <output>{told}</output>
       {isDialogShown ? (
         <SessionEndedDialog
