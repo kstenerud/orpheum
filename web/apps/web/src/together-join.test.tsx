@@ -324,8 +324,7 @@ describe("joining by a link while in another session (D372 §8)", () => {
     await submit(mounted.container.querySelector("form"));
     expect(mounted.container.textContent).toContain("Leave Karl's session to join this one?");
     expect(joined).toEqual([]);
-    expect(buttonWithText(mounted.container, "Leave and join")).toBeDefined();
-    await submit(mounted.container.querySelector("form"));
+    await click(buttonWithText(asked(mounted.container) ?? mounted.container, "Leave and join"));
     expect(joined).toHaveLength(1);
     const bodies = heard
       .filter((each) => each.methodAndPath === "POST /together/join")
@@ -367,12 +366,60 @@ describe("joining by a link while in another session (D372 §8)", () => {
     );
     await enter(mounted.container.querySelector("input"), "Gran");
     await submit(mounted.container.querySelector("form"));
-    expect(mounted.container.textContent).toContain(
-      "Leave your own session to join this one? It ends for everyone in it.",
-    );
+    expect(mounted.container.textContent).toContain("Leave your own session to join this one?");
+    expect(mounted.container.textContent).toContain("It ends for everyone in it.");
     await click(buttonWithText(mounted.container, "Don't join"));
     expect(buttonWithText(mounted.container, "Join")).toBeDefined();
     expect(mounted.container.textContent).not.toContain("Leave your own session");
     mounted.unmount();
   });
+
+  // The owner, 2026-12-24: "Make all destructive confirm dialogs the same component"; for a host,
+  // leaving ends their session for everyone in it (D822 §7).
+  it("asks in the one confirm, Don't join plain and first, Leave and join red, the host told their session ends for everyone (D822 §7)", async () => {
+    const services = servedBy(
+      {
+        "POST /together/join/check": [204, undefined],
+        "POST /together/join": [
+          409,
+          {
+            error: {
+              code: "inAnotherSession",
+              message: "a note for developers",
+              detail: { hostName: "Gran", isHost: true },
+            },
+          },
+        ],
+      },
+      [],
+    );
+    const mounted = await mount(
+      withServices(
+        <JoinForm secret="new-secret" onSubmitted={() => undefined} onJoined={() => undefined} />,
+        services,
+      ),
+    );
+    await enter(mounted.container.querySelector("input"), "Gran");
+    await submit(mounted.container.querySelector("form"));
+    const confirm = asked(mounted.container);
+    expect(confirm?.getAttribute("aria-label")).toBe("Leave your own session to join this one?");
+    expect(confirm?.querySelector(".irreversible-words")?.textContent).toBe(
+      "It ends for everyone in it.",
+    );
+    const choices = [...(confirm?.querySelectorAll("button") ?? [])].map((button) => [
+      button.textContent,
+      button.className,
+    ]);
+    expect(choices).toEqual([
+      ["Don't join", ""],
+      ["Leave and join", "irreversible"],
+    ]);
+    expect(mounted.container.querySelector("form")?.textContent).not.toContain("Leave and join");
+    mounted.unmount();
+  });
 });
+
+/** The confirm open in container, if one is. */
+function asked(container: HTMLElement): HTMLElement | null {
+  return container.querySelector<HTMLElement>('dialog[role="alertdialog"]');
+}

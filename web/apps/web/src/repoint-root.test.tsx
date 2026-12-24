@@ -169,12 +169,52 @@ describe("saying a folder moved (D429 §2)", () => {
 
   it("forgets the check when another place is chosen", async () => {
     const moves: Place[] = [];
-    mounted = await mountDialog([cleanReport], moves);
+    const refused = { ...cleanReport, refusals: ["targetHoldsKnown"], conflictCount: 1 };
+    mounted = await mountDialog([refused], moves);
     await click(buttonWithText(mounted.container, "Check what moves"));
     await settleAnswers();
-    expect(mounted.container.textContent).toContain("Use the new place");
+    expect(mounted.container.textContent).toContain("It cannot move");
     await chooseAtThePlaces(mounted.container, "attic");
+    expect(mounted.container.textContent).not.toContain("It cannot move");
     expect(mounted.container.textContent).not.toContain("Use the new place");
+  });
+
+  // The owner, 2026-12-24: moving a folder's records is destructive, so its Move is red, and the
+  // confirm is the one confirm, with the dry run's report as its body (D822 §6).
+  it("asks in the one confirm once the dry run refuses nothing, in the dialog's place, its report the body, Keep it where it is plain and first, Use the new place red (D822 §6)", async () => {
+    const moves: Place[] = [];
+    let closed = 0;
+    mounted = await mount(
+      withServices(
+        <RepointDialog
+          from={{ nodeName: "devnas", path: "/media/films" }}
+          places={places}
+          onRepoint={(to) => moves.push(to)}
+          onClose={() => {
+            closed += 1;
+          }}
+        />,
+        servedBy({ "POST /repoints/preview": [[200, cleanReport]] }),
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Check what moves"));
+    await settleAnswers();
+    const dialogs = mounted.container.querySelectorAll("dialog");
+    expect(dialogs).toHaveLength(1);
+    const asked = mounted.container.querySelector<HTMLElement>('dialog[role="alertdialog"]');
+    expect(asked?.getAttribute("aria-label")).toBe("Move this folder to devnas: /mnt/films?");
+    expect(asked?.textContent).toContain("2 files and folders move there");
+    const choices = [...(asked?.querySelectorAll("button") ?? [])].map((button) => [
+      button.textContent,
+      button.className,
+    ]);
+    expect(choices).toEqual([
+      ["Keep it where it is", ""],
+      ["Use the new place", "irreversible"],
+    ]);
+    await click(buttonWithText(asked ?? mounted.container, "Keep it where it is"));
+    expect(moves).toEqual([]);
+    expect(closed).toBe(1);
   });
 
   it("keeps the latest check's answer when an earlier one comes back after it", async () => {

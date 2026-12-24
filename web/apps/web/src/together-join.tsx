@@ -3,6 +3,7 @@
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ConfirmDialog } from "./confirm-button.tsx";
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
 import { PageCanClose, useDeadEnd } from "./dead-end.tsx";
 import { TextField } from "./field.tsx";
@@ -84,38 +85,61 @@ export function JoinForm(props: {
     return <NoFormYet canFollow={canFollow} linkState={link.state} />;
   }
   const { other, isBusy, problem } = join;
+  /** Sends the join, leaving the other session or not, once its name is there. */
+  const submit = (shouldLeaveOther: boolean): void => {
+    const name = nameToJoinBy(joinAs, typedName, (typed) =>
+      fields.check([["body.name", missingText(t, t("together.name"), typed)]]),
+    );
+    if (name !== undefined) {
+      props.onSubmitted();
+      join.send(name, shouldLeaveOther);
+    }
+  };
   return (
-    <CredentialsForm
-      heading={t("together.joinHeading")}
-      onSubmit={() => {
-        if (joinAs.kind === "waiting") {
-          return; // Join is busy meanwhile, so this is only a press its busy took no notice of.
-        }
-        const name = joinAs.kind === "known" ? joinAs.name : typedName;
-        if (
-          joinAs.kind === "known" ||
-          fields.check([["body.name", missingText(t, t("together.name"), name)]])
-        ) {
-          props.onSubmitted();
-          join.send(name);
-        }
-      }}
-    >
-      <JoinExplain joinAs={joinAs} name={typedName} setTypedName={setTypedName} fields={fields} />
-      {problem === undefined ? null : (
-        <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
-      )}
-      {other === undefined ? (
+    <>
+      <CredentialsForm
+        heading={t("together.joinHeading")}
+        onSubmit={() => {
+          submit(false);
+        }}
+      >
+        <JoinExplain joinAs={joinAs} name={typedName} setTypedName={setTypedName} fields={fields} />
+        {problem === undefined ? null : (
+          <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
+        )}
         <JoinOrDecline
           isBusy={isBusy}
           isJoinBusy={isBusy || joinAs.kind === "waiting"}
           onDecline={deadEnd.go}
         />
-      ) : (
-        <LeaveOtherToJoin other={other} isBusy={isBusy} onStay={join.stay} />
+      </CredentialsForm>
+      {other === undefined ? null : (
+        <LeaveOtherToJoin
+          other={other}
+          onLeave={() => {
+            submit(true);
+          }}
+          onStay={join.stay}
+        />
       )}
-    </CredentialsForm>
+    </>
   );
+}
+
+/**
+ * The name a join sends: the account's, or the one typed where isTypedNameGiven says it is there;
+ * undefined while who is signed in is still read, Join busy meanwhile, so the press is one its busy
+ * took no notice of.
+ */
+function nameToJoinBy(
+  joinAs: JoinAs,
+  typedName: string,
+  isTypedNameGiven: (typed: string) => boolean,
+): string | undefined {
+  if (joinAs.kind === "known") {
+    return joinAs.name;
+  }
+  return joinAs.kind === "asked" && isTypedNameGiven(typedName) ? typedName : undefined;
 }
 
 /** What the form says of who joins: asked a name, told the account's, or waiting on it. */
@@ -197,8 +221,8 @@ function NoFormYet(props: {
 
 /**
  * Joining by props.secret as a name: the join's request, refused while its person is in another
- * session, which is then the question asked (other); sent again once asked, it says to leave it
- * (D372 §8).
+ * session, which is then the question asked (other); sent again from the question's Leave and join,
+ * it says to leave it (D372 §8).
  */
 function useJoin(props: {
   readonly secret: string;
@@ -210,7 +234,8 @@ function useJoin(props: {
   readonly problem: string | undefined;
   /** What the last join failed with, which marks the name when it is about it. */
   readonly failure: unknown;
-  readonly send: (name: string) => void;
+  /** Sends the join by name, saying to leave the other session where shouldLeaveOther. */
+  readonly send: (name: string, shouldLeaveOther: boolean) => void;
   readonly stay: () => void;
 } {
   const { t } = useTranslation();
@@ -220,8 +245,7 @@ function useJoin(props: {
     fieldProblemText(t, cause, joinWords(t)),
   );
   const { secret, heldCredential, onJoined } = props;
-  const send = (name: string): void => {
-    const shouldLeaveOther = other !== undefined;
+  const send = (name: string, shouldLeaveOther: boolean): void => {
     runRequest(async (idempotencyKey) => {
       const answer = join(
         {
@@ -257,31 +281,32 @@ function useJoin(props: {
 
 /**
  * The question a person in another session is asked before joining this one, "Leave ‹session› to
- * join this one?", their own ending for everyone in it (D372 §8): leaving submits the join again,
- * saying so; staying asks nothing more.
+ * join this one?", their own ending for everyone in it (D372 §8): the confirm (ConfirmDialog, ui.md
+ * rule 8, D822 §7), Don't join its abort, which asks nothing more, and Leave and join its red action,
+ * which sends the join again, saying to leave.
  */
 function LeaveOtherToJoin(props: {
   readonly other: OtherSession;
-  readonly isBusy: boolean;
+  readonly onLeave: () => void;
   readonly onStay: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { other } = props;
   return (
-    <>
-      <StatusNote
-        told={{
-          kind: "problem",
-          text: other.isHost
-            ? t("together.leaveOwnToJoin")
-            : t("together.leaveOtherToJoin", { host: other.hostName }),
-        }}
-      />
-      <SubmitButton label={t("together.leaveAndJoin")} isBusy={props.isBusy} />
-      <button type="button" disabled={props.isBusy} onClick={props.onStay}>
-        {t("together.stayInOther")}
-      </button>
-    </>
+    <ConfirmDialog
+      question={
+        other.isHost
+          ? t("together.leaveOwnToJoin")
+          : t("together.leaveOtherToJoin", { host: other.hostName })
+      }
+      consequence={
+        other.isHost ? t("together.leaveOwnConsequence") : t("together.leaveOtherConsequence")
+      }
+      confirmLabel={t("together.leaveAndJoin")}
+      cancelLabel={t("together.stayInOther")}
+      onConfirm={props.onLeave}
+      onClose={props.onStay}
+    />
   );
 }
 

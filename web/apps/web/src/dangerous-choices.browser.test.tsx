@@ -87,9 +87,10 @@ describe("a dialog asking before a dangerous action (D421)", () => {
     expect(choicesShown()).not.toContain("Use the new place");
     await click(buttonWithText(document.body, "Check what moves"));
     await settleAnswers();
-    const row = choicesShown();
-    expect(row.indexOf("Keep it where it is")).toBeGreaterThanOrEqual(0);
-    expect(row.indexOf("Keep it where it is")).toBeLessThan(row.indexOf("Use the new place"));
+    // The dry run refusing nothing, the dialog is the confirm (D822 §6): its abort, then its action.
+    expect(document.querySelector("dialog[open]")?.getAttribute("role")).toBe("alertdialog");
+    expect(choicesShown()).toEqual(["Keep it where it is", "Use the new place"]);
+    await expect.poll(() => document.activeElement?.textContent).toBe("Keep it where it is");
     mounted.unmount();
   });
 });

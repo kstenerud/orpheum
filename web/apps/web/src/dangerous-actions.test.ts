@@ -43,6 +43,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./now-playing-close.tsx", "cast.stop"],
   ["./now-playing-close.tsx", "nowPlaying.stopConfirm"],
   ["./own-relay.tsx", "system.ownRelay.unpairConfirm"],
+  ["./repoint-root.tsx", "libraries.repointConfirm"],
   ["./rescan-action.tsx", "libraries.rescanConfirm"],
   ["./roles-section.tsx", "roles.deleteConfirm"],
   ["./server-settings.tsx", "settings.useDefault"],
@@ -57,6 +58,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./system-waiting.tsx", "system.waitingRemoveConfirm"],
   ["./system.tsx", "system.retireNodeConfirm"],
   ["./title.tsx", "title.retireFileConfirm"],
+  ["./together-join.tsx", "together.leaveAndJoin"],
   ["./together-people.tsx", "watchTogether.ejectConfirm"],
   ["./together-people.tsx", "watchTogether.withdrawConfirm"],
   ["./trakt-card.tsx", "trakt.unlink"],
@@ -134,9 +136,7 @@ describe("every dangerous action asks first, in the one confirm (ui.md rule 8, D
       .filter(([file]) => !galleryFiles.has(file))
       .filter(([, text]) => /<ModalDialog\b/.test(text) && dangerousMarkIn.test(codeOf(text)))
       .map(([file]) => file);
-    // repoint-root.tsx: its Move, after the dry run, waits on the owner's call whether it is a
-    // destructive confirm to draw as the confirm (2026-12-24).
-    expect(marking).toEqual(["./confirm-button.tsx", "./repoint-root.tsx"]);
+    expect(marking).toEqual(["./confirm-button.tsx"]);
   });
 
   it("draws an alert dialog outside the confirm only as a notice, with no dangerous action", () => {

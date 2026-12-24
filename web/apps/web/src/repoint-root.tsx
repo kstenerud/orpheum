@@ -5,7 +5,8 @@ import "./libraries-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { arrivalMark, dangerousMark } from "./focus-navigation.ts";
+import { ConfirmDialog } from "./confirm-button.tsx";
+import { arrivalMark } from "./focus-navigation.ts";
 import { ChooseOpener } from "./file-browser-choose.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isSamePlace, useRepointCheck, type RepointReport } from "./repoint-preview.ts";
@@ -29,11 +30,13 @@ const refusalKeys: ReadonlyMap<string, string> = new Map([
  * Saying a folder moved (D429 §2), its "This folder moved…" under its "…" (ui-audit-2026-11-04.md §3,
  * A library): a dialog where the admin chooses where it is now in the file browser's Choose (D539 §2),
  * which opens at the folder's own place, or the nearest folder above it that is there, then checks what
- * the move would do, a dry run that changes nothing, and only then, when nothing refuses it, confirms;
- * everything known under the folder takes the new path with its history, and the next scan confirms
- * each file. The folder's own place is not offered. "Keep it where it is", the least harmful choice,
- * comes before the check and the move, which is marked a dangerous action, and is focused as it opens
- * (D421): marked the arrival by hand. It starts at the first other place offered.
+ * the move would do, a dry run that changes nothing. The folder's own place is not offered. "Keep it
+ * where it is", the least harmful choice, comes before the check and is focused as it opens (D421):
+ * marked the arrival by hand. It starts at the first other place offered. A check that refuses the
+ * move says why in the dialog; one that refuses nothing makes the dialog the confirm (ConfirmDialog,
+ * ui.md rule 8), in its place and not over it: the dry run's report its body, Keep it where it is its
+ * abort and Use the new place its red action (D822 §6), which alone moves everything known under the
+ * folder to the new path with its history; the next scan confirms each file.
  */
 export function RepointDialog(props: {
   readonly from: Place;
@@ -42,52 +45,35 @@ export function RepointDialog(props: {
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  const [chosen, setChosen] = useState<Place | undefined>(() =>
+    props.places.find((place) => !isSamePlace(place, props.from)),
+  );
+  const { report, check, forget } = useRepointCheck(props.from, chosen);
+  const checked = report?.report;
+  if (chosen !== undefined && checked !== undefined && (checked.refusals ?? []).length === 0) {
+    return (
+      <ConfirmDialog
+        question={t("libraries.repointQuestion", {
+          place: t("libraries.root", { node: chosen.nodeName, path: chosen.path }),
+        })}
+        consequence={t("libraries.repointConsequence")}
+        confirmLabel={t("libraries.repointConfirm")}
+        cancelLabel={t("libraries.repointKeep")}
+        onConfirm={() => {
+          props.onRepoint(chosen);
+        }}
+        onClose={props.onClose}
+      >
+        <RepointReportView report={checked} />
+      </ConfirmDialog>
+    );
+  }
   const heading = t("libraries.repointHeading");
   return (
     // Its check, preview and apply become a page, "A library folder moved", in the pages batch
     // (dialogs-spec, ui.md rule 6); until then it keeps today's behaviour.
     <ModalDialog label={heading} heading={heading} onClose={props.onClose}>
-      <RepointForm
-        from={props.from}
-        places={props.places}
-        onRepoint={(to) => {
-          props.onClose();
-          props.onRepoint(to);
-        }}
-        onKeep={props.onClose}
-      />
-    </ModalDialog>
-  );
-}
-
-/**
- * Where the folder is now, the first other place offered until another is chosen in Choose, then
- * checked, and confirmed or kept where it is. Choosing another place forgets the last check.
- */
-function RepointForm(props: {
-  readonly from: Place;
-  readonly places: readonly Place[];
-  readonly onRepoint: (to: Place) => void;
-  readonly onKeep: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const [chosen, setChosen] = useState<Place | undefined>(() =>
-    props.places.find((place) => !isSamePlace(place, props.from)),
-  );
-  const { report, check, forget } = useRepointCheck(props.from, chosen);
-  return (
-    <>
-      <RepointChoice
-        chosen={chosen}
-        canMove={report?.report !== undefined && (report.report.refusals ?? []).length === 0}
-        onCheck={check}
-        onConfirm={() => {
-          if (chosen !== undefined) {
-            props.onRepoint(chosen);
-          }
-        }}
-        onKeep={props.onKeep}
-      />{" "}
+      <RepointChoice chosen={chosen} onCheck={check} onKeep={props.onClose} />{" "}
       <ChooseOpener
         opener={t("libraries.browseInside")}
         heading={t("libraries.repointHeading")}
@@ -103,20 +89,18 @@ function RepointForm(props: {
       {report?.failure === undefined ? null : (
         <StatusNote told={{ kind: "problem", text: report.failure }} />
       )}
-      {report?.report === undefined ? null : <RepointReportView report={report.report} />}
-    </>
+      {checked === undefined ? null : <RepointReportView report={checked} />}
+    </ModalDialog>
   );
 }
 
 /**
- * Where the folder is now, and keeping it where it is, checking the move, or, once checked and not
- * refused, confirming it.
+ * Where the folder is now, the first other place offered until another is chosen in Choose, and
+ * keeping it where it is or checking the move.
  */
 function RepointChoice(props: {
   readonly chosen: Place | undefined;
-  readonly canMove: boolean;
   readonly onCheck: () => void;
-  readonly onConfirm: () => void;
   readonly onKeep: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -135,14 +119,6 @@ function RepointChoice(props: {
       <button type="button" onClick={props.onCheck}>
         {t("libraries.repointCheck")}
       </button>
-      {props.canMove ? (
-        <>
-          {" "}
-          <button type="button" {...dangerousMark} onClick={props.onConfirm}>
-            {t("libraries.repointConfirm")}
-          </button>
-        </>
-      ) : null}
     </span>
   );
 }

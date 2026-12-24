@@ -43290,6 +43290,20 @@ release. Anything that would cause a cast to end should have a confirmation."*
    hand-over waiting) ends nothing running.
 5. **What the page cannot see is not asked**: Chrome's own Stop casting, a tab or browser closed, the
    Chromecast's own remote or app, the television leaving the app.
+6. **Saying a folder moved confirms in the one confirm, its Use the new place red** (the owner,
+   2026-12-24: *"Make all destructive confirm dialogs the same component"*, and yes, moving a
+   folder's records is destructive and its Move is red). Once the dry run reports and refuses
+   nothing, the dialog becomes `ConfirmDialog` in its place, not one over it: the question names
+   the new place, the report is its body, Keep it where it is its plain abort, first and focused,
+   and Use the new place its red action. A dry run that refuses the move still says why in the
+   dialog, with no move offered. `ConfirmDialog` takes a body of its own drawing for it, where its
+   lines cannot say a report.
+7. **Leaving another session to join one confirms in the one confirm, its Leave and join red** (the
+   owner, 2026-12-24, as §6): no longer the join form's own row, but `ConfirmDialog` over it, Don't
+   join its plain abort, first and focused, and Leave and join its red action, which alone sends
+   the join again, saying to leave. Its words stay; the host's question is split, as every confirm
+   is, into "Leave your own session to join this one?" and its consequence "It ends for everyone in
+   it."; a guest's consequence is that the others in it watch on without them.
 
 **Proven by:**
 - 1: web/apps/web/src/cast-dialog.test.tsx ('asks before Stop casting ends the cast, "Stop casting?", naming the screen, focus on Keep casting, which ends nothing (D822)')
@@ -43302,6 +43316,8 @@ release. Anything that would cause a cast to end should have a confirmation."*
 - 4: web/apps/web/src/google-cast-connecting.test.tsx ("gives the cast up at Cancel before the TV's receiver is ready: its Cast session ended, no cast made, the film on here (§3)")
 - 4: web/apps/web/src/cast-hand-over-note.test.tsx ("cancels the hand-over on Cancel")
 - 5: VQ547
+- 6: web/apps/web/src/repoint-root.test.tsx ("asks in the one confirm once the dry run refuses nothing, in the dialog's place, its report the body, Keep it where it is plain and first, Use the new place red (D822 §6)"); web/apps/web/src/dangerous-actions.test.ts ("marks a dangerous action in a dialog only in the confirm")
+- 7: web/apps/web/src/together-join.test.tsx ("asks in the one confirm, Don't join plain and first, Leave and join red, the host told their session ends for everyone (D822 §7)"); web/apps/web/src/dangerous-actions.test.ts ("draws each dangerous action listed, and no other, through the confirm")
 
 **Status:** decided; **built** (2026-12-24).
 

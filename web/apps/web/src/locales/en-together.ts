@@ -35,7 +35,9 @@ export const enTogether = {
     // Under Join: not joining, which leaves for the product's site (the owner, 2026-12-20; D807).
     decline: "Decline",
     leaveOtherToJoin: "Leave {{host}}'s session to join this one?",
-    leaveOwnToJoin: "Leave your own session to join this one? It ends for everyone in it.",
+    leaveOtherConsequence: "The others in it watch on without you.",
+    leaveOwnToJoin: "Leave your own session to join this one?",
+    leaveOwnConsequence: "It ends for everyone in it.",
     leaveAndJoin: "Leave and join",
     stayInOther: "Don't join",
     viewerHeading: "Watching together",

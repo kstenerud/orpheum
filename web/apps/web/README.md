@@ -31,7 +31,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   dangerous action; only that acts. One disruptive but harmless (a restart, a new link, signing out,
   a rescan) is plain, and starts on Cancel too. Deleting, removing, revoking, withdrawing, ending,
   resetting, signing out, stopping a job and removing what a scan did not find all go through it,
-  and the irreversible red is drawn nowhere else. It is the one component for every confirm (the
+  as do moving a folder's records once its dry run reports, the report its body, and leaving another
+  session to join one (D822 §6, §7), and the irreversible red is drawn nowhere else. It is the one component for every confirm (the
   owner, 2026-12-24: "confirm destructive action. It has one normal button that aborts the
   operation, and one red button that confirms the operation"; "Make all destructive confirm dialogs
   the same component, and have a test for that"): `confirm-button.test.tsx`, "draws Cancel, plain

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useState, type JSX } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { dangerousMark } from "./focus-navigation.ts";
@@ -108,6 +108,11 @@ export function ConfirmDialog(
      * red, its own words saying why (D671 §6).
      */
     readonly lines?: readonly { readonly text: string; readonly isLoud: boolean }[];
+    /**
+     * What the action would do, as a part of its own draws it under the consequence, where lines
+     * cannot say it: a folder's move, its dry run's report (repoint-root.tsx).
+     */
+    readonly children?: ReactNode;
     /** A choice to tick with the action, unticked as the dialog opens: the box's words. */
     readonly option?: string;
     /** What the safe choice says where "Cancel" is not it: the bar's "Keep watching" (D766 §B12). */
@@ -147,6 +152,7 @@ export function ConfirmDialog(
     >
       <p className={isHarmless ? undefined : "irreversible-words"}>{props.consequence}</p>
       {props.lines === undefined ? null : <ConfirmLines lines={props.lines} />}
+      {props.children}
       {props.option === undefined ? null : (
         <p>
           <label>

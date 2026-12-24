@@ -132,6 +132,7 @@ export const enLibraries = {
     repointRefusedScanInProgress: "a scan of one of the folders is under way; try when it ends.",
     repointRefusedOther: "the server refused it.",
     repointConflicts: "Already known at the new place, {{count}} in all, among them:",
+    repointQuestion: "Move this folder to {{place}}?",
     repointConfirm: "Use the new place",
     repointKeep: "Keep it where it is",
     repointed: "Now at the new place, with {{count}} files. A scan of it is under way.",
