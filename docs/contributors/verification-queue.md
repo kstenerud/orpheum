@@ -6650,8 +6650,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
   leaves each one, and a focus ring never covers the button beside it (D814 C7, C10; the owner,
   2026-12-24). Before this, You's list of pages stood unseen under the page and took Left. Verify: the
   owner, on staging, on the Fire TV in Silk, at You → This device → Calibrate display:
-  1. From each of the eight edge buttons, press each arrow: report any arrow that does nothing, or
-     moves the outline somewhere you cannot see.
+  1. From each of the twelve buttons, press each arrow: report any arrow that does not go where D814
+     §7 says (the top and bottom pairs into the middle's centre, the far left to Accept, the far
+     right to Cancel, Up and Down from the middle to the top or bottom pair), or moves the outline
+     somewhere you cannot see.
   2. Reach both left buttons, then leave the right ones by Left and by Up and Down: report whether
      each works.
   3. Report whether the outline round one edge button stays clear of the button paired with it.

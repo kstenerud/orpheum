@@ -43076,3 +43076,14 @@ is by measuring before fullscreen and after, that would be better."*
 6. **A browser's bar is measured, not guessed** (the owner's answer 5): the page keeps the height of
    the screen it had in full screen, and on a page that is not full screen the top margin is reduced
    by what the window is shorter than that, never below 0. It assumes the bar is at the top.
+7. **Each arrow's way is marked by hand** (the owner, Fire TV, 2026-12-24): *"Arrows don't need to
+   remember where they come from. Navigation from the top or bottom buttons goes to the center
+   button. Navigation from the far left goes to the left of the 3 middle buttons, and similar on the
+   right side"*, and *"Pressing up or down from anything in the middle goes to the top pair or
+   bottom pair of buttons."* The engine's nearest in line (D775 §1) gave no path a person could
+   follow round the middle, so the page names each arrow's way from each button (focus-ways.ts). The
+   middle's centre from the top is Full screen where it is drawn, else Default; from the bottom,
+   Default. Up and Down from the middle and from the side pairs go to the top's down and the bottom's
+   up. The lead's readings, for the owner to overrule: Left and Right from the top's and the bottom's
+   buttons go to the side pairs' inner buttons; Full screen is reached from the top alone. The page
+   stands in no frame, so You's list does not take Left under it.

@@ -677,7 +677,7 @@ const ceilingsInKilobytes = {
   /** The loader: all a person waits on before the core is found. */
   "apps/web/src/loader-main.tsx": 138, // from 137, 2026-12-23: a TV's four margins (D814), <1 kB
   /** The client's entry, which Home draws from. */
-  "apps/web/src/client-main.tsx": 325,
+  "apps/web/src/client-main.tsx": 326, // from 325, 2026-12-24: arrows by hand (D814 §7), <1 kB
   /** Every other page that plays nothing. */
   other: 398, // from 397, 2026-12-23: a TV's four margins (D814), <1 kB, no dependency
   /** A page that plays: it carries hls.js and the player. */

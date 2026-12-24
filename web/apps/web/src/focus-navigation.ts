@@ -31,6 +31,7 @@ import {
 import { caretOf, holdsArrowsAttribute } from "./focus-own-arrows.ts";
 import { isFocusMovedOn, watchWhileDrawn } from "./focus-memory.ts";
 import { measuredFrom, runsOnTo } from "./focus-run.ts";
+import { markedWayFrom } from "./focus-ways.ts";
 import type { Direction } from "./input-buttons.ts";
 import { leavingThePage, menuRowIn, menuRowOf, pageBesideMenuOf } from "./listed-pages-focus.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -407,7 +408,8 @@ export interface FocusMoving {
 
 /**
  * Where an arrow in direction goes from from within region, measured from the box measured (from's
- * own, or a straight run's: focus-run.ts, D775 §2): the engine's nearest in line, bounded by the
+ * own, or a straight run's: focus-run.ts, D775 §2): the way from marks by hand, where it marks one
+ * (focus-ways.ts); else the engine's nearest in line, bounded by the
  * containers (nextInContainers), on every device and into every container alike, none of which
  * remembers what it last held (D775 §1). An arrow between a list and what stands alongside it, the
  * alphabet rail, is focus-alongside.ts's; one away from what stands at a side of the screen (the
@@ -424,6 +426,10 @@ function destinationOf(
     measured,
   }: { readonly region: HTMLElement; readonly engine: FocusEngine; readonly measured: Box },
 ): HTMLElement | undefined {
+  const marked = markedWayFrom(from, direction, region);
+  if (marked !== undefined) {
+    return marked === "stays" ? undefined : marked;
+  }
   const alongside = alongsideWay(from, direction, { region, engine, measured });
   if (alongside !== undefined) {
     return alongside;
@@ -630,6 +636,7 @@ function moveFocusFrom(
  * the press ends there: inside what holds its arrows (holdsArrowsAttribute), and on what stands at a
  * side of the screen (sideAttribute, the navigation's rail), fixed over the page, where the browser's
  * own scroll moved the posters beside it while focus stayed on You (the owner, 2026-12-21).
+ * A way marked to stay (focus-ways.ts) lands here too.
  */
 function staysOn(from: HTMLElement): boolean {
   showFocusOn(from);

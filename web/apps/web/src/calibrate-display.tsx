@@ -21,6 +21,8 @@ import {
 } from "./display-calibration.ts";
 import { askThisPageFullScreen } from "./film-fullscreen.ts";
 import { arrivalMark } from "./focus-navigation.ts";
+import { holdsArrowsAttribute } from "./focus-own-arrows.ts";
+import { focusWaysMark } from "./focus-ways.ts";
 import { useIsBrowserFullScreen } from "./full-screen.ts";
 import { EdgeStepIcon } from "./icons.tsx";
 import { useBackTarget, useFullScreenLeftAsBack } from "./input-told.ts";
@@ -34,31 +36,92 @@ const thisDevice: Route = { screen: "this-device" };
 /** A way a button moves its edge, the way its chevron points. */
 type Way = "up" | "down" | "left" | "right";
 
+/** An edge's button's name in the page's map of arrows (waysOf): its edge and its way. */
+type StepName =
+  | "top-up"
+  | "top-down"
+  | "left-left"
+  | "left-right"
+  | "right-left"
+  | "right-right"
+  | "bottom-up"
+  | "bottom-down";
+
 /**
- * Each edge's two buttons (C10), the way each points, its words, and whether it moves the edge in,
- * its margin growing, or out: the top's and the bottom's up and down, the left's and the right's left
- * and right.
+ * Each edge's two buttons (C10), the way each points, whether it moves the edge in, its margin
+ * growing, or out, its words, and its name: the top's and the bottom's up and down, the left's and
+ * the right's left and right.
  */
 const stepsOf: Readonly<
-  Record<Edge, readonly (readonly [Way, "in" | "out", `thisDevice.calibrateDisplay.${string}`])[]>
+  Record<
+    Edge,
+    readonly (readonly [Way, "in" | "out", `thisDevice.calibrateDisplay.${string}`, StepName])[]
+  >
 > = {
   top: [
-    ["up", "out", "thisDevice.calibrateDisplay.topUp"],
-    ["down", "in", "thisDevice.calibrateDisplay.topDown"],
+    ["up", "out", "thisDevice.calibrateDisplay.topUp", "top-up"],
+    ["down", "in", "thisDevice.calibrateDisplay.topDown", "top-down"],
   ],
   bottom: [
-    ["up", "in", "thisDevice.calibrateDisplay.bottomUp"],
-    ["down", "out", "thisDevice.calibrateDisplay.bottomDown"],
+    ["up", "in", "thisDevice.calibrateDisplay.bottomUp", "bottom-up"],
+    ["down", "out", "thisDevice.calibrateDisplay.bottomDown", "bottom-down"],
   ],
   left: [
-    ["left", "out", "thisDevice.calibrateDisplay.leftLeft"],
-    ["right", "in", "thisDevice.calibrateDisplay.leftRight"],
+    ["left", "out", "thisDevice.calibrateDisplay.leftLeft", "left-left"],
+    ["right", "in", "thisDevice.calibrateDisplay.leftRight", "left-right"],
   ],
   right: [
-    ["left", "in", "thisDevice.calibrateDisplay.rightLeft"],
-    ["right", "out", "thisDevice.calibrateDisplay.rightRight"],
+    ["left", "in", "thisDevice.calibrateDisplay.rightLeft", "right-left"],
+    ["right", "out", "thisDevice.calibrateDisplay.rightRight", "right-right"],
   ],
 };
+
+/** A button's name in the page's map of arrows (waysOf). */
+type ButtonName = StepName | "full-screen" | "accept" | "default" | "cancel";
+
+/** The middle's centre, as an arrow from the top or the bottom meets it: Full screen where drawn. */
+const fromTheTop: readonly ButtonName[] = ["full-screen", "default"];
+
+/** The top's and the bottom's buttons nearest the middle, where Up and Down from the middle go. */
+const upToTheTop: readonly ButtonName[] = ["top-down"];
+const downToTheBottom: readonly ButtonName[] = ["bottom-up"];
+
+/** The side pairs' buttons nearest the middle, where Left and Right from the top and bottom go. */
+const leftToTheSide: readonly ButtonName[] = ["left-right"];
+const rightToTheSide: readonly ButtonName[] = ["right-left"];
+
+/** Up and Down from the side pairs and the middle: to the top's and the bottom's nearest. */
+const upAndDown = { up: upToTheTop, down: downToTheBottom };
+
+/** Left and Right from the top's and the bottom's buttons: to the side pairs' nearest. */
+const leftAndRight = { left: leftToTheSide, right: rightToTheSide };
+
+/**
+ * Where each arrow goes from each button, by hand (focus-ways.ts), none listed where it stays (the
+ * owner, Fire TV, 2026-12-24): the engine's nearest in line had no path a person could follow round
+ * the middle. The top's and the bottom's pairs go into the middle at its centre; the left pair at
+ * Accept, the right pair at Cancel; Up and Down from the middle and the side pairs go to the top's
+ * and the bottom's buttons nearest it; Left and Right from the top and bottom, to the side pairs'.
+ */
+const waysOf: Readonly<Record<ButtonName, Readonly<Record<Way, readonly ButtonName[]>>>> = {
+  "top-up": { up: [], down: ["top-down"], ...leftAndRight },
+  "top-down": { up: ["top-up"], down: fromTheTop, ...leftAndRight },
+  "bottom-up": { up: ["default"], down: ["bottom-down"], ...leftAndRight },
+  "bottom-down": { up: ["bottom-up"], down: [], ...leftAndRight },
+  "left-left": { ...upAndDown, left: [], right: ["left-right"] },
+  "left-right": { ...upAndDown, left: ["left-left"], right: ["accept"] },
+  "right-left": { ...upAndDown, left: ["cancel"], right: ["right-right"] },
+  "right-right": { ...upAndDown, left: ["right-left"], right: [] },
+  "full-screen": { ...upAndDown, ...leftAndRight },
+  accept: { ...upAndDown, left: ["left-right"], right: ["default"] },
+  default: { ...upAndDown, left: ["accept"], right: ["cancel"] },
+  cancel: { ...upAndDown, left: ["default"], right: ["right-left"] },
+};
+
+/** A button's marks in the page's map of arrows. */
+function waysMark(name: ButtonName): Readonly<Record<string, string>> {
+  return focusWaysMark(name, waysOf[name]);
+}
 
 /** The edges whose buttons are drawn, in the order focus meets them: top, left, right, bottom. */
 const buttonEdges: readonly Edge[] = ["top", "left", "right", "bottom"];
@@ -95,12 +158,13 @@ function EdgeButtons(props: {
   const { edge, trial } = props;
   return (
     <div className={`calibrate-display__steps ${classesOf[edge].steps}`}>
-      {stepsOf[edge].map(([way, move, words]) => {
+      {stepsOf[edge].map(([way, move, words, name]) => {
         const isEnd = isAtTheEnd(trial, edge, move);
         return (
           <ButtonByRole
             key={way}
             className="calibrate-display__step"
+            {...waysMark(name)}
             aria-label={t(words)}
             title={t(words)}
             aria-disabled={isEnd ? true : undefined}
@@ -136,6 +200,7 @@ function WholeScreenAsk(): JSX.Element {
           )}
         </p>
         <ButtonByRole
+          {...waysMark("full-screen")}
           onClick={() => {
             void askThisPageFullScreen().then((isFull) => {
               setIsRefused(!isFull);
@@ -163,13 +228,18 @@ function Middle(props: {
       <p>{t("thisDevice.calibrateDisplay.howTo")}</p>
       {isFullScreen ? null : <WholeScreenAsk />}
       <div className="calibrate-display__choices">
-        <ButtonByRole {...arrivalMark} className="calibrate-display__accept" onClick={props.accept}>
+        <ButtonByRole
+          {...arrivalMark}
+          {...waysMark("accept")}
+          className="calibrate-display__accept"
+          onClick={props.accept}
+        >
           {t("thisDevice.calibrateDisplay.accept")}
         </ButtonByRole>
-        <ButtonByRole onClick={props.toDefault}>
+        <ButtonByRole {...waysMark("default")} onClick={props.toDefault}>
           {t("thisDevice.calibrateDisplay.default")}
         </ButtonByRole>
-        <ButtonByRole onClick={props.cancel}>
+        <ButtonByRole {...waysMark("cancel")} onClick={props.cancel}>
           {t("thisDevice.calibrateDisplay.cancel")}
         </ButtonByRole>
       </div>
@@ -185,7 +255,8 @@ function Middle(props: {
  * (C10); a button at the end of its edge's range keeps its focus and does nothing. Accept keeps the
  * four and goes back to This device; Default puts the trial back to C2's; Cancel, Back, and the
  * browser leaving full screen unasked go back with nothing kept (C11; the owner, 2026-12-23, answer
- * 1). Focus starts on Accept (C12). Out of full screen it says so and offers the button that asks.
+ * 1). Focus starts on Accept (C12), and each arrow goes where waysOf says, every press held by the
+ * page so Silk's own spatial navigation moves nothing (holdsArrowsAttribute). Out of full screen it says so and offers the button that asks.
  * The page leaves full screen as it closes, as any screen but a film's does (app.tsx).
  */
 export function CalibrateDisplay(): JSX.Element {
@@ -205,7 +276,7 @@ export function CalibrateDisplay(): JSX.Element {
     left: `${String(tips.left)}px`,
   };
   return (
-    <div className="calibrate-display">
+    <div className="calibrate-display" {...{ [holdsArrowsAttribute]: "" }}>
       <div className="calibrate-display__inside" style={insideStyle}>
         {buttonEdges.map((edge) => (
           <span key={edge} className={`calibrate-display__arrow ${classesOf[edge].arrow}`} />
