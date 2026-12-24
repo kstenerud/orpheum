@@ -10,10 +10,13 @@ import (
 
 // flipped is credential with its last character changed: the same length and alphabet, but not it.
 func flipped(credential string) string {
+	// A digit, which a link's secret, read in either case with its confusables folded
+	// (safe32code.ReadSecret), reads as no other character: an "A" in place of a last "a" was the
+	// same secret (flakes.md F21).
 	last := credential[len(credential)-1]
-	replacement := "A"
-	if last == 'A' {
-		replacement = "B"
+	replacement := "2"
+	if last == '2' {
+		replacement = "3"
 	}
 	return credential[:len(credential)-1] + replacement
 }

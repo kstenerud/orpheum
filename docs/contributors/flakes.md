@@ -203,6 +203,23 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
+### F21 — `internal/core/together/credentials_test.go`, `TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone`
+
+**Seen as:** `a link's, one character off: Join = <nil>, want ErrNoSession`, then `the waiting
+link's own secret: the link admits no one now`: the secret "one character off" joined, and used the
+link up.
+
+**Occurrences:**
+- 2026-12-24 13:24 UTC, CI's quick job on main, after the push of the cast-ready fix.
+
+**Cause, read:** the test's `flipped` put an `A` in place of the last character. A link's secret is
+read in either case (`safe32code.ReadSecret`, D776 §12), so a secret ending in `a`, one in 32, was
+"flipped" into itself. The test was wrong, not the hub.
+
+**Fixed 2026-12-24** (`test(together): a credential one character off differs from it in every
+case, so a link's secret ending in a is changed too`): `flipped` puts a digit, which no folding
+maps onto another character.
+
 ### F20 — `web/apps/web/src/app-bar.test.tsx`, "the bar of what plays draws on every page of the shell…" › "at /"
 
 **Seen as:** `expected … to contain 'class="now-playing"'`: at `/` the shell and Home were drawn
