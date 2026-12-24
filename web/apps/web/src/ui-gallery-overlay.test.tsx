@@ -93,7 +93,10 @@ it("opens 🔊's sliders in its session: the film's, then the one Voices ↔ Fil
 
 it("opens What it is for in a pop-up with nothing to press, its default named (the owner, 2026-11-23, revamp question 16; 2026-11-28)", async () => {
   mounted = await mount(withServices(<UiGallery />));
-  const settings = mounted.container.querySelector('[aria-labelledby="gallery-settings"]');
+  // The short page's drawing: Advanced settings, drawn beneath it, holds the same setting again (D836).
+  const settings = mounted.container.querySelector(
+    '[aria-labelledby="gallery-settings"] .ui-gallery__notes',
+  );
   const infoButtons = [
     ...(settings?.querySelectorAll(
       '[role="button"][aria-label="What Back up every (hours) is for"]',

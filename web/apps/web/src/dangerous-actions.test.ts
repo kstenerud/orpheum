@@ -47,6 +47,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./rescan-action.tsx", "libraries.rescanConfirm"],
   ["./roles-section.tsx", "roles.deleteConfirm"],
   ["./server-settings.tsx", "settings.useDefault"],
+  ["./settings-advanced.tsx", "settings.wallConfirm"],
   ["./settings-keys.tsx", "settings.removeConfirm"],
   ["./settings-unread.tsx", "settings.unread.confirm"],
   ["./stop-casting-here.tsx", "cast.stopHere"],

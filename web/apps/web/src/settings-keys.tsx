@@ -109,37 +109,30 @@ type HeadingLevel = "h2" | "h3";
  * A secret the server makes itself (D836, the plan's answer 2.2): whether it is set and that the
  * server made it, never its characters, and nothing to change.
  */
-function MadeByServerRow(props: {
+function MadeByServerLines(props: {
   readonly secret: Secret;
   readonly label: string;
   readonly heading: HeadingLevel;
-  readonly isArrival: boolean;
+  readonly headingId: string;
 }): JSX.Element {
   const { t } = useTranslation();
   const { secret, label } = props;
   const Heading = props.heading;
-  const headingId = `secret-${secret.name}`;
   return (
-    <section
-      className="settings__row"
-      aria-labelledby={headingId}
-      {...(props.isArrival ? arrivalMark : {})}
-    >
-      <Cluster space="2" align="end">
-        <Heading className="settings__key-name" id={headingId}>
-          {label}{" "}
-          <span className="settings__secret-state">
-            {secret.isSet ? t("settings.secretSetNoLastChars") : t("settings.secretUnset")},{" "}
-            {t("settings.madeByServer")}
-          </span>
-        </Heading>
-        <SettingInfo
-          label={label}
-          configName={secret.name}
-          description={secretDescription(t, secret)}
-        />
-      </Cluster>
-    </section>
+    <Cluster space="2" align="end">
+      <Heading className="settings__key-name" id={props.headingId}>
+        {label}{" "}
+        <span className="settings__secret-state">
+          {secret.isSet ? t("settings.secretSetNoLastChars") : t("settings.secretUnset")},{" "}
+          {t("settings.madeByServer")}
+        </span>
+      </Heading>
+      <SettingInfo
+        label={label}
+        configName={secret.name}
+        description={secretDescription(t, secret)}
+      />
+    </Cluster>
   );
 }
 
@@ -147,7 +140,7 @@ function MadeByServerRow(props: {
  * One key's row (pages-spec-3): its label and whether it is set, an API key's last four; a field for
  * a new value, never showing what is set; why it must be entered again; how its last change went;
  * its info button, with no default; and Remove… while it is set. One the server makes itself shows
- * only whether it is set (MadeByServerRow).
+ * only whether it is set (MadeByServerLines).
  */
 const KeyRow = memo(function KeyRow(props: {
   readonly secret: Secret;
@@ -167,45 +160,46 @@ const KeyRow = memo(function KeyRow(props: {
   const label = settingLabel(t, "secretLabels", secret.name);
   const headingId = `secret-${secret.name}`;
   const Heading = props.heading ?? "h2";
-  if (secret.isMadeByServer) {
-    return (
-      <MadeByServerRow
-        secret={secret}
-        label={label}
-        heading={Heading}
-        isArrival={props.isArrival}
-      />
-    );
-  }
   return (
     <section
       className="settings__row"
       aria-labelledby={headingId}
       {...(props.isArrival ? arrivalMark : {})}
     >
-      <Heading className="settings__key-name" id={headingId}>
-        {label} <span className="settings__secret-state">{secretState(t, secret)}</span>
-      </Heading>
-      {secret.needsReentry ? (
-        <StatusNote told={{ kind: "problem", text: t("settings.secretReentry") }} />
-      ) : null}
-      <Cluster space="2" align="end">
-        <KeyField label={t("settings.newValue")} text={text} onText={setText} onCommit={commit} />
-        <SettingInfo
-          label={label}
-          configName={secret.name}
-          description={secretDescription(t, secret)}
-        />
-      </Cluster>
-      <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
-      {secret.isSet ? (
-        <RemoveKey
-          label={label}
-          onRemove={() => {
-            onRemove(secret.name);
-          }}
-        />
-      ) : null}
+      {secret.isMadeByServer ? (
+        <MadeByServerLines secret={secret} label={label} heading={Heading} headingId={headingId} />
+      ) : (
+        <>
+          <Heading className="settings__key-name" id={headingId}>
+            {label} <span className="settings__secret-state">{secretState(t, secret)}</span>
+          </Heading>
+          {secret.needsReentry ? (
+            <StatusNote told={{ kind: "problem", text: t("settings.secretReentry") }} />
+          ) : null}
+          <Cluster space="2" align="end">
+            <KeyField
+              label={t("settings.newValue")}
+              text={text}
+              onText={setText}
+              onCommit={commit}
+            />
+            <SettingInfo
+              label={label}
+              configName={secret.name}
+              description={secretDescription(t, secret)}
+            />
+          </Cluster>
+          <StatusNote told={shownSaveTold(t, props.problem, props.isSaved)} />
+          {secret.isSet ? (
+            <RemoveKey
+              label={label}
+              onRemove={() => {
+                onRemove(secret.name);
+              }}
+            />
+          ) : null}
+        </>
+      )}
     </section>
   );
 });
