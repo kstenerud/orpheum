@@ -63,7 +63,8 @@ where you live, including when you share access with others.
 Orpheum runs on any 64-bit Linux machine with Docker, including NAS systems such as OpenMediaVault
 and Synology. Mac and Windows are not supported yet. See
 **[docs/users/install.md](docs/users/install.md)**, and
-[setup-problems.md](docs/users/setup-problems.md) when something goes wrong.
+[setup-problems.md](docs/users/setup-problems.md) when something goes wrong. How it keeps your
+home and your viewing safe, and where its limits are: [safety.md](docs/users/safety.md).
 
 To develop it, you need only Docker: `./dev make dev` builds the development image and starts a
 server with a demo library ([CONTRIBUTING.md](CONTRIBUTING.md)).
