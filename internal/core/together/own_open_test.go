@@ -122,3 +122,37 @@ func TestOwnClose_EndClosesItAndItsDevicePlaysOn(t *testing.T) {
 		t.Errorf("the device's own session after End is %d; want it kept, %d", again.SessionID, started.SessionID)
 	}
 }
+
+// Its devices are told whether the session is open to others (D841 §3): a device's own is not, by
+// its welcome and its rosters, until Start opens it, and not again once End closes it.
+func TestOwnOpen_ItsDevicesAreToldWhetherItIsOpen(t *testing.T) {
+	t.Parallel()
+	stage := ownPlaying(t, 7)
+	if welcome := stage.box.last(MessageWelcome); welcome.IsOpen {
+		t.Error("the own player's welcome says its session is open before any Start")
+	}
+	started := startOn(t, stage.hub, stage.owner, 7)
+	if _, err := stage.hub.Join(t.Context(), mustLinkSecret(t, stage, started.SessionID), "Kim", nil,
+		Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	if roster := stage.box.last(MessageRoster); !roster.IsOpen {
+		t.Error("the own player's roster after Start and a guest's join says the session is not open")
+	}
+	if err := stage.hub.End(t.Context(), started.SessionID, stage.owner.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if roster := stage.box.last(MessageRoster); roster.IsOpen {
+		t.Error("the own player's roster after End says the session is still open")
+	}
+}
+
+// mustLinkSecret is a new link's secret into sessionID, the stage's owner's.
+func mustLinkSecret(t *testing.T, stage ownStage, sessionID int64) string {
+	t.Helper()
+	made, err := stage.hub.AddLink(t.Context(), sessionID, stage.owner.UserID, "another", testOrigin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return made.Secret
+}

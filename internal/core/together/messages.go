@@ -594,7 +594,10 @@ type Outbound struct {
 	Rights *Rights      `json:"rights,omitempty"`
 	Group  *GroupView   `json:"group,omitempty"`
 	Roster []MemberView `json:"roster,omitempty"`
-	TMono  int64        `json:"tMono,omitempty"`
+	// IsOpen is welcome's and roster's: whether the session is open to others, Watch Together's
+	// (isParty), a device's own only once Start opened it (D841 §3).
+	IsOpen bool  `json:"isOpen,omitempty"`
+	TMono  int64 `json:"tMono,omitempty"`
 	// An error's (D675 §8): the error, whether the connection ends with it, a refused command's
 	// basedOnSeq, and for an unknown key, the key (D670). EndsConnection is said whether true or false.
 	Error          *SocketError `json:"error,omitempty"`

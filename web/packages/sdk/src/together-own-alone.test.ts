@@ -45,7 +45,11 @@ function videoDevice(id: number, isLeader: boolean): RosterDevice {
  */
 function leadingOwn(
   group: GroupView,
-  options: { readonly isOwnSession: boolean; readonly otherDevices?: readonly RosterDevice[] },
+  options: {
+    readonly isOwnSession: boolean;
+    readonly otherDevices?: readonly RosterDevice[];
+    readonly isOpen?: boolean;
+  },
 ): { media: FakeMedia } & ReturnType<typeof fakeConnection> {
   const media = new FakeMedia();
   const fake = fakeConnection(group);
@@ -55,6 +59,7 @@ function leadingOwn(
     snapshot: () => ({
       ...fake.connection.snapshot(),
       deviceId: 8,
+      isOpen: options.isOpen,
       roster: [{ id: 1, name: "owner", joinOrder: 0, isHost: true, devices }],
     }),
   };
@@ -108,6 +113,15 @@ describe("a device alone in its own session (D840)", () => {
     media.fire("pause");
     vi.advanceTimersByTime(browserPauseWindowMs * 2);
     expect(commands).toEqual([{ command: "pause" }]);
+  });
+
+  it("is not so once Start opened it to others: a lone pause is its device's (D841 §3)", () => {
+    const { media, commands, notes } = leadingOwn(playing, { isOwnSession: true, isOpen: true });
+    media.paused = true;
+    media.fire("pause");
+    vi.advanceTimersByTime(browserPauseWindowMs * 2);
+    expect(commands).toEqual([]);
+    expect(notes).toContainEqual(expect.objectContaining({ kind: "devicesMove", why: "pause" }));
   });
 
   it("is not so in Watch Together, where a lone device's pause is still its device's (D840 §3)", () => {

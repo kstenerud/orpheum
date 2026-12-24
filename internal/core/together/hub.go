@@ -676,7 +676,7 @@ func (hub *Hub) Attach(
 		Type: MessageWelcome, Seq: attached.group.seq, SessionID: attached.id,
 		MemberID: attachedMember.id, DeviceID: hub.lastID, IsHost: attachedMember.isHost,
 		Rights: new(attachedMember.rightsHeld()), Group: attached.groupView(now), Roster: attached.roster(),
-		Tuning: &tuning,
+		IsOpen: attached.isParty(), Tuning: &tuning,
 	})
 	attached.sendRoster()
 	return Attachment{

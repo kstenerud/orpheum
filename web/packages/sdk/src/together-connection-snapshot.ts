@@ -72,6 +72,11 @@ export interface TogetherSnapshot {
    */
   readonly groupPlacedByRttMs: number | undefined;
   readonly roster: readonly RosterMember[];
+  /**
+   * Whether the session is open to others, Watch Together's, as its welcome and rosters say: a
+   * device's own is not until Start opens it (D841 §3). Absent until the welcome.
+   */
+  readonly isOpen?: boolean | undefined;
   /** Why it ended, when the server ended it; undefined while it goes on or when closed here. */
   readonly endReason: TogetherEndReason | undefined;
   /**
@@ -358,6 +363,7 @@ export function afterMessage(
         groupReceivedMonoMs: nowMs,
         groupPlacedByRttMs: undefined,
         roster: message.roster,
+        isOpen: message.isOpen,
         minimumRttMs: undefined,
         tuning: message.tuning,
         answersHeard: current.answersHeard + 1,
@@ -369,7 +375,12 @@ export function afterMessage(
         answersHeard: current.answersHeard + 1,
       };
     case "roster":
-      return { ...current, roster: message.roster, rights: rightsIn(current, message.roster) };
+      return {
+        ...current,
+        roster: message.roster,
+        isOpen: message.isOpen,
+        rights: rightsIn(current, message.roster),
+      };
     case "error":
       return afterError(current, message.error.code, message.isEnding);
     case "pong":

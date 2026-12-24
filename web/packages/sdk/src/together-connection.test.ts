@@ -629,6 +629,7 @@ describe("reading the server's messages", () => {
             ],
           },
         ],
+        isOpen: false,
       },
     });
     expect(

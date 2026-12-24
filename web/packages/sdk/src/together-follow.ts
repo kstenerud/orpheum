@@ -382,11 +382,16 @@ export class GroupFollower {
     return isMarked || this.#hasControlsBeyondThePage() || this.#isAloneInOwnSession();
   }
 
-  /** Whether the session is the device's own and its roster names no other player (D840 §1). */
+  /**
+   * Whether the session is the device's own, not opened to others, and its roster names no other
+   * player (D840 §1): opened, it is Watch Together, where a lone device's pause is its own (D841 §3).
+   */
   #isAloneInOwnSession(): boolean {
+    const snapshot = this.#connection.snapshot();
     return (
       this.#options.isOwnSession === true &&
-      otherPlayersOf(this.#connection.snapshot()).length === 0
+      snapshot.isOpen !== true &&
+      otherPlayersOf(snapshot).length === 0
     );
   }
 

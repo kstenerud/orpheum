@@ -421,10 +421,17 @@ export type TogetherServerMessage =
       readonly rights: PlaybackRights;
       readonly group: GroupView;
       readonly roster: readonly RosterMember[];
+      /** Whether the session is open to others, Watch Together's (D841 §3). */
+      readonly isOpen: boolean;
       readonly tuning: SyncTuning;
     }
   | { readonly type: "group"; readonly seq: number; readonly group: GroupView }
-  | { readonly type: "roster"; readonly roster: readonly RosterMember[] }
+  | {
+      readonly type: "roster";
+      readonly roster: readonly RosterMember[];
+      /** Whether the session is open to others, Watch Together's (D841 §3). */
+      readonly isOpen: boolean;
+    }
   /**
    * An error in the API's one shape (D675 §8): a command refused, the connection going on, or, ends,
    * the connection ended, its close next, whose reason is the code.
@@ -620,11 +627,19 @@ const togetherSchemas: MessageSchemas<TogetherServerMessage> = new Map<
       rights: rightsSchema,
       group: groupSchema,
       roster: optional(rosterSchema, () => []),
+      isOpen: optional(boolean(), false),
       tuning: tuningSchema,
     }),
   ],
   ["group", object({ type: literal("group"), seq: optional(number(), 0), group: groupSchema })],
-  ["roster", object({ type: literal("roster"), roster: optional(rosterSchema, () => []) })],
+  [
+    "roster",
+    object({
+      type: literal("roster"),
+      roster: optional(rosterSchema, () => []),
+      isOpen: optional(boolean(), false),
+    }),
+  ],
   [
     "error",
     pipe(

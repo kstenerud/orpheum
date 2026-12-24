@@ -115,3 +115,6 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   each device that came by one told `hostEnded`, so the web's hosting page falls back to the device's
   own session unchanged. A page with no registered device still gets a new session. `senderDevice` waits
   for commit 5, which first uses it.
+- Commit 4: the together welcome and roster carry `isOpen` (the session's `isParty`), the SDK's
+  snapshot keeps it, and D840's lone pause asks it, so a device's own session opened by Start is
+  Watch Together's again.

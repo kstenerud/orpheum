@@ -65,7 +65,7 @@ func (current *session) nextJoinOrder() int {
 // sendRoster tells every device the roster.
 func (current *session) sendRoster() {
 	current.lastRoster = current.roster()
-	current.broadcast(Outbound{Type: MessageRoster, Roster: current.lastRoster})
+	current.broadcast(Outbound{Type: MessageRoster, Roster: current.lastRoster, IsOpen: current.isParty()})
 }
 
 // sendRosterIfChanged tells every device the roster when it is not the one they were last told: a
