@@ -215,8 +215,10 @@ wg0 latest-handshakes`. Each keeps its own database, libraries and certificate.
 ## When the database is wrong
 
 The core's database is `core/persistent/persistent.db`; its backups are in `core/backups/`, made
-each day and on an admin's request from the System page (D243 §11). `cache.db` is never backed
-up: deleting it costs only work done again (D231 §3).
+as often as `backupEveryHours` says (every hour by default, skipped when nothing has changed) and
+at an admin's Back up now on Updates and backups (D243 §11, D835 §3). They stay on the server's
+disk: copy them somewhere else too, or a failed disk takes them with it. `cache.db` is never
+backed up: deleting it costs only work done again (D231 §3).
 
 - **Slow.** The core logs `a database write was slow` with the write's caller, how long it waited
   and held the writer, and what it waited `behind`; and `a request was slow` with the statements

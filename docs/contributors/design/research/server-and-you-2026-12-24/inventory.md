@@ -45,7 +45,7 @@ built.
 | Updates | UpdateSystem | Cut: a copy of Update | 1, done |
 | The house's network: ports, router, what fell back, the restart, the script's way | `system-network.tsx` | Network, every state | 3, done |
 | Resource use | `system-resource-use.tsx` | Diagnostics (K66) | 6 |
-| Backups: now, with keys, list, folder, copies, copy failed | `system-backups.tsx` | Updates and backups | 4 |
+| Backups: now, with keys, list, folder, copies, copy failed | `system-backups.tsx` | Updates and backups | 4, done |
 | Problem reports: list, shareable, full, other library's names, summary, delete, **apply a sound offset for everyone** | `system-problem-reports.tsx` | Diagnostics, whole | 6 |
 | Reports of wrong filing | `filing-report.tsx` | Libraries (K25) | 5 |
 | Reached from outside: the check, each hop | `system-reachability.tsx` | Connection details, "Check from outside", where a public name is set | 3, done |
@@ -71,7 +71,7 @@ built.
 | Each setting: label, key, control, info with its starting value and details, reset with its confirm, Saved, refusal, unanswered | All kept | 2 (done) |
 | Keys: state, last characters, new value, must be entered again, refused, info, Remove | Settings › Services | 2 (done) |
 | Settings not read by this release: value, why, delete | K57 | 2 (done) |
-| Upload speed, router port, backup frequency, update check | **On the short page until slices 3 and 4 give them their homes** | 2 (done), then 3 (done: the upload speed and router port), 4 |
+| Upload speed, router port, backup frequency, update check | **On the short page until slices 3 and 4 give them their homes**; the interim section is gone | 2 (done), then 3 (done: the upload speed and router port), 4 (done: backup frequency, update check) |
 | Jobs: filters, progress, waiting for, cancel, failures arrived at | Activity (K63) | 6 |
 | Files that failed: New marks, whole error, Copy for the report | Files with problems (K22) | 5 |
 | Needs a match: two kinds, Look again, choosing | K21 | 5 |
