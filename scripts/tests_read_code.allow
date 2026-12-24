@@ -60,6 +60,7 @@ web/apps/web/src/page-heads.test.ts | a page's heading and way up are drawn by P
 web/apps/web/src/player-widgets.test.ts | the player's widgets are one of each, over every source
 web/apps/web/src/poster-duplications.test.ts | a poster's drawing is written once, over the sources and sheets
 web/apps/web/src/status-note-sources.test.ts | a page's state is said by StatusNote alone, over every source
+web/apps/web/src/who-is-here.test.ts | who is here, signed in, a guest by link or no one, is decided in who-is-here.ts alone, over every source (the owner, 2026-12-24)
 web/apps/web/src/ui-gallery.test.tsx | the gallery shows every widget and icon
 web/e2e/shell.spec.ts | the client's sheets as the browser is served them
 
