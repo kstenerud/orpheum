@@ -60,7 +60,8 @@ func (hub *Hub) ownSessionOf(ctx context.Context, owner Person, deviceID int64) 
 	now := hub.clock.Now()
 	opened := &session{
 		id: hub.lastID, hostUserID: owner.UserID, ownDevice: deviceID, links: map[int64]*link{},
-		members: map[int64]*member{}, group: group{state: GroupIdle, rate: 1, at: now}, logger: hub.logger,
+		members: map[int64]*member{}, group: group{state: GroupIdle, rate: 1, at: now},
+		logger:          hub.logger.With("ownSession", true), // D829 §10
 		snapSeeksBeyond: StartingSnapSeeksBeyond, lastActiveAt: now,
 	}
 	hub.lastID++

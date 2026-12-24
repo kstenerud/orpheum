@@ -40,7 +40,8 @@ func startingLifetimes() Lifetimes {
 // "idle" (D346). Idle is neither playing, a playing group with a player attached, nor anything a
 // member does: a command, a join, a leave, a link made or withdrawn, a member removed, or the host
 // opening their session. What a device's page sends by itself (its state, pings, notes, voice
-// signalling) is not something a member does. A cast is not a party and is left to its own end. It
+// signalling) is not something a member does. A cast is not a party and is left to its own end; a
+// device's own session ends here alone, its device gone or not (D829 §4, §5), said as its own. It
 // returns the sessions it ended.
 func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 	now := hub.clock.Now()
@@ -58,13 +59,23 @@ func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 			continue
 		}
 		if idle := now.Sub(each.lastActiveAt); idle >= lifetimes.Idle {
-			each.logger.InfoContext(ctx, "watch together: a session ended, idle", slogx.EventKey, "sessionEndedIdle",
-				sessionIDAttribute, id, "idleForMs", idle.Milliseconds())
+			each.logIdleEnd(ctx, idle)
 			hub.endSession(each, "idle")
 			ended = append(ended, id)
 		}
 	}
 	return ended
+}
+
+// logIdleEnd says the session ended, idle for idle: a device's own as its own (D829 §10).
+func (current *session) logIdleEnd(ctx context.Context, idle time.Duration) {
+	if current.ownDevice != 0 {
+		current.logger.InfoContext(ctx, "own session: ended, idle", slogx.EventKey, "ownSessionEndedIdle",
+			sessionIDAttribute, current.id, "idleForMs", idle.Milliseconds())
+		return
+	}
+	current.logger.InfoContext(ctx, "watch together: a session ended, idle", slogx.EventKey, "sessionEndedIdle",
+		sessionIDAttribute, current.id, "idleForMs", idle.Milliseconds())
 }
 
 // isPlayedNow is whether the group plays to a player: playing, with a device that plays attached.

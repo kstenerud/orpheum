@@ -4,7 +4,10 @@ package together
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 )
 
 // ownOf opens deviceID's own session for person, failing the test on an error.
@@ -114,4 +117,101 @@ func TestOwn_ChangesNoPartTold(t *testing.T) {
 	}
 	ownOf(t, heard.hub, Person{UserID: 2, Name: "partner"}, 7)
 	heard.expect(t, "a device's own session opened, attached to and ended")
+}
+
+// ownStage is a stage whose device 7 plays a film through its own session, its player attached and
+// leading.
+type ownStage struct {
+	sessionStage
+	own    Opened
+	player Attachment
+	box    *inbox
+}
+
+// ownPlaying is an ownStage playing film onFilm, with nothing after film 20 (neighbourOneAlong).
+func ownPlaying(t *testing.T, onFilm int64) ownStage {
+	t.Helper()
+	stage := newStage(t)
+	stage.hub.MovesAlongBy(neighbourOneAlong(stage.owner.UserID))
+	own := ownOf(t, stage.hub, stage.owner, 7)
+	box := &inbox{}
+	player, err := stage.hub.Attach(t.Context(), Inbound{
+		Credential: own.MembershipCredential, Role: RoleVideo,
+		CanSetRate: true,
+	}, &SignedIn{Person: stage.owner, DeviceID: 7}, testTuning, box.send)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.command(t, player, CommandChangeItem, onFilm)
+	stage.ready(t, player, false)
+	if group := box.last(MessageGroup).Group; group.State != GroupPlaying || group.FileID != onFilm {
+		t.Fatalf("the device's own session as its player plays: %+v; want film %d Playing", group, onFilm)
+	}
+	return ownStage{sessionStage: stage, own: own, player: player, box: box}
+}
+
+// A device's own session ends by the idle end alone (D829 §4), as a party does (D346): playing to its
+// player keeps it on, and idle for the idle end it is ended, said as an own session's (D829 §10); the
+// device opens a new one after.
+func TestOwn_EndsByItsIdleEndAloneAndOpensAfresh(t *testing.T) {
+	t.Parallel()
+	stage := ownPlaying(t, 7)
+	lifetimes := Lifetimes{Link: time.Hour, Idle: 6 * time.Hour}
+	stage.clock.Advance(7 * time.Hour)
+	if ended := stage.hub.EndStale(t.Context(), lifetimes); slices.Contains(ended, stage.own.SessionID) {
+		t.Fatalf("the device's own session playing to its player for 7 hours was ended: %v", ended)
+	}
+	stage.command(t, stage.player, CommandPause, 0)
+	stage.clock.Advance(6 * time.Hour)
+	if ended := stage.hub.EndStale(t.Context(), lifetimes); !slices.Contains(ended, stage.own.SessionID) {
+		t.Fatalf("after 6 hours paused, EndStale ended %v; want the device's own session, %d",
+			ended, stage.own.SessionID)
+	}
+	if line := logLineWith(stage.logs.String(), "logEvent=ownSessionEndedIdle"); !strings.Contains(line,
+		"ownSession=true") || !strings.Contains(line, "idleForMs=21600000") {
+		t.Errorf("the own session's idle end logged as %q; want it said as an own session's, idle 6 hours\n%s",
+			line, stage.logs.String())
+	}
+	if again := ownOf(t, stage.hub, stage.owner, 7); again.SessionID == stage.own.SessionID {
+		t.Errorf("the device after its own session's idle end has session %d again; want a new one", again.SessionID)
+	}
+}
+
+// A film played to its end through a device's own session is not stopped by the server: what comes
+// after it is its page's to choose (D829 §6), though nothing plays after it.
+func TestOwn_AFilmPlayedToItsEndIsLeftToItsPage(t *testing.T) {
+	t.Parallel()
+	stage := ownPlaying(t, 20)
+	stage.atTheEnd(t, stage.player)
+	if film := stage.filmOn(stage.own.SessionID); film != 20 {
+		t.Errorf("the device's own session after its film's end has film %d on; want 20 still on", film)
+	}
+	if group := stage.box.last(MessageGroup).Group; group.Event == EventStopped {
+		t.Errorf("the device was told its own session stopped at its film's end: %+v", group)
+	}
+}
+
+// A device's own session whose device goes mid-film is held paused where it stood (D829 §5), to play
+// on as the device comes back, and is not ended.
+func TestOwn_ItsDeviceGoneMidFilmHoldsItPaused(t *testing.T) {
+	t.Parallel()
+	stage := ownPlaying(t, 7)
+	stage.clock.Advance(4 * time.Second)
+	heldMs := stage.groupPositionMs(stage.own.SessionID)
+	stage.hub.Detach(t.Context(), stage.player, GoneClosed)
+	_, _, isMember := stage.hub.MemberOf(stage.own.MembershipCredential)
+	if !isMember || stage.filmOn(stage.own.SessionID) != 7 {
+		t.Fatalf("after the device went its credential names a member: %v, film %d on; want its own session kept, "+
+			"film 7 on", isMember, stage.filmOn(stage.own.SessionID))
+	}
+	stage.hub.mutex.Lock()
+	held := stage.hub.sessions[stage.own.SessionID].group
+	stage.hub.mutex.Unlock()
+	if held.state != GroupPaused || !held.isHeldPlaying {
+		t.Errorf("the device's own session after its device went: %+v; want it held Paused, to play on", held)
+	}
+	stage.clock.Advance(time.Minute)
+	if now := stage.groupPositionMs(stage.own.SessionID); now != heldMs {
+		t.Errorf("a minute after its device went the own session is at %d ms; want it held at %d ms", now, heldMs)
+	}
 }
