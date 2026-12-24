@@ -258,7 +258,7 @@ func TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold(t *testing
 func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *testing.T) {
 	t.Parallel()
 	stage := newWiredStage(t)
-	hosted, err := stage.hub.Open(t.Context(), together.Person{UserID: 2, Name: "host"})
+	hosted, err := stage.hub.Open(t.Context(), together.Person{UserID: 2, Name: "host"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

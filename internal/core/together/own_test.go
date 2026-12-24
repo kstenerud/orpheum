@@ -94,7 +94,7 @@ func TestOwn_IsNoPlaceOfThePerson(t *testing.T) {
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("a link to the device's own session = %v; want ErrNoSession", err)
 	}
-	if _, err = stage.hub.Open(t.Context(), stage.owner); err != nil {
+	if _, err = stage.hub.Open(t.Context(), stage.owner, 0); err != nil {
 		t.Fatal(err)
 	}
 	if again := ownOf(t, stage.hub, stage.owner, 7); again.SessionID != own.SessionID {

@@ -13,9 +13,10 @@ import (
 
 // Every signed-in device with a registered id runs a play session of its own, which it plays alone
 // through (D771 §1, D829 §1–2): found again by that id (D771 §8), so a page loaded again or a
-// connection made again has it back, and no party: no place, part or membership of its person's, and
-// no host's management, finds it (isParty). Two tabs of one browser are one device and share it
-// (D829 §3). It ends by the idle end alone (D829 §4).
+// connection made again has it back, and no party until Start opens it to others (own_open.go, D841
+// §1): no place, part or membership of its person's, and no host's management, finds it (isParty).
+// Two tabs of one browser are one device and share it (D829 §3). It ends by the idle end alone (D829
+// §4).
 
 // ErrNoOwnDevice is OpenOwn asked for a device with no registered id: only a signed-in device has a
 // session of its own (D829 §2).

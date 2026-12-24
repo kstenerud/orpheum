@@ -50,7 +50,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	heard := newPartsHeard()
 	hub := heard.hub
 	owner, partner := Person{UserID: 1, Name: "owner"}, Person{UserID: 2, Name: "partner"}
-	opened, err := hub.Open(t.Context(), owner)
+	opened, err := hub.Open(t.Context(), owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 	heard := newPartsHeard()
 	hub := heard.hub
 	owner, partner := Person{UserID: 1, Name: "owner"}, Person{UserID: 2, Name: "partner"}
-	first, err := hub.Open(t.Context(), owner)
+	first, err := hub.Open(t.Context(), owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		}
 	}
 	heard.expect(t, "the start and the joins", owner.UserID, partner.UserID)
-	second, err := hub.Open(t.Context(), owner)
+	second, err := hub.Open(t.Context(), owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

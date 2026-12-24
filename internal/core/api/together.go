@@ -314,7 +314,8 @@ func (server *Server) openTogether(ctx context.Context, input *AuthorizationHead
 	if err != nil {
 		return nil, err
 	}
-	opened, err := dependencies.Together.Open(ctx, together.Person{UserID: principal.UserID, Name: principal.Name})
+	opened, err := dependencies.Together.Open(ctx,
+		together.Person{UserID: principal.UserID, Name: principal.Name}, principal.DeviceID)
 	if err != nil {
 		return nil, server.togetherError(ctx, "start a session", err)
 	}

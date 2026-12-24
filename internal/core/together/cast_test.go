@@ -34,7 +34,7 @@ func TestCast_AloneIsASessionOfOneAndAPartyTakesItIn(t *testing.T) {
 		t.Errorf("the person's sessions are %+v; want none, the cast found by no one", mine)
 	}
 	stage.isFoundAsNoSession(t, cast.CastID)
-	party, err := stage.hub.Open(t.Context(), alone)
+	party, err := stage.hub.Open(t.Context(), alone, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,12 +256,12 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 	if err = stage.hub.EndCast(t.Context(), cast.CastID, stage.owner.UserID, CastStopped); err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.Open(t.Context(), stage.owner)
+	again, err := stage.hub.Open(t.Context(), stage.owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	friend := Person{UserID: 2, Name: "friend"}
-	friends, err := stage.hub.Open(t.Context(), friend)
+	friends, err := stage.hub.Open(t.Context(), friend, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 	if err = stage.hub.End(t.Context(), friends.SessionID, friend.UserID); err != nil {
 		t.Fatal(err)
 	}
-	idle, err := stage.hub.Open(t.Context(), stage.owner)
+	idle, err := stage.hub.Open(t.Context(), stage.owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -642,7 +642,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	if sessionID, _ := stage.hub.CastPart(cast.CastID, friend.UserID); sessionID != stage.opened.SessionID {
 		t.Fatalf("the friend's cast is a part in session %d; want %d", sessionID, stage.opened.SessionID)
 	}
-	if _, err = stage.hub.Open(t.Context(), friend); err != nil {
+	if _, err = stage.hub.Open(t.Context(), friend, 0); err != nil {
 		t.Fatal(err)
 	}
 	if want := []EndedCast{{CastID: cast.CastID, UserID: friend.UserID}}; !reflect.DeepEqual(moved, want) {

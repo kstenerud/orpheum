@@ -76,7 +76,7 @@ func TestCast_ACastMovingIntoItsCastersPartPlaysOnFromWhereItStood(t *testing.T)
 	stage.ready(t, castee, false)
 	stage.clock.Advance(30 * time.Second)
 	stoodMs := stage.groupPositionMs(castee.SessionID)
-	if _, err = stage.hub.Open(t.Context(), alone); err != nil {
+	if _, err = stage.hub.Open(t.Context(), alone, 0); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.CastCredential(cast.CastID, alone.UserID); err != nil {
@@ -167,7 +167,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 	if err = stage.hub.CastPuts(t.Context(), cast.CastID, alone.UserID, film, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	party, err := stage.hub.Open(t.Context(), alone)
+	party, err := stage.hub.Open(t.Context(), alone, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestCast_ADeviceGoneSinceItsCastLeftTheSessionIsSentNothingAtTheCastsEnd(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	party, err := stage.hub.Open(t.Context(), alone)
+	party, err := stage.hub.Open(t.Context(), alone, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -32,12 +32,16 @@ type credential struct {
 	// castID is, for a credential of a cast in the hub (casting), the cast's id, whose end takes it
 	// back; 0 for any other. Kept apart from the member's own: castCredentialsKept of each cast.
 	castID int64
+	// opened is whether it is one a device's own session opened to others gave (Start's, Host here's;
+	// own_open.go), which closing it takes back; the device's own stay (D841 §1).
+	opened bool
 }
 
 // madeCredential is a new credential and its locator, before the member keeps their hashes; the
-// host's has no locator.
+// host's has no locator. Its opened is credential.opened.
 type madeCredential struct {
 	credential, locator string
+	opened              bool
 }
 
 // newCredential makes a membership credential and its device's locator.
@@ -64,7 +68,9 @@ func (each *member) addCredential(made madeCredential) {
 // castOf casting, castID the hub's cast it is the castee's of (0 for an AirPlay grant's hold, no
 // castee's); zero and 0 for a device's own.
 func (each *member) addCastCredential(made madeCredential, castOf [sha256.Size]byte, castID int64) bool {
-	kept := credential{hash: sha256.Sum256([]byte(made.credential)), castOf: castOf, castID: castID}
+	kept := credential{
+		hash: sha256.Sum256([]byte(made.credential)), castOf: castOf, castID: castID, opened: made.opened,
+	}
 	if made.locator != "" {
 		kept.locatorHash = discoverylink.LocatorHash(made.locator)
 	}
@@ -243,7 +249,8 @@ func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID int64, toDev
 	}
 	for _, host := range hosted.members {
 		if host.isHost {
-			ended := hub.partHere(hosted, host, madeCredential{credential: made.credential}, toDevice) // no locator
+			// no locator; one into an own session opened is taken back as it closes (own_close.go)
+			ended := hub.partHere(hosted, host, madeCredential{credential: made.credential, opened: true}, toDevice)
 			return made.credential, ended, nil
 		}
 	}

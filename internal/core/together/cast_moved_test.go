@@ -16,7 +16,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 	t.Parallel()
 	moves := map[string]func(stage sessionStage, castID int64){
 		"a party started": func(stage sessionStage, castID int64) {
-			if _, err := stage.hub.Open(t.Context(), alone); err != nil {
+			if _, err := stage.hub.Open(t.Context(), alone, 0); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := stage.hub.CastCredential(castID, alone.UserID); err != nil {

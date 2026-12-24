@@ -395,9 +395,17 @@
 //     TestOwn_AFilmPlayedToItsEndIsLeftToItsPage, TestOwn_ItsDeviceGoneMidFilmHoldsItPaused and, through
 //     the API, TestLiveSocket_OpensTheDevicesOwnSessionAndSaysItsCredential and
 //     TestLiveSocket_AgainFindsTheSameOwnSession in internal/core/api.
+//   - Watch Together is a device's own session opened to others (own_open.go, D841 §1): Start on a
+//     device opens its own, what it plays playing on, closing any other of the person's open (D842
+//     §1), and End closes it, never ending it: its guests, links and Start's credentials go, and the
+//     device's own players play on in it alone. Enforced by
+//     TestOwnOpen_StartOpensTheDevicesOwnSessionAndItPlaysOn,
+//     TestOwnOpen_StartOnAnotherDeviceClosesTheFirstsAndItPlaysOn and
+//     TestOwnClose_EndClosesItAndItsDevicePlaysOn.
 //
 // # Read before changing
 //
+//   - D841, D842: casts in the device's own session, and Watch Together as opening it.
 //   - D829: each registered device's own hidden session, which a film played alone plays through
 //     (D771 §1): who has one, its tabs, and its only end.
 //   - D62: Watch Together is first-class; the client surface is six methods.

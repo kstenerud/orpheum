@@ -75,7 +75,7 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 // the joining.
 func twoLinksOneUsed(t *testing.T, sessions *together.Hub) (unused, used together.LinkMade, joined together.Joined) {
 	t.Helper()
-	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"})
+	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestFurtherOfferKeysOf_AWatchTogetherGuestsGrantIsProvenUnderTheirDevicesLo
 	fakeClock := clocktest.NewFake(time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC))
 	accounts := auth.NewService(database, fakeClock, rand.Reader, settingstest.Seeded(t, database))
 	sessions := together.NewHub(fakeClock, rand.Reader, nil, slog.New(slog.DiscardHandler))
-	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"})
+	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

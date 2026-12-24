@@ -110,4 +110,8 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
 
 ## 8. Where it stands
 
-Nothing built yet (2026-12-24).
+- Commits 1–3, as one: Start opens the device's own session and End closes it, server side (`own_open.go`,
+  `own_close.go`). A credential Start or Host here gives is marked `opened`, and closing takes those back,
+  each device that came by one told `hostEnded`, so the web's hosting page falls back to the device's
+  own session unchanged. A page with no registered device still gets a new session. `senderDevice` waits
+  for commit 5, which first uses it.

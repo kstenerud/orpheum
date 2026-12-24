@@ -175,7 +175,10 @@ type session struct {
 	isCast bool
 	// ownDevice is the registered device whose own session this is (own.go, D771 §1), 0 for none.
 	ownDevice int64
-	group     group
+	// isOpen is whether a device's own session is opened to others, Watch Together's (own_open.go,
+	// D841 §1): a party while it is.
+	isOpen bool
+	group  group
 	// leaderID is the device that leads the session, the screen that is the film (D371 §1): the
 	// host's device that plays, the newest attached or the one that put the film on, else the player
 	// present longest (D372 §1; leader.go); 0 while none.
@@ -216,9 +219,10 @@ type session struct {
 
 // isParty is whether the session is one people take part in, Watch Together's: its places, parts,
 // memberships and host's management are found. A cast's session of one is none, reached only through
-// the cast's own calls (cast.go), and neither is a device's own, reached by its device (own.go).
+// the cast's own calls (cast.go), and neither is a device's own, reached by its device (own.go),
+// until it is opened to others (own_open.go).
 func (current *session) isParty() bool {
-	return !current.isCast && current.ownDevice == 0
+	return !current.isCast && (current.ownDevice == 0 || current.isOpen)
 }
 
 // group is the group's state: Position is where it was at At, moving at Rate while it plays.
@@ -385,11 +389,14 @@ type Opened struct {
 	MembershipCredential string
 }
 
-// Open starts a session hosted by host, nothing playing. A person is in one session at most (D372
-// §8): starting one ends the one they host, its devices told the host ended it, and takes them out
-// of one they joined, its devices told they left (the owner: starting a new session "signals an
-// intent to end the old one"). A page reloaded has its session back by Mine.
-func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
+// Open starts a session hosted by host from their device deviceID: that device's own session opened
+// to others, what it plays playing on (own_open.go, D841 §1); for a page with no registered device,
+// 0, a session of its own, nothing playing. A person is in one session at most (D372 §8, D842 §1):
+// starting one closes their own session open on another device, which plays on alone, ends a session
+// they host, its devices told the host ended it, and takes them out of one they joined, its devices
+// told they left (the owner: starting a new session "signals an intent to end the old one"). A page
+// reloaded has its session back by Mine.
+func (hub *Hub) Open(ctx context.Context, host Person, deviceID int64) (Opened, error) {
 	credential, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
 		return Opened{}, fmt.Errorf("make a membership credential: %w", err)
@@ -397,7 +404,10 @@ func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
 	for _, held := range hub.placesOf(&host, "", 0) {
-		hub.leavePlace(held)
+		hub.leavePlace(ctx, held)
+	}
+	if deviceID != 0 {
+		return hub.openOwn(ctx, host, deviceID, credential), nil
 	}
 	hub.lastID++
 	opened := &session{
@@ -520,8 +530,18 @@ func (hub *Hub) End(ctx context.Context, sessionID, hostUserID int64) error {
 	if err != nil {
 		return err
 	}
-	hub.endSession(hosted, "hostEnded")
+	hub.hostEnds(ctx, hosted)
 	return nil
+}
+
+// hostEnds is the host's end of the session: an own session opened to others closes (own_close.go),
+// any other ends. The caller holds the mutex.
+func (hub *Hub) hostEnds(ctx context.Context, hosted *session) {
+	if hosted.ownDevice != 0 {
+		hub.closeOwn(ctx, hosted)
+		return
+	}
+	hub.endSession(hosted, "hostEnded")
 }
 
 // OnCastMoved has moved called with each cast that moved to a session of one as its caster's part

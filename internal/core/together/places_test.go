@@ -15,7 +15,7 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 	stage := newStage(t)
 	_, guestBox := stage.attach(t, stage.join(t).MembershipCredential, RoleVideo)
 	friend := Person{UserID: 2, Name: "friend"}
-	friends, err := stage.hub.Open(t.Context(), friend)
+	friends, err := stage.hub.Open(t.Context(), friend, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 			"want hostEnded", told)
 	}
 	_, joinedBox := stage.attach(t, joined.MembershipCredential, RoleVideo)
-	again, err := stage.hub.Open(t.Context(), stage.owner)
+	again, err := stage.hub.Open(t.Context(), stage.owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 	t.Parallel()
 	stage := newStage(t)
 	friend := Person{UserID: 2, Name: "friend"}
-	friends, err := stage.hub.Open(t.Context(), friend)
+	friends, err := stage.hub.Open(t.Context(), friend, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

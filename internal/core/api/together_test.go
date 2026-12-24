@@ -354,11 +354,11 @@ func TestTogether_OnlyAHostOpensMakesLinksAndEnds(t *testing.T) {
 	admin := harness.createAdminAndSignIn(t)
 	first := harness.openTogether(t, admin)
 	opened := harness.openTogether(t, admin)
-	if opened.Body.SessionID == first.Body.SessionID {
-		t.Errorf("opening again = %+v; want a new session, the one the host had ended (D372 §8)", opened.Body)
+	if opened.Body.SessionID != first.Body.SessionID ||
+		opened.Body.MembershipCredential == first.Body.MembershipCredential {
+		t.Errorf("opening again = %+v; want the device's own session opened afresh, a new credential (D841 §1)",
+			opened.Body)
 	}
-	wantError(t, harness.do(t, http.MethodGet, fmt.Sprintf("/together/%d", first.Body.SessionID), admin, nil),
-		http.StatusNotFound, api.CodeNotFound)
 	made := harness.do(t, http.MethodPost, "/roles", admin, map[string]any{
 		"name": "watchers", "capabilities": []string{}, "libraries": []map[string]any{},
 	})
@@ -405,6 +405,8 @@ func TestTogether_OnlyAHostOpensMakesLinksAndEnds(t *testing.T) {
 	if ended := harness.do(t, http.MethodDelete, path, admin, nil); ended.status != http.StatusNoContent {
 		t.Errorf("DELETE %s = %d %s", path, ended.status, ended.body)
 	}
+	// Closed, the device's own session is no Watch Together session to manage (D841 §1).
+	wantError(t, harness.do(t, http.MethodGet, path, admin, nil), http.StatusNotFound, api.CodeNotFound)
 }
 
 // Every change to who is in a session is logged, with its ids: a member who vanished from a host's

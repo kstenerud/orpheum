@@ -172,7 +172,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 			return Joined{}, refusalFor(others[0])
 		}
 		for _, other := range others {
-			hub.leavePlace(other)
+			hub.leavePlace(ctx, other)
 		}
 	}
 	joined.touch(now)

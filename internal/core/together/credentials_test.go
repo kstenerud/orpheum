@@ -39,7 +39,7 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 	if err = stage.hub.Eject(t.Context(), stage.opened.SessionID, stage.owner.UserID, ejected.MemberID); err != nil {
 		t.Fatal(err)
 	}
-	other, err := stage.hub.Open(t.Context(), Person{UserID: 2, Name: "neighbour"})
+	other, err := stage.hub.Open(t.Context(), Person{UserID: 2, Name: "neighbour"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	guest := stage.join(t)
-	other, err := stage.hub.Open(t.Context(), Person{UserID: 2, Name: "neighbour"})
+	other, err := stage.hub.Open(t.Context(), Person{UserID: 2, Name: "neighbour"}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

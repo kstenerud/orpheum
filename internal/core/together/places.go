@@ -4,6 +4,7 @@ package together
 
 import (
 	"cmp"
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"slices"
@@ -139,13 +140,15 @@ func refusalFor(other place) *InAnotherSessionError {
 }
 
 // leavePlace takes its person out of a session for another: one they host ends, each device told
-// the host ended it; from one they joined, they leave, each of their devices told so.
-func (hub *Hub) leavePlace(held place) {
+// the host ended it, or as their device's own closes (hostEnds); from one they joined, they leave,
+// each of their devices told so.
+func (hub *Hub) leavePlace(ctx context.Context, held place) {
 	now := hub.clock.Now()
-	hub.logger.Info("watch together: a person left a session for another", slogx.EventKey, "togetherPersonSwitched",
-		sessionIDAttribute, held.in.id, "memberId", held.as.id, "wasHost", held.as.isHost)
+	hub.logger.InfoContext(ctx, "watch together: a person left a session for another",
+		slogx.EventKey, "togetherPersonSwitched", sessionIDAttribute, held.in.id, "memberId", held.as.id,
+		"wasHost", held.as.isHost)
 	if held.as.isHost {
-		hub.endSession(held.in, "hostEnded")
+		hub.hostEnds(ctx, held.in)
 		return
 	}
 	hub.castsLeave(held.in, held.as, "left")

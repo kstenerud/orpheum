@@ -109,7 +109,7 @@ func newStage(t *testing.T) sessionStage {
 		}
 	})
 	owner := Person{UserID: 1, Name: "owner"}
-	opened, err := hub.Open(t.Context(), owner)
+	opened, err := hub.Open(t.Context(), owner, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
