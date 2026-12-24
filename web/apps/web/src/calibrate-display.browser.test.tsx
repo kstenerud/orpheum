@@ -39,10 +39,11 @@ const shortNames: ReadonlyMap<string, string> = new Map([
   ["Move the right edge right", "right-right"],
   ["Move the bottom edge up", "bottom-up"],
   ["Move the bottom edge down", "bottom-down"],
-  ["Full screen", "full-screen"],
   ["Accept", "accept"],
   ["Default", "default"],
   ["Cancel", "cancel"],
+  ["Full screen", "full-screen"],
+  ["Back", "back"],
 ]);
 
 /**
@@ -65,15 +66,15 @@ const inFullScreen = [
   "cancel: top-down bottom-up default right-left",
 ];
 
-/** Out of full screen: Full screen stands at the middle's centre over the three, as the top meets it. */
-const outOfFullScreen = [
-  ...inFullScreen.map((line) =>
-    line === "top-down: top-up default left-right right-left"
-      ? "top-down: top-up full-screen left-right right-left"
-      : line,
-  ),
-  "full-screen: top-down bottom-up left-right right-left",
-];
+/** Out of full screen the page holds Full screen and Back alone, side by side (the owner, 2026-12-24). */
+const outOfFullScreen = ["full-screen: - - - back", "back: - - full-screen -"];
+
+/** Makes the page full screen as the browser reports it. */
+function inFullScreenNow(): void {
+  vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(
+    () => document.documentElement,
+  );
+}
 
 /** The page's buttons, each with where each arrow from it goes, as inFullScreen writes them. */
 async function arrowsFromEach(buttons: readonly HTMLElement[]): Promise<string[]> {
@@ -127,6 +128,7 @@ function spaceBetween(pair: Element): number {
 
 describe("Calibrate display on a television's page", () => {
   it("keeps each edge's two buttons two focus rings apart, so one ring never covers the other", async () => {
+    inFullScreenNow();
     await drawn();
     if (mounted === undefined) {
       throw new Error("the page is not drawn");
@@ -141,14 +143,12 @@ describe("Calibrate display on a television's page", () => {
   });
 
   it("sends each arrow from each button where the owner said, in full screen", async () => {
-    vi.spyOn(Document.prototype, "fullscreenElement", "get").mockImplementation(
-      () => document.documentElement,
-    );
+    inFullScreenNow();
     const lines = await arrowsFromEach(await drawn());
     expect([...lines].sort()).toEqual([...inFullScreen].sort());
   });
 
-  it("sends each arrow from each button where the owner said, out of full screen", async () => {
+  it("out of full screen, moves between Full screen and Back alone", async () => {
     const lines = await arrowsFromEach(await drawn());
     expect([...lines].sort()).toEqual([...outOfFullScreen].sort());
   });

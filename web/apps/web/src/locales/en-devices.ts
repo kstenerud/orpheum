@@ -43,11 +43,12 @@ export const enDevices = {
       accept: "Accept",
       default: "Default",
       cancel: "Cancel",
+      back: "Back",
       needsWholeScreen:
         "This page needs the whole screen, so that no bar of the browser hides an edge.",
       fullScreen: "Full screen",
       fullScreenRefused:
-        "The browser kept its bar. Use its own full-screen setting, or adjust the edges in the window as it is.",
+        "The browser kept its bar. Use its own full-screen setting, then calibrate.",
       topUp: "Move the top edge up",
       topDown: "Move the top edge down",
       bottomUp: "Move the bottom edge up",

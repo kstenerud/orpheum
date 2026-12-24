@@ -153,8 +153,8 @@
   gap: var(--space-3);
 }
 
-/* Accept, the main choice, in the accent colour as a form's submit is (base.css). */
-.calibrate-display__accept {
+/* The main choice, Accept or Full screen, in the accent colour as a form's submit is (base.css). */
+.calibrate-display__main-choice {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);

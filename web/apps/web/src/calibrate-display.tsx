@@ -26,7 +26,6 @@ import { focusWaysMark } from "./focus-ways.ts";
 import { useIsBrowserFullScreen } from "./full-screen.ts";
 import { EdgeStepIcon } from "./icons.tsx";
 import { useBackTarget, useFullScreenLeftAsBack } from "./input-told.ts";
-import { Stack } from "./layout.tsx";
 import type { Route } from "./router.ts";
 import { useServices } from "./services.ts";
 
@@ -77,10 +76,10 @@ const stepsOf: Readonly<
 };
 
 /** A button's name in the page's map of arrows (waysOf). */
-type ButtonName = StepName | "full-screen" | "accept" | "default" | "cancel";
+type ButtonName = StepName | "accept" | "default" | "cancel";
 
-/** The middle's centre, as an arrow from the top or the bottom meets it: Full screen where drawn. */
-const fromTheTop: readonly ButtonName[] = ["full-screen", "default"];
+/** The middle's centre, as an arrow from the top or the bottom meets it. */
+const fromTheTop: readonly ButtonName[] = ["default"];
 
 /** The top's and the bottom's buttons nearest the middle, where Up and Down from the middle go. */
 const upToTheTop: readonly ButtonName[] = ["top-down"];
@@ -112,7 +111,6 @@ const waysOf: Readonly<Record<ButtonName, Readonly<Record<Way, readonly ButtonNa
   "left-right": { ...upAndDown, left: ["left-left"], right: ["accept"] },
   "right-left": { ...upAndDown, left: ["cancel"], right: ["right-right"] },
   "right-right": { ...upAndDown, left: ["right-left"], right: [] },
-  "full-screen": { ...upAndDown, ...leftAndRight },
   accept: { ...upAndDown, left: ["left-right"], right: ["default"] },
   default: { ...upAndDown, left: ["accept"], right: ["cancel"] },
   cancel: { ...upAndDown, left: ["default"], right: ["right-left"] },
@@ -183,24 +181,27 @@ function EdgeButtons(props: {
 }
 
 /**
- * What the page says where it is not full screen: that it needs the whole screen, and a button that
- * asks the browser for it, or that the browser refused (the owner, 2026-12-23, answer 2).
+ * The page where it is not full screen, in place of its controls (the owner, 2026-12-24): that it
+ * needs the whole screen, or that the browser refused it, a button that asks the browser for it, and
+ * Back (the owner, 2026-12-23, answer 2).
  */
-function WholeScreenAsk(): JSX.Element {
+function WholeScreenAsk(props: { readonly back: () => void }): JSX.Element {
   const { t } = useTranslation();
   const [isRefused, setIsRefused] = useState(false);
   return (
-    <div className="calibrate-display__whole-screen">
-      <Stack space="3" align="center">
-        <p>
-          {t(
-            isRefused
-              ? "thisDevice.calibrateDisplay.fullScreenRefused"
-              : "thisDevice.calibrateDisplay.needsWholeScreen",
-          )}
-        </p>
+    <div className="calibrate-display__middle">
+      <h1>{t("thisDevice.calibrateDisplay.heading")}</h1>
+      <p>
+        {t(
+          isRefused
+            ? "thisDevice.calibrateDisplay.fullScreenRefused"
+            : "thisDevice.calibrateDisplay.needsWholeScreen",
+        )}
+      </p>
+      <div className="calibrate-display__choices">
         <ButtonByRole
-          {...waysMark("full-screen")}
+          {...arrivalMark}
+          className="calibrate-display__main-choice"
           onClick={() => {
             void askThisPageFullScreen().then((isFull) => {
               setIsRefused(!isFull);
@@ -209,7 +210,8 @@ function WholeScreenAsk(): JSX.Element {
         >
           {t("thisDevice.calibrateDisplay.fullScreen")}
         </ButtonByRole>
-      </Stack>
+        <ButtonByRole onClick={props.back}>{t("thisDevice.calibrateDisplay.back")}</ButtonByRole>
+      </div>
     </div>
   );
 }
@@ -221,17 +223,15 @@ function Middle(props: {
   readonly cancel: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const isFullScreen = useIsBrowserFullScreen();
   return (
     <div className="calibrate-display__middle">
       <h1>{t("thisDevice.calibrateDisplay.heading")}</h1>
       <p>{t("thisDevice.calibrateDisplay.howTo")}</p>
-      {isFullScreen ? null : <WholeScreenAsk />}
       <div className="calibrate-display__choices">
         <ButtonByRole
           {...arrivalMark}
           {...waysMark("accept")}
-          className="calibrate-display__accept"
+          className="calibrate-display__main-choice"
           onClick={props.accept}
         >
           {t("thisDevice.calibrateDisplay.accept")}
@@ -256,7 +256,8 @@ function Middle(props: {
  * four and goes back to This device; Default puts the trial back to C2's; Cancel, Back, and the
  * browser leaving full screen unasked go back with nothing kept (C11; the owner, 2026-12-23, answer
  * 1). Focus starts on Accept (C12), and each arrow goes where waysOf says, every press held by the
- * page so Silk's own spatial navigation moves nothing (holdsArrowsAttribute). Out of full screen it says so and offers the button that asks.
+ * page so Silk's own spatial navigation moves nothing (holdsArrowsAttribute). Out of full screen it
+ * draws none of that: only that it needs the whole screen, Full screen and Back (WholeScreenAsk).
  * The page leaves full screen as it closes, as any screen but a film's does (app.tsx).
  */
 export function CalibrateDisplay(): JSX.Element {
@@ -268,6 +269,7 @@ export function CalibrateDisplay(): JSX.Element {
   const close = (): void => {
     navigation.up(thisDevice, (route) => route.screen === "this-device");
   };
+  const isFullScreen = useIsBrowserFullScreen();
   const tips = marginTipsPx(trial, size);
   const insideStyle: CSSProperties = {
     top: `${String(tips.top)}px`,
@@ -275,6 +277,13 @@ export function CalibrateDisplay(): JSX.Element {
     bottom: `${String(tips.bottom)}px`,
     left: `${String(tips.left)}px`,
   };
+  if (!isFullScreen) {
+    return (
+      <div className="calibrate-display">
+        <WholeScreenAsk back={close} />
+      </div>
+    );
+  }
   return (
     <div className="calibrate-display" {...{ [holdsArrowsAttribute]: "" }}>
       <div className="calibrate-display__inside" style={insideStyle}>

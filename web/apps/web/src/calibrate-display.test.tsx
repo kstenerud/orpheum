@@ -78,8 +78,8 @@ describe("Calibrate display (D814)", () => {
     expect(insideOf(container)).toEqual(["20px", "20px", "20px", "20px"]);
     expect(container.querySelectorAll(".calibrate-display__step")).toHaveLength(8);
     expect(container.querySelectorAll(".calibrate-display__arrow")).toHaveLength(4);
-    expect(container.querySelector(".calibrate-display__accept")?.textContent).toBe("Accept");
-    expect(container.querySelector(".calibrate-display__whole-screen")).toBeNull();
+    expect(container.querySelector(".calibrate-display__main-choice")?.textContent).toBe("Accept");
+    expect(container.textContent).not.toMatch(/whole screen/u);
   });
 
   it("moves an edge a step at a press, and keeps the four at Accept, back on This device", async () => {
@@ -137,18 +137,25 @@ describe("Calibrate display (D814)", () => {
     expect(localStorage.getItem(marginsKey)).toBeNull();
   });
 
-  it("says out of full screen that it needs the whole screen, and the button asks for it (the owner, 2026-12-23)", async () => {
+  it("out of full screen draws no controls, only that it needs the whole screen, Full screen and Back (the owner, 2026-12-24)", async () => {
     const asked = vi.fn(() => Promise.reject(new TypeError("refused")));
     Object.defineProperty(document.documentElement, "requestFullscreen", {
       configurable: true,
       value: asked,
     });
-    const container = await drawn(fromThisDevice(), false);
-    const ask = container.querySelector(".calibrate-display__whole-screen");
-    expect(ask?.querySelector("p")?.textContent).toMatch(/whole screen/u);
+    const services = fromThisDevice();
+    const container = await drawn(services, false);
+    expect(container.querySelector("p")?.textContent).toMatch(/whole screen/u);
+    expect(container.querySelectorAll(".calibrate-display__step")).toHaveLength(0);
+    expect(container.querySelector(".calibrate-display__inside")).toBeNull();
+    expect(button(container, "Accept")).toBeUndefined();
     await click(button(container, "Full screen"));
     expect(asked).toHaveBeenCalled();
-    await settleUntil(() => ask?.querySelector("p")?.textContent.includes("kept its bar") === true);
+    await settleUntil(
+      () => container.querySelector("p")?.textContent.includes("kept its bar") === true,
+    );
     Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+    await click(button(container, "Back"));
+    expect(services.navigation.route()).toEqual({ screen: "this-device" });
   });
 });

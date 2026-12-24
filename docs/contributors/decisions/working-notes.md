@@ -43082,8 +43082,15 @@ is by measuring before fullscreen and after, that would be better."*
    right side"*, and *"Pressing up or down from anything in the middle goes to the top pair or
    bottom pair of buttons."* The engine's nearest in line (D775 §1) gave no path a person could
    follow round the middle, so the page names each arrow's way from each button (focus-ways.ts). The
-   middle's centre from the top is Full screen where it is drawn, else Default; from the bottom,
-   Default. Up and Down from the middle and from the side pairs go to the top's down and the bottom's
-   up. The lead's readings, for the owner to overrule: Left and Right from the top's and the bottom's
-   buttons go to the side pairs' inner buttons; Full screen is reached from the top alone. The page
-   stands in no frame, so You's list does not take Left under it.
+   middle's centre from the top and from the bottom is Default. Up and Down from the middle and
+   from the side pairs go to the top's down and the bottom's up. The lead's reading, for the owner to
+   overrule: Left and Right from the top's and the bottom's buttons go to the side pairs' inner
+   buttons. The page stands in no frame, so You's list does not take Left under it.
+8. **Out of full screen, no controls** (the owner, 2026-12-24, amending the owner's answer 2 of
+   2026-12-23): *"when the calibrate screen isn't fullscreen, we show the message that it needs to be
+   full screen, then have a button to go full screen and a button to go back, none of the actual
+   controls. Once it is fullscreen, we show the proper calibrate page."* The page out of full screen
+   is its heading, the note (or, once the browser refuses, that it kept its bar), Full screen and
+   Back; in full screen, the edges' buttons, the heading, what to do and the three choices, and no
+   note. It began as *"The lower line of the calibration explanation doesn't need to be there"*: the
+   note had stood under what to do, beside the controls.
