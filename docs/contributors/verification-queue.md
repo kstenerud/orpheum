@@ -6621,7 +6621,11 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. Out of full screen, with the browser's bar showing: report whether the top of the page stands
      just under the bar, not a bar's height further down (the bar is measured, D814 §6).
   7. Restart the television: report whether the margins are still there.
-  (`web/apps/web/src/calibrate-display.tsx`, `web/apps/web/src/display-calibration.ts`)
+  8. On the TCL alone, casting a film to it from the phone (D819): press Mute on the phone's pad,
+     then Volume down. Report whether the sound comes back a step quieter, Mute no longer drawn
+     pressed, and whether Volume down and up go on working at each press, nothing sticking.
+  (`web/apps/web/src/calibrate-display.tsx`, `web/apps/web/src/display-calibration.ts`;
+  step 8: `web/apps/web/src/receiver-film-sound.ts`, `web/apps/web/src/volume-step.ts`)
 - [ ] **VQ544** — A computer's player fills the space above the bar, the picture and its controls
   together, with no frame and no band between it and the bar (D774 §9). The browser test lays out a
   film that never loads; only a real film in real browsers says how it looks. The owner, on staging,

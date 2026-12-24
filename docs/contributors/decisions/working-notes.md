@@ -43191,4 +43191,7 @@ your recommendations"*, the fix and (a).
    film's volume is stepped (`stepSound`).
 3. **The TCL is walked for it** as VQ543's step 8.
 
-**Status:** not built.
+**Status:** built (2026-12-24). **Proven by:** castee-target.test.tsx, "shows a sound choice the
+castee never answers until unansweredChoiceMs, then the castee's own say again, stepped from
+(D819)" (§1); play-castee-controls.test.tsx, "turns a muted castee's sound on a step quieter at the
+pad's Volume down (D819)" (§2).

@@ -11,6 +11,14 @@ import type { CarriesSoundChoices } from "@orpheum/sdk/together-connection-abili
 import { useEffect, useRef, useState } from "react";
 import type { PlayerSound } from "./playback-target.ts";
 
+/**
+ * How long a choice made here is shown with no word from the receiver: then the remote shows, and
+ * steps from, what the receiver last said, so a choice it never carries out is not held for ever
+ * (D819 §1; the TCL's, muted, stuck at Volume down). Long enough for a receiver on a slow network to
+ * answer a press. A justified constant.
+ */
+export const unansweredChoiceMs = 3000;
+
 /** A channel as chosen on the remote (next), and as the receiver said it when it was (said). */
 interface ChosenChannel {
   readonly said: SoundChannel;
@@ -28,7 +36,7 @@ export function useReceiverFilmSound(
   connection: CarriesSoundChoices | undefined,
 ): PlayerSound | undefined {
   // What was chosen here, with what the receiver said when it was: shown until the receiver says
-  // anything else. The ref is read by a move made in the same press as another (a drag up from
+  // anything else, or for unansweredChoiceMs after the last move if it says nothing. The ref is read by a move made in the same press as another (a drag up from
   // muted sets the level, then sound on), before the render that shows the first; it ends with the
   // choice.
   const [chosen, setChosen] = useState<ChosenChannel>();
@@ -36,7 +44,14 @@ export function useReceiverFilmSound(
   useEffect(() => {
     if (chosen === undefined) {
       chosenRef.current = undefined;
+      return undefined;
     }
+    const unanswered = setTimeout(() => {
+      setChosen(undefined);
+    }, unansweredChoiceMs);
+    return () => {
+      clearTimeout(unanswered);
+    };
   }, [chosen]);
   if (film === undefined || connection === undefined) {
     return undefined;

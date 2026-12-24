@@ -406,6 +406,27 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     ]);
   });
 
+  it("turns a muted castee's sound on a step quieter at the pad's Volume down (D819)", async () => {
+    vi.stubGlobal("matchMedia", heldUpright);
+    const { sockets } = await casting({});
+    const page = mounted!.container;
+    await receiverSays(sockets.session, {
+      delivery: "direct",
+      sound: { audioTracks: [], channels: [{ channel: "film", level: 0.6, isMuted: true }] },
+    });
+    expect(buttonNamed(page, "Mute")?.getAttribute("aria-pressed")).toBe("true");
+    await click(buttonNamed(page, "Volume down"));
+    expect(buttonNamed(page, "Mute")?.getAttribute("aria-pressed")).toBe("false");
+    const channel = (level: number): Record<string, unknown> => ({
+      type: "sound",
+      sound: { kind: "channel", channel: "film", level, isMuted: false },
+    });
+    expect(sockets.session.heard.filter((each) => each["type"] === "sound")).toEqual([
+      channel(0.6),
+      channel(0.55),
+    ]);
+  });
+
   it("shows a Chromecast's own volume as a number at each press of the pad's volume, and the number its receiver says it changes to (D557 §5, D563)", async () => {
     vi.stubGlobal("matchMedia", heldUpright);
     const { sockets } = await casting({});

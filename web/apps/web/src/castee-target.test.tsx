@@ -14,6 +14,7 @@ import {
   type CasteeTarget,
   type WorkedSession,
 } from "./castee-target.ts";
+import { unansweredChoiceMs } from "./receiver-film-sound.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 /** The castee's say of how it plays: its film's level, a sound track and a subtitle. */
@@ -198,6 +199,43 @@ describe("the castee as the playback target (D555 §8)", () => {
       channel: "film",
       level: 0.5,
       isMuted: true,
+    });
+  });
+
+  it("shows a sound choice the castee never answers until unansweredChoiceMs, then the castee's own say again, stepped from (D819)", async () => {
+    const session = { snapshot, connection: heardConnection() };
+    const target = await targetOf({
+      worked: session,
+      cast: session,
+      sent: { fileId: 4, durationMs: 600_000 },
+      isHeard: true,
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => {
+        target().sound?.setMuted(true);
+        await Promise.resolve();
+      });
+      act(() => {
+        vi.advanceTimersByTime(unansweredChoiceMs - 1);
+      });
+      expect(target().sound?.isMuted).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(target().sound?.isMuted).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+    await act(async () => {
+      target().sound?.setVolume(0.55);
+      await Promise.resolve();
+    });
+    expect(session.connection.chooseSound).toHaveBeenLastCalledWith({
+      kind: "channel",
+      channel: "film",
+      level: 0.55,
+      isMuted: false,
     });
   });
 

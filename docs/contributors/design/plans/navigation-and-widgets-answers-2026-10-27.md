@@ -8453,6 +8453,8 @@ enough."** Nothing is built.
 
 ## Next batch: Mute then Volume down sticks on a cast's remote (the owner, 2026-12-14)
 
+**Decided and built (2026-12-24): D819.** The step 8 of VQ543 checks it on the TCL.
+
 The owner, the phone casting by code to the 65 inch TCL TV in TV Bro, on staging, working the
 film from the phone's pad: "All the other controls worked, except if I pressed mute and then
 pressed down volume from the phone, the mute button would get stuck, and the volume down button

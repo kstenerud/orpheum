@@ -23,12 +23,12 @@ export function volumeAfter(volume: number, direction: -1 | 1): number {
 }
 
 /**
- * Moves sound a step towards direction (volumeAfter), a step up turning a muted film's sound on
- * first, as a player's volume key does: the one step of a film's volume wherever it is worked, on
- * the pad, at + and − over a castee, and in 🔊's row.
+ * Moves sound a step towards direction (volumeAfter), a step either way turning a muted film's
+ * sound on first, a step down one step quieter than before it was muted (D819 §2): the one step of
+ * a film's volume wherever it is worked, on the pad, at + and − over a castee, and in 🔊's row.
  */
 export function stepSound(sound: PlayerSound, direction: -1 | 1): void {
-  if (direction === 1 && sound.isMuted) {
+  if (sound.isMuted) {
     sound.setMuted(false);
   }
   sound.setVolume(volumeAfter(sound.volume, direction));
