@@ -43170,3 +43170,25 @@ as its membership ends, the owner (2026-12-24): *"go with a"*, the latter.
 3. **No poster reads its answer's status**: no `fetch` of art, no CORS for it.
 
 **Status:** not built; after the release, with the next batch, unless the owner asks for it before.
+
+## D819 — A choice of a cast's film sound the receiver never answers is let go, and Volume down from muted turns the sound on a step quieter
+
+**Date:** 2026-12-24.
+
+The owner, on the TCL in TV Bro, casting from the phone (2026-12-14): after Mute, Volume down left
+Mute drawn pressed and stopped working until Mute was pressed a few times (the plan file's "Next
+batch: Mute then Volume down sticks on a cast's remote"). The remote shows a choice of the film's
+channel until the receiver says a different one (`receiver-film-sound.ts`); a receiver that never
+answers held it for good, and each later press started from it. A step down while muted lowered the
+level of a muted film, so nothing was heard to change. Offered the fix and, for Volume down while
+muted, (a) the sound back on a step quieter or (b) staying muted, the owner (2026-12-24): *"go with
+your recommendations"*, the fix and (a).
+
+1. **A choice the receiver does not answer is let go** after a wait (`unansweredChoiceMs`, 3 s from
+   the last move): the remote then shows, and steps from, what the receiver last said.
+2. **Volume down on a muted film turns its sound on, a step below its level**, as Volume up already
+   turns it on a step above (amends D562's step, which unmuted at a step up alone), wherever a
+   film's volume is stepped (`stepSound`).
+3. **The TCL is walked for it** as VQ543's step 8.
+
+**Status:** not built.

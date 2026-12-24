@@ -567,7 +567,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D559](working-notes.md#d559--a-connection-asks-a-relay-only-once-it-has-not-connected-without-it-the-core-only-for-an-offer-that-carries-a-relayed-candidate-and-the-relays-ports-and-limits-grow) A connection asks a relay only once it has not connected without it, the core only for an offer that carries a relayed candidate, and the relay's ports and limits grow
 - [D560](working-notes.md#d560--the-hosted-relay-grants-every-permission-and-its-relayed-sockets-alone-keep-it-closed) The hosted relay grants every permission, and its relayed sockets alone keep it closed
 - [D561](working-notes.md#d561--the-relay-ends-an-allocation-its-owner-sends-nothing-through-for-a-minute-and-a-connection-asks-a-relays-udp-address-before-its-tls-one) The relay ends an allocation its owner sends nothing through for a minute, and a connection asks a relay's UDP address before its TLS one
-- [D562](working-notes.md#d562--the-cast-remotes-volume-moves-5--a-press-as-the-players-does) The cast remote's volume moves 5 % a press, as the player's does
+- [D562](working-notes.md#d562--the-cast-remotes-volume-moves-5--a-press-as-the-players-does) The cast remote's volume moves 5 % a press, as the player's does — *revisited by D819*
 - [D563](working-notes.md#d563--a-chromecasts-volume-has-one-route-the-casts-session-to-the-receiver) A Chromecast's volume has one route: the cast's session to the receiver
 - [D564](working-notes.md#d564--a-cast-stopped-comes-back-as-it-was-a-tv-waiting-for-ok-is-said-on-the-casters-page-a-page-that-lost-the-server-says-it-is-reconnecting) A cast stopped comes back as it was; a TV waiting for OK is said on the caster's page; a page that lost the server says it is reconnecting
 - [D565](working-notes.md#d565--a-request-whose-body-does-not-leave-the-browser-is-given-up-on-in-the-answers-time) A request whose body does not leave the browser is given up on in the answer's time
@@ -824,6 +824,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D816](working-notes.md#d816--a-guest-by-links-player-fills-the-window-above-the-bar-as-d774-9-has-the-others) A guest by link's player fills the window above the bar, as D774 §9 has the others'
 - [D817](working-notes.md#d817--a-screen-is-renamed-from-its-casts--rename-this-screen-nothing-asks-for-a-name-as-a-cast-starts) A screen is renamed from its cast's ⚙, Rename this screen; nothing asks for a name as a cast starts
 - [D818](working-notes.md#d818--a-page-whose-watch-together-membership-ended-leaves-the-screen-it-was-on-and-a-poster-stops-asking-once-nothing-on-the-page-may-see-it) A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
+- [D819](working-notes.md#d819--a-choice-of-a-casts-film-sound-the-receiver-never-answers-is-let-go-and-volume-down-from-muted-turns-the-sound-on-a-step-quieter) A choice of a cast's film sound the receiver never answers is let go, and Volume down from muted turns the sound on a step quieter
 
 ## Archived
 
