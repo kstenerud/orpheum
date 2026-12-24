@@ -340,7 +340,7 @@ role on Roles), the three sections made `Section`s; the people list stacks in a 
 
 | Slice | State |
 | --- | --- |
-| 1 Cut | not started |
+| 1 Cut | built, unmerged |
 | 2 Settings | not started |
 | 3 Network | not started |
 | 4 Updates and backups | not started |

@@ -1,26 +1,27 @@
 # Inventory: everything these pages show or do, and where it goes
 
 **A slice may not delete a component until every row it holds is done.** "Cut" leaves the interface;
-the API keeps it. Paths are under `web/apps/web/src/`.
+the API keeps it. Paths are under `web/apps/web/src/`. A slice cell's "done" marks a row that slice has
+built.
 
 ## System (`system.tsx` and its parts)
 
 | Today | Where | After | Slice |
 | --- | --- | --- | --- |
-| Links across the top | `system-contents.tsx` | Cut | 1 |
+| Links across the top | `system-contents.tsx` | Cut | 1, done |
 | Build, commit, date, uncommitted changes, started | `system.tsx` BuildFacts | Version: Updates and backups. All: This machine | 6 |
-| Go version, distributor, description, release, codename, kernel, platform | HostFacts | One line in This machine, for example "Debian 13, linux/amd64"; all of it in Copy details | 1, 6 |
-| The same again for each media node | NodeSoftware | Shown when there are several machines or the build differs | 1 |
+| Go version, distributor, description, release, codename, kernel, platform | HostFacts | One line in This machine, for example "Debian 13, linux/amd64"; all of it in Copy details | 1 (done), 6 |
+| The same again for each media node | NodeSoftware | Shown when there are several machines or the build differs | 1, done |
 | "This machine runs a different Orpheum build" | NodeSoftware | Problem (`machineOutdated` or the build check) | 6 |
 | Links that didn't work in the last hour | `system.tsx` | Problem over a threshold; the count in Connection details | 6 |
 | Certificate's name and expiry | CertificateFacts | Connection details | 3 |
 | Database sizes; folders with free space | DatabaseSize, Disks | Overview, a figure per real disk; folders in This machine | 6 |
-| MPTCP note | MultipathTcpNote | Cut | 1 |
+| MPTCP note | MultipathTcpNote | Cut | 1, done |
 | Address in your home: learned, set, guessed, unknown; setting it; its refusals | `system-address-at-home.tsx` | Network, every state | 3 |
-| What doctor finds | Findings | Problems: Overview. All: Checks. In slice 1, passes fold under "8 checks passed" | 1, 6 |
-| Work waiting by kind, oldest, failed | QueueHealth | Activity, kinds with something in them | 1, 6 |
+| What doctor finds | Findings | Problems: Overview. All: Checks. In slice 1, passes fold under "8 checks passed" | 1 (done), 6 |
+| Work waiting by kind, oldest, failed | QueueHealth | Activity, kinds with something in them | 1 (done), 6 |
 | What is down, why, next look | DownDestinations | Activity, and `destinationDown` | 6 |
-| Outside services: rates | OutsideServices | Cut | 1 |
+| Outside services: rates | OutsideServices | Cut | 1, done |
 | Outside services: key refused, missing, untried | OutsideServices | Beside the key in Settings | 2 |
 | Outside services: downloads left today, when they return, asked to wait | ProviderStatus | Beside OpenSubtitles in Settings | 2 |
 | Folders and disks offline | OfflineStorage | The library's page (K24) | 5 |
@@ -35,20 +36,20 @@ the API keeps it. Paths are under `web/apps/web/src/`.
 | Too slow to convert | EncodeSpeed | Notice, and This machine | 6 |
 | No card seen: why, and the guide | HardwareEncoding | This machine | 6 |
 | Card for VAAPI; a named card that failed | `system-card.tsx` | This machine (K64) | 6 |
-| Cards seen; encoder trials with FFmpeg's words | EncoderTrials | This machine, folded | 1 (fold), 6 |
+| Cards seen; encoder trials with FFmpeg's words | EncoderTrials | This machine, folded | 1 (fold, done), 6 |
 | Films' chunks of their budget | `system.tsx` | This machine; `diskFull` when it matters | 6 |
 | Readers at once, for each disk | NodeDevices | This machine | 6 |
 | Work stuck on a disk | `node-stuck.tsx` | Problem, and This machine | 6 |
 | Not connected: silent, needs an update, not heard from; the hint | notConnectedText | Problem, and This machine | 6 |
 | This machine is gone for good | `system.tsx` | This machine | 6 |
-| Updates | UpdateSystem | Cut: a copy of Update | 1 |
+| Updates | UpdateSystem | Cut: a copy of Update | 1, done |
 | The house's network: ports, router, what fell back, the restart, the script's way | `system-network.tsx` | Network, every state | 3 |
 | Resource use | `system-resource-use.tsx` | Diagnostics (K66) | 6 |
 | Backups: now, with keys, list, folder, copies, copy failed | `system-backups.tsx` | Updates and backups | 4 |
 | Problem reports: list, shareable, full, other library's names, summary, delete, **apply a sound offset for everyone** | `system-problem-reports.tsx` | Diagnostics, whole | 6 |
 | Reports of wrong filing | `filing-report.tsx` | Libraries (K25) | 5 |
 | Reached from outside: the check, each hop | `system-reachability.tsx` | Connection details, "Check from outside", where a public name is set | 3 |
-| Pointer to Network | SystemRemoteAccess | Cut | 1 |
+| Pointer to Network | SystemRemoteAccess | Cut | 1, done |
 | The server's own videos | `system-videos.tsx` | Stays in the Debug drawer | 6 |
 
 ## Needs attention
@@ -56,8 +57,8 @@ the API keeps it. Paths are under `web/apps/web/src/`.
 | Today | After | Slice |
 | --- | --- | --- |
 | Sections by page, with a heading icon and "Go to" | One flat list (K11) | 6 |
-| Titles named after their count | Said once | 1 |
-| Check details with file paths in a line | The check's name and what to do; the detail stays where the line leads | 1 |
+| Titles named after their count | Said once | 1, done |
+| Check details with file paths in a line | The check's name and what to do; the detail stays where the line leads | 1, done |
 | Failures of unknown cause: kinds, counts, errors, Copy report | Diagnostics (K14) | 6 |
 | Nothing needs you | Overview (K10) | 6 |
 
