@@ -203,7 +203,7 @@ waits. Passed three runs alone.
 **Next step:** if it recurs, read which work its trace shows still running, and let the test wait
 for that to end too.
 
-### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it"
+### F22 — `web/apps/web/src/poster-rows.browser.test.tsx`, "goes Up from a long row's 7th poster to the row of one over it, not the longer row past it", and `kept-page-rows.browser.test.tsx`, "finds Home as tall as it left it on Back, the window where it was"
 
 **Seen as:** `expect.poll(() => isDrawn(`${NEXT_UP} .poster-card__link`)).toBe(true)` timing out,
 in Chromium and Firefox, alone too; the screenshot shows Home with "No libraries have been made
@@ -211,16 +211,20 @@ yet" over Continue watching, and Next up's posters below the screen's edge.
 
 **Occurrences:**
 - 2026-12-24 ~20:57 UTC, revert-red's probe of `base.css` with nothing reverted, then every run in
-  the main tree; `make check-pr`'s test-browser step had passed it at ~20:30 UTC.
+  the main tree; `make check-pr`'s test-browser step had passed it at ~20:30 UTC. Both fail at
+  the branch's base too, so no change of the branch's brought it.
 
 **Cause, read:** Home's walk (`homeOf`) answered no library, so Home drew its no-libraries note
 (60 px). At the test's 960×480 viewport that put Next up's posters at 492 px, under the screen, and
-`isDrawn` reads `content-visibility: auto`'s skipping as not drawn. The test passed only where its
-poll saw Next up before the libraries' read settled and the note came; what made that order change
-at 20:30–20:57 was not found, and need not be: the fixture was wrong for a Home with rows.
+`isDrawn` reads `content-visibility: auto`'s skipping as not drawn. The note comes with the shell's
+read, at once, so no race of the reads explains the earlier passes; why the rows stood higher until
+~20:30 was not found (no browser, font or system file changed then), and need not be: the
+fixture was wrong for a Home with rows. `kept-page-rows`' Back test waits the same way for Next up's
+card under the same note.
 
 **Fixed 2026-12-24** (`test(web): Home's walk between its rows gives the person a library, so no
-note pushes Next up off a Fire TV's screen`): `homeOf` answers `GET /libraries` with one library.
+note pushes Next up off a Fire TV's screen`, then `test(web): Home's walk past its far rows gives
+the person a library too`): both walks answer `GET /libraries` with one library.
 
 ### F21 — `internal/core/together/credentials_test.go`, `TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone`
 

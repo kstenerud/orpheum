@@ -19,6 +19,7 @@ import { measuredAtRest } from "./test-at-rest.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
   films,
+  filmsLibrary,
   isDrawn,
   isFocusIn,
   mountApp,
@@ -48,10 +49,14 @@ const fourRows = {
   newestSeries: films(6),
 };
 
-/** What a walk on Home is answered, the Play page of Next up's episode among it. */
+/**
+ * What a walk on Home is answered, the Play page of Next up's episode among it: a person with a
+ * library, so Home draws no note of none over its rows (flakes.md F22).
+ */
 const answers = {
   "GET /me": viewer,
   "GET /client-settings": {},
+  "GET /libraries": { libraries: [filmsLibrary(1, "Films")] },
   "GET /home": fourRows,
   "POST /playback": directDecision({
     titleName: "Pilot",

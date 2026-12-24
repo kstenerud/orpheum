@@ -58,7 +58,10 @@ function nextEpisodes(count: number): Record<string, unknown>[] {
   }));
 }
 
-/** Home's rows as GET /home answers them, Continue Watching, Next up and the newest films. */
+/**
+ * Home's rows as GET /home answers them, Continue Watching, Next up and the newest films, for a person
+ * with a library, so Home draws no note of none over its rows (flakes.md F22).
+ */
 function homeOf(rows: Readonly<Record<string, unknown>>): WalkAnswers {
   return {
     "GET /me": viewer,
