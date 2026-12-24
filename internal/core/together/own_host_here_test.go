@@ -82,7 +82,8 @@ func TestOwnHostHere_AdmitsTheDeviceIntoTheOpenSessionAndMovesNothing(t *testing
 }
 
 // End of the opened session sends home what Host here admitted (D842 §1, D841 §1): the phone's cast
-// plays at home again, and the phone's own session is its own, no longer suspended.
+// plays at home again, and the phone's own session is its own, no longer suspended, even once Start
+// opens the first device's again.
 func TestOwnHostHere_EndSendsTheAdmittedDeviceAndItsCastHome(t *testing.T) {
 	t.Parallel()
 	stage := hostHereOnThePhone(t)
@@ -94,5 +95,14 @@ func TestOwnHostHere_EndSendsTheAdmittedDeviceAndItsCastHome(t *testing.T) {
 	}
 	if _, err := stage.hub.OpenOwn(t.Context(), stage.owner, 8); err != nil {
 		t.Errorf("the phone's own session asked for after End = %v; want it back", err)
+	}
+	// Start again on the opening device: the phone was sent home, so it is no part of it.
+	reopened := startOn(t, stage.hub, stage.owner, 7)
+	if sessionID, _ := stage.hub.CastPart(stage.cast.CastID, stage.owner.UserID); sessionID != 0 {
+		t.Errorf("after Start again the phone's cast is a part in session %d (%d reopened); want it home",
+			sessionID, reopened.SessionID)
+	}
+	if _, err := stage.hub.OpenOwn(t.Context(), stage.owner, 8); err != nil {
+		t.Errorf("the phone's own session asked for after Start again = %v; want it its own", err)
 	}
 }
