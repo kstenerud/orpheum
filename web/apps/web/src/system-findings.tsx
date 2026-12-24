@@ -12,7 +12,7 @@ import { systemCheckSlug } from "./router.ts";
 type Finding = components["schemas"]["FindingBody"];
 
 /** The id of one of doctor's checks on the System page, which `/system?check=…` leads to. */
-export function systemCheckId(check: string): string {
+function systemCheckId(check: string): string {
   return `system-check-${systemCheckSlug(check)}`;
 }
 
