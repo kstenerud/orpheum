@@ -6872,3 +6872,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Host a Watch Together session on the same film from the Pixel, no one else joined, and pause it
      by script: report whether the pause is undone and logged `devicesMove` (§3).
   (`web/packages/sdk/src/together-follow.ts`, `web/apps/web/src/together-leading.ts`, `web/apps/web/src/together-own.tsx`)
+  **Steps 1–2 walked 2026-12-24** by the lead, on staging just after the D840 deploy, the Pixel's
+  Chrome driven over CDP from the NUC7, as lead-tests, film 206 opened at its play link. A script's
+  `video.pause()` stuck: still paused 16 s later, and the core log shows the leader's command and
+  `groupChanged paused`, with no `devicesMove`. A script's `video.play()` played on, logged as the
+  leader's `play` command and `groupChanged playing`. Still to walk: the headphones' unplug in step
+  1, which needs a hand at the Pixel, and step 3, which needs a guest link made in the invite dialog.
