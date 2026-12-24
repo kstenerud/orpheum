@@ -467,6 +467,69 @@ describe("Settings' short page (D836)", () => {
     ]);
   });
 
+  it("leads an address naming a setting it does not show to Advanced settings at it, and keeps one it shows (D836 §2)", async () => {
+    const answers = {
+      "GET /config": [
+        200,
+        {
+          settings: [
+            setting({ key: "logLevel", kind: "string", value: "info", section: "diagnostics" }),
+            setting({ key: "timeZone", kind: "string", value: "UTC", section: "general" }),
+          ],
+        },
+      ],
+      "GET /secrets": [200, { secrets: [] }],
+      "GET /config/unused": [200, { unusedSettings: [] }],
+      "GET /needs-attention": [200, { pages: {} }],
+    } as const;
+    const elsewhere = servedBy(answers);
+    mounted = await mount(withInputLayer(<Settings setting="logLevel" />, elsewhere));
+    await settleUntil(() => elsewhere.navigation.route().screen === "settings");
+    expect(elsewhere.navigation.route()).toEqual({
+      screen: "settings",
+      page: "advanced",
+      setting: "logLevel",
+    });
+    mounted.unmount();
+    const here = servedBy(answers);
+    const before = here.navigation.route();
+    mounted = await mount(withInputLayer(<Settings setting="timeZone" />, here));
+    const shown = mounted;
+    await settleUntil(() => shown.container.querySelector("#setting-timeZone") !== null);
+    expect(here.navigation.route()).toEqual(before);
+  });
+
+  it("says each of Trakt's lines once, in the page's Needs you (ruling K4)", async () => {
+    const services = servedBy({
+      "GET /config": [
+        200,
+        { settings: [setting({ key: "shouldUseTrakt", kind: "bool", value: true })] },
+      ],
+      "GET /secrets": [200, { secrets: [] }],
+      "GET /config/unused": [200, { unusedSettings: [] }],
+      "GET /needs-attention": [
+        200,
+        {
+          pages: {
+            settings: {
+              isProblem: true,
+              itemCount: 1,
+              items: [{ kind: "traktAppRefused", isProblem: true, problemBeganAtMs: 5000 }],
+            },
+          },
+        },
+      ],
+    });
+    mounted = await mount(withInputLayer(<Settings />, services));
+    const shown = mounted;
+    await settleUntil(
+      () =>
+        shown.container.querySelector(".attention-list") !== null &&
+        shown.container.querySelector("#settings-trakt") !== null,
+    );
+    expect(shown.container.textContent.split("Trakt refuses this server's app")).toHaveLength(2);
+  });
+
   it("finds a setting by every word searched for, in any of its texts", () => {
     expect(isFound("drift together", ["togetherDriftLeftAloneMs", "How far it may drift"])).toBe(
       true,

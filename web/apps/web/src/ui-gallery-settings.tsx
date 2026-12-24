@@ -141,7 +141,6 @@ function GalleryShortPage(): JSX.Element {
         ],
         providers: galleryProviders,
       }}
-      traktItems={[]}
       arrival=""
       changes={noChanges}
       keys={noChanges}

@@ -7,7 +7,6 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { pageNeedsYou, usePageAttention } from "./attention-list.tsx";
-import type { AttentionItem } from "./attention-pages.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { Page } from "./page.tsx";
@@ -15,15 +14,11 @@ import { SettingRowsView, type SettingScale } from "./server-settings.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
 import { useKeyChanges, useSecrets, type Secrets } from "./server-secrets.ts";
 import { AdvancedSettings } from "./settings-advanced.tsx";
-import {
-  isTraktItem,
-  ServicesView,
-  type KeyChanges,
-  type SettingChanges,
-} from "./settings-services.tsx";
+import { ServicesView, type KeyChanges, type SettingChanges } from "./settings-services.tsx";
+import { useArrivalOnAdvanced } from "./settings-short-arrival.ts";
 import type { Setting } from "./setting-values.ts";
 
-/** Household's settings on the short page, in its order (D836, ruling K50, the plan's answer 2.1). */
+/** Household's settings on the short page, in its order (D836, ruling K50). */
 const householdKeys = [
   "timeZone",
   "sortLocale",
@@ -35,7 +30,7 @@ const householdKeys = [
 
 /**
  * The settings that stay on the short page beneath their own heading until their homes are built
- * (the plan's answer 2.4), in its order.
+ * (the plan's slice 2), in its order.
  */
 const interimKeys = [
   "serverUploadMbps",
@@ -44,7 +39,14 @@ const interimKeys = [
   "shouldCheckForUpdates",
 ] as const;
 
-/** The sign-in lapse in days on the short page, kept in hours (the plan's answer 2.3). */
+/** The settings the short page shows; an address naming another leads to Advanced settings. */
+const shortPageKeys: ReadonlySet<string> = new Set([
+  ...householdKeys,
+  ...interimKeys,
+  "shouldUseTrakt",
+]);
+
+/** The sign-in lapse in days on the short page, kept in hours (the plan's answer 2.2). */
 const shortPageScales: ReadonlyMap<string, SettingScale> = new Map([
   ["sessionIdleExpiryHours", { label: "settings.sessionIdleExpiryDays", per: 24 }],
 ]);
@@ -76,7 +78,6 @@ function picked(settings: readonly Setting[], keys: readonly string[]): readonly
 export function ShortPageView(props: {
   readonly settings: readonly Setting[];
   readonly secrets: Secrets;
-  readonly traktItems: readonly AttentionItem[];
   readonly arrival: string | undefined;
   readonly changes: SettingChanges;
   readonly keys: KeyChanges;
@@ -112,7 +113,6 @@ export function ShortPageView(props: {
         secrets={props.secrets.secrets}
         providers={props.secrets.providers}
         trakt={props.settings.find((setting) => setting.key === "shouldUseTrakt")}
-        traktItems={props.traktItems}
         arrival={props.arrival ?? ""}
         keys={props.keys}
         settings={changes}
@@ -125,23 +125,23 @@ export function ShortPageView(props: {
 }
 
 /**
- * The short page's settings as they change. Its keys' changes are held above the keys' read, which a
- * change reads again, so a key's refusal outlives the read.
+ * The short page's settings as they change, an address naming one it does not show led to Advanced
+ * settings. Its keys' changes are held above the keys' read, which a change reads again, so a key's
+ * refusal outlives the read.
  */
 function ChangingShortPage(props: {
   readonly loaded: readonly Setting[];
   readonly secrets: Secrets;
   readonly keys: KeyChanges;
-  readonly traktItems: readonly AttentionItem[];
   readonly arrival: string | undefined;
 }): JSX.Element {
   const changes = useSettingChanges(props.loaded);
+  useArrivalOnAdvanced(props.arrival, props.loaded, shortPageKeys);
   const { keys } = props;
   return (
     <ShortPageView
       settings={changes.settings}
       secrets={props.secrets}
-      traktItems={props.traktItems}
       arrival={props.arrival}
       changes={changes}
       keys={keys}
@@ -175,7 +175,6 @@ function ShortPage(props: { readonly arrival: string | undefined }): JSX.Element
                 loaded={loaded}
                 secrets={readSecrets}
                 keys={keys}
-                traktItems={attention.filter(isTraktItem)}
                 arrival={props.arrival}
               />
             )}

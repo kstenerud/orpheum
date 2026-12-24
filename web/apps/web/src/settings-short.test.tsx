@@ -88,7 +88,6 @@ async function mountShortPage(
       <ShortPageView
         settings={settings}
         secrets={{ secrets, providers }}
-        traktItems={[]}
         arrival=""
         changes={changes}
         keys={changes}

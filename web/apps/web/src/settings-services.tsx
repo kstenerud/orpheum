@@ -6,8 +6,6 @@ import "./settings-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { AttentionList } from "./attention-list.tsx";
-import type { AttentionItem } from "./attention-pages.ts";
 import { camelKey } from "./catalogue-key.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
@@ -30,11 +28,6 @@ const services = [
   },
   { heading: "dns", keys: ["dnsProviderToken"], providers: [] },
 ] as const;
-
-/** Whether an item of Needs you is Trakt's, which shows with Trakt too. */
-export function isTraktItem(item: AttentionItem): boolean {
-  return item.kind.startsWith("trakt");
-}
 
 /**
  * A provider's state (D231 §5): whether its key or login works, what is left of its day's count and
@@ -104,17 +97,15 @@ function ServiceKeys(props: {
 
 /**
  * Settings' Services (D836, ruling K50): TMDB, OpenSubtitles and the DNS provider where its token is
- * used, each with its providers' state and its keys; Trakt, its switch and what it needs; then the
- * secrets the server made itself, which show only whether they are set. Drawn from what it is given,
- * so the gallery draws it too.
+ * used, each with its providers' state and its keys; Trakt and its switch, what Trakt needs said once,
+ * in the page's own Needs you (ruling K4); then the secrets the server made itself, which show only
+ * whether they are set. Drawn from what it is given, so the gallery draws it too.
  */
 export function ServicesView(props: {
   readonly secrets: readonly Secret[];
   readonly providers: readonly Provider[];
   /** The shouldUseTrakt setting, once read. */
   readonly trakt: Setting | undefined;
-  /** Needs you's Trakt lines. */
-  readonly traktItems: readonly AttentionItem[];
   /** The key or setting the page's address names; "" or another, none of these. */
   readonly arrival: string | undefined;
   readonly keys: KeyChanges;
@@ -151,7 +142,6 @@ export function ServicesView(props: {
       })}
       <section aria-labelledby="settings-trakt">
         <h3 id="settings-trakt">{t("settings.trakt")}</h3>
-        {props.traktItems.length === 0 ? null : <AttentionList items={props.traktItems} />}
         {props.trakt === undefined ? null : (
           <SettingRowsView
             settings={[props.trakt]}
