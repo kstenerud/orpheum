@@ -144,6 +144,7 @@ it("shows what a service has left today and that TMDB has a key of Orpheum's own
 it("shows a secret the server made as made by this server, never to be typed or removed (the plan's answer 2.5)", async () => {
   const container = await mountShortPage([]);
   const row = container.querySelector<HTMLElement>("#secret-turnSecret");
+  expect(row?.textContent).toMatch(/^Watch Together relay's secret /u);
   expect(row?.textContent).toContain("made by this server");
   expect(row?.querySelector("input")).toBeNull();
   expect(row?.querySelector("button")).toBeNull();

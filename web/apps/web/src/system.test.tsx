@@ -5,6 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, expect, it } from "vitest";
 
+import { Screen } from "./app.tsx";
+import { parseRoute } from "./router.ts";
 import { System, type SystemNode, type SystemReport } from "./system.tsx";
 import {
   mount,
@@ -255,6 +257,29 @@ it("the System page arrived at a check opens it, its fold too, and gives it the 
   mounted?.unmount();
   await shownOf(report(connected));
   expect(mounted?.container.querySelector("[data-focus-start='arrival']")).toBeNull();
+});
+
+it("the app opens System at a check's address with that check open (ruling K3, D831)", async () => {
+  mounted = await mount(
+    withServices(
+      <Screen route={parseRoute("/system", "?check=hardware-encoding-on-node-local")} />,
+      servedBy({
+        "GET /system": [200, report(connected)],
+        "GET /backups": noBackups,
+        "GET /problem-reports": [200, { reports: [] }],
+        "GET /system/resource-use": noResourceUse,
+        "GET /config/unused": [200, { unusedSettings: [] }],
+        "GET /filing-reports": [200, { reports: [] }],
+        "GET /system/discovery": noDiscovery,
+        "GET /system/network": noNetworkSettings,
+      }),
+    ),
+  );
+  await settleUntil(
+    () =>
+      mounted?.container.querySelector("#system-check-hardware-encoding-on-node-local") !== null,
+  );
+  expect(drawnFold("#system-check-hardware-encoding-on-node-local").open).toBe(true);
 });
 
 it("the System page says the operating system in one line, and a sole machine's same system not again (ruling K3, D831)", async () => {
