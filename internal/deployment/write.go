@@ -165,7 +165,7 @@ func WriteStartValues(dir string, values Values) error {
 // the .env file it reads, the override giving the node the media and the GPU, the tunnel's config,
 // and the core's and the node's full configs, whose instances must already exist. It overwrites
 // each, so they always follow the values file and this binary's templates (D272 §7). The network
-// settings are the System page's, taken from the values file only the first time (D462 §10.6).
+// settings are the Network page's, taken from the values file only the first time (D462 §10.6).
 func Write(dir string, values Values, runtime Runtime) error {
 	if err := values.Check(); err != nil {
 		return err

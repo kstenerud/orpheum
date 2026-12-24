@@ -1,7 +1,7 @@
 {{- /* The one source of every compose file a household pastes (D462 §10.2): `make generate` renders
 it for each route into the file the route publishes, and the core renders the Synology's filled in
-with the household's own values for the Update page (D462 §4). Each rendering starts with the
-file's own header; the template's comments never reach a household. */ -}}
+with the household's own values for the Updates and backups page (D462 §4). Each rendering starts
+with the file's own header; the template's comments never reach a household. */ -}}
 # SPDX-License-Identifier: AGPL-3.0-or-later
 {{- if eq .Route "omv"}}
 # Orpheum for OpenMediaVault: in Services > Compose > Files, press Add and paste this file into File
@@ -25,7 +25,7 @@ file's own header; the template's comments never reach a household. */ -}}
 # port a browser at home opens, the one a browser on this Mac alone opens (on its loopback), and
 # {{.StartHTTPSPort}}, HTTPS (TCP) and WebRTC (UDP) at home, and {{.AwayPort}}, HTTPS from the internet alone,
 # which the router forwards to, since Docker hands the server every request from the VM's gateway and
-# only the port says which is away. An HTTPS or WebRTC port changed on the System page is not
+# only the port says which is away. An HTTPS or WebRTC port changed on the Network page is not
 # published: change {{.StartHTTPSPort}} below to it too. And the sockets the media node reaches
 # the server by are in a volume of Docker's own, run, not in a folder of the Mac, where a socket cannot
 # be made private and the server does not start.
@@ -38,7 +38,7 @@ file's own header; the template's comments never reach a household. */ -}}
 # browser on this machine alone opens (on its loopback), and {{.StartHTTPSPort}}, HTTPS (TCP) and WebRTC (UDP) at
 # home, and {{.AwayPort}}, HTTPS from the internet alone, which the router forwards to, since Docker hands
 # the server every request from the VM's gateway and only the port says which is away. An HTTPS or
-# WebRTC port changed on the System page is not published: change {{.StartHTTPSPort}} below to it too. The sockets
+# WebRTC port changed on the Network page is not published: change {{.StartHTTPSPort}} below to it too. The sockets
 # the media node reaches the server by are in a volume of Docker's own, run. The server's data is in
 # another, data, as the server refuses a folder of Windows for its database. And each media folder is
 # mounted at /media/1 to /media/4, the paths the server shows, as a Windows path is none inside a
@@ -59,9 +59,9 @@ file's own header; the template's comments never reach a household. */ -}}
 #
 # Generated from internal/deployment/templates/household.yaml (make generate); edit that. The server
 # writes its deployment at every start from what this file tells it; every other setting, its
-# address at home, its HTTPS port and your router among them, is on its System page. Until the first
+# address at home, its HTTPS port and your router among them, is on its Network page. Until the first
 # admin is made, the setup code is in SETUP-CODE.txt in the data folder, and in orpheum-core's log.
-# docs/users/install.md says how, step by step. To update, see the server's Update page.
+# docs/users/install.md says how, step by step. To update, see the server's Updates and backups page.
 #
 {{- if .InDockersVM}}
 # It asks the kernel for nothing: no setting, no network but the one Docker gives the server.
@@ -70,8 +70,8 @@ file's own header; the template's comments never reach a household. */ -}}
 {{- end}}
 {{- if eq .Route "synology"}}
 #
-# Keep a copy of this file. A newer one, which the Update page hands you with your values filled in,
-# keeps only what is under "Yours": a change anywhere else is lost when you paste it.
+# Keep a copy of this file. A newer one, which the Updates and backups page hands you with your
+# values filled in, keeps only what is under "Yours": a change anywhere else is lost when you paste it.
 
 # Yours: change these to your own (install.md, Synology, steps 1 and 3).
 x-yours:
@@ -194,7 +194,7 @@ services:
     hostname: ${ORPHEUM_NAME:-orpheum}
     command:
       - start
-      # Which file this is, so the Update page shows its own steps.
+      # Which file this is, so the Updates and backups page shows its own steps.
       - --compose-version
       - "{{.Version}}"
       - --compose-file

@@ -143,7 +143,7 @@ type Installation struct {
 const ComposeFileVersion = 5
 
 // ComposeFileChanges says what each compose file version after the first brings, by its version, for
-// the System page to tell a household whose file is older, in a sentence each.
+// the Updates and backups page to tell a household whose file is older, in a sentence each.
 func ComposeFileChanges() map[int]string {
 	return map[int]string{
 		2: "The server's health check says why the server is not ready, where Docker and your NAS show " +
@@ -239,7 +239,7 @@ func (values Values) ConfiguredAddresses() []string {
 }
 
 // AddressAtHomeSeed is this machine's address at home as the values file names it, which the core keeps
-// once as its address at home when it holds none; the System page sets it from then on (D462 §10.6).
+// once as its address at home when it holds none; the Network page sets it from then on (D462 §10.6).
 func (values Values) AddressAtHomeSeed() string { return values.LAN.Address }
 
 // WebRTCUDPPort is the UDP port the core takes WebRTC on, the same at the house's address (D300 §1):

@@ -13,7 +13,7 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// NetworkFile is the network settings the System page keeps, in the core's own persistent folder,
+// NetworkFile is the network settings the Network page keeps, in the core's own persistent folder,
 // which it may write (D462 §2).
 const NetworkFile = "network.toml"
 
@@ -21,7 +21,7 @@ const NetworkFile = "network.toml"
 func NetworkPath(dir string) string { return filepath.Join(dir, "core", "persistent", NetworkFile) }
 
 // Network are the settings of the house's network a deployment is written with that are the app's,
-// not the compose file's (D462 §2): the System page sets them, and every start, and the install
+// not the compose file's (D462 §2): the Network page sets them, and every start, and the install
 // script's every run, writes them into the core's config.
 type Network struct {
 	// HTTPSPort is where devices at home reach the core over HTTPS by its LAN name.
@@ -73,7 +73,7 @@ func ReadNetwork(path string) (Network, error) {
 }
 
 // networkHeader is the network settings file's header.
-const networkHeader = `# The house's network settings the server's System page keeps (D462 §2): every start writes
+const networkHeader = `# The house's network settings the server's Network page keeps (D462 §2): every start writes
 # them into the core's config. Change them on that page, which checks them and restarts the server.
 `
 

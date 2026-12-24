@@ -73,6 +73,6 @@ away_port = {{.LAN.AwayPort}}
 # house over WebRTC too (D300).
 webrtc_port = {{.LAN.WebRTCPort}}
 # This machine's router on the house's network, "192.168.1.1", which the server asks to forward its
-# HTTPS port so devices away from home reach it (port mapping, which the System page reports). The
+# HTTPS port so devices away from home reach it (port mapping, which the Network page reports). The
 # install script fills it in from this machine when it can tell it; empty maps nothing.
 router = {{toml .LAN.Router}}

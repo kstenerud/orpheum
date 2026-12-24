@@ -7,7 +7,7 @@ them, is generated from `internal/deployment/templates/household.yaml` by `make 
 of step with its file's variables.
 
 No entry asks for the machine's address at home, its HTTPS port or the router: the server learns the
-address, and its System page sets the rest (D452 §5, D462 §2).
+address, and its Network page sets the rest (D452 §5, D462 §2).
 
 ## Portainer: `portainer/templates.json`
 

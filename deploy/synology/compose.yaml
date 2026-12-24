@@ -5,14 +5,14 @@
 #
 # Generated from internal/deployment/templates/household.yaml (make generate); edit that. The server
 # writes its deployment at every start from what this file tells it; every other setting, its
-# address at home, its HTTPS port and your router among them, is on its System page. Until the first
+# address at home, its HTTPS port and your router among them, is on its Network page. Until the first
 # admin is made, the setup code is in SETUP-CODE.txt in the data folder, and in orpheum-core's log.
-# docs/users/install.md says how, step by step. To update, see the server's Update page.
+# docs/users/install.md says how, step by step. To update, see the server's Updates and backups page.
 #
 # It asks the kernel for nothing: no setting, no network of its own beside this machine's.
 #
-# Keep a copy of this file. A newer one, which the Update page hands you with your values filled in,
-# keeps only what is under "Yours": a change anywhere else is lost when you paste it.
+# Keep a copy of this file. A newer one, which the Updates and backups page hands you with your
+# values filled in, keeps only what is under "Yours": a change anywhere else is lost when you paste it.
 
 # Yours: change these to your own (install.md, Synology, steps 1 and 3).
 x-yours:
@@ -62,7 +62,7 @@ services:
     hostname: ${ORPHEUM_NAME:-orpheum}
     command:
       - start
-      # Which file this is, so the Update page shows its own steps.
+      # Which file this is, so the Updates and backups page shows its own steps.
       - --compose-version
       - "5"
       - --compose-file

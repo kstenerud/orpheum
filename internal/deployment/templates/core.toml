@@ -33,19 +33,19 @@ not_home_networks = {{toml .Values.NotHomeNetworks}}
 # an admin sets it; behind a tunnel its default route is its container's bridge, so it guesses none.
 address_at_home_from_default_route = {{not .Values.HasTunnel}}
 # How this server was installed, the install script or the compose file of one route (omv, synology,
-# portainer, casaos, docker, mac): the Update page shows only its steps (D450 §2, D462 §9).
+# portainer, casaos, docker, mac): the Updates and backups page shows only its steps (D450 §2, D462 §9).
 install_route = {{toml .InstallRoute}}
-# The folder on this machine the install script installed it in, which the Update page's command
-# names, so it is right as copied; empty for a compose file, or when not known.
+# The folder on this machine the install script installed it in, which the Updates and backups
+# page's command names, so it is right as copied; empty for a compose file, or when not known.
 install_directory = {{toml .InstallDirectory}}
-# The version of the compose file that started it, 0 for the install script: the System page says when
-# a newer one brings something (D461 §3).
+# The version of the compose file that started it, 0 for the install script: the Updates and
+# backups page says when a newer one brings something (D461 §3).
 compose_version = {{.ComposeVersion}}
-# The image tag the compose file runs, latest unless it pins a version, which the Update page says to
-# change; empty for the install script (D462 §10.7).
+# The image tag the compose file runs, latest unless it pins a version, which the Updates and
+# backups page says to change; empty for the install script (D462 §10.7).
 image_tag = {{toml .ImageTag}}
-# The media folders the compose file names, which the Update page fills into a newer one (D462 §4);
-# none for the install script.
+# The media folders the compose file names, which the Updates and backups page fills into a newer
+# one (D462 §4); none for the install script.
 compose_media = {{toml .ComposeMedia}}
 # The folder a copy of each backup is written to, with the server's keys: the Windows compose file's
 # backups folder beside it, as Docker's volume, which holds the instance, dies with
@@ -74,7 +74,7 @@ relay_port_max = 49199
 # with no tunnel.
 configured_addresses = {{toml .Values.ConfiguredAddresses}}
 # This machine's address at home, which the core's container cannot see, kept once as the address at
-# home when the core holds none; the System page sets it from then on.
+# home when the core holds none; the Network page sets it from then on.
 address_at_home_seed = {{toml .Values.AddressAtHomeSeed}}
 # Behind a tunnel the core's container sees only its own network and the tunnel, which nothing at home
 # reaches: it sends none of them, only the addresses above. With no tunnel it shares this machine's
@@ -86,7 +86,7 @@ send_interface_addresses = {{not .Values.HasTunnel}}
 house_ipv6_networks = []
 # The house's router, which port mapping asks to forward this machine's published HTTPS port: the
 # machine's default gateway, which the core's container cannot see, as its default route is its own
-# network's bridge. Empty maps nothing, and the System page says to name it.
+# network's bridge. Empty maps nothing, and the Network page says to name it.
 router = {{toml .Values.LAN.Router}}
 
 [webrtc]

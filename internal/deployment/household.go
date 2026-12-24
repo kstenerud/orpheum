@@ -46,7 +46,7 @@ const (
 func (route InstallRoute) RunsInDockersVM() bool { return route == ByMac || route == ByWindows }
 
 // ComposeHTTPSPort is the port a compose file's deployment takes HTTPS and WebRTC on at home until
-// the System page sets another, and the one it falls back to when that will not bind (D462 §10.11):
+// the Network page sets another, and the one it falls back to when that will not bind (D462 §10.11):
 // 8444, as OpenMediaVault's own web UI may take 8443. A Mac's file publishes it.
 const ComposeHTTPSPort = 8444
 
@@ -178,7 +178,7 @@ func (householdFile) MediaPath(number int) string { return WindowsMediaPath(numb
 // EmptyVolume is the volume a Windows file mounts for a media folder not set.
 func (householdFile) EmptyVolume() string { return windowsEmptyVolume }
 
-// StartHTTPSPort is the port HTTPS and WebRTC are taken on until the System page sets others, which a
+// StartHTTPSPort is the port HTTPS and WebRTC are taken on until the Network page sets others, which a
 // Mac's or Windows's file publishes.
 func (householdFile) StartHTTPSPort() int { return ComposeHTTPSPort }
 
