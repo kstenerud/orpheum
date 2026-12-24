@@ -10,7 +10,7 @@ import "./i18n.ts";
 
 import { describe, expect, it } from "vitest";
 
-import wordmarkFile from "./assets/orpheum-logo.svg?raw";
+import wordmarkFile from "@orpheum/sdk-web/orpheum-logo.svg?raw";
 import { AppShell } from "./app-shell.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { mount } from "./test-dom.tsx";

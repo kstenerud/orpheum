@@ -10,7 +10,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./page-build": "./src/page-build.ts"
+    "./page-build": "./src/page-build.ts",
+    "./orpheum-logo.svg": "./assets/orpheum-logo.svg"
   },
   "dependencies": {
     "@orpheum/sdk": "0.0.0"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import logoSource from "./assets/orpheum-logo.svg";
+import logoSource from "@orpheum/sdk-web/orpheum-logo.svg";
 
 /**
  * Orpheum's wordmark, the laurel for its O: the banner's way home (app-shell.tsx) and the sign-in
