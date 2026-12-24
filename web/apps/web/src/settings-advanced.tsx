@@ -19,7 +19,7 @@ import { Page } from "./page.tsx";
 import type { Route } from "./router.ts";
 import { networkSettingKeys, SettingRowsView } from "./server-settings.tsx";
 import { useServerSettings, useSettingChanges } from "./server-config.ts";
-import { useServices } from "./services.ts";
+import { useAdvancedWall } from "./settings-advanced-wall.ts";
 import { sectionOrder, type SettingsSection } from "./settings-pages.ts";
 import type { SettingChanges } from "./settings-services.tsx";
 import { UnreadSettingsFold } from "./settings-unread.tsx";
@@ -79,21 +79,18 @@ function advancedUpward(t: TFunction): Upward {
  */
 export function AdvancedSettings(props: { readonly arrival: string | undefined }): JSX.Element {
   const { t } = useTranslation();
-  const { navigation } = useServices();
   const [shouldAsk, setShouldAsk] = useAsksEachTime();
-  const [isPast, setIsPast] = useState(() => !shouldAsk || props.arrival !== undefined);
+  const wall = useAdvancedWall(!shouldAsk || props.arrival !== undefined);
   const heading = t("settings.advancedHeading");
-  if (!isPast) {
+  if (!wall.isPast) {
     return (
       <Page heading={heading} upward={advancedUpward(t)}>
         <AdvancedWall
           onShow={(shouldAsk) => {
             setShouldAsk(shouldAsk);
-            setIsPast(true);
+            wall.show();
           }}
-          onCancel={() => {
-            navigation.go({ screen: "settings" });
-          }}
+          onCancel={wall.cancel}
         />
       </Page>
     );

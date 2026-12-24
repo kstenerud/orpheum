@@ -38,6 +38,26 @@ describe("every page by a remote's arrows, on a Fire TV's page in Silk", () => {
     expect(await unreachedOnThePage(tools)).toEqual([]);
   });
 
+  it("reaches every control of /settings/advanced past its warning, shown by the remote's OK (D836 §2)", async () => {
+    await page.viewport(960, 480);
+    walking = await mountApp(walkServices(anAdmin, "/settings/advanced"));
+    const show = (): HTMLElement | undefined =>
+      [...document.querySelectorAll<HTMLElement>("dialog[open] button")].find(
+        (each) => each.textContent.trim() === "Show advanced settings",
+      );
+    await expect.poll(show).toBeDefined();
+    for (let presses = 0; presses < 4 && document.activeElement !== show(); presses += 1) {
+      await userEvent.keyboard("{ArrowRight}");
+    }
+    expect(document.activeElement).toBe(show());
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => document.querySelector("dialog[open]")).toBeNull();
+    await expect
+      .poll(() => document.activeElement?.matches('main input[type="search"]'))
+      .toBe(true);
+    expect(await unreachedOnThePage(tools)).toEqual([]);
+  });
+
   it("reaches each folder the first page offers as a library, by its tick (D527 §3)", async () => {
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(anAdmin, "/welcome"));

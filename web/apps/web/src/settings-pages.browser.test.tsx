@@ -107,8 +107,10 @@ async function mountSettings(
     isAdvanced ? { screen: "settings", page: "advanced" } : { screen: "settings" },
   );
   const mounted = await mount(withInputLayer(<SettingsHere />, services));
-  // Each page holds one Loading… under its heading until its reads answered.
-  await expect.poll(() => document.querySelectorAll("main a").length).toBeGreaterThan(0);
+  // Each page holds one Loading… under its heading until its reads answered: Advanced settings'
+  // search, the short page's link to them.
+  const drawn = isAdvanced ? 'main input[type="search"]' : "main p a";
+  await expect.poll(() => document.querySelectorAll(drawn).length).toBeGreaterThan(0);
   return mounted;
 }
 
