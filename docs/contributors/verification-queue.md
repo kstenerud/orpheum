@@ -6822,7 +6822,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
   fetches, with credentials: portrait-m.webp and portrait-l.jpeg answered 200 `no-store` with no
   redirect, and portrait-s.webp 200 `immutable`. Step 3: on the title page its poster loaded, 240 pixels
   wide, and the bar's, 54. Staging's core logged no 401 in the minutes after the deploy.
-- [ ] **VQ555** — A film on the Play page plays alone through its device's own session as it did
+- [x] **VQ555** — A film on the Play page plays alone through its device's own session as it did
   before, and the session hears each play, pause and seek (D771 §1, D829). The tests stand in for a
   browser's video and the session socket; only a real device shows that the film still plays, pauses
   and seeks as before, and that two tabs and a reload behave as D829 §3 says. Verify: the lead, on
@@ -6860,6 +6860,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   now undone (D630 §2), where before D829 it stuck. Android's pause when headphones are unplugged, or
   when another app takes the sound, would be undone as well. To propose: while a device is alone in
   its own session, its device's moves count as the person's, which widens §9 to every device pause.
+  (Built as D840, VQ556.) **iPhone and stick legs walked 2026-12-24**, on staging client
+  v0.9.1-34, as lead-tests, film 206 opened at its play link. The iPhone's Safari 18.5 (device 1759),
+  driven over the Web Inspector from the NUC7, played in own session 1. The page's Pause and Play
+  buttons, pressed by script, logged the leader's `pause` and `play` commands, and a script seek of a
+  minute logged `seek` and landed. A reload kept session 1 and played again from the start (under 5%,
+  as on the Pixel). Safari played it muted (`playedMuted`), as a page opened without a tap does. The
+  stick .150's Silk (device 1756), woken by KEYCODE_WAKEUP, played in own session 14. The remote's
+  play/pause key paused and played it (`pause`, `play` commands), and each right arrow sought 10 s
+  (`seek`); its fast-forward key did nothing. A reload kept session 14 and played again. Silk froze
+  1.4 s once while the page loaded (`pageFailed`, a long frame), and the picture stood still for 1 s
+  at 6 s in (`pictureStoodStill`, 7 frames dropped); then it played on. Steps 4–5 were the Pixel's.
 - [ ] **VQ556** — A device alone in its own session keeps a pause or play it made itself (D840 §1),
   and undoes one once another player is in the session (§2). The tests stand in for the video and the
   roster; only a device shows that its own pauses (a script's, headphones unplugged, another app
