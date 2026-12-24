@@ -828,6 +828,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D820](working-notes.md#d820--the-cast-remotes--always-holds-the-films-level-on-the-receiver-on-every-device-amending-d548-6-and-d774-12) The cast remote's 🔊 always holds the film's level on the receiver, on every device, amending D548 §6 and D774 §12
 - [D821](working-notes.md#d821--a-chromecast-with-nothing-on-it-shows-orpheums-wordmark-and-that-it-waits-for-something-to-play) A Chromecast with nothing on it shows Orpheum's wordmark and that it waits for something to play
 - [D822](working-notes.md#d822--every-press-that-ends-a-running-cast-asks-first-extending-d803s-ask-to-the-senders-and-the-receivers-stop-casting) Every press that ends a running cast asks first, extending D803's ask to the sender's and the receiver's Stop casting
+- [D823](working-notes.md#d823--a-chromecast-that-loses-its-casts-connection-takes-its-film-off-and-a-stalled-film-counts-toward-its-idle-close) A Chromecast that loses its cast's connection takes its film off, and a stalled film counts toward its idle close
 
 ## Archived
 

@@ -43282,3 +43282,23 @@ release. Anything that would cause a cast to end should have a confirmation."*
    Chromecast's own remote or app, the television leaving the app.
 
 **Status:** decided; not built.
+
+## D823 — A Chromecast that loses its cast's connection takes its film off, and a stalled film counts toward its idle close
+
+**Date:** 2026-12-24.
+
+A beta tester (2026-12-24) cast from a computer's Chrome to a Chromecast; the stream stopped, the
+sender went back to "On this device", and the TV kept a still frame with its subtitle,
+indefinitely. The core ends a cast whose receiver says nothing for 20 s (`CastSilentAfter`, D555
+§3), but a receiver whose connection is lost never hears that end, and its idle close counted the
+stalled film as playing. The lead proposed both fixes below; the owner: *"Yes fix them in this
+release."*
+
+1. **A receiver whose connection to its cast's session is lost takes its film off once the lost
+   connection has lasted the core's 20 s**, the span after which the core ends the cast
+   (`CastSilentAfter`), and goes back to its idle screen (D821). A connection back within it changes
+   nothing.
+2. **A stalled film, playing but its time not moving on, counts toward the idle close as a paused
+   one does** (`pausedClosesAfterMs`, 20 minutes), timed from the stall.
+
+**Status:** not built.
