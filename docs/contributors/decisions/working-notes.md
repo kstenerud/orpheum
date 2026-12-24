@@ -43420,3 +43420,36 @@ the video, so no margins or rounded corners."*
 - 2: web/apps/web/src/play-layout.browser.test.tsx ("are one grey panel at the page's foot, from side to side and square, 12 above the bar, its last buttons 24 px clear of it, on a black page (D825 §2)"); VQ551
 
 **Status:** decided; **built** (2026-12-24).
+
+---
+
+## D826 — A guest receiver whose cast's connection closes cleanly ends its cast at once, and a cast receiver pings every 5 s, amending D552 §5 and D823
+
+**Date:** 2026-12-24. **Amends:** D552 §5, D823.
+
+A person who stops a cast from Chrome's own Cast menu stops the Chromecast's receiver application,
+whose page shuts down and closes its together connection with a WebSocket close frame (Going Away,
+1001). Chrome may not tell the page (the idiosyncrasy "Chrome on a computer may keep a Cast session
+its page left"), so the core heard of the end only from the silence, after `CastSilentAfter`'s 20 s,
+and the sender's page said "Connecting to ‹TV›…" all that while. The owner (2026-12-24) ordered both
+changes below.
+
+1. **The core ends a cast at once, `stopped`, when the together connection of the guest receiver
+   playing it closes cleanly**: the receiver's socket ended with a close frame, whatever its code,
+   while the receiver was attached to that cast's session as the device playing it, and no other
+   device of the session plays it. A connection lost without a close frame (1006, a dropped
+   network, a device switched off) keeps D555 §3's 20 s, ended `receiverGone`. Only a guest
+   receiver's (a Chromecast's receiver page, D469): a signed-in television's page that reloads also
+   closes cleanly, and comes back to its cast. The reason is `stopped`, the person's Stop: every
+   end takes the sender's page home with the film paused where the cast left it (`castee-cast-end.ts`), and
+   `stopped` says "Casting stopped" in Watch Together, where `receiverGone` would say the device
+   was gone too long, and `takenBack` that the receiver's own Stop casting was pressed. **Amends
+   D552 §5**, under which a stop from Chrome's menu reached the core from the page alone, by
+   SESSION_ENDING, which Chrome does not send a page whose route it lost.
+2. **A cast receiver pings its together connection every 5 s** (`castReceiverPingEveryMs`), where
+   every other device keeps 15 s (`pingEveryMs`). The interval is a `TogetherConnection` option,
+   `pingEveryMs`, defaulting to 15 s. The core's silence limit (3 × 15 s) is unchanged. Its two
+   unanswered pings now notice a dropped connection within some 10 s, inside D823 §1's 20 s, where
+   15 s pings took some 30 s. **Amends D823**, whose drop the pings noticed only after its 20 s.
+
+**Status:** decided.
