@@ -327,8 +327,8 @@ Station**, right-click the folder, **Properties**, **Location**), set `ORPHEUM_M
 Another service has the port: OpenMediaVault's own web interface takes 80 (and 443), or 8443 once
 moved as omv-extras' guide moves it; another app may have 8440 or 8444. If it is 8440, set `ORPHEUM_HTTP_PORT` to a free
 port, then **Up** again: every start takes the new value. If `127.0.0.1:8441` is the one
-taken, set `ORPHEUM_THIS_MACHINE_PORT`. The HTTPS and WebRTC ports are set on the **System** page,
-under **The house's network**: one that will not open at the start falls back to 8444, and the page
+taken, set `ORPHEUM_THIS_MACHINE_PORT`. The HTTPS and WebRTC ports are set on the **Network** page,
+under **Connection details**, in **The house's network**: one that will not open at the start falls back to 8444, and the page
 says so.
 
 ### `orpheum-folders` exited with an error, or the core's log says "permission denied" under /var/lib/orpheum

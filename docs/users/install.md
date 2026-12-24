@@ -263,7 +263,7 @@ and keys are kept. The file `values.toml` there is rewritten from the variables 
 an edit to it is lost.
 
 Every other setting belongs to the server: it is kept in its database and changed on its pages. The
-house's network is on the **System** page, under **The house's network**:
+house's network is on the **Network** page, under **Connection details**, in **The house's network**:
 
 - the HTTPS port that devices at home reach it on (8444);
 - the WebRTC port (UDP, 8444 too);
@@ -1113,7 +1113,7 @@ To reach your server from away without that service, you can run a discovery of 
 relay of your own, on a small VPS. [`deploy/discovery/`](../../deploy/discovery/README.md) is the
 guide, under *A household's own discovery* and *Your own relay*.
 
-Your router's address, on the **System** page under **The house's network**, lets the server ask the
+Your router's address, on the **Network** page under **Connection details**, lets the server ask the
 router to forward its HTTPS port, which helps where the router allows it. Where a device and the
 server cannot reach each other directly, the service's relay carries the film between them, still
 encrypted from one to the other; a direct path is faster, so the forwarded port is worth having.

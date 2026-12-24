@@ -14,10 +14,10 @@ built.
 | The same again for each media node | NodeSoftware | Shown when there are several machines or the build differs | 1, done |
 | "This machine runs a different Orpheum build" | NodeSoftware | Problem (`machineOutdated` or the build check) | 6 |
 | Links that didn't work in the last hour | `system.tsx` | Problem over a threshold; the count in Connection details | 6 |
-| Certificate's name and expiry | CertificateFacts | Connection details | 3 |
+| Certificate's name and expiry | CertificateFacts | Connection details | 3, done |
 | Database sizes; folders with free space | DatabaseSize, Disks | Overview, a figure per real disk; folders in This machine | 6 |
 | MPTCP note | MultipathTcpNote | Cut | 1, done |
-| Address in your home: learned, set, guessed, unknown; setting it; its refusals | `system-address-at-home.tsx` | Network, every state | 3 |
+| Address in your home: learned, set, guessed, unknown; setting it; its refusals | `system-address-at-home.tsx` | Network, every state | 3, done |
 | What doctor finds | Findings | Problems: Overview. All: Checks. In slice 1, passes fold under "8 checks passed" | 1 (done), 6 |
 | Work waiting by kind, oldest, failed | QueueHealth | Activity, kinds with something in them | 1 (done), 6 |
 | What is down, why, next look | DownDestinations | Activity, and `destinationDown` | 6 |
@@ -43,12 +43,12 @@ built.
 | Not connected: silent, needs an update, not heard from; the hint | notConnectedText | Problem, and This machine | 6 |
 | This machine is gone for good | `system.tsx` | This machine | 6 |
 | Updates | UpdateSystem | Cut: a copy of Update | 1, done |
-| The house's network: ports, router, what fell back, the restart, the script's way | `system-network.tsx` | Network, every state | 3 |
+| The house's network: ports, router, what fell back, the restart, the script's way | `system-network.tsx` | Network, every state | 3, done |
 | Resource use | `system-resource-use.tsx` | Diagnostics (K66) | 6 |
 | Backups: now, with keys, list, folder, copies, copy failed | `system-backups.tsx` | Updates and backups | 4 |
 | Problem reports: list, shareable, full, other library's names, summary, delete, **apply a sound offset for everyone** | `system-problem-reports.tsx` | Diagnostics, whole | 6 |
 | Reports of wrong filing | `filing-report.tsx` | Libraries (K25) | 5 |
-| Reached from outside: the check, each hop | `system-reachability.tsx` | Connection details, "Check from outside", where a public name is set | 3 |
+| Reached from outside: the check, each hop | `system-reachability.tsx` | Connection details, "Check from outside", where a public name is set | 3, done |
 | Pointer to Network | SystemRemoteAccess | Cut | 1, done |
 | The server's own videos | `system-videos.tsx` | Stays in the Debug drawer | 6 |
 
@@ -71,13 +71,13 @@ built.
 | Each setting: label, key, control, info with its starting value and details, reset with its confirm, Saved, refusal, unanswered | All kept | 2 (done) |
 | Keys: state, last characters, new value, must be entered again, refused, info, Remove | Settings › Services | 2 (done) |
 | Settings not read by this release: value, why, delete | K57 | 2 (done) |
-| Upload speed, router port, backup frequency, update check | **On the short page until slices 3 and 4 give them their homes** | 2 (done), then 3, 4 |
+| Upload speed, router port, backup frequency, update check | **On the short page until slices 3 and 4 give them their homes** | 2 (done), then 3 (done: the upload speed and router port), 4 |
 | Jobs: filters, progress, waiting for, cancel, failures arrived at | Activity (K63) | 6 |
 | Files that failed: New marks, whole error, Copy for the report | Files with problems (K22) | 5 |
 | Needs a match: two kinds, Look again, choosing | K21 | 5 |
 | Developer | Debug tools | 6 |
 | UI gallery | Diagnostics for an admin; You for a developer who does not administer | 6 |
-| "Go to your Orpheum account" | Network | 3 |
+| "Go to your Orpheum account" | Network | 3, done |
 | Away from home with the switch off: where to administer instead | Stays in place of Server's list | – |
 
 ## Libraries and Users
@@ -99,7 +99,7 @@ built.
 | Activate a device: code, name, check code, warning, scanned code, Cast to it | Devices (K72) | 8 |
 | Play the next episode | Account | 8 |
 | Change password | Account, a row that opens the form | 8 |
-| Administering from away | Network (K43) | 3 |
+| Administering from away | Network (K43) | 3, done |
 | Your server at home; your own link | Devices (K72) | 8 |
 | Trakt: link, linked as, unlink, what is sent, the disclaimer Trakt asks for | Account. **The disclaimer stays word for word** | 8 |
 | Your devices: five and All, rename, remove, dates, by code, sign out elsewhere | Devices; actions in the row's "…", the dates in full there | 8 |
