@@ -281,7 +281,7 @@
 //     part. By a person in a Watch Together session it is their part in it, no second session
 //     beside it, the castee playing the session's film. Ending it tells each of its devices why and
 //     takes its credentials back, the session it was a part in going on. Enforced by
-//     TestCast_AloneIsASessionOfOneAndAPartyTakesItIn, TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn
+//     TestCast_AtHomeIsFoundByNoOneUntilStartOpensIt, TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn
 //     and TestCast_TheRemoteCommandsTheReceiverAndEndingTellsBothWhy; a device saying hello with
 //     one of its credentials within a minute of its end is told why too (CastEndedError), enforced
 //     by TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute. A cast whose castee has said nothing

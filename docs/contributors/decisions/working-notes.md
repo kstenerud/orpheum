@@ -32198,8 +32198,8 @@ main, each walked on staging as the plan records, and each point below cites its
 
 **Proven by:**
 
-- 1: `TestCast_AloneIsASessionOfOneAndAPartyTakesItIn`, `TestCast_ACastHandsItsCasteeTheFilmFromWhereItsGroupStands`, `TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn`, `web/apps/web/src/castee-target.test.tsx`
-- 2: `TestCast_AloneIsASessionOfOneAndAPartyTakesItIn`, `TestCast_AMembersCastFromAPageNamingNoFilmPlaysTheSessionsFilm`, `TestCast_JoiningASessionTakesTheCastIntoIt`, `TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights`, `web/apps/web/src/play-castee-ends.test.tsx`
+- 1: `TestCast_AtHomeIsFoundByNoOneUntilStartOpensIt`, `TestCast_ACastHandsItsCasteeTheFilmFromWhereItsGroupStands`, `TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn`, `web/apps/web/src/castee-target.test.tsx`
+- 2: `TestCast_AtHomeIsFoundByNoOneUntilStartOpensIt`, `TestCast_AMembersCastFromAPageNamingNoFilmPlaysTheSessionsFilm`, `TestCast_JoiningASessionTakesTheCastIntoIt`, `TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights`, `web/apps/web/src/play-castee-ends.test.tsx`
 - 3: `web/apps/cast-receiver/src/device-follow.test.ts`, `web/packages/sdk/src/receiver-panels.test.ts`, `web/packages/sdk/src/together-put-on.test.ts`, `web/apps/web/src/film-player-airplay.test.tsx`
 - 4: `TestCast_TheCasteeSaysWhatStateTheCastIsIn`, `TestCast_ACasterComingBackIsToldWhereItsCastStands`
 - 5: `TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn`, `TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds`, `TestCast_ADeclinedOrUnansweredCastTellsItsSenderWhy`, `web/apps/web/src/play-castee.test.tsx`, `web/apps/web/src/play-castee-stop.test.tsx`, `web/apps/web/src/play-castee-ends.test.tsx`

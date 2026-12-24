@@ -85,8 +85,8 @@ session with no reconnect.
 | Goes | Stays, smaller |
 | --- | --- |
 | `openAlone`, `castAlone`, `isCast`, `letMovedGo`, `moveCastAlone` (replaced by `castsComeHome`) | `moveIntoPart`'s core, as `castsGoAlong` |
-| `OnCastMoved` and its hook, `tellMovedDevices`, `movedDevices`, `movedToTell`, `forgetMoved` | `castsFollowIn`'s putting the film on |
-| The `castMoved` end reason, both ends (SDK, web, receiver) | The receiver's `join`/`moveOn` |
+| | `castsFollowIn`'s putting the film on |
+| | The receiver's `join`/`moveOn` |
 | `handed`'s `anchor` and `leave` | `handed`'s `follow`, and `castsMoveAlong` |
 
 The tests of what goes are deleted or rewritten, each with a test of what replaces it, and each
@@ -103,7 +103,7 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
 6. Hold paused and idle end.
 7. Join takes the device and its cast, and an open own session closes first (VQ: the Chromecast
    follows its phone into a joined session and back).
-8. `castMoved` and its tracking go.
+8. ~~`castMoved` and its tracking go.~~ They stay (§8).
 9. `doc.go` invariants and READMEs.
 
 `make spot` runs at each commit, and `make check-pr` once at the end, before the staging walk.
@@ -143,8 +143,9 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   ends), and `castMoved` is the one thing that tells its receiver and its remote to read their cast
   anew (`cast-receiver-session.ts`, `castee-cast-end.ts`, the receiver's `device.ts`); `OnCastMoved`
   also weighs, at a leave, whether the film is the caster's without the session. Removing them
-  would leave a moved cast's devices holding a session it left. The proposal: keep `castMoved` for
-  the join and the leave, the two moves left, and drop §6's row.
+  would leave a moved cast's devices holding a session it left. So `castMoved`, `OnCastMoved` and
+  their tracking stay, for the join and the leave, the two moves left, and §6 no longer lists them
+  (the owner, 2026-12-24: "Agreed").
 - Commit 9: `doc.go` has an invariant for a device's one session at a time and its suspension, and
   one for End closing an own session, never ending it, pinned by
   `TestArch_ClosingAnOwnSessionNeverEndsIt`.
