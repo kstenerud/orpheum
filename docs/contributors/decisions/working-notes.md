@@ -43370,3 +43370,32 @@ context set up afresh after a failure; the owner: *"Yes fix them in this release
 - 4: VQ550
 
 **Status:** decided; **built** (2026-12-24).
+
+## D825 — The player's picture takes all the room the page leaves it, on every device and at every width, with no margin and no rounded corners, amending D774 §9 and D787 P12
+
+**Date:** 2026-12-24. **Amends:** D774 §9, D787 P12.
+
+The owner, in a computer's Chrome window 420 px wide, saw the picture as a card inside the page's
+margins with rounded corners, and the controls in a rounded panel of their own below it: D774 §9's
+player, which fills the space above the bar, was built for a computer whose controls lie over the
+picture alone, and the layout with the controls under the picture (a device held upright, and any
+window under 600 px wide, R42) kept D787 P12's panel, its corners round and 16 px in from the
+screen's sides, the picture at the top in the film's shape with the spare room under it. The owner
+(2026-12-24): *"For playback, phone or tv or computer, we take up as much free space as we can for
+the video, so no margins or rounded corners."*
+
+1. **On every form, the phone, the tablet, the television and the computer, and at every width, out
+   of full screen, the player's picture takes all the room the page leaves it**: from the window's
+   top and sides down to the bar, or down to the controls where they stand under the picture, with
+   no page margin and no rounded corners, black round a film of another shape, which is drawn whole
+   (`object-fit: contain`). **Amends D774 §9**, which held for a computer alone, and **D787 P12**,
+   whose picture stood at the top in the film's shape, the spare room between it and the panel: the
+   spare room is now the picture's. A television's and a phone's on its side, which fill the window
+   (D418 §1, R58), lose their rounded corners too.
+2. **Where the controls stand under the picture (held upright, or under 600 px), they stay there**
+   (R42 unchanged), **and run from side to side with no rounded corners and no margin at their
+   sides.** **Amends D787 P12**'s panel, whose corners were round and which stood 16 px in from the
+   screen's sides. Its grey, its place 12 px above the bar and its last buttons 24 px clear of the
+   bar are P12's still. The remote's panel (the castee's page), which has no picture, keeps P12's.
+
+**Status:** decided; not built.
