@@ -553,7 +553,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D545](working-notes.md#d545--a-casts-remote-shows-the-films-key-frame-at-the-receivers-place-every-3-s-while-it-moves) A cast's remote shows the film's key frame at the receiver's place, every 3 s while it moves — *revisited by D571*
 - [D546](working-notes.md#d546--casting-offers-the-skips-and-up-next-from-the-credits-as-the-player-does-locally) Casting offers the skips, and Up next from the credits, as the player does locally — *revisited by D547*
 - [D547](working-notes.md#d547--the-core-makes-one-plan-per-play-and-keeps-one-live-state-and-every-device-draws-its-own-part) The core makes one plan per play and keeps one live state, and every device draws its own part
-- [D548](working-notes.md#d548--the-cast-remote-has-its-own-layout-the-picture-in-a-card-a-pad-of-round-buttons-and-the-players-buttons-row) The cast remote has its own layout: the picture in a card, a pad of round buttons, and the player's buttons row — *revisited by D550, D562, D569, D753*
+- [D548](working-notes.md#d548--the-cast-remote-has-its-own-layout-the-picture-in-a-card-a-pad-of-round-buttons-and-the-players-buttons-row) The cast remote has its own layout: the picture in a card, a pad of round buttons, and the player's buttons row — *revisited by D550, D562, D569, D753, D820*
 - [D549](working-notes.md#d549--after-stop-the-casting-device-resumes-where-the-receiver-last-stood-home-only-where-nothing-was-on) After Stop, the casting device resumes where the receiver last stood; home only where nothing was on
 - [D550](working-notes.md#d550--the-cast-remote-reaches-for-a-receiver-the-server-no-longer-hears-and-offers-to-play-the-film-here) The cast remote reaches for a receiver the server no longer hears, and offers to play the film here — *revisited by D552*
 - [D551](working-notes.md#d551--a-discovery-request-is-bounded-one-never-answered-ends-as-the-paths-loss-waited-out-with-the-retries) A discovery request is bounded: one never answered ends as the path's loss, waited out with the retries
@@ -825,6 +825,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D817](working-notes.md#d817--a-screen-is-renamed-from-its-casts--rename-this-screen-nothing-asks-for-a-name-as-a-cast-starts) A screen is renamed from its cast's ⚙, Rename this screen; nothing asks for a name as a cast starts
 - [D818](working-notes.md#d818--a-page-whose-watch-together-membership-ended-leaves-the-screen-it-was-on-and-a-poster-stops-asking-once-nothing-on-the-page-may-see-it) A page whose Watch Together membership ended leaves the screen it was on, and a poster stops asking once nothing on the page may see it
 - [D819](working-notes.md#d819--a-choice-of-a-casts-film-sound-the-receiver-never-answers-is-let-go-and-volume-down-from-muted-turns-the-sound-on-a-step-quieter) A choice of a cast's film sound the receiver never answers is let go, and Volume down from muted turns the sound on a step quieter
+- [D820](working-notes.md#d820--the-cast-remotes--always-holds-the-films-level-on-the-receiver-on-every-device-amending-d548-6-and-d774-12) The cast remote's 🔊 always holds the film's level on the receiver, on every device, amending D548 §6 and D774 §12
 
 ## Archived
 

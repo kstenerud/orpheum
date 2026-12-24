@@ -43197,3 +43197,24 @@ your recommendations"*, the fix and (a).
 - 3: VQ543 (its step 8, on the TCL)
 
 **Status:** decided; **built** (2026-12-24).
+
+## D820 — The cast remote's 🔊 always holds the film's level on the receiver, on every device, amending D548 §6 and D774 §12
+
+**Date:** 2026-12-24.
+
+The owner, after the revamp's retest (2026-12-23): "When casting from a browser, there's no way to
+control volume on the casted-to device." The film's level on a receiver was the pad's alone (D548
+§6), and the pad is drawn on a phone only; the remote's 🔊 held the Voices ↔ Film slider only while
+others' voices were mixed, and "never the film's level alone" (D774 §12). So a computer casting was
+offered no level. Offered (a) the slider in the remote's 🔊 on every device or (b) only where no pad
+is drawn, the owner (2026-12-24): *"go with option a"*.
+
+1. **The remote's 🔊 holds the film's level and its mute whenever the receiver says a film
+   channel**, on every device, as the player's own 🔊 does: the Voices ↔ Film slider while others'
+   voices are mixed, the film's slider alone otherwise. It works the receiver's channel as the pad
+   does (`useReceiverFilmSound`), a Chromecast's own volume included (D563).
+2. **A phone keeps its pad** as well; both work the same channel.
+3. **A computer's volume keys over a castee step that level** as the pad's Volume down and up do
+   (`stepSound`); checked as it is built.
+
+**Status:** not built; after the release, with the next batch (the owner, 2026-12-23).

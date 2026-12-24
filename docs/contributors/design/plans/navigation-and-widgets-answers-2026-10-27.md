@@ -9190,6 +9190,8 @@ the owner's question, raised with the fix to the Mac's lingering Stop casting he
 
 ### Next batch: a browser casting has no way to set the volume where the film plays (the owner, 2026-12-23)
 
+**Decided (2026-12-24): D820**, the remote's 🔊 holds the film's level on every device.
+
 The owner, after the revamp's retest: "When casting from a browser, there's no way to control
 volume on the casted-to device." To fix after the release. Where the code stands, not yet
 confirmed on a device: the film's level on the receiver is the Pad's alone (D548 §6, kept by D753:
