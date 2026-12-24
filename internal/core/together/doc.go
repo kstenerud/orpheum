@@ -385,9 +385,21 @@
 //     link's for a membership's and back), an ejected member's or an ended session's; a session and
 //     a cast are managed by their host alone, by ID. TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone,
 //     TestHub_OnlyItsHostManagesASessionByItsID, TestCast_OnlyItsSenderHasACredentialForItOrEndsIt.
+//   - A device's own session (OpenOwn, D829) is its alone, found again by its registered id and never
+//     by another device of the person's; each OpenOwn hands a new credential and lets none go while the
+//     session lasts, so the device's tabs share it (D829 §3). It is no place of its person's and
+//     changes no part they are told of; it ends by its idle end alone (D829 §4), a film's end and its
+//     device going leaving it paused (D829 §5, §6), and one opened after is a fresh session. Enforced
+//     by TestOwn_ADeviceFindsItsSessionAgainByItsRegisteredId, TestOwn_EachDeviceOfAPersonHasItsOwn,
+//     TestOwn_IsNoPlaceOfThePerson, TestOwn_ChangesNoPartTold, TestOwn_EndsByItsIdleEndAloneAndOpensAfresh,
+//     TestOwn_AFilmPlayedToItsEndIsLeftToItsPage, TestOwn_ItsDeviceGoneMidFilmHoldsItPaused and, through
+//     the API, TestLiveSocket_OpensTheDevicesOwnSessionAndSaysItsCredential and
+//     TestLiveSocket_AgainFindsTheSameOwnSession in internal/core/api.
 //
 // # Read before changing
 //
+//   - D829: each registered device's own hidden session, which a film played alone plays through
+//     (D771 §1): who has one, its tabs, and its only end.
 //   - D62: Watch Together is first-class; the client surface is six methods.
 //   - D66: no clock synchronisation.
 //   - D117, D119, D122, D125: the session, its link and its guests, as D246 revised them.

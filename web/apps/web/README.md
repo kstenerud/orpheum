@@ -805,6 +805,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   §5's stop on leaving withdrawn); the session sheet holds End for everyone in its Watching with, and Stop
   casting in its Playing on while the host casts (D752 §4).
   `src/watch-together.test.tsx`.
+- **A film played alone plays through its device's own session** (D771 §1, D829): while the tab
+  neither receives a cast nor hosts Watch Together (D829 §11), the Play page's video leads the
+  session the live connection was handed (`OwnPlays` in `src/together-own.tsx`; `useLive().ownSession`,
+  kept by its first credential in `src/page-live.ts`), playing as it would alone. With none handed,
+  signed out or with no registered device, it does nothing. A tab whose film another tab of the
+  device replaces pauses and lets the session go (D829 §3). `src/together-own.test.tsx`; on devices,
+  VQ555.
 - **On a discovery's origin the page reaches its core through the discovery** (webrtc-transport.md
   W4c): the discovery names its client API in the page (`<meta name="orpheum-discovery-client-api">`;
   the client reads no environment, D204); a link is spent by its click, never the page's loading; the
