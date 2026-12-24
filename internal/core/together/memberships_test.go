@@ -20,7 +20,7 @@ func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	partner := Person{UserID: 2, Name: "partner"}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Pat", &partner, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Pat", joiningFrom(partner), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func (stage sessionStage) joinSignedIn(t *testing.T, partner *Person) Joined {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, partner.Name, partner, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, partner.Name, joiningFrom(*partner), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,14 +117,14 @@ func TestGuestHere_MakesTheAskingDeviceTheGuestsOneAndEndsTheirCast(t *testing.T
 		t.Fatal(err)
 	}
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
-	if _, _, err = stage.hub.GuestHere(t.Context(), stage.opened.SessionID, 99); !errors.Is(err, ErrNoMember) {
+	if _, _, err = stage.hub.GuestHere(t.Context(), stage.opened.SessionID, 99, 999); !errors.Is(err, ErrNoMember) {
 		t.Errorf("someone not in the session taking the part = %v; want ErrNoMember", err)
 	}
 	if _, _, err = stage.hub.GuestHere(t.Context(),
-		stage.opened.SessionID, stage.owner.UserID); !errors.Is(err, ErrNoMember) {
+		stage.opened.SessionID, stage.owner.UserID, castingFrom(stage.owner)); !errors.Is(err, ErrNoMember) {
 		t.Errorf("the host taking a guest's part = %v; want ErrNoMember", err)
 	}
-	phone, ended, err := stage.hub.GuestHere(t.Context(), stage.opened.SessionID, partner.UserID)
+	phone, ended, err := stage.hub.GuestHere(t.Context(), stage.opened.SessionID, partner.UserID, castingFrom(partner))
 	if err != nil {
 		t.Fatal(err)
 	}

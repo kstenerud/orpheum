@@ -25,7 +25,8 @@ var ErrNoOwnDevice = errors.New("a session of its own is a registered device's a
 // OpenOwn is deviceID's own session, hosted by owner, with a new credential for the device that
 // asks: the one it has while it lasts, else one opened, nothing playing. A device whose session is
 // another person's, the device since signed in as someone else, has that one ended and a new one
-// opened. Opening it is something its member does: it is not idle (D346).
+// opened. Opening it is something its member does: it is not idle (D346). ErrOwnSuspended while the
+// device takes part in another's session (D842 §2).
 func (hub *Hub) OpenOwn(ctx context.Context, owner Person, deviceID int64) (Opened, error) {
 	if deviceID == 0 {
 		return Opened{}, ErrNoOwnDevice
@@ -36,6 +37,9 @@ func (hub *Hub) OpenOwn(ctx context.Context, owner Person, deviceID int64) (Open
 	}
 	hub.mutex.Lock()
 	defer hub.unlockTelling(ctx)
+	if held, found := hub.sessions[hub.own[deviceID]]; found && hub.isSuspended(held) {
+		return Opened{}, ErrOwnSuspended
+	}
 	own := hub.ownSessionOf(owner, deviceID)
 	for _, each := range own.members {
 		if each.isHost {

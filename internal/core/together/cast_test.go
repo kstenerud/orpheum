@@ -277,7 +277,7 @@ func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *t
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.Join(t.Context(),
-		made.Secret, "owner", &stage.owner, Leaving{ShouldLeave: true}); err != nil {
+		made.Secret, "owner", joiningFrom(stage.owner), Leaving{ShouldLeave: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err = stage.hub.End(t.Context(), friends.SessionID, friend.UserID); err != nil {
@@ -312,7 +312,7 @@ func TestCast_AGuestsReceiverTakesTheirPartAsAFollower(t *testing.T) {
 		t.Fatal(err)
 	}
 	guestPerson := Person{UserID: 42, Name: "Anna"}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Anna", &guestPerson, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Anna", joiningFrom(guestPerson), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +351,10 @@ func TestCast_AHostsGuestDeviceCastsAsTheirGuest(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner := stage.owner
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Phone", &owner, Leaving{})
+	// The phone joins; the page casting without the guest's membership is on the device the host's
+	// part is on, not the phone (D842 §2).
+	phone := &SignedIn{Person: owner, DeviceID: castingFrom(owner) + 50}
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Phone", phone, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -594,7 +597,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", joiningFrom(friend), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -638,7 +641,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", joiningFrom(friend), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}

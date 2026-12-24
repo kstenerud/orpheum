@@ -21,7 +21,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = stage.hub.Join(t.Context(), made.Secret, "Friend", &alone, Leaving{}); err != nil {
+			if _, err = stage.hub.Join(t.Context(), made.Secret, "Friend", joiningFrom(alone), Leaving{}); err != nil {
 				t.Fatal(err)
 			}
 		},

@@ -260,9 +260,10 @@ func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID int64, toDev
 // GuestHere moves the part userID, signed in, has as a guest in the session sessionID to the device
 // that asks, as HostHere moves a host's (D555, the owner's point 3: everyone takes part from one
 // place): a new credential and locator for it, every other device of theirs told their place moved
-// away and cut off, a cast of theirs ended as HostHere ends one. It returns the casts it ended too.
-// ErrNoMember for one not their guest.
-func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID int64) (Joined, []EndedCast, error) {
+// away and cut off, a cast of theirs ended as HostHere ends one, and deviceID the device they take
+// part from now, its own session suspended (D842 §2). It returns the casts it ended too. ErrNoMember
+// for one not their guest.
+func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID, deviceID int64) (Joined, []EndedCast, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return Joined{}, nil, err
@@ -278,6 +279,7 @@ func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID int64) (Joined,
 			continue
 		}
 		ended := hub.partHere(joined, guest, made, "")
+		guest.fromDevice = deviceID
 		hub.linksChanged()
 		return Joined{
 			SessionID: joined.id, MemberID: guest.id, MembershipCredential: made.credential, Locator: made.locator,

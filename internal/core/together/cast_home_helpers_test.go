@@ -24,3 +24,8 @@ func (stage sessionStage) groupStateOf(sessionID int64) GroupState {
 	}
 	return ""
 }
+
+// joiningFrom is person signed in on the device castingFrom names, as a join from it says.
+func joiningFrom(person Person) *SignedIn {
+	return &SignedIn{Person: person, DeviceID: castingFrom(person)}
+}

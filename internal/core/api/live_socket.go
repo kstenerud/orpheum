@@ -298,6 +298,11 @@ func (server *Server) handOwnSession(
 	}
 	opened, err := dependencies.Together.OpenOwn(ctx,
 		together.Person{UserID: principal.UserID, Name: principal.Name}, principal.DeviceID)
+	if errors.Is(err, together.ErrOwnSuspended) { // its tabs play alone while it is in another's (D842 §2)
+		server.logger.InfoContext(ctx, "live: a device's own session is suspended, the device in another's",
+			slogx.EventKey, "ownSessionSuspended", logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID)
+		return
+	}
 	if err != nil {
 		server.logger.ErrorContext(ctx, "live: a device's own session could not be opened",
 			slogx.EventKey, "ownSessionOpenFailed", logKeyUserID, principal.UserID,

@@ -218,25 +218,15 @@ func (hub *Hub) OpenCast(
 	}, nil
 }
 
-// castIntoPart puts the cast in its person's part in the Watch Together session they are in, the
-// part held names first: whether they are in one. The caller holds the mutex.
+// castIntoPart puts the cast in its person's part in the Watch Together session it is to play in
+// (partOfCast): whether there is one. The caller holds the mutex.
 func (hub *Hub) castIntoPart(into *casting) bool {
-	places := hub.placesOf(&Person{UserID: into.userID}, into.held, 0)
-	if len(places) == 0 {
+	taken, found := hub.partOfCast(into)
+	if !found {
 		return false
 	}
-	taken := places[0] // the host's first, should a person be in two by a sign-in at a hello
-	if into.held != "" {
-		heldHash := sha256.Sum256([]byte(into.held))
-		for _, each := range places {
-			if each.as.admits(heldHash) {
-				taken = each
-				break
-			}
-		}
-	}
 	into.sessionID, into.memberID = taken.in.id, taken.as.id
-	into.isHome = into.senderDevice != 0 && hub.own[into.senderDevice] == taken.in.id && taken.as.isHost
+	into.isHome = taken.in.isFrom(taken.as, into.senderDevice) && taken.as.isHost
 	return true
 }
 
@@ -307,25 +297,6 @@ func (hub *Hub) CastIn(castID, userID int64) CastSession {
 		return CastSession{}
 	}
 	return place.session()
-}
-
-// castsIntoPart moves each cast at home of userID's into their part in the Watch Together session
-// they are in now, as they join it (D555 §7): the castee goes where its member goes at the join, not
-// once a page of theirs comes back. It returns the casts moved. The caller holds the mutex.
-func (hub *Hub) castsIntoPart(userID int64) []int64 {
-	var moved []int64
-	for _, each := range hub.casts {
-		if each.userID == userID && each.isHome && hub.moveIntoPart(each) {
-			moved = append(moved, each.id)
-		}
-	}
-	// One moved alone as its person left another session for this one is in this one now: the join
-	// hands it, and nothing weighs its film as a cast alone.
-	hub.movedToTell = slices.DeleteFunc(hub.movedToTell, func(told EndedCast) bool {
-		return slices.Contains(moved, told.CastID)
-	})
-	slices.Sort(moved)
-	return moved
 }
 
 // moveIntoPart moves the cast, at home, into its person's part in the Watch Together session they are

@@ -26,7 +26,7 @@ func TestCast_ACastAloneIsAtHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", joiningFrom(friend), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", joiningFrom(friend), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}

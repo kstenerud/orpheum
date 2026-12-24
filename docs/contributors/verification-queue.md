@@ -6901,3 +6901,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   3. Press End: report whether the cast plays on, the bar still commands it, and the TV says
      nothing about an end.
   (`internal/core/together/cast.go`, `internal/core/together/cast_home.go`)
+- [ ] **VQ558** — A cast goes along with its sender device into a Watch Together session that device
+  joins, and comes home with it as its part ends (D842 §2); a cast from another device of the
+  person's stays home. The tests stand in for the receiver; only a device shows the Chromecast
+  following the phone. Verify: the lead, on staging, with two lead-tests accounts, the Pixel's Chrome
+  signed in as the second, the Chromecast, and a laptop's Chrome signed in as the first:
+  1. On the Pixel, cast a film to the Chromecast. On the laptop, press Start and make a link; open it
+     on the Pixel and join. Report whether the TV now plays the session's film, following the group,
+     and whether the Pixel's cast bar still commands it.
+  2. On the Pixel, leave the session. Report whether the TV keeps playing, at home again, the bar
+     still commanding it, and whether the Pixel's own page shows its own session, not a new one.
+  (`internal/core/together/own_suspended.go`, `internal/core/together/links.go`)

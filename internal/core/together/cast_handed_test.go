@@ -125,7 +125,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "Friend", &alone, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Friend", joiningFrom(alone), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}

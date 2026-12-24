@@ -129,3 +129,12 @@ commit names them in `Test-Weakened:` (the owner, 2026-12-24).
   commit 5's dropping `isCast` made a home cast's receiver one; `EndStale`'s attached rule came with
   commit 5. A test pins it: the device's player going, the cast plays on, and with every player gone
   the home is held paused.
+- Commit 7: `Join` and `GuestHere` take the device joining (`member.fromDevice`), and a join takes
+  along only that device's casts at home (`castsGoAlong`); a cast's part is the one its sender
+  device takes part in (`partOfCast`), the held membership first, as before. The suspension is
+  minimal and records nothing: an own session is suspended while another session holds a member
+  from its device, so `OpenOwn` refuses it (`ErrOwnSuspended`, the live socket hands nothing) and
+  `EndStale` keeps it; every way a part ends clears it. A party opened from no device (the API with
+  no registered device, and the tests' stage) still takes its host's casts by person. Not built:
+  D842 §1's "Host here on B admits B into A's open session and moves nothing": `HostHere` still
+  goes through `partHere` and cuts the other devices off. VQ558.

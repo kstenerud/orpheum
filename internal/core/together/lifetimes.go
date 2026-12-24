@@ -42,7 +42,8 @@ func startingLifetimes() Lifetimes {
 // opening their session. What a device's page sends by itself (its state, pings, notes, voice
 // signalling) is not something a member does. A device's own session ends here alone, said as its
 // own (D829 §4, §5), and not while any device of any role is attached to it (D841 §2): a cast's
-// receiver standing ready between videos keeps it. It returns the sessions it ended.
+// receiver standing ready between videos keeps it, as its device's taking part in another's does
+// (D842 §2). It returns the sessions it ended.
 func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 	now := hub.clock.Now()
 	hub.mutex.Lock()
@@ -51,7 +52,7 @@ func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 	var ended []int64
 	for id, each := range hub.sessions {
 		each.dropExpiredLinks(now)
-		if each.isPlayedNow() || (each.ownDevice != 0 && each.hasAttached()) {
+		if each.isPlayedNow() || (each.ownDevice != 0 && each.hasAttached()) || hub.isSuspended(each) {
 			each.lastActiveAt = now
 			continue
 		}

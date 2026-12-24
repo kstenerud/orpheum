@@ -73,7 +73,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	if waits := linkWaits(dependencies, input.clientAddress); waits != nil {
 		return nil, waits
 	}
-	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, person, together.Leaving{
+	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, signedIn, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
 	})
 	if errors.Is(err, together.ErrNoSession) {

@@ -267,7 +267,8 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 		t.Fatal(err)
 	}
 	joined, err := stage.hub.Join(t.Context(), link.Secret, "owner",
-		&together.Person{UserID: castingUser, Name: "owner"}, together.Leaving{})
+		&together.SignedIn{Person: together.Person{UserID: castingUser, Name: "owner"}, DeviceID: 900},
+		together.Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}

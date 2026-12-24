@@ -146,12 +146,15 @@ func (hub *Hub) RemoveLink(ctx context.Context, sessionID, hostUserID, linkID in
 	return nil
 }
 
-// Join admits the person a link was made for, once, as a member named name, the name the others
-// see (D246 §3); signed in, as person, whose devices have the membership back without the link
-// (D267 §2). Not signed in, person is nil. A person is in one session at most (D372 §8): one in
-// another, signed in or by the membership their browser keeps, leaving.HeldCredential, is refused
-// with InAnotherSessionError until they say to leave it, leaving.ShouldLeave, and then leaves it.
-func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, leaving Leaving) (Joined, error) {
+// Join admits the person a link was made for, once, as a member named name, the name the others see
+// (D246 §3); signed in, as signedIn's person, whose devices have the membership back without the
+// link (D267 §2), joining from signedIn's device, whose own session is suspended while they are
+// here and whose casts at home go along (D771 §2, §3). Not signed in, signedIn is nil. A person is
+// in one session at most (D372 §8): one in another, signed in or by the membership their browser
+// keeps, leaving.HeldCredential, is refused with InAnotherSessionError until they say to leave it,
+// leaving.ShouldLeave, and then leaves it.
+func (hub *Hub) Join(ctx context.Context, secret, name string, signedIn *SignedIn, leaving Leaving) (Joined, error) {
+	person, deviceID := signedIn.personAndDevice()
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return Joined{}, err
@@ -184,13 +187,13 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 		if taking == nil {
 			return Joined{}, ErrLinkSpent
 		}
-		taking.moveTo(name, person)
+		taking.moveTo(name, person, deviceID)
 		joined.leaderStillHere(now, false, goneRemoved)
 	} else {
 		hub.lastID++
 		taking = &member{
 			id: hub.lastID, name: name, hostNote: used.hostNote, placeID: used.placeID,
-			person: person, devices: map[int64]*device{},
+			person: person, fromDevice: deviceID, devices: map[int64]*device{},
 		}
 		joined.admit(taking, used.joinOrder)
 	}
@@ -202,10 +205,7 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 		}
 	}
 	taking.addCredential(made)
-	var moved []int64
-	if person != nil { // the castee goes where its member goes, at the join (D555 §7)
-		moved = hub.castsIntoPart(person.UserID)
-	}
+	moved := hub.castsGoAlong(deviceID) // the castee goes where its device goes, at the join (D771 §2)
 	joined.sendRoster()
 	hub.linksChanged()
 	return Joined{
@@ -217,9 +217,10 @@ func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, l
 // moveTo hands the member's place to whoever joined by a new link for it, as name: every device
 // they came in on is told and cut off (cutOff), and the control the host gave the place is taken
 // back, as at every join (R24, D752 §7).
-func (each *member) moveTo(name string, person *Person) {
+func (each *member) moveTo(name string, person *Person, fromDevice int64) {
 	each.cutOff("")
 	each.name, each.person, each.deviceName, each.rights = name, person, "", Rights{}
+	each.fromDevice = fromDevice
 }
 
 // cutOff tells every device the member is on that their place moved away, to the device named

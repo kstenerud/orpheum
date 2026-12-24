@@ -24,7 +24,8 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(t.Context(), made.Secret, "owner", &stage.owner, Leaving{ShouldLeave: true})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "owner", joiningFrom(stage.owner),
+		Leaving{ShouldLeave: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,7 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 		}
 		return made.Secret
 	}
-	_, err = stage.hub.Join(t.Context(), link("the owner"), "owner", &stage.owner, Leaving{})
+	_, err = stage.hub.Join(t.Context(), link("the owner"), "owner", joiningFrom(stage.owner), Leaving{})
 	if refused, isRefused := errors.AsType[*InAnotherSessionError](err); !isRefused || !refused.IsHost {
 		t.Errorf("the owner, hosting, joining the friend's = %v; want refused, their own session", err)
 	}

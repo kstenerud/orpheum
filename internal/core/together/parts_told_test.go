@@ -66,7 +66,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := hub.Join(t.Context(), made.Secret, partner.Name, &partner, Leaving{})
+	joined, err := hub.Join(t.Context(), made.Secret, partner.Name, joiningFrom(partner), Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's phone attached", partner.UserID)
-	moved, _, err := hub.GuestHere(t.Context(), opened.SessionID, partner.UserID)
+	moved, _, err := hub.GuestHere(t.Context(), opened.SessionID, partner.UserID, castingFrom(partner))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, person := range []*Person{&partner, nil} {
+	for _, person := range []*SignedIn{joiningFrom(partner), nil} {
 		made, linkErr := hub.AddLink(t.Context(), first.SessionID, owner.UserID, "a link", testOrigin)
 		if linkErr != nil {
 			t.Fatal(linkErr)
@@ -139,7 +139,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := hub.Join(t.Context(), made.Secret, "a guest", &partner, Leaving{}); err != nil {
+	if _, err := hub.Join(t.Context(), made.Secret, "a guest", joiningFrom(partner), Leaving{}); err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's join of the second", partner.UserID)
@@ -162,7 +162,7 @@ func TestOnPartChanged_TellsNothingOfAPersonWithTwoPartsThatStayAsTheyAre(t *tes
 		t.Fatal(err)
 	}
 	owner := stage.owner
-	if _, err = stage.hub.Join(t.Context(), made.Secret, "Phone", &owner, Leaving{}); err != nil {
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "Phone", joiningFrom(owner), Leaving{}); err != nil {
 		t.Fatal(err)
 	}
 	stage.hub.mutex.Lock()

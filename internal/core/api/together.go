@@ -648,7 +648,7 @@ func (server *Server) takeTogetherPartHere(ctx context.Context, input *TogetherI
 	if err != nil {
 		return nil, err
 	}
-	joined, ended, err := dependencies.Together.GuestHere(ctx, input.SessionID, principal.UserID)
+	joined, ended, err := dependencies.Together.GuestHere(ctx, input.SessionID, principal.UserID, principal.DeviceID)
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a part here", err)
 	}
