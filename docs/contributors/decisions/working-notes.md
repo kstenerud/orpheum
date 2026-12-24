@@ -42370,6 +42370,12 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
     notwithstanding: the bar has no way back until the film's start is known, and no state may be left
     without one ("Who has no ‹ in the bar"). Once the film plays, the bar's ‹ is the one way back
     (the build's reading, the owner agreeing, 2026-12-22: "yes that sounds fine").
+13. **A film whose node is away stays in the bar** (amends §1, 2026-12-24). A server just restarted
+    says every node away until it reconnects, and §1 dropped this device's film from the bar for
+    good at each restart. A node away is a pause, so where it is the only reason the server gives
+    (`nodeAway`) the bar keeps the film; every other reason it gives (`rootMissing`, `diskMissing`,
+    `stillReading`), a film finished and a title gone still drop it as §1 says. The lead's
+    recommendation, the owner agreeing, 2026-12-24: "yes that's fine".
 
 **Proven by:**
 - 1: web/apps/web/src/device-film.test.tsx ("puts the player's film in the bar as it starts, with its title's play count as it started, the mark of a finish"; "puts nothing in the bar for a film played elsewhere, as by a guest following its group"), web/apps/web/src/now-playing.test.tsx ("shows the film this device played on the idle bar, with its place and ▶, an icon with no words, whatever screen is picked (D766 §2, D787 §1)"; "shows no film where this device played none, whatever the server played last elsewhere (D787 §1)"; "drops the device's film from the bar as it is next drawn where the server says it %s (D787 §1)"), web/apps/web/src/play-castee-device-film.test.tsx ("makes the film it casts this device's, as the player does the film it plays")
@@ -42384,7 +42390,7 @@ on the fourteen points that made it whole: "OK, I agree with all of those."
 - 11: web/apps/web/src/play-layout.browser.test.tsx ("says the time the film ends once, in the bar, on a phone held upright (P10)"; "fit a phone 360 wide with its browser's bars, nothing scrolled, no button under 44 px, the pad's 44 and its play 52, its rows 8 apart (P14)"), web/apps/web/src/player-overlay.test.tsx ("says when the film ends by its times in full screen, and in no line of its own, whatever is on offer (P10)")
 - 12: web/apps/web/src/play-opening.test.tsx ("names the film and its way up from the title the tab holds, not a lone Loading…"), web/apps/web/src/play.test.tsx ("draws no ← and no name above the picture on a computer, the film's name its h1 for a screen reader alone (P4)")
 
-**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone).
+**Status:** decided; **built** (2026-12-22), as one slice under the design cycle; §10 is not built, for it needs nothing built (D801 later turns a phone); §13 is not built yet (decided 2026-12-24).
 
 ## D788 — A television's bar reaches the screen's foot, what it holds inside the safe margins, amending D777 §2
 
