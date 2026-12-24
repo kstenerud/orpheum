@@ -14,6 +14,10 @@ export const enGallery = {
     fileBrowserUncounted: "Still counting",
     fileBrowserError: "A folder it cannot read",
     fileBrowserOffline: "A machine not answering",
+    folderStates: "A library folder's rare states",
+    folderOffline: "Offline, and a disk inside it gone",
+    folderWaiting: "Removals a scan held back",
+    folderUnread: "Files it could not read",
     heading: "UI gallery",
     what: "The client's parts with made-up data, to see how they look: each status cue over pale, mid, dark and busy posters, the notes a page says them with, the icons alone, the buttons and the player's widgets. Nothing here reads the server.",
     tone: {

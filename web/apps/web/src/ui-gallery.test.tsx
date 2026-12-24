@@ -226,6 +226,16 @@ it("shows the file browser loading, empty, with a count not finished, unreadable
   expect(states).toContain("attic isn&#x27;t answering");
 });
 
+it("draws a library folder offline, with removals held back, and with files it could not read (D832 §4, §5)", () => {
+  const markup = renderToStaticMarkup(withServices(<UiGallery />));
+  const states = markup.slice(markup.indexOf('id="gallery-folder-states"'));
+  expect(states).toContain("/tank/media/films/disk2");
+  expect(states).toContain("Remove these 12 files");
+  expect(states).toContain("/tank/media/films/a.mkv");
+  expect(states).toContain("chown -R 1000:100");
+  expect(states).toContain("/tank/media/films/d.mkv");
+});
+
 it("draws the player's new Pills and every shell Banner in each state (D538 §1)", () => {
   const markup = renderToStaticMarkup(withServices(<UiGallery />));
   const overFilm = markup.slice(markup.indexOf('id="gallery-layout-parts"'));
