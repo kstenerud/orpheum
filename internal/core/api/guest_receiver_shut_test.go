@@ -87,6 +87,24 @@ func TestGuestReceiver_ItsConnectionLostKeepsItsCast(t *testing.T) {
 	harness.dialTogetherSignedIn(t, cast.credential, guest.Token).awaitWelcome()
 }
 
+// A guest receiver whose page's script closes its connection, as the SDK gives up on a socket it heard
+// nothing on and connects again, keeps its cast: only a page shut down, going away, ends it at once
+// (D826 §1).
+func TestGuestReceiver_ItsConnectionClosedByItsScriptKeepsItsCast(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	guest := tradedGuest(t, harness.tradeGuestGrant(t, harness.guestGranted(t, phoneToken))).Body
+	cast := harness.castToReceiver(t, phoneToken, guest.Token, guest.DeviceID,
+		harness.dialGuestLive(t, phoneToken, guest.Token))
+	if err := cast.castee.connection.Close(websocket.StatusNormalClosure, ""); err != nil {
+		t.Fatalf("the receiver script's close: %v", err)
+	}
+	harness.logs.AwaitEvent(t, "deviceDisconnected", `"isGuestReceiver":true`)
+	harness.dialTogetherSignedIn(t, cast.credential, guest.Token).awaitWelcome()
+}
+
 // A signed-in television's page that closes its connection cleanly, as a page loaded again does, keeps
 // its cast, and is welcomed back to it: only a guest receiver's shut ends a cast (D826 §1).
 func TestCast_ASignedInReceiversConnectionShutCleanlyKeepsItsCast(t *testing.T) {

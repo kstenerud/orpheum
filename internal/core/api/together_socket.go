@@ -147,9 +147,11 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	switch {
 	case errors.Is(ended, errSilent):
 		gone = together.GoneSilent
-	case isGuestReceiver && websocket.CloseStatus(ended) != -1:
-		// Its page shut down and said so, as Chrome's own Stop leaves it: its cast ends now, where a
-		// connection lost with no close frame waits out the hub's CastSilentAfter (D826 §1).
+	case isGuestReceiver && websocket.CloseStatus(ended) == websocket.StatusGoingAway:
+		// Its page shut down and said so (1001, going away), as Chrome's own Stop leaves it: its cast
+		// ends now, where a connection lost with no close frame waits out the hub's CastSilentAfter
+		// (D826 §1). A close the page's script makes, giving up on a socket it heard nothing on, says
+		// no status, and waits too: that socket may be alive and only slow.
 		gone = together.GoneShut
 	}
 	dependencies.Together.Detach(ctx, attachment, gone) // nothing is sent to it after this

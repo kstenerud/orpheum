@@ -43435,10 +43435,12 @@ and the sender's page said "Connecting to ‹TV›…" all that while. The owner
 changes below.
 
 1. **The core ends a cast at once, `stopped`, when the together connection of the guest receiver
-   playing it closes cleanly**: the receiver's socket ended with a close frame, whatever its code,
-   while the receiver was attached to that cast's session as the device playing it, and no other
+   playing it closes cleanly**: the receiver's socket ended with a close frame saying going away
+   (1001), as a page shut down sends, while the receiver was attached to that cast's session as the device playing it, and no other
    device of the session plays it. A connection lost without a close frame (1006, a dropped
-   network, a device switched off) keeps D555 §3's 20 s, ended `receiverGone`. Only a guest
+   network, a device switched off) keeps D555 §3's 20 s, ended `receiverGone`. So does a close the
+   page's own script makes, which says no status: the SDK closes so a socket it heard nothing on
+   (two pings unanswered), which may be alive and only slow, and connects again. Only a guest
    receiver's (a Chromecast's receiver page, D469): a signed-in television's page that reloads also
    closes cleanly, and comes back to its cast. The reason is `stopped`, the person's Stop: every
    end takes the sender's page home with the film paused where the cast left it (`castee-cast-end.ts`), and
@@ -43453,7 +43455,7 @@ changes below.
    15 s pings took some 30 s. **Amends D823**, whose drop the pings noticed only after its 20 s.
 
 **Proven by:**
-- 1: internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionShutCleanlyEndsItsCastAtOnceStopped"); internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionLostKeepsItsCast"); internal/core/api/guest_receiver_shut_test.go ("TestCast_ASignedInReceiversConnectionShutCleanlyKeepsItsCast"); VQ549 step 5
+- 1: internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionShutCleanlyEndsItsCastAtOnceStopped"); internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionLostKeepsItsCast"); internal/core/api/guest_receiver_shut_test.go ("TestGuestReceiver_ItsConnectionClosedByItsScriptKeepsItsCast"); internal/core/api/guest_receiver_shut_test.go ("TestCast_ASignedInReceiversConnectionShutCleanlyKeepsItsCast"); VQ549 step 5
 - 2: web/packages/sdk/src/together-connection-ping.test.ts ("pings each pingEveryMs it is given, and each pingEveryMs when given none"); web/apps/cast-receiver/src/device.test.ts ("pings its cast's session each castReceiverPingEveryMs, not each pingEveryMs"); VQ549 step 4
 
 **Status:** decided; **built** (2026-12-24).
