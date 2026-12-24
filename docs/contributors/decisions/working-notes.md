@@ -43542,3 +43542,311 @@ onto it (D771's steps 2 to 4).
 2026-12-24: "D771 can come next").
 
 **Status:** decided.
+
+## D830 — Server and You are two lists of pages, each page answering a question someone asks, amending D722 §9 and D138
+
+**Decided by the owner** (2026-12-24), from the design package filed in
+`design/research/server-and-you-2026-12-24/` (rulings K1–K7), and the owner's answers to its fit
+report ("take your recommendations"). The plan is `design/plans/server-and-you-2026-12-24.md`.
+
+1. **The two lists** (K1). Server: Overview, Libraries, People, Network, Updates and backups,
+   Settings, Diagnostics. You: Account, Devices, This device, Library order, Report a problem, Sign
+   out. A phone's You has Server first for an admin and About just above Sign out; a developer who
+   does not administer keeps the UI gallery row in You.
+2. **A page shows what someone would act on** (K2), and **working is silent** (K3): a passing check,
+   a zero or an empty queue gets no row, and Overview says once that all is well.
+3. **Each fact has one home** (K4); any other place links to it. Only Advanced settings repeats,
+   since it lists every setting.
+4. **A problem is a sentence and one action** (K5); its raw text sits under Details on the page the
+   action opens.
+5. **A setting stands beside its subject** (K6); tuning is in Advanced settings.
+6. **One machine means no "machine"** (K7): media nodes are named only when there are two or more,
+   or one is in trouble.
+7. Points 2–6 are ui.md's rule 16, for every page, not these alone.
+
+**Amends:**
+
+- D722 §9 is amended: Manage's list of the admin's pages is point 1's Server list.
+- D138 is amended: a problem's raw text behind Details, the folded sections of Advanced settings on
+  a television (D836 §6) and Change password behind a row (D838 §2) each add a press, taken for a
+  page that says less.
+
+**Status:** decided.
+
+## D831 — Needs attention becomes Overview, one flat list over five lines at a glance, amending D538 §12, D278, D85, D509 §4, D511 §6, D583 §7, D454 §4 and D450 §1
+
+**Decided by the owner** (2026-12-24), from rulings K10–K17 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report ("take your
+recommendations").
+
+1. **Overview is Server's first page, in two parts** (K10): what needs the admin, then "At a
+   glance". With nothing needing them it says "Nothing needs you" and fits a phone's screen without
+   scrolling.
+2. **One flat list** (K11), problems before notices, each a sentence with one action leading to the
+   exact place; no section for each page.
+3. **The marks stay** (K12): each Server entry whose page has a problem keeps the warning sign and
+   its accessible name, and Overview carries the count. The kinds' groups become the entries' (the
+   package's `problems.md`), in the server's answer as in the client: `certificateMissing` goes to
+   Network, the Trakt kinds to Settings, `failedFiles` to `librarySetup`. **Both ends change at
+   once, with no shim.**
+4. **At a glance is five lines** (K13): storage, one figure for each real disk with media apart
+   from Orpheum's own; converting video; the last backup; the version; what runs now. A line whose
+   subject is in trouble moves up into the list. The server gives each folder a disk id and role
+   (slice 6a).
+5. **A failure of unknown cause is one line** (K14); its errors in full and Copy report are in
+   Diagnostics. **No file path is in a line** (K15).
+6. **The MPTCP note goes** (K16); the setup documents may keep it.
+7. **A locked media machine is a problem of the first rank** (K17). Its action opens the machine's
+   page, by a route for one machine (slice 6a), which shows all D450 §1 shows: what is missing, the
+   risk, the safe fix, "Run without confinement…" and its confirmation, and who accepted it and
+   when. The leave is never offered on Overview itself.
+
+**Amends:**
+
+- D538 §12 is amended: the warning sign leads to Overview, and its list is flat.
+- D278 is amended: the problem beside what it affects is the entry's mark and the page's own
+  warning, with its sentence on Overview.
+- D85 is amended: `AttentionPagesBody`'s groups change without a compatibility step, as beta allows.
+- D509 §4 is amended, and D511 §6 is amended: unexpected errors and failures of unknown cause are
+  one line on Overview, in full in Diagnostics.
+- D583 §7 is amended: the failed files' notice is a line of the flat list.
+- D454 §4 is amended: there is no MPTCP line on any page.
+- D450 §1 is amended: the locked machine is shown on Overview and on its own page, not on System.
+
+**Status:** decided.
+
+## D832 — Libraries holds everything wrong with the collection, amending D583 and D277 §2–3
+
+**Decided by the owner** (2026-12-24), from rulings K20–K25 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report.
+
+1. **"To fix" stands above the libraries** (K20), with only the rows that have something in them.
+2. **Needs a match keeps its page and address** (K21); its filter shows only when both kinds exist.
+3. **Files with problems** (K22), until now Files that failed, at `/failed-files`, names each file
+   by its name, its id kept in Copy for the report. Those that failed to play or scan come before
+   those missing only pictures, subtitles or sound work.
+4. **Removals a scan holds back are on the library's page** (K23), with the reason, since when, the
+   count and the first file names, beside the button that removes them. An admin never confirms a
+   removal without the names in view.
+5. **Folders offline or unreadable are on the library's page** (K24), with today's fix text and the
+   details System shows today: the owner, group, mode and the platform's words.
+6. **Reports of wrong filing are a row of To fix** (K25) while there are any.
+
+**Amends:**
+
+- D583 is amended: its list is Files with problems, by name and in point 3's order; §3 stands, the
+  files are seen when that page opens, not when Libraries does.
+- D277 §2–3 is amended: what waits and what could not be read are said on the library's page and on
+  Overview, not on the System page.
+
+**Status:** decided.
+
+## D833 — People's three sections each carry their own buttons, amending D399 §1
+
+**Decided by the owner** (2026-12-24), from rulings K30–K33 of the design package filed in
+`design/research/server-and-you-2026-12-24/`.
+
+1. **The entry and heading are People** (K30). Accounts has Invite someone, the page's one main
+   button, and Create account; Invitations has none; Roles has Create role. Labels are in sentence
+   case. D403's one role dialog stands.
+2. **On a phone a row stacks** its name over its note and role (K31); the note is never squeezed
+   into a third column.
+3. **"Reaches no library" shows** wherever a role is chosen or listed (K32).
+4. **The addresses stay `/users`** (K33): `/people/<id>` is a cast member's page.
+
+**Amends:**
+
+- D399 §1 is amended: the three buttons over the page become each section's own; every other clause
+  of D399 stands.
+
+**Status:** decided.
+
+## D834 — Network says in one sentence how the server is reached, its warnings outside Connection details, amending D606 §3, D302, D528 §1 and D778 §2
+
+**Decided by the owner** (2026-12-24), from rulings K40–K44 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report ("take your
+recommendations").
+
+1. **Both states are designed** (K40): linked, and not linked. The unlinked page leads with
+   Connect, says an invitation is needed, and keeps "Link another way" with the whole of today's
+   flow behind it.
+2. **One sentence says how it is reached** (K41). Identity, keys, fingerprint, published names, IPv6
+   networks, path counts, ports, the check from outside and Change key are in Connection details.
+3. **A warning is never inside Connection details** (K42): a port that fell back, a restart due, a
+   refused copy, the server stood aside with Ask again, a key changed twice, a home port open to the
+   internet, a failing relay, each stands on Network itself with its action. What the page shows
+   today and the package's inventory leaves out is kept: a warning outside, the rest inside.
+4. **"Let me administer from away" is on Network** (K43), labelled as the admin's own choice. It
+   stays the person's setting, on unless turned off, changed only from home; away, it says so
+   instead of failing. The server answers whether the request is from home on `/me`, so the page
+   knows before it asks.
+5. **Upload speed and "Let Orpheum open a port on the router" stand here** (K44); upload speed
+   starts unanswered and says so. The address at home and the house's network move here from
+   System, every state kept.
+6. **Many wrong links in an hour is a problem on Network** once over a threshold the owner sets at
+   slice 6's plan gate; the count itself is in Connection details.
+
+**Amends:**
+
+- D606 §3 is amended: the setting is on Network, not the account page.
+- D302 is amended: the server's answer on `/me` says whether the request is from home; its §1–2
+  stand.
+- D528 §1 is amended, as D538 §11 has it: Network holds the home side of reaching the server too.
+- D778 §2 is amended: the core's count of wrong links in the last hour is in Connection details, not
+  on the System page.
+
+**Status:** decided.
+
+## D835 — Updates and backups are one page at `/update`, amending D462 §8, D450 §2, D184 §2 and D595 §8
+
+**Decided by the owner** (2026-12-24), from rulings K45–K48 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report ("take your
+recommendations").
+
+1. **One page for both, at `/update`** (K45), its entry Updates and backups; the update pill moves
+   to it.
+2. **Every state of Update stays** (K46): each way of installing, a security fix, a pinned tag, a
+   release held back, a newer compose file, a failed check, an unanswered check, and the check's
+   switch.
+3. **Backups** (K47): the last one, Back up now, how often, how many are kept (hourly, daily and
+   weekly), where they are, and the backup with the server's keys with its warning.
+   `backupAgeWarningHours` stands beside the frequency.
+4. **A copy that could not be written is an attention kind**, a problem on Overview that marks this
+   entry. Until slice 6a regroups the kinds it is in the `update` group.
+5. **The page never says backups are on the same disk** (K48) unless the server knows it; it does
+   not, so the words are advice: "Backups stay on this server."
+
+**Amends:**
+
+- D462 §8 is amended: the Update entry is Updates and backups, still always there.
+- D450 §2 is amended: the Updates section is this page, not a part of System.
+- D184 §2 is amended: the backup row's "a backup on the same disk does not survive that disk" is
+  said as advice until the server knows the disk.
+- D595 §8 is amended: the failed copy is said on Overview and this page, not on System.
+
+**Status:** decided.
+
+## D836 — Settings is one short page, with every setting behind a warning in Advanced settings, amending D538 §11, ui.md rule 13 and page-state.md
+
+**Decided by the owner** (2026-12-24), from rulings K50–K57 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report ("take your
+recommendations").
+
+1. **One short page** (K50). Household: time zone, the language titles sort by, watched after,
+   in progress after (`inProgressAfterPercent`), sign-in lapse, artwork's limit. Services: TMDB,
+   OpenSubtitles, the DNS token where it is used, Trakt, and the TURN and own-relay secrets shown
+   read-only as "made by this server". Then Advanced settings.
+2. **The wall** (K51): Advanced settings opens on a warning, a `ConfirmDialog` with Cancel, Show
+   advanced settings as a plain main button, and "Ask me each time", on by default and kept in this
+   browser. ui.md rule 8 stands.
+3. **All the settings are there** (K52): search by name, key and description, "Only those someone
+   set", a reset on each, the info each has today. **"Set" means a person set it** (K53), even to
+   its starting value.
+4. **The two address settings are links to Network** (K54), never fields.
+5. **A link to one setting skips the wall** (K55) and lands on its row.
+6. **The sections stay as headings** (K56), in today's order; on a television they start folded,
+   and a search opens what it finds.
+7. **Settings this release does not read** (K57) go at the foot of Advanced settings; deleting one
+   still asks first. **An unread setting is never a problem**, so it is not in Needs you.
+
+**Amends:**
+
+- D538 §11 is amended, in that Settings loses its index and section pages for point 1's page and
+  Advanced settings.
+- ui.md rule 13 is amended: an unread setting is not a problem.
+- page-state.md is amended: the Show advanced settings key is deleted, and "Ask me each time" is a
+  key of this browser.
+
+**Status:** decided.
+
+## D837 — Diagnostics is an index of pages, with Copy details its one main button, amending D225 §1, §2 and §5, D755 §4 and D231 §12
+
+**Decided by the owner** (2026-12-24), from rulings K60–K66 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report ("take your
+recommendations").
+
+1. **An index of pages** (K60), each row a one-line summary: Checks, Activity, Problem reports,
+   Unexplained failures, Resource use, This machine, Debug tools, and the UI gallery while developer
+   pages are shown.
+2. **Copy details is the page's one main button** (K61): the version, the machine and recent errors,
+   with names of people, videos and folders hidden. The server makes a shareable problem report and
+   deletes it, so the report's scrubber is the only one; where the browser refuses the copy, the
+   text is shown to select.
+3. **Checks lists every check** (K62), those that need the admin first; each finding gains a short
+   sentence for a person.
+4. **Activity is Jobs** (K63), at `/jobs`: what runs and waits, then failures, then the rest by day.
+   A failure is never behind a closed day.
+5. **This machine keeps every control System has for a machine** (K64), at `/system`: the card,
+   readers for each disk, confinement, gone for good; a section for each machine where there are
+   several.
+6. **Debug tools is Developer** (K65): an admin's, for each device.
+7. **Resource use is a chart of the last day** (K66), the same figures as text beneath it; nothing
+   is only on hover.
+8. **New kinds**: a new problem report (a notice, ended by looking), work stuck on a disk, a machine
+   too slow to convert (a notice).
+
+**Amends:**
+
+- D225 §1, §2 and §5 are amended: no one page holds every fact; Overview's five lines say what most
+  need, and This machine the rest, for each machine.
+- D755 §4 is amended: the debug switch is in Debug tools under Diagnostics, not Server › Developer;
+  the rest stands.
+- D231 §12 is amended: the work and its failures are shown on Activity.
+
+**Status:** decided.
+
+## D838 — Each page under You has one job, amending D725 §2, D726 §2 and D288 §2
+
+**Decided by the owner** (2026-12-24), from rulings K70–K76 of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the answers to its fit report ("take your
+recommendations").
+
+1. **Sign out is the last row of You** (K70), marked dangerous and asking first; arrival never lands
+   on it.
+2. **Account** (K71): who and at which household, Switch household where there is one, Change
+   password as a row that opens the form, Play the next episode, Trakt where the role allows it, its
+   disclaimer word for word. The rail's foot leads here.
+3. **Devices holds adding a device** (K72). A television: the code, the check code and its warning,
+   "Cast to it" where offered. A phone or computer: a QR code and link, the person's own link where
+   they have one and the home address, each saying what it is for. **The home address is shown to
+   everyone**, sessions signed in by code included, as D292 §6 has it.
+4. **A session signed in by code** (K73) sees its devices and one sentence saying why it can do no
+   more: no password, adding, removing or signing out elsewhere.
+5. **A scanned code's address leads to Devices**, and codes already on a television's screen keep
+   working.
+6. **This device** (K74): name, install, poster size, subtitles, audio delay beside its timing test,
+   and screen edges on a television; the controller choice while a controller is connected or a
+   choice is kept. **Library order** (K75) is today's page, a library on one row at phone width.
+7. **Poster size shows what it does** (K76): under the control, one row of example posters with
+   their names and years, at true size, cut at the column's edge. They ship with the client and are
+   the owner's own pictures, dedicated to the public domain (CC0) with a NOTICE: fourteen, about 400
+   × 600, as WebP, the name and the year separate fields. The row never uses the person's library,
+   never waits, asks the server for nothing, and is hidden from a screen reader.
+
+**Amends:**
+
+- D725 §2 is amended, and D726 §2 is amended: there is no Switch user or sign out page; Sign out is
+  You's last row, and Switch household is on Account.
+- D288 §2 is amended: Activate a device is on Devices, not at the top of the account page.
+- D292 §6 stands, and K72 is narrowed to it. Point 7 adds to D696 without changing it.
+
+**Status:** decided.
+
+## D839 — Server and You is built in nine slices, its weakened tests approved once and its look taken once at the end
+
+**Decided by the owner** (2026-12-24), answering the fit report of the design package filed in
+`design/research/server-and-you-2026-12-24/` and the lead's integration of it.
+
+1. **The order**: 1 Cut, 2 Settings, 3 Network, 4 Updates and backups, 5 Libraries, 6a Overview and
+   Diagnostics on the server, 6b the same on the client, 7 People, 8 You. Server work lands before
+   the client that reads it.
+2. **The tests each slice deletes or changes are approved once**, for the plan's table. Each commit
+   names them in its `Test-Weakened:` trailer, citing this point.
+3. **The owner looks once, at the end**, not at each slice; each slice still passes `make check` and
+   commits.
+4. **What the package's inventory leaves out is kept as it is now**, placed where the plan lists.
+5. **The API changes at both ends with no shim**, as beta allows.
+
+**Amends** nothing; it is how the work is done, not a behaviour.
+
+**Status:** decided.
