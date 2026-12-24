@@ -2,7 +2,7 @@
 
 1. **Done, and in the plan file** (navigation-and-widgets-answers-2026-10-27.md), each batch under its
    own heading: the process review and the batches from 10-27 to 11-06.
-2. **Production** runs v0.8.44 (the owner, 2026-12-14), realm `karls`, at D390's names; how it is
+2. **Production** runs v0.9.1 (the owner, 2026-12-24), realm `karls`, at D390's names; how it is
    released and deployed is docs/contributors/lead.md §9.
    **Owed by the owner:** VQ85, 88, 91, 93, 96, 97, 102(2), 115, 120, 194, the 11-01
    batch's (VQ195–198, 200, 204, 206, 207, 215, 220, 221, 225, 226, 230, 231); VQ81's disk case; D368's loudness on
@@ -21,14 +21,14 @@
    commit. Carried to the next batch: the list of the films the look found (the plan file's "Next
    batch: the films the look at fields found"). Deferred: VQ81's disk case; the runbook's checks,
    which wait for the owner's time. Closed unwalked: VQ90, VQ118.
-3. **Now (the owner, 2026-12-19):** the UI revamp. Follow the plan
-   `docs/contributors/design/plans/ui-revamp-2026-12-19.md` and its PLAYBOOK
-   (`docs/contributors/design/research/ui-revamp-2026-12-19/PLAYBOOK.md`); D752–D755 are its
-   decisions. Slices 0–7 are on main; left is Stage F, the impeccable passes and the look over the
-   whole revamp, then the owner's inspection (go given 2026-12-21). The walks owed from the D740 batch
-   (the desktop re-walk, VQ503) wait: the revamp will likely change what they test (the owner).
-   **After it and its release:** D771's build, one play session per controlling device (the owner,
-   2026-12-21). Then new work on the owner's word (Diagnostics, D341, D345, the queued items), and
+3. **Done:** the UI revamp (`docs/contributors/design/plans/ui-revamp-2026-12-19.md`, D752–D755),
+   released in v0.9.0; the beta tester's casting feedback (D821–D824, D826), released in v0.9.1
+   (2026-12-24). Owed after v0.9.1, on devices: VQ543 step 8 (the TCL), VQ542, VQ544, VQ547,
+   VQ549–VQ552. The walks owed from the D740 batch (the desktop re-walk, VQ503) are re-judged
+   against the revamp.
+   **Next, ordered 2026-12-21:** D771's build, one play session per controlling device. After
+   v0.9.1: D817, D818, D820; the 22-item after-release list waits for the release after this one.
+   Then new work on the owner's word (Diagnostics, D341, D345, the plan file's Next batch), and
    code-fixing batches from docs/contributors/code-debt.md when the owner schedules one.
 
 **Batching (owner 2026-10-27):** a bug found mid-batch that seriously hurts using the app is folded into the
