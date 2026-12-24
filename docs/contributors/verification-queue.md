@@ -6681,3 +6681,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
      wordmark and the words come back.
   (`web/apps/cast-receiver/src/idle-screen.ts`, `web/apps/cast-receiver/index.html`) — done 2026-12-24
   by the owner, on staging: "Chromecast idle screen looks good."
+- [ ] **VQ550** — Orpheum's Cast button still works after Chrome's own Stop casting ends a cast
+  (D824; a beta tester, 2026-12-24). Verify: the owner, on staging, from a computer's Chrome to the
+  Chromecast:
+  1. Cast a film from Orpheum's cast button and let it play.
+  2. Stop it from Chrome's own Cast control (the toolbar's Cast icon, Stop casting).
+  3. Press Orpheum's cast button and pick the Chromecast: report whether Chrome's picker opens and
+     the film casts, without a reload. Where a press does nothing, press once more and report
+     whether the second works, and send Show cast log's lines.
+  (`web/apps/web/src/cast-sdk.ts`)

@@ -43302,3 +43302,32 @@ release."*
    one does** (`pausedClosesAfterMs`, 20 minutes), timed from the stall.
 
 **Status:** not built.
+
+## D824 — A Cast request that fails sets the Cast context up afresh for the next press, and a failure taken as the picker closed is logged
+
+**Date:** 2026-12-24.
+
+A beta tester (2026-12-24) cast from a computer's Chrome to a Chromecast; the cast died, the page
+said "On this device" while Chrome still said it cast, and once they pressed Chrome's own Stop
+casting, Orpheum's Cast did nothing at each press until a reload, the console silent. The page asks
+for a session with the Cast context's options set once a receiver app (`castContextFor`), and took a
+failure with no device picked as the person closing the picker (the owner's 2026-11-18 word, in
+`docs/contributors/idiosyncrasies.md`), saying nothing and logging nothing. The lead proposed that
+only the SDK's own cancel be the person's choice, every other failure said and logged, and the
+context set up afresh after a failure; the owner: *"Yes fix them in this release."*
+
+1. **A request that fails with no session held has the Cast context's options set afresh at the
+   next request**, as a reload of the page sets them. With a session held they are not set again,
+   which breaks its messages (a Pixel's Chrome, 2026-12-12).
+2. **A failure taken as the person's closing of the picker whose code is not the SDK's `cancel` is
+   noted for the core's log with the attempt's Cast events**, as a failure said to the person
+   carries them. A `cancel` is noted nowhere: it is the person's own choice.
+3. **A failure taken as the person's closing of the picker stays unsaid to them**, as the owner's
+   2026-11-18 word has it (a picker closed having found no device, which Chrome answers
+   `session_error`, says nothing): the code cannot tell it from a broken context's failure, so it
+   is logged (point 2) and the next press works (point 1). The owner chose this over saying every
+   failure but `cancel` (2026-12-24: "go with b").
+4. **A request the SDK never answers is not bounded:** none was found in the code, and Chrome's
+   picker stays open as long as the person leaves it, so a bound would end a slow pick.
+
+**Status:** decided; not built (2026-12-24).

@@ -829,6 +829,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D821](working-notes.md#d821--a-chromecast-with-nothing-on-it-shows-orpheums-wordmark-and-that-it-waits-for-something-to-play) A Chromecast with nothing on it shows Orpheum's wordmark and that it waits for something to play
 - [D822](working-notes.md#d822--every-press-that-ends-a-running-cast-asks-first-extending-d803s-ask-to-the-senders-and-the-receivers-stop-casting) Every press that ends a running cast asks first, extending D803's ask to the sender's and the receiver's Stop casting
 - [D823](working-notes.md#d823--a-chromecast-that-loses-its-casts-connection-takes-its-film-off-and-a-stalled-film-counts-toward-its-idle-close) A Chromecast that loses its cast's connection takes its film off, and a stalled film counts toward its idle close
+- [D824](working-notes.md#d824--a-cast-request-that-fails-sets-the-cast-context-up-afresh-for-the-next-press-and-a-failure-taken-as-the-picker-closed-is-logged) A Cast request that fails sets the Cast context up afresh for the next press, and a failure taken as the picker closed is logged
 
 ## Archived
 
