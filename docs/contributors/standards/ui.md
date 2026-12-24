@@ -279,6 +279,22 @@ Everything drawn over a film goes in one of its places, and each place has one p
 *Enforced by:* `src/layout-parts.browser.test.tsx` for the parts; review for their places until
 batch 4 places them.
 
+### 16. A page says what someone would act on
+
+Every page answers a question someone asks, and shows nothing nobody would act on (D830).
+
+- **Working is silent.** A passing check, a zero or an empty queue gets no row. Overview says once
+  that all is well.
+- **Each fact has one home;** any other place links to it. Only Advanced settings repeats, since it
+  lists every setting.
+- **A problem is a sentence and one action.** Its raw text sits under Details, on the page the
+  action opens.
+- **A setting stands beside its subject.** Tuning is in Advanced settings.
+- **One machine means no "machine".** Media nodes are named only when there are two or more, or one
+  is in trouble.
+
+*Enforced by:* review.
+
 ## Words
 
 The words on screen follow principles [§38](../principles/38-plain-specific-words.md): plain,
@@ -346,5 +362,7 @@ audit at every commit). A part's browser test walks the first four for it.
 - [ ] It uses the **shared part** for each job, from the catalogue above.
 - [ ] Colour is never the only cue, and the **contrast** meets rule 10.
 - [ ] Problems come **first**, and each has one home.
+- [ ] The page shows only what someone would **act on** (rule 16): nothing for what works, each
+      fact once.
 - [ ] Something that should work and failed is said in the **tab's notice** (D758), not by a greyed
       control or a warning left on the page.
